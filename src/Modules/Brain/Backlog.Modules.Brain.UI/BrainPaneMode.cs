@@ -51,16 +51,39 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
 
     private IBrainLives? Lives => services.GetService<IBrainLives>();
 
-    /// <summary>The All / Work / Personal lens right of the tab strip (local ADR
-    /// 0076 §1), where the host composed the choice.</summary>
-    public RenderFragment? StripTrailing => LifeLens is { } lens
-        ? builder =>
+    private IBrainSetup? Setup => services.GetService<IBrainSetup>();
+
+    /// <summary>Right of the tab strip: the All / Work / Personal lens (local ADR
+    /// 0076 §1), where the host composed the choice, then <b>Setup</b> at the
+    /// row's right end, where it composed the setup port — the templates, the
+    /// conventions, the collections and the hidden folders, each file opened
+    /// through the pane outside its tabs.</summary>
+    public RenderFragment? StripTrailing(DevbookPaneModeContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        var lens = LifeLens;
+        var setup = Setup;
+        if (lens is null && setup is null) return null;
+
+        return builder =>
         {
-            builder.OpenComponent<BrainLifeLensSwitch>(0);
-            builder.AddComponentParameter(1, nameof(BrainLifeLensSwitch.Choice), lens);
-            builder.CloseComponent();
-        }
-        : null;
+            if (lens is not null)
+            {
+                builder.OpenComponent<BrainLifeLensSwitch>(0);
+                builder.AddComponentParameter(1, nameof(BrainLifeLensSwitch.Choice), lens);
+                builder.CloseComponent();
+            }
+
+            if (setup is not null)
+            {
+                builder.OpenComponent<BrainSetupPopover>(2);
+                builder.AddComponentParameter(3, nameof(BrainSetupPopover.Setup), setup);
+                builder.AddComponentParameter(4, nameof(BrainSetupPopover.OpenFile), context.OpenFileAsync);
+                builder.CloseComponent();
+            }
+        };
+    }
 
     /// <summary>On Work or Personal, the notes of that life — the database's,
     /// else the folders' (<see cref="IBrainLives"/>); on All, or with no lens

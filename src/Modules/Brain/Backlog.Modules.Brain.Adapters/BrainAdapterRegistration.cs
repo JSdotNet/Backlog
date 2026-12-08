@@ -43,6 +43,11 @@ public static class BrainAdapterRegistration
         services.AddSingleton<IBrainSettings>(sp => sp.GetRequiredService<BrainSettingsStore>());
         services.AddSingleton(_ => new BrainFolderSetup());
 
+        // The Brain setup popover on the pane's tab row: the templates, the
+        // convention, the collections and the hidden folders, and Create
+        // conventions through the setup above — its only write.
+        services.AddSingleton<IBrainSetup>(sp => new BrainSetupReader(sp.GetRequiredService<IBrainFolderSource>(), sp.GetRequiredService<BrainFolderSetup>()));
+
         // Show hidden (local ADR 0026 §2): whether the Brain's ignored folders and
         // dot-folders show as tabs, kept per device in the shell's navigation file —
         // never in the Brain folder, never on the Brain setting whose change reloads

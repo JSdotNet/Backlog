@@ -180,7 +180,7 @@
            whether to offer one; the pane says whether its source can be read. *@
         @if (BrainMode)
         {
-            @_mode!.StripAction(new(Readable: _brainRoot is not null && _brainUnavailable is null, OpenNoteAsync))
+            @_mode!.StripAction(ModeContext)
         }
         @* The version control comes before the atlas toggle and outlives the
            section: which version of the knowledge you are reading is true of the
@@ -275,7 +275,7 @@
            pane can read. *@
         @if (BrainMode && _brainRoot is not null && _brainUnavailable is null)
         {
-            @_mode!.StripTrailing
+            @_mode!.StripTrailing(ModeContext)
         }
         @* No close of its own (interaction-guidelines.md#shell-header, "A surface
            draws no close of its own"): in the main window the Devbook's header
@@ -651,13 +651,21 @@
             _brainTabs = new Dictionary<string, DevbookTab>(StringComparer.Ordinal);
             _brainUnavailable = null;
             _brainConflicts = [];
+            _openFile = null;
             return true;
         }
 
         var brain = PersonalSource;
         var root = fingerprint.Root;
         var showHidden = ShowHidden;
-        if (!string.Equals(root, _brainRoot, StringComparison.Ordinal)) _brainConflicts = [];
+
+        // A file opened outside the tabs is a path of the folder it was opened
+        // from; another folder has no such file to show.
+        if (!string.Equals(root, _brainRoot, StringComparison.Ordinal))
+        {
+            _brainConflicts = [];
+            _openFile = null;
+        }
 
         _brainReading = true;
         DevbookFolderLocation location;
@@ -1041,10 +1049,41 @@
         // Search reaches the Brain too and takes the panel while it is open, so
         // it closes: the reader asked to see the note they just wrote.
         _searchOpen = false;
+        _openFile = null;
         _selectedSection = areaKey;
         _selectedChapterPaths[areaKey] = path;
         await ReloadMenuAsync();
         if (!_disposed) StateHasChanged();
+    }
+
+    /// <summary>What the pane hands the mode's strip controls: whether its source
+    /// can be read now, and the two ways a control there opens a file in the pane.</summary>
+    private DevbookPaneModeContext ModeContext =>
+        new(Readable: _brainRoot is not null && _brainUnavailable is null, OpenNoteAsync) { OpenFileAsync = OpenFileAsync };
+
+    /// <summary>
+    /// A file of the mode's source opened outside every tab, by its path from the
+    /// source's root — one no tab lists. Null while the tabs' own selection is on
+    /// screen. The tab strip keeps its tab and the tree beside it selects nothing,
+    /// so a press on either is the way back, and clears it.
+    /// </summary>
+    private string? _openFile;
+
+    /// <summary>The mode asked to show a file outside the tabs: the panels that
+    /// would cover it close, and the active tab's body shows the file in the
+    /// mode's reader and editor. Raised outside any render of the pane's, as
+    /// <see cref="OpenNoteAsync"/> is, so the pane re-renders itself.</summary>
+    private Task OpenFileAsync(string path)
+    {
+        if (_disposed || !BrainMode || string.IsNullOrWhiteSpace(path)) return Task.CompletedTask;
+
+        _searchOpen = false;
+        _atlasOpen = false;
+        CloseReview();
+        _pendingChapter = null;
+        _openFile = path.Replace('\\', '/');
+        StateHasChanged();
+        return Task.CompletedTask;
     }
 
     private DevbookScenarioStore? _scenarioStore;
@@ -1940,6 +1979,7 @@
     private void SelectSection(string key)
     {
         FollowSectionWithAtlas(key);
+        _openFile = null;
         _pendingChapter = null;
         _focus = null;
         _selectedSection = key;
@@ -1954,6 +1994,7 @@
     {
         if (!node.Available || node.Kind == DevbookMenuNodeKind.Message) return;
 
+        _openFile = null;
         _pendingChapter = null;
         _selectedSection = node.AreaKey;
         if (IsSelectableMenuNode(node) || IsContextOverviewNode(node) || IsAreaOverviewNode(node))
@@ -2140,6 +2181,8 @@
     {
         if (target is null) return;
 
+        _openFile = null;
+
         // A C4 view is not in the menu tree, so the containment check below would
         // refuse it. It is not a chapter either: what the reader gets is the
         // architecture section with that view open.
@@ -2271,7 +2314,7 @@
     private static string MenuNodeKey(DevbookMenuNode node) => $"{node.AreaKey}:{node.Key}";
 
     private bool IsMenuNodeSelected(DevbookMenuNode node) =>
-        string.Equals(SelectedChapterPath, node.Path, StringComparison.OrdinalIgnoreCase);
+        _openFile is null && string.Equals(SelectedChapterPath, node.Path, StringComparison.OrdinalIgnoreCase);
 
     private string MenuNodeClass(DevbookMenuNode node) => string.Join(' ', new[]
     {
@@ -2776,6 +2819,18 @@
     /// </summary>
     private RenderFragment RenderBrainSection(string section)
     {
+        // A file opened outside the tabs takes the body of whichever tab is on
+        // screen, through the same reader and editor a note is shown in — no tab
+        // named, so the mode draws the note view rather than a view of its own.
+        // Only while the source can be read: one never set up or unreadable says
+        // so below instead. A re-read of the same folder keeps the file on screen,
+        // as it keeps a tab's note; another folder dropped it (ReadBrainAsync).
+        if (_openFile is { } file && _mode is not null && _mode.IsSetUp != false
+            && _brainRoot is not null && _brainUnavailable is null)
+        {
+            return _mode.RenderTab(new DevbookPaneModeTab(file, _openRepositoryChapter, TaskTitleFor, OnOpenTask));
+        }
+
         if (DevbookMenu.IsPersonalTabKey(section) && _mode is not null)
         {
             return _mode.RenderTab(new DevbookPaneModeTab(SelectedChapterPath, _openRepositoryChapter, TaskTitleFor, OnOpenTask)

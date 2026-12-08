@@ -475,6 +475,17 @@ public static partial class BrainConventions
         TypesOf(kind).Contains(type, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// The collections a Brain whose <c>CONVENTIONS.md</c> reads
+    /// <paramref name="markdown"/> has, as <see cref="ReadLayout"/> lays them out:
+    /// <see cref="DefaultCollections"/> itself for a Brain on the PARA set
+    /// declaring none; for one declaring its own areas, those it declares — none
+    /// until it does, so a convention written before collections keeps its tabs.
+    /// An empty <c>Collections</c> section declares none, either way.
+    /// </summary>
+    public static IReadOnlyList<BrainCollection> LayoutCollections(string? markdown) =>
+        Declared(markdown).Count == 0 || HasSection(markdown, CollectionsHeading) ? Collections(markdown) : [];
+
+    /// <summary>
     /// How the Brain at <paramref name="brainRoot"/> lays out as tabs
     /// (<see cref="Arrange"/>): its areas (<see cref="Read"/>), its lens folders
     /// and its collections, from one read of its <c>CONVENTIONS.md</c> and a
@@ -491,12 +502,7 @@ public static partial class BrainConventions
         var declared = Declared(markdown);
         var areas = Resolve(declared, IgnoredOrDefault(markdown), TopFolders(brainRoot), folder => HoldsNote(System.IO.Path.Combine(brainRoot, folder)));
 
-        // A Brain on the PARA set gets the default collections with it; one that
-        // declares its own areas has the collections it declares, none until it
-        // does, so a convention written before collections keeps its tabs. An
-        // empty `## Collections` section declares none, either way.
-        var collections = declared.Count == 0 || HasSection(markdown, CollectionsHeading) ? Collections(markdown) : [];
-        return Arrange(areas, Lens(markdown), collections, folder => TopFolders(System.IO.Path.Combine(brainRoot, folder))) with
+        return Arrange(areas, Lens(markdown), LayoutCollections(markdown), folder => TopFolders(System.IO.Path.Combine(brainRoot, folder))) with
         {
             // A deeper ignored path follows its area onto the folder on disk:
             // `archive/processed` is `_archive/processed` where Archive is `_archive`.
