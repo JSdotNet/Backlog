@@ -83,37 +83,19 @@ public sealed class BrainBookShelf : IBrainBookShelf
 
         var layout = BrainConventions.ReadLayout(root);
         var ignored = layout.IgnoredPaths;
-        var candidates = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var row in BrainFolderSource.NoteTypesAt(BrainDatabaseLocation.ForBrainFolder(root)))
-        {
-            if (BrainConventions.HasType(row.Kind, BrainBooks.NoteType)) candidates.Add(row.Path.Replace('\\', '/'));
-        }
-
-        var folders = layout.Collections
-            .Where(collection => string.Equals(collection.Collection.Type, BrainBooks.NoteType, StringComparison.OrdinalIgnoreCase) && collection.Folder is not null)
-            .Select(collection => collection.Folder!)
-            .Append(ResourcesFolder(layout) + "/" + BooksFolder);
-
-        foreach (var folder in folders)
-        {
-            var full = Path.Combine(root, folder);
-            if (!Directory.Exists(full)) continue;
-
-            foreach (var file in Directory.EnumerateFiles(full, "*.md", SearchOption.AllDirectories))
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                var relative = Path.GetRelativePath(root, file).Replace('\\', '/');
-                if (relative.Split('/').Any(segment => segment.StartsWith('.'))) continue;
-                candidates.Add(relative);
-            }
-        }
+        var candidates = BrainTypedNotes.Candidates(
+            root,
+            layout,
+            BrainBooks.NoteType,
+            BrainTypedNotes.Indexed(root, BrainBooks.NoteType),
+            [ResourcesFolder(layout) + "/" + BooksFolder],
+            cancellationToken);
 
         var books = new List<BrainBook>();
         foreach (var path in candidates)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (ignored.Any(folder => Under(path, folder))) continue;
+            if (ignored.Any(folder => BrainTypedNotes.Under(path, folder))) continue;
 
             var full = Path.Combine([root, .. path.Split('/')]);
             try
@@ -423,9 +405,6 @@ public sealed class BrainBookShelf : IBrainBookShelf
 
         return new BookFile(string.Join('/', segments), fullPath);
     }
-
-    private static bool Under(string path, string folder) =>
-        path.StartsWith(folder.TrimEnd('/') + "/", StringComparison.OrdinalIgnoreCase);
 
     private static void TryDelete(string path)
     {

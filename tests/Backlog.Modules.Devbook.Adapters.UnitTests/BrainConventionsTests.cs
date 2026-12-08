@@ -381,7 +381,7 @@ public class BrainConventionsTests : IDisposable
         Assert.DoesNotContain("_templates", BrainConventions.Read(_temp.Path).Select(area => area.Folder));
         Assert.Contains("people", BrainConventions.Read(_temp.Path).Select(area => area.Folder));
         Assert.Equal(["_templates"], BrainConventions.Hidden(_temp.Path).Select(area => area.Folder));
-        Assert.Equal(["_templates"], BrainConventions.ReadIgnored(_temp.Path));
+        Assert.Equal(["_templates", "archive/processed"], BrainConventions.ReadIgnored(_temp.Path));
         Assert.DoesNotContain("_templates", BrainConventions.ReadLayout(_temp.Path).Areas.Select(tab => tab.Area.Folder));
     }
 
@@ -391,7 +391,7 @@ public class BrainConventionsTests : IDisposable
     [InlineData("## Areas\n\n- `work`\n")]
     public void No_ignore_section_ignores_the_templates_folder(string? markdown)
     {
-        Assert.Equal(["_templates"], BrainConventions.IgnoredOrDefault(markdown));
+        Assert.Equal(["_templates", "archive/processed"], BrainConventions.IgnoredOrDefault(markdown));
     }
 
     /// <summary>An Ignore section the person wrote is theirs, even an empty one:

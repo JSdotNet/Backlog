@@ -37,8 +37,9 @@ const AREAS_HEADING = 'areas';
 const IGNORE_HEADING = 'ignore';
 
 /** The folders a Brain ignores while its `CONVENTIONS.md` has no `Ignore`
- *  section: the note templates' folder, which is the Brain's setup, never a tab. */
-export const DEFAULT_IGNORED = Object.freeze(['_templates']);
+ *  section: the note templates' folder, which is the Brain's setup, never a tab,
+ *  and `archive/processed`, where filing moves an original once its copy exists. */
+export const DEFAULT_IGNORED = Object.freeze(['_templates', 'archive/processed']);
 
 /** The heading the lens folders are listed under (local ADR 0076 §2). */
 const LENS_HEADING = 'lens';

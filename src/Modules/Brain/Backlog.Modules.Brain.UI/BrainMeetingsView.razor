@@ -1,0 +1,538 @@
+@implements IDisposable
+@using System.Globalization
+@using global::Backlog.UI.Components.Badges
+@using global::Backlog.UI.Components.PhoneStandup
+
+@*
+    The Meetings collection as a view of its own (.devbook/domain/brain/features.md#meetings,
+    the design canvas's Meetings artboard): To process, Processed and All with their
+    counts, the Customer list, the Last 12 weeks strip, the list by month, the
+    selected meeting beside it, Process meeting and New meeting. The life lens
+    narrows all of it to the meetings of the chosen life; Show hidden brings the
+    processed originals back under Processed. Everything it shows is read from the
+    meeting notes through IBrainMeetings; the one file it changes is the note New
+    meeting writes. Process meeting writes nothing: it hands the note to the inbox
+    tab's clarify queue.
+*@
+
+<div class="brain-meetings" data-testid="brain-meetings">
+    <div class="brain-meetings__header">
+        <RadioGroup TValue="BrainMeetingsChip"
+                    Options="@Chips"
+                    Value="@_chip"
+                    ValueChanged="PickChip"
+                    AriaLabel="State"
+                    CssClass="brain-meetings__chips"
+                    OptionTestId="@(chip => $"brain-meetings-chip-{ChipKey(chip)}")"
+                    TestId="brain-meetings-chips">
+            <OptionContent Context="chip">@ChipLabel(chip) <Badge BaseClass="brain-meetings__tally" Kind="" TestId="@($"brain-meetings-count-{ChipKey(chip)}")">· @Lensed.Count(meeting => InChip(meeting, chip))</Badge></OptionContent>
+        </RadioGroup>
+        <AppButton Variant="ButtonVariant.Primary"
+                   CssClass="brain-meetings__new"
+                   OnClick="OpenNew"
+                   TestId="brain-meetings-new">New meeting</AppButton>
+    </div>
+
+    <Alert Message="@_error" TestId="brain-meetings-error" Role="alert" />
+
+    <div class="brain-meetings__body">
+        <div class="brain-meetings__panel brain-meetings__customers" role="group" aria-labelledby="@CustomerHeadingId">
+            <span class="brain-meetings__heading" id="@CustomerHeadingId">Customer</span>
+            <RadioGroup TValue="string"
+                        Options="@CustomerOptions"
+                        Value="@(_customer ?? string.Empty)"
+                        ValueChanged="PickCustomer"
+                        AriaLabel="Filter by customer"
+                        CssClass="brain-meetings__customer-list"
+                        OptionCssClass="brain-meetings__customer"
+                        CheckedOptionCssClass="brain-meetings__customer brain-meetings__customer--checked"
+                        OptionTestId="@(key => $"brain-meetings-customer-{CustomerSlug(key)}")"
+                        TestId="brain-meetings-customers">
+                <OptionContent Context="key"><span class="brain-meetings__customer-name">@CustomerLabel(key)</span> <Badge BaseClass="brain-meetings__tally" Kind="" TestId="@($"brain-meetings-customer-count-{CustomerSlug(key)}")">@CustomerCount(key)</Badge></OptionContent>
+            </RadioGroup>
+        </div>
+
+        <section class="brain-meetings__panel brain-meetings__list" aria-label="Meetings">
+            <div class="brain-meetings__strip">
+                <span class="brain-meetings__heading">Last 12 weeks</span>
+                <WeekSpark Counts="@WeekCounts"
+                           AriaLabel="@StripLabel"
+                           CssClass="brain-meetings__weeks"
+                           TestId="brain-meetings-weeks" />
+                <span class="brain-meetings__strip-ends" aria-hidden="true">
+                    <span>@Weeks[0].Start.ToString("d MMM", CultureInfo.InvariantCulture)</span>
+                    <span>this week</span>
+                </span>
+            </div>
+
+            @if (!_loaded)
+            {
+                <EmptyState Title="Reading the meetings" TestId="brain-meetings-reading" />
+            }
+            else if (Rows.Count == 0)
+            {
+                <EmptyState Title="No meetings match" TestId="brain-meetings-none" />
+            }
+            else
+            {
+                @foreach (var month in BrainMeetings.Months(Rows))
+                {
+                    var headingId = $"{ListId}-{(month.Month is { } first ? first.ToString("yyyy-MM", CultureInfo.InvariantCulture) : "none")}";
+                    <section class="brain-meetings__month" aria-labelledby="@headingId" data-testid="brain-meetings-month">
+                        <h3 class="brain-meetings__month-name" id="@headingId" data-testid="brain-meetings-month-name">@month.Name</h3>
+                        <ul class="brain-meetings__rows" role="list">
+                            @foreach (var meeting in month.Meetings)
+                            {
+                                <li>
+                                    <AppButton Variant="ButtonVariant.None"
+                                               BaseClass="brain-meetings__row"
+                                               CssClass="@(IsSelected(meeting) ? "brain-meetings__row--selected" : null)"
+                                               aria-current="@(IsSelected(meeting) ? "true" : "false")"
+                                               data-path="@meeting.Path"
+                                               OnClick="@(() => Select(meeting))"
+                                               TestId="brain-meetings-row">
+                                        <span class="brain-meetings__day">
+                                            <span class="brain-meetings__day-number" data-testid="brain-meetings-row-day">@(meeting.Date?.Day.ToString(CultureInfo.InvariantCulture) ?? "—")</span>
+                                            <span class="brain-meetings__weekday" data-testid="brain-meetings-row-weekday">@(meeting.Date?.ToString("ddd", CultureInfo.InvariantCulture))</span>
+                                        </span>
+                                        <span class="brain-meetings__text">
+                                            <span class="brain-meetings__title" data-testid="brain-meetings-row-title">@meeting.Title</span>
+                                            <span class="brain-meetings__line" data-testid="brain-meetings-row-line">@RowLine(meeting)</span>
+                                        </span>
+                                        <span class="brain-meetings__pills">
+                                            @if (meeting.ActionsPill is { } pill)
+                                            {
+                                                <Badge BaseClass="brain-meetings__pill" Kind="" CssClass="@(meeting.Tasks.Count > 0 ? "brain-meetings__pill--filed" : "brain-meetings__pill--open")" TestId="brain-meetings-row-actions">@pill</Badge>
+                                            }
+                                            <Badge BaseClass="brain-meetings__pill" Kind="" CssClass="@(meeting.State == BrainMeetingState.ToProcess ? "brain-meetings__pill--to-process" : "brain-meetings__pill--processed")" TestId="brain-meetings-row-state">@StateLabel(meeting.State)</Badge>
+                                        </span>
+                                    </AppButton>
+                                </li>
+                            }
+                        </ul>
+                    </section>
+                }
+            }
+        </section>
+
+        @if (Selected is { } selected)
+        {
+            <aside class="brain-meetings__panel brain-meetings__detail" aria-label="Selected meeting" data-testid="brain-meetings-detail">
+                <div class="brain-meetings__detail-head">
+                    <h2 class="brain-meetings__detail-title" data-testid="brain-meetings-detail-title">@selected.Title</h2>
+                    <span class="brain-meetings__detail-by" data-testid="brain-meetings-detail-by">@DetailLine(selected)</span>
+                </div>
+
+                @if (selected.Attendees.Count > 0)
+                {
+                    <div class="brain-meetings__group">
+                        <h3 class="brain-meetings__heading">Attendees</h3>
+                        <ul class="brain-meetings__people" role="list" data-testid="brain-meetings-attendees">
+                            @foreach (var person in selected.Attendees)
+                            {
+                                <li class="brain-meetings__person" data-testid="brain-meetings-attendee">
+                                    <span class="brain-meetings__initials" aria-hidden="true">@BrainMeetings.Initials(person)</span>
+                                    <span>@person</span>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
+
+                <div class="brain-meetings__group">
+                    @{ var actions = selected.Actions; }
+                    <h3 class="brain-meetings__heading" data-testid="brain-meetings-actions-heading">Action lines · @actions.Count</h3>
+                    @if (actions.Count > 0)
+                    {
+                        <ul class="brain-meetings__actions" role="list" data-testid="brain-meetings-actions">
+                            @foreach (var action in actions)
+                            {
+                                <li class="brain-meetings__action" data-testid="brain-meetings-action">
+                                    <Badge BaseClass="brain-meetings__pill" Kind="" CssClass="@($"brain-meetings__pill--{TagKey(action.Tag)}")" TestId="brain-meetings-action-tag">@TagKey(action.Tag)</Badge>
+                                    <span>@ActionText(action)</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+
+                @if (selected.State == BrainMeetingState.ToProcess && OnProcess is not null)
+                {
+                    <AppButton Variant="ButtonVariant.Primary"
+                               CssClass="brain-meetings__process"
+                               OnClick="@(() => ProcessAsync(selected))"
+                               TestId="brain-meetings-process">Process meeting</AppButton>
+                }
+
+                <code class="brain-meetings__path" data-testid="brain-meetings-path">@selected.Path</code>
+            </aside>
+        }
+    </div>
+</div>
+
+<Modal Open="@_adding"
+       OpenChanged="OnNewOpenChanged"
+       Title="New meeting"
+       CssClass="brain-meetings-new"
+       TestId="brain-meetings-new-dialog">
+    <ChildContent>
+        <div class="brain-meetings-new__form">
+            <TextField Label="Title" @bind-Value="_newTitle" TestId="brain-meetings-new-title" />
+            <TextField Label="Date" Type="date" @bind-Value="_newDate" TestId="brain-meetings-new-date" />
+            <TextField Label="Customer" @bind-Value="_newCustomer" HelpText="Empty for none: it lands in the inbox itself." TestId="brain-meetings-new-customer" />
+            <RadioGroup TValue="string"
+                        Options="@Lives"
+                        @bind-Value="_newLife"
+                        OptionLabel="@LifeLabel"
+                        AriaLabel="Life"
+                        OptionTestId="@(life => $"brain-meetings-new-{life}")"
+                        TestId="brain-meetings-new-life" />
+            <Alert Message="@_addError" TestId="brain-meetings-new-error" Role="alert" />
+            <ButtonGroup AriaLabel="New meeting actions" CssClass="brain-meetings-new__actions" TestId="brain-meetings-new-actions">
+                <AppButton Variant="ButtonVariant.Primary"
+                           OnClick="AddAsync"
+                           Disabled="@(string.IsNullOrWhiteSpace(_newTitle) || ParsedDate is null || _busy)"
+                           Busy="_busy"
+                           BusyLabel="Adding"
+                           TestId="brain-meetings-new-save">Add meeting</AppButton>
+                <AppButton Variant="ButtonVariant.Ghost"
+                           Disabled="_busy"
+                           OnClick="CloseNew"
+                           TestId="brain-meetings-new-cancel">Cancel</AppButton>
+            </ButtonGroup>
+        </div>
+    </ChildContent>
+</Modal>
+
+@code {
+    private static readonly IReadOnlyList<BrainMeetingsChip> Chips = [BrainMeetingsChip.ToProcess, BrainMeetingsChip.Processed, BrainMeetingsChip.All];
+    private static readonly IReadOnlyList<string> Lives = [BrainLife.Work, BrainLife.Personal];
+
+    /// <summary>The Customer list's choice for the meetings with no customer.</summary>
+    private const string NoCustomerKey = "\u0001none";
+
+    /// <summary>What the strip says to a screen reader, before its numbers.</summary>
+    public const string StripLabel = "Meetings per week over the last 12 weeks";
+
+    /// <summary>The meetings, read and written through.</summary>
+    [Parameter, EditorRequired]
+    public IBrainMeetings Meetings { get; set; } = null!;
+
+    /// <summary>The Brain's source, whose change — a write, a sync, a note filed in
+    /// the clarify queue — reads the meetings again.</summary>
+    [Parameter]
+    public IDevbookPersonalSource? Source { get; set; }
+
+    /// <summary>The life lens; null shows every meeting.</summary>
+    [Parameter]
+    public IBrainLifeLensChoice? LifeLens { get; set; }
+
+    /// <summary>Show hidden: whether the processed originals list under Processed.</summary>
+    [Parameter]
+    public bool ShowHidden { get; set; }
+
+    /// <summary>Today, for the strip's current week and New meeting's date.</summary>
+    [Parameter]
+    public TimeProvider Clock { get; set; } = TimeProvider.System;
+
+    /// <summary>Opens a meeting in the inbox tab's clarify queue; null offers no
+    /// Process meeting.</summary>
+    [Parameter]
+    public Func<string, Task>? OnProcess { get; set; }
+
+    /// <summary>A task's title by id, for the rows <c>tasks</c> lists; null, or a
+    /// null answer, shows the id.</summary>
+    [Parameter]
+    public Func<string, string?>? TaskTitleFor { get; set; }
+
+    private readonly string ListId = $"brain-meetings-{Guid.NewGuid():n}";
+    private readonly string CustomerHeadingId = $"brain-meetings-customer-{Guid.NewGuid():n}";
+
+    private IReadOnlyList<BrainMeeting> _meetings = [];
+    private bool _loaded;
+    private bool _isDisposed;
+    private int _read;
+    private readonly CancellationTokenSource _disposed = new();
+    private BrainMeetingsChip _chip = BrainMeetingsChip.ToProcess;
+    private string? _customer;
+    private string? _selectedPath;
+    private string? _error;
+
+    private bool _adding;
+    private bool _busy;
+    private string? _newTitle;
+    private string? _newDate;
+    private string? _newCustomer;
+    private string _newLife = BrainLife.Work;
+    private string? _addError;
+
+    private IDevbookPersonalSource? _subscribedSource;
+    private IBrainLifeLensChoice? _subscribedLens;
+
+    private BrainLifeLens Lens => LifeLens?.Lens ?? BrainLifeLens.All;
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!ReferenceEquals(_subscribedSource, Source))
+        {
+            if (_subscribedSource is not null) _subscribedSource.Changed -= OnSourceChanged;
+            _subscribedSource = Source;
+            if (_subscribedSource is not null) _subscribedSource.Changed += OnSourceChanged;
+        }
+
+        if (!ReferenceEquals(_subscribedLens, LifeLens))
+        {
+            if (_subscribedLens is not null) _subscribedLens.Changed -= OnLensChanged;
+            _subscribedLens = LifeLens;
+            if (_subscribedLens is not null) _subscribedLens.Changed += OnLensChanged;
+        }
+
+        if (!_loaded) await ReloadAsync();
+    }
+
+    private void OnSourceChanged() => _ = InvokeAsync(async () =>
+    {
+        await ReloadAsync();
+        StateHasChanged();
+    });
+
+    private void OnLensChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private async Task ReloadAsync()
+    {
+        if (_isDisposed) return;
+
+        var read = ++_read;
+        IReadOnlyList<BrainMeeting> meetings;
+        try
+        {
+            meetings = await Meetings.ReadAsync(_disposed.Token);
+        }
+        catch (OperationCanceledException) when (_isDisposed)
+        {
+            return;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // Read, though it failed: the error says why, not a reading state
+            // that never ends. The meetings already read stay on screen.
+            if (read != _read || _isDisposed) return;
+            _error = $"The meetings could not be read: {exception.Message}";
+            _loaded = true;
+            return;
+        }
+
+        if (read != _read || _isDisposed) return;
+        _meetings = meetings;
+        _error = null;
+        _loaded = true;
+    }
+
+    /// <summary>The meetings Show hidden and the life lens let through.</summary>
+    private IReadOnlyList<BrainMeeting> Lensed =>
+        [.. _meetings.Where(meeting => (ShowHidden || !meeting.Hidden) && Lens.Shows(meeting.Life))];
+
+    private static bool InChip(BrainMeeting meeting, BrainMeetingsChip chip) => chip switch
+    {
+        BrainMeetingsChip.ToProcess => meeting.State == BrainMeetingState.ToProcess,
+        BrainMeetingsChip.Processed => meeting.State == BrainMeetingState.Processed,
+        _ => true,
+    };
+
+    private IReadOnlyList<BrainMeeting> InCurrentChip => [.. Lensed.Where(meeting => InChip(meeting, _chip))];
+
+    private bool ForCustomer(BrainMeeting meeting) => _customer switch
+    {
+        null => true,
+        NoCustomerKey => BrainMeetings.CustomerKey(meeting.Customer) is null,
+        var key => string.Equals(BrainMeetings.CustomerKey(meeting.Customer), key, StringComparison.Ordinal),
+    };
+
+    private IReadOnlyList<BrainMeeting> Rows => [.. InCurrentChip.Where(ForCustomer)];
+
+    private IReadOnlyList<BrainMeetingCustomer> Customers => BrainMeetings.Customers(InCurrentChip);
+
+    private IReadOnlyList<string> CustomerOptions
+    {
+        get
+        {
+            List<string> options = [string.Empty, .. Customers.Select(customer => customer.Key)];
+            if (InCurrentChip.Any(meeting => BrainMeetings.CustomerKey(meeting.Customer) is null)) options.Add(NoCustomerKey);
+            return options;
+        }
+    }
+
+    private string CustomerLabel(string key) => key switch
+    {
+        "" => "All customers",
+        NoCustomerKey => "No customer",
+        _ => Customers.FirstOrDefault(customer => customer.Key == key)?.Label ?? key,
+    };
+
+    private int CustomerCount(string key) => key switch
+    {
+        "" => InCurrentChip.Count,
+        NoCustomerKey => InCurrentChip.Count(meeting => BrainMeetings.CustomerKey(meeting.Customer) is null),
+        _ => Customers.FirstOrDefault(customer => customer.Key == key)?.Count ?? 0,
+    };
+
+    /// <summary>The strip counts the customer picked whatever the chip, under the
+    /// lens and Show hidden.</summary>
+    private IReadOnlyList<BrainMeetingWeek> Weeks => BrainMeetings.Weeks(Lensed.Where(ForCustomer), Today);
+
+    private IReadOnlyList<int> WeekCounts => [.. Weeks.Select(week => week.Count)];
+
+    private BrainMeeting? Selected
+    {
+        get
+        {
+            var rows = Rows;
+            return rows.FirstOrDefault(meeting => string.Equals(meeting.Path, _selectedPath, StringComparison.Ordinal))
+                ?? BrainMeetings.Months(rows).SelectMany(month => month.Meetings).FirstOrDefault();
+        }
+    }
+
+    private bool IsSelected(BrainMeeting meeting) => string.Equals(meeting.Path, Selected?.Path, StringComparison.Ordinal);
+
+    private void Select(BrainMeeting meeting) => _selectedPath = meeting.Path;
+
+    private void PickChip(BrainMeetingsChip chip)
+    {
+        _chip = chip;
+        _customer = null;
+        _selectedPath = null;
+    }
+
+    private void PickCustomer(string key)
+    {
+        _customer = key.Length == 0 ? null : key;
+        _selectedPath = null;
+    }
+
+    private async Task ProcessAsync(BrainMeeting meeting)
+    {
+        if (OnProcess is { } process) await process(meeting.Path);
+    }
+
+    private static string RowLine(BrainMeeting meeting)
+    {
+        var customer = meeting.Customer ?? "No customer";
+        return meeting.Attendees.Count > 0 ? $"{customer} · {meeting.Attendees.Count}" : customer;
+    }
+
+    private static string DetailLine(BrainMeeting meeting)
+    {
+        var date = meeting.Date?.ToString("dddd d MMMM yyyy", CultureInfo.InvariantCulture) ?? BrainMeetings.NoDate;
+        return meeting.Customer is { } customer ? $"{date} · {customer}" : date;
+    }
+
+    private string ActionText(BrainMeetingAction action) =>
+        action.Tag == BrainMeetingActionTag.Task ? TaskTitleFor?.Invoke(action.Text) ?? action.Text : action.Text;
+
+    private static string TagKey(BrainMeetingActionTag tag) => tag switch
+    {
+        BrainMeetingActionTag.Task => "task",
+        BrainMeetingActionTag.Open => "open",
+        _ => "done",
+    };
+
+    private static string StateLabel(BrainMeetingState state) => state == BrainMeetingState.ToProcess ? "To process" : "Processed";
+
+    private static string ChipLabel(BrainMeetingsChip chip) => chip switch
+    {
+        BrainMeetingsChip.ToProcess => "To process",
+        BrainMeetingsChip.Processed => "Processed",
+        _ => "All",
+    };
+
+    private static string ChipKey(BrainMeetingsChip chip) => chip switch
+    {
+        BrainMeetingsChip.ToProcess => "to-process",
+        BrainMeetingsChip.Processed => "processed",
+        _ => "all",
+    };
+
+    private static string CustomerSlug(string key) =>
+        key.Length == 0 ? "all" : key == NoCustomerKey ? "none" : BrainNoteText.FileStemFor(key);
+
+    private static string LifeLabel(string life) => life == BrainLife.Personal ? "Personal" : "Work";
+
+    private DateOnly? ParsedDate =>
+        DateOnly.TryParseExact(_newDate?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
+
+    /// <summary>New meeting opens on today and the lens's life, work under All;
+    /// a title typed before closing is kept.</summary>
+    private void OpenNew()
+    {
+        _adding = true;
+        _addError = null;
+        _newDate ??= Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        _newLife = Lens.Life() ?? BrainLife.Work;
+    }
+
+    private Task OnNewOpenChanged(bool open)
+    {
+        if (open) OpenNew();
+        else CloseNew();
+        return Task.CompletedTask;
+    }
+
+    private void CloseNew()
+    {
+        if (_busy) return;
+
+        _adding = false;
+        _addError = null;
+    }
+
+    private async Task AddAsync()
+    {
+        if (_isDisposed || _busy || string.IsNullOrWhiteSpace(_newTitle) || ParsedDate is not { } date) return;
+
+        _busy = true;
+        _addError = null;
+        try
+        {
+            var written = await Meetings.AddAsync(new BrainMeetingDraft(_newTitle, date, _newCustomer, _newLife), _disposed.Token);
+            if (!written.Written)
+            {
+                _addError = written.Error;
+                return;
+            }
+
+            _adding = false;
+            _chip = BrainMeetingsChip.ToProcess;
+            _customer = null;
+            _selectedPath = written.RelativePath;
+            _newTitle = _newDate = _newCustomer = null;
+            await ReloadAsync();
+        }
+        catch (OperationCanceledException) when (_isDisposed)
+        {
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _addError = $"The meeting could not be written: {exception.Message}";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_isDisposed) return;
+
+        _isDisposed = true;
+        if (_subscribedSource is not null) _subscribedSource.Changed -= OnSourceChanged;
+        if (_subscribedLens is not null) _subscribedLens.Changed -= OnLensChanged;
+        _disposed.Cancel();
+
+        // A read or a write still running resumes on _isDisposed, never on the
+        // token, so the source can go now.
+        _disposed.Dispose();
+    }
+}

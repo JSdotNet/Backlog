@@ -430,9 +430,9 @@ internal static class StorybookIndex
             // component of its own: the pane is a module's and cannot render here.
             new("devbook/brain-pane", "Brain in the pane", "The Devbook pane on the Brain: the Brain badge after its title, the Brain | repository switch, the life lens, the Brain setup popover, the collection tabs, the warning for OneDrive's conflict copies, and the prompt to set up a Brain."),
 
-            // The three Brain tabs that draw a whole surface of their own (local ADR
+            // The four Brain tabs that draw a whole surface of their own (local ADR
             // 0076), after the pane whose tab strip opens them: the inbox's clarify
-            // queue, the books shelf and the journal, the phone's Journal pages with
+            // queue, the books shelf, the meetings and the journal, the phone's Journal pages with
             // it. Each is a module's or the phone app's view and cannot render here,
             // so each is drawn from library parts only — Badge, SearchBox, AppButton,
             // ButtonGroup, ToggleButton, Checkbox, RadioGroup, DataTable, TextField,
@@ -443,6 +443,9 @@ internal static class StorybookIndex
             // dashboards, after every surface.
             new("devbook/brain-inbox", "Brain inbox", "The Brain's Inbox tab as a clarify queue: the waiting notes grouped by type, and for the one picked its properties, suggested home, six outcomes and action lines."),
             new("devbook/brain-books", "Brain books", "The Brain's Books tab as a shelf: Up next, Read and Wishlist with their counts, the author and series chips, covers or the table, the book picked beside it with its series progress, and Add book."),
+            // Brain meetings draws WeekSpark for its strip, which Stand-up above
+            // introduces, beside the parts the shelf's comment names.
+            new("devbook/brain-meetings", "Brain meetings", "The Brain's Meetings tab: To process, Processed and All with their counts, the Customer list, the Last 12 weeks strip, the list by month, the meeting picked with its attendees and action lines, Process meeting, and New meeting."),
             new("devbook/brain-journal", "Journal", "The journal on the desktop and the phone: the Journal tab on today, the Ctrl+J quick-jot, and the phone's today and past-days pages."),
 
             // Last in the chapter, after the Brain pages: like Brain in the pane it

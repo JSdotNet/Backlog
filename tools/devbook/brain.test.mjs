@@ -171,8 +171,8 @@ test('a top folder is an area once a note sits anywhere below it, outside dot-fo
 });
 
 test('without an Ignore section the templates folder is ignored; a written one, even empty, wins', async () => {
-    assert.deepEqual(ignoredOrDefault(null), ['_templates']);
-    assert.deepEqual(ignoredOrDefault('## Areas\n- `work`\n'), ['_templates']);
+    assert.deepEqual(ignoredOrDefault(null), ['_templates', 'archive/processed']);
+    assert.deepEqual(ignoredOrDefault('## Areas\n- `work`\n'), ['_templates', 'archive/processed']);
     assert.deepEqual(ignoredOrDefault('## Ignore\n'), []);
     assert.deepEqual(ignoredOrDefault('## Ignore\n\n- `scratch`\n'), ['scratch']);
 
