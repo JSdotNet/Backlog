@@ -37,6 +37,12 @@ concurrency:
 # a job-level `if`, not a `paths-ignore` on the workflow, because these jobs are
 # required checks: a skipped job reports success to the ruleset, and so to
 # auto-merge, while a workflow that never starts leaves them Expected forever.
+#
+# The herdr job checks plugins/backlog-herdr, plain JavaScript with no build: it
+# parses every script as a module, holds mods.lock.json to the mods/ folders, and
+# runs every *.test.mjs. It runs when a pull request touches that plugin or a file
+# its tests read -- plugins/backlog-tools' shared assets, the components stylesheet
+# the theme is generated from, this workflow -- by the same job-level `if`.
 jobs:
   changes:
     name: Detect code changes
@@ -47,11 +53,13 @@ jobs:
     outputs:
       code: ${{ steps.detect.outputs.code }}
       scope: ${{ steps.detect.outputs.scope }}
+      herdr: ${{ steps.detect.outputs.herdr }}
     steps:
       # scope is 'devbook' when every changed file is under .devbook/, 'plugin'
       # when every one is under .devbook/, plugins/ or .claude-plugin/ or is
       # CLAUDE.md, and 'code' otherwise; code is 'false' for the first two. A
-      # manual run, an empty file list, or anything else answers 'code'.
+      # manual run, an empty file list, or anything else answers 'code'. herdr
+      # is 'false' only when a listed file set holds none the herdr job reads.
       - name: List the changed files
         id: detect
         env:
@@ -61,9 +69,16 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
             echo "code=true" >> "$GITHUB_OUTPUT"
             echo "scope=code" >> "$GITHUB_OUTPUT"
+            echo "herdr=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[].filename')
+          herdr_files=$(printf '%s\n' "$files" | grep -c -E '^(plugins/backlog-herdr/|plugins/backlog-tools/|src/Core/Backlog\.UI\.Components/wwwroot/components\.css$|\.github/workflows/pull-request\.yml$)' || true)
+          if [ -z "$files" ] || [ "$herdr_files" -gt 0 ]; then
+            echo "herdr=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "herdr=false" >> "$GITHUB_OUTPUT"
+          fi
           outside_devbook=$(printf '%s\n' "$files" | grep -v '^\.devbook/' | grep -c . || true)
           outside_plugin=$(printf '%s\n' "$files" | grep -v -E '^(\.devbook/|plugins/|\.claude-plugin/|CLAUDE\.md$)' | grep -c . || true)
           if [ -n "$files" ] && [ "$outside_devbook" -eq 0 ]; then
@@ -542,3 +557,46 @@ jobs:
       - name: Test
         working-directory: src/App/Backlog.Ide.VsCode
         run: npm test
+
+  # Like the build jobs, it runs unless detection answered 'false'. ubuntu-latest
+  # has pwsh, so start-claude.test.mjs runs the launcher; a test that holds only on
+  # Windows skips with its reason.
+  herdr:
+    name: Check the herdr plugin
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.herdr != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: plugins/backlog-herdr
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.x'
+
+      # herdr loads a mod's .js files as ES modules, and with no package.json here a
+      # plain `node --check` would parse them as scripts when it can, passing what a
+      # module refuses (a `with` statement, say). Each file goes in as module input.
+      - name: Parse every script as a module
+        run: |
+          status=0
+          while IFS= read -r -d '' file; do
+            if ! node --input-type=module --check < "$file"; then
+              echo "::error file=plugins/backlog-herdr/${file#./}::does not parse as an ES module"
+              status=1
+            fi
+          done < <(find . -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
+          exit "$status"
+
+      # The next step runs these two again; named on their own, a lock mismatch
+      # reads as one in the checks list.
+      - name: Check mods.lock.json against the mods
+        run: node --test --test-name-pattern='the real mods.lock.json' tests/install-mods.test.mjs
+
+      - name: Run the tests
+        run: node --test '**/*.test.mjs'
