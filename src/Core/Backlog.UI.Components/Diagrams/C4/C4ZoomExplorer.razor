@@ -61,10 +61,24 @@
     }
     else if (Surface)
     {
-        <C4ZoomBar State="@BarState" OnStep="OpenStepAsync" OnAlso="OpenAlsoAsync" TestId="c4-zoom-bar" />
+        @* The picture's switches ride on the bar's own row, so the surface spends one
+           row on where the reader is and one thin line over the picture on its size. A
+           document or the Code level draws no cards to put records on. *@
+        <C4ZoomBar State="@BarState"
+                   OnStep="OpenStepAsync"
+                   OnAlso="OpenAlsoAsync"
+                   Tools="@(Document is null && _codeFor is null ? BarTools : null)"
+                   TestId="c4-zoom-bar" />
 
         <div class="@SurfaceClass" data-testid="c4-zoom-surface">
-            <div class="c4-zoom-explorer__nav">@Navigation</div>
+            @* Each side column folds to a rail with its toggle, the right one folded
+               until the reader opens it; the state holds across every level. The
+               content stays rendered under the fold, so the host's navigation keeps
+               its own state. *@
+            <div class="@NavClass" data-testid="c4-zoom-nav">
+                <div class="c4-zoom-explorer__nav-body" id="@_navBodyId" hidden="@_navCollapsed">@Navigation</div>
+                <C4PanelEdge Start="true" Collapsed="@_navCollapsed" Label="Navigation" Controls="@_navBodyId" OnToggle="ToggleNav" TestId="c4-zoom-nav-toggle" />
+            </div>
 
             @if (Document is not null)
             {
@@ -83,7 +97,9 @@
                    columns, so no component inspector stands beside the selected type. *@
                 @if (_codeFor is null)
                 {
-                <div class="c4-zoom-explorer__aside" data-testid="c4-zoom-aside">
+                <div class="@AsideClass" data-testid="c4-zoom-aside">
+                    <C4PanelEdge Collapsed="@_asideCollapsed" Label="Details" Controls="@_asideBodyId" OnToggle="ToggleAside" TestId="c4-zoom-aside-toggle" />
+                    <div class="c4-zoom-explorer__aside-body" id="@_asideBodyId" hidden="@_asideCollapsed">
                     @if (_playback.Count > 0)
                     {
                         @StepsPanel
@@ -103,6 +119,7 @@
                                        OnOpenView="OpenFromSummary"
                                        TestId="c4-zoom-view-summary" />
                     }
+                    </div>
                 </div>
                 }
             }
@@ -141,6 +158,10 @@
                     <li><strong>Zoom out:</strong> pick an earlier step in the zoom bar, or press Backspace.</li>
                     <li><strong>Jump:</strong> pick any step whose element is known.</li>
                     <li><strong>Sideways:</strong> Landscape, Dynamic and Deployment sit beside the bar under Also.</li>
+                    @if (Surface)
+                    {
+                        <li><strong>Size:</strong> the mouse wheel zooms, a right-drag pans, and − / Fit / + sit over the picture.</li>
+                    }
                 </ul>
             </Callout>
         }
@@ -154,6 +175,8 @@
                         OpenInEditor="@Code.OpenInEditor"
                         OpenRecord="@Code.OpenRecord"
                         OnZoomOut="CloseCode"
+                        Collapsible="@Surface"
+                        @bind-PanelCollapsed="_asideCollapsed"
                         FocusOnOpen="@_focusCode"
                         TestId="c4-zoom-code" />
         }
@@ -162,14 +185,12 @@
         <header class="c4-zoom-explorer__head">
             @if (Surface)
             {
-                @* The surface's view heading: its title, where it is read from and
-                   what documents it, then the overlay switch and the − / Fit / + that
-                   size the picture. The switch sits here rather than in a row of its
-                   own over the zoom bar, so the picture keeps that row's height; it
-                   goes with the picture, as a document or the Code level draws no
-                   cards to put records on. *@
+                @* One thin line over the picture: where it is read from and what
+                   documents it, and the − / Fit / + that size it. The title is the
+                   current step of the bar already, so it is said to a screen reader
+                   only; the overlay and environment switches ride on the bar. *@
                 <div class="c4-zoom-explorer__heading">
-                    <h2 class="c4-zoom-explorer__title c4-zoom-explorer__title--surface" data-testid="c4-zoom-title">@C4Exploration.Label(Workspace, _view)</h2>
+                    <h2 class="c4-zoom-explorer__title sr-only" data-testid="c4-zoom-title">@C4Exploration.Label(Workspace, _view)</h2>
                     <p class="c4-zoom-explorer__key" data-testid="c4-zoom-key-line">
                         <code class="c4-zoom-explorer__source" data-testid="c4-zoom-key">@_view.Key</code>
                         @if (ViewCaption is not null)
@@ -180,19 +201,10 @@
                 </div>
 
                 <div class="c4-zoom-explorer__tools" data-testid="c4-zoom-tools">
-                    @* On the surface the environments are a switch here rather than
-                       a tab strip over the picture, so the picture keeps its height. *@
-                    @if (_environments.Count > 1)
-                    {
-                        @EnvironmentSwitch
-                    }
-
-                    @if (RecordsFor is not null)
-                    {
-                        @OverlaySwitch
-                    }
-
-                    <C4ZoomScale @bind-Index="_scaleIndex" CssClass="c4-zoom-explorer__scale" />
+                    <C4ZoomScale @bind-Zoom:get="_zoom"
+                                 @bind-Zoom:set="SetZoom"
+                                 FitTitle="Fit the picture to its frame. The wheel zooms too, and a right-drag pans."
+                                 CssClass="c4-zoom-explorer__scale" />
                 </div>
             }
             else
@@ -218,10 +230,11 @@
              tabindex="0"
              role="group"
              aria-label="@($"{C4Exploration.Label(Workspace, _view)}. Enter zooms into the focused element, Backspace zooms out.")"
-             data-testid="c4-zoom-frame">
+             data-testid="c4-zoom-frame"
+             data-pan-zoom="@(Surface ? "size" : null)">
             @* The canvas is what − and + size: a picture larger than the frame
                scrolls inside it, and Fit puts it back to the frame's own size. *@
-            <div class="c4-zoom-explorer__canvas" style="@CanvasStyle" data-scale="@ScalePercent">
+            <div class="c4-zoom-explorer__canvas" style="@CanvasStyle" data-scale="@ScalePercent" data-zoom="@C4ZoomScale.Factor(_zoom)" data-zoom-generation="@_zoomGeneration">
                 <C4DiagramView Diagram="@DiagramFor(_view)"
                                Id="@_svgId"
                                AriaLabel="@C4Exploration.Label(Workspace, _view)"
@@ -312,7 +325,11 @@
         }
 
         <footer class="c4-zoom-explorer__foot">
-            <p class="c4-zoom-explorer__legend" data-testid="c4-zoom-legend">Double-click an element, or its Zoom in chip, to open the next level. Backspace goes back up.</p>
+            @* On the surface the hint says it, and the picture keeps the line. *@
+            @if (!Surface)
+            {
+                <p class="c4-zoom-explorer__legend" data-testid="c4-zoom-legend">Double-click an element, or its Zoom in chip, to open the next level. Backspace goes back up.</p>
+            }
 
             @if (_view.Kind == C4ViewKind.Deployment)
             {
@@ -328,6 +345,22 @@
         </footer>
         }
     }
+
+    /// <summary>The surface's switches for the open picture, on the bar's row: the
+    /// environment of a deployment view deployed to more than one, and the overlay
+    /// where the host has records to count.</summary>
+    private RenderFragment? BarTools => _environments.Count <= 1 && RecordsFor is null
+        ? null
+        : @<text>
+            @if (_environments.Count > 1)
+            {
+                @EnvironmentSwitch
+            }
+            @if (RecordsFor is not null)
+            {
+                @OverlaySwitch
+            }
+        </text>;
 
     /// <summary>A dynamic view's steps panel, with the decisions that name an element
     /// on its path when the host has records to say.</summary>
@@ -592,17 +625,74 @@
         }
     }
 
-    /// <summary>The step of <see cref="C4ZoomScale.Steps"/> the picture is drawn at,
-    /// kept here because a new view resets it.</summary>
-    private int _scaleIndex = C4ZoomScale.FitIndex;
+    /// <summary>The size the picture is drawn at, 1 filling its frame, kept here
+    /// because a new view resets it. − / Fit / + set it, and the wheel through
+    /// <see cref="ZoomFromViewer"/>.</summary>
+    private double _zoom = 1;
 
     /// <summary>How large the picture is drawn now, as a percentage of its frame. For
     /// the host and for tests.</summary>
-    public int ScalePercent => C4ZoomScale.Percent(_scaleIndex);
+    public int ScalePercent => C4ZoomScale.Percent(_zoom);
 
-    private string? CanvasStyle => _scaleIndex == C4ZoomScale.FitIndex
-        ? null
-        : FormattableString.Invariant($"width: {ScalePercent}%; height: {ScalePercent}%;");
+    /// <summary>Counts every size .NET set itself — a press, a new view. The viewer
+    /// stamps each wheel report with the count it read, so a report the reader has
+    /// since overruled is dropped; and the count is in the style, so a size set here
+    /// always replaces whatever the wheel last drew, even one equal to the old.</summary>
+    private int _zoomGeneration;
+
+    private void SetZoom(double zoom)
+    {
+        _zoom = C4ZoomScale.Clamp(zoom);
+        _zoomGeneration++;
+    }
+
+    private string? CanvasStyle => C4ZoomScale.IsOwnSize(_zoom)
+        ? (_zoomGeneration == 0 ? null : FormattableString.Invariant($"--c4-sized: {_zoomGeneration};"))
+        : FormattableString.Invariant($"width: {_zoom * 100:0.##}%; height: {_zoom * 100:0.##}%; --c4-sized: {_zoomGeneration};");
+
+    /// <summary>The size count the viewer stamps its reports with. For tests.</summary>
+    public int ZoomGeneration => _zoomGeneration;
+
+    /// <summary>The wheel over the picture set a size: the viewer has drawn it already,
+    /// and this keeps the − / Fit / + and the next render in step with it.</summary>
+    [JSInvokable]
+    public void ZoomFromViewer(double zoom, int generation)
+    {
+        if (generation != _zoomGeneration) return;
+
+        var next = C4ZoomScale.Clamp(zoom);
+        if (Math.Abs(next - _zoom) < 0.0001) return;
+
+        _zoom = next;
+        StateHasChanged();
+    }
+
+    // ---- the side columns -------------------------------------------------------
+
+    private readonly string _navBodyId = "c4-zoom-nav-" + Guid.NewGuid().ToString("N");
+    private readonly string _asideBodyId = "c4-zoom-aside-" + Guid.NewGuid().ToString("N");
+
+    private bool _navCollapsed;
+
+    /// <summary>The right-hand column — the inspector, the steps, the Code level's
+    /// type panel — starts folded, so the picture has the room.</summary>
+    private bool _asideCollapsed = true;
+
+    /// <summary>Whether the left navigation is folded to its rail. For tests.</summary>
+    public bool NavigationCollapsed => _navCollapsed;
+
+    /// <summary>Whether the right-hand column is folded to its rail. For tests.</summary>
+    public bool AsideCollapsed => _asideCollapsed;
+
+    private void ToggleNav() => _navCollapsed = !_navCollapsed;
+
+    private void ToggleAside() => _asideCollapsed = !_asideCollapsed;
+
+    private string NavClass =>
+        "c4-zoom-explorer__nav" + (_navCollapsed ? " c4-zoom-explorer__nav--collapsed" : string.Empty);
+
+    private string AsideClass =>
+        "c4-zoom-explorer__aside" + (_asideCollapsed ? " c4-zoom-explorer__aside--collapsed" : string.Empty);
 
     private C4ZoomLocation? _reported;
 
@@ -1322,7 +1412,7 @@
         if (Workspace.View(viewKey) is not { } next) return;
 
         CloseCodeLevel();
-        if (!string.Equals(_view?.Key, next.Key, StringComparison.OrdinalIgnoreCase)) _scaleIndex = C4ZoomScale.FitIndex;
+        if (_view is not null && !string.Equals(_view.Key, next.Key, StringComparison.OrdinalIgnoreCase)) SetZoom(1);
         _view = next;
         _selectedId = selectId;
         Refresh();

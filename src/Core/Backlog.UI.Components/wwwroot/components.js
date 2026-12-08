@@ -7725,6 +7725,10 @@
             const svg = frame?.querySelector('svg');
             if (!frame || !svg) return false;
 
+            // On the surface the frame also zooms on the wheel and pans on a
+            // right-drag; the explorer's ZoomFromViewer hears the size.
+            if (frame.dataset.panZoom) window.backlogPanZoom.attach(frame, reference);
+
             // Every card is a stop on the Tab order, so Enter has something to act
             // on and a keyboard reader can select without a pointer.
             zoomNodes(svg).forEach(group => {
@@ -7868,6 +7872,140 @@
             const state = zooms.get(id);
             state?.detach?.();
             zooms.delete(id);
+        }
+    };
+
+    // ----- The C4 pictures' wheel zoom and right-drag pan -----
+    //
+    // A frame marked data-pan-zoom scrolls over a canvas marked data-zoom, the size
+    // .NET drew it at. The wheel zooms around the pointer: the canvas is redrawn at
+    // the new size here, at once, and the frame scrolled so the point under the
+    // pointer stays under it; .NET hears the size once the wheel rests
+    // (ZoomFromViewer), so the − / Fit / + and its next render agree with what is on
+    // screen. A right-button drag scrolls the frame, and the frame's context menu is
+    // given up for it. Each report carries the canvas's data-zoom-generation, the
+    // count of sizes .NET set itself, so a report a press or a new view has since
+    // overruled is dropped there. "size" draws the canvas as a percentage of the frame (a view's
+    // SVG); "zoom" uses CSS zoom on a canvas of fixed pixels (the Code level).
+    const panZooms = new WeakMap();
+    const panZoomMin = 0.01;
+    const panZoomMax = 4;
+
+    function panZoomCanvas(frame) {
+        return frame.querySelector('[data-zoom]');
+    }
+
+    function panZoomApply(frame, canvas, zoom) {
+        const own = Math.abs(zoom - 1) < 0.0001;
+        if (frame.dataset.panZoom === 'size') {
+            canvas.style.width = own ? '' : `${zoom * 100}%`;
+            canvas.style.height = own ? '' : `${zoom * 100}%`;
+        } else {
+            canvas.style.zoom = own ? '' : String(zoom);
+        }
+        canvas.dataset.zoom = String(zoom);
+    }
+
+    window.backlogPanZoom = {
+        /** Takes over the frame, once per element; a later call only swaps the reference. */
+        attach(frame, reference) {
+            if (!frame) return;
+
+            const known = panZooms.get(frame);
+            if (known) {
+                known.reference = reference;
+                return;
+            }
+
+            const state = { reference, drag: null, report: 0 };
+            panZooms.set(frame, state);
+
+            frame.addEventListener('wheel', event => {
+                const canvas = panZoomCanvas(frame);
+                if (!canvas || !frame.dataset.panZoom) return;
+                event.preventDefault();
+
+                const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? frame.clientHeight : 1;
+                const before = Number(canvas.dataset.zoom) || 1;
+                const generation = Number(canvas.dataset.zoomGeneration) || 0;
+                const after = Math.min(panZoomMax, Math.max(panZoomMin, before * Math.exp(-event.deltaY * unit * 0.0015)));
+                if (Math.abs(after - before) < 0.0001) return;
+
+                const box = canvas.getBoundingClientRect();
+                const x = event.clientX - box.left;
+                const y = event.clientY - box.top;
+                const ratio = after / before;
+                const left = frame.scrollLeft;
+                const top = frame.scrollTop;
+
+                panZoomApply(frame, canvas, after);
+                frame.scrollLeft = left + x * (ratio - 1);
+                frame.scrollTop = top + y * (ratio - 1);
+
+                clearTimeout(state.report);
+                state.report = setTimeout(() => {
+                    state.reference?.invokeMethodAsync('ZoomFromViewer', after, generation).catch(() => { });
+                }, 150);
+            }, { passive: false });
+
+            frame.addEventListener('pointerdown', event => {
+                if (event.button !== 2 || !frame.dataset.panZoom) return;
+                event.preventDefault();
+                state.drag = { id: event.pointerId, x: event.clientX, y: event.clientY, left: frame.scrollLeft, top: frame.scrollTop };
+                frame.setPointerCapture?.(event.pointerId);
+                frame.classList.add('c4-pan-zoom--panning');
+            });
+
+            const end = event => {
+                const drag = state.drag;
+                if (!drag || drag.id !== event.pointerId) return;
+                state.drag = null;
+                if (frame.hasPointerCapture?.(event.pointerId)) frame.releasePointerCapture(event.pointerId);
+                frame.classList.remove('c4-pan-zoom--panning');
+
+                // The menu of a right-button release fires where the pointer is, which
+                // after a pan may be outside the frame: the next one is given up too.
+                if (drag.moved) {
+                    const swallow = menu => menu.preventDefault();
+                    document.addEventListener('contextmenu', swallow, { capture: true, once: true });
+                    setTimeout(() => document.removeEventListener('contextmenu', swallow, { capture: true }), 500);
+                }
+            };
+
+            frame.addEventListener('pointermove', event => {
+                const drag = state.drag;
+                if (!drag || drag.id !== event.pointerId) return;
+                // The right button let go without a pointerup reaching the frame.
+                if ((event.buttons & 2) === 0) {
+                    end(event);
+                    return;
+                }
+                const dx = event.clientX - drag.x;
+                const dy = event.clientY - drag.y;
+                if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true;
+                frame.scrollLeft = drag.left - dx;
+                frame.scrollTop = drag.top - dy;
+            });
+
+            frame.addEventListener('pointerup', end);
+            frame.addEventListener('pointercancel', end);
+            frame.addEventListener('lostpointercapture', end);
+
+            frame.addEventListener('contextmenu', event => {
+                if (frame.dataset.panZoom) event.preventDefault();
+            });
+        },
+
+        /**
+         * The size that draws a picture of width × height inside the frame, never
+         * larger than its own size, with the frame scrolled back to its start.
+         */
+        fit(frame, width, height) {
+            if (!frame || !(width > 0) || !(height > 0)) return 1;
+            const inset = 16;
+            const zoom = Math.min((frame.clientWidth - inset) / width, (frame.clientHeight - inset) / height, 1);
+            frame.scrollTo?.(0, 0);
+            return zoom > 0 ? Math.max(panZoomMin, zoom) : 1;
         }
     };
 

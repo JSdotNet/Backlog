@@ -20660,6 +20660,36 @@ body.is-resizing-pane .split-pane--vertical > .split-pane__separator > .pane-res
     gap: var(--spacing-md);
 }
 
+.c4-code__body--collapsed {
+    grid-template-columns: minmax(0, 1fr) 1.5rem;
+}
+
+.c4-code__stage {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* The type panel's strip, then the panel, as the surface's right column. */
+.c4-code__side {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    gap: var(--spacing-2xs);
+    align-self: stretch;
+    min-width: 0;
+    min-height: 0;
+}
+
+.c4-code__side > .c4-code__panel {
+    flex: 1 1 auto;
+    align-self: start;
+    min-width: 0;
+    max-height: 100%;
+    overflow: auto;
+    box-sizing: border-box;
+}
+
 .c4-code__frame {
     height: clamp(24rem, 60vh, 44rem);
     overflow: auto;
@@ -31435,11 +31465,13 @@ button.domain-field-rules[aria-expanded="true"] {
 }
 
 .c4-zoom-explorer__surface {
+    --c4-zoom-nav-column: minmax(12.5rem, 15.5rem);
+    --c4-zoom-aside-column: minmax(16.5rem, 19.5rem);
     display: grid;
     flex: 1 1 auto;
-    grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr) minmax(15rem, 18rem);
+    grid-template-columns: var(--c4-zoom-nav-column) minmax(0, 1fr) var(--c4-zoom-aside-column);
     grid-template-rows: minmax(0, 1fr);
-    gap: var(--spacing-md);
+    gap: var(--spacing-sm);
     align-items: stretch;
     min-width: 0;
     min-height: 0;
@@ -31449,18 +31481,149 @@ button.domain-field-rules[aria-expanded="true"] {
    level's type panel is its own right-hand column, so the explorer draws no aside. */
 .c4-zoom-explorer__surface--document,
 .c4-zoom-explorer__surface--code {
-    grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr);
+    grid-template-columns: var(--c4-zoom-nav-column) minmax(0, 1fr);
 }
 
-.c4-zoom-explorer__nav {
+/* A folded side column is only its edge strip (C4PanelEdge). */
+.c4-zoom-explorer__surface:has(> .c4-zoom-explorer__nav--collapsed) {
+    --c4-zoom-nav-column: 1.5rem;
+}
+
+.c4-zoom-explorer__surface:has(> .c4-zoom-explorer__aside--collapsed) {
+    --c4-zoom-aside-column: 1.5rem;
+}
+
+/* The nav is its content then its strip; the aside its strip then its content. */
+.c4-zoom-explorer__nav,
+.c4-zoom-explorer__aside {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    gap: var(--spacing-2xs);
     min-width: 0;
     min-height: 0;
-    overflow: auto;
     box-sizing: border-box;
 }
 
-.c4-zoom-explorer__aside {
+.c4-zoom-explorer__nav-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+}
+
+.c4-zoom-explorer__nav-body[hidden],
+.c4-zoom-explorer__aside-body[hidden],
+.c4-code__panel[hidden] {
+    display: none;
+}
+
+/* The fold of a side column: a strip its full height, as an IDE folds a side bar. */
+.c4-panel-edge {
     display: flex;
+    flex: 0 0 1.5rem;
+    flex-direction: column;
+    align-items: center;
+    align-self: stretch;
+    gap: var(--spacing-sm);
+    box-sizing: border-box;
+    width: 1.5rem;
+    min-height: 0;
+    margin: 0;
+    padding: var(--spacing-xs) 0;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-alt);
+    color: var(--color-text-secondary);
+    font: inherit;
+    cursor: pointer;
+}
+
+.c4-panel-edge:hover {
+    border-color: var(--color-border-strong);
+    background: var(--color-background-raised);
+    color: var(--color-text-primary);
+}
+
+.c4-panel-edge:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 1px;
+}
+
+.c4-panel-edge__chevron {
+    font-size: var(--font-size-lg);
+    line-height: 1;
+}
+
+.c4-panel-edge__label {
+    writing-mode: vertical-rl;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+/* Open, the fold is a round handle on the column's edge, over the gap to the
+   picture, so it takes none of the column's width. */
+.c4-panel-edge--handle {
+    position: absolute;
+    top: 2.25rem;
+    z-index: 2;
+    flex: none;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border-color: var(--color-border-strong);
+    border-radius: var(--border-radius-full);
+    background: var(--color-background-raised);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+.c4-panel-edge--handle:hover {
+    border-color: var(--color-border-focus);
+}
+
+.c4-panel-edge--start.c4-panel-edge--handle {
+    right: -0.75rem;
+}
+
+.c4-panel-edge--end.c4-panel-edge--handle {
+    left: -0.75rem;
+}
+
+.c4-panel-edge--handle .c4-panel-edge__chevron {
+    font-size: var(--font-size-base);
+}
+
+/* The left column's name reads bottom to top, as a folded left bar does. */
+.c4-panel-edge--start .c4-panel-edge__label {
+    transform: rotate(180deg);
+}
+
+.c4-zoom-scale {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.c4-zoom-scale__percent {
+    min-width: 3.5em;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.c4-pan-zoom--panning {
+    cursor: grabbing;
+    user-select: none;
+}
+
+
+.c4-zoom-explorer__aside-body {
+    display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
     gap: var(--spacing-md);
     align-self: start;
@@ -32143,8 +32306,8 @@ button.domain-field-rules[aria-expanded="true"] {
     background: var(--color-background-alt);
 }
 
-.c4-zoom-explorer__aside > .c4-element-inspector,
-.c4-zoom-explorer__aside > .c4-dynamic-steps {
+.c4-zoom-explorer__aside-body > .c4-element-inspector,
+.c4-zoom-explorer__aside-body > .c4-dynamic-steps {
     padding: 0;
     border: 0;
     background: none;
@@ -32801,4 +32964,74 @@ g.c4-diagram__edge-label.c4-diagram__edge--related text {
     place-items: center;
     padding: var(--spacing-md);
     background: var(--color-background-alt);
+}
+
+/* ---- the C4 zoom surface: one row for where, one thin line for the size ----
+
+   The bar carries the picture's switches (.c4-zoom-bar__tools) before Also; over
+   the picture is one line, the key on the left and − / Fit / + on the right. The
+   Code level fills the main column as a view's picture does.                    */
+.c4-zoom-bar__tools {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-sm);
+    margin-left: auto;
+}
+
+.c4-zoom-bar__tools + .c4-zoom-bar__also {
+    margin-left: var(--spacing-sm);
+}
+
+.c4-zoom-bar__tools .c4-zoom-explorer__overlay {
+    margin-left: 0;
+    padding: 2px;
+}
+
+.c4-zoom-explorer--surface .c4-zoom-explorer__head,
+.c4-zoom-explorer--surface .c4-code__head {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.c4-zoom-explorer--surface .c4-zoom-explorer__heading,
+.c4-zoom-explorer--surface .c4-code__heading {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.c4-zoom-explorer--surface .c4-zoom-explorer__key,
+.c4-zoom-explorer--surface .c4-code__source {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.c4-code__tools .c4-zoom-scale {
+    margin-left: var(--spacing-xs);
+}
+
+.c4-zoom-explorer--surface .c4-zoom-explorer__main > .c4-code {
+    flex: 1 1 auto;
+    gap: var(--spacing-xs);
+    min-height: 0;
+}
+
+.c4-zoom-explorer--surface .c4-code__body {
+    flex: 1 1 auto;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    gap: var(--spacing-sm);
+    min-height: 0;
+}
+
+.c4-zoom-explorer--surface .c4-code__stage {
+    min-height: 0;
+}
+
+.c4-zoom-explorer--surface .c4-code__frame {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 20rem;
 }
