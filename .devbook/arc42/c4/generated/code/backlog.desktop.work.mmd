@@ -14,7 +14,7 @@ classDiagram
         +ChangeOutcome(string? outcome) Result
         +ChangeDueDate(DateOnly? dueDate) Result
         +Holds(GoalAttachment item) bool
-        +Detach(GoalAttachment item) bool
+        +Detach(GoalAttachment item) Result
     }
     class Impediment {
         <<aggregate root>>
@@ -35,7 +35,7 @@ classDiagram
         +SetCheckAgain(DateOnly? checkAgain) Result
         +EditNote(string? note) Result
         +HoldBack(HeldBackItem item) Result
-        +Release(HeldBackItem item) bool
+        +Release(HeldBackItem item) Result
         +Holds(HeldBackItem item) bool
     }
     class RoadmapPlan {

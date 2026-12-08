@@ -214,11 +214,31 @@ public sealed class GoalsTests : IDisposable
         await Goals.AttachAsync(goal.Id, item, cancellationToken: Cancellation);
 
         var detached = await Goals.DetachAsync(goal.Id, item, Cancellation);
-        var again = await Goals.DetachAsync(goal.Id, item, Cancellation);
 
         Assert.Empty(Assert.IsType<Ok<GoalDto>>(detached.Value).Value.Attachments);
-        Assert.IsType<Ok<GoalDto>>(again.Value);
         Assert.Null(Assert.IsType<Ok<GoalDto?>>((await Goals.FindGoalOfAsync(item, Cancellation)).Value).Value);
+    }
+
+    /// <summary>The rule <c>work.goal.detach-of-nothing-changes-nothing</c> reaches the caller:
+    /// detaching what the goal does not hold answers the rule, not the success a real detach
+    /// answers, and writes nothing.</summary>
+    [Fact]
+    public async Task Detaching_an_item_the_goal_does_not_hold_answers_that_nothing_changed_and_writes_nothing()
+    {
+        var goal = await CreateAsync();
+        var item = GoalItemDto.ForPlan("bank-integration");
+        await Goals.AttachAsync(goal.Id, item, cancellationToken: Cancellation);
+        var saves = _repository.Saves;
+
+        var nothing = await Goals.DetachAsync(goal.Id, GoalItemDto.ForPullRequest("JSdotNet/Backlog", 1352), Cancellation);
+
+        Assert.Equal("work.goal.detach-of-nothing-changes-nothing", Assert.IsType<Error>(nothing.Value).Code);
+        Assert.Equal(saves, _repository.Saves);
+
+        var detached = await Goals.DetachAsync(goal.Id, item, Cancellation);
+
+        Assert.Empty(Assert.IsType<Ok<GoalDto>>(detached.Value).Value.Attachments);
+        Assert.Equal(saves + 1, _repository.Saves);
     }
 
     // --- The list with its counts ------------------------------------------------

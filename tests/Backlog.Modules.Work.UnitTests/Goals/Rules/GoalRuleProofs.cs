@@ -49,6 +49,20 @@ public sealed class GoalRuleProofs
         Assert.Equal(MakeGoal.Today, Assert.Single(goal.Attachments).AttachedOn);
     }
 
+    /// <summary>A detach of what the goal does not hold answers the rule's error and leaves its
+    /// attachments as they were; with the rule knocked out it answers success.</summary>
+    [ProofFact("work.goal.detach-of-nothing-changes-nothing")]
+    public void Detaching_an_item_the_goal_does_not_hold_answers_that_nothing_changed()
+    {
+        var held = MakeGoal.Task(Guid.NewGuid());
+        var goal = MakeGoal.Named("Customers get paid faster", held);
+
+        var detached = goal.Detach(MakeGoal.Task(Guid.NewGuid()));
+
+        Assert.Equal("work.goal.detach-of-nothing-changes-nothing", Assert.IsType<Error>(detached.Value).Code);
+        Assert.Equal([held], goal.Attachments);
+    }
+
     [ProofFact("work.goal.pull-request-names-its-repository")]
     public void A_pull_request_without_a_repository_or_a_positive_number_is_refused()
     {

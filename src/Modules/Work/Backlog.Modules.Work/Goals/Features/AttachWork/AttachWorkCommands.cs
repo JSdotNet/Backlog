@@ -10,7 +10,8 @@ namespace Backlog.Modules.Work.Goals.Features.AttachWork;
 /// holds is refused unless <paramref name="MoveFromOtherGoal"/> is set.</summary>
 public sealed record AttachToGoalCommand(Guid GoalId, GoalItemDto Item, bool MoveFromOtherGoal = false);
 
-/// <summary>Detaches an item from a goal; nothing on the item changes.</summary>
+/// <summary>Detaches an item from a goal; nothing on the item changes. One the goal does not
+/// hold is refused as <c>work.goal.detach-of-nothing-changes-nothing</c> and writes nothing.</summary>
 public sealed record DetachFromGoalCommand(Guid GoalId, GoalItemDto Item);
 
 public sealed class AttachWorkCommandHandler(GoalChanges changes, TimeProvider clock)
@@ -43,10 +44,10 @@ public sealed class AttachWorkCommandHandler(GoalChanges changes, TimeProvider c
         {
             Ok<GoalAttachment>(var item) => changes.ChangeAsync(
                 command.GoalId,
-                (_, goal) =>
+                (_, goal) => goal.Detach(item) switch
                 {
-                    goal.Detach(item);
-                    return Result.Success<IReadOnlyList<Goal>>([]);
+                    Ok => Result.Success<IReadOnlyList<Goal>>([]),
+                    Error error => Result.Failure<IReadOnlyList<Goal>>(error),
                 },
                 cancellationToken),
             Error error => Task.FromResult(Result.Failure<GoalDto>(error)),

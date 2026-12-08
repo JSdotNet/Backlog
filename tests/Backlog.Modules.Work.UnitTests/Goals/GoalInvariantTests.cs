@@ -102,15 +102,22 @@ public sealed class GoalInvariantTests
             Assert.IsType<Ok<GoalAttachment>>(GoalAttachment.ForPullRequest("JSdotNet/Backlog", 1340, MakeGoal.Today).Value).Value);
     }
 
+    // --- Invariant: Detaching an item the goal does not hold changes nothing -------
+
     [Fact]
-    public void Detaching_answers_whether_it_was_held()
+    public void Detaching_an_item_the_goal_does_not_hold_changes_nothing()
     {
         var task = Guid.NewGuid();
-        var goal = MakeGoal.Named("G", MakeGoal.Task(task));
+        var plan = MakeGoal.Plan("bank-integration");
+        var goal = MakeGoal.Named("G", MakeGoal.Task(task), plan);
 
-        Assert.True(goal.Detach(MakeGoal.Task(task)));
-        Assert.False(goal.Detach(MakeGoal.Task(task)));
-        Assert.Empty(goal.Attachments);
+        Assert.IsType<Error>(goal.Detach(MakeGoal.Task(Guid.NewGuid())).Value);
+        Assert.IsType<Error>(goal.Detach(MakeGoal.Plan("goals-standup")).Value);
+        Assert.Equal([MakeGoal.Task(task), plan], goal.Attachments);
+
+        Assert.IsType<Ok>(goal.Detach(MakeGoal.Task(task)).Value);
+        Assert.IsType<Error>(goal.Detach(MakeGoal.Task(task)).Value);
+        Assert.Equal([plan], goal.Attachments);
     }
 
     // --- Invariant: A pull request attachment names its repository ---------------

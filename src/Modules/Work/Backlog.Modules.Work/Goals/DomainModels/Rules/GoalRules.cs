@@ -34,4 +34,11 @@ public static class GoalRules
             "work.goal.item-attached-once",
             attach => !attach.Goal.Holds(attach.Item),
             attach => $"{attach.Goal.Title} holds {attach.Item} already.");
+
+    /// <summary>Detaching an item the goal does not hold changes nothing. Checked against
+    /// whether the goal holds it.</summary>
+    public static readonly Guard<bool> DetachOfNothingChangesNothing = Rule.Guard<bool>(
+        "work.goal.detach-of-nothing-changes-nothing",
+        held => held,
+        "The goal does not hold that item, so nothing changed.");
 }
