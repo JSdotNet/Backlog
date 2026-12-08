@@ -340,6 +340,13 @@ type: feature
 related: [.devbook/domain/notifications/requirements.md#closing-a-notification]
 ```
 
-A notification stops asking for attention when the publisher closes it or when
-the thing it is about ends. Nobody answers a question about work that is already
-gone.
+A notification stops asking for attention when the publisher closes it, when
+the thing it is about ends, or when the person clears old ones. Nobody answers a
+question about work that is already gone.
+
+To clear old ones, the person asks an agent, which calls `clear_notifications`;
+Windows Hello confirms the call at the desk. It dismisses every alert older than a
+week, or the cutoff the person names, as the person's own Dismiss would. It closes
+old questions only when the person asks for those too, and
+[never one a session or a run's gate still waits on](requirements.md#requirement-the-person-clears-older-notifications-through-an-agent).
+The answer lists what was cleared and what was left, with why.

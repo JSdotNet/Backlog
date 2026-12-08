@@ -453,6 +453,12 @@ These parts are built:
   The context applies that change itself. Its `INotificationSubjectProbe` answers
   at startup and after a sync, to catch an end the owner missed. Sessions also asks its
   own probe every five minutes about the runs that open Personal Validation questions are about.
+- **Clearing:** On the person's request, an agent calls `clear_notifications` on the owner
+  desktop. It is a `work:admin` tool, so Windows Hello confirms every call (local ADR 0058 §4
+  and §6). It acknowledges the alerts older than a cutoff, 7 days by default, through the
+  centre, and, only when asked, closes the old questions through `CloseAsync`, never one a
+  live session or a run's gate waits on. Each write is the owner's own, so the exchange
+  pushes it like any other settle.
 - **Storage:** The owner keeps SQLite as its local store, and notifications replicate
   through the `notifications` container, which expires them 30 days after they close.
   Replies wait in `notificationReplies` until the owner deletes them.
