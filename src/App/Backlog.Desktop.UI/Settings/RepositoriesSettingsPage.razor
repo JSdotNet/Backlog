@@ -588,6 +588,43 @@
                         <Alert Message="@_branchError" TestId="repo-devbook-branches-error" />
                     </div>
 
+                    @* Where this repository's published evidence is read
+                       from: a ref and the folder inside it. Stored on the
+                       registry row beside the devbook branch, so it
+                       travels with the workspace. Saved when a field is
+                       left and only on change, as the label filter is.
+                       An empty ref turns the source off, and the viewers
+                       read the chapters' own runs, as before there was one. *@
+                    <div class="repo-card__section" data-testid="repo-evidence-source">
+                        <h4 class="devbook-folders__title">Evidence source</h4>
+                        <TextField Bare="true"
+                                   LabelCssClass="setting__label"
+                                   InputCssClass="@SettingsScreenContext.SettingInputClass(EvidenceSourceError(activeRepo))"
+                                   Label="Evidence ref"
+                                   Id="@($"evidence-ref-{activeRepo.Alias}")"
+                                   data-testid="repo-evidence-ref-input"
+                                   spellcheck="false"
+                                   autocomplete="off"
+                                   HelpText="@($"The branch {activeRepo.FullName} publishes its test runs and screenshots to. Leave it empty to read only the runs committed beside the chapters.")"
+                                   Value="@EvidenceRefDraft(activeRepo)"
+                                   ValueChanged="value => _draftEvidenceRefs[activeRepo.Alias] = value"
+                                   @onchange="() => ApplyEvidenceSource(activeRepo)" />
+                        <TextField Bare="true"
+                                   LabelCssClass="setting__label"
+                                   InputCssClass="@SettingsScreenContext.SettingInputClass(EvidenceSourceError(activeRepo))"
+                                   Label="Evidence folder"
+                                   Id="@($"evidence-prefix-{activeRepo.Alias}")"
+                                   data-testid="repo-evidence-prefix-input"
+                                   spellcheck="false"
+                                   autocomplete="off"
+                                   Placeholder="main"
+                                   HelpText="The folder inside that branch the runs are read under. Empty reads the whole branch."
+                                   ErrorMessage="@EvidenceSourceError(activeRepo)"
+                                   Value="@EvidencePrefixDraft(activeRepo)"
+                                   ValueChanged="value => _draftEvidencePrefixes[activeRepo.Alias] = value"
+                                   @onchange="() => ApplyEvidenceSource(activeRepo)" />
+                    </div>
+
                     @* The Insights view's pull-request detail is kept on
                        this machine because a merged pull request's
                        reviews, churn and size cannot change again.
@@ -948,6 +985,9 @@
     private readonly Dictionary<string, string> _draftPullRequestLabels = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _pullRequestLabelsErrors = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _draftReviewFolders = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _draftEvidenceRefs = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _draftEvidencePrefixes = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _evidenceSourceErrors = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _reviewFolderErrors = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _draftDevbookPaths = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>The clones under way, each under the alias its card answers to now:
@@ -1707,6 +1747,56 @@
         }
     }
 
+    /// <summary>The evidence ref as the field shows it: what is being typed, else the
+    /// stored ref, else the default it reads as.</summary>
+    private string EvidenceRefDraft(GitHubRepositoryRef repo)
+    {
+        if (!_draftEvidenceRefs.TryGetValue(repo.Alias, out var draft))
+        {
+            draft = repo.EvidenceRef ?? DevbookEvidence.DefaultRef;
+            _draftEvidenceRefs[repo.Alias] = draft;
+        }
+
+        return draft;
+    }
+
+    private string EvidencePrefixDraft(GitHubRepositoryRef repo)
+    {
+        if (!_draftEvidencePrefixes.TryGetValue(repo.Alias, out var draft))
+        {
+            draft = repo.EvidencePrefix ?? string.Empty;
+            _draftEvidencePrefixes[repo.Alias] = draft;
+        }
+
+        return draft;
+    }
+
+    private string? EvidenceSourceError(GitHubRepositoryRef repo) =>
+        _evidenceSourceErrors.TryGetValue(repo.Alias, out var error) ? error : null;
+
+    /// <summary>Saves both evidence fields as they were left. The default ref typed out
+    /// is stored as no choice, so a later change of devbook's default reaches it; an
+    /// empty ref is stored as empty, the source turned off.</summary>
+    private void ApplyEvidenceSource(GitHubRepositoryRef repo)
+    {
+        var evidenceRef = EvidenceRefDraft(repo).Trim();
+        var error = GitHub.Settings.SetEvidenceSource(
+            repo.Alias,
+            string.Equals(evidenceRef, DevbookEvidence.DefaultRef, StringComparison.Ordinal) ? null : evidenceRef,
+            EvidencePrefixDraft(repo));
+
+        if (error is null)
+        {
+            _evidenceSourceErrors.Remove(repo.Alias);
+            _draftEvidenceRefs.Remove(repo.Alias);
+            _draftEvidencePrefixes.Remove(repo.Alias);
+        }
+        else
+        {
+            _evidenceSourceErrors[repo.Alias] = error;
+        }
+    }
+
     private string ReviewFolderDraft(GitHubRepositoryRef repo) =>
         _draftReviewFolders.TryGetValue(repo.Alias, out var draft) ? draft : string.Empty;
 
@@ -2032,6 +2122,11 @@
         // draft does: the alias it was typed under may now name another repository.
         _draftReviewFolders.Clear();
         _reviewFolderErrors.Clear();
+
+        // Evidence drafts go too, for the same reason: they are redrawn from the store.
+        _draftEvidenceRefs.Clear();
+        _draftEvidencePrefixes.Clear();
+        _evidenceSourceErrors.Clear();
 
         foreach (var repo in GitHub.Repositories)
         {

@@ -118,6 +118,29 @@ public interface IDevbookFolderSource
     /// </summary>
     string? RemarkBranch(string? repositoryAlias) => null;
 
+    /// <summary>
+    /// The repository's evidence source with its index current, or null when it has
+    /// none: a ref the repository never published, a composition that reads no branch,
+    /// a repository that is not configured.
+    /// <para>
+    /// Fetched on demand like a branch snapshot — the index only, its head re-read at
+    /// most once per recheck interval, a failure remembered as long — and never for an
+    /// archived repository, whose snapshot on disk is served as it is. A default rather
+    /// than abstract, because "no evidence" is what every fake predating evidence
+    /// branches should keep answering, and it is exactly today's behaviour.
+    /// </para>
+    /// </summary>
+    Task<DevbookEvidence?> PrepareEvidenceAsync(string? repositoryAlias, CancellationToken cancellationToken = default) =>
+        Task.FromResult<DevbookEvidence?>(null);
+
+    /// <summary>
+    /// Puts the named files of an evidence source on disk at its commit's version —
+    /// a run's <c>run.json</c> before it is read, a screenshot before it is drawn.
+    /// Full paths outside the evidence are ignored; a failure leaves what was on disk.
+    /// </summary>
+    Task PrepareEvidenceFilesAsync(DevbookEvidence evidence, IReadOnlyCollection<string> fullPaths, CancellationToken cancellationToken = default) =>
+        Task.CompletedTask;
+
     /// <summary>What a resolved folder contains, from whoever knows — the disk
     /// for a local folder, the branch's index for a snapshot, which lists every
     /// file whether or not it has been fetched.</summary>

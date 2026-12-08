@@ -1,0 +1,102 @@
+name: evidence
+
+# devbook's publish-evidence workflow (.agents/skills/publish-evidence.md, "The
+# workflow"), with Backlog's produce step: the nightly suite of
+# nightly-tests.yml, written as TRX and mapped onto the chapters that link each
+# test by tools/devbook/evidence-run.mjs (.agents/skills/test-evidence.md). The
+# run lands on the orphan branch evidence/main with its manifest and the trace
+# table devbook's check writes beside it; a flag that blocks at
+# policy["testing.level"] fails the job after the push, so the evidence still
+# lands. At level 1 every flag is a warning: a red suite is nightly-tests.yml's
+# to fail, and a failed or skipped test blocks here from level 2.
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: write
+
+# One nightly at a time; each closed pull request's cleanup runs on its own, so
+# a batch of merges never cancels a pending one.
+concurrency:
+  group: evidence-${{ github.event_name == 'pull_request' && github.run_id || 'nightly' }}
+  cancel-in-progress: false
+
+jobs:
+  nightly:
+    name: Publish the nightly evidence
+    if: github.event_name != 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+
+      # build.mjs needs Node 22.5+, and DevbookBuilderParityTests node:sqlite.
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.x'
+
+      - name: Restore dependencies
+        run: dotnet restore Backlog.WithoutAppHeads.slnf --locked-mode
+
+      - name: Build
+        run: dotnet build Backlog.WithoutAppHeads.slnf --no-restore --configuration Release
+
+      # A failing test is evidence, not a reason to publish nothing: the trace
+      # flags it, and from testing level 2 the check fails the job after the push.
+      - name: Produce the evidence
+        shell: bash
+        run: |
+          dotnet test --solution Backlog.WithoutAppHeads.slnf --no-build --configuration Release \
+            --results-directory .wip/evidence/tests --report-trx || echo "::warning::Some tests failed; the trace flags them."
+          SHA=$(git rev-parse --short HEAD)
+          node tools/devbook/evidence-run.mjs --trx .wip/evidence/tests \
+            --out ".wip/evidence/publish/$SHA" --branch "${{ github.event.repository.default_branch }}" --depth full
+
+      - name: Publish to evidence/main
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          SHA=$(git rev-parse --short HEAD); RUN=".wip/evidence/publish/$SHA"
+          node .devbook/_tools/devbook-meta/evidence-manifest.mjs "$RUN/manifest.json"
+          # The trace lands beside the manifest; a blocking flag fails the job after the push.
+          CHECK=0
+          node .devbook/_tools/devbook-meta/build.mjs --check --results "$RUN/manifest.json" || CHECK=$?
+          if [ -f "$RUN/trace.md" ]; then cat "$RUN/trace.md" >> "$GITHUB_STEP_SUMMARY"; fi
+          export GIT_INDEX_FILE=$(mktemp); rm -f "$GIT_INDEX_FILE"
+          git --work-tree=.wip/evidence/publish add -f -- "$SHA"
+          COMMIT=$(git commit-tree "$(git write-tree)" -m "evidence: $SHA")
+          git push --force origin "$COMMIT:refs/heads/evidence/main"
+          exit "$CHECK"
+
+  cleanup:
+    name: Delete the pull request's evidence branch
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Delete the pull request's evidence branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          SLUG=$(printf '%s' "$HEAD_REF" | tr 'A-Z' 'a-z' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g')
+          gh api -X DELETE "repos/$REPOSITORY/git/refs/heads/evidence/$SLUG" || echo "no evidence/$SLUG"

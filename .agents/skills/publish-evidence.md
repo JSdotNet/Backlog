@@ -37,9 +37,12 @@ returned — never a file outside the worktree root:
 └─ tests/          test-evidence's result files, red/ beside them
 ```
 
-Write `manifest.json`: `branch`, `commit` (full or short), `ranAt` (the run's start), `depth`
-(the depth Verify ran), and one item per file — the items `test-evidence` and `journey-run`
-returned and one per capture entry, `path` rewritten relative to the folder. Then validate it;
+Write `manifest.json` with `tools/devbook/evidence-run.mjs` — `test-evidence`'s map step — which
+also takes the capture folder (`.qa-workspace/evidence/<branch>/`, `capture`'s): `--trx` the TRX
+folder, `--capture` the pictures, `--branch` the branch the run proves, `--depth` the depth Verify
+ran. It writes `branch`, `commit`, `ranAt`, `depth` and one item per matched result and per
+picture, `path` relative to the folder. A journey item `journey-run` returned is added by hand
+until Backlog has a journey suite. Then validate it;
 an invalid manifest is a failed publish:
 
 ```bash
@@ -91,9 +94,7 @@ git rm -r -q --cached --ignore-unmatch -- ':(glob).devbook/domain/**/scenarios/*
 
 ## The workflow
 
-<!-- Copy this block to .github/workflows/evidence.yml and replace the "Produce the evidence"
-     step with the commands that run your suites and write .wip/evidence/publish/<short-sha>/
-     with its manifest. Then delete this comment. -->
+`.github/workflows/evidence.yml` is this block with Backlog's produce step.
 
 ```yaml
 name: evidence

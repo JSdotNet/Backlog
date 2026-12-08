@@ -96,6 +96,10 @@ public static class DevbookModuleRegistration
         // per app, since it only caches committed files and drops them when the
         // folder source says they moved.
         services.AddSingleton<DevbookScenarioStore>();
+        // The trace table each repository's evidence source published: what the proof
+        // mark beside a requirement's or invariant's heading reads. One per app, since
+        // it keeps one table per repository and drops them when the folders move.
+        services.AddSingleton<DevbookTraceStore>(sp => new DevbookTraceStore(sp.GetRequiredService<IDevbookFolderSource>()));
         services.Add(new ServiceDescriptor(
             typeof(DomainDevbookStore),
             sp => new DomainDevbookStore(sp.GetRequiredService<IDevbookFolderSource>()),
