@@ -23,6 +23,12 @@ public sealed record TreeNode(
         new(id, label, TreeNodeKind.Item, available, message);
 
     public bool HasChildren => Children.Count > 0;
+
+    /// <summary>The file a row stands for — its name or relative path on disk,
+    /// never the label it shows — which picks the row's
+    /// <see cref="Icons.FileTypeIcon"/>. Null draws the plain page; a folder
+    /// ignores it.</summary>
+    public string? FileName { get; init; }
 }
 
 public enum TreeNodeKind

@@ -3247,6 +3247,23 @@ button.brain-note-chip__label:focus-visible {
     font-size: var(--font-size-sm);
 }
 
+/* The tree's own heading, when the host passes no class of its own: a quiet
+   caps label in supporting ink that names the tree rather than competing with
+   its rows, with any trailing control (the open button, a switch) at its end.
+   The Devbook pane's .devbook-stack__menu-heading is the same look. */
+.devbook-menu__heading,
+.folder-tree__heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-xs);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: var(--letter-spacing-widest);
+    text-transform: uppercase;
+}
+
 .devbook-menu__row,
 .folder-tree__row {
     display: grid;
@@ -3262,9 +3279,12 @@ button.brain-note-chip__label:focus-visible {
     min-width: 2rem;
     min-height: 2rem;
     padding: 0 var(--spacing-xs);
-    border: var(--border-width) solid var(--color-border);
+    /* Ghost at rest: the heading is a quiet label, and a filled button beside it
+       outweighed the tree it names. The border and fill arrive on hover and
+       focus, where the button is the thing being reached for. */
+    border: var(--border-width) solid transparent;
     border-radius: var(--border-radius-md);
-    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    background: transparent;
     color: var(--color-text-primary);
     font: inherit;
     font-size: var(--font-size-xs);
@@ -3408,6 +3428,8 @@ button.brain-note-chip__label:focus-visible {
     color: var(--color-text-secondary);
     font: inherit;
     font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-normal);
+    line-height: var(--line-height-tight);
     text-align: left;
     cursor: pointer;
 }
@@ -3435,19 +3457,17 @@ button.brain-note-chip__label:focus-visible {
     color: var(--color-text-primary);
 }
 
-/* Selection: the focus-colour border the chapter asks of a selected list item,
-   the primary fill and a solid bar down the edge. The bar is an inset shadow
-   rather than a wider border because a border would move the label a pixel
-   every time a row was chosen. Named with :hover as well, because the hover
-   rule outranks the bare modifier and would otherwise repaint a chosen row as
-   merely pointed at. */
+/* Selection: the focus-colour border the chapter asks of a selected list item
+   over a light primary fill — light enough that the row's label and icon still
+   read as the row, not as a filled control. Named with :hover as well, because
+   the hover rule outranks the bare modifier and would otherwise repaint a
+   chosen row as merely pointed at. */
 .devbook-menu__item--active,
 .devbook-menu__item--active:hover,
 .folder-tree__item--active,
 .folder-tree__item--active:hover {
     border-color: var(--color-border-focus);
-    background: color-mix(in srgb, var(--color-primary) 28%, transparent);
-    box-shadow: inset 3px 0 0 var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
     color: var(--color-text-primary);
 }
 
@@ -3468,9 +3488,9 @@ button.brain-note-chip__label:focus-visible {
     opacity: 0.72;
 }
 
-/* A row without children draws no twisty at all, so its label starts at the
-   row's padding edge rather than behind an empty gutter. The width keeps the
-   glyph a fixed column on the rows that do have one. */
+/* Every row keeps the twisty column — empty on a row without children — so a
+   folder's files line their icons and labels up with the folder's own, and the
+   icon column, not an indent, is what sets a leaf apart. */
 .devbook-menu__twisty,
 .folder-tree__twisty {
     display: inline-flex;
@@ -3506,8 +3526,8 @@ button.brain-note-chip__label:focus-visible {
    half the 1rem column. TreeView writes the parent's depth on the group under
    its own prefix's name, and a group only ever carries one of the two, so one
    rule reads whichever is there. It takes no space, so no row moves for it; it
-   paints over the child rows' fills, a faint line between the accent bar and
-   the label. */
+   paints over the child rows' fills, mixed from the text ink so it stays a
+   guide rather than a border. */
 .devbook-menu__children::before,
 .folder-tree__children::before {
     content: "";
@@ -3516,7 +3536,7 @@ button.brain-note-chip__label:focus-visible {
     bottom: 0;
     left: calc(var(--border-width) + var(--spacing-sm) + (var(--devbook-menu-depth, var(--folder-tree-depth, 0)) * var(--spacing-md)) + 0.5rem);
     width: var(--border-width);
-    background: var(--color-border);
+    background: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
     pointer-events: none;
 }
 
@@ -3528,25 +3548,36 @@ button.brain-note-chip__label:focus-visible {
     white-space: nowrap;
 }
 
-/* A folder reads as a folder at rest, where a chapter or file stays secondary
-   until it is pointed at or chosen. The twisty says it too, so weight is never
-   the only signal (.devbook/design/accessibility.md). Not on a folder that
-   cannot be opened: its secondary ink is half of saying so. */
+/* A folder reads as a folder at rest in primary ink, where a chapter or file
+   stays secondary until it is pointed at or chosen. Its icon says it too, by
+   shape, so ink is never the only signal (.devbook/design/accessibility.md).
+   Not on a folder that cannot be opened: its secondary ink is half of saying so. */
 .devbook-menu__item--folder:not(:disabled):not(.devbook-menu__item--unavailable) .devbook-menu__label,
 .folder-tree__item--folder:not(:disabled):not(.folder-tree__item--unavailable) .folder-tree__label {
     color: var(--color-text-primary);
-    font-weight: var(--font-weight-semibold);
 }
 
-/* A row's leading mark. A fixed column like the twisty rather than a shrinking
-   one, so the labels of a folder's files start on the same vertical line whether
-   or not the row above drew a mark. */
+/* A row's leading icon — the folder, or the file's type — and the host's mark
+   that takes its place. A fixed column like the twisty rather than a shrinking
+   one, so the labels of a folder's files start on the same vertical line. The
+   icon stays in supporting ink, and turns primary with the chosen row. */
+.devbook-menu__icon,
+.folder-tree__icon,
 .devbook-menu__mark,
 .folder-tree__mark {
     display: inline-flex;
     flex: none;
     align-items: center;
+    /* Room between the glyph and the label on top of the row's narrow gap, so
+       the icon reads as the row's lead rather than stuck to its text; the
+       twisty-to-icon step keeps the row gap alone. */
+    margin-inline-end: var(--spacing-xs);
     color: var(--color-text-secondary);
+}
+
+.devbook-menu__item--active .devbook-menu__icon,
+.folder-tree__item--active .folder-tree__icon {
+    color: var(--color-primary);
 }
 
 /* What a row shows after its label — a kind row's count in the Domain view —

@@ -35,6 +35,9 @@ public sealed class InstructionPathTreeTests : IDisposable
 
         Assert.Equal("src/App/Home.razor", file.Id);
         Assert.Equal(TreeNodeKind.Item, file.Kind);
+        // The same path names the file for its type icon; a folder carries none.
+        Assert.Equal("src/App/Home.razor", file.FileName);
+        Assert.All(InstructionPathTreeNodes.Read(_root), folder => Assert.Null(folder.FileName));
     }
 
     [Fact]
