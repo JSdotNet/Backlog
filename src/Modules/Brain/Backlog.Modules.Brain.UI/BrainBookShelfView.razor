@@ -38,7 +38,7 @@
                     TestId="brain-books-lists">
             <OptionContent Context="list">@ShelfListLabel(list) <Badge BaseClass="brain-books__count" Kind="" TestId="@($"brain-books-count-{ListKey(list)}")">· @Count(list)</Badge></OptionContent>
         </RadioGroup>
-        @if (_list != BrainBookShelfList.UpNext)
+        @if (_list != BrainBookShelfList.UpNext && View.Run is null)
         {
             <RadioGroup TValue="BrainBookShelfLayout"
                         Options="@Layouts"
@@ -94,7 +94,52 @@
                 </div>
             </div>
 
-            @if (_list == BrainBookShelfList.UpNext)
+            @if (View.Run is { } run)
+            {
+                <section class="brain-books__section" aria-labelledby="brain-books-run-title" data-testid="brain-books-run">
+                    <h3 class="brain-books__section-title" id="brain-books-run-title">@run.Series <Badge BaseClass="brain-books__count" Kind="" TestId="brain-books-run-count">· @run.Progress</Badge></h3>
+                    @Progress(run.Progress, "brain-books-run-progress")
+                </section>
+
+                <section class="brain-books__section" aria-labelledby="brain-books-run-read-title" data-testid="brain-books-run-read">
+                    <h4 class="brain-books__section-title" id="brain-books-run-read-title">Read <Badge BaseClass="brain-books__count" Kind="" TestId="brain-books-run-read-count">· @run.Read.Count</Badge></h4>
+                    @if (run.Read.Count == 0)
+                    {
+                        <EmptyState Title="Nothing read in this series yet" CssClass="brain-books__none" TestId="brain-books-run-read-empty" />
+                    }
+                    else
+                    {
+                        <div class="brain-books__grid" role="list" aria-label="Read in this series">
+                            @foreach (var done in run.Read)
+                            {
+                                <div role="listitem" class="brain-books__grid-item">
+                                    @BookTile(done, null, ReadMonths(done))
+                                </div>
+                            }
+                        </div>
+                    }
+                </section>
+
+                <section class="brain-books__section" aria-labelledby="brain-books-run-to-read-title" data-testid="brain-books-run-to-read">
+                    <h4 class="brain-books__section-title" id="brain-books-run-to-read-title">Still to read <Badge BaseClass="brain-books__count" Kind="" TestId="brain-books-run-to-read-count">· @run.ToRead.Count</Badge></h4>
+                    @if (run.ToRead.Count == 0)
+                    {
+                        <EmptyState Title="Every book you know of in this series is read" CssClass="brain-books__none" TestId="brain-books-run-to-read-empty" />
+                    }
+                    else
+                    {
+                        <div class="brain-books__grid" role="list" aria-label="Still to read in this series">
+                            @foreach (var left in run.ToRead)
+                            {
+                                <div role="listitem" class="brain-books__grid-item">
+                                    @BookTile(left, null, ReferenceEquals(left, run.Next) ? NextBadge : null)
+                                </div>
+                            }
+                        </div>
+                    }
+                </section>
+            }
+            else if (_list == BrainBookShelfList.UpNext)
             {
                 @if (!_loaded)
                 {
@@ -245,7 +290,21 @@
                 <BrainBookCover Title="@book.Title" Author="@book.Author" Src="@CoverSrc(book)" CssClass="brain-books__cover--large" TestId="brain-books-detail-cover" />
                 <div class="brain-books__detail-head">
                     <h2 class="brain-books__detail-title" data-testid="brain-books-detail-title">@book.Title</h2>
-                    <span class="brain-books__detail-by">@(book.Author ?? "Unknown author") · @SeriesLine(book)</span>
+                    <span class="brain-books__detail-by">
+                        @(book.Author ?? "Unknown author") ·
+                        @if (BrainBooks.SeriesKey(book) is { } seriesOf)
+                        {
+                            <AppButton Variant="ButtonVariant.None"
+                                       BaseClass="brain-books__series-link"
+                                       OnClick="@(() => ShowSeries(seriesOf))"
+                                       title="Show the series in order"
+                                       TestId="brain-books-detail-series">@SeriesLine(book)</AppButton>
+                        }
+                        else
+                        {
+                            @SeriesLine(book)
+                        }
+                    </span>
                 </div>
 
                 @if (BrainBooks.SeriesProgress(_books, book) is { } progress)
@@ -424,7 +483,14 @@
             _series = null;
         }
 
-        if (_series is not null && !View.SeriesOptions.Contains(_series, BrainBooks.SeriesComparer)) _series = null;
+        // A series run stays while the lens leaves any book of it; another chip
+        // while the list still offers it.
+        if (_series is not null
+            && !View.SeriesOptions.Contains(_series, BrainBooks.SeriesComparer)
+            && (_series == StandaloneKey || View.Run is not { Read.Count: > 0 } and not { ToRead.Count: > 0 }))
+        {
+            _series = null;
+        }
 
         // A Not started yet chip lets go when the lens leaves the section no book
         // at all; a chip the person picked that shows nothing stays theirs.
@@ -573,7 +639,8 @@
         int UpNextCount,
         int ReadCount,
         int WishlistCount,
-        BrainBook? Selected)
+        BrainBook? Selected,
+        BrainSeriesRun? Run)
     {
         /// <summary>Whether Up next holds nothing before its own chip narrows it.</summary>
         public bool UpNextEmpty => New.Count == 0 && Continue.Count == 0 && NotStartedBeforeChip.Count == 0;
@@ -634,9 +701,15 @@
         IReadOnlyList<BrainBook> notStartedAll = [.. _upNext.NotStarted.Where(book => upNextShown.Contains(book.Path))];
         IReadOnlyList<BrainBook> notStarted = [.. notStartedAll.Where(UnderNotStartedChip)];
 
-        IReadOnlyList<BrainBook> rows = _list == BrainBookShelfList.UpNext
-            ? [.. fresh.Select(entry => entry.Book).Concat(next.Select(entry => entry.Book)).Concat(notStarted)]
-            : shown;
+        // A series picked shows its whole run, read and still to read, whichever
+        // list it was picked on: under the lens, never the search or another chip.
+        var run = _series is { } picked && picked != StandaloneKey ? BrainBooks.SeriesRun(lensed, picked) : null;
+
+        IReadOnlyList<BrainBook> rows = run is not null
+            ? [.. run.Read.Concat(run.ToRead)]
+            : _list == BrainBookShelfList.UpNext
+                ? [.. fresh.Select(entry => entry.Book).Concat(next.Select(entry => entry.Book)).Concat(notStarted)]
+                : shown;
         var selected = rows.FirstOrDefault(book => string.Equals(book.Path, _selectedPath, StringComparison.Ordinal)) ?? rows.FirstOrDefault();
 
         return new ShelfView(
@@ -650,7 +723,8 @@
             upNext.Count(Matches),
             lensed.Count(book => book.Status == BrainBookStatus.Read && Matches(book)),
             lensed.Count(book => book.Status == BrainBookStatus.Wishlist && Matches(book)),
-            selected);
+            selected,
+            run);
     }
 
     /// <summary>The books the lens lets through, in the shelf's order.</summary>
@@ -759,6 +833,17 @@
         SyncNoteDraft();
     }
 
+    /// <summary>The selected book's series, from its line: the run shows with the
+    /// book still selected, and the Author chip lets go so the Series chip is there.</summary>
+    private void ShowSeries(string series)
+    {
+        _author = null;
+
+        // The chip's own spelling, so it shows checked whichever way a note wrote it.
+        _series = View.SeriesOptions.FirstOrDefault(option => option != StandaloneKey && BrainBooks.SeriesComparer.Equals(option, series)) ?? series;
+        SyncNoteDraft();
+    }
+
     private async Task RateAsync(BrainBook book, int stars)
     {
         await WriteAsync(() => Shelf.SetRatingAsync(book.Path, stars));
@@ -770,7 +855,8 @@
         {
             // On Up next the list stays and the book leaves it; on Wishlist the
             // book moves to Read, and the shelf follows it there.
-            if (_list != BrainBookShelfList.UpNext)
+            // A series run already holds the book either way, so it stays put.
+            if (_list != BrainBookShelfList.UpNext && View.Run is null)
             {
                 _list = BrainBookShelfList.Read;
                 _author = null;
@@ -936,6 +1022,20 @@
     {
         <span aria-hidden="true">@Stars(book.Rating)</span>
         <span class="sr-only">@(book.Rating is { } rating ? $"{rating} of 5" : "Not rated")</span>
+    };
+
+    /// <summary>Under a read book in a series run: the months it was read.</summary>
+    private static RenderFragment? ReadMonths(BrainBook book) => book.ReadMonths.Count == 0
+        ? null
+        : __builder =>
+        {
+            <span class="brain-books__line" data-testid="brain-books-run-month">Read @string.Join(", ", book.ReadMonths)</span>
+        };
+
+    /// <summary>Under the first book still to read in a series run.</summary>
+    private static readonly RenderFragment NextBadge = __builder =>
+    {
+        <Badge BaseClass="brain-books__new" Kind="" TestId="brain-books-run-next">Next</Badge>
     };
 
     /// <summary>How far through its series a book's reader is, as a meter.</summary>

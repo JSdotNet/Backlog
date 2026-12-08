@@ -881,6 +881,27 @@
     color: var(--color-text-secondary);
 }
 
+/* The Next badge under a series run's tile fits its word. */
+.brain-books__tile > .brain-books__new {
+    align-self: flex-start;
+}
+
+/* The selected book's series, as a link to the series run. */
+.brain-books__series-link {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    color: var(--color-text-link);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.brain-books__series-link:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
 .brain-books__rating {
     display: flex;
     flex-direction: column;
