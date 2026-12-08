@@ -146,6 +146,12 @@ public sealed record DevbookPaneModeTab(
     /// <summary>The tab on screen, as the source listed it; null when the pane
     /// does not know it.</summary>
     public DevbookTab? Tab { get; init; }
+
+    /// <summary>Selects the tab whose folder is the first argument and the note at
+    /// the second, as <see cref="DevbookPaneModeContext.OpenNoteAsync"/> does — so a
+    /// tab the mode draws whole can hand a note to another tab. Null where the pane
+    /// offers no such move.</summary>
+    public Func<string, string, Task>? OpenNoteAsync { get; init; }
 }
 
 /// <summary>Why <see cref="IDevbookPaneMode.RenderStatus"/> is asked.</summary>

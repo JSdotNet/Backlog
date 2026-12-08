@@ -127,9 +127,11 @@ public static partial class BrainConventions
 
     /// <summary>The folders a Brain ignores while its <c>CONVENTIONS.md</c> has no
     /// <c>Ignore</c> section, or there is no file: the note templates' folder,
-    /// which is the Brain's setup and never a tab — what the shipped convention's
-    /// <c>Ignore</c> lists (<see cref="IgnoredOrDefault"/>).</summary>
-    public static IReadOnlyList<string> DefaultIgnored { get; } = ["_templates"];
+    /// which is the Brain's setup and never a tab, and <c>archive/processed</c>,
+    /// where filing moves an original once its typed copy exists, so a filed note
+    /// is never counted twice — what the shipped convention's <c>Ignore</c> lists
+    /// (<see cref="IgnoredOrDefault"/>).</summary>
+    public static IReadOnlyList<string> DefaultIgnored { get; } = ["_templates", "archive/processed"];
 
     /// <summary>The heading the lens folders are listed under (local ADR 0076 §2).</summary>
     public const string LensHeading = "Lens";
@@ -370,15 +372,19 @@ public static partial class BrainConventions
     /// <c>archive/processed</c> — as paths from the Brain's root with <c>/</c>
     /// between segments, each segment one plain folder name. They are no tab's:
     /// the pane leaves them out of the tab they sit in, and a collection leaves
-    /// their notes out. A top folder is <see cref="Ignored"/>'s.
+    /// their notes out. A top folder is <see cref="Ignored"/>'s. Without an
+    /// <c>Ignore</c> section they are <see cref="DefaultIgnored"/>'s.
     /// </summary>
     public static IReadOnlyList<string> IgnoredPaths(string? markdown)
     {
+        var listed = HasSection(markdown, IgnoreHeading)
+            ? Section(markdown, IgnoreHeading).Select(candidate => candidate.Folder)
+            : DefaultIgnored;
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var paths = new List<string>();
-        foreach (var candidate in Section(markdown, IgnoreHeading))
+        foreach (var folder in listed)
         {
-            var segments = candidate.Folder.Replace('\\', '/').Trim('/').Split('/');
+            var segments = folder.Replace('\\', '/').Trim('/').Split('/');
             if (segments.Length < 2 || !segments.All(IsAreaFolder)) continue;
 
             var path = string.Join('/', segments);

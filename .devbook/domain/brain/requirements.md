@@ -349,10 +349,10 @@ The system SHALL show no tab for a folder `CONVENTIONS.md` lists under `## Ignor
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.Without_an_ignore_section_the_templates_folder_is_hidden_not_an_area, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.No_ignore_section_ignores_the_templates_folder, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.A_written_ignore_section_replaces_the_default]
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.Without_an_ignore_section_the_templates_folder_is_hidden_not_an_area, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.No_ignore_section_ignores_the_templates_folder, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.A_written_ignore_section_replaces_the_default, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingStoreTests.Without_conventions_a_processed_original_is_still_hidden]
 ```
 
-The system SHALL treat `_templates` as listed under `## Ignore` while the Brain has no `CONVENTIONS.md` or its `CONVENTIONS.md` has no `## Ignore` section, and ignore only what the section lists once the person writes one.
+The system SHALL treat `_templates` and `archive/processed` as listed under `## Ignore` while the Brain has no `CONVENTIONS.md` or its `CONVENTIONS.md` has no `## Ignore` section, and ignore only what the section lists once the person writes one.
 
 #### Scenario: No conventions file
 
@@ -2135,6 +2135,7 @@ related: [.devbook/domain/brain/features.md#meetings, .devbook/domain/brain/doma
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.The_meetings_tab_opens_on_to_process_with_the_inbox_notes_and_no_chapter_tree, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.A_processed_original_shows_under_processed_only_with_show_hidden, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingStoreTests.Meetings_in_the_inbox_are_to_process_and_one_filed_elsewhere_is_processed, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingStoreTests.A_processed_original_under_an_ignored_folder_is_marked_hidden]
 ```
 
 The system SHALL show the Meetings tab with no chapter tree, its To process, Processed and All chips each with a count, To process selected when it opens, To process holding the meeting notes in the inbox area and its subfolders and Processed those filed anywhere else.
@@ -2156,6 +2157,7 @@ The system SHALL show the Meetings tab with no chapter tree, its To process, Pro
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.A_customer_is_one_whatever_its_case_or_spacing_and_narrows_the_list, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingsTests.A_customer_is_one_whatever_its_case_or_spacing]
 ```
 
 The system SHALL list All customers, then each `customer` value, one whatever its case or spacing, with its count under the chip picked, then *No customer* for the notes without one, and SHALL narrow the list to the customer picked.
@@ -2171,24 +2173,26 @@ The system SHALL list All customers, then each `customer` value, one whatever it
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.The_strip_counts_this_weeks_meetings_whatever_the_chip_and_marks_the_current_week, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingsTests.The_strip_is_twelve_weeks_from_monday_ending_with_the_current_week]
 ```
 
-The system SHALL show one cell for each of the last 12 weeks, Monday to Sunday, ending with the current week, which is marked, each shaded by how many meetings of the customer picked fall in it whatever the chip, and labelled *Meetings per week over the last 12 weeks* for a screen reader.
+The system SHALL show one bar for each of the last 12 weeks, Monday to Sunday, ending with the current week, which is marked, each as tall as the number of meetings of the customer picked that fall in it against the busiest week, whatever the chip, and labelled *Meetings per week over the last 12 weeks* followed by each week's count for a screen reader.
 
 #### Scenario: A busy week
 
 - **Given** three meetings dated in the current week, one of them processed, and one dated 13 weeks ago
 - **When** the reader opens the Meetings tab on To process
-- **Then** the strip's last cell is marked as the current week and counts 3
-- **And** no cell counts the meeting of 13 weeks ago
+- **Then** the strip's last bar is marked as the current week and counts 3
+- **And** no bar counts the meeting of 13 weeks ago
 
 ### Requirement: The list is grouped by month, newest first
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.The_list_is_grouped_by_month_newest_first_and_a_row_reads_day_title_customer_and_attendees, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingsTests.The_list_groups_by_month_newest_first_with_no_date_last, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingsTests.A_note_that_is_no_meeting_or_has_no_readable_date_reads_as_such]
 ```
 
-The system SHALL group the list by the month of each note's `date`, newest first, with a note lacking a readable `date` last under *No date*, and SHALL show on each row the day and weekday, the title as the clarify queue titles a row, the customer, the number of attendees, an actions pill and the state pill, and *No meetings match.* when no row is left.
+The system SHALL group the list by the month of each note's `date`, newest first, with a note lacking a readable `date` last under *No date*, and SHALL show on each row the day and weekday, the title as the clarify queue titles a row, the customer, the number of attendees, an actions pill and the state pill, and *No meetings match* when no row is left.
 
 #### Scenario: Two months
 
@@ -2201,6 +2205,7 @@ The system SHALL group the list by the month of each note's `date`, newest first
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.The_selected_meeting_shows_open_lines_until_tasks_replace_them_and_the_pill_follows, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingsTests.Filed_tasks_replace_the_open_lines_in_the_pill_and_the_action_lines]
 ```
 
 The system SHALL show on a row *N filed* when the note's `tasks` lists N tasks, else *N open* when it holds N action lines as the clarify queue finds them, else no actions pill.
@@ -2215,6 +2220,7 @@ The system SHALL show on a row *N filed* when the note's `tasks` lists N tasks, 
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.The_selected_meeting_shows_open_lines_until_tasks_replace_them_and_the_pill_follows, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingsTests.A_meeting_note_reads_its_fields_its_open_lines_and_its_ticked_items, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingsTests.Initials_are_the_first_and_last_word]
 ```
 
 The system SHALL show, beside the list, the selected meeting's title, long date and customer, each of its `attendees` by initials and name, and under **Action lines · N** each task its `tasks` lists tagged *task* when it lists any, else its action lines tagged *open*, then each ticked item tagged *done*, N counting the rows shown, and its file path.
@@ -2237,6 +2243,7 @@ The system SHALL show, beside the list, the selected meeting's title, long date 
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#clarify-queue]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.Process_meeting_opens_the_note_in_the_clarify_queue_and_changes_no_file, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.A_processed_meeting_offers_no_process_meeting, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.Process_meeting_again_re_picks_the_note_after_the_reader_picked_another_in_the_queue]
 ```
 
 The system SHALL offer Process meeting on a selected meeting to process alone, and SHALL open that note in the inbox tab's clarify queue without changing any file.
@@ -2253,6 +2260,7 @@ The system SHALL offer Process meeting on a selected meeting to process alone, a
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#life-lens]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.The_life_lens_narrows_the_chips_the_customers_and_the_strip]
 ```
 
 The system SHALL, while *Work* or *Personal* is chosen, list and count in every chip, the Customer list and the strip only the meetings of that [life](domain.md#life).
@@ -2267,6 +2275,7 @@ The system SHALL, while *Work* or *Personal* is chosen, list and count in every 
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.New_meeting_writes_the_next_free_name_from_the_template_and_lists_it_under_to_process, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingStoreTests.New_meeting_takes_the_next_free_name_beside_the_one_that_day_and_overwrites_nothing, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingStoreTests.New_meeting_writes_from_the_brains_own_template_and_into_the_inbox_without_a_customer, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingsTests.New_meeting_fills_the_template_and_falls_back_to_the_shipped_one]
 ```
 
 The system SHALL write New meeting's title, date, customer and life as a new note `meeting YYYY-MM-DD.md` in a subfolder of the inbox area named after the customer's slug, or in the inbox area itself without a customer, from the Brain's `_templates/meeting-note.md`, else the shipped template, SHALL take the next free name `meeting YYYY-MM-DD-2.md` when the name is taken, and SHALL never overwrite a file.

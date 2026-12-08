@@ -92,6 +92,11 @@ public static class BrainAdapterRegistration
         // note, Mark as read and Add book it writes into a book's own file.
         services.AddSingleton<IBrainBookShelf>(sp => new BrainBookShelf(sp.GetRequiredService<BrainFolderSource>(), sp.GetService<TimeProvider>()));
 
+        // The Meetings collection (.devbook/domain/brain/features.md#meetings): every
+        // meeting note, to process or processed, and the one note New meeting writes
+        // into the inbox area.
+        services.AddSingleton<IBrainMeetings>(sp => new BrainMeetingStore(sp.GetRequiredService<BrainFolderSource>()));
+
         // The Brain notes that link to a repository chapter, read in reverse from
         // the Brain's own database (local ADR 0027 §6) — so the repository's
         // devbook shows its owner "From your Brain" and nothing is written there.

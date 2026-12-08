@@ -72,7 +72,7 @@ public sealed class BrainSetupReaderTests : IDisposable
         Assert.False(summary.HasConventions);
         Assert.True(summary.DefaultCollections);
         Assert.Equal(BrainConventions.DefaultCollections, summary.Collections);
-        Assert.Equal(["_templates"], summary.HiddenFolders);
+        Assert.Equal(["_templates", "archive/processed"], summary.HiddenFolders);
         Assert.Empty(summary.Templates);
     }
 
