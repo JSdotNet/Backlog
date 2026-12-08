@@ -13,7 +13,8 @@
 //   (git's common dir, as backlog-projects reads it), those folders and the recent starts stand in.
 // - Bottom, where the chat's composer sits: one box, "Describe a task or ask a question" (Enter
 //   starts, Shift+Enter a new line), and under it the chips: the folder, Worktree (a folder inside
-//   a clone), the model and effort, the permission mode. Each opens a small dropdown on its chip.
+//   a clone; on until the person unticks it, kept across starts and folders), the model and effort,
+//   the permission mode. Each opens a small dropdown on its chip.
 //
 // The first message names the tab (./sessions.js sessionNameFrom, a Shaping prefix kept) and, with
 // Worktree on, the branch: `git -C <clone> worktree add -b <branch> <root>/<repository>/<slug>`
@@ -110,7 +111,9 @@ export default class NewSessionView {
     this.mode = DEFAULT_PERMISSION_MODE;
     this.model = DEFAULT;
     this.effort = DEFAULT;
-    this.worktree = false;
+    // The person's preference: on until they untick it, kept across starts and folders. A folder
+    // outside git hides the chip and starts without a worktree (start checks cloneOf).
+    this.worktree = true;
     this.starting = false;
     this.error = null;
     // The dropdown open on a chip: "folder", "model", "mode" or null.
@@ -220,8 +223,7 @@ export default class NewSessionView {
     return find(layout())?.active === "new";
   }
 
-  // Asks git, once per folder, for the clone it belongs to. A chosen folder outside git leaves
-  // Worktree off.
+  // Asks git, once per folder, for the clone it belongs to.
   resolve(folder, cx) {
     const key = keyOf(folder);
     if (!key || this.git.has(key)) return;
@@ -231,7 +233,6 @@ export default class NewSessionView {
       const common = out?.code === 0 ? String(out.stdout ?? "").trim() : null;
       const clone = cloneFolderOf(common);
       this.git.set(key, clone ? { clone, repository: repositoryOf(folder, common) } : null);
-      if (!clone && this.folder && keyOf(this.folder) === key) this.worktree = false;
       cx.notify();
     });
   }
@@ -253,8 +254,6 @@ export default class NewSessionView {
     this.drop = null;
     this.resolve(this.folder, cx);
     this.discover(this.folder, cx);
-    // Known outside git (or not answered yet): no worktree to make from it.
-    if (!this.cloneOf(this.folder)) this.worktree = false;
     this.task.focus();
   }
 
@@ -456,7 +455,6 @@ export default class NewSessionView {
         this.typed = "";
         this.slash = null;
         this.addDirs = [];
-        this.worktree = false;
         this.spareBranch = branchFrom("");
         run("layout.select", { stack: STACK, child: CHAT });
       } catch (e) {
