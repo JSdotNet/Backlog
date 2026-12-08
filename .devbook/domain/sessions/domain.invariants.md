@@ -57,7 +57,7 @@ Enforced at: `CompositeAgentSessionSource.DuplicatesCollapseBeforeCounting` (`se
 ```meta
 type: invariant
 rule: sessions.session-log.state-is-derived-never-carried
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.A_record_answers_as_a_finished_session, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.ReplicatedAgentSessionSourceTests.State_is_derived_from_the_timestamp_and_goes_stale_on_its_own, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_live_file_that_has_gone_quiet_is_stalled]
+tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.A_record_answers_as_a_finished_session, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sync.ReplicatedAgentSessionSourceTests.State_is_derived_from_the_timestamp_and_goes_stale_on_its_own, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_live_file_that_has_gone_quiet_is_stalled]
 ```
 
 A session's `Session State` is worked out from the evidence on every reading, and is never stored or sent.
@@ -155,13 +155,13 @@ Enforced at: `AgentSessionRecordStore.ASessionIsIdentifiedByAgentAndSessionId` (
 ```meta
 type: invariant
 rule: sessions.session-log.only-the-gathering-environment-writes-a-session-record
-tests: [unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.Rules.SessionSyncRuleProofs.A_replicated_session_is_never_pushed, unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemorySessionReplicaTests.An_appended_record_is_stamped_with_the_scopes_machine, unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemorySessionReplicaTests.Two_machines_reporting_one_session_id_keep_two_records, unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemorySessionReplicaTests.Re_appending_a_session_replaces_that_machines_record, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.The_pushed_body_names_no_machine_id, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.A_replicated_session_is_never_pushed]
+tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.A_replicated_session_is_never_listed, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sync.SessionReplicationTests.A_replicated_session_is_never_listed, unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemorySessionReplicaTests.An_appended_record_is_stamped_with_the_scopes_machine, unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemorySessionReplicaTests.Two_machines_reporting_one_session_id_keep_two_records, unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemorySessionReplicaTests.Re_appending_a_session_replaces_that_machines_record, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.The_pushed_body_names_no_machine_id, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.A_replicated_session_is_never_pushed]
 ```
 
 A session record is written only by the environment that gathered it, and a record that arrived through sync is never pushed again.
 A second push of the same session replaces that environment's own record and reaches no other. An environment that re-published another's records would attach somebody else's work to itself.
 
-Enforced at: `SessionSyncSession.OnlyTheGatheringEnvironmentWritesASessionRecord` (`sessions.session-log.only-the-gathering-environment-writes-a-session-record`), in `SessionSyncSession.IsOwn()`, which pushes only sessions of local or recorded origin; also held at `SessionRecordKey.For()`, which leads the key with the machine id; `PushSessionsCommandHandler`, which takes the machine from the sender's token because the record carries none; `SessionSyncSession`, which pushes only sessions of local or recorded origin (`IsOwn()`)
+Enforced at: `SessionReplication.OnlyTheGatheringEnvironmentWritesASessionRecord` (`sessions.session-log.only-the-gathering-environment-writes-a-session-record`), in `SessionReplication.IsOwn()`, so `SessionReplication.ListChangedSinceAsync()` lists for the push only sessions of local or recorded origin; also held at `SessionRecordKey.For()`, which leads the key with the machine id; `PushSessionsCommandHandler`, which takes the machine from the sender's token because the record carries none
 
 ### Invariant: Only the published fields travel
 
@@ -180,7 +180,7 @@ Enforced at: the `SessionRecord` wire contract, which only `SessionRecordMapping
 ```meta
 type: invariant
 rule: sessions.session-log.the-desktop-records-facts-never-travel
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.Only_a_local_answer_carries_the_desktop_record, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.The_desktop_record_facts_never_change_the_pushed_record, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.The_sidebar_title_never_reaches_the_mapped_record, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.FileSystem.AgentSessionRecordStoreTests.A_record_keeps_no_desktop_record_facts, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.CompositeAgentSessionSourceTests.Only_a_local_answer_carries_the_desktop_record]
+tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.Only_a_local_answer_carries_the_desktop_record, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.The_desktop_record_facts_never_change_the_pushed_record, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sync.SessionRecordMappingTests.The_sidebar_title_never_reaches_the_mapped_record, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.FileSystem.AgentSessionRecordStoreTests.A_record_keeps_no_desktop_record_facts, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.CompositeAgentSessionSourceTests.Only_a_local_answer_carries_the_desktop_record]
 ```
 
 A session's archived flag, scheduled task and sidebar title never leave the machine, are never kept on its session record, and are never carried by a Recorded or Replicated answer.
@@ -1157,7 +1157,7 @@ An answer becomes a delivery only when the device it came from is one of the own
 An answer from a revoked or unknown device is dropped: the question stays open, and the audit log records the device and the question.
 A device that cannot be checked is never taken as paired; the answer waits for the next start.
 
-Enforced at: `QuestionRelay.OnlyAPairedDevicesAnswerReachesTheSession` (`sessions.question-relay.only-a-paired-devices-answer-reaches-the-session`), in `QuestionRelay.HandleAnswerAsync()`; also held at `NotificationSyncSession` (before `Accept()`), `QuestionRelay.HandleAnswerAsync()` (asks `IPairedDevices` before recording), `RosterPairedDevices.StandingOfAsync()` (the owner's device list)
+Enforced at: `QuestionRelay.OnlyAPairedDevicesAnswerReachesTheSession` (`sessions.question-relay.only-a-paired-devices-answer-reaches-the-session`), in `QuestionRelay.HandleAnswerAsync()`; also held at `NotificationSyncSession.ReplyComesFromADevicePairedNow` (before `Accept()`), `QuestionRelay.HandleAnswerAsync()` (asks `IPairedDevices` before recording), `RosterPairedDevices.StandingOfAsync()` (the owner's device list)
 
 ### Invariant: A delivery carries only the stored question and the accepted answer
 

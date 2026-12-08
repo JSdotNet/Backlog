@@ -83,7 +83,7 @@ always say which set you mean.
 | [0001](0001-adopt-dotnet-10.md) | .NET 10 as target framework | `active` | every .NET project |
 | [0002](0002-central-package-management.md) | Central Package Management | `active` | `Directory.Packages.props` |
 | [0003](0003-aspire-for-web-services.md) | .NET Aspire orchestration | `active` | `src/Aspire/`, every host |
-| [0004](0004-result-objects-for-expected-failures.md) | Result objects for expected failures | `active` | `Backlog.SharedKernel`, module handlers |
+| [0004](0004-result-objects-for-expected-failures.md) | Result objects for expected failures | `active` | `JSdotNet.Domain`, module handlers |
 | [0005](0005-modular-monolith-structure.md) | Modular monolith structure | `active` | the whole `src/` layout |
 | [0006](0006-cqrs-for-api-projects.md) | Lightweight CQRS, no mediator | `active` | module feature slices |
 | [0007](0007-minimal-apis-over-controllers.md) | Minimal APIs over controllers | `active` | the sync service |

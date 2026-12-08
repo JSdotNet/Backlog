@@ -1,7 +1,7 @@
 # ADR 0004: Result objects for expected failures
 
 ```meta
-related: [".devbook/arc42/05-building-block-view.md", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/05-building-block-view.md", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md"]
 ```
 
 Inherited from the organization's ADR 0004 (decided 2026-06-01,
@@ -30,14 +30,15 @@ human-readable message, and optionally validation detail.
 
 ## How Backlog applies it
 
-- `src/Core/Backlog.SharedKernel/Results/` holds `Result`, `Result<T>`, and
-  `Error`. Module handlers return them; the desktop and mobile hosts branch on
-  them.
+- `JSdotNet.Domain.Results`, in `src/Libraries/JSdotNet.Domain/`, holds `Result`,
+  `Result<T>`, and `Error`
+  ([local ADR 0079](../0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md)).
+  Module handlers return them; the desktop and mobile hosts branch on them.
 - `Error` is a `readonly record struct (Code, Message, ErrorType)` — a stable
   code such as `entry.not_found`, a message safe to show the person using the
   app, and a type a host maps to UI state or an HTTP status.
-- `Result` refuses to be constructed inconsistently: a success carrying an error,
-  or a failure carrying `Error.None`, throws.
+- `Result` is a C# union of `Ok` and `Error`, so a success cannot carry an error,
+  and `Result.Failure` refuses `Error.None`.
 - **The HTTP surface is rule 4 in one file.** Every handler in
   `Backlog.Modules.Sync` returns `Result` / `Result<T>`, and
   `Backlog.Modules.Sync.Api/Endpoints/SyncResults.cs` is the single place a
@@ -47,6 +48,9 @@ human-readable message, and optionally validation detail.
 
 ## Deviations and gaps
 
+- **Domain models do not throw for their invariants** (rule 2). Local ADR 0079 makes
+  each invariant a named rule whose violation the aggregate returns as an `Error`
+  coded by the rule id, so the application layer has nothing to translate.
 - The shape is richer than the organization's sketch — one `Error` value object
   rather than loose `ErrorCode` / `ErrorMessage` strings, plus an `ErrorType`
   classification. Same contract, better typed.

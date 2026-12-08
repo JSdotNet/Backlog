@@ -774,11 +774,12 @@ private static partial void LogGrantRefused(ILogger logger, Guid grantId, McpGra
 ## Results and Errors
 
 ```meta
-related: [".devbook/arc42/adr/guidelines/0004-result-objects-for-expected-failures.md", ".devbook/arc42/adr/guidelines/0017-http-error-contract-and-problem-details.md"]
+related: [".devbook/arc42/adr/guidelines/0004-result-objects-for-expected-failures.md", ".devbook/arc42/adr/guidelines/0017-http-error-contract-and-problem-details.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md"]
 ```
 
 An operation that can fail for a reason its caller must handle returns a `Result`, a
-C# 15 union in `Backlog.SharedKernel.Results`. A fault nobody can anticipate stays an
+C# 15 union in `JSdotNet.Domain.Results`, from `src/Libraries/JSdotNet.Domain`
+([local ADR 0079](adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md)). A fault nobody can anticipate stays an
 exception.
 
 ```csharp
