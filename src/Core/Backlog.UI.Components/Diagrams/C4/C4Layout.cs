@@ -150,6 +150,50 @@ public static class C4LayoutEngine
     private const double BoundaryHeader = 26;
     private const double Margin = 28;
 
+    /// <summary>The width a label's character takes at the labels' 10.5px size, rounded
+    /// up so a run of wide letters is not underestimated, and the halo the stylesheet
+    /// paints round a label: a 4px stroke, half of it outside the glyphs on each side.</summary>
+    private const double LabelCharacterWidth = 6;
+    private const double LabelHalo = 4;
+
+    /// <summary>How much of a line between two cards in a row shows each side of its
+    /// label: enough to read as a line, with the arrowhead clear at its end.</summary>
+    private const double VisibleLine = 28;
+
+    /// <summary>The widest a column gap grows for its labels. A wider gap than this
+    /// makes a four-card row wider than a pane; a label past it covers more of its
+    /// line instead.</summary>
+    private const double MaxColumnGap = 280;
+
+    /// <summary>
+    /// The distance between two lines that join the same pair of cards: a little more
+    /// than the height <see cref="Spread"/> keeps between two labels.
+    /// <para>
+    /// That keeps each label on its own line where the lines run side to side, stacked
+    /// one above the other. Where they run up and down the labels sit level, so Spread
+    /// still nudges all but one of them down — which slides each along its own vertical
+    /// line rather than off it.
+    /// </para>
+    /// </summary>
+    private const double LaneSpacing = 24;
+
+    /// <summary>
+    /// How far apart the runs of two detours between one pair of cards lie, above or
+    /// below the cards.
+    /// <para>
+    /// Wider than <see cref="LaneSpacing"/> because a label sits at the curve's middle,
+    /// which a cubic only carries three quarters of the way out to its run. Runs 24px
+    /// apart put the two labels 18px apart, closer than <see cref="Spread"/> allows, and
+    /// it nudged the outer one down through the cards to below them, nowhere near its
+    /// own arc. At 32 the labels sit 24px apart, each on its own line.
+    /// </para>
+    /// </summary>
+    private const double DetourLaneSpacing = 32;
+
+    /// <summary>How close a lane may come to a card's corner: the card's corner
+    /// radius, so a line never starts on the curve.</summary>
+    private const double LaneInset = 8;
+
     /// <summary>How many cards sit in a row inside a boundary before it wraps. Four
     /// keeps a container view of a typical system about as wide as it is tall, which
     /// is the shape that fits a pane.</summary>
@@ -189,9 +233,72 @@ public static class C4LayoutEngine
         // A cell is either one card or one boundary full of cards. Layering happens
         // over cells, so a system that was opened up moves as a whole.
         var card = new CardSize(options.CardWidth ?? DefaultCardWidth, options.CardHeight ?? DefaultCardHeight);
-        var gaps = new Gaps(ColumnGap, RowGap);
-        var cells = BuildCells(workspace, nodes, elements, card, gaps);
         var edges = C4MermaidWriter.VisibleRelationships(workspace, view);
+        var gaps = new Gaps(ColumnGap, RowGap);
+        var laid = Lay(workspace, view, nodes, elements, edges, card, gaps);
+
+        // Which lines run from one card's side to the next card's is only known once
+        // the cards are placed, so a view whose labels need wider columns is laid out
+        // a second time with them. Only the gap moves: the ranks, the rows and the
+        // order in each come out the same, and a line that ran side to side still does,
+        // since its cards only move further apart sideways.
+        //
+        // The reverse does not hold. A line between two rows ran up and down because its
+        // cards were further apart down than across; widening the gap moves them further
+        // across, and chosen afresh it would turn to leave by the side — a side-to-side
+        // line the gap was never sized for. So each pair keeps the way it ran at the
+        // first placement.
+        var upright = new HashSet<(string, string)>();
+        var column = ColumnGapFor(edges, laid, gaps.Column);
+        if (column > gaps.Column)
+        {
+            upright = Upright(edges, laid);
+            laid = Lay(workspace, view, nodes, elements, edges, card, gaps with { Column = column });
+        }
+
+        var (placedNodes, placedBoundaries, bands) = laid;
+
+        var placedEdges = Route(edges, placedNodes, bands, upright);
+
+        var width = placedNodes.Count == 0 ? 0 : placedNodes.Max(node => node.X + node.Width) + Margin;
+        var height = placedNodes.Count == 0 ? 0 : placedNodes.Max(node => node.Y + node.Height) + Margin;
+
+        // A boundary may reach past its last card, and an edge label may sit outside
+        // both, so the canvas is the union rather than the cards alone.
+        foreach (var boundary in placedBoundaries)
+        {
+            width = Math.Max(width, boundary.X + boundary.Width + Margin);
+            height = Math.Max(height, boundary.Y + boundary.Height + Margin);
+        }
+
+        foreach (var band in bands)
+        {
+            width = Math.Max(width, band.Placed.X + band.Placed.Width + Margin);
+            height = Math.Max(height, band.Placed.Y + band.Placed.Height + Margin);
+        }
+
+        return new C4Diagram(width, height, placedBoundaries, placedNodes, placedEdges)
+        {
+            Groups = [.. bands.Select(band => band.Placed)]
+        };
+    }
+
+    // ---- cells -----------------------------------------------------------------
+
+    /// <summary>The cards, frames and group bands of one placement.</summary>
+    private sealed record Laid(List<C4PlacedNode> Nodes, List<C4PlacedBoundary> Boundaries, List<Band> Bands);
+
+    /// <summary>Builds the cells, ranks them and places them at the given gaps.</summary>
+    private static Laid Lay(
+        C4Workspace workspace,
+        C4View view,
+        IReadOnlyList<C4Node> nodes,
+        Dictionary<string, C4Element> elements,
+        IReadOnlyList<C4VisibleRelationship> edges,
+        CardSize card,
+        Gaps gaps)
+    {
+        var cells = BuildCells(workspace, nodes, elements, card, gaps);
 
         // Bands set beside the picture take no row: ranking them would put whatever
         // they relate to on the rows round them, which is how the system came to sit
@@ -201,7 +308,11 @@ public static class C4LayoutEngine
 
         AssignRanks(ranked, edges);
         Place(ranked, gaps);
-        PlaceBeside(beside, ranked, edges, gaps);
+
+        // The column of bands stands off the picture by the default gap whatever the
+        // cards were spaced at: the widening is for the lines between cards, and a
+        // line out to a band already has the offset's two gaps of room.
+        PlaceBeside(beside, ranked, edges, gaps with { Column = ColumnGap });
 
         var placedNodes = new List<C4PlacedNode>();
         var placedBoundaries = new List<C4PlacedBoundary>();
@@ -261,32 +372,89 @@ public static class C4LayoutEngine
             }
         }
 
-        var placedEdges = Route(edges, placedNodes, bands);
-
-        var width = placedNodes.Count == 0 ? 0 : placedNodes.Max(node => node.X + node.Width) + Margin;
-        var height = placedNodes.Count == 0 ? 0 : placedNodes.Max(node => node.Y + node.Height) + Margin;
-
-        // A boundary may reach past its last card, and an edge label may sit outside
-        // both, so the canvas is the union rather than the cards alone.
-        foreach (var boundary in placedBoundaries)
-        {
-            width = Math.Max(width, boundary.X + boundary.Width + Margin);
-            height = Math.Max(height, boundary.Y + boundary.Height + Margin);
-        }
-
-        foreach (var band in bands)
-        {
-            width = Math.Max(width, band.Placed.X + band.Placed.Width + Margin);
-            height = Math.Max(height, band.Placed.Y + band.Placed.Height + Margin);
-        }
-
-        return new C4Diagram(width, height, placedBoundaries, placedNodes, placedEdges)
-        {
-            Groups = [.. bands.Select(band => band.Placed)]
-        };
+        return new Laid(placedNodes, placedBoundaries, bands);
     }
 
-    // ---- cells -----------------------------------------------------------------
+    /// <summary>
+    /// The column gap that leaves each line running side to side between two cards
+    /// visible past both ends of its label.
+    /// <para>
+    /// A label is drawn on its line, over a halo of the background, and the step badge
+    /// above it is a little narrower. At the default gap a label of any length covered
+    /// the whole of its line — four calls between two cards read as four captions with
+    /// no lines at all — so the gap grows to the widest such label plus
+    /// <see cref="VisibleLine"/> of line each side, for the arrowhead and the line
+    /// leaving the card.
+    /// </para>
+    /// <para>
+    /// Only a line that leaves one card's side and reaches the next card's side counts.
+    /// One between the top and bottom sides runs the row gap, and one that has to go
+    /// round a card in between is drawn as a detour, over or under the row, with all
+    /// the room it needs. Capped at <see cref="MaxColumnGap"/>, so a sentence of a label
+    /// does not stretch a view past what a pane can show; past the cap it covers more of
+    /// its line.
+    /// </para>
+    /// </summary>
+    private static double ColumnGapFor(IReadOnlyList<C4VisibleRelationship> edges, Laid laid, double gap)
+    {
+        var positions = laid.Nodes.ToDictionary(node => node.Node.ElementId, StringComparer.OrdinalIgnoreCase);
+        var bundles = Bundle(edges, laid.Bands);
+        var wanted = gap;
+
+        foreach (var edge in edges)
+        {
+            if (bundles.ContainsKey(edge)) continue;
+            if (!positions.TryGetValue(edge.FromId, out var from)) continue;
+            if (!positions.TryGetValue(edge.ToId, out var to)) continue;
+            if (ReferenceEquals(from, to)) continue;
+
+            var (x1, y1, x2, y2) = Anchors(from, to, 0, 1);
+            if (Math.Abs(y2 - y1) >= Math.Abs(x2 - x1)) continue;
+
+            var pull = Math.Abs(x2 - x1) * 0.45;
+            var sign = Math.Sign(x2 - x1);
+            var obstacles = laid.Nodes.Where(node => !ReferenceEquals(node, from) && !ReferenceEquals(node, to)).ToList();
+            if (Crosses(x1, y1, x1 + sign * pull, y1, x2 - sign * pull, y2, x2, y2, obstacles)) continue;
+
+            // Widening the gap by the shortfall widens the room between these two
+            // sides by at least as much: there is at least one gap between them.
+            var shortfall = LabelWidth(edge) + 2 * VisibleLine - Math.Abs(x2 - x1);
+            wanted = Math.Max(wanted, gap + shortfall);
+        }
+
+        return Math.Min(wanted, Math.Max(gap, MaxColumnGap));
+    }
+
+    /// <summary>The pairs whose line runs between a top and a bottom side at this
+    /// placement, which keep doing so however far the gap later moves them across.</summary>
+    private static HashSet<(string, string)> Upright(IReadOnlyList<C4VisibleRelationship> edges, Laid laid)
+    {
+        var positions = laid.Nodes.ToDictionary(node => node.Node.ElementId, StringComparer.OrdinalIgnoreCase);
+        var upright = new HashSet<(string, string)>();
+
+        foreach (var edge in edges)
+        {
+            if (!positions.TryGetValue(edge.FromId, out var from)) continue;
+            if (!positions.TryGetValue(edge.ToId, out var to)) continue;
+
+            var (x1, y1, x2, y2) = Anchors(from, to, 0, 1);
+            if (Math.Abs(y2 - y1) >= Math.Abs(x2 - x1)) upright.Add(Pair(edge));
+        }
+
+        return upright;
+    }
+
+    /// <summary>How wide a relationship's label is drawn: the wider of its description
+    /// and its bracketed technology, about 6px a character at the labels' 10.5px, plus
+    /// the 2px halo each side the stylesheet paints behind the text. The SVG writer
+    /// puts each on one line and never wraps it.</summary>
+    private static double LabelWidth(C4VisibleRelationship edge)
+    {
+        var description = edge.Description?.Length ?? 0;
+        var technology = string.IsNullOrWhiteSpace(edge.Technology) ? 0 : edge.Technology.Length + 2;
+
+        return Math.Max(description, technology) * LabelCharacterWidth + LabelHalo;
+    }
 
     /// <summary>The size every card of one layout is placed at.</summary>
     private readonly record struct CardSize(double Width, double Height);
@@ -767,20 +935,30 @@ public static class C4LayoutEngine
     /// <summary>
     /// Routes each edge as a cubic curve between the two cards' nearest sides.
     /// <para>
-    /// Curved for two reasons. Two edges between the same pair of rows fall exactly on
-    /// top of each other as straight lines, and a curve leaving a card vertically
-    /// makes the direction readable where a diagonal does not.
+    /// Curved for two reasons. Two edges between different cards in the same pair of
+    /// rows fall exactly on top of each other as straight lines, and a curve leaving a
+    /// card vertically makes the direction readable where a diagonal does not.
+    /// </para>
+    /// <para>
+    /// A curve does nothing for two edges between the same pair of cards: they leave
+    /// and reach the same points, so they are one line with the labels stacked on it.
+    /// A dynamic view does that whenever one element calls another twice. Each such
+    /// edge gets its own lane along the facing sides instead, and with it its own line,
+    /// arrowhead and label.
     /// </para>
     /// </summary>
     private static List<C4PlacedEdge> Route(
         IReadOnlyList<C4VisibleRelationship> edges,
         List<C4PlacedNode> placed,
-        List<Band> bands)
+        List<Band> bands,
+        IReadOnlySet<(string, string)> upright)
     {
         var positions = placed.ToDictionary(node => node.Node.ElementId, StringComparer.OrdinalIgnoreCase);
         var routed = new List<C4PlacedEdge>();
         var bundles = Bundle(edges, bands);
         var drawnBundles = new HashSet<EdgeBundle>(ReferenceEqualityComparer.Instance);
+        var laneCounts = LaneCounts(edges, bundles);
+        var taken = new Dictionary<(string, string), int>();
 
         foreach (var edge in edges)
         {
@@ -806,7 +984,21 @@ public static class C4LayoutEngine
             var technology = bundle is null ? edge.Technology : bundle.Technology;
             var group = bundle?.Band.Placed.Name;
 
-            var (x1, y1, x2, y2) = Anchors(from, to);
+            // Lanes are counted out in drawing order, so the first step between a pair
+            // takes the top or left lane whichever way it runs.
+            var lane = 0;
+            var laneCount = 1;
+            var keepUpright = false;
+            if (bundle is null)
+            {
+                var pair = Pair(edge);
+                laneCount = laneCounts[pair];
+                lane = taken.GetValueOrDefault(pair);
+                taken[pair] = lane + 1;
+                keepUpright = upright.Contains(pair);
+            }
+
+            var (x1, y1, x2, y2) = Anchors(from, to, lane, laneCount, keepUpright);
 
             // The control points pull straight out of the side the edge left, which is
             // what gives the curve its direction rather than a lazy diagonal bow.
@@ -831,7 +1023,14 @@ public static class C4LayoutEngine
             {
                 var clear = false;
 
-                foreach (var candidate in Detours(from, to, obstacles, vertical))
+                // A detour leaves and enters by the top and bottom sides, so its lane is a
+                // shift along them, and a run further out than the lane inside it: the
+                // first lane innermost over the top, the last innermost underneath.
+                var shift = Lane(lane, laneCount, Math.Min(from.Width, to.Width));
+                var over = lane * DetourLaneSpacing;
+                var under = (laneCount - 1 - lane) * DetourLaneSpacing;
+
+                foreach (var candidate in Detours(from, to, obstacles, vertical, shift, over, under))
                 {
                     if (Crosses(candidate.X1, candidate.Y1, candidate.C1X, candidate.C1Y, candidate.C2X, candidate.C2Y, candidate.X2, candidate.Y2, obstacles)) continue;
 
@@ -846,6 +1045,11 @@ public static class C4LayoutEngine
                 // instead. That happens where the cards are in a grid — a component view
                 // is one — and an edge has to pass a row, then a column, then another
                 // row: no single curve has enough bends in it to do that.
+                //
+                // The router knows nothing of lanes, so two calls between one pair that
+                // both end up here still share a line. It is the rare case — a pair the
+                // grid separates, called more than once — and the router walks a grid of
+                // fixed points that a lane would have to be threaded through.
                 if (!clear)
                 {
                     var around = C4Router.Around(from, to, obstacles);
@@ -993,15 +1197,33 @@ public static class C4LayoutEngine
     /// The endpoints stay on the cards they belong to throughout: a detour changes the
     /// path, never what it connects, so the arrowhead always lands where it should.
     /// </para>
+    /// <para>
+    /// <paramref name="shift"/> is the edge's lane. It moves both ends along their
+    /// sides and the run between them by the same amount, so two calls between one pair
+    /// detour side by side rather than on one line. Which way round is tried is still
+    /// decided from the cards, so every lane of a pair takes the same way round.
+    /// </para>
+    /// <para>
+    /// Where the run lies above or below the cards, the lane only ever moves it further
+    /// out: by <paramref name="over"/> above them and <paramref name="under"/> below,
+    /// never less than nothing. Moving it by the shift alone took the outer lanes of four
+    /// calls further in than the clearance kept them out, and over the top of their own
+    /// card — which the crossing check never sees, because a card is not in its own way.
+    /// </para>
     /// </summary>
     private static IEnumerable<EdgePath> Detours(
         C4PlacedNode from,
         C4PlacedNode to,
         List<C4PlacedNode> obstacles,
-        bool vertical)
+        bool vertical,
+        double shift,
+        double over,
+        double under)
     {
         var fromCx = from.X + from.Width / 2;
         var toCx = to.X + to.Width / 2;
+        var fromX = fromCx + shift;
+        var toX = toCx + shift;
         var fromCy = from.Y + from.Height / 2;
         var toCy = to.Y + to.Height / 2;
 
@@ -1020,14 +1242,14 @@ public static class C4LayoutEngine
 
         EdgePath Over(double clearance)
         {
-            var apex = Math.Min(ceiling, Math.Min(from.Y, to.Y)) - clearance;
-            return new EdgePath(fromCx, from.Y, fromCx, apex, toCx, apex, toCx, to.Y);
+            var apex = Math.Min(ceiling, Math.Min(from.Y, to.Y)) - clearance - over;
+            return new EdgePath(fromX, from.Y, fromX, apex, toX, apex, toX, to.Y);
         }
 
         EdgePath Under(double clearance)
         {
-            var apex = Math.Max(floor, Math.Max(from.Y + from.Height, to.Y + to.Height)) + clearance;
-            return new EdgePath(fromCx, from.Y + from.Height, fromCx, apex, toCx, apex, toCx, to.Y + to.Height);
+            var apex = Math.Max(floor, Math.Max(from.Y + from.Height, to.Y + to.Height)) + clearance + under;
+            return new EdgePath(fromX, from.Y + from.Height, fromX, apex, toX, apex, toX, to.Y + to.Height);
         }
 
         // Two ways to use a lane, because the obvious one does not hold it.
@@ -1042,7 +1264,7 @@ public static class C4LayoutEngine
         {
             var startY = toCy > fromCy ? from.Y + from.Height : from.Y;
             var endY = toCy > fromCy ? to.Y : to.Y + to.Height;
-            return new EdgePath(fromCx, startY, lane, startY, lane, endY, toCx, endY);
+            return new EdgePath(fromX, startY, lane + shift, startY, lane + shift, endY, toX, endY);
         }
 
         // Runs at a given height, leaving and entering each card by whichever of its
@@ -1053,14 +1275,22 @@ public static class C4LayoutEngine
         {
             var startY = lane > fromCy ? from.Y + from.Height : from.Y;
             var endY = lane > toCy ? to.Y + to.Height : to.Y;
-            return new EdgePath(fromCx, startY, fromCx, lane, toCx, lane, toCx, endY);
+
+            // Out, the same as Over and Under, where the corridor lies above or below
+            // both cards. One between them has a card on each side, so there is no out;
+            // the lane moves it by the shift alone.
+            var at = lane < Math.Min(fromCy, toCy) ? lane - over
+                : lane > Math.Max(fromCy, toCy) ? lane + under
+                : lane + shift;
+
+            return new EdgePath(fromX, startY, fromX, at, toX, at, toX, endY);
         }
 
         EdgePath Through(double lane)
         {
             var startY = toCy > fromCy ? from.Y + from.Height : from.Y;
             var endY = toCy > fromCy ? to.Y : to.Y + to.Height;
-            return new EdgePath(fromCx, startY, lane, endY, lane, endY, toCx, endY);
+            return new EdgePath(fromX, startY, lane + shift, endY, lane + shift, endY, toX, endY);
         }
 
         // Every edge is offered both families, in the order its own shape prefers.
@@ -1248,6 +1478,10 @@ public static class C4LayoutEngine
     /// other, and none of them readable.
     /// </para>
     /// </summary>
+    /// <summary>Where along its curve <see cref="Spread"/> tries a label that collides
+    /// at the middle, nearest the middle first.</summary>
+    private static readonly double[] Slides = [0.35, 0.65, 0.25, 0.75];
+
     private static List<C4PlacedEdge> Spread(List<C4PlacedEdge> edges, List<C4PlacedNode> placed)
     {
         var spread = new List<C4PlacedEdge>(edges.Count);
@@ -1258,6 +1492,22 @@ public static class C4LayoutEngine
             var x = edge.LabelX;
             var y = edge.LabelY;
             var step = 0;
+
+            // A curve's label first slides along its own curve, either side of the
+            // middle. Two calls between one pair of rows run side by side, a lane apart,
+            // with their middles level; nudged straight down, the second label left its
+            // line, where sliding keeps it on it.
+            if (Taken(used, x, y) && Cubic(edge.Path) is { } curve)
+            {
+                foreach (var t in Slides)
+                {
+                    var (slidX, slidY) = Point(t, curve.X1, curve.Y1, curve.C1X, curve.C1Y, curve.C2X, curve.C2Y, curve.X2, curve.Y2);
+                    if (Taken(used, slidX, slidY) || OnACard(placed, edge, slidX, slidY)) continue;
+
+                    (x, y) = (slidX, slidY);
+                    break;
+                }
+            }
 
             // Nudged clear of other labels *and* of any card the edge does not touch.
             // Only checking labels was not enough: a nudge of up to eight steps moves a
@@ -1280,6 +1530,22 @@ public static class C4LayoutEngine
 
         return spread;
 
+        static EdgePath? Cubic(string path)
+        {
+            var parts = path.Replace(",", " ", StringComparison.Ordinal)
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length != 10 || parts[0] != "M" || parts[3] != "C") return null;
+
+            var n = new double[8];
+            for (var index = 0; index < 8; index++)
+            {
+                var token = parts[index < 2 ? index + 1 : index + 2];
+                if (!double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out n[index])) return null;
+            }
+
+            return new EdgePath(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7]);
+        }
+
         static bool Taken(List<(double X, double Y)> used, double x, double y) =>
             used.Any(seen => Math.Abs(seen.X - x) < 120 && Math.Abs(seen.Y - y) < 22);
 
@@ -1292,23 +1558,80 @@ public static class C4LayoutEngine
 
     /// <summary>The two points an edge runs between: the facing sides of the cards,
     /// so a line never starts inside the box it leaves.</summary>
-    private static (double X1, double Y1, double X2, double Y2) Anchors(C4PlacedNode from, C4PlacedNode to)
+    /// <param name="lane">Which of <paramref name="laneCount"/> lines between this pair
+    /// of cards this one is. One lane runs between the middles of the two sides; several
+    /// are spread along the sides, centred on the middle, the same distance at both
+    /// ends so the lines run side by side.</param>
+    /// <param name="upright">Between the top and bottom sides whatever the cards'
+    /// centres say: a pair that ran up and down before the column gap widened.</param>
+    private static (double X1, double Y1, double X2, double Y2) Anchors(
+        C4PlacedNode from,
+        C4PlacedNode to,
+        int lane,
+        int laneCount,
+        bool upright = false)
     {
         var fromCx = from.X + from.Width / 2;
         var fromCy = from.Y + from.Height / 2;
         var toCx = to.X + to.Width / 2;
         var toCy = to.Y + to.Height / 2;
 
-        if (Math.Abs(toCy - fromCy) >= Math.Abs(toCx - fromCx))
+        if (upright || Math.Abs(toCy - fromCy) >= Math.Abs(toCx - fromCx))
         {
+            var dx = Lane(lane, laneCount, Math.Min(from.Width, to.Width));
+
             return toCy > fromCy
-                ? (fromCx, from.Y + from.Height, toCx, to.Y)
-                : (fromCx, from.Y, toCx, to.Y + to.Height);
+                ? (fromCx + dx, from.Y + from.Height, toCx + dx, to.Y)
+                : (fromCx + dx, from.Y, toCx + dx, to.Y + to.Height);
         }
 
+        var dy = Lane(lane, laneCount, Math.Min(from.Height, to.Height));
+
         return toCx > fromCx
-            ? (from.X + from.Width, fromCy, to.X, toCy)
-            : (from.X, fromCy, to.X + to.Width, toCy);
+            ? (from.X + from.Width, fromCy + dy, to.X, toCy + dy)
+            : (from.X, fromCy + dy, to.X + to.Width, toCy + dy);
+    }
+
+    /// <summary>
+    /// How far a lane sits from the middle of a side <paramref name="side"/> long.
+    /// <para>
+    /// A lane apart is as far as <see cref="Spread"/> needs two labels to be before it
+    /// stops nudging one of them off its line. Where the side is too short for that,
+    /// the lanes close up rather than run past the rounded corner and off the card.
+    /// </para>
+    /// </summary>
+    private static double Lane(int lane, int laneCount, double side)
+    {
+        if (laneCount < 2) return 0;
+
+        var reach = Math.Max(0, side / 2 - LaneInset);
+        var spacing = Math.Min(LaneSpacing, 2 * reach / (laneCount - 1));
+
+        return (lane - (laneCount - 1) / 2.0) * spacing;
+    }
+
+    /// <summary>
+    /// How many lines each pair of cards gets, whichever way each runs.
+    /// <para>
+    /// A bundled edge is not counted: it is drawn to the band, not to the card, and
+    /// only once for the set it stands for.
+    /// </para>
+    /// </summary>
+    private static Dictionary<(string, string), int> LaneCounts(
+        IReadOnlyList<C4VisibleRelationship> edges,
+        Dictionary<C4VisibleRelationship, EdgeBundle> bundles) =>
+        edges
+            .Where(edge => !bundles.ContainsKey(edge))
+            .GroupBy(Pair)
+            .ToDictionary(pair => pair.Key, pair => pair.Count());
+
+    /// <summary>The pair of cards an edge joins, the same key for either direction.</summary>
+    private static (string, string) Pair(C4VisibleRelationship edge)
+    {
+        var from = edge.FromId.ToUpperInvariant();
+        var to = edge.ToId.ToUpperInvariant();
+
+        return string.CompareOrdinal(from, to) <= 0 ? (from, to) : (to, from);
     }
 
     private static bool IsExternal(C4Workspace workspace, C4View view, string elementId)
