@@ -126,6 +126,66 @@ public sealed class FactoryAutonomyReplicationTests : IDisposable
         }
     }
 
+    /// <summary>Lowering here clears the higher level shown as another device's: the lower is set
+    /// after it, so it travels there and applies.</summary>
+    [Fact]
+    public async Task Lowering_here_clears_the_higher_level_shown_as_another_devices()
+    {
+        await RaiseAsync(_desk, AutonomyLevel.Dark);
+        Assert.Equal(1, Exchange(_desk, _laptop));
+        Assert.Equal(AutonomyLevel.Dark, AutonomyRecord.HigherElsewhere(_laptop.Autonomy.Get(Repository)));
+
+        _time.Advance(TimeSpan.FromMinutes(1));
+        _laptop.Autonomy.Lower(Repository, AutonomyLevel.Manual, "laptop");
+
+        Assert.Null(AutonomyRecord.HigherElsewhere(_laptop.Autonomy.Get(Repository)));
+        Exchange(_laptop, _desk);
+        Assert.Equal(AutonomyLevel.Manual, _desk.Autonomy.Get(Repository).Level);
+    }
+
+    /// <summary>A lower made on one desktop still reaches another whose later setting reached the
+    /// service first: the lowering desktop takes that setting and stamps the combined record past
+    /// it, so the service, where only a strictly later stamp wins, takes the lower.</summary>
+    [Fact]
+    public async Task A_lower_still_travels_when_another_desktops_later_setting_reached_the_service_first()
+    {
+        await RaiseAsync(_desk, AutonomyLevel.Dark);
+        await RaiseAsync(_laptop, AutonomyLevel.Dark);
+        var replica = new Dictionary<Guid, FactoryConfigurationChange>();
+
+        _time.Advance(TimeSpan.FromMinutes(1));
+        _laptop.Autonomy.Lower(Repository, AutonomyLevel.Factory, "laptop");
+        _time.Advance(TimeSpan.FromMinutes(1));
+        _desk.Autonomy.SaveSettings(Repository, new AutonomyLimits(DailyBudget: "3M tokens"), new AutonomySwitches(), new AutonomyReviewer(), false, ["infra/**"], "desk");
+
+        Push(_desk);
+        Assert.Equal(0, Push(_laptop));
+
+        foreach (var change in replica.Values) _laptop.Replication.Offer(change);
+        var laptop = _laptop.Autonomy.Get(Repository);
+        Assert.Equal(AutonomyLevel.Factory, laptop.Level);
+        Assert.Equal("3M tokens", laptop.Limits.DailyBudget);
+
+        Assert.Equal(1, Push(_laptop));
+        foreach (var change in replica.Values) _desk.Replication.Offer(change);
+
+        Assert.Equal(AutonomyLevel.Factory, _desk.Autonomy.Get(Repository).Level);
+
+        // A push into a replica where a strictly later stamp wins: how many it took.
+        int Push(Desktop from)
+        {
+            var taken = 0;
+            foreach (var change in from.Replication.ListChangedSince(DateTimeOffset.MinValue))
+            {
+                if (replica.TryGetValue(change.Id, out var stored) && change.UpdatedAt <= stored.UpdatedAt) continue;
+                replica[change.Id] = change;
+                taken++;
+            }
+
+            return taken;
+        }
+    }
+
     /// <summary>The newest level a person set on another device is what the panel shows, from
     /// any record pulled in — here one whose settings are older than this desktop's.</summary>
     [Fact]

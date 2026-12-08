@@ -209,8 +209,21 @@ public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
                 return null;
             }
 
+            // A lower travels to the other devices and applies there, being set after their
+            // levels, so a higher level shown as another device's no longer stands.
             var stamp = Stamp(current);
-            return current with { Level = target, LevelSetAt = stamp, By = by, UpdatedAt = stamp };
+            var elsewhere = current.OtherDeviceLevelSetAt < stamp
+                ? (Level: (AutonomyLevel?)null, SetAt: (DateTimeOffset?)null)
+                : (Level: current.OtherDeviceLevel, SetAt: current.OtherDeviceLevelSetAt);
+            return current with
+            {
+                Level = target,
+                LevelSetAt = stamp,
+                By = by,
+                UpdatedAt = stamp,
+                OtherDeviceLevel = elsewhere.Level,
+                OtherDeviceLevelSetAt = elsewhere.SetAt,
+            };
         }) ?? Get(repositoryAlias);
 
         return new AutonomyChangeResult(outcome, record);

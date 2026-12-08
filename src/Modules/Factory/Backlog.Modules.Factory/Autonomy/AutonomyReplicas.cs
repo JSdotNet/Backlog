@@ -66,6 +66,18 @@ public static class AutonomyReplicas
             };
         }
 
+        // Settings taken from a later record while this desktop keeps a lower level a person set
+        // after that record's: the merged record carries the lower, so it is stamped past the
+        // arriving record and every stamp held here, or the service, already at the arriving
+        // stamp, refuses it as a tie and the other devices never take the lower. A higher level
+        // kept here is never stamped on: no other device applies it, and two devices would echo
+        // it to each other forever.
+        if (settingsLater && !lowered && current.Level < arriving.Level && current.LevelSetAt > arriving.LevelSetAt)
+        {
+            var pastArriving = arriving.UpdatedAt.AddTicks(1);
+            next = next with { UpdatedAt = stampFloor > pastArriving ? stampFloor : pastArriving };
+        }
+
         if (lowered)
         {
             var pastHeld = current.UpdatedAt.AddTicks(1);
