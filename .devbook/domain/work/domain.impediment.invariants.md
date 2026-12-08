@@ -123,12 +123,12 @@ Enforced at: `HeldBackItem.NamesItsWholeIdentity` (`work.impediment.held-back-it
 type: invariant
 rule: work.impediment.release-of-nothing-changes-nothing
 related: [.devbook/domain/work/domain.impediment.md#holds-back]
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.ImpedimentRuleProofs.Releasing_an_item_it_does_not_hold_back_answers_that_nothing_changed, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentInvariantTests.Releasing_an_item_it_does_not_hold_back_changes_nothing]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.ImpedimentRuleProofs.Releasing_an_item_it_does_not_hold_back_answers_that_nothing_changed, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentInvariantTests.Releasing_an_item_it_does_not_hold_back_changes_nothing, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentsTests.Unlinking_an_item_it_does_not_hold_back_answers_that_nothing_changed_and_writes_nothing]
 ```
 
 Releasing an item the impediment does not hold back leaves its held-back items and its history unchanged.
 
-Enforced at: `ImpedimentRules.ReleaseOfNothingChangesNothing` (`work.impediment.release-of-nothing-changes-nothing`), in `Release()`, which answers that nothing changed for an item it does not hold back
+Enforced at: `ImpedimentRules.ReleaseOfNothingChangesNothing` (`work.impediment.release-of-nothing-changes-nothing`), in `Release()`, which answers the rule's error for an item it does not hold back, so `ReleaseItemCommand` writes nothing and its caller hears that nothing changed
 
 ### Invariant: Linking and unlinking leave the state and history alone
 

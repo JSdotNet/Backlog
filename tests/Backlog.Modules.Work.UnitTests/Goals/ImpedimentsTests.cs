@@ -114,6 +114,26 @@ public sealed class ImpedimentsTests : IDisposable
         Assert.Equal(saves, _repository.Saves);
     }
 
+    /// <summary>The rule <c>work.impediment.release-of-nothing-changes-nothing</c> reaches the
+    /// caller: unlinking what the impediment does not hold back answers the rule, not the
+    /// success a real unlink answers, and writes nothing.</summary>
+    [Fact]
+    public async Task Unlinking_an_item_it_does_not_hold_back_answers_that_nothing_changed_and_writes_nothing()
+    {
+        var bank = await RaiseAsync(holds: HeldBackItemDto.ForPlan("goals-standup"));
+        var saves = _repository.Saves;
+
+        var nothing = await Impediments.ReleaseAsync(bank.Id, HeldBackItemDto.ForPullRequest("acme/payments", 412), Cancellation);
+
+        Assert.Equal("work.impediment.release-of-nothing-changes-nothing", Assert.IsType<Error>(nothing.Value).Code);
+        Assert.Equal(saves, _repository.Saves);
+
+        var released = await Impediments.ReleaseAsync(bank.Id, HeldBackItemDto.ForPlan("goals-standup"), Cancellation);
+
+        Assert.Empty(Assert.IsType<Ok<ImpedimentDto>>(released.Value).Value.HoldsBack);
+        Assert.Equal(saves + 1, _repository.Saves);
+    }
+
     [Fact]
     public async Task Raising_without_a_title_is_refused_and_stores_nothing()
     {

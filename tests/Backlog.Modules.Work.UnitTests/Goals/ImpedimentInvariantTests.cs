@@ -236,14 +236,14 @@ public sealed class ImpedimentInvariantTests
         impediment.HoldBack(HeldPullRequest("acme/payments", 412));
         var history = impediment.History.ToList();
 
-        Assert.False(impediment.Release(HeldTask(Guid.NewGuid())));
-        Assert.False(impediment.Release(HeldPullRequest("acme/payments", 413)));
-        Assert.False(impediment.Release(HeldPlan("goals-standup")));
+        Assert.IsType<Error>(impediment.Release(HeldTask(Guid.NewGuid())).Value);
+        Assert.IsType<Error>(impediment.Release(HeldPullRequest("acme/payments", 413)).Value);
+        Assert.IsType<Error>(impediment.Release(HeldPlan("goals-standup")).Value);
 
         Assert.Equal([HeldTask(task), HeldPullRequest("acme/payments", 412)], impediment.HoldsBack);
         Assert.Equal(history, impediment.History);
 
-        Assert.True(impediment.Release(HeldPullRequest("ACME/payments", 412)));
+        Assert.IsType<Ok>(impediment.Release(HeldPullRequest("ACME/payments", 412)).Value);
         Assert.Equal([HeldTask(task)], impediment.HoldsBack);
     }
 

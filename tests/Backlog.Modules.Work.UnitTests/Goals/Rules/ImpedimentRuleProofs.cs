@@ -111,7 +111,7 @@ public sealed class ImpedimentRuleProofs
 
         var released = impediment.Release(HeldTask(Guid.NewGuid()));
 
-        Assert.False(released);
+        Assert.Equal("work.impediment.release-of-nothing-changes-nothing", Assert.IsType<Error>(released.Value).Code);
         Assert.Equal([held], impediment.HoldsBack);
     }
 
