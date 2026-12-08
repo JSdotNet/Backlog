@@ -75,6 +75,75 @@ public sealed class FactoryAutonomyReplicationTests : IDisposable
         Assert.Equal(AutonomyLevel.Dark, new FactoryAutonomyStore(_laptop.Folder).Read(Repository)!.OtherDeviceLevel);
     }
 
+    /// <summary>
+    /// A pulled lower must reach a third desktop. The desk and the tablet are at Dark; the
+    /// laptop lowers at t2. The desk saves a setting, then takes a configuration from a device
+    /// whose clock runs an hour ahead, and pushes both — its watermark now stands an hour ahead.
+    /// Only then does the laptop's lower reach it. The desk's record, stamped past everything it
+    /// holds, is listed past that watermark, the replica takes it over the desk's own earlier
+    /// copy, and the tablet ends lower too.
+    /// </summary>
+    [Fact]
+    public async Task A_lower_taken_late_still_travels_past_the_push_watermark_to_a_third_desktop()
+    {
+        using var tablet = new Desktop("tablet", _time);
+        var replica = new Dictionary<Guid, FactoryConfigurationChange>();
+        var watermark = DateTimeOffset.MinValue;
+
+        await RaiseAsync(_desk, AutonomyLevel.Dark);
+        await RaiseAsync(tablet, AutonomyLevel.Dark);
+        _time.Advance(TimeSpan.FromMinutes(1));
+        _laptop.Autonomy.Lower(Repository, AutonomyLevel.Manual, "laptop");
+        var lower = Assert.Single(_laptop.Replication.ListChangedSince(DateTimeOffset.MinValue));
+
+        _time.Advance(TimeSpan.FromMinutes(3));
+        _desk.Autonomy.SaveSettings(Repository, new AutonomyLimits(DailyBudget: "3M tokens"), new AutonomySwitches(), new AutonomyReviewer(), false, ["infra/**"], "desk");
+        var ahead = _time.GetUtcNow().AddHours(1);
+        Assert.True(_desk.Replication.Offer(new FactoryConfigurationChange(
+            FactoryConfigurationIds.For(Repository),
+            ahead,
+            new FactoryConfigurationPayload(Repository, FactoryConfigurationIds.ConfigurationKind, [new FactoryConfigurationVersionPayload(1, FactoryContractResources.DefaultLanes, "fast clock", ahead)]))));
+        Push();
+        Assert.Equal(ahead, watermark);
+
+        Assert.True(_desk.Replication.Offer(lower));
+        Assert.Equal(AutonomyLevel.Manual, _desk.Autonomy.Get(Repository).Level);
+        Push();
+
+        foreach (var change in replica.Values) tablet.Replication.Offer(change);
+
+        Assert.Equal(AutonomyLevel.Manual, tablet.Autonomy.Get(Repository).Level);
+
+        // The desk's push, as the exchange makes it: everything past its watermark, into a
+        // replica where a strictly later stamp wins.
+        void Push()
+        {
+            foreach (var change in _desk.Replication.ListChangedSince(watermark))
+            {
+                if (!replica.TryGetValue(change.Id, out var stored) || change.UpdatedAt > stored.UpdatedAt) replica[change.Id] = change;
+                if (change.UpdatedAt > watermark) watermark = change.UpdatedAt;
+            }
+        }
+    }
+
+    /// <summary>The newest level a person set on another device is what the panel shows, from
+    /// any record pulled in — here one whose settings are older than this desktop's.</summary>
+    [Fact]
+    public async Task Another_devices_newest_level_is_shown_from_a_record_whose_settings_are_older()
+    {
+        await RaiseAsync(_laptop, AutonomyLevel.Factory);
+        var factory = Assert.Single(_laptop.Replication.ListChangedSince(DateTimeOffset.MinValue));
+        _time.Advance(TimeSpan.FromMinutes(1));
+        _desk.Autonomy.SaveSettings(Repository, new AutonomyLimits(DailyBudget: "3M tokens"), new AutonomySwitches(), new AutonomyReviewer(), false, ["infra/**"], "desk");
+
+        Assert.True(_desk.Replication.Offer(factory));
+
+        var desk = _desk.Autonomy.Get(Repository);
+        Assert.Equal(AutonomyLevel.Assisted, desk.Level);
+        Assert.Equal(AutonomyLevel.Factory, AutonomyRecord.HigherElsewhere(desk));
+        Assert.Equal("3M tokens", desk.Limits.DailyBudget);
+    }
+
     [Fact]
     public async Task A_lower_level_set_later_on_another_device_applies()
     {
@@ -209,7 +278,7 @@ public sealed class FactoryAutonomyReplicationTests : IDisposable
             var autonomy = new FactoryAutonomyStore(_temp.Path);
             Configurations = new FactoryConfigurations(configurations, time);
             Autonomy = new FactoryAutonomy(autonomy, new MetFacts(), new ConfirmingConsent(), time);
-            Replication = new FactoryConfigurationReplication(configurations, autonomy);
+            Replication = new FactoryConfigurationReplication(configurations, autonomy, time);
         }
 
         public string Name { get; }

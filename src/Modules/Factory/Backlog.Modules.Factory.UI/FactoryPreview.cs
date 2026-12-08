@@ -55,7 +55,7 @@ public static partial class FactoryAutonomyText
     {
         ArgumentNullException.ThrowIfNull(record);
 
-        return record.OtherDeviceLevel is { } other && other > record.Level
+        return AutonomyRecord.HigherElsewhere(record) is { } other
             ? $"{Name(other)} on another device. This desktop stays at {Name(record.Level)} until you raise it here."
             : null;
     }

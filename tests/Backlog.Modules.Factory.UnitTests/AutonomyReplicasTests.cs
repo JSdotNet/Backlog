@@ -17,6 +17,9 @@ public sealed class AutonomyReplicasTests
 
     private static readonly DateTimeOffset Nine = new(2026, 12, 8, 9, 0, 0, TimeSpan.Zero);
 
+    /// <summary>A floor below every stamp here, so it decides nothing unless a test says so.</summary>
+    private static readonly DateTimeOffset Floor = DateTimeOffset.MinValue;
+
     private static AutonomyRecord At(AutonomyLevel level, DateTimeOffset levelSetAt, DateTimeOffset updatedAt, string by = "Desk") =>
         AutonomyRecord.Default(Repository) with { Level = level, LevelSetAt = levelSetAt, UpdatedAt = updatedAt, By = by };
 
@@ -29,7 +32,7 @@ public sealed class AutonomyReplicasTests
             Limits = new AutonomyLimits(DailyBudget: "2M tokens"),
         };
 
-        var merged = AutonomyReplicas.Merge(held, arriving);
+        var merged = AutonomyReplicas.Merge(held, arriving, Floor);
 
         Assert.NotNull(merged);
         Assert.Equal(AutonomyLevel.Assisted, merged.Level);
@@ -42,7 +45,7 @@ public sealed class AutonomyReplicasTests
     [Fact]
     public void A_device_with_no_record_keeps_the_default_level_under_a_higher_one()
     {
-        var merged = AutonomyReplicas.Merge(null, At(AutonomyLevel.Factory, Nine, Nine, "Laptop"));
+        var merged = AutonomyReplicas.Merge(null, At(AutonomyLevel.Factory, Nine, Nine, "Laptop"), Floor);
 
         Assert.NotNull(merged);
         Assert.Equal(AutonomyRecord.DefaultLevel, merged.Level);
@@ -54,12 +57,12 @@ public sealed class AutonomyReplicasTests
     {
         var held = At(AutonomyLevel.Dark, Nine, Nine) with { OtherDeviceLevel = AutonomyLevel.Dark };
 
-        var merged = AutonomyReplicas.Merge(held, At(AutonomyLevel.Factory, Nine.AddMinutes(5), Nine.AddMinutes(5), "Laptop"));
+        var merged = AutonomyReplicas.Merge(held, At(AutonomyLevel.Factory, Nine.AddMinutes(5), Nine.AddMinutes(5), "Laptop"), Floor);
 
         Assert.NotNull(merged);
         Assert.Equal(AutonomyLevel.Factory, merged.Level);
         Assert.Equal(Nine.AddMinutes(5), merged.LevelSetAt);
-        Assert.Null(merged.OtherDeviceLevel);
+        Assert.Null(AutonomyRecord.HigherElsewhere(merged));
     }
 
     /// <summary>Device A raised to Dark; device B never raised and still reads Assisted, then
@@ -74,7 +77,7 @@ public sealed class AutonomyReplicasTests
             AutoMerge = true,
         };
 
-        var merged = AutonomyReplicas.Merge(held, arriving);
+        var merged = AutonomyReplicas.Merge(held, arriving, Floor);
 
         Assert.NotNull(merged);
         Assert.Equal(AutonomyLevel.Dark, merged.Level);
@@ -90,7 +93,7 @@ public sealed class AutonomyReplicasTests
     {
         var held = At(AutonomyLevel.Dark, Nine.AddMinutes(1), Nine.AddMinutes(1));
 
-        var merged = AutonomyReplicas.Merge(held, At(AutonomyLevel.Manual, Nine, Nine.AddMinutes(3), "Laptop"));
+        var merged = AutonomyReplicas.Merge(held, At(AutonomyLevel.Manual, Nine, Nine.AddMinutes(3), "Laptop"), Floor);
 
         Assert.Equal(AutonomyLevel.Dark, merged!.Level);
     }
@@ -103,7 +106,7 @@ public sealed class AutonomyReplicasTests
     {
         var held = At(AutonomyLevel.Dark, Nine, Nine.AddMinutes(10)) with { Limits = new AutonomyLimits(DailyBudget: "3M tokens") };
 
-        var merged = AutonomyReplicas.Merge(held, At(AutonomyLevel.Manual, Nine.AddMinutes(5), Nine.AddMinutes(5), "Laptop"));
+        var merged = AutonomyReplicas.Merge(held, At(AutonomyLevel.Manual, Nine.AddMinutes(5), Nine.AddMinutes(5), "Laptop"), Floor);
 
         Assert.NotNull(merged);
         Assert.Equal(AutonomyLevel.Manual, merged.Level);
@@ -117,8 +120,8 @@ public sealed class AutonomyReplicasTests
     {
         var held = At(AutonomyLevel.Factory, Nine, Nine.AddMinutes(2));
 
-        Assert.Null(AutonomyReplicas.Merge(held, held));
-        Assert.Null(AutonomyReplicas.Merge(held, At(AutonomyLevel.Dark, Nine.AddMinutes(1), Nine.AddMinutes(1), "Laptop")));
+        Assert.Null(AutonomyReplicas.Merge(held, held, Floor));
+        Assert.Null(AutonomyReplicas.Merge(held, At(AutonomyLevel.Dark, Nine.AddMinutes(-1), Nine.AddMinutes(1), "Laptop"), Floor));
     }
 
     /// <summary>What the sender kept as yet another device's level is never read: only its own
@@ -128,9 +131,45 @@ public sealed class AutonomyReplicasTests
     {
         var held = At(AutonomyLevel.Assisted, DateTimeOffset.MinValue, Nine);
 
-        var merged = AutonomyReplicas.Merge(held, At(AutonomyLevel.Assisted, DateTimeOffset.MinValue, Nine.AddMinutes(1), "Laptop") with { OtherDeviceLevel = AutonomyLevel.Dark });
+        var merged = AutonomyReplicas.Merge(held, At(AutonomyLevel.Assisted, DateTimeOffset.MinValue, Nine.AddMinutes(1), "Laptop") with { OtherDeviceLevel = AutonomyLevel.Dark }, Floor);
 
         Assert.Null(merged!.OtherDeviceLevel);
         Assert.Equal(AutonomyLevel.Assisted, merged.Level);
+    }
+
+    /// <summary>The push watermark may stand past this desktop's own stamp — a configuration
+    /// saved since moved it — so a lower taken from an older record is stamped at the floor the
+    /// caller gives when that is later.</summary>
+    [Fact]
+    public void A_lower_taken_from_an_older_record_is_stamped_at_least_at_the_floor()
+    {
+        var held = At(AutonomyLevel.Dark, Nine, Nine.AddMinutes(5));
+        var floor = Nine.AddMinutes(9);
+
+        var merged = AutonomyReplicas.Merge(held, At(AutonomyLevel.Manual, Nine.AddMinutes(2), Nine.AddMinutes(2), "Laptop"), floor);
+
+        Assert.Equal(floor, merged!.UpdatedAt);
+        Assert.Equal(Nine.AddMinutes(5).AddTicks(1), AutonomyReplicas.Merge(held, At(AutonomyLevel.Manual, Nine.AddMinutes(2), Nine.AddMinutes(2), "Laptop"), Floor)!.UpdatedAt);
+    }
+
+    /// <summary>The other device's level follows the newest level-setting any pulled record
+    /// carried, even one whose settings and level are not taken, and an older setting never
+    /// replaces a newer one. It is shown only while higher, and changes no stamp.</summary>
+    [Fact]
+    public void The_other_devices_level_follows_the_newest_setting_seen_and_is_never_applied()
+    {
+        var held = At(AutonomyLevel.Assisted, DateTimeOffset.MinValue, Nine.AddMinutes(10));
+
+        var dark = AutonomyReplicas.Merge(held, At(AutonomyLevel.Dark, Nine.AddMinutes(1), Nine.AddMinutes(1), "Laptop"), Floor)!;
+        Assert.Equal(AutonomyLevel.Dark, AutonomyRecord.HigherElsewhere(dark));
+        Assert.Equal(AutonomyLevel.Assisted, dark.Level);
+        Assert.Equal(held.UpdatedAt, dark.UpdatedAt);
+
+        var older = AutonomyReplicas.Merge(dark, At(AutonomyLevel.Factory, Nine, Nine, "Tablet"), Floor);
+        Assert.Null(older);
+
+        var lowered = AutonomyReplicas.Merge(dark, At(AutonomyLevel.Assisted, Nine.AddMinutes(3), Nine.AddMinutes(3), "Laptop"), Floor)!;
+        Assert.Null(AutonomyRecord.HigherElsewhere(lowered));
+        Assert.Equal(AutonomyLevel.Assisted, lowered.OtherDeviceLevel);
     }
 }

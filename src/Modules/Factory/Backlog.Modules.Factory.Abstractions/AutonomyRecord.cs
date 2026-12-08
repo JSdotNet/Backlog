@@ -125,9 +125,12 @@ public sealed record AutonomyReviewer(
 /// <param name="LevelSetAt">When a person's click last set <see cref="Level"/>, on this device or
 /// on the one whose lower this device took; <see cref="DateTimeOffset.MinValue"/> for a level
 /// nobody set, and for a record saved before the record replicated.</param>
-/// <param name="OtherDeviceLevel">The level the last record pulled from another device held,
-/// when it was higher than this desktop's: shown, never applied, never pushed. Null when no
-/// other device was seen higher.</param>
+/// <param name="OtherDeviceLevel">The level another device holds, as the newest level-setting
+/// any pulled record carried: shown when higher than this desktop's, never applied, never
+/// pushed. Null when no pulled record carried a level set after this desktop's.</param>
+/// <param name="OtherDeviceLevelSetAt">When a person set <see cref="OtherDeviceLevel"/> on the
+/// device that holds it, so a newer setting replaces it and an older one does not; null with
+/// it.</param>
 public sealed record AutonomyRecord(
     Guid Id,
     string RepositoryAlias,
@@ -140,8 +143,18 @@ public sealed record AutonomyRecord(
     string? By,
     DateTimeOffset UpdatedAt,
     DateTimeOffset LevelSetAt = default,
-    AutonomyLevel? OtherDeviceLevel = null)
+    AutonomyLevel? OtherDeviceLevel = null,
+    DateTimeOffset? OtherDeviceLevelSetAt = null)
 {
+    /// <summary>The level another device holds above <paramref name="record"/>'s own, to show,
+    /// or null. Static, so it is no member the record's JSON carries.</summary>
+    public static AutonomyLevel? HigherElsewhere(AutonomyRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+
+        return record.OtherDeviceLevel is { } other && other > record.Level ? other : null;
+    }
+
     /// <summary>The level a repository has before anyone changes it.</summary>
     public const AutonomyLevel DefaultLevel = AutonomyLevel.Assisted;
 

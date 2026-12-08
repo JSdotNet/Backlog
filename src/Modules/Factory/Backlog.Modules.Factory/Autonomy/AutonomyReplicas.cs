@@ -23,18 +23,32 @@ public static class AutonomyReplicas
     /// The record this desktop keeps once <paramref name="arriving"/> is taken into
     /// <paramref name="held"/> — a repository with none holds its default record — or null when
     /// nothing changes. <paramref name="arriving"/>'s own <see cref="AutonomyRecord.OtherDeviceLevel"/>
-    /// is never read. A lower level taken from a record older than this desktop's is stamped one
-    /// tick past it, so the push sends the lower on.
+    /// is never read.
+    /// <para>
+    /// A lower level taken from a record no later than this desktop's is stamped at
+    /// <paramref name="stampFloor"/> or one tick past this desktop's stamp, whichever is later.
+    /// The push sends only what is past its watermark, which may already stand past this
+    /// record's stamp — a configuration saved since moves it too — so the caller passes a floor
+    /// past every stamp this device holds, and the lower travels on to the other devices.
+    /// </para>
+    /// <para>
+    /// Every arriving record whose level a person set after this desktop's and after the other
+    /// device's level already kept becomes <see cref="AutonomyRecord.OtherDeviceLevel"/>, the
+    /// newest setting winning, whether or not its settings or its level are taken — shown, never
+    /// applied, and changing no stamp.
+    /// </para>
     /// </summary>
-    public static AutonomyRecord? Merge(AutonomyRecord? held, AutonomyRecord arriving)
+    public static AutonomyRecord? Merge(AutonomyRecord? held, AutonomyRecord arriving, DateTimeOffset stampFloor)
     {
         ArgumentNullException.ThrowIfNull(arriving);
 
         var current = held ?? AutonomyRecord.Default(arriving.RepositoryAlias);
         var settingsLater = arriving.UpdatedAt > current.UpdatedAt;
         var lowered = arriving.Level < current.Level && arriving.LevelSetAt > current.LevelSetAt;
+        var seen = arriving.LevelSetAt > current.LevelSetAt
+            && arriving.LevelSetAt > (current.OtherDeviceLevelSetAt ?? DateTimeOffset.MinValue);
 
-        if (!settingsLater && !lowered) return null;
+        if (!settingsLater && !lowered && !seen) return null;
 
         var next = current;
 
@@ -54,16 +68,20 @@ public static class AutonomyReplicas
 
         if (lowered)
         {
+            var pastHeld = current.UpdatedAt.AddTicks(1);
             next = next with
             {
                 Level = arriving.Level,
                 LevelSetAt = arriving.LevelSetAt,
                 By = arriving.By,
-                UpdatedAt = settingsLater ? next.UpdatedAt : current.UpdatedAt.AddTicks(1),
+                UpdatedAt = settingsLater ? next.UpdatedAt : (stampFloor > pastHeld ? stampFloor : pastHeld),
             };
         }
 
-        next = next with { OtherDeviceLevel = arriving.Level > next.Level ? arriving.Level : null };
+        if (seen)
+        {
+            next = next with { OtherDeviceLevel = arriving.Level, OtherDeviceLevelSetAt = arriving.LevelSetAt };
+        }
 
         return held is not null && next == held ? null : next;
     }

@@ -128,6 +128,7 @@ public sealed class FactoryAutonomyStore : IFactoryAutonomyStore
                 || string.IsNullOrWhiteSpace(record.RepositoryAlias)
                 || !Enum.IsDefined(record.Level)
                 || record.OtherDeviceLevel is { } other && !Enum.IsDefined(other)
+                || record.OtherDeviceLevel.HasValue != record.OtherDeviceLevelSetAt.HasValue
                 || record.Limits is null
                 || record.Switches is null
                 || record.Reviewer is null

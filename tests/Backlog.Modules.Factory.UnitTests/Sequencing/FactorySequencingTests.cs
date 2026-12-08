@@ -590,7 +590,8 @@ public sealed class FactorySequencingTests
         var loweredAt = raisedAt.AddMinutes(5);
         _autonomy.Record = AutonomyReplicas.Merge(
             _autonomy.Record,
-            _autonomy.Record with { Level = AutonomyLevel.Assisted, LevelSetAt = loweredAt, UpdatedAt = loweredAt, By = "Laptop" })!;
+            _autonomy.Record with { Level = AutonomyLevel.Assisted, LevelSetAt = loweredAt, UpdatedAt = loweredAt, By = "Laptop" },
+            _time.GetUtcNow())!;
 
         Assert.Equal(AutonomyLevel.Assisted, _autonomy.Record.Level);
         Assert.True((await _sequencing.WaitGateAsync("run-1", "personal-validation", Cancellation))["pending"]!.GetValue<bool>());
@@ -599,7 +600,8 @@ public sealed class FactorySequencingTests
         var darkAt = loweredAt.AddMinutes(5);
         _autonomy.Record = AutonomyReplicas.Merge(
             _autonomy.Record,
-            _autonomy.Record with { Level = AutonomyLevel.Dark, LevelSetAt = darkAt, UpdatedAt = darkAt, By = "Laptop" })!;
+            _autonomy.Record with { Level = AutonomyLevel.Dark, LevelSetAt = darkAt, UpdatedAt = darkAt, By = "Laptop" },
+            _time.GetUtcNow())!;
         await _sequencing.StartAsync(Worktree, "run-2", Repository, Alias, Alias, null, Cancellation);
 
         Assert.Equal(AutonomyLevel.Dark, _autonomy.Record.OtherDeviceLevel);
