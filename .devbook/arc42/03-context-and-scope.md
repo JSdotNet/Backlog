@@ -44,6 +44,8 @@ related: [".devbook/arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes
 | **Application Insights** | in | HTTPS | Read telemetry signals for monitoring dashboards |
 | **Push Provider** (FCM) | out | HTTPS | Deliver push notifications to the Android mobile app |
 | **Azure Maps** | out | HTTPS, EU endpoint | Look up a saved event address and load the Events map's tiles ([local ADR 0061](adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md)) |
+| **Coding Agents** (Claude Code, Copilot) | out / in | MCP over loopback HTTP, CLI, file system | Agents call Backlog's tools (in); the desktop starts Copilot sessions, writes tool configuration and hooks, and reads session transcripts (out) |
+| **herdr** | out / in | `hc` CLI, file system | The terminal workspace that runs Claude Code sessions in tabs: the desktop reads its live agent terminals (out); it loads the `plugins/backlog-herdr` layout and mods (in) |
 
 Local desktop workers drive all inbound polling (YouTube, Websites, Email), so credentials never leave the machine.
 
