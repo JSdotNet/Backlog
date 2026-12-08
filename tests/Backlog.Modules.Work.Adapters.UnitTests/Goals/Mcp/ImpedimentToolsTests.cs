@@ -130,8 +130,6 @@ public sealed class ImpedimentToolsTests
         Assert.Empty(port.Released);
     }
 
-    /// <summary>Scenario "Unlinking": an unlink passes a repository the registry no longer
-    /// knows on as given, so a pull request held back in it can still be let go.</summary>
     /// <summary>An unlink of what the impediment does not hold back reaches the session as the
     /// rule's own refusal, not as the impediment a real unlink answers.</summary>
     [Fact]
@@ -147,6 +145,8 @@ public sealed class ImpedimentToolsTests
         Assert.StartsWith("work.impediment.release-of-nothing-changes-nothing", unlinked.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>Scenario "Unlinking": an unlink passes a repository the registry no longer
+    /// knows on as given, so a pull request held back in it can still be let go.</summary>
     [Fact]
     public async Task Unlink_hands_the_item_to_the_port_even_in_a_repository_since_removed()
     {
