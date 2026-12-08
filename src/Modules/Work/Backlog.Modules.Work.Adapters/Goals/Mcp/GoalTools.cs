@@ -243,8 +243,8 @@ public sealed class GoalTools(IGoals goals, IRepositoryDirectory repositories, I
     [McpServerTool(Name = DetachFromGoal, Title = "Detach work from a goal", ReadOnly = false, Idempotent = true, Destructive = false, OpenWorld = false)]
     [Description(
         "Detaches one plan, task or pull request from a goal. Name exactly one: planTag, or taskId, or repository "
-        + "and number together. Detaching what the goal does not hold changes nothing. The task, plan or pull "
-        + "request itself is never changed.")]
+        + "and number together. Detaching what the goal does not hold changes nothing and is answered as the error "
+        + "work.goal.detach-of-nothing-changes-nothing. The task, plan or pull request itself is never changed.")]
     public async Task<GoalPayload> DetachAsync(
         [Description("The goal's id, as a GUID.")]
         Guid goalId,

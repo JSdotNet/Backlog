@@ -51,6 +51,19 @@ A goal holds at most one attachment of the same kind and identity; attaching it 
 
 Enforced at: `GoalRules.ItemAttachedOnce` (`work.goal.item-attached-once`), in `Attach()`
 
+### Invariant: Detaching an item the goal does not hold changes nothing
+
+```meta
+type: invariant
+rule: work.goal.detach-of-nothing-changes-nothing
+related: [.devbook/domain/work/domain.goal.md#goal-attachment]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.GoalRuleProofs.Detaching_an_item_the_goal_does_not_hold_answers_that_nothing_changed, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalInvariantTests.Detaching_an_item_the_goal_does_not_hold_changes_nothing, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsTests.Detaching_an_item_the_goal_does_not_hold_answers_that_nothing_changed_and_writes_nothing]
+```
+
+Detaching an item the goal does not hold leaves its attachments unchanged.
+
+Enforced at: `GoalRules.DetachOfNothingChangesNothing` (`work.goal.detach-of-nothing-changes-nothing`), in `Detach()`, which answers the rule's error for an item it does not hold, so `DetachFromGoalCommand` writes nothing and its caller hears that nothing changed
+
 ### Invariant: A pull request attachment names its repository
 
 ```meta

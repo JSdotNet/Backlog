@@ -489,15 +489,17 @@ public sealed class GoalToolsTests
         Assert.Empty(payload.Items);
     }
 
+    /// <summary>A detach of what the goal does not hold reaches the session as the rule's own
+    /// refusal, not as the goal a real detach answers.</summary>
     [Fact]
-    public async Task Detaching_what_the_goal_does_not_hold_changes_nothing()
+    public async Task Detaching_what_the_goal_does_not_hold_answers_the_rule()
     {
         var goals = new FakeGoals();
         var goal = goals.Seed("Local development", null, Due, GoalItemDto.ForPlan("+goals"));
 
-        var payload = await Tools(goals).DetachAsync(goal, taskId: Guid.NewGuid(), cancellationToken: Cancellation);
+        var detached = await Assert.ThrowsAsync<McpException>(() => Tools(goals).DetachAsync(goal, taskId: Guid.NewGuid(), cancellationToken: Cancellation));
 
-        Assert.Equal("plan", Assert.Single(payload.Items).Kind);
+        Assert.StartsWith("work.goal.detach-of-nothing-changes-nothing", detached.Message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -640,6 +642,11 @@ internal sealed class FakeGoals : IGoals
     {
         var found = Lookup(goalId);
         if (found is not Ok<GoalDto>(var goal)) return Task.FromResult(found);
+        if (!goal.Attachments.Any(a => a.Item == item))
+        {
+            return Task.FromResult(Result.Failure<GoalDto>(
+                Error.Validation("work.goal.detach-of-nothing-changes-nothing", "The goal does not hold that item, so nothing changed.")));
+        }
 
         return Task.FromResult(Result.Success(Replace(goal with
         {

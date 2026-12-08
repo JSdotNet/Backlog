@@ -76,6 +76,7 @@ public interface IGoals
         CancellationToken cancellationToken = default);
 
     /// <summary>Detaches an item from a goal. Detaching what the goal does not hold
-    /// changes nothing.</summary>
+    /// changes nothing and is answered as <c>work.goal.detach-of-nothing-changes-nothing</c>,
+    /// with nothing written.</summary>
     Task<Result<GoalDto>> DetachAsync(Guid goalId, GoalItemDto item, CancellationToken cancellationToken = default);
 }

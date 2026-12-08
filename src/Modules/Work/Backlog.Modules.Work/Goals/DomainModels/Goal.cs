@@ -161,12 +161,18 @@ public sealed class Goal : AggregateRoot<Guid>
     /// that is between the goals the person meant is <see cref="Services.GoalOrdering"/>'s.</summary>
     internal void PlaceAt(long rank) => Rank = rank;
 
-    /// <summary>Detaches <paramref name="item"/>, answering whether the goal held it.
-    /// Nothing on the item changes.</summary>
-    public bool Detach(GoalAttachment item)
+    /// <summary>Detaches <paramref name="item"/>; nothing on the item changes. One the goal
+    /// does not hold changes nothing and is answered as the rule's error
+    /// (<see cref="GoalRules.DetachOfNothingChangesNothing"/>,
+    /// <c>work.goal.detach-of-nothing-changes-nothing</c>), so a caller writes nothing.</summary>
+    public Result Detach(GoalAttachment item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        return _attachments.Remove(item);
+
+        if (GoalRules.DetachOfNothingChangesNothing.Enforce(Holds(item)) is Error nothing) return nothing;
+
+        _attachments.Remove(item);
+        return Result.Success();
     }
 
     private static Result<string> CleanTitle(string? title) =>
