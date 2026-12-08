@@ -5,7 +5,7 @@ description: 'Level devbook chapters and code in the direction Backlog keeps for
 
 # Devbook Sweep
 
-Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled.
+Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled: read by its absolute path with the file-read tool, not a shell command.
 
 Copied from `delivery-schedule`'s `schedule-devbook-sweep` when devbook's branch-true decision
 moved the sync direction out of the chapter and into Backlog. What the two directions share —
