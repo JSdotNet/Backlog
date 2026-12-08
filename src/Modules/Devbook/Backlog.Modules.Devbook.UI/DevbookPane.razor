@@ -2836,7 +2836,8 @@
             return _mode.RenderTab(new DevbookPaneModeTab(SelectedChapterPath, _openRepositoryChapter, TaskTitleFor, OnOpenTask)
             {
                 Tab = _brainTabs.GetValueOrDefault(section),
-                OpenNoteAsync = OpenNoteAsync
+                OpenNoteAsync = OpenNoteAsync,
+                OpenFileAsync = OpenFileAsync
             });
         }
 

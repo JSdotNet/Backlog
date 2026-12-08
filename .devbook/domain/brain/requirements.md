@@ -2298,6 +2298,7 @@ related: [.devbook/domain/brain/features.md#people, .devbook/domain/brain/domain
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.The_people_tab_opens_on_the_first_card_with_a_card_for_each_person_note_alone, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleStoreTests.Only_person_notes_are_people_wherever_they_are_filed]
 ```
 
 The system SHALL show the People tab with no chapter tree, headed **People** with **Add person**, a card for each note of `type: person` and for no other name, and the first card selected when it opens.
@@ -2313,6 +2314,7 @@ The system SHALL show the People tab with no chapter tree, headed **People** wit
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.The_search_matches_name_organisation_or_role_and_says_when_nobody_does, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleTests.The_search_matches_name_organisation_or_role_whatever_its_case]
 ```
 
 The system SHALL narrow the cards to the people whose name, organisation or role holds the text typed in Search, whatever its case.
@@ -2333,6 +2335,7 @@ The system SHALL narrow the cards to the people whose name, organisation or role
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.The_cards_are_grouped_by_organisation_alphabetically_with_no_organisation_last, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleTests.The_groups_are_one_organisation_whatever_its_case_or_spacing_in_alphabetical_order_with_none_last]
 ```
 
 The system SHALL group the cards by `organisation`, one organisation whatever its case or spacing, the groups in alphabetical order each with its count and *No organisation* last, and the cards within a group by name.
@@ -2349,6 +2352,7 @@ The system SHALL group the cards by `organisation`, one organisation whatever it
 ```meta
 type: requirement
 related: [.devbook/domain/brain/domain.md#life]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.A_card_shows_initials_role_life_and_when_the_person_was_last_met, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleTests.A_person_note_reads_its_name_role_organisation_and_life, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleTests.Met_lists_the_meetings_naming_the_person_whatever_the_spelling_newest_first_and_undated_last]
 ```
 
 The system SHALL show on each card the person's initials, their name as the clarify queue titles a row, their `role`, a *Work* or *Personal* pill from their life or none without one, and *met d MMM* from the newest meeting note whose `attendees` name them, or nothing when none does.
@@ -2370,6 +2374,7 @@ The system SHALL show on each card the person's initials, their name as the clar
 ```meta
 type: requirement
 related: [.devbook/domain/brain/domain.md#meeting-note]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.Met_lists_the_meetings_naming_the_person_whatever_the_spelling_newest_first_and_opens_one, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.A_met_row_opens_on_the_tab_that_lists_the_note_else_outside_every_tab, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainNoteTabsTests.A_note_opens_on_the_tab_that_lists_its_path_most_closely, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainNoteTabsTests.A_note_only_a_tab_drawn_whole_lists_or_none_does_has_no_tab, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleTests.Met_lists_the_meetings_naming_the_person_whatever_the_spelling_newest_first_and_undated_last]
 ```
 
 The system SHALL list under **Met · N**, for the selected person, every meeting note whose `attendees` hold the person's name whatever its case or spacing, newest first by `date` with a note lacking a readable `date` last, each by its title and long date and opening that meeting note in the pane.
@@ -2391,6 +2396,7 @@ The system SHALL list under **Met · N**, for the selected person, every meeting
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#atlas-edges]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.Mentioned_in_lists_the_notes_linking_to_the_person_then_the_path, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleStoreTests.Mentioned_in_is_every_other_note_linking_to_the_person_in_the_database, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleStoreTests.Without_a_database_nobody_is_mentioned, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleTests.Mentioned_in_lists_each_other_note_once_by_title]
 ```
 
 The system SHALL list under **Mentioned in · N**, for the selected person, the Brain notes that link to the person note, read from the Brain's database as the atlas reads links, each opening that note in the pane, and then show the person note's file path.
@@ -2406,6 +2412,7 @@ The system SHALL list under **Mentioned in · N**, for the selected person, the 
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#life-lens]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.The_life_lens_narrows_the_cards_their_counts_and_met]
 ```
 
 The system SHALL, while *Work* or *Personal* is chosen, show and count only the people of that [life](domain.md#life), and take each card's *met* date, Met and Mentioned in from the notes of that life alone.
@@ -2421,6 +2428,7 @@ The system SHALL, while *Work* or *Personal* is chosen, show and count only the 
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.Add_person_writes_the_next_free_name_into_the_people_area_and_selects_it, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleStoreTests.Add_person_takes_the_next_free_name_in_the_people_area_and_overwrites_nothing, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleStoreTests.Without_a_people_area_add_person_writes_into_the_inbox, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleStoreTests.Add_person_writes_from_the_brains_own_template, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleTests.Add_person_fills_the_template_and_falls_back_to_the_shipped_fields, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleTests.The_people_area_is_the_one_named_people_or_a_people_folder_else_the_inbox]
 ```
 
 The system SHALL write Add person's name, role, organisation and life as a new note `<slug>.md`, headed by the name, into the people area, or into the inbox area when the Brain has none, from the Brain's `_templates/person.md`, else the shipped fields `type: person`, `role`, `organisation` and `life`, SHALL take the next free name `<slug>-2.md` when the name is taken, and SHALL never overwrite a file.
@@ -2443,6 +2451,7 @@ The system SHALL write Add person's name, role, organisation and life as a new n
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#collections]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.A_hidden_meeting_counts_under_met_only_with_show_hidden, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleStoreTests.A_person_under_an_ignored_folder_is_marked_hidden, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleStoreTests.A_hidden_person_or_meeting_outside_the_people_area_is_found_without_the_database, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.A_hidden_person_outside_the_people_area_comes_back_with_show_hidden]
 ```
 
 The system SHALL leave a person note or a meeting note under a folder path `CONVENTIONS.md` lists under `## Ignore` out of the cards, the *met* dates and Met until Show hidden is on.

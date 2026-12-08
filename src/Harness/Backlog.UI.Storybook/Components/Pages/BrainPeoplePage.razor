@@ -1,0 +1,204 @@
+@page "/devbook/brain-people"
+
+<PageTitle>Brain people — Backlog UI Storybook</PageTitle>
+
+<StoryPage Title="Brain people"
+           Summary="The library parts BrainPeopleView draws on the Brain's People tab (.devbook/domain/brain/features.md#people): Search, the cards grouped by organisation, the person picked beside them with Met and Mentioned in, and Add person. The view itself lives in the Brain module and reads person notes; it is not rendered here, and every value below is handed in, from the design's People artboard without its agenda."
+           Guidelines="@Rules">
+
+    <Story Name="By organisation"
+           Description="The tab as it opens, on the first card. A SearchBox narrows the cards by name, organisation or role, and Add person is the primary AppButton. Each organisation is a heading with its count in a Badge, No organisation last. Each card is an AppButton, pressed when picked, reading the initials, the name, the role, a Work or Personal pill Badge and the last meeting's date. Beside it the person picked: Met and Mentioned in, each row an AppButton opening its note, then the file's path. The search, the cards and the rows below all work."
+           Code="@ViewCode">
+        @View
+    </Story>
+
+    <Story Name="Add person"
+           Description="Add person opens a Modal: TextFields for the name, the role and the organisation, a RadioGroup choosing Work or Personal — the lens's life, work under All — and a ButtonGroup of Add person, disabled until there is a name, and Cancel."
+           Code="@AddCode">
+        <AppButton Variant="ButtonVariant.Primary" OnClick="() => _adding = true" TestId="brain-people-add">Add person</AppButton>
+        <p class="sb-state" data-testid="brain-people-add-state">Last added: @(_added ?? "(nothing yet)")</p>
+
+        <Modal Open="@_adding"
+               OpenChanged="open => _adding = open"
+               Title="Add person"
+               TestId="brain-people-add-dialog">
+            <ChildContent>
+                <div class="sb-stack">
+                    <TextField Label="Name" @bind-Value="_newName" TestId="brain-people-add-name" />
+                    <TextField Label="Role" @bind-Value="_newRole" TestId="brain-people-add-role" />
+                    <TextField Label="Organisation" @bind-Value="_newOrganisation" TestId="brain-people-add-organisation" />
+                    <RadioGroup TValue="string"
+                                Options="@Lives"
+                                @bind-Value="_newLife"
+                                OptionLabel="@LifeLabel"
+                                AriaLabel="Life"
+                                OptionTestId="@(life => $"brain-people-add-{life}")"
+                                TestId="brain-people-add-life" />
+                    <ButtonGroup AriaLabel="Add person actions" TestId="brain-people-add-actions">
+                        <AppButton Variant="ButtonVariant.Primary"
+                                   OnClick="Add"
+                                   Disabled="@string.IsNullOrWhiteSpace(_newName)"
+                                   TestId="brain-people-add-save">Add person</AppButton>
+                        <AppButton Variant="ButtonVariant.Ghost"
+                                   OnClick="() => _adding = false"
+                                   TestId="brain-people-add-cancel">Cancel</AppButton>
+                    </ButtonGroup>
+                </div>
+            </ChildContent>
+        </Modal>
+    </Story>
+</StoryPage>
+
+@code {
+    private static readonly DesignGuideline[] Rules =
+    [
+        new("interaction-guidelines.md#group-shape-says-cardinality", "Why one card is picked at a time, and the life is one choice of two."),
+        new("color-scheme.md#badge-and-chip-tones", "What the count badges and the life pills say by their tone."),
+        new("accessibility.md#target-sizes-and-text", "How large a card and a row have to be, and why a picked card says so in words.")
+    ];
+
+    private static readonly IReadOnlyList<string> Lives = ["work", "personal"];
+
+    private sealed record Person(string Path, string Name, string Role, string? Organisation, string? Life, string? Met, (string Title, string Date)[] Meetings, string[] Mentions);
+
+    private static readonly Person[] People =
+    [
+        new("people/sanne-visser.md", "Sanne Visser", "Product owner", "Gemeente Amsterdam", "work", "met 3 Dec",
+            [("Follow-up", "Thursday 3 December 2026"), ("Grootboek", "Tuesday 1 December 2026")], ["Payments rework"]),
+        new("people/rob-kok.md", "Rob Kok", "Architect", "Gemeente Amsterdam", "work", "met 1 Dec",
+            [("Grootboek", "Tuesday 1 December 2026")], []),
+        new("people/jan-bos.md", "Jan Bos", "Scrum master", "Rotterdam", "work", "met 19 Nov",
+            [("Sprint review", "Thursday 19 November 2026")], ["Sprint retro notes", "Team charter"]),
+        new("people/eva-hart.md", "Eva Hart", "Neighbour", null, "personal", null, [], ["Garden plan"]),
+    ];
+
+    private string? _search;
+    private string? _selected;
+
+    private bool _adding;
+    private string? _added;
+    private string? _newName;
+    private string? _newRole;
+    private string? _newOrganisation;
+    private string _newLife = "work";
+
+    private static string LifeLabel(string life) => life == "personal" ? "Personal" : "Work";
+
+    private IReadOnlyList<Person> Shown =>
+        [.. People.Where(p => string.IsNullOrWhiteSpace(_search)
+            || new[] { p.Name, p.Role, p.Organisation }.Any(text => text?.Contains(_search.Trim(), StringComparison.CurrentCultureIgnoreCase) == true))];
+
+    private IEnumerable<IGrouping<string, Person>> Groups =>
+        Shown.GroupBy(p => p.Organisation ?? "No organisation")
+            .OrderBy(group => group.Key == "No organisation")
+            .ThenBy(group => group.Key, StringComparer.CurrentCultureIgnoreCase);
+
+    private Person? Selected =>
+        Groups.SelectMany(group => group.OrderBy(p => p.Name)).FirstOrDefault(p => p.Path == _selected)
+        ?? Groups.SelectMany(group => group.OrderBy(p => p.Name)).FirstOrDefault();
+
+    private static string Initials(string name)
+    {
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return words.Length == 1 ? words[0][..1] : $"{words[0][0]}{words[^1][0]}";
+    }
+
+    private void Add()
+    {
+        _added = $"{_newName} ({(_newOrganisation is { Length: > 0 } organisation ? organisation : "no organisation")}, {LifeLabel(_newLife)})";
+        _adding = false;
+        _newName = _newRole = _newOrganisation = null;
+    }
+
+    private RenderFragment View => __builder =>
+    {
+        <div class="sb-stack" data-testid="brain-people-view">
+            <div class="sb-row">
+                <h2>People</h2>
+                <SearchBox Value="@_search"
+                           ValueChanged="@(value => { _search = value; _selected = null; })"
+                           Placeholder="Name, organisation or role"
+                           AriaLabel="Search people"
+                           DebounceMilliseconds="0"
+                           TestId="brain-people-search" />
+                <AppButton Variant="ButtonVariant.Primary" OnClick="() => _adding = true" TestId="brain-people-add-from-view">Add person</AppButton>
+            </div>
+
+            <div class="sb-row">
+                <section class="sb-stack" aria-label="People">
+                    @if (Shown.Count == 0)
+                    {
+                        <EmptyState Title="No people match" TestId="brain-people-none" />
+                    }
+                    @foreach (var group in Groups)
+                    {
+                        <h3>@group.Key <Badge BaseClass="brain-people__tally" Kind="">@group.Count()</Badge></h3>
+                        @foreach (var person in group.OrderBy(p => p.Name))
+                        {
+                            <AppButton Variant="ButtonVariant.None"
+                                       aria-pressed="@(person == Selected ? "true" : "false")"
+                                       OnClick="@(() => _selected = person.Path)"
+                                       TestId="brain-people-card">
+                                <span aria-hidden="true">@Initials(person.Name)</span>
+                                <span>@person.Name</span>
+                                <span>@person.Role</span>
+                                @if (person.Life is { } life)
+                                {
+                                    <Badge BaseClass="brain-people__pill" Kind="">@LifeLabel(life)</Badge>
+                                }
+                                @if (person.Met is { } met)
+                                {
+                                    <span>@met</span>
+                                }
+                            </AppButton>
+                        }
+                    }
+                </section>
+
+                @if (Selected is { } selected)
+                {
+                    <aside class="sb-stack" aria-label="Selected person" data-testid="brain-people-detail">
+                        <span aria-hidden="true">@Initials(selected.Name)</span>
+                        <h3>@selected.Name</h3>
+                        <span>@string.Join(" · ", new[] { selected.Role, selected.Organisation }.OfType<string>())</span>
+                        <h4>Met · @selected.Meetings.Length</h4>
+                        @foreach (var (title, date) in selected.Meetings)
+                        {
+                            <AppButton Variant="ButtonVariant.None" TestId="brain-people-met-row"><span>@title</span> <span>@date</span></AppButton>
+                        }
+                        <h4>Mentioned in · @selected.Mentions.Length</h4>
+                        @foreach (var note in selected.Mentions)
+                        {
+                            <AppButton Variant="ButtonVariant.None" TestId="brain-people-mention-row">@note</AppButton>
+                        }
+                        <code>@selected.Path</code>
+                    </aside>
+                }
+            </div>
+        </div>
+    };
+
+    private const string ViewCode = """
+        <SearchBox Value="@_search" ValueChanged="OnSearch" AriaLabel="Search people" DebounceMilliseconds="0" />
+        <AppButton Variant="ButtonVariant.Primary" OnClick="OpenAdd">Add person</AppButton>
+        <h3 class="brain-people__group-name">@group.Label <Badge BaseClass="brain-people__tally" Kind="">@group.People.Count</Badge></h3>
+        <AppButton Variant="ButtonVariant.None" BaseClass="brain-people__card" aria-pressed="@(IsSelected(person) ? "true" : "false")" OnClick="@(() => Select(person))">…</AppButton>
+        <Badge BaseClass="brain-people__pill" Kind="" CssClass="brain-people__pill--work">Work</Badge>
+        <AppButton Variant="ButtonVariant.None" BaseClass="brain-people__row" OnClick="@(() => OpenAsync(meeting.Path))">…</AppButton>
+        """;
+
+    private const string AddCode = """
+        <Modal Open="@_adding" OpenChanged="OnAddOpenChanged" Title="Add person">
+            <ChildContent>
+                <TextField Label="Name" @bind-Value="_newName" />
+                <TextField Label="Role" @bind-Value="_newRole" />
+                <TextField Label="Organisation" @bind-Value="_newOrganisation" />
+                <RadioGroup TValue="string" Options="@Lives" @bind-Value="_newLife" AriaLabel="Life" />
+                <ButtonGroup AriaLabel="Add person actions">
+                    <AppButton Variant="ButtonVariant.Primary" OnClick="AddAsync">Add person</AppButton>
+                    <AppButton Variant="ButtonVariant.Ghost" OnClick="CloseAdd">Cancel</AppButton>
+                </ButtonGroup>
+            </ChildContent>
+        </Modal>
+        """;
+}

@@ -97,6 +97,11 @@ public static class BrainAdapterRegistration
         // into the inbox area.
         services.AddSingleton<IBrainMeetings>(sp => new BrainMeetingStore(sp.GetRequiredService<BrainFolderSource>()));
 
+        // The People collection (.devbook/domain/brain/features.md#people): every
+        // person note, the meetings that name them and the notes that link to them,
+        // and the one note Add person writes into the people area.
+        services.AddSingleton<IBrainPeople>(sp => new BrainPeopleStore(sp.GetRequiredService<BrainFolderSource>(), sp.GetRequiredService<IBrainMeetings>()));
+
         // The Brain notes that link to a repository chapter, read in reverse from
         // the Brain's own database (local ADR 0027 §6) — so the repository's
         // devbook shows its owner "From your Brain" and nothing is written there.

@@ -128,6 +128,11 @@ public static class BrainMeetings
     /// <summary>The heading of the notes with no readable <c>date</c>.</summary>
     public const string NoDate = "No date";
 
+    /// <summary>A meeting's date as the views spell it out — <c>Thursday 3 December
+    /// 2026</c> — or <see cref="NoDate"/> without one.</summary>
+    public static string LongDate(DateOnly? date) =>
+        date?.ToString("dddd d MMMM yyyy", CultureInfo.InvariantCulture) ?? NoDate;
+
     /// <summary>How many weeks the strip shows, the current one last.</summary>
     public const int StripWeeks = 12;
 
@@ -170,8 +175,7 @@ public static class BrainMeetings
     /// <summary>The customer as every grouping and count reads it: one line, runs
     /// of spaces made one, lower case — so <c>Amsterdam</c> and <c>amsterdam </c>
     /// are one customer. Null for none.</summary>
-    public static string? CustomerKey(string? customer) =>
-        BrainNoteText.TitleOf(customer)?.ToLower(CultureInfo.InvariantCulture);
+    public static string? CustomerKey(string? customer) => BrainNoteText.NameKey(customer);
 
     /// <summary>
     /// The customers <paramref name="meetings"/> name, in alphabetical order, each

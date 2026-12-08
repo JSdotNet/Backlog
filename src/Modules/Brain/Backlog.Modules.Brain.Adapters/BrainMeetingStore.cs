@@ -1,5 +1,3 @@
-using System.Text;
-
 using Backlog.Modules.Brain.Abstractions;
 
 namespace Backlog.Modules.Brain.Adapters;
@@ -27,8 +25,6 @@ namespace Backlog.Modules.Brain.Adapters;
 /// </summary>
 public sealed class BrainMeetingStore : IBrainMeetings
 {
-    private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
-
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
     private readonly BrainFolderSource _brain;
@@ -57,57 +53,31 @@ public sealed class BrainMeetingStore : IBrainMeetings
 
     private static IEnumerable<string> IndexedMeetings(string root) => BrainTypedNotes.Indexed(root, BrainMeetings.NoteType);
 
+    /// <summary>The store over the Brain's database at the place
+    /// <paramref name="databaseFor"/> names for a folder — a host or test that
+    /// keeps its database elsewhere than the app's storage.</summary>
+    public static BrainMeetingStore OverDatabase(BrainFolderSource brain, Func<string, string?> databaseFor)
+    {
+        ArgumentNullException.ThrowIfNull(databaseFor);
+        return new BrainMeetingStore(brain, root => BrainTypedNotes.IndexedAt(databaseFor(root), BrainMeetings.NoteType));
+    }
+
     public Task<IReadOnlyList<BrainMeeting>> ReadAsync(CancellationToken cancellationToken = default) =>
         Task.Run(() => Read(cancellationToken), cancellationToken);
 
     private IReadOnlyList<BrainMeeting> Read(CancellationToken cancellationToken)
     {
-        if (_brain.BrainRoot is not { } root || !Directory.Exists(root)) return [];
+        if (BrainTypedNotes.Scan(_brain) is not { } scan) return [];
 
-        IReadOnlyList<string> ignoredTop;
-        BrainLayout layout;
-        string inbox;
-        try
+        var inbox = BrainNoteText.InboxArea(scan.Areas, scan.IgnoredTop).Folder;
+        return BrainTypedNotes.Read(scan, BrainMeetings.NoteType, _indexed(scan.Root), [inbox], (path, text, hidden) =>
         {
-            ignoredTop = BrainConventions.ReadIgnored(root);
-            layout = BrainConventions.ReadLayout(root);
-            inbox = BrainNoteText.InboxArea(_brain.Areas(), ignoredTop).Folder;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            return [];
-        }
-
-        var lens = BrainConventions.ReadLens(root);
-        var hiddenFolders = layout.IgnoredPaths;
-        var candidates = BrainTypedNotes.Candidates(root, layout, BrainMeetings.NoteType, _indexed(root), [inbox], cancellationToken);
-
-        var meetings = new List<BrainMeeting>();
-        foreach (var path in candidates)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
             var segments = path.Split('/');
-            if (ignoredTop.Contains(segments[0], StringComparer.OrdinalIgnoreCase)) continue;
-
             var state = segments.Length > 1 && string.Equals(segments[0], inbox, StringComparison.OrdinalIgnoreCase)
                 ? BrainMeetingState.ToProcess
                 : BrainMeetingState.Processed;
-            var hidden = hiddenFolders.Any(folder => BrainTypedNotes.Under(path, folder));
-
-            var full = Path.Combine([root, .. segments]);
-            try
-            {
-                if (!File.Exists(full)) continue;
-                if (BrainMeetings.Parse(path, File.ReadAllText(full), state, hidden, lens) is { } meeting) meetings.Add(meeting);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                // A note being written or synced right now is read on the next change.
-            }
-        }
-
-        return meetings;
+            return BrainMeetings.Parse(path, text, state, hidden, scan.Lens);
+        }, cancellationToken);
     }
 
     public async Task<BrainNoteWrite> AddAsync(BrainMeetingDraft draft, CancellationToken cancellationToken = default)
@@ -123,55 +93,23 @@ public sealed class BrainMeetingStore : IBrainMeetings
                 return BrainNoteWrite.Refused(location.Message ?? BrainFolderSource.NoBrainFolder);
             }
 
-            if (BrainNoteText.TitleOf(draft.Title) is null) return BrainNoteWrite.Refused("A meeting needs a title.");
-
-            string? template = null;
-            var templatePath = Path.Combine(root, BrainConventionTemplate.NoteTemplatesFolder, "meeting-note.md");
-            try
-            {
-                if (File.Exists(templatePath)) template = await File.ReadAllTextAsync(templatePath, cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                // The shipped template stands in for one that cannot be read.
-            }
-
+            var template = await BrainTypedNotes.ReadTemplateAsync(root, "meeting-note.md", cancellationToken).ConfigureAwait(false);
             var composed = BrainMeetings.Compose(draft, template, ShippedTemplate);
             if (composed.Text is not { } text) return BrainNoteWrite.Refused(composed.Error!);
 
-            var folder = "the inbox";
-            try
-            {
-                var inbox = BrainNoteText.InboxArea(_brain.Areas(), BrainConventions.ReadIgnored(root));
-                folder = BrainMeetings.CustomerFolder(draft.Customer) is { } customer ? inbox.Folder + "/" + customer : inbox.Folder;
-                var fullRoot = Path.GetFullPath(root);
-
-                Directory.CreateDirectory(Path.Combine([fullRoot, .. folder.Split('/')]));
-                for (var attempt = 0; ; attempt++)
+            return await BrainTypedNotes.WriteNewAsync(
+                _brain,
+                root,
+                () =>
                 {
-                    var relative = BrainInbox.FreeName(fullRoot, folder + "/" + BrainMeetings.FileName(draft.Date));
-                    var full = Path.Combine([fullRoot, .. relative.Split('/')]);
-                    try
-                    {
-                        var stream = new FileStream(full, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                        await using (stream.ConfigureAwait(false))
-                        {
-                            await stream.WriteAsync(Utf8.GetBytes(text), cancellationToken).ConfigureAwait(false);
-                        }
-
-                        _brain.NotifyContentChanged();
-                        return BrainNoteWrite.To(relative, inbox.Name);
-                    }
-                    catch (IOException) when (File.Exists(full) && attempt < 100)
-                    {
-                        // Taken between the look and the write: the next free name.
-                    }
-                }
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                return BrainNoteWrite.Refused($"Could not write the meeting into {folder}: {exception.Message}");
-            }
+                    var inbox = BrainNoteText.InboxArea(_brain.Areas(), BrainConventions.ReadIgnored(root));
+                    var folder = BrainMeetings.CustomerFolder(draft.Customer) is { } customer ? inbox.Folder + "/" + customer : inbox.Folder;
+                    return (folder, inbox.Name);
+                },
+                BrainMeetings.FileName(draft.Date),
+                text,
+                "meeting",
+                cancellationToken).ConfigureAwait(false);
         }
         finally
         {

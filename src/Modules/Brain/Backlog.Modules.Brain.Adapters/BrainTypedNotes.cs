@@ -1,3 +1,5 @@
+using System.Text;
+
 using Backlog.Modules.Brain.Abstractions;
 
 namespace Backlog.Modules.Brain.Adapters;
@@ -9,14 +11,22 @@ namespace Backlog.Modules.Brain.Adapters;
 /// the folders the view writes into, so a note just written shows before the
 /// database is rebuilt. A path in a dot-folder is never one. Each caller reads the
 /// candidates from disk, keeps those whose own block names the type, and applies
-/// its own rule for the ignored folders.
+/// its own rule for the ignored folders — or hands that to <see cref="Read{T}"/>,
+/// which also walks the deeper ignored folders so <b>Show hidden</b> can bring their
+/// notes back whatever the database holds. <see cref="WriteNewAsync"/> is the one
+/// way such a view writes a new note.
 /// </summary>
 internal static class BrainTypedNotes
 {
     /// <summary>The notes the database at the Brain's root knows as
     /// <paramref name="noteType"/>, by path from the root with <c>/</c>.</summary>
     public static IEnumerable<string> Indexed(string root, string noteType) =>
-        BrainFolderSource.NoteTypesAt(BrainDatabaseLocation.ForBrainFolder(root))
+        IndexedAt(BrainDatabaseLocation.ForBrainFolder(root), noteType);
+
+    /// <summary>The notes the database at <paramref name="databasePath"/> knows as
+    /// <paramref name="noteType"/>; none while there is none or it will not answer.</summary>
+    public static IEnumerable<string> IndexedAt(string? databasePath, string noteType) =>
+        BrainFolderSource.NoteTypesAt(databasePath)
             .Where(row => BrainConventions.HasType(row.Kind, noteType))
             .Select(row => row.Path);
 
@@ -64,8 +74,165 @@ internal static class BrainTypedNotes
         return candidates;
     }
 
+    private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
+
+    /// <summary>
+    /// The Brain as a typed-note view reads it: its root, the top folders it
+    /// ignores, its layout, its areas and its lens folders. Null while no Brain is
+    /// set, its folder is missing, or its conventions cannot be read now.
+    /// </summary>
+    public static BrainNoteScan? Scan(BrainFolderSource brain)
+    {
+        if (brain.BrainRoot is not { } root || !Directory.Exists(root)) return null;
+
+        try
+        {
+            return new BrainNoteScan(
+                root,
+                BrainConventions.ReadIgnored(root),
+                BrainConventions.ReadLayout(root),
+                brain.Areas(),
+                BrainConventions.ReadLens(root));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Every note of <paramref name="noteType"/> among the <see cref="Candidates"/> —
+    /// with every deeper ignored folder walked too — that <paramref name="parse"/>
+    /// reads as one: none from a top folder the Brain ignores, and each under a
+    /// deeper ignored folder handed in as hidden. A note being written or synced
+    /// right now is read on the next change.
+    /// </summary>
+    /// <param name="parse">Reads a note from its path, its text and whether it is
+    /// hidden; null for a note that is not of the type.</param>
+    public static IReadOnlyList<T> Read<T>(
+        BrainNoteScan scan,
+        string noteType,
+        IEnumerable<string> indexed,
+        IEnumerable<string> writtenInto,
+        Func<string, string, bool, T?> parse,
+        CancellationToken cancellationToken)
+        where T : class
+    {
+        var hiddenFolders = scan.Layout.IgnoredPaths;
+        var candidates = Candidates(scan.Root, scan.Layout, noteType, indexed, [.. writtenInto, .. hiddenFolders], cancellationToken);
+
+        var notes = new List<T>();
+        foreach (var path in candidates)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (scan.IgnoredTop.Contains(path.Split('/')[0], StringComparer.OrdinalIgnoreCase)) continue;
+
+            // A note that never names the type is no note of it: skipped before the
+            // parse, which matters in a deep folder such as archive/processed.
+            var hidden = hiddenFolders.Any(folder => Under(path, folder));
+            if (ReadText(scan.Root, path) is { } text
+                && text.Contains(noteType, StringComparison.OrdinalIgnoreCase)
+                && parse(path, text, hidden) is { } note)
+            {
+                notes.Add(note);
+            }
+        }
+
+        return notes;
+    }
+
+    /// <summary>The note at <paramref name="path"/> from the Brain's root, or null
+    /// when it is gone or cannot be read now.</summary>
+    public static string? ReadText(string root, string path)
+    {
+        var full = Path.Combine([root, .. path.Split('/')]);
+        try
+        {
+            return File.Exists(full) ? File.ReadAllText(full) : null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The Brain's own <c>_templates/<paramref name="fileName"/></c>, or
+    /// null when it has none or it cannot be read, so the shipped one stands in.</summary>
+    public static async Task<string?> ReadTemplateAsync(string root, string fileName, CancellationToken cancellationToken)
+    {
+        var path = Path.Combine(root, BrainConventionTemplate.NoteTemplatesFolder, fileName);
+        try
+        {
+            return File.Exists(path) ? await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false) : null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Writes <paramref name="text"/> as a new note named <paramref name="fileName"/>
+    /// into the folder <paramref name="where"/> picks, created never over another:
+    /// a name that is taken gets the next free one (<see cref="BrainInbox.FreeName"/>).
+    /// After it the source is told its content changed. A folder or file that
+    /// cannot be written is a refusal naming <paramref name="what"/>.
+    /// </summary>
+    /// <param name="where">The folder from the Brain's root and the name of the
+    /// area it is in; asked inside the guard, since it may read the folder.</param>
+    public static async Task<BrainNoteWrite> WriteNewAsync(
+        BrainFolderSource brain,
+        string root,
+        Func<(string Folder, string Area)> where,
+        string fileName,
+        string text,
+        string what,
+        CancellationToken cancellationToken)
+    {
+        var folder = "its folder";
+        try
+        {
+            (folder, var area) = where();
+            var fullRoot = Path.GetFullPath(root);
+
+            Directory.CreateDirectory(Path.Combine([fullRoot, .. folder.Split('/')]));
+            for (var attempt = 0; ; attempt++)
+            {
+                var relative = BrainInbox.FreeName(fullRoot, folder + "/" + fileName);
+                var full = Path.Combine([fullRoot, .. relative.Split('/')]);
+                try
+                {
+                    var stream = new FileStream(full, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                    await using (stream.ConfigureAwait(false))
+                    {
+                        await stream.WriteAsync(Utf8.GetBytes(text), cancellationToken).ConfigureAwait(false);
+                    }
+
+                    brain.NotifyContentChanged();
+                    return BrainNoteWrite.To(relative, area);
+                }
+                catch (IOException) when (File.Exists(full) && attempt < 100)
+                {
+                    // Taken between the look and the write: the next free name.
+                }
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return BrainNoteWrite.Refused($"Could not write the {what} into {folder}: {exception.Message}");
+        }
+    }
+
     /// <summary>Whether <paramref name="path"/> is below <paramref name="folder"/>,
     /// both from the Brain's root.</summary>
     public static bool Under(string path, string folder) =>
         path.StartsWith(folder.TrimEnd('/') + "/", StringComparison.OrdinalIgnoreCase);
 }
+
+/// <summary>The Brain as a typed-note view reads it (<see cref="BrainTypedNotes.Scan"/>).</summary>
+internal sealed record BrainNoteScan(
+    string Root,
+    IReadOnlyList<string> IgnoredTop,
+    BrainLayout Layout,
+    IReadOnlyList<BrainArea> Areas,
+    IReadOnlyList<BrainLensFolder> Lens);

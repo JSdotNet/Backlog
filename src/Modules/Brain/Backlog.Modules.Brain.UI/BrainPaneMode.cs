@@ -188,14 +188,17 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
 
     private IBrainMeetings? Meetings => services.GetService<IBrainMeetings>();
 
+    private IBrainPeople? People => services.GetService<IBrainPeople>();
+
     private IBrainInbox? Inbox => services.GetService<IBrainInbox>();
 
     private IBrainJournal? Journal => services.GetService<IBrainJournal>();
 
     /// <summary>
-    /// Four tabs are drawn whole, with no chapter tree beside them: the Books
+    /// Five tabs are drawn whole, with no chapter tree beside them: the Books
     /// collection as the shelf (local ADR 0076 §6), the Meetings collection as the
-    /// Meetings view (<c>.devbook/domain/brain/features.md#meetings</c>), the Journal collection as the
+    /// Meetings view (<c>.devbook/domain/brain/features.md#meetings</c>), the People
+    /// collection as the People view (<c>.devbook/domain/brain/features.md#people</c>), the Journal collection as the
     /// journal with its days list (local ADR 0076 §7), and the inbox area as a
     /// clarify queue (local ADR 0054, ADR 0076 §5) — the area tab that reads as
     /// the inbox the way <see cref="BrainNoteText.InboxArea"/> picks it: named
@@ -204,13 +207,16 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
     /// port; every other tab is the chapter tree and the note. Asked on every
     /// render: a name compare, no disk walk.
     /// </summary>
-    public bool DrawsWholeTab(DevbookTab tab) => IsShelf(tab) || IsMeetings(tab) || IsJournal(tab) || IsInboxQueue(tab);
+    public bool DrawsWholeTab(DevbookTab tab) => IsShelf(tab) || IsMeetings(tab) || IsPeople(tab) || IsJournal(tab) || IsInboxQueue(tab);
 
     private bool IsShelf(DevbookTab? tab) =>
         tab is not null && Shelf is not null && string.Equals(tab.NoteType, BrainBooks.NoteType, StringComparison.OrdinalIgnoreCase);
 
     private bool IsMeetings(DevbookTab? tab) =>
         tab is not null && Meetings is not null && string.Equals(tab.NoteType, BrainMeetings.NoteType, StringComparison.OrdinalIgnoreCase);
+
+    private bool IsPeople(DevbookTab? tab) =>
+        tab is not null && People is not null && string.Equals(tab.NoteType, BrainPeople.NoteType, StringComparison.OrdinalIgnoreCase);
 
     private bool IsJournal(DevbookTab? tab) =>
         tab is not null && Journal is not null && string.Equals(tab.NoteType, BrainJournalText.NoteType, StringComparison.OrdinalIgnoreCase);
@@ -277,6 +283,24 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
             };
         }
 
+        if (IsPeople(tab.Tab) && People is { } people)
+        {
+            // A Met or Mentioned in row opens its note on the tab that lists it,
+            // else outside every tab; a pane that offers neither move leaves the
+            // rows unpressable.
+            var openNote = NoteOpener(tab);
+            return builder =>
+            {
+                builder.OpenComponent<BrainPeopleView>(0);
+                builder.AddComponentParameter(1, nameof(BrainPeopleView.People), people);
+                builder.AddComponentParameter(2, nameof(BrainPeopleView.Source), Source);
+                builder.AddComponentParameter(3, nameof(BrainPeopleView.LifeLens), LifeLens);
+                builder.AddComponentParameter(4, nameof(BrainPeopleView.ShowHidden), ShowsHidden);
+                builder.AddComponentParameter(5, nameof(BrainPeopleView.OnOpenNote), openNote);
+                builder.CloseComponent();
+            };
+        }
+
         if (IsJournal(tab.Tab) && Journal is { } journal)
         {
             return builder =>
@@ -314,6 +338,24 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
             builder.AddComponentParameter(5, nameof(BrainDevbookPanel.OnOpenTask), tab.OnOpenTask);
             builder.CloseComponent();
         };
+    }
+
+    /// <summary>
+    /// Opens a note, by its path from the Brain's root, where the reader would find
+    /// it: on the tab that lists it most closely (<see cref="BrainNoteTabs.TabFolderFor"/>)
+    /// — a lens folder's note on the area it merges into — else, for a note no tab
+    /// lists or only a tab drawn whole lists, such as the inbox's clarify queue or a
+    /// note under an ignored folder, outside every tab. Null when the pane offers
+    /// neither move.
+    /// </summary>
+    private Func<string, Task>? NoteOpener(DevbookPaneModeTab tab)
+    {
+        var openNote = tab.OpenNoteAsync;
+        var openFile = tab.OpenFileAsync;
+        if (openNote is null && openFile is null) return null;
+
+        // On the pool: the tabs are a walk of the Brain's folder names.
+        return path => BrainNoteTabs.OpenAsync(() => Task.Run(Source.Tabs), path, DrawsWholeTab, openNote, openFile);
     }
 
     public RenderFragment RenderStatus(DevbookPaneModeStatus status, string? message) => builder =>
