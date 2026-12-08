@@ -85,6 +85,8 @@ public sealed partial class ReadAJourneysPublishedEvidenceJourney
                     async () => await image.EvaluateAsync<bool>("img => img.complete && img.naturalWidth > 0"),
                     TimeSpan.FromSeconds(60),
                     "the published screenshot to load");
+                await image.EvaluateAsync("img => img.decode()");
+                await shown.EvaluateAsync("figure => figure.scrollIntoView({ block: 'center' })");
             });
             await run.StepAsync("And its source line ends `evidence @` and the evidence branch's short commit", () =>
                 Expect(shown.GetByTestId("devbook-scenario-shot-source")).ToHaveTextAsync(new Regex($"evidence @{published.Commit[..7]}$")));
@@ -167,7 +169,8 @@ public sealed partial class ReadAJourneysPublishedEvidenceJourney
                     await Expect(source).ToHaveTextAsync($"From evidence @{published.Commit[..7]} on {EvidenceRef}");
                     var frames = stage.GetByTestId("sessions-stage-frame");
                     await Expect(frames.First).ToBeVisibleAsync();
-                    await source.ScrollIntoViewIfNeededAsync();
+                    await frames.First.EvaluateAsync("img => img.decode()");
+                    await source.EvaluateAsync("line => line.scrollIntoView({ block: 'start' })");
                 });
                 await run.Shot("verify-stage-evidence");
             }
@@ -256,7 +259,15 @@ public sealed partial class ReadAJourneysPublishedEvidenceJourney
             await mcp.CallAsync("update_stage", update, cancellationToken);
         }
 
-        await mcp.CallAsync("finish_run", new JsonObject { ["worktree"] = worktree, ["runId"] = runId, ["status"] = "done" }, cancellationToken);
+        try
+        {
+            await mcp.CallAsync("finish_run", new JsonObject { ["worktree"] = worktree, ["runId"] = runId, ["status"] = "done" }, cancellationToken);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            // finish_run answers no JSON body; the run is closed all the same.
+        }
+
         TestContext.Current.SendDiagnosticMessage($"filed run {runId} for {worktree} naming {evidence.ToJsonString()}");
         return runId;
     }
