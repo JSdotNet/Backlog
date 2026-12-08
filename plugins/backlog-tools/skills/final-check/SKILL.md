@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Final check of a finished plan
 
-Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled.
+Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled: read by its absolute path with the file-read tool, not a shell command.
 
 It runs in the session that wrote the plan, which still holds the specification. Read
 `../import-plan/assets/backlog-import-grammar.md` (`## Entry kinds`, `## Read-first line`)

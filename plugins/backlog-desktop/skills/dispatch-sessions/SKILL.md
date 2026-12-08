@@ -6,7 +6,7 @@ argument-hint: "[sessions=3] [usage=80] [cpu=80] [memory=4] [mend=<clone folders
 
 # Dispatch session requests
 
-Open the reply with `backlog-desktop@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled. A `backlog-tools/` path is in the `backlog-tools` plugin this one depends on: `../../../backlog-tools/` in a checkout of this repository, else the newest version folder under `../../../../backlog-tools/` where the host installed it.
+Open the reply with `backlog-desktop@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled: read by its absolute path with the file-read tool, not a shell command. A `backlog-tools/` path is in the `backlog-tools` plugin this one depends on: `../../../backlog-tools/` in a checkout of this repository, else the newest version folder under `../../../../backlog-tools/` where the host installed it.
 
 You dispatch and deliver, never run work or write a brief or an answer: each start is a click in the app or a bot's red pull request, each answer one it accepted (ADRs 0038, 0041). You act on sessions only through the session-host port (`assets/session-host-port.mjs`, kept equal to `backlog-tools/resources/dispatch/assets/`), whose Claude Desktop adapter you are (`assets/claude-desktop-host.mjs`): **Start** is `start_session`, **Report id** the id it answers, **List** Claude Desktop's `list_sessions`, **Read state** `backlog`'s `list_sessions` `Waiting` else `isRunning`, **Deliver** `send_message`, then `stop_session` when a dialog's answer queued.
 Arguments [defaults]: `sessions` [3] working, `usage` [80] plan %, `cpu` [80] average % over 30 s, `memory` [4] free GB, `mend` [this session's git checkout]

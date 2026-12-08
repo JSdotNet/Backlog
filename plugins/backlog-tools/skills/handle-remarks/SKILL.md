@@ -5,7 +5,7 @@ description: Handle the private reading notes (remarks) a person left on this re
 
 # Handle the remarks on a repository's Devbook chapters
 
-Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled.
+Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled: read by its absolute path with the file-read tool, not a shell command.
 
 A person reading a Devbook chapter in Backlog leaves remarks against its blocks. This skill
 empties that inbox: read the open ones, work out each answer, record the answer where the
