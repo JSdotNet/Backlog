@@ -253,7 +253,7 @@ page is empty.
 ```meta
 type: value-object
 aliases: [SessionRecordKey]
-related: [.devbook/domain/sessions/domain.md#session-identity]
+related: [.devbook/domain/sessions/domain.session-log.md#session-identity]
 ```
 
 How one machine's copy of one session is addressed in the replica:

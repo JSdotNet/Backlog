@@ -14,7 +14,7 @@ namespace Backlog.Modules.Sync.DomainModels;
 /// </para>
 /// <para>
 /// <strong>The agent is in the key because a session id is not an identity on
-/// its own.</strong> .devbook/domain/sessions/domain.md#session-identity puts a session's
+/// its own.</strong> .devbook/domain/sessions/domain.session-log.md#session-identity puts a session's
 /// identity at the agent plus the identifier that agent issued, both halves
 /// always: an id is unique only within its own agent, so keying on the id alone
 /// would let two unrelated sessions collapse into one record and show one row

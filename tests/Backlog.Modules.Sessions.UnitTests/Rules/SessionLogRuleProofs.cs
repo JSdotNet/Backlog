@@ -5,7 +5,7 @@ namespace Backlog.Modules.Sessions.UnitTests.Rules;
 
 /// <summary>
 /// One proving test per Session Log invariant whose rule this project's suites already
-/// cover (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>, local ADR 0079):
+/// cover (<c>.devbook/domain/sessions/domain.session-log.invariants.md#session-log</c>, local ADR 0079):
 /// the row, its title, the waiting reading and the merge of two surfaces' run files. Each
 /// runs with its rule on and again knocked out, and passes only when the knockout turns it
 /// red. None of these types is an aggregate, so each rule sits on the type its

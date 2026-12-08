@@ -2,13 +2,13 @@
 
 ```meta
 type: model
-related: [.devbook/domain/sessions/domain.md]
+related: [.devbook/domain/sessions/domain.md, .devbook/domain/sessions/domain.session-log.md]
 ```
 
 > Structural view of the domain model for this bounded context: aggregates,
 > entities, value objects, and their relationships. Keep this in sync with
-> `domain.md`, which describes responsibilities in prose; the rules are in
-> `domain.invariants.md`. This file focuses on structure and relationships. A
+> `domain.md` and `domain.session-log.md`, which describe responsibilities in prose; the rules are in
+> their invariants subpages. This file focuses on structure and relationships. A
 > lifecycle opens the chapter of what moves, such as
 > [Liveness Assessment](domain.md#liveness-assessment).
 

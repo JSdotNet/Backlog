@@ -1104,7 +1104,7 @@ Agent sessions reach Backlog the way an IDE does and are not a container of thei
 
 Visual Studio has no extension yet; `.devbook/tech/ide.md` lists Visual Studio extensibility and a VS Code webview UI as candidates.
 
-This capture channel is distinct from the session record Sessions keeps for monitoring (`.devbook/domain/sessions/domain.md#session-log`); capture uses session context to create backlog and knowledge items.
+This capture channel is distinct from the session record Sessions keeps for monitoring (`.devbook/domain/sessions/domain.session-log.md#session-log`); capture uses session context to create backlog and knowledge items.
 
 ## Cloud Service
 

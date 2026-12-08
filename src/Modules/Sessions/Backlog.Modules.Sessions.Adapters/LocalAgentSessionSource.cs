@@ -82,7 +82,7 @@ internal sealed class LocalAgentSessionSource : IAgentSessionSource
     /// <summary>
     /// The repository this product places a session in is held beside the repository the
     /// agent recorded, never written in its place, and is absent where no registered clone
-    /// contains the session's folder (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>,
+    /// contains the session's folder (<c>.devbook/domain/sessions/domain.session-log.invariants.md#session-log</c>,
     /// local ADR 0079). The effect is <see cref="AgentSession.ResolvedRepository"/> stamped
     /// after the readers answered, leaving <see cref="AgentSession.Repository"/> as read.
     /// </summary>

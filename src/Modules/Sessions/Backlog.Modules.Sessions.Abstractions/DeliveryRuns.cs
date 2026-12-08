@@ -156,7 +156,7 @@ public sealed record DeliveryRun(
     /// <summary>
     /// A delivery run counts as fired by a schedule only when its trigger says
     /// <c>scheduled</c>; a run that names no trigger reads as attended
-    /// (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>, local ADR 0079).
+    /// (<c>.devbook/domain/sessions/domain.session-log.invariants.md#session-log</c>, local ADR 0079).
     /// <see cref="Scheduled"/> asks it.
     /// </summary>
     public static readonly Guard<string?> ARunThatNamesNoTriggerWasAttended =
@@ -592,7 +592,7 @@ public sealed record SessionRow(AgentSession? Session, IReadOnlyList<DeliveryRun
     /// <summary>
     /// A session row's title is the session's sidebar title where its desktop record names
     /// one, and the session's own display title otherwise
-    /// (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>, local ADR 0079). The
+    /// (<c>.devbook/domain/sessions/domain.session-log.invariants.md#session-log</c>, local ADR 0079). The
     /// effect is the sidebar title taking the display title's place in <see cref="Title"/>.
     /// </summary>
     public static readonly Effect ASessionRowIsCalledWhatTheDesktopAppCallsIt =

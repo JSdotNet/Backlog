@@ -73,7 +73,7 @@ Outside it:
 |---|---|
 | What arrives and how it is triaged | [Inbox](../inbox/domain.md#inbox-item) |
 | The knowledge a task links to | [Brain](../brain/domain.md#knowledge-note) |
-| A session a goal holds | [Sessions](../sessions/domain.md#agent-session) |
+| A session a goal holds | [Sessions](../sessions/domain.session-log.md#agent-session) |
 | A pull request's state | [Repositories](../repositories/domain.md#pull-request-status) |
 | The effort a devbook chapter registers, which a plan totals but never owns | [Devbook](../devbook/domain.md#shared-value-objects) |
 

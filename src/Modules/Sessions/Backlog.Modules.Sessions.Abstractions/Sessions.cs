@@ -204,7 +204,7 @@ public enum AgentSessionOrigin
 /// <para>
 /// Nullable, and never <c>0</c> standing in for absent. The Session Log's invariant
 /// is that the log never fills a gap the agent left
-/// (<c>.devbook/domain/sessions/domain.md#session-log</c>), and 0 is a count: it says a
+/// (<c>.devbook/domain/sessions/domain.session-log.md#session-log</c>), and 0 is a count: it says a
 /// person opened a session and never spoke in it, which is a claim about what
 /// happened. Null says the agent left nothing to count from — a Copilot session, a
 /// transcript that could not be read — which is the only thing a reader in that
@@ -250,7 +250,7 @@ public sealed record AgentSession(
     /// the session happened to be under — and it is exactly as good as that
     /// registration. Folding it into the recorded field would have every surface
     /// treat the two with one confidence, which is the outcome
-    /// <c>.devbook/domain/sessions/domain.md#working-location</c> forbids when it says a
+    /// <c>.devbook/domain/sessions/domain.session-log.md#working-location</c> forbids when it says a
     /// guessed repository is indistinguishable from a recorded one.
     /// </para>
     /// <para>
@@ -476,7 +476,7 @@ public sealed record AgentSessionQuery
 {
     /// <summary>
     /// A reading since a horizon describes every session active at or after it, however
-    /// many there are (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>, local
+    /// many there are (<c>.devbook/domain/sessions/domain.session-log.invariants.md#session-log</c>, local
     /// ADR 0079). The effect is <see cref="CapOf"/> answering no cap for such a reading, which
     /// the readers hold their lists to.
     /// </summary>
@@ -585,7 +585,7 @@ public sealed record AgentSessionCatalog(
 {
     /// <summary>
     /// A reading that describes fewer sessions than exist says how many exist
-    /// (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>, local ADR 0079). The
+    /// (<c>.devbook/domain/sessions/domain.session-log.invariants.md#session-log</c>, local ADR 0079). The
     /// effect is <see cref="Capped"/> saying so whenever <see cref="Discovered"/> is more than
     /// the list holds; <see cref="OpenBeyondCap"/> says which of the list are open ones older
     /// than what the cap dropped.

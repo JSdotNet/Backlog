@@ -2,7 +2,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 
 /// <summary>
 /// Where an agent session a task links to stands now, in the words the Sessions
-/// context uses for it (<c>.devbook/domain/sessions/domain.md#session-state</c>).
+/// context uses for it (<c>.devbook/domain/sessions/domain.session-log.md#session-state</c>).
 /// <para>
 /// Work's own copy of the four states rather than a reference to Sessions: a screen asks
 /// its own module, and an infrastructure adapter that may see both contexts translates

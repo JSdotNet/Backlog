@@ -3,7 +3,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 
 /// <summary>
 /// Which entry a follow-up waits on — the gated entry, the one a delivery run was working
-/// (<c>.devbook/domain/sessions/domain.md#delivery-run-reference</c>). A run names it either
+/// (<c>.devbook/domain/sessions/domain.session-log.md#delivery-run-reference</c>). A run names it either
 /// by id (the entry marker) or by its plan and item (the plan-item marker); exactly one of
 /// the two is set.
 /// </summary>

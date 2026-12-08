@@ -65,7 +65,7 @@ internal sealed class CopilotSessionReader
 
     /// <summary>
     /// A session reads Running only on evidence that it is live, and reads Finished without
-    /// it (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>, local ADR 0079).
+    /// it (<c>.devbook/domain/sessions/domain.session-log.invariants.md#session-log</c>, local ADR 0079).
     /// Copilot leaves no live marker, so its evidence is recent activity: silence past
     /// <see cref="AgentSessionStates.StaleAfter"/> reads Finished, never Stalled.
     /// </summary>

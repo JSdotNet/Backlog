@@ -28,7 +28,7 @@ public sealed class SessionReplication : ISessionReplication
     /// <summary>
     /// A session record is written only by the environment that gathered it, and a record
     /// that arrived through sync is never pushed again
-    /// (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>, local ADR 0079). The
+    /// (<c>.devbook/domain/sessions/domain.session-log.invariants.md#session-log</c>, local ADR 0079). The
     /// guard is asked of every session and activity record before it is pushed: only one of
     /// <see cref="AgentSessionOrigin.Local"/> or <see cref="AgentSessionOrigin.Recorded"/> origin
     /// passes.
@@ -149,7 +149,7 @@ public sealed class SessionReplication : ISessionReplication
     /// <summary>
     /// This machine's own activity for the sessions about to go, keyed the way a
     /// session is identified — the agent and the id together, never the id alone
-    /// (<c>.devbook/domain/sessions/domain.md#session-identity</c>). Empty on a head with
+    /// (<c>.devbook/domain/sessions/domain.session-log.md#session-identity</c>). Empty on a head with
     /// no activity source.
     /// <para>
     /// <strong>Only local records, and this is where that is enforced for the

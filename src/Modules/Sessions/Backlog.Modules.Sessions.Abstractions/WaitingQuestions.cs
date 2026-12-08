@@ -262,7 +262,7 @@ public static class WaitingQuestions
     /// <summary>
     /// A session that would read Running or Stalled reads Waiting while it holds a Waiting
     /// Question in InSession or Notified, and a Finished session never reads Waiting
-    /// (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>, local ADR 0079). The
+    /// (<c>.devbook/domain/sessions/domain.session-log.invariants.md#session-log</c>, local ADR 0079). The
     /// effect is that reading, in <see cref="StateWith"/>.
     /// </summary>
     public static readonly Effect AnOpenWaitingQuestionMakesALiveSessionWaiting =
