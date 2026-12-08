@@ -530,7 +530,8 @@ public sealed class ShipFlowTests
     [Fact]
     public async Task A_repository_the_merge_queue_paused_gets_no_score_until_it_resumes()
     {
-        var pauses = new Pauses { Paused = new RepositoryPause(Repository, "main", 41, "main turned red.", _time.GetUtcNow()) };
+        var pauses = new InMemoryPauses();
+        pauses.Pause(new RepositoryPause(Repository, "main", 41, "main turned red.", _time.GetUtcNow()));
         var flow = new ShipFlow(_runs, _watches, _autonomy, _records, _workspace, _reviewer, _pulls, _queue, _notices, _time, pauses);
         RunAt();
         _pulls.Pull = Open(Head, green: true);
@@ -538,17 +539,10 @@ public sealed class ShipFlowTests
         await flow.TickAsync(Cancellation);
         Assert.Empty(_queue.Queued);
 
-        pauses.Paused = null;
+        pauses.Resume(Repository, _time.GetUtcNow());
         await flow.TickAsync(Cancellation);
 
         Assert.Equal("pr-merge-ready", Assert.Single(_queue.Queued).Block);
-    }
-
-    private sealed class Pauses : IRepositoryPauses
-    {
-        public RepositoryPause? Paused { get; set; }
-
-        public RepositoryPause? Find(string repository) => Paused;
     }
 
     private sealed class InMemoryShipWatches : IShipWatchStore

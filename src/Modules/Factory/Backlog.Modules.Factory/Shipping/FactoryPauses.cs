@@ -1,0 +1,56 @@
+using Backlog.Modules.Factory.Abstractions;
+
+namespace Backlog.Modules.Factory.Shipping;
+
+/// <summary>
+/// The Factory map's view of a repository's pause and its Resume (local ADR 0081 §7): the pause
+/// is kept by repository, so the alias the map names is resolved to its <c>owner/name</c> first.
+/// </summary>
+/// <param name="pauses">The pauses.</param>
+/// <param name="notices">How the person is told the repository resumed.</param>
+/// <param name="repositoryOf">The <c>owner/name</c> of a repository alias, or null for one
+/// Backlog does not know.</param>
+/// <param name="clock">When a resume happens.</param>
+public sealed class FactoryPauses(
+    IRepositoryPauses pauses,
+    IMergeQueueNotices notices,
+    Func<string, string?> repositoryOf,
+    TimeProvider? clock = null) : IFactoryPauses
+{
+    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+
+    /// <inheritdoc />
+    public FactoryPause? Find(string repositoryAlias)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(repositoryAlias);
+
+        return repositoryOf(repositoryAlias) is { } repository && pauses.Find(repository) is { } pause
+            ? new FactoryPause(pause.Reason, pause.PausedAt, pause.Cause == PauseCause.FailuresInARow)
+            : null;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> ResumeAsync(string repositoryAlias, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(repositoryAlias);
+
+        if (repositoryOf(repositoryAlias) is not { } repository
+            || pauses.Find(repository) is not { Cause: PauseCause.FailuresInARow } pause)
+        {
+            return false;
+        }
+
+        pauses.Resume(repository, _clock.GetUtcNow());
+
+        try
+        {
+            await notices.ResumedAsync(pause, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // The repository resumed; a notice that could not be raised does not undo that.
+        }
+
+        return true;
+    }
+}

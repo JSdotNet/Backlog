@@ -14,6 +14,8 @@ namespace Backlog.Modules.Factory.Adapters.Notifications;
 /// as it does for a gate;</item>
 /// <item>a merge that turned its target red is a critical alert: what reverted it, and that the
 /// repository is paused;</item>
+/// <item>a pause after failures in a row is a critical alert too: that the repository stays
+/// paused until the person resumes it on the Factory map;</item>
 /// <item>a pause that lifted is an informational alert.</item>
 /// </list>
 /// Every call is best effort: a refusal is logged, and the queue never stops for it.
@@ -128,11 +130,32 @@ public sealed partial class MergeQueueNotices(Func<INotifications?> notification
     }
 
     /// <inheritdoc />
+    public async Task FailuresPausedAsync(RepositoryPause pause, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(pause);
+
+        _ = await PublishAsync(
+            new NotificationDraft(
+                new NotificationSource(Context, $"pause/{pause.Repository}"),
+                new NotificationSubject(Context, "pause", pause.Repository),
+                NotificationKind.Alert,
+                NotificationSeverity.Critical,
+                NotificationText.Cut($"{pause.Repository} paused after failures in a row", 80),
+                NotificationText.Cut(pause.Reason, 180),
+                $"{pause.Reason}\n\n**{pause.Repository}** is paused: no run starts there and the merge queue merges nothing until you resume it on the Factory map. Its autonomy level is unchanged.",
+                Origin: NotificationOrigin.Fit(NotificationOrigins.Backlog, $"Factory · {pause.Repository}")),
+            pause.Repository,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
     public async Task ResumedAsync(RepositoryPause pause, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(pause);
 
-        var text = $"{pause.Target} is green again, so {pause.Repository} resumed: the merge queue merges and runs start there again.";
+        var text = pause.Cause == PauseCause.FailuresInARow
+            ? $"{pause.Repository} resumed on the Factory map: runs start and the merge queue merges there again, and the failures before it no longer count."
+            : $"{pause.Target} is green again, so {pause.Repository} resumed: the merge queue merges and runs start there again.";
         _ = await PublishAsync(
             new NotificationDraft(
                 new NotificationSource(Context, $"pause/{pause.Repository}"),

@@ -214,8 +214,16 @@ Backlog's **merge queue** merges a pull request whose Personal Validation the st
 whose checks are green through ADR 0042's contract, and whose head `pr-merge-ready` scored
 `merge-ready` — the head the stand-in and every merge check cleared, read again just before the
 merge. It merges one at a time per target branch, only onto a target whose checks are green,
-through Repository Management's merge command and so the repository's own merge method, inside
-the repository's limits: merges per day, open pull requests and failures in a row.
+through Repository Management's merge command and so the repository's own merge method, at most
+the repository's merges per day.
+
+Its other two limits stop the repository's factory at an effective Factory or Dark; below it the
+person drives every run. A merge only lowers the count of open pull requests, so that limit is held
+where a pull request starts: `start_run` refuses while the repository's open and draft pull
+requests are at the limit, or cannot be counted. A run that stops blocked pauses the repository
+once the runs that ended since its last resume end in as many failures in a row as the limit; that
+pause lifts only when the person presses Resume on the Factory map, which changes no level and so
+asks no Windows Hello.
 
 At Factory the ship flow's watch runs only so the queue has a cleared, scored head: a failing
 check, a branch behind or in conflict, a trusted comment or a push queues no session there — fixing
@@ -289,6 +297,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-08 | §7's open pull requests and failures in a row limits built, at an effective Factory or Dark only. `start_run` counts the repository's open and draft pull requests through `IPullRequests.ListOpenAsync`, as the map's figure does, and refuses with `sequencer.open_pull_requests` at the limit or when the count cannot be read; a pinned run still reattaches. A run that reports `blocked` through `complete_step` keeps when (`blockedAt`, cleared by any later outcome; `doneAt` marks a run that passed its last step); when the repository's runs that ended since its last resume, newest first, end in `pauseAfterFailures` blocked runs, the repository pauses, the pause recording its cause — one kept on disk before causes reads as a red target's — with a critical alert. `start_run` refuses it with `sequencer.repository_paused`, saying the person resumes it. The merge queue lifts only a red target's pause; the person lifts a failures pause with Resume on the Factory map's pause banner, one click, which records the resume time and sends the resumed alert. A repository already paused keeps its pause. §7 now says where the open pull requests limit is held. | §7 listed both limits, the map showed them as figures, and nothing enforced them. Plan `factory-configuration`'s final gaps. |
 | 2026-12-08 | §7 built at Factory: one predicate, `AutonomyLevels.QueueMerges`, says the queue merges at an effective Dark and at an effective Factory while the record's `autoMerge` is on, read at every look, so switching it off stops the next merge as lowering does. The ship flow watches wherever the queue merges, because the queue merges only the head the watch cleared and `pr-merge-ready` scored; at Factory it queues only the `ready` event, and a failing check, a branch behind or in conflict, a trusted comment or a push stops the watch with the ship flow's notice rather than queuing a session. Auto-merge off, or a level below Factory, stops a running watch without a notice. The Factory map's Merge band at Factory with auto-merge says what still comes back to the person. | §7 named Factory with auto-merge on, and nothing read the switch. Plan `factory-configuration`'s final gaps. |
 | 2026-12-07 | Renumbered from 0079 to 0081, with every citation of it. Main took 0079 for named domain rules and 0080 for the orchestrator and project managers while plan `factory-configuration` ran. | Two decisions cannot share a number. |
 | 2026-12-07 | §2's settings panel collapses: Hide settings panel folds it to a 2.75rem Show settings panel rail and the map takes the full width; selecting a step, lane, gate, ship step or Grid row, or pressing Autonomy, reopens it, the tab's first selection on opening a repository does not; each device remembers the choice as `factoryPanelCollapsed` in the shell's navigation file, expanded by default, as the Calendar keeps its own (`IFactoryViewPreferences`, PR #2336). | The person asked for the full width for the diagram: the map needs it, and a fixed panel took it. Plan `factory-configuration`. |

@@ -125,3 +125,24 @@ public sealed class UnavailableStandInReviewer : IStandInReviewer
     public Task<StandInReview?> ReviewAsync(StandInRequest request, CancellationToken cancellationToken = default) =>
         Task.FromResult<StandInReview?>(null);
 }
+
+/// <summary>
+/// How many pull requests a repository has open — open and draft, the count the Factory map's
+/// figure shows — for <c>start_run</c>'s open pull requests limit at Factory and Dark (local ADR
+/// 0081 §7).
+/// </summary>
+public interface IOpenPullRequestCount
+{
+    /// <summary>The open and draft pull requests of <paramref name="repository"/>, by
+    /// <c>owner/name</c>, or null when they could not be read — which refuses the run, as a
+    /// fact that could not be read counts as missing.</summary>
+    Task<int?> CountAsync(string repository, CancellationToken cancellationToken = default);
+}
+
+/// <summary>No count: a host without pull requests to read, where every count is unknown and no
+/// run starts at Factory or Dark.</summary>
+public sealed class UnreadableOpenPullRequestCount : IOpenPullRequestCount
+{
+    /// <inheritdoc />
+    public Task<int?> CountAsync(string repository, CancellationToken cancellationToken = default) => Task.FromResult<int?>(null);
+}

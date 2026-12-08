@@ -1,6 +1,7 @@
 using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Factory.Autonomy;
 using Backlog.Modules.Factory.Services;
+using Backlog.Modules.Factory.Shipping;
 using Backlog.Modules.Factory.UI;
 using Backlog.SharedKernel;
 
@@ -176,6 +177,38 @@ public sealed class FactoryMapPanelsTests : IDisposable
         Assert.Equal("You or the scout", cut.WaitForElement("[data-testid='factory-queue-who']").TextContent.Trim());
         Assert.Contains("5 a day", cut.WaitForElement("[data-testid='factory-ship-merge-queue']").TextContent, StringComparison.Ordinal);
         Assert.Contains("3 rounds", cut.WaitForElement("[data-testid='factory-ship-checks']").TextContent, StringComparison.Ordinal);
+    }
+
+    /// <summary>A pause after failures in a row shows on the map with Resume, which lifts it in
+    /// one click — no Windows Hello, as resuming changes no level.</summary>
+    [Fact]
+    public void A_failures_pause_shows_with_Resume_and_one_click_lifts_it()
+    {
+        var pauses = new Sequencing.InMemoryPauses();
+        pauses.Pause(new RepositoryPause("JSdotnet/lets-bbq", "main", 0, "Its last 3 runs stopped blocked.", DateTimeOffset.UnixEpoch, PauseCause.FailuresInARow));
+        _context.Services.AddSingleton<IFactoryPauses>(new FactoryPauses(pauses, new Sequencing.FakePauseNotices(), alias => alias));
+
+        var cut = RenderTab();
+        Assert.Contains("Its last 3 runs stopped blocked.", cut.WaitForElement("[data-testid='factory-paused']").TextContent, StringComparison.Ordinal);
+
+        cut.Find("[data-testid='factory-resume']").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid='factory-paused']")));
+        Assert.Null(pauses.Find(Repository));
+        Assert.Empty(_consent.Asked);
+    }
+
+    [Fact]
+    public void A_red_targets_pause_shows_without_Resume()
+    {
+        var pauses = new Sequencing.InMemoryPauses();
+        pauses.Pause(new RepositoryPause(Repository, "main", 41, "main turned red.", DateTimeOffset.UnixEpoch));
+        _context.Services.AddSingleton<IFactoryPauses>(new FactoryPauses(pauses, new Sequencing.FakePauseNotices(), alias => alias));
+
+        var paused = RenderTab().WaitForElement("[data-testid='factory-paused']");
+
+        Assert.Contains("green again", paused.TextContent, StringComparison.Ordinal);
+        Assert.Empty(paused.QuerySelectorAll("[data-testid='factory-resume']"));
     }
 
     /// <summary>At Factory with auto-merge on the Merge band names the queue as the merger and

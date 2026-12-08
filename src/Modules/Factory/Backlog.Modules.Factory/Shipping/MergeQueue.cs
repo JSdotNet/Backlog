@@ -17,7 +17,8 @@ namespace Backlog.Modules.Factory.Shipping;
 /// turn red it opens a pull request reverting that merge, merges it once its own checks pass, and
 /// pauses the repository: nothing merges there and no run starts until the target reads green
 /// again. The spot-check share of its merges is set aside for the person as a question with
-/// Looks right and Revert.
+/// Looks right and Revert. A repository its runs paused for failures in a row merges nothing
+/// either, until the person resumes it.
 /// </para>
 /// </summary>
 public sealed class MergeQueue(
@@ -257,12 +258,14 @@ public sealed class MergeQueue(
         merge.RevertEnded = "merged";
     }
 
-    /// <summary>Lifts the pause once the target branch reads green again.</summary>
+    /// <summary>Lifts a red target's pause once the target branch reads green again. A pause for
+    /// failures in a row is the person's to lift, never the queue's.</summary>
     private async Task LiftAsync(RepositoryPause pause, CancellationToken cancellationToken)
     {
+        if (pause.Cause != PauseCause.TargetRed) return;
         if (await acts.ReadTargetAsync(pause.Repository, pause.Target, cancellationToken).ConfigureAwait(false) != TargetChecks.Green) return;
 
-        store.Resume(pause.Repository);
+        store.Resume(pause.Repository, _clock.GetUtcNow());
         await notices.ResumedAsync(pause, cancellationToken).ConfigureAwait(false);
     }
 

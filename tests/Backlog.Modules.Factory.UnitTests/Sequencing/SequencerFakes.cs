@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Factory.Sequencing;
+using Backlog.Modules.Factory.Shipping;
 
 namespace Backlog.Modules.Factory.UnitTests.Sequencing;
 
@@ -119,5 +120,69 @@ internal sealed class FakeReviewer : IStandInReviewer
     {
         Asked++;
         return Task.FromResult(Answer);
+    }
+}
+
+/// <summary>The pauses over a dictionary keyed by repository, with each resume's time.</summary>
+internal sealed class InMemoryPauses : IRepositoryPauses
+{
+    private readonly Dictionary<string, RepositoryPause> _pauses = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, DateTimeOffset> _resumes = new(StringComparer.OrdinalIgnoreCase);
+
+    public RepositoryPause? Find(string repository) => _pauses.GetValueOrDefault(repository);
+
+    public IReadOnlyList<RepositoryPause> Pauses() => [.. _pauses.Values];
+
+    public void Pause(RepositoryPause pause) => _pauses[pause.Repository] = pause;
+
+    public void Resume(string repository, DateTimeOffset at)
+    {
+        _pauses.Remove(repository);
+        _resumes[repository] = at;
+    }
+
+    public DateTimeOffset? LastResumedAt(string repository) => _resumes.TryGetValue(repository, out var at) ? at : null;
+}
+
+/// <summary>The open pull requests the test sets — null for a count that could not be read —
+/// counting the reads.</summary>
+internal sealed class FakeOpenPullRequests : IOpenPullRequestCount
+{
+    public int? Count { get; set; }
+
+    public int Asked { get; private set; }
+
+    public Task<int?> CountAsync(string repository, CancellationToken cancellationToken = default)
+    {
+        Asked++;
+        return Task.FromResult(Count);
+    }
+}
+
+/// <summary>The pause notices a run or a resume sent.</summary>
+internal sealed class FakePauseNotices : IMergeQueueNotices
+{
+    public List<RepositoryPause> FailuresPaused { get; } = [];
+
+    public List<RepositoryPause> Resumed { get; } = [];
+
+    public Task<string?> SpotCheckAsync(MergeNotice merge, CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
+
+    public Task<SpotCheckAnswer?> ReadSpotCheckAsync(string handle, CancellationToken cancellationToken = default) => Task.FromResult<SpotCheckAnswer?>(null);
+
+    public Task CloseSpotCheckAsync(string handle, string reason, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task PausedAsync(MergeNotice merge, string reason, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task FailuresPausedAsync(RepositoryPause pause, CancellationToken cancellationToken = default)
+    {
+        FailuresPaused.Add(pause);
+        return Task.CompletedTask;
+    }
+
+    public Task ResumedAsync(RepositoryPause pause, CancellationToken cancellationToken = default)
+    {
+        Resumed.Add(pause);
+        return Task.CompletedTask;
     }
 }

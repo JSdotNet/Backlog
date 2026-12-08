@@ -39,10 +39,32 @@ public sealed class MergeQueueAdapterTests : IDisposable
         Assert.Equal("main turned red.", second.Find("jsdotnet/example")!.Reason);
         Assert.Single(second.Pauses());
 
-        second.Resume("JSdotNet/Example");
+        second.Resume("JSdotNet/Example", at.AddHours(1));
 
         Assert.Null(first.Find("JSdotNet/Example"));
         Assert.Empty(first.Pauses());
+        Assert.Equal(at.AddHours(1), first.LastResumedAt("jsdotnet/example"));
+        Assert.Null(first.LastResumedAt("JSdotnet/Other"));
+    }
+
+    /// <summary>A pause keeps its cause, and one written before causes were recorded reads as a
+    /// red target's, which lifts on its own once the target is green.</summary>
+    [Fact]
+    public void A_pause_keeps_its_cause_and_one_kept_before_causes_reads_as_a_red_target()
+    {
+        var at = new DateTimeOffset(2026, 12, 8, 9, 0, 0, TimeSpan.Zero);
+        var store = new MergeQueueStore(() => _root);
+        store.Pause(new RepositoryPause("JSdotNet/Example", "main", 0, "Three runs stopped blocked.", at, PauseCause.FailuresInARow));
+
+        // The file as a release before causes wrote it: the same shape, no cause.
+        store.Pause(new RepositoryPause("JSdotNet/Older", "main", 41, "main turned red.", at, PauseCause.FailuresInARow));
+        var older = Directory.GetFiles(Path.Combine(_root, MergeQueueStore.FolderName, "pauses"), "*older*.json").Single();
+        File.WriteAllText(older, """
+            { "repository": "JSdotNet/Older", "target": "main", "pullRequest": 41, "reason": "main turned red.", "pausedAt": "2026-12-04T09:00:00+00:00" }
+            """);
+
+        Assert.Equal(PauseCause.FailuresInARow, new MergeQueueStore(() => _root).Find("JSdotNet/Example")!.Cause);
+        Assert.Equal(PauseCause.TargetRed, new MergeQueueStore(() => _root).Find("JSdotNet/Older")!.Cause);
     }
 
     [Fact]
@@ -77,6 +99,24 @@ public sealed class MergeQueueAdapterTests : IDisposable
         Assert.Equal(NotificationKind.Alert, draft.Kind);
         Assert.Equal(NotificationSeverity.Critical, draft.Severity);
         Assert.Contains("paused", draft.BodyMarkdown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_pause_after_failures_in_a_row_is_a_critical_alert_that_says_the_person_resumes_it()
+    {
+        var notifications = new AnsweringNotifications();
+        var notices = new MergeQueueNotices(() => notifications);
+        var pause = new RepositoryPause("JSdotNet/Example", "main", 0, "Its last 3 runs stopped blocked.", DateTimeOffset.UnixEpoch, PauseCause.FailuresInARow);
+
+        await notices.FailuresPausedAsync(pause, Cancellation);
+        await notices.ResumedAsync(pause, Cancellation);
+
+        Assert.Equal(2, notifications.Published.Count);
+        var paused = notifications.Published[0];
+        Assert.Equal(NotificationSeverity.Critical, paused.Severity);
+        Assert.Contains("resume it on the Factory map", paused.BodyMarkdown, StringComparison.Ordinal);
+        Assert.Equal(NotificationSeverity.Info, notifications.Published[1].Severity);
+        Assert.Contains("resumed on the Factory map", notifications.Published[1].BodyMarkdown, StringComparison.Ordinal);
     }
 
     // Differs from RecordingNotifications: answers a question with the choice the test sets.

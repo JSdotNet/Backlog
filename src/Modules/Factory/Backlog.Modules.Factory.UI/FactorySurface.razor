@@ -91,6 +91,21 @@
             <Alert Message="@_failure" TestId="factory-save-failed" />
         }
 
+        @if (_pause is { } pause)
+        {
+            @* A pause stops the repository's factory (local ADR 0081 §7). One after failures in a
+               row is the person's to lift, in one click: resuming changes no level, so no
+               Windows Hello. A red target's lifts on its own once the target is green. *@
+            <Alert Message="@(pause.ResumedByPerson
+                                ? $"Paused: {pause.Reason} No run starts and nothing merges until you resume it. Resuming changes no level."
+                                : $"Paused: {pause.Reason} No run starts and nothing merges until its target branch is green again.")"
+                   Role="status"
+                   ActionLabel="@(pause.ResumedByPerson && !_resuming ? "Resume" : null)"
+                   OnAction="@ResumeAsync"
+                   ActionTestId="factory-resume"
+                   TestId="factory-paused" />
+        }
+
         @* The panel collapses to a rail at the body's right edge so the map has the full width
            (local ADR 0081 §2). Collapsed, the aside stays in the DOM, hidden, so every
            aria-controls naming it still resolves. *@
@@ -224,11 +239,17 @@
     // The four figures, read through the host.
     private FactoryFigures _figures = FactoryFigures.Unknown;
 
+    // The repository's pause (local ADR 0081 §7), and the person's Resume while it runs.
+    private IFactoryPauses? Pauses;
+    private FactoryPause? _pause;
+    private bool _resuming;
+
     protected override void OnInitialized()
     {
         Configurations = Services.GetService<IFactoryConfigurations>();
         Autonomy = Services.GetService<IFactoryAutonomy>();
         LevelChanges = Services.GetService<IAutonomyLevelChanges>();
+        Pauses = Services.GetService<IFactoryPauses>();
         _wiring = Services.GetService<FactorySurfaceWiring>();
         _viewPreferences = Services.GetService<IFactoryViewPreferences>();
         _panelCollapsed = _viewPreferences?.PanelCollapsed ?? false;
@@ -272,6 +293,7 @@
         _autonomyDrafts.Clear();
         _autonomyErrors.Clear();
         _figures = FactoryFigures.Unknown;
+        _pause = null;
         if (_alias is null || Configurations is null) return;
 
         var configurations = Configurations;
@@ -279,12 +301,14 @@
         var by = Author;
         var record = await Task.Run(() => configurations.Open(alias2, by));
         var autonomyRecord = Autonomy is { } autonomy ? await Task.Run(() => autonomy.Get(alias2)) : null;
+        var pause = Pauses is { } pauses ? await Task.Run(() => pauses.Find(alias2)) : null;
 
         // Another repository was picked while these were read: its own pass draws it.
         if (!string.Equals(alias2, _alias, StringComparison.Ordinal)) return;
 
         _record = record;
         _autonomy = autonomyRecord;
+        _pause = pause;
         _working = _record.Draft?.Configuration ?? _record.Live.Configuration;
         _refusals = _record.Draft?.Refusals ?? [];
         _map = FactoryMap.TryParse(_working);
@@ -1592,6 +1616,28 @@
 
         _fieldErrors.Remove(key);
         ApplyTyped(_map.SetShipBudget(step.Id, rounds));
+    }
+
+    // ------------------------------------------------- pause
+
+    /// <summary>The person's one-click Resume of a pause after failures in a row: the pause is
+    /// read again afterwards, so a pause that lifted meanwhile or changed cause draws as it
+    /// stands.</summary>
+    private async Task ResumeAsync()
+    {
+        if (_alias is not { } alias || Pauses is not { } pauses || _resuming) return;
+
+        _resuming = true;
+        try
+        {
+            await pauses.ResumeAsync(alias, CancellationToken.None);
+            var pause = await Task.Run(() => pauses.Find(alias));
+            if (alias == _alias) _pause = pause;
+        }
+        finally
+        {
+            _resuming = false;
+        }
     }
 
     // ------------------------------------------------- figures
