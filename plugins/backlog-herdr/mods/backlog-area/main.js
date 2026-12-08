@@ -1,6 +1,6 @@
 // One area of the Backlog layout (layouts/backlog.json): its header strip with full screen and
 // collapse, or, with props.rail, the 36 px rail it collapses to. props: { area, label, rail?, stack?,
-// full? } — full: false drops the full screen button (Session details, a card sized to its content;
+// full? } — full: false drops the full screen button (Activity, a card sized to its content;
 // the Queue). The strip names no area: what the area shows already says it, so `label` is the
 // rail's text and the buttons' tooltips. With props.footer it is instead the Menu's footer: one row,
 // Add machine with the Settings button beside it.
