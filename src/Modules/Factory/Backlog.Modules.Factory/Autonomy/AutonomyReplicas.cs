@@ -75,7 +75,8 @@ public static class AutonomyReplicas
         if (settingsLater && !lowered && current.Level < arriving.Level && current.LevelSetAt > arriving.LevelSetAt)
         {
             var pastArriving = arriving.UpdatedAt.AddTicks(1);
-            next = next with { UpdatedAt = stampFloor > pastArriving ? stampFloor : pastArriving };
+            // The record carries this desktop's lower, so it keeps the name of who set it.
+            next = next with { By = current.By, UpdatedAt = stampFloor > pastArriving ? stampFloor : pastArriving };
         }
 
         if (lowered)

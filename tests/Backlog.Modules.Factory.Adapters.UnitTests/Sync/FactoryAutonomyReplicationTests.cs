@@ -170,6 +170,14 @@ public sealed class FactoryAutonomyReplicationTests : IDisposable
         foreach (var change in replica.Values) _desk.Replication.Offer(change);
 
         Assert.Equal(AutonomyLevel.Factory, _desk.Autonomy.Get(Repository).Level);
+        Assert.Equal("laptop", _laptop.Autonomy.Get(Repository).By);
+
+        // The exchange settles: neither desktop stamps the record on again.
+        Assert.Equal(0, Push(_desk));
+        var settled = _laptop.Autonomy.Get(Repository);
+        foreach (var change in replica.Values) Assert.False(_laptop.Replication.Offer(change));
+        Assert.Equal(settled, _laptop.Autonomy.Get(Repository));
+        Assert.Equal(0, Push(_laptop));
 
         // A push into a replica where a strictly later stamp wins: how many it took.
         int Push(Desktop from)

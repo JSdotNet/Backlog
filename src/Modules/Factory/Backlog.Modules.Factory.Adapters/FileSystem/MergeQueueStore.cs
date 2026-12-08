@@ -7,8 +7,8 @@ namespace Backlog.Modules.Factory.Adapters.FileSystem;
 /// <summary>
 /// The merge queue's merges and the Factory's pauses (local ADR 0081 §7), under
 /// <see cref="FolderName"/> in the storage folder: one JSON file per merged run in <c>merges</c>,
-/// one per paused repository in <c>pauses</c>, and one per repository that resumed in
-/// <c>resumes</c>, holding when it last did. Read from disk on every call and written through a
+/// one per paused repository in <c>pauses</c>, and one per repository the person resumed from a
+/// failures pause in <c>resumes</c>, holding when they last did. Read from disk on every call and written through a
 /// temporary file, as the ship watches are.
 /// </summary>
 public sealed class MergeQueueStore : IMergeQueueStore
@@ -112,7 +112,7 @@ public sealed class MergeQueueStore : IMergeQueueStore
         }
     }
 
-    /// <summary>When a repository last resumed from a pause.</summary>
+    /// <summary>When the person last resumed a repository from a failures pause.</summary>
     private sealed record RepositoryResume(string Repository, DateTimeOffset At);
 
     private static string Key(string repository) => repository.Trim().ToLowerInvariant().Replace('/', '_');
