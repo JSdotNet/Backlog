@@ -42,6 +42,7 @@ the product has no save affordance.
 ### Save Timing and Debounce
 
 ```meta
+related: [".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md"]
 ```
 
 | Rule | Requirement |
@@ -51,8 +52,24 @@ the product has no save affordance.
 | Discrete actions | Discrete changes (reorder, toggle, checkbox, metadata edit, drop) MUST save **immediately** (no debounce). |
 | Max in-flight latency | If a save has no acknowledgement within ~5 s, the indicator MUST move from `Saving` toward `Offline`/retry. |
 | Local-first ordering | Update UI (optimistic) → write local canonical Markdown → background sync; editing MUST NOT wait on sync. |
+| Commit-on-leave text | A short entry that can be taken back — a rename, a margin remark — has no debounce. Enter, Tab or blur commits it; Shift+Enter adds a newline where the entry takes several lines; Escape reverts to the last committed text. A debounced save would leave Escape nothing to revert. |
 
 The indicator must never look stuck while a save is in flight.
+
+#### Margin remarks
+
+A margin remark (local ADR 0011) follows the commit-on-leave row: no Save, no
+Cancel.
+
+| Act | Result |
+|---|---|
+| Enter, Tab, or focus leaves the box | Commits; unchanged text writes nothing |
+| Shift+Enter | Newline in the box |
+| Escape | Reverts the box; the hosting pane stays open |
+| Fresh draft closed empty or with Escape | Discarded |
+| Existing remark cleared and committed | Deleted, never stored blank |
+| Text selected in a block that takes remarks | A floating comment button beside the selection opens a draft on the block where the selection starts |
+| Ctrl+Alt+M with such a selection | The floating button's press, shown or not |
 
 ### Optimistic UI
 

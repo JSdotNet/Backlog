@@ -8083,6 +8083,263 @@
         };
     })();
 
+    // ----- A comment button beside the reader's selection ---------------------
+    //
+    // A read view that takes remarks floats one button beside text the reader
+    // selects inside a block, so a remark can be started from the words that
+    // prompted it rather than from the block's corner. The remark is still
+    // anchored to a block (ADR 0011): pressing the button asks the view for a
+    // remark on the block the selection starts in, through the same path the
+    // corner button takes, and the selected text goes nowhere.
+    //
+    // One button and one set of document listeners for every view attached,
+    // held only while one is. The button is placed beside the end of the
+    // selection, kept inside the viewport, and shown as a manual popover where
+    // the browser has them, so a view inside a modal dialog still sees it on
+    // top; it is put inside that dialog, because a modal makes the rest of the
+    // page inert. It hides when the selection collapses or leaves every view,
+    // while a pointer is held (a drag still selecting), on scroll, and when
+    // the window loses focus. A press does not take the selection with it:
+    // pointerdown is cancelled, so the click lands with the text still selected.
+    //
+    // Ctrl+Alt+M does what pressing the button does, for a selection made with
+    // the keyboard; the button names the shortcut in its title and
+    // aria-keyshortcuts.
+    //
+    // And one guard for the remark box itself, held for the page's life since a
+    // view that only edits remarks attaches nothing: Enter keeps the remark and
+    // closes the box (MarkdownView's OnEditorKeyDownAsync), so its newline is
+    // cancelled here before it lands in the text. Shift+Enter, and Enter while an
+    // IME is composing, still type what they always did.
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+        if (event.target instanceof Element && event.target.matches('.md-comment__edit textarea')) {
+            event.preventDefault();
+        }
+    }, true);
+
+    (() => {
+        const views = new Map();
+        const pending = new Map();
+        const findFrames = 10;
+        const GAP = 6;
+        const EDGE = 8;
+
+        let button = null;
+        let current = null;
+        let frame = 0;
+        let pointerHeld = false;
+
+        const find = (id) => document.querySelector(`[data-md-select="${CSS.escape(id)}"]`);
+
+        const supportsPopover = () => typeof HTMLElement !== 'undefined'
+            && typeof HTMLElement.prototype.showPopover === 'function';
+
+        const hide = () => {
+            current = null;
+            if (!button) return;
+            if (supportsPopover() && button.matches(':popover-open')) button.hidePopover();
+            button.hidden = true;
+        };
+
+        const press = () => {
+            const target = current;
+            hide();
+            if (!target) return;
+
+            const state = views.get(target.id);
+            state?.ref?.invokeMethodAsync('CommentOnSelectionAsync', target.index).catch(() => undefined);
+        };
+
+        const ensureButton = () => {
+            if (button) return button;
+
+            button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'md-selection-comment';
+            button.hidden = true;
+            button.setAttribute('aria-label', 'Comment on the selection');
+            button.setAttribute('aria-keyshortcuts', 'Control+Alt+M');
+            button.title = 'Comment on the selection (Ctrl+Alt+M)';
+            button.setAttribute('data-testid', 'markdown-selection-comment');
+            if (supportsPopover()) button.setAttribute('popover', 'manual');
+
+            const glyph = document.createElement('span');
+            glyph.setAttribute('aria-hidden', 'true');
+            glyph.textContent = '💬';
+            button.appendChild(glyph);
+
+            button.addEventListener('pointerdown', (event) => event.preventDefault());
+            button.addEventListener('mousedown', (event) => event.preventDefault());
+            button.addEventListener('click', press);
+            return button;
+        };
+
+        // The view, row and block index the selection starts in, or null when it
+        // starts outside every attached view, outside a block, in a block that
+        // takes no remark (a review note draws no corner button), or in a remark.
+        const target = (selection) => {
+            if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return null;
+            if (!selection.toString().trim()) return null;
+
+            const range = selection.getRangeAt(0);
+            const start = range.startContainer;
+            const element = start.nodeType === Node.ELEMENT_NODE ? start : start.parentElement;
+            if (!element) return null;
+
+            // The nearest view, so a view drawn inside another's block answers
+            // for its own blocks.
+            const view = element.closest('[data-md-select]');
+            const id = view?.getAttribute('data-md-select');
+            if (!id || !views.has(id)) return null;
+
+            const block = element.closest('.md-block');
+            const row = block?.closest('.md-block-row[data-block]');
+            if (!row || row.closest('[data-md-select]') !== view) return null;
+            if (!row.querySelector(':scope > .md-block > .md-block__affordances > .md-block__comment')) return null;
+
+            const index = Number.parseInt(row.getAttribute('data-block') ?? '', 10);
+            return Number.isInteger(index) ? { id, view, index, range } : null;
+        };
+
+        const place = (range, view) => {
+            const rects = range.getClientRects();
+            const end = rects.length > 0 ? rects[rects.length - 1] : range.getBoundingClientRect();
+            const element = ensureButton();
+
+            const host = view.closest('dialog') ?? document.body;
+            if (element.parentElement !== host) host.appendChild(element);
+
+            element.hidden = false;
+            if (supportsPopover() && !element.matches(':popover-open')) element.showPopover();
+
+            const width = element.offsetWidth;
+            const height = element.offsetHeight;
+            const maxLeft = Math.max(EDGE, window.innerWidth - width - EDGE);
+            const maxTop = Math.max(EDGE, window.innerHeight - height - EDGE);
+            const left = Math.min(Math.max(EDGE, end.right + GAP), maxLeft);
+            const top = Math.min(Math.max(EDGE, end.top + (end.height - height) / 2), maxTop);
+
+            element.style.left = `${Math.round(left)}px`;
+            element.style.top = `${Math.round(top)}px`;
+        };
+
+        const update = () => {
+            frame = 0;
+            if (pointerHeld) {
+                hide();
+                return;
+            }
+
+            const found = target(window.getSelection?.());
+            if (!found) {
+                hide();
+                return;
+            }
+
+            current = { id: found.id, index: found.index };
+            place(found.range, found.view);
+        };
+
+        const schedule = () => {
+            if (!frame) frame = requestAnimationFrame(update);
+        };
+
+        const onPointerDown = (event) => {
+            if (button && event.target instanceof Node && button.contains(event.target)) return;
+            pointerHeld = true;
+            hide();
+        };
+
+        const onPointerUp = () => {
+            if (!pointerHeld) return;
+            pointerHeld = false;
+            schedule();
+        };
+
+        const onScroll = (event) => {
+            if (button && event.target === button) return;
+            hide();
+        };
+
+        // Ctrl+Alt+M: the button's press, whether or not the button is showing —
+        // a selection made with the keyboard is never held by a pointer. Matched
+        // on the key's position, since Alt changes the character it types.
+        const onKeyDown = (event) => {
+            if (!event.ctrlKey || !event.altKey || event.shiftKey || event.metaKey) return;
+            if (event.code !== 'KeyM' && String(event.key).toLowerCase() !== 'm') return;
+
+            const found = target(window.getSelection?.());
+            if (!found) return;
+
+            event.preventDefault();
+            current = { id: found.id, index: found.index };
+            press();
+        };
+
+        const onBlur = () => {
+            pointerHeld = false;
+            hide();
+        };
+
+        const listen = () => {
+            document.addEventListener('selectionchange', schedule);
+            document.addEventListener('pointerdown', onPointerDown, true);
+            document.addEventListener('pointerup', onPointerUp, true);
+            document.addEventListener('pointercancel', onPointerUp, true);
+            document.addEventListener('scroll', onScroll, true);
+            document.addEventListener('keydown', onKeyDown, true);
+            window.addEventListener('blur', onBlur);
+        };
+
+        const unlisten = () => {
+            document.removeEventListener('selectionchange', schedule);
+            document.removeEventListener('pointerdown', onPointerDown, true);
+            document.removeEventListener('pointerup', onPointerUp, true);
+            document.removeEventListener('pointercancel', onPointerUp, true);
+            document.removeEventListener('scroll', onScroll, true);
+            document.removeEventListener('keydown', onKeyDown, true);
+            window.removeEventListener('blur', onBlur);
+            if (frame) cancelAnimationFrame(frame);
+            frame = 0;
+            pointerHeld = false;
+            hide();
+            button?.remove();
+            button = null;
+        };
+
+        window.backlogSelectionComment = {
+            attach(id, ref) {
+                this.detach(id);
+
+                const attempt = (framesLeft) => {
+                    pending.delete(id);
+                    const view = find(id);
+                    if (view) {
+                        if (views.size === 0) listen();
+                        views.set(id, { view, ref });
+                    } else if (framesLeft > 0) {
+                        pending.set(id, requestAnimationFrame(() => attempt(framesLeft - 1)));
+                    }
+                };
+
+                attempt(findFrames);
+            },
+
+            detach(id) {
+                if (pending.has(id)) {
+                    cancelAnimationFrame(pending.get(id));
+                    pending.delete(id);
+                }
+
+                if (!views.delete(id)) return;
+
+                if (current?.id === id) hide();
+                if (views.size === 0) unlisten();
+            }
+        };
+    })();
+
     // ----- Moving a task between days on the month calendar ---------------
     //
     // The same pointer gesture `taskListDrag` above is, for the same reason: the

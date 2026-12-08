@@ -69,8 +69,8 @@ needs it.
     claude,copilot --skills aspire --mcp=false` declared the marketplace and enabled the
     plugin in each host's project settings, CLI first (org ADR 0013). It also installs
     Aspire's usage-telemetry hooks in each host's user-level configuration, outside the
-    repository. The `aspire` MCP server `.mcp.json` declares stays for the `run` recipe and
-    the QA agent, which read resource state through it.
+    repository. `.mcp.json` declares no `aspire` server: the `run` recipe and the QA agent read
+    resource state through the CLI.
   - **.NET skills** — `dotnet`, `dotnet11`, `dotnet-aspnetcore`, `dotnet-blazor`,
     `dotnet-maui`, `dotnet-nuget` and `dotnet-test`, enabled for Claude Code and Copilot at
     project scope beside the Aspire skills (org ADR 0013).
@@ -88,9 +88,9 @@ rating: adopted
 type: mcp-server
 layer: [harness]
 evidence: recorded
-depends-on: [".devbook/tech/ai-development.md#model-context-protocol-servers", ".devbook/tech/testing.md#playwright"]
-related: [".devbook/ai/02-code.md#backlog-as-the-delivery-tracker", ".devbook/ai/02-code.md#guidance-from-mcp-servers", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md"]
-date: 2026-12-01
+depends-on: [".devbook/tech/ai-development.md#model-context-protocol-servers"]
+related: [".devbook/ai/02-code.md#backlog-as-the-delivery-tracker", ".devbook/ai/02-code.md#guidance-from-mcp-servers", ".devbook/ai/03-test.md#qa-agent-on-the-running-application", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md"]
+date: 2026-12-08
 ```
 
 An MCP server exposes live state an agent cannot read from the repository.
@@ -99,14 +99,18 @@ An MCP server exposes live state an agent cannot read from the repository.
   - `backlog`, served by the running desktop app, with a 15-minute token for the Backlog
     delivery grant that `tools/mcp/backlog-mcp-headers.mjs` prints (local ADRs 0012 and 0058
     §3);
-  - `aspire`, `playwright` and `microsoft-learn`.
+  - `microsoft-learn`, for .NET and Azure API reference;
+  - `jsdotnet-app-defaults`, the organization's defaults a checked-in guideline record cites,
+    which that record overrides where the two differ (org ADR 0013).
 
-  Plugins add the `qa` plugin's Aspire and Playwright pair and the delivery surfaces.
+  Plugins add the delivery surfaces.
 - **Adopted by** — every session; the flows name `backlog` under `mcp` on their scope and
   pull-request phases.
 - **Evidence** — `.mcp.json`, and the tracker calls on every run started from an entry.
-- **Limits** — guidance is never read from a server: it is checked in, as
-  [Guidance from MCP servers](02-code.md#guidance-from-mcp-servers) records.
+- **Limits** — repository guidance is never read from a server: it is checked in, as
+  [Guidance from MCP servers](02-code.md#guidance-from-mcp-servers) records. Aspire and the
+  browser are driven through their CLIs, `aspire` and `playwright-cli`, never a server
+  (org ADR 0013, CLI first).
 
 ## Flows configured by the stack config
 

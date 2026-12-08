@@ -107,6 +107,37 @@ public sealed class TreeViewTests
     }
 
     [Fact]
+    public void A_twisty_draws_a_chevron_and_adds_no_text_to_its_row()
+    {
+        // The row's text is what a host finds it by and what a screen reader
+        // reads, so a "+" or "-" would have joined the label in both. The glyph
+        // is turned by the stylesheet off aria-expanded, not by a second drawing.
+        using var context = new BunitContext();
+
+        foreach (var open in new[] { false, true })
+        {
+            var tree = Render(context, expanded: _ => open);
+
+            var twisty = tree.Find(".devbook-menu__twisty");
+            Assert.Single(twisty.QuerySelectorAll("svg.devbook-menu__chevron"));
+            Assert.True(string.IsNullOrWhiteSpace(twisty.TextContent));
+            Assert.Equal("true", twisty.GetAttribute("aria-hidden"));
+        }
+    }
+
+    [Fact]
+    public void A_nested_group_carries_its_parents_depth_for_the_indent_guide()
+    {
+        // The guide is drawn under the parent's twisty, so the group needs the
+        // depth its parent row was indented by.
+        using var context = new BunitContext();
+
+        var tree = Render(context, expanded: _ => true);
+
+        Assert.Equal("--devbook-menu-depth: 0", tree.Find("[role='group']").GetAttribute("style"));
+    }
+
+    [Fact]
     public void The_class_prefix_renames_every_row_class()
     {
         using var context = new BunitContext();

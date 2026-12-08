@@ -39,12 +39,22 @@ public static class NotificationsMcpTools
         typeof(NeedsYouTools),
         [NeedsYouTools.ListNeedsYou, NeedsYouTools.AnswerQuestion]);
 
+    /// <summary>
+    /// <c>clear_notifications</c>, the person's request to settle the open notifications older than
+    /// a cutoff, behind <c>notifications</c> too. It requires <c>work:admin</c>, the scope local ADR
+    /// 0058 §4 gives any bulk change, so Windows Hello confirms every call (§6).
+    /// </summary>
+    public static McpToolGroup Clear { get; } = new(
+        NotificationsFeatures.Notifications,
+        typeof(ClearTools),
+        [ClearTools.ClearNotifications]);
+
     /// <summary>The change sets and the restore proposal (local ADR 0071), always listed.</summary>
     public static McpToolGroup Changes => ChangeTools.Group;
 
     /// <summary>Notifications' groups, scopes and notices.</summary>
     public static McpToolSet Tools { get; } = new(
-        [ChangeTools.Group, Notifications, NeedsYou],
+        [ChangeTools.Group, Notifications, NeedsYou, Clear],
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             [ChangeTools.ListChangeSets] = McpScopes.WorkRead,
@@ -57,6 +67,8 @@ public static class NotificationsMcpTools
 
             [NeedsYouTools.ListNeedsYou] = McpScopes.HerdrMods,
             [NeedsYouTools.AnswerQuestion] = McpScopes.HerdrMods,
+
+            [ClearTools.ClearNotifications] = McpScopes.WorkAdmin,
         },
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -65,6 +77,7 @@ public static class NotificationsMcpTools
             [NotificationTools.GetAnswer] = NotificationChanges,
             [NotificationTools.Close] = NotificationChanges,
             [NeedsYouTools.AnswerQuestion] = NotificationChanges,
+            [ClearTools.ClearNotifications] = NotificationChanges,
 
             // A restore proposal is an ask: it publishes a question and writes nothing else.
             [ChangeTools.ProposeRestore] = NotificationChanges,

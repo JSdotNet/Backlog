@@ -277,6 +277,7 @@ public sealed class FileViewDevbookTests
     public void Offering_to_add_a_remark_does_not_cost_the_chapter_its_status()
     {
         using var context = new BunitContext();
+        context.JSInterop.SetupVoid("backlogSelectionComment.attach", _ => true).SetVoidResult();
 
         var view = Render(context, parameters => parameters
             .Add(v => v.RenderDevbookMetadata, true)

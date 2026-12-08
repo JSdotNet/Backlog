@@ -34,12 +34,13 @@ ADR 0013): the organization's own defaults, the `JSdotNet/app-defaults` decision
 checked-in guideline records cite as "app-defaults ADR". Read it for an org default a
 checked-in record names; where the two differ, the checked-in record above wins.
 
-The MCP servers that remain in use are runtime and tooling servers, not guidance servers:
-Playwright (browser automation for QA), the
+The MCP servers that remain in use are runtime and tooling servers, not guidance servers: the
 delivery surfaces, and `backlog` — the running desktop app's own server, bound as the
 delivery tracker in `.devbook/config.json`. `.mcp.json` also declares `microsoft-learn`, the
-delivery engine's default for .NET and Azure API reference. Its Playwright entry runs
-`--isolated` so it never shares a browser profile with the `qa` plugin's own instance.
+delivery engine's default for .NET and Azure API reference.
+
+**The browser is driven through the Playwright CLI, not an MCP server**: `playwright-cli`, as
+`.agents/skills/capture.md` says. `.mcp.json` configures no `playwright` server.
 
 **Aspire is read through its CLI, not an MCP server** (org ADR 0013, CLI first): resource
 state with `aspire describe`, console output with `aspire logs`, structured logs and traces
