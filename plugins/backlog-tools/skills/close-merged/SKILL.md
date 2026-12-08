@@ -5,7 +5,7 @@ description: Move the Backlog entries whose pull request has merged — into the
 
 # Close the entries whose pull request merged
 
-Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled.
+Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled: read by its absolute path with the file-read tool, not a shell command.
 
 An entry is done when its pull request merges into the default branch, or into its plan's
 integration branch — not when it opens. An integration branch is one starting `plan/`, which older

@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Execute a Backlog plan
 
-Open the reply with `backlog-desktop@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled. A `backlog-tools/` path is in the `backlog-tools` plugin this one depends on: `../../../backlog-tools/` in a checkout of this repository, else the newest version folder under `../../../../backlog-tools/` where the host installed it.
+Open the reply with `backlog-desktop@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled: read by its absolute path with the file-read tool, not a shell command. A `backlog-tools/` path is in the `backlog-tools` plugin this one depends on: `../../../backlog-tools/` in a checkout of this repository, else the newest version folder under `../../../../backlog-tools/` where the host installed it.
 
 This skill is the layer above a flow: it orders the plan and hands out entries, and changes
 no file itself. Every entry is one flow, run by one nested session per `assets/item-brief.md`.
