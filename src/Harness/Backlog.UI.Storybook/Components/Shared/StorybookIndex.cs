@@ -428,7 +428,7 @@ internal static class StorybookIndex
             // draws Badge, ButtonGroup, ToggleButton, Alert, EmptyState and
             // AppButton, all introduced in groups above this one, and no
             // component of its own: the pane is a module's and cannot render here.
-            new("devbook/brain-pane", "Brain in the pane", "The Devbook pane on the Brain: the Brain badge after its title, the Brain | repository switch, the life lens, the collection tabs, the warning for OneDrive's conflict copies, and the prompt to set up a Brain."),
+            new("devbook/brain-pane", "Brain in the pane", "The Devbook pane on the Brain: the Brain badge after its title, the Brain | repository switch, the life lens, the Brain setup popover, the collection tabs, the warning for OneDrive's conflict copies, and the prompt to set up a Brain."),
 
             // The three Brain tabs that draw a whole surface of their own (local ADR
             // 0076), after the pane whose tab strip opens them: the inbox's clarify
