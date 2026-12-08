@@ -18,6 +18,7 @@ No open-in-VS-Code button here: a tree of rows is a tree of rows, and this one h
                   ShowOpenButton="false"
                   IsNodeSelected="node => node.Id == _selectedId"
                   IsNodeExpanded="node => _expanded.Contains(node.Id)"
+                  NodeClass="RowClass"
                   OnNodeSelected="OnNodeSelected" />
         <p class="sb-state" data-testid="tree-state">
             Selected: @(_selectedId ?? "(none)") &nbsp;|&nbsp; Expanded: [@string.Join(", ", _expanded)]
@@ -288,6 +289,15 @@ The icon is `aria-hidden` and the accessible name says which folder. The SVG is 
         _lastAction = $"Tree: {node.Label}";
     }
 
+    // The tree's default class carries no state, so a host names the chosen row
+    // and its folders itself, as the Devbook pane does.
+    private string RowClass(TreeNode node) => string.Join(' ', new[]
+    {
+        "devbook-menu__item",
+        node.Kind == TreeNodeKind.Folder ? "devbook-menu__item--folder" : null,
+        node.Id == _selectedId ? "devbook-menu__item--active" : null
+    }.Where(part => part is not null));
+
     private bool _anchoredOpen;
     private double _anchoredX;
     private double _anchoredY;
@@ -366,7 +376,19 @@ The icon is `aria-hidden` and the accessible name says which folder. The SVG is 
         <TreeView Nodes="Nodes"
                   IsNodeSelected="node => node.Id == _selectedId"
                   IsNodeExpanded="node => _expanded.Contains(node.Id)"
+                  NodeClass="RowClass"
                   OnNodeSelected="OnNodeSelected" />
+
+        @code {
+            // The tree's default class carries no state: a host names the chosen
+            // row and the folders itself.
+            private string RowClass(TreeNode node) => string.Join(' ', new[]
+            {
+                "devbook-menu__item",
+                node.Kind == TreeNodeKind.Folder ? "devbook-menu__item--folder" : null,
+                node.Id == _selectedId ? "devbook-menu__item--active" : null
+            }.Where(part => part is not null));
+        }
         """;
 
     private const string OpenButtonCode = """
