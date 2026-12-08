@@ -205,6 +205,16 @@ related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-jour
 
 A [Knowledge Note](#knowledge-note) of `type: book`. Its `meta` block carries `author`, an optional `series` and `series-index`, `status` (`read` or `wishlist`), `read` (a `YYYY-MM` month or a list of them), `rating`, 1 to 5, only when read, and an optional `cover`. A cover is an image path relative to the note that stays inside the Brain, or an http(s) URL. Its body is the person's note on the book.
 
+### Meeting note
+
+```meta
+type: term
+aliases: [meeting note, meeting-note, Meetings]
+related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/features.md#meetings, .devbook/domain/inbox/domain.md#meeting]
+```
+
+A [Knowledge Note](#knowledge-note) of `type: meeting-note`. Its `meta` block carries `life`, `date`, `customer`, `attendees` and `tasks`, the tasks made from it. Its body holds Summary, Decisions, Open questions, Actions as `- [ ]` items and the notes as taken under Raw notes. It is **to process** while it sits in the inbox area and **processed** once filed anywhere else. An Inbox [Meeting](../inbox/domain.md#meeting) is an item on the phone, not this note.
+
 ### Journal day
 
 ```meta

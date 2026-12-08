@@ -265,6 +265,30 @@ Each book under New in your series says *You read #a–b · last YYYY-MM*: the l
 
 Every change is written into the book's own `meta` block or body; the shelf keeps nothing else.
 
+## Meetings
+
+```meta
+type: feature
+depends-on: [.devbook/domain/brain/features.md#collections]
+related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/domain.md#meeting-note, .devbook/domain/brain/features.md#clarify-queue, .devbook/domain/brain/features.md#filing-an-inbox-note, .devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/requirements.md#meetings-view]
+```
+
+See every meeting per customer, and which still wait to be processed. A [meeting note](domain.md#meeting-note) is a note of `type: meeting-note`, filed anywhere, and the Meetings collection lists them all. It is one while it waits in the inbox area and stays one once filed.
+
+The Meetings tab is the view itself, with no chapter tree beside it:
+
+- **To process**, **Processed** and **All** switch the list, each with its count. To process is selected when the tab opens. To process holds the meeting notes in the inbox area, its subfolders included; Processed holds those filed anywhere else. A processed original under `archive/processed` stays out, as in every collection, until **Show hidden** brings it back under Processed ([Collections](#collections)).
+- A **Customer** list on the left reads **All customers**, then each `customer` value with its count under the chip picked, in alphabetical order, then *No customer* for the notes without one. A value is one customer whatever its case or spacing. Picking one narrows the list.
+- A **Last 12 weeks** strip has one cell per week, Monday to Sunday, ending with the current week, which is marked. Each cell is shaded by how many meetings of the customer picked fall in it, whatever the chip. It is labelled *Meetings per week over the last 12 weeks* for a screen reader.
+- The list is grouped by month, newest first, by the note's `date`; a note without a readable `date` lists last, under *No date*, and in no week. Each row shows the day number and weekday, the title as the [clarify queue](#clarify-queue) titles a row, the customer · the number of `attendees`, an actions pill and a state pill, *To process* or *Processed*. The actions pill reads *N filed* when the note's `tasks` lists any, else *N open* for its action lines, else nothing. With no row it says *No meetings match.*
+- Beside the list, the selected meeting shows its title, its long date · customer, **Attendees**, each by initials and name from `attendees`, and **Action lines · N**, counting the rows shown. When its `tasks` lists any, the rows are each of those tasks, tagged *task*, and each ticked item, tagged *done*; its open action lines are not listed again. Otherwise they are its action lines, as the clarify queue finds them, tagged *open*, and each ticked item, tagged *done*. Then its file path. A meeting to process offers **Process meeting**, which opens it in the inbox tab's clarify queue and writes nothing itself.
+- The [life lens](#life-lens) narrows the list, every count, the Customer list and the strip to the meetings of that life.
+- **New meeting** asks for a title, a date, today by default, a customer and a life, the lens's life by default and *work* under All. It writes the note into the inbox area from the Brain's `_templates/meeting-note.md`, or the shipped template when there is none.
+
+New meeting names the file `meeting YYYY-MM-DD.md`, by its date. It writes it into a subfolder of the inbox area named after the customer's slug, such as `_inbox/amsterdam/`, or into the inbox area itself when no customer is given. A name already taken gets the next free one, `meeting YYYY-MM-DD-2.md`, as filing does, so no file is ever overwritten. The title is the note's heading, and the date, customer and life fill the template's `date`, `customer` and `life`.
+
+The view reads only: no file changes through it but the one New meeting writes.
+
 ## Journal
 
 ```meta
