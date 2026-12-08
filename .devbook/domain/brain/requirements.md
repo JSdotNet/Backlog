@@ -2123,3 +2123,157 @@ The system SHALL write Add book's title, author, series, index and Read or Wishl
 - **Given** `resources/books/dune.md` exists
 - **When** the reader adds a book titled Dune
 - **Then** it is written to `resources/books/dune-2.md` and `dune.md` is unchanged
+
+## Meetings view
+
+```meta
+type: requirements
+related: [.devbook/domain/brain/features.md#meetings, .devbook/domain/brain/domain.md#meeting-note, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+```
+
+### Requirement: The Meetings tab opens on To process
+
+```meta
+type: requirement
+```
+
+The system SHALL show the Meetings tab with no chapter tree, its To process, Processed and All chips each with a count, To process selected when it opens, To process holding the meeting notes in the inbox area and its subfolders and Processed those filed anywhere else.
+
+#### Scenario: Two waiting, one filed
+
+- **Given** meeting notes `_inbox/amsterdam/meeting 2026-12-01.md` and `_inbox/meeting 2026-12-03.md`, and one filed in `Work/projects/`
+- **When** the reader opens the Meetings tab
+- **Then** To process is selected and shows 2, Processed 1 and All 3
+- **And** the list holds the two inbox notes, each with the state pill *To process*
+
+#### Scenario: A processed original stays hidden
+
+- **Given** a meeting filed into `areas/` whose original sits in `archive/processed/`, listed under `## Ignore`
+- **When** the reader opens Processed, then turns Show hidden on
+- **Then** Processed shows 1, then 2
+
+### Requirement: A customer narrows the meetings
+
+```meta
+type: requirement
+```
+
+The system SHALL list All customers, then each `customer` value, one whatever its case or spacing, with its count under the chip picked, then *No customer* for the notes without one, and SHALL narrow the list to the customer picked.
+
+#### Scenario: Picking a customer
+
+- **Given** under To process two meetings with `customer: Amsterdam`, one with `customer: amsterdam ` and one with no customer
+- **When** the reader picks Amsterdam
+- **Then** the Customer list read All customers 4, Amsterdam 3 and *No customer* 1
+- **And** the list holds the three Amsterdam meetings alone
+
+### Requirement: The strip counts the last 12 weeks
+
+```meta
+type: requirement
+```
+
+The system SHALL show one cell for each of the last 12 weeks, Monday to Sunday, ending with the current week, which is marked, each shaded by how many meetings of the customer picked fall in it whatever the chip, and labelled *Meetings per week over the last 12 weeks* for a screen reader.
+
+#### Scenario: A busy week
+
+- **Given** three meetings dated in the current week, one of them processed, and one dated 13 weeks ago
+- **When** the reader opens the Meetings tab on To process
+- **Then** the strip's last cell is marked as the current week and counts 3
+- **And** no cell counts the meeting of 13 weeks ago
+
+### Requirement: The list is grouped by month, newest first
+
+```meta
+type: requirement
+```
+
+The system SHALL group the list by the month of each note's `date`, newest first, with a note lacking a readable `date` last under *No date*, and SHALL show on each row the day and weekday, the title as the clarify queue titles a row, the customer, the number of attendees, an actions pill and the state pill, and *No meetings match.* when no row is left.
+
+#### Scenario: Two months
+
+- **Given** a meeting `# Kick-off` dated 2026-12-01 for Amsterdam with three `attendees`, and one dated 2026-11-20
+- **When** the reader opens All
+- **Then** December comes before November
+- **And** the first row reads 1, Tue, Kick-off, Amsterdam · 3
+
+### Requirement: The actions pill prefers filed tasks
+
+```meta
+type: requirement
+```
+
+The system SHALL show on a row *N filed* when the note's `tasks` lists N tasks, else *N open* when it holds N action lines as the clarify queue finds them, else no actions pill.
+
+#### Scenario: Before and after Create n tasks
+
+- **Given** a meeting to process with two open `- [ ]` items and an empty `tasks`
+- **When** the reader makes both into tasks in the clarify queue and returns to Meetings
+- **Then** the row read *2 open* before and reads *2 filed* after
+
+### Requirement: The selected meeting shows its attendees and action lines
+
+```meta
+type: requirement
+```
+
+The system SHALL show, beside the list, the selected meeting's title, long date and customer, each of its `attendees` by initials and name, and under **Action lines · N** each task its `tasks` lists tagged *task* when it lists any, else its action lines tagged *open*, then each ticked item tagged *done*, N counting the rows shown, and its file path.
+
+#### Scenario: Open lines before any task
+
+- **Given** a meeting with `attendees: [Anna de Vries, Bo Li]`, two open `- [ ]` items, one `- [x]` item and an empty `tasks`
+- **When** the reader selects it
+- **Then** the side shows AV Anna de Vries and BL Bo Li
+- **And** **Action lines · 3** lists two lines tagged *open* and one *done*
+
+#### Scenario: Tasks replace the open lines
+
+- **Given** the same meeting once both open items were made into tasks, so `tasks` lists two
+- **When** the reader selects it
+- **Then** **Action lines · 3** lists two rows tagged *task* and one *done*, and no row tagged *open*
+
+### Requirement: Process meeting opens the clarify queue and writes nothing
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#clarify-queue]
+```
+
+The system SHALL offer Process meeting on a selected meeting to process alone, and SHALL open that note in the inbox tab's clarify queue without changing any file.
+
+#### Scenario: Processing from Meetings
+
+- **Given** `_inbox/amsterdam/meeting 2026-12-01.md` selected under To process
+- **When** the reader presses Process meeting
+- **Then** the inbox tab shows the clarify queue with that note picked
+- **And** no file in the Brain changed
+
+### Requirement: The life lens narrows the meetings
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#life-lens]
+```
+
+The system SHALL, while *Work* or *Personal* is chosen, list and count in every chip, the Customer list and the strip only the meetings of that [life](domain.md#life).
+
+#### Scenario: Personal
+
+- **Given** two work meetings and one `life: personal` meeting, all to process
+- **When** the reader picks *Personal*
+- **Then** To process shows 1, and the Customer list and the strip count that meeting alone
+
+### Requirement: New meeting writes into the inbox area from the template
+
+```meta
+type: requirement
+```
+
+The system SHALL write New meeting's title, date, customer and life as a new note `meeting YYYY-MM-DD.md` in a subfolder of the inbox area named after the customer's slug, or in the inbox area itself without a customer, from the Brain's `_templates/meeting-note.md`, else the shipped template, SHALL take the next free name `meeting YYYY-MM-DD-2.md` when the name is taken, and SHALL never overwrite a file.
+
+#### Scenario: A second meeting the same day
+
+- **Given** `_inbox/amsterdam/meeting 2026-12-08.md` exists
+- **When** the reader adds a meeting *Follow-up* for Amsterdam dated today, 8 December 2026
+- **Then** it is written to `_inbox/amsterdam/meeting 2026-12-08-2.md`, headed `# Follow-up` with `customer: Amsterdam`
+- **And** the first file is unchanged, and the new meeting lists under To process
