@@ -53,7 +53,7 @@ field. Domain invariants stay enforced in the domain model regardless.
   `/oauth/consent` and `/oauth/token`. They are protocol endpoints, so a failure
   answers RFC 6749's `{error, error_description}` body or an error on the
   redirect, the shape a connector client reads.
-- `Error.Type` in `Backlog.SharedKernel` already classifies failures — the
+- `Error.Type` in `JSdotNet.Domain` already classifies failures — the
   classification a mapping helper needs to turn a `Result` into the right status
   code without the endpoint deciding.
 
