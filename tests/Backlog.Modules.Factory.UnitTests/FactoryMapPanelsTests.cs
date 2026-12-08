@@ -224,6 +224,40 @@ public sealed class FactoryMapPanelsTests : IDisposable
         Assert.Empty(_consent.Asked);
     }
 
+    /// <summary>A Resume that lifts nothing says why in one status line: the pause had already
+    /// lifted, or what is left is a red target's.</summary>
+    [Fact]
+    public void A_resume_that_lifts_nothing_says_why()
+    {
+        var pauses = new Sequencing.InMemoryPauses();
+        pauses.Pause(new RepositoryPause(Repository, "main", 0, "Its last 3 runs stopped blocked.", DateTimeOffset.UnixEpoch, PauseCause.FailuresInARow));
+        _context.Services.AddSingleton<IFactoryPauses>(new FactoryPauses(pauses, new Sequencing.FakePauseNotices(), alias => alias));
+
+        var cut = RenderTab();
+        cut.WaitForElement("[data-testid='factory-resume']");
+        pauses.Resume(Repository, PauseCause.FailuresInARow, DateTimeOffset.UnixEpoch);
+        cut.Find("[data-testid='factory-resume']").Click();
+
+        Assert.Contains("already lifted", cut.WaitForElement("[data-testid='factory-resume-note']").TextContent, StringComparison.Ordinal);
+    }
+
+    /// <summary>A Resume that lifts the failures pause over a red target's says the red
+    /// target's pause stays.</summary>
+    [Fact]
+    public void A_resume_over_a_red_targets_pause_says_that_pause_stays()
+    {
+        var pauses = new Sequencing.InMemoryPauses();
+        pauses.Pause(new RepositoryPause(Repository, "main", 0, "Its last 3 runs stopped blocked.", DateTimeOffset.UnixEpoch, PauseCause.FailuresInARow));
+        pauses.Pause(new RepositoryPause(Repository, "main", 41, "main turned red.", DateTimeOffset.UnixEpoch));
+        _context.Services.AddSingleton<IFactoryPauses>(new FactoryPauses(pauses, new Sequencing.FakePauseNotices(), alias => alias));
+
+        var cut = RenderTab();
+        cut.WaitForElement("[data-testid='factory-resume']").Click();
+
+        Assert.Contains("green again", cut.WaitForElement("[data-testid='factory-resume-note']").TextContent, StringComparison.Ordinal);
+        Assert.Contains("main turned red.", cut.Find("[data-testid='factory-paused']").TextContent, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_red_targets_pause_shows_without_Resume()
     {
