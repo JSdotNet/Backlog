@@ -109,6 +109,8 @@ Choose where the Brain lives, once, in Settings › Storage. The person picks a 
 
 The shipped `CONVENTIONS.md` declares its areas as a table under an `## Areas` heading. Each area has one row, in tab order, with its name, folder and what it holds. With no rows, the PARA set applies. Its `## Ignore` section lists `_templates`, where note templates usually live, so templates never become a tab. Its `## Collections` table declares Journal, People, Meetings and Books ([Collections](#collections)), and its `## Lens` table is empty until the person lists a lens folder ([Life lens](#life-lens)).
 
+A Brain with no `CONVENTIONS.md`, or one whose `CONVENTIONS.md` has no `## Ignore` section, [ignores `_templates` all the same](requirements.md#requirement-without-an-ignore-section-the-templates-folder-is-ignored). A `## Ignore` section the person writes, even an empty one, replaces that default.
+
 **Browse** opens the Windows folder picker in the installed app. A host without one, the browser harness among them, takes a typed path.
 
 ## Brain mode of the Devbook pane
@@ -121,6 +123,14 @@ related: [.devbook/domain/brain/requirements.md#brain-mode-of-the-devbook-pane, 
 Read and write the Brain in the same pane that reads a repository's devbook. [Area selection and scope](../devbook/features.md#area-selection-and-scope) says which scope shows the Brain. On the Brain, the pane carries a teal **Brain** badge after its title. The folder's path sits where a repository's branch picker would be, and there is one tab per area: the declared areas, then the discovered ones. After a divider come the [collections](#collections), and the **All / Work / Personal** [life lens](#life-lens) filters every tab.
 
 **Show hidden** in the menu [brings back what the Brain hides](requirements.md#requirement-show-hidden-brings-hidden-folders-back), and only in the pane: the atlas, like search and the Brain database, still leaves hidden folders out. It is off by default, and the app remembers it per device in its own settings, never in the folder.
+
+**Setup**, at the right end of the tab row beside the life lens, opens the **Brain setup** popover. [It lists the Brain's note templates first](requirements.md#requirement-setup-lists-the-brains-note-templates): each by the name its file gives, what creates notes from it (a collection or an action), and its file name; picking one opens it in the editor. Templates are setup, never a tab and never in a collection. After them come:
+
+- **Conventions**, which opens `CONVENTIONS.md`, or [offers **Create conventions**](requirements.md#requirement-setup-offers-create-conventions-when-the-brain-has-none) when the folder has none;
+- **Collections**: how many, and whether they are the defaults or declared;
+- **Hidden folders**: the ignored folders, by name.
+
+Nothing in the popover changes a file except Create conventions.
 
 The tree, the rendered chapter and the editor are the ones a repository devbook uses, and [a Brain note is always editable](requirements.md#requirement-a-brain-note-is-always-editable). The `meta` block under a note's title is drawn as a **Properties** panel beside the note, one row per field in the block's order: the key on the left, its value on the right. The `tasks` a note names are task chips there, and each `repo:` link in `related` a repository chip. The rendered body leaves the block out, and Edit shows it as written. The reader leaves a remark on a note's block as on a chapter's, and edits, resolves or deletes it there. [The remark is the Brain's](requirements.md#requirement-a-remark-on-a-brain-note-is-the-brains), so the agent lists and resolves it on `#brain`.
 

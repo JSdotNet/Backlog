@@ -345,6 +345,29 @@ The system SHALL show no tab for a folder `CONVENTIONS.md` lists under `## Ignor
 - **When** the pane shows the Brain
 - **Then** it shows no *Templates* tab
 
+### Requirement: Without an Ignore section the templates folder is ignored
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.Without_an_ignore_section_the_templates_folder_is_hidden_not_an_area, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.No_ignore_section_ignores_the_templates_folder, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.A_written_ignore_section_replaces_the_default]
+```
+
+The system SHALL treat `_templates` as listed under `## Ignore` while the Brain has no `CONVENTIONS.md` or its `CONVENTIONS.md` has no `## Ignore` section, and ignore only what the section lists once the person writes one.
+
+#### Scenario: No conventions file
+
+- **Given** the Brain has no `CONVENTIONS.md`
+- **And** `_templates/` holds the note `meeting-note.md`
+- **When** the pane shows the Brain
+- **Then** it shows no *Templates* tab, and with **Show hidden** on it shows *Templates* as a tab marked hidden
+
+#### Scenario: An empty Ignore section
+
+- **Given** `CONVENTIONS.md` has a `## Ignore` section the person wrote with nothing under it
+- **And** `_templates/` holds the note `meeting-note.md`
+- **When** the pane shows the Brain
+- **Then** it shows a *Templates* tab
+
 ### Requirement: Show hidden brings hidden folders back
 
 ```meta
@@ -536,6 +559,46 @@ The system SHALL build the Brain's database in the app's storage under the folde
 - **Given** a Brain folder holding notes
 - **When** the app has built the Brain's database
 - **Then** the folder holds no SQLite file and no sidecar, and the database is in the app's storage
+
+### Requirement: Setup lists the Brain's note templates
+
+```meta
+type: requirement
+```
+
+The system SHALL list first in the Brain setup popover each note template in the Brain's templates folder, by the name its file gives, what creates notes from it and its file name, and open the template in the editor when the reader picks it.
+
+#### Scenario: The shipped templates
+
+- **Given** `_templates/` holds `meeting-note.md`, `book.md` and `journal.md`
+- **When** the reader presses **Setup** on the pane's tab row
+- **Then** the popover lists the three templates first, each with its name, the collection that creates notes from it and its file name, and the pane shows no *Templates* tab
+
+#### Scenario: Picking a template
+
+- **Given** the Brain setup popover lists `meeting-note.md`
+- **When** the reader picks it
+- **Then** the editor opens `_templates/meeting-note.md` and no file in the Brain changes
+
+### Requirement: Setup offers Create conventions when the Brain has none
+
+```meta
+type: requirement
+```
+
+The system SHALL offer **Create conventions** on the Brain setup popover's Conventions entry while the Brain folder holds no `CONVENTIONS.md`, and open `CONVENTIONS.md` in the editor from that entry otherwise.
+
+#### Scenario: No conventions file
+
+- **Given** the Brain folder holds no `CONVENTIONS.md`
+- **When** the reader opens the Brain setup popover
+- **Then** the Conventions entry offers Create conventions
+
+#### Scenario: A conventions file
+
+- **Given** the Brain folder holds `CONVENTIONS.md`
+- **When** the reader picks Conventions on the Brain setup popover
+- **Then** the editor opens `CONVENTIONS.md`
 
 ## Life lens
 
