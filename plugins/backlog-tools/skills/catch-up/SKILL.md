@@ -5,7 +5,7 @@ description: Bring a long-running session's work level with its base branch — 
 
 # Catch up with the base branch
 
-Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled.
+Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled: read by its absolute path with the file-read tool, not a shell command.
 
 The outputs are what this session made: its published artifacts, branch, pull requests, plans.
 
