@@ -140,8 +140,9 @@ public sealed class DevbookPaneContextOverviewTests : IDisposable
         var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog");
         Assert.Empty(errors);
 
-        // Two sections and no more, so the pane opens on Domain and the test is not
-        // also a test of the folders this machine happens to have.
+        // Two sections and no more, so the test is not also a test of the folders
+        // this machine happens to have. Render presses Domain, the section these
+        // tests read.
         var repository = Assert.Single(repositories) with
         {
             CloneDirectory = root,
@@ -184,7 +185,7 @@ public sealed class DevbookPaneContextOverviewTests : IDisposable
     private sealed record Harness(BunitContext Context, string RepositoryAlias, string Root) : IAsyncDisposable
     {
         public IRenderedComponent<DevbookPane> Render() =>
-            Context.Render<DevbookPane>(parameters => parameters.Add(pane => pane.RepositoryAlias, RepositoryAlias));
+            Context.Render<DevbookPane>(parameters => parameters.Add(pane => pane.RepositoryAlias, RepositoryAlias)).OpenSection("domain");
 
         /// <summary>Awaited disposal, because the pane renders the editing surface
         /// and that writes its last pending save on the way out.</summary>
