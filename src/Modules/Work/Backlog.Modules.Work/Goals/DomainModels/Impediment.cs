@@ -215,17 +215,18 @@ public sealed class Impediment : AggregateRoot<Guid>
         return Result.Success();
     }
 
-    /// <summary>Unlinks an item, answering whether it held it back; one it does not hold
-    /// back changes nothing (<see cref="ImpedimentRules.ReleaseOfNothingChangesNothing"/>).
+    /// <summary>Unlinks an item it holds back. One it does not hold back changes nothing and
+    /// is answered as the rule's error (<see cref="ImpedimentRules.ReleaseOfNothingChangesNothing"/>,
+    /// <c>work.impediment.release-of-nothing-changes-nothing</c>), so a caller writes nothing.
     /// Adds no step to the history.</summary>
-    public bool Release(HeldBackItem item)
+    public Result Release(HeldBackItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        if (!ImpedimentRules.ReleaseOfNothingChangesNothing.Check(Holds(item))) return false;
+        if (ImpedimentRules.ReleaseOfNothingChangesNothing.Enforce(Holds(item)) is Error nothing) return nothing;
 
         _holdsBack.Remove(item);
-        return true;
+        return Result.Success();
     }
 
     /// <summary>Whether it holds back <paramref name="item"/>.</summary>

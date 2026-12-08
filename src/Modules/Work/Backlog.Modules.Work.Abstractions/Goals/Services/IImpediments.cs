@@ -59,7 +59,8 @@ public interface IImpediments
     /// whole identity (<c>work.held_back_item_without_identity</c>).</summary>
     Task<Result<ImpedimentDto>> HoldBackAsync(Guid impedimentId, HeldBackItemDto item, CancellationToken cancellationToken = default);
 
-    /// <summary>Unlinks an item. Unlinking one it does not hold back changes nothing.
-    /// Refused, as linking is, for an item that does not name its whole identity.</summary>
+    /// <summary>Unlinks an item. Unlinking one it does not hold back changes nothing and is
+    /// answered as <c>work.impediment.release-of-nothing-changes-nothing</c>, with nothing
+    /// written. Refused, as linking is, for an item that does not name its whole identity.</summary>
     Task<Result<ImpedimentDto>> ReleaseAsync(Guid impedimentId, HeldBackItemDto item, CancellationToken cancellationToken = default);
 }
