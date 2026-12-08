@@ -920,6 +920,8 @@ related: [".devbook/arc42/06-runtime-view.md#mobile-capture-and-sync", ".devbook
 
 The mobile app is an Android-first, offline-first capture app serving Capture, Inbox and lightweight Tasks. It owns mobile UI, push plumbing and sync transport, not domain lifecycle rules.
 
+![Component Diagram — Mobile App](c4:components-mobile)
+
 ```mermaid
 graph TB
   subgraph "UI (.NET MAUI / Blazor Hybrid, Backlog.Mobile.UI)"
@@ -1053,6 +1055,8 @@ through a file-sync product (`.devbook/arc42/02-constraints.md#technical-constra
 ```meta
 related: [".devbook/arc42/06-runtime-view.md#ide-context-aware-capture", ".devbook/arc42/06-runtime-view.md#copilot-app-session-capture", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/tech/ide.md#vs-code-extension-api"]
 ```
+
+![Component Diagram — herdr Plugin](c4:components-herdr)
 
 ```mermaid
 graph LR
