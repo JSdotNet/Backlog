@@ -15,7 +15,8 @@
 //
 // It refuses — exit 1, nothing written — a signature that is not the journey's
 // current one (the spec is stale: bring it to the journey), a part or label the
-// journey does not have, and a PNG outside the repository. A result that
+// journey does not have, and a relative PNG path that climbs out of the
+// repository; an absolute one is copied from wherever the suite wrote it. A result that
 // executed no part writes nothing and exits 0, as devbook's reporter does for a
 // listing. The profile resolves as the reporter resolves it: SCENARIO_PROFILE,
 // else the journey's `profile`, else `default`; run.json records no portal URL,
@@ -25,7 +26,7 @@
 // `devbook:update`, so this step lives here, as evidence-run.mjs does.
 
 import { readFile } from 'node:fs/promises';
-import { relative, resolve, sep } from 'node:path';
+import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { labelsOf, parseScenariosFile, readProfiles, resolveInside, SCENARIO_FOLDER, splitAddress } from '../../.devbook/_tools/scenarios/parse.mjs';
@@ -54,9 +55,15 @@ export async function readJourney(repoRoot, address) {
   return journey;
 }
 
-/** A PNG path from the result, refused when it resolves outside the repository. */
+/**
+ * A PNG path from the result. An absolute one is taken wherever it is — the
+ * suite may write its shots under BACKLOG_E2E_EVIDENCE, in %TEMP% — since
+ * writeRun copies it into the run folder; a relative one that climbs out of the
+ * repository is refused.
+ */
 function imageAt(repoRoot, given, what) {
   if (typeof given !== 'string' || !given) throw new RefusedError(`${what} names no PNG path`);
+  if (isAbsolute(given)) return { path: given };
   try {
     return { path: resolveInside(repoRoot, given) };
   } catch {

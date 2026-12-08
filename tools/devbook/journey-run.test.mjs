@@ -3,7 +3,7 @@
 // Each test builds a repository of its own in a temp folder — one scenarios
 // file, its profiles, and the PNGs an xUnit run left — and feeds it a result:
 // a run is written through devbook's writeRun, and a stale spec, a foreign part
-// or label, a PNG outside the repository, and a run of no part write nothing.
+// or label, a relative PNG path out of the repository, and a run of no part write nothing.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -104,7 +104,7 @@ test('a result that executed no part writes nothing', async (t) => {
   assert.ok(!existsSync(runFolder(root)));
 });
 
-test('a stale signature, a foreign part or label, a bad outcome, and a PNG outside the repository are refused, writing nothing', async (t) => {
+test('a stale signature, a foreign part or label, a bad outcome, and a relative PNG path climbing out of the repository are refused, writing nothing', async (t) => {
   const { root, signature } = await repo(t);
   const passed = { 'an-item-is-added': { outcome: 'passed' } };
   const cases = [
@@ -113,11 +113,24 @@ test('a stale signature, a foreign part or label, a bad outcome, and a PNG outsi
     [result(signature, { parts: { 'an-item-is-added': { outcome: 'skipped' } } }), /not passed or failed/],
     [result(signature, { parts: passed, captured: { 'no-such-label': 'out/added.png' } }), /not a shot/],
     [result(signature, { parts: passed, captured: { 'item-added': '../outside.png' } }), /outside the repository/],
-    [result(signature, { parts: passed, failures: { 'an-item-is-added': join(tmpdir(), 'x.png') } }), /outside the repository/],
+    [result(signature, { parts: passed, failures: { 'an-item-is-added': '../../x.png' } }), /outside the repository/],
     [result(signature, { parts: passed, journey: `${FILE}#no-such-journey` }), /names no journey/],
   ];
   for (const [given, message] of cases) {
     await assert.rejects(journeyRun({ repoRoot: root, env: {}, result: given }), (error) => error instanceof RefusedError && message.test(error.message));
   }
   assert.ok(!existsSync(runFolder(root)));
+});
+
+test('an absolute PNG path outside the repository is copied into the run folder', async (t) => {
+  const { root, signature } = await repo(t);
+  const outside = await mkdtemp(join(tmpdir(), 'journey-run-shots-'));
+  t.after(() => rm(outside, { recursive: true, force: true }));
+  await writeFile(join(outside, 'added.png'), 'outside');
+  await journeyRun({
+    repoRoot: root,
+    env: {},
+    result: result(signature, { parts: { 'an-item-is-added': { outcome: 'passed' } }, captured: { 'item-added': join(outside, 'added.png') } }),
+  });
+  assert.equal(await readFile(join(runFolder(root), 'item-added.png'), 'utf8'), 'outside');
 });

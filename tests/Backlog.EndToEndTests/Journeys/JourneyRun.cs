@@ -156,7 +156,16 @@ internal sealed class JourneyRun
         using var process = Process.Start(start) ?? throw new InvalidOperationException($"{command} did not start.");
         var stdout = process.StandardOutput.ReadToEndAsync(cancellationToken);
         var stderr = process.StandardError.ReadToEndAsync(cancellationToken);
-        await process.WaitForExitAsync(cancellationToken);
+        try
+        {
+            await process.WaitForExitAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            process.Kill(entireProcessTree: true);
+            throw;
+        }
+
         return (process.ExitCode, ((await stdout) + (await stderr)).Trim());
     }
 }

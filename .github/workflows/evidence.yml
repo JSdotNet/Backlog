@@ -63,7 +63,8 @@ jobs:
       # The journeys need Docker and the Aspire AppHost, which this runner cannot
       # start, and the push below replaces evidence/main whole: so the journey runs
       # it last published are carried forward, every <short-sha>/journeys/ tree
-      # extracted with its path below journeys/ kept, and mapped again here. No
+      # extracted with its path below journeys/ kept, and mapped again here; a run
+      # of a journey edited or removed since is left out by evidence-run.mjs. No
       # evidence/main yet, or no journey on it, carries nothing.
       - name: Produce the evidence
         shell: bash
@@ -73,7 +74,9 @@ jobs:
           CARRIED=.wip/evidence/carried
           mkdir -p "$CARRIED"
           if git fetch -q origin evidence/main 2>/dev/null; then
-            { git ls-tree -r --name-only FETCH_HEAD | grep -E '^[^/]+/journeys/' || true; } | while IFS= read -r FILE; do
+            # ls-tree failing fails the step; only grep finding no journey is tolerated.
+            TREE=$(git ls-tree -r --name-only FETCH_HEAD)
+            { printf '%s\n' "$TREE" | grep -E '^[^/]+/journeys/' || true; } | while IFS= read -r FILE; do
               TARGET="$CARRIED/${FILE#*/journeys/}"
               mkdir -p "$(dirname "$TARGET")"
               git cat-file blob "FETCH_HEAD:$FILE" > "$TARGET"

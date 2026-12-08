@@ -80,7 +80,11 @@ public sealed partial class ReadAJourneysPublishedEvidenceJourney
         await run.PartAsync("a-screenshot-names-the-evidence-commit-it-came-from", async () =>
         {
             var shown = desktop.DevbookPane.Locator("[data-testid='devbook-scenario-shot'][data-kind='shown']").First;
-            await run.StepAsync("When the reader looks at a screenshot of the published run", () => shown.ScrollIntoViewIfNeededAsync(new() { Timeout = 60_000 }));
+            await run.StepAsync("When the reader looks at a screenshot of the published run", () =>
+            {
+                Assert.True(published.Folder is not null, $"{EvidenceRef} holds no run of this journey to show.");
+                return shown.ScrollIntoViewIfNeededAsync(new() { Timeout = 60_000 });
+            });
             await run.StepAsync("Then the picture is drawn", async () =>
             {
                 var image = shown.GetByTestId("devbook-scenario-shot-image");

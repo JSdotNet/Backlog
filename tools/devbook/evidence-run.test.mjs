@@ -12,7 +12,9 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { collectJourneys, dotnetLinks, isJourneyRun, isResultFile, journeyItems, mapResults, outcomeOf, parseTrx, selects } from './evidence-run.mjs';
+import { collectJourneys, dotnetLinks, isJourneyRun, isResultFile, journeyItems, mapResults, outcomeOf, parseTrx, selects, staleReason } from './evidence-run.mjs';
+import { parseScenariosFile } from '../../.devbook/_tools/scenarios/parse.mjs';
+import { journeySignature } from '../../.devbook/_tools/scenarios/signature.mjs';
 import { validateManifest } from '../../.devbook/_tools/devbook-meta/evidence-manifest.mjs';
 
 const trx = `<?xml version="1.0" encoding="utf-8"?>
@@ -137,18 +139,53 @@ test('a journey run gives its run, each shot this run took, and each failure scr
   ]);
 });
 
-test('the journey runs under a root are copied below journeys/ at their path and make a manifest devbook accepts', async (t) => {
+const F = '```';
+const SCENARIOS = `# Scenarios
+
+${F}meta
+type: scenarios
+${F}
+
+## Fill the backlog
+
+${F}meta
+type: scenario
+${F}
+
+### An item is added
+- **When** I add an item
+
+![Added](shot:added)
+`;
+
+/** A worktree holding the journey, and a carried root below it holding runs of it. */
+async function carried(t) {
   const root = await mkdtemp(join(tmpdir(), 'evidence-journeys-'));
   t.after(() => rm(root, { recursive: true, force: true }));
-  const source = join(root, '.devbook/domain/work/scenarios/fill-the-backlog');
-  await mkdir(source, { recursive: true });
-  await writeFile(join(source, 'run.json'), JSON.stringify(journeyRunOf([{ anchor: 'a', outcome: 'passed' }], { added: { file: 'added.png', part: 'a', ranAt: RAN_AT, signature: 'de19f666' } })));
-  await writeFile(join(source, 'added.png'), 'png');
-  await mkdir(join(root, '.devbook/domain/work/scenarios/old-shape'), { recursive: true });
-  await writeFile(join(root, '.devbook/domain/work/scenarios/old-shape/run.json'), JSON.stringify({ version: 2, page: 'x' }));
+  await mkdir(join(root, '.devbook/domain/work'), { recursive: true });
+  await writeFile(join(root, '.devbook/domain/work/scenarios.md'), SCENARIOS);
+  const journey = parseScenariosFile(SCENARIOS, '.devbook/domain/work/scenarios.md').journeys[0];
+  const signature = await journeySignature(journey, root, '.devbook/scenarios');
+  const put = async (name, run, pictures = []) => {
+    const folder = join(root, 'carried/.devbook/domain/work/scenarios', name);
+    await mkdir(folder, { recursive: true });
+    await writeFile(join(folder, 'run.json'), JSON.stringify(run));
+    for (const picture of pictures) await writeFile(join(folder, picture), 'png');
+  };
+  return { root, signature, put };
+}
+
+test('a journey run with no part reads skipped', () => {
+  assert.equal(journeyItems(journeyRunOf([]), 'journeys/x')[0].outcome, 'skipped');
+});
+
+test('the journey runs under a root are copied below journeys/ at their path and make a manifest devbook accepts', async (t) => {
+  const { root, signature, put } = await carried(t);
+  await put('fill-the-backlog', { ...journeyRunOf([{ anchor: 'an-item-is-added', outcome: 'passed' }], { added: { file: 'added.png', part: 'an-item-is-added', ranAt: RAN_AT, signature } }), signature }, ['added.png']);
+  await put('old-shape', { version: 2, page: 'x' });
 
   const out = join(root, 'out');
-  const items = await collectJourneys(root, out);
+  const items = await collectJourneys(join(root, 'carried'), out, root);
   const folder = 'journeys/.devbook/domain/work/scenarios/fill-the-backlog';
   assert.deepEqual(items.map((item) => item.path), [`${folder}/run.json`, `${folder}/added.png`]);
   assert.ok(existsSync(join(out, folder, 'run.json')));
@@ -157,4 +194,18 @@ test('the journey runs under a root are copied below journeys/ at their path and
 
   const manifest = { version: 1, branch: 'main', commit: 'abcdef1', ranAt: RAN_AT, depth: 'full', items };
   assert.deepEqual(validateManifest(manifest), []);
+});
+
+test('a carried run of an edited journey, or of one that is gone, is left out with its reason', async (t) => {
+  const { root, signature, put } = await carried(t);
+  const passed = [{ anchor: 'an-item-is-added', outcome: 'passed' }];
+  await put('fill-the-backlog', { ...journeyRunOf(passed), signature: '0000beef' });
+  await put('gone-journey', { ...journeyRunOf(passed), journey: '.devbook/domain/work/scenarios.md#gone-journey', signature });
+  assert.match(await staleReason({ journey: ADDRESS, signature: '0000beef' }, root), new RegExp(`the journey's is now ${signature}`));
+  assert.match(await staleReason({ journey: '.devbook/domain/work/scenarios.md#gone-journey', signature }, root), /no longer a journey/);
+  assert.equal(await staleReason({ journey: ADDRESS, signature }, root), null);
+
+  const out = join(root, 'out');
+  assert.deepEqual(await collectJourneys(join(root, 'carried'), out, root), []);
+  assert.ok(!existsSync(join(out, 'journeys')));
 });

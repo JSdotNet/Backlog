@@ -15,7 +15,9 @@
 // `.devbook/_tools/devbook-meta/evidence-manifest.schema.json` fixes: one `test`
 // item per TRX result a chapter's `dotnet` link names, claiming that chapter, one
 // `screenshot` item per picture, and per journey run the items
-// .agents/skills/journey-run.md "Return" lists, claiming the journey. The nightly
+// .agents/skills/journey-run.md "Return" lists, claiming the journey — a run whose
+// journey is gone or whose signature is no longer the journey's is left out, so
+// an edited journey never keeps an old run's `passed`. The nightly
 // passes --journeys the runs it carried forward from evidence/main, since its
 // runner cannot walk them. The links are read from the
 // graph `build.mjs --print` writes; no runner format reaches devbook, which reads
@@ -30,6 +32,9 @@ import { existsSync } from 'node:fs';
 import { copyFile, cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { parseScenariosFile, resolveInside, SCENARIO_FOLDER, splitAddress } from '../../.devbook/_tools/scenarios/parse.mjs';
+import { journeySignature } from '../../.devbook/_tools/scenarios/signature.mjs';
 
 const PICTURES = new Set(['.png', '.jpg', '.jpeg', '.webp']);
 
@@ -156,7 +161,7 @@ export function isJourneyRun(relPath) {
 /**
  * The manifest items of one journey run, as .agents/skills/journey-run.md
  * "Return" lists them: the run, `failed` when a part failed, `skipped` when none
- * did and one is `not-run`, else `passed`; each label this run took, `captured`
+ * did and one is `not-run` or it records no part, else `passed`; each label this run took, `captured`
  * — a label whose shot an earlier run took is left out — and each failed part's
  * failure screenshot, `failed`. `folder` is the run folder's path relative to the
  * manifest; `exists(name)` says whether a file the run names is in it.
@@ -166,7 +171,7 @@ export function journeyItems(run, folder, exists = () => true) {
   const parts = Array.isArray(run.parts) ? run.parts : [];
   const outcome = parts.some((part) => part.outcome === 'failed')
     ? 'failed'
-    : parts.some((part) => part.outcome !== 'passed')
+    : !parts.length || parts.some((part) => part.outcome !== 'passed')
       ? 'skipped'
       : 'passed';
   const items = [{ claim, kind: 'journey', path: `${folder}/run.json`, outcome }];
@@ -184,11 +189,32 @@ export function journeyItems(run, folder, exists = () => true) {
 }
 
 /**
+ * Why a run no longer proves its journey, or null when it still does: the
+ * journey is gone from its scenarios file under `repoRoot`, or the run's
+ * signature is not the journey's current one. A run carried forward from an
+ * earlier publish would otherwise keep showing an edited journey `passed`.
+ */
+export async function staleReason(run, repoRoot) {
+  const { path: file, anchor } = splitAddress(run.journey);
+  let journey = null;
+  try {
+    const scenarios = parseScenariosFile(await readFile(resolveInside(repoRoot, file), 'utf8'), file);
+    journey = scenarios.isScenarios ? scenarios.journeys.find((candidate) => candidate.isScenario && candidate.slug === anchor) : null;
+  } catch {
+    journey = null;
+  }
+  if (!journey) return `${run.journey} is no longer a journey`;
+  const current = await journeySignature(journey, repoRoot, SCENARIO_FOLDER);
+  return run.signature === current ? null : `ran signature ${run.signature ?? '(none)'}, the journey's is now ${current}`;
+}
+
+/**
  * Copy every journey run folder under `root` into `<runFolder>/journeys/`, at its
  * path below `root`, and return their manifest items. A run.json that is not
- * version 3 or names no journey is reported and left out.
+ * version 3 or names no journey, and a run `staleReason` refuses against the
+ * journeys under `repoRoot`, is reported on one line and left out.
  */
-export async function collectJourneys(root, runFolder) {
+export async function collectJourneys(root, runFolder, repoRoot = root) {
   const items = [];
   for (const file of await filesUnder(join(root, '.devbook', 'domain'), (name) => name === 'run.json')) {
     const rel = relative(root, file).split(sep).join('/');
@@ -202,6 +228,11 @@ export async function collectJourneys(root, runFolder) {
     }
     if (run?.version !== 3 || typeof run.journey !== 'string' || !run.journey) {
       console.error(`${rel}: not a run.json version 3 naming its journey; left out`);
+      continue;
+    }
+    const stale = await staleReason(run, repoRoot);
+    if (stale) {
+      console.error(`${rel}: ${stale}; left out`);
       continue;
     }
     const source = dirname(file);
@@ -299,7 +330,7 @@ async function main(args) {
   const journeysRoot = optionalValue(args, '--journeys', '.');
   let journeys = 0;
   if (journeysRoot !== undefined) {
-    const found = await collectJourneys(inside(root, journeysRoot, '--journeys'), runFolder);
+    const found = await collectJourneys(inside(root, journeysRoot, '--journeys'), runFolder, root);
     journeys = found.filter((item) => item.kind === 'journey').length;
     items.push(...found);
   }
