@@ -5137,6 +5137,46 @@ button.brain-note-chip__label:focus-visible {
     font-variant-numeric: tabular-nums;
 }
 
+/* The comment button floated beside a selection (backlogSelectionComment in
+   components.js). Fixed to the viewport and placed by the script at the end of
+   the selection; a manual popover where the browser has them, so the UA's
+   popover box rules are undone here: it is placed, not centred. Drawn as the
+   corner button looks once reached, and raised off the page so it reads as
+   floating over the text rather than part of it. */
+.md-selection-comment {
+    position: fixed;
+    inset: auto;
+    z-index: 30;
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.75rem;
+    margin: 0;
+    padding: 0 var(--spacing-xs);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-sm);
+    background: var(--color-background);
+    box-shadow: var(--shadow-md);
+    color: var(--color-text-primary);
+    font: inherit;
+    font-size: var(--font-size-xs);
+    overflow: visible;
+    cursor: pointer;
+}
+
+.md-selection-comment[hidden] {
+    display: none;
+}
+
+.md-selection-comment:hover {
+    background: var(--color-background-alt);
+}
+
+.md-selection-comment:focus-visible {
+    background: var(--color-background-alt);
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: 2px;
+}
+
 /* Indented and ruled on the left: a comment is about the block above it, and the
    rule is what says so without a label. */
 .md-comments {
@@ -5308,16 +5348,10 @@ button.brain-note-chip__label:focus-visible {
 }
 
 /* Full width so Delete's own auto margin has a row to push against — see
-   .md-comment__action--delete. The edit box's Save/Cancel stay content-width:
-   nothing in that pair asks to be at the far end. */
+   .md-comment__action--delete. */
 .md-comment__actions {
     display: flex;
     align-items: center;
-    gap: var(--spacing-sm);
-}
-
-.md-comment__edit-actions {
-    display: inline-flex;
     gap: var(--spacing-sm);
 }
 

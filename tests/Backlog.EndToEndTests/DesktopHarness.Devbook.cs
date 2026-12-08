@@ -39,10 +39,30 @@ internal sealed partial class DesktopHarness
     /// <summary>One remark, by its id.</summary>
     public ILocator Remark(string id) => ArchitectureChapter.Locator($"[data-testid='markdown-comment-body-{id}']");
 
-    /// <summary>One of a remark's controls — <c>save</c>, <c>cancel</c>,
-    /// <c>edit</c>, <c>resolve</c>, <c>ai-resolve</c>, <c>delete</c>.</summary>
+    /// <summary>One of a remark's controls — <c>edit</c>, <c>resolve</c>,
+    /// <c>ai-resolve</c>, <c>delete</c>. The box a remark is written in has none:
+    /// Enter, Tab or leaving it keeps the text, Escape abandons it.</summary>
     public ILocator RemarkControl(string id, string control) =>
         ArchitectureChapter.Locator($"[data-testid='markdown-comment-{control}-{id}']");
+
+    /// <summary>The comment button components.js floats beside a selection. It
+    /// is put on the page itself rather than inside the chapter, so it is found
+    /// on the page.</summary>
+    public ILocator SelectionCommentButton => Page.GetByTestId("markdown-selection-comment");
+
+    /// <summary>Selects the text of one block of the open chapter, the way a
+    /// reader dragging across it would leave the selection.</summary>
+    public Task SelectBlockTextAsync(int block) =>
+        ArchitectureChapter.Locator($".md-block-row[data-block='{block}'] > .md-block").EvaluateAsync(
+            """
+            el => {
+                const range = document.createRange();
+                range.selectNodeContents(el.firstElementChild ?? el);
+                const selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(range);
+            }
+            """);
 
     /// <summary>What is on top at the centre of an element — the element itself
     /// or something inside it, unless another element intercepts the pointer

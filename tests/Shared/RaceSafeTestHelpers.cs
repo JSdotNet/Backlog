@@ -53,6 +53,11 @@ internal static class RaceSafeTestHelpers
         where TComponent : IComponent =>
         component.InvokeAsync(() => Find(component, selector).ChangeAsync(new ChangeEventArgs { Value = value }));
 
+    /// <summary>Presses <paramref name="key"/> on the first element matching <paramref name="selector"/>.</summary>
+    public static Task KeyDownAsync<TComponent>(this IRenderedComponent<TComponent> component, string selector, string key)
+        where TComponent : IComponent =>
+        component.InvokeAsync(() => Find(component, selector).KeyDownAsync(new KeyboardEventArgs { Key = key }));
+
     /// <summary>Leaves the first element matching <paramref name="selector"/>.</summary>
     public static Task BlurAsync<TComponent>(this IRenderedComponent<TComponent> component, string selector)
         where TComponent : IComponent =>
