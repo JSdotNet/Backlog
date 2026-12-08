@@ -63,7 +63,7 @@ including those of the value objects below.
 ```meta
 type: entity
 aliases: [RoadmapItem, roadmap_item_id]
-related: [.devbook/domain/work/features.md#placing-a-plan-in-time, .devbook/domain/work/features.md#planning-work-that-has-no-task-yet, .devbook/domain/work/features.md#my-day, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
+related: [.devbook/domain/work/features.plan.md#placing-a-plan-in-time, .devbook/domain/work/features.plan.md#planning-work-that-has-no-task-yet, .devbook/domain/work/features.task.md#my-day, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
 ```
 
 A single piece of planned work, identified by `roadmap_item_id`. It holds:
@@ -101,22 +101,22 @@ begun, and the end is counted from there for the points still open.
 While the value is `effort` and its work is not finished, the item **keeps up
 with its work** without being asked, over the reader's
 [Working Week](domain.md#working-week) (ADR 0019), as
-[its requirement](requirements.md#requirement-a-plan-sized-by-its-effort-keeps-up-with-its-work)
+[its requirement](requirements.plan.md#requirement-a-plan-sized-by-its-effort-keeps-up-with-its-work)
 says. The value stays `effort`, because the window is still the importer's rule
 (ADR 0013, ruling 5 as amended on 2026-09-27 and on 2026-10-07). See
-[Placing a plan in time](features.md#placing-a-plan-in-time) for where the
+[Placing a plan in time](features.plan.md#placing-a-plan-in-time) for where the
 re-laid window starts.
 
 The effort is laid out one [part](domain.md#part) per repository, and the window the item
 stores is the one
-[its parts make together](requirements.md#requirement-each-repository-draws-its-own-part-at-its-own-pace).
+[its parts make together](requirements.plan.md#requirement-each-repository-draws-its-own-part-at-its-own-pace).
 
 `in_my_day_on` is the plan's My Day date, the counterpart of a task's (local ADR 0072).
 It rides the plan document on the task feed (ADR 0018) with the rest of the item, and
 [is read by the task rule](domain.invariants.md#invariant-a-task-and-a-plan-are-in-my-day-by-one-rule)
 (ADR 0032). It is not a window:
 [it never moves the bar](domain.invariants.md#invariant-putting-a-plan-on-my-day-never-moves-its-window).
-[A plan tag that no item carries gets one](requirements.md#requirement-a-plan-tag-with-no-roadmap-item-gets-one-on-my-day)
+[A plan tag that no item carries gets one](requirements.task.md#requirement-a-plan-tag-with-no-roadmap-item-gets-one-on-my-day)
 when it is put on My Day, with the tag as its title.
 
 It has no status and no percentage, because execution belongs to the [Task](domain.task.md#task). An item
@@ -238,7 +238,7 @@ unlinked, not as an error.
 ```meta
 type: value-object
 aliases: [RoadmapTag, tag, roadmap tag, slug]
-related: [.devbook/domain/work/requirements.md#requirement-a-sync-never-creates-a-roadmap-item]
+related: [.devbook/domain/work/requirements.task.md#requirement-a-sync-never-creates-a-roadmap-item]
 ```
 
 The slug other contexts file work under to say it belongs to this item. Equality
@@ -264,8 +264,8 @@ An outside system can file work under a tag too. A [Source Label](domain.md#sour
 written `+slug` on a GitHub issue or a spec-manager item becomes the plan tag on
 its [Linked Task](domain.md#linked-task), and the item gathers that task
 like any other. The sync that writes the tag
-[never creates an item](requirements.md#requirement-a-sync-never-creates-a-roadmap-item):
-a tag with no item waits on the [shelf](features.md#laying-out-a-plan-whose-tasks-arrived-first)
+[never creates an item](requirements.task.md#requirement-a-sync-never-creates-a-roadmap-item):
+a tag with no item waits on the [shelf](features.plan.md#laying-out-a-plan-whose-tasks-arrived-first)
 until the person places it (local ADR 0013, ruling 3).
 
 ### Knowledge Ref

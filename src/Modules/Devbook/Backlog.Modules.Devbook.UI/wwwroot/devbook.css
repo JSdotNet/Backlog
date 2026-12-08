@@ -4180,9 +4180,19 @@
 }
 
 /* A chapter that holds a list — the building blocks under 05, the decision log under
-   09, the debt under 11 — is one row: the chapter's line, then the library's
-   FoldControl as a count and a chevron at its end. The list folds under the row
-   against a rule that says where it ends. */
+   09, the debt under 11 — is one row: the library's FoldControl as a tree twisty, then
+   the chapter's line. Every other chapter line keeps the twisty's slot empty, so the
+   numbers stand in one column and every line, badge and all, ends on the same edge.
+   The list folds under the row against a rule that says where it ends. */
+.arc42-surface-nav__folded--chapters {
+    --arc42-surface-nav-twisty: 1.25rem;
+}
+
+.arc42-surface-nav__folded--chapters > .arc42-surface-nav__item {
+    width: auto;
+    margin-left: var(--arc42-surface-nav-twisty);
+}
+
 .arc42-surface-nav__branch {
     display: flex;
     align-items: stretch;
@@ -4203,7 +4213,8 @@
 }
 
 .arc42-surface-nav__fold .fold__trigger {
-    padding: var(--spacing-xs) var(--spacing-sm);
+    gap: 0;
+    padding: 0;
     border-radius: var(--border-radius-sm);
 }
 
@@ -4215,17 +4226,35 @@
     outline-offset: -2px;
 }
 
-.arc42-surface-nav__fold .fold__label {
+/* The twisty fills the slot, centred in it, at the size of the line's text. */
+.arc42-surface-nav__fold .fold__chevron {
+    width: var(--arc42-surface-nav-twisty);
+    font-size: var(--font-size-base);
+    text-align: center;
+}
+
+/* Beside a chapter's line the fold is the twisty alone: its name — the list and its
+   count — is the trigger's label and tooltip, not text on the row. */
+.arc42-surface-nav__fold--twisty {
+    width: var(--arc42-surface-nav-twisty);
+}
+
+.arc42-surface-nav__fold--twisty .fold__label {
+    display: none;
+}
+
+/* The folder has no such chapter, so the fold is the whole row: the twisty, then the
+   number the chapter would have had, set as a chapter line sets it. */
+.arc42-surface-nav__fold--orphan {
+    flex: 1 1 auto;
+}
+
+.arc42-surface-nav__fold--orphan .fold__label {
     display: flex;
     align-items: baseline;
     gap: var(--spacing-sm);
     min-width: 0;
-}
-
-/* The folder has no such chapter, so the fold is the whole row, under the number the
-   chapter would have had. */
-.arc42-surface-nav__fold--orphan {
-    flex: 1 1 auto;
+    padding: var(--spacing-xs) var(--spacing-sm);
 }
 
 .arc42-surface-nav__folded {
@@ -4236,7 +4265,7 @@
 }
 
 .arc42-surface-nav__region {
-    margin: 0 0 var(--spacing-sm) calc(var(--spacing-sm) + 0.75rem);
+    margin: 0 0 var(--spacing-sm) calc(var(--arc42-surface-nav-twisty) + var(--spacing-sm));
     padding-left: var(--spacing-2xs);
     border-left: var(--border-width) solid var(--color-border);
 }
@@ -4392,10 +4421,6 @@
 
 .arc42-surface-nav__detail--note {
     grid-column: 2;
-}
-
-.arc42-surface-nav__detail--debt {
-    color: var(--color-error-text);
 }
 
 .arc42-surface-nav__badge {

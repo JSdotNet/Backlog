@@ -19,10 +19,10 @@ public sealed class GoalInvariantTests
     [InlineData("   ")]
     public void A_goal_without_a_title_is_refused(string? title)
     {
-        Assert.Equal("work.goal_without_title", Assert.IsType<Error>(Goal.Create(Guid.NewGuid(), title, null, MakeGoal.Due).Value).Code);
+        Assert.Equal("work.goal.has-a-title", Assert.IsType<Error>(Goal.Create(Guid.NewGuid(), title, null, MakeGoal.Due).Value).Code);
 
         var goal = MakeGoal.Named();
-        Assert.Equal("work.goal_without_title", Assert.IsType<Error>(goal.Rename(title).Value).Code);
+        Assert.Equal("work.goal.has-a-title", Assert.IsType<Error>(goal.Rename(title).Value).Code);
         Assert.Equal("Customers get paid faster", goal.Title);
     }
 
@@ -61,8 +61,8 @@ public sealed class GoalInvariantTests
     [InlineData("Invoices settle\r\nin a day")]
     public void An_outcome_of_more_than_one_line_is_refused(string outcome)
     {
-        Assert.Equal("work.outcome_not_one_line", Assert.IsType<Error>(Goal.Create(Guid.NewGuid(), "T", outcome, MakeGoal.Due).Value).Code);
-        Assert.Equal("work.outcome_not_one_line", Assert.IsType<Error>(MakeGoal.Named().ChangeOutcome(outcome).Value).Code);
+        Assert.Equal("work.goal.outcome-is-one-line", Assert.IsType<Error>(Goal.Create(Guid.NewGuid(), "T", outcome, MakeGoal.Due).Value).Code);
+        Assert.Equal("work.goal.outcome-is-one-line", Assert.IsType<Error>(MakeGoal.Named().ChangeOutcome(outcome).Value).Code);
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public sealed class GoalInvariantTests
     public void A_pull_request_without_a_repository_or_a_number_is_refused(string? repository, int? number)
     {
         Assert.Equal(
-            "work.pull_request_without_repository",
+            "work.goal.pull-request-names-its-repository",
             Assert.IsType<Error>(GoalAttachment.ForPullRequest(repository, number, MakeGoal.Today).Value).Code);
     }
 
@@ -157,7 +157,8 @@ public sealed class GoalInvariantTests
         var assigned = GoalAssignment.Assign([search, paid], paid, MakeGoal.Task(task));
 
         var error = Assert.IsType<Error>(assigned.Value);
-        Assert.Equal("work.item_in_other_goal", error.Code);
+        Assert.Equal("work.goal.item-belongs-to-one-goal", error.Code);
+        Assert.Equal(ErrorType.Conflict, error.Type);
         Assert.Equal("Already in Devbook search ships", error.Message);
         Assert.True(search.Holds(MakeGoal.Task(task)));
         Assert.Empty(paid.Attachments);

@@ -74,7 +74,7 @@ public sealed class ImpedimentsTests : IDisposable
             new RaiseImpedimentRequest("Bank sample files missing", [HeldBackItemDto.ForTask(Guid.NewGuid()), new HeldBackItemDto(HeldBackKind.PullRequest, Number: 412)]),
             Cancellation);
 
-        Assert.Equal("work.held_back_item_without_identity", Assert.IsType<Error>(raised.Value).Code);
+        Assert.Equal("work.impediment.held-back-item-names-its-identity", Assert.IsType<Error>(raised.Value).Code);
         Assert.Equal(0, _repository.Saves);
     }
 
@@ -106,10 +106,10 @@ public sealed class ImpedimentsTests : IDisposable
         var saves = _repository.Saves;
 
         Assert.Equal(
-            "work.held_back_item_without_identity",
+            "work.impediment.held-back-item-names-its-identity",
             Assert.IsType<Error>((await Impediments.HoldBackAsync(bank.Id, new HeldBackItemDto(HeldBackKind.PullRequest, Number: 412), Cancellation)).Value).Code);
         Assert.Equal(
-            "work.held_back_item_without_identity",
+            "work.impediment.held-back-item-names-its-identity",
             Assert.IsType<Error>((await Impediments.ReleaseAsync(bank.Id, HeldBackItemDto.ForPlan("+"), Cancellation)).Value).Code);
         Assert.Equal(saves, _repository.Saves);
     }
@@ -137,7 +137,7 @@ public sealed class ImpedimentsTests : IDisposable
     [Fact]
     public async Task Raising_without_a_title_is_refused_and_stores_nothing()
     {
-        Assert.Equal("work.impediment_without_title", Assert.IsType<Error>((await Impediments.RaiseAsync(new RaiseImpedimentRequest(" "), Cancellation)).Value).Code);
+        Assert.Equal("work.impediment.has-a-title", Assert.IsType<Error>((await Impediments.RaiseAsync(new RaiseImpedimentRequest(" "), Cancellation)).Value).Code);
         Assert.Equal(0, _repository.Saves);
     }
 
@@ -186,7 +186,7 @@ public sealed class ImpedimentsTests : IDisposable
 
         var back = await Impediments.MoveAsync(bank.Id, ImpedimentState.Reported, cancellationToken: Cancellation);
 
-        Assert.Equal("work.impediment_move_not_allowed", Assert.IsType<Error>(back.Value).Code);
+        Assert.Equal("work.impediment.moves-forward", Assert.IsType<Error>(back.Value).Code);
         Assert.Equal(saves, _repository.Saves);
         Assert.Equal(ImpedimentState.Escalated, Assert.IsType<Ok<ImpedimentDto>>((await Impediments.GetAsync(bank.Id, Cancellation)).Value).Value.State);
     }
@@ -201,7 +201,7 @@ public sealed class ImpedimentsTests : IDisposable
         Assert.Equal([ImpedimentState.New, ImpedimentState.Resolved], resolved.History.Select(step => step.State));
 
         Assert.Equal(
-            "work.impediment_resolved",
+            "work.impediment.resolved-stays-resolved",
             Assert.IsType<Error>((await Impediments.MoveAsync(credit.Id, ImpedimentState.Reported, cancellationToken: Cancellation)).Value).Code);
     }
 

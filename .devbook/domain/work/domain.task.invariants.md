@@ -378,7 +378,7 @@ tests: [unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.Rules.TaskRuleProofs.Un
 
 Unlinking a Projection Ref the task does not hold is not a failure, and leaves the task and its `updated_at` as they were.
 
-Enforced at: `TaskRules.UnlinkOfNothingChangesNothing` (`work.task.unlink-of-nothing-changes-nothing`), in `RemoveProjectionRef()`, which restamps only when it removed something
+Enforced at: `TaskRules.UnlinkOfNothingChangesNothing` (`work.task.unlink-of-nothing-changes-nothing`), in `RemoveProjectionRef()`, which restamps only when it removed something and otherwise answers the rule's error, which `UnlinkTaskFromIssueCommand` takes as nothing to save
 
 ### Filing and sizing
 

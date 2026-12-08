@@ -7,7 +7,7 @@ namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>
 /// The Tasks list's plan rail (local ADR 0072 §1, §2, §3;
-/// <c>.devbook/domain/work/features.md#plans-view</c>).
+/// <c>.devbook/domain/work/features.task.md#plans-view</c>).
 /// <para>
 /// The List layout always draws the rail: there is no switch that takes it away, and it
 /// opens on Now, across plans. It stands on the left of the list and takes the plan

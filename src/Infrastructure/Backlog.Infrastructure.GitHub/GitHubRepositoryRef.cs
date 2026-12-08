@@ -123,8 +123,9 @@ public sealed record GitHubRepositoryRef(string Alias, string Owner, string Name
 
     /// <summary>
     /// The folder inside <see cref="EvidenceRef"/> this repository's evidence is read
-    /// under — <c>main</c> for devbook's layout, which keeps other branches' runs under
-    /// <c>branches/</c> — or null for the whole ref. Shared, beside the ref.
+    /// under, or null for the whole ref. The default branch's alone, like the ref: a
+    /// feature branch's runs are on its own <c>evidence/&lt;branch-slug&gt;</c> ref, read
+    /// whole. Shared, beside the ref.
     /// </summary>
     public string? EvidencePrefix { get; init; }
 
