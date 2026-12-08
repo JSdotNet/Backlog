@@ -21,6 +21,7 @@ public sealed class DeliveryRunEvidenceFramesTests : IDisposable
     public void Dispose()
     {
         if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true);
+        if (Directory.Exists(BranchRoot(string.Empty))) Directory.Delete(BranchRoot(string.Empty), recursive: true);
     }
 
     [Fact]
@@ -149,52 +150,91 @@ public sealed class DeliveryRunEvidenceFramesTests : IDisposable
 
     // --- A branch's published runs, for a pull request's row ---------------------------
 
+    private const string BranchRef = "evidence/claude-guest-checkout";
+
     [Fact]
-    public async Task A_branch_with_a_published_manifest_is_found_from_the_index_alone()
+    public async Task A_branch_s_evidence_is_read_from_its_own_evidence_ref_from_the_index_alone()
     {
-        Publish("branches/claude-guest-checkout/abc1234/manifest.json", Manifest(("capture/03-paid.png", null)));
-        Publish("branches/claude-other/def5678/manifest.json", Manifest());
-        var folders = new EvidenceFolders(Evidence());
+        PublishOn(BranchRef, "abc1234/manifest.json", Manifest(("capture/03-paid.png", null)));
+        PublishOn(BranchRef, "abc1234/capture/03-paid.png", Png);
+        var folders = new EvidenceFolders(Evidence()) { Branches = { [BranchRef] = EvidenceOn(BranchRef) } };
 
         var found = await new DeliveryRunEvidenceFrames(folders).BranchEvidenceAsync("JSdotNet/Backlog", "claude/guest-checkout", TestContext.Current.CancellationToken);
 
         Assert.NotNull(found);
-        Assert.Equal(["branches/claude-guest-checkout/abc1234/manifest.json"], found.Manifests);
-        Assert.Equal("JSdotNet/Backlog", folders.AskedFor);
+        Assert.Equal(BranchRef, found.Ref);
+        Assert.Equal(["abc1234/manifest.json"], found.Manifests);
+        Assert.Equal(("JSdotNet/Backlog", BranchRef), Assert.Single(folders.BranchesAsked));
+        Assert.Null(folders.AskedFor);
         Assert.Empty(folders.Fetched);
+    }
+
+    [Fact]
+    public async Task A_branch_folder_on_the_configured_evidence_ref_is_no_branch_s_evidence()
+    {
+        Publish("branches/claude-guest-checkout/abc1234/manifest.json", Manifest(("capture/03-paid.png", null)));
+        Publish("branches/claude-guest-checkout/abc1234/capture/03-paid.png", Png);
+        var sut = new DeliveryRunEvidenceFrames(new EvidenceFolders(Evidence()));
+
+        Assert.Null(await sut.BranchEvidenceAsync("JSdotNet/Backlog", "claude/guest-checkout", TestContext.Current.CancellationToken));
+        Assert.Null(await sut.BranchFramesAsync("JSdotNet/Backlog", "claude/guest-checkout", TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public async Task A_branch_with_no_published_manifest_has_no_evidence()
     {
-        Publish("main/abc1234/manifest.json", Manifest());
-        Publish("branches/claude-guest-checkout/abc1234/capture/03-paid.png", Png);
-        var sut = new DeliveryRunEvidenceFrames(new EvidenceFolders(Evidence()));
+        PublishOn(BranchRef, "abc1234/capture/03-paid.png", Png);
+        PublishOn(BranchRef, "nested/abc1234/manifest.json", Manifest());
+        var sut = new DeliveryRunEvidenceFrames(new EvidenceFolders(Evidence()) { Branches = { [BranchRef] = EvidenceOn(BranchRef) } });
 
         Assert.Null(await sut.BranchEvidenceAsync("JSdotNet/Backlog", "claude/guest-checkout", TestContext.Current.CancellationToken));
-        Assert.Null(await sut.BranchEvidenceAsync("JSdotNet/Backlog", "main", TestContext.Current.CancellationToken));
+        Assert.Null(await sut.BranchEvidenceAsync("JSdotNet/Backlog", "claude/other", TestContext.Current.CancellationToken));
         Assert.Null(await new DeliveryRunEvidenceFrames(new EvidenceFolders(null)).BranchEvidenceAsync("JSdotNet/Backlog", "claude/guest-checkout", TestContext.Current.CancellationToken));
         Assert.Null(await new DeliveryRunEvidenceFrames(null).BranchEvidenceAsync("JSdotNet/Backlog", "claude/guest-checkout", TestContext.Current.CancellationToken));
     }
 
+    [Theory]
+    [InlineData("claude/guest-checkout", "evidence/claude-guest-checkout")]
+    [InlineData("Feature/Guest_Checkout", "evidence/feature-guest-checkout")]
+    [InlineData("Feature/Guest_Checkout", "evidence/Feature-Guest_Checkout")]
+    public async Task A_branch_s_evidence_ref_is_found_by_either_slug(string branch, string evidenceRef)
+    {
+        PublishOn(evidenceRef, "abc1234/manifest.json", Manifest());
+        var folders = new EvidenceFolders(Evidence()) { Branches = { [evidenceRef] = EvidenceOn(evidenceRef) } };
+
+        var found = await new DeliveryRunEvidenceFrames(folders).BranchEvidenceAsync("JSdotNet/Backlog", branch, TestContext.Current.CancellationToken);
+
+        Assert.Equal(evidenceRef, found?.Ref);
+    }
+
+    [Theory]
+    [InlineData("claude/guest-checkout", new[] { "evidence/claude-guest-checkout" })]
+    [InlineData("Feature/Guest_Checkout", new[] { "evidence/feature-guest-checkout", "evidence/Feature-Guest_Checkout" })]
+    [InlineData("feature/guest_checkout", new[] { "evidence/feature-guest-checkout", "evidence/feature-guest_checkout" })]
+    [InlineData("///", new string[0])]
+    [InlineData("Claude/Guest-Checkout", new[] { "evidence/claude-guest-checkout" })]
+    public void A_branch_s_evidence_refs_are_its_slugs_canonical_first(string branch, string[] refs) =>
+        Assert.Equal(refs, DeliveryRunEvidenceFrames.BranchEvidenceRefs(branch));
+
     [Fact]
     public async Task A_branch_s_frames_come_from_its_latest_run_failures_first()
     {
-        Publish("branches/claude-guest-checkout/aaa1111/manifest.json", Manifest("2026-12-01T10:00:00Z", ("capture/old.png", null, "passed")));
-        Publish("branches/claude-guest-checkout/aaa1111/capture/old.png", Png);
-        Publish("branches/claude-guest-checkout/bbb2222/manifest.json", Manifest(
+        PublishOn(BranchRef, "aaa1111/manifest.json", Manifest("2026-12-01T10:00:00Z", ("capture/old.png", null, "passed")));
+        PublishOn(BranchRef, "aaa1111/capture/old.png", Png);
+        PublishOn(BranchRef, "bbb2222/manifest.json", Manifest(
             "2026-12-02T10:00:00Z",
             ("capture/01-cart.png", "before", "passed"),
             ("tests/red.trx", null, "failed"),
             ("capture/02-fail.png", null, "failed")));
-        Publish("branches/claude-guest-checkout/bbb2222/capture/01-cart.png", Png);
-        Publish("branches/claude-guest-checkout/bbb2222/capture/02-fail.png", Png);
-        var folders = new EvidenceFolders(Evidence());
+        PublishOn(BranchRef, "bbb2222/capture/01-cart.png", Png);
+        PublishOn(BranchRef, "bbb2222/capture/02-fail.png", Png);
+        var folders = new EvidenceFolders(Evidence()) { Branches = { [BranchRef] = EvidenceOn(BranchRef) } };
 
         var frames = await new DeliveryRunEvidenceFrames(folders).BranchFramesAsync("JSdotNet/Backlog", "claude/guest-checkout", TestContext.Current.CancellationToken);
 
         Assert.NotNull(frames);
-        Assert.Equal("branches/claude-guest-checkout/bbb2222/manifest.json", frames.Manifest);
+        Assert.Equal(BranchRef, frames.Ref);
+        Assert.Equal("bbb2222/manifest.json", frames.Manifest);
         Assert.Equal(["capture/02-fail.png", "capture/01-cart.png"], frames.Frames.Select(frame => frame.Path));
         Assert.True(frames.Frames[0].Failed);
         Assert.Equal("before", frames.Frames[1].Role);
@@ -206,11 +246,12 @@ public sealed class DeliveryRunEvidenceFramesTests : IDisposable
     [Fact]
     public async Task A_manifest_naming_another_branch_is_not_this_branch_s()
     {
-        // claude/guest-checkout and claude-guest/checkout share a folder name.
-        Publish("branches/claude-guest-checkout/abc1234/manifest.json", Manifest(("capture/03-paid.png", null)));
-        Publish("branches/claude-guest-checkout/abc1234/capture/03-paid.png", Png);
+        // claude/guest-checkout and claude-guest/checkout share a slug, so an evidence ref.
+        PublishOn(BranchRef, "abc1234/manifest.json", Manifest(("capture/03-paid.png", null)));
+        PublishOn(BranchRef, "abc1234/capture/03-paid.png", Png);
+        var folders = new EvidenceFolders(Evidence()) { Branches = { [BranchRef] = EvidenceOn(BranchRef) } };
 
-        var frames = await new DeliveryRunEvidenceFrames(new EvidenceFolders(Evidence())).BranchFramesAsync("JSdotNet/Backlog", "claude-guest/checkout", TestContext.Current.CancellationToken);
+        var frames = await new DeliveryRunEvidenceFrames(folders).BranchFramesAsync("JSdotNet/Backlog", "claude-guest/checkout", TestContext.Current.CancellationToken);
 
         Assert.Null(frames);
     }
@@ -219,22 +260,16 @@ public sealed class DeliveryRunEvidenceFramesTests : IDisposable
     public async Task A_branch_s_frames_stop_at_six_and_skip_what_lies_outside_the_evidence()
     {
         var items = Enumerable.Range(1, 8).Select(n => ($"capture/{n:00}.png", (string?)null, (string?)"passed")).Append(("../../../outside.png", null, "failed")).ToArray();
-        Publish("branches/claude-guest-checkout/abc1234/manifest.json", Manifest(null, items));
-        foreach (var n in Enumerable.Range(1, 8)) Publish($"branches/claude-guest-checkout/abc1234/capture/{n:00}.png", Png);
+        PublishOn(BranchRef, "abc1234/manifest.json", Manifest(null, items));
+        foreach (var n in Enumerable.Range(1, 8)) PublishOn(BranchRef, $"abc1234/capture/{n:00}.png", Png);
+        var folders = new EvidenceFolders(Evidence()) { Branches = { [BranchRef] = EvidenceOn(BranchRef) } };
 
-        var frames = await new DeliveryRunEvidenceFrames(new EvidenceFolders(Evidence())).BranchFramesAsync("JSdotNet/Backlog", "claude/guest-checkout", TestContext.Current.CancellationToken);
+        var frames = await new DeliveryRunEvidenceFrames(folders).BranchFramesAsync("JSdotNet/Backlog", "claude/guest-checkout", TestContext.Current.CancellationToken);
 
         Assert.NotNull(frames);
         Assert.Equal(DeliveryBranchFrames.MaxFrames, frames.Frames.Count);
         Assert.Equal("capture/01.png", frames.Frames[0].Path);
     }
-
-    [Theory]
-    [InlineData("claude/guest-checkout", "claude-guest-checkout")]
-    [InlineData("Feature/Guest_Checkout", "Feature-Guest_Checkout")]
-    [InlineData("feature/guest_checkout", "feature-guest-checkout")]
-    public void A_branch_matches_the_folder_its_slug_names(string branch, string folder) =>
-        Assert.True(DeliveryRunEvidenceFrames.IsBranchFolder(folder, branch));
 
     private static string Manifest(string? ranAt, params (string Path, string? Role, string? Outcome)[] items) =>
         System.Text.Json.JsonSerializer.Serialize(new
@@ -261,6 +296,30 @@ public sealed class DeliveryRunEvidenceFramesTests : IDisposable
             .. Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories)
                 .Select(file => Path.GetRelativePath(_root, file).Replace(Path.DirectorySeparatorChar, '/'))
         ]);
+
+    /// <summary>Where a branch's evidence ref lands on disk: its own snapshot, beside the
+    /// configured ref's, never inside it.</summary>
+    private string BranchRoot(string evidenceRef) =>
+        Path.Combine(Path.GetDirectoryName(_root)!, Path.GetFileName(_root) + "-refs", evidenceRef.Replace('/', '_'));
+
+    private void PublishOn(string evidenceRef, string relative, string text) => PublishOn(evidenceRef, relative, System.Text.Encoding.UTF8.GetBytes(text));
+
+    private void PublishOn(string evidenceRef, string relative, byte[] bytes)
+    {
+        var full = Path.Combine(BranchRoot(evidenceRef), relative.Replace('/', Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+        File.WriteAllBytes(full, bytes);
+    }
+
+    private DevbookEvidence EvidenceOn(string evidenceRef)
+    {
+        var root = BranchRoot(evidenceRef);
+        return new("backlog", evidenceRef, Commit, root,
+        [
+            .. Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+                .Select(file => Path.GetRelativePath(root, file).Replace(Path.DirectorySeparatorChar, '/'))
+        ]);
+    }
 
     private static string Manifest(params (string Path, string? Source)[] items) =>
         System.Text.Json.JsonSerializer.Serialize(new
@@ -319,10 +378,22 @@ public sealed class DeliveryRunEvidenceFramesTests : IDisposable
         public DevbookFolderLocation Resolve(string key, string? repositoryAlias = null) =>
             DevbookFolderLocation.Unavailable(key, "Not configured.");
 
+        /// <summary>The branch evidence refs it holds, by ref.</summary>
+        public Dictionary<string, DevbookEvidence> Branches { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>Every branch evidence ref asked for, with its repository, in order.</summary>
+        public List<(string?, string)> BranchesAsked { get; } = [];
+
         public Task<DevbookEvidence?> PrepareEvidenceAsync(string? repositoryAlias, CancellationToken cancellationToken = default)
         {
             AskedFor = repositoryAlias;
             return Task.FromResult(evidence);
+        }
+
+        public Task<DevbookEvidence?> PrepareBranchEvidenceAsync(string? repositoryAlias, string evidenceRef, CancellationToken cancellationToken = default)
+        {
+            BranchesAsked.Add((repositoryAlias, evidenceRef));
+            return Task.FromResult(Branches.GetValueOrDefault(evidenceRef));
         }
 
         public Task PrepareEvidenceFilesAsync(DevbookEvidence evidence, IReadOnlyCollection<string> fullPaths, CancellationToken cancellationToken = default)
