@@ -116,6 +116,7 @@ public sealed class MarkdownAnnotationFenceTests
     public void A_note_row_offers_no_remark_and_no_rewrite_but_keeps_its_index()
     {
         using var context = new BunitContext();
+        context.JSInterop.SetupVoid("backlogSelectionComment.attach", _ => true).SetVoidResult();
         var blocks = MarkdownPreview.ParseDocument(Chapter(DevbookAnnotationSamples.ThreeLineNote));
         var noteIndex = blocks.ToList().FindIndex(block => block is MdCode);
 
