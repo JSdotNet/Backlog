@@ -564,6 +564,7 @@ The system SHALL build the Brain's database in the app's storage under the folde
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainSetupReaderTests.The_shipped_templates_are_listed_by_name_with_the_collection_that_uses_them, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainSetupReaderTests.Yaml_front_matter_names_the_type_and_a_file_without_a_heading_is_named_by_its_file, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainSetupTests.The_shipped_templates_are_listed_first_with_their_collection_and_file_and_no_tab_is_theirs, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainSetupTests.Picking_a_template_opens_it_in_the_pane_and_changes_no_file]
 ```
 
 The system SHALL list first in the Brain setup popover each note template in the Brain's templates folder, by the name its file gives, what creates notes from it and its file name, and open the template in the editor when the reader picks it.
@@ -584,6 +585,7 @@ The system SHALL list first in the Brain setup popover each note template in the
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainSetupReaderTests.Create_conventions_writes_the_convention_and_the_next_read_sees_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainSetupTests.With_no_conventions_the_entry_offers_create_conventions_which_writes_them_and_refreshes, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainSetupTests.With_conventions_picking_the_entry_opens_conventions_in_the_pane]
 ```
 
 The system SHALL offer **Create conventions** on the Brain setup popover's Conventions entry while the Brain folder holds no `CONVENTIONS.md`, and open `CONVENTIONS.md` in the editor from that entry otherwise.

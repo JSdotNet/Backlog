@@ -1173,3 +1173,94 @@
 .brain-books-add__index {
     flex: 0 1 6rem;
 }
+
+/* The Brain setup popover, at the right end of the Brain's tab row
+   (.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane): the trigger
+   wears the strip's quiet pill (devbook-stack__setup-toggle); the panel lists the
+   templates, then the conventions, collections and hidden folders. */
+.brain-setup {
+    flex: 0 0 auto;
+    align-self: center;
+}
+
+.brain-setup__panel {
+    min-width: 18rem;
+    max-width: 26rem;
+}
+
+.brain-setup__title {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-primary);
+}
+
+.brain-setup__group {
+    display: grid;
+    gap: var(--spacing-2xs);
+}
+
+.brain-setup__heading {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+}
+
+.brain-setup__list {
+    display: grid;
+    gap: var(--spacing-2xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* One row per file: its name, what creates notes from it, its file name. */
+.brain-setup__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 var(--spacing-sm);
+    width: 100%;
+    padding: var(--spacing-2xs) var(--spacing-xs);
+    border: 0;
+    border-radius: var(--border-radius-sm);
+    background: transparent;
+    color: var(--color-text-primary);
+    font-size: var(--font-size-sm);
+    text-align: left;
+    cursor: pointer;
+}
+
+.brain-setup__row:hover {
+    background: var(--color-background-alt);
+}
+
+.brain-setup__row:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: calc(-1 * var(--border-width-2));
+}
+
+.brain-setup__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.brain-setup__used-by {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    text-align: right;
+}
+
+.brain-setup__file {
+    grid-column: 1 / -1;
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+}
+
+.brain-setup__line,
+.brain-setup__note {
+    margin: 0;
+    font-size: var(--font-size-sm);
+}

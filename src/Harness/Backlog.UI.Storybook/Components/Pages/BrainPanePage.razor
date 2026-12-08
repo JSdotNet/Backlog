@@ -3,7 +3,7 @@
 <PageTitle>Brain in the pane — Backlog UI Storybook</PageTitle>
 
 <StoryPage Title="Brain in the pane"
-           Summary="The library parts the Devbook pane draws while it shows the person's Brain instead of a repository devbook (local ADR 0027 §4): the Brain badge after the pane's title, the Brain | repository switch, the life lens and the collection tabs (local ADR 0076), the warning for OneDrive's conflict copies, and the first-use prompt. The pane itself lives in the Devbook module and is not rendered here; every value below is handed in."
+           Summary="The library parts the Devbook pane draws while it shows the person's Brain instead of a repository devbook (local ADR 0027 §4): the Brain badge after the pane's title, the Brain | repository switch, the life lens and the collection tabs (local ADR 0076), the Brain setup popover, the warning for OneDrive's conflict copies, and the first-use prompt. The pane itself lives in the Devbook module and is not rendered here; every value below is handed in."
            Guidelines="@Rules">
 
     <Story Name="Brain badge"
@@ -34,6 +34,40 @@
             }
         </ButtonGroup>
         <p class="sb-state" data-testid="brain-life-lens-state">Showing @(_lens == "all" ? "every note" : $"only the {_lens} notes")</p>
+    </Story>
+
+    <Story Name="Brain setup"
+           Description="At the right end of the Brain's tab row, after the life lens, BrainSetupPopover: a PopoverButton named Brain setup, its trigger reading Setup and its panel aligned to the row's end. The panel lists the note templates in _templates/ first, each an AppButton row with the name its file gives, the collection that creates notes from it and its file name; then Conventions, which opens CONVENTIONS.md, or offers Create conventions while the folder has none; then how many collections there are and whether they are the defaults or declared; then the hidden folders by name.
+
+Picking a template or the conventions closes the panel and opens the file in the pane's own reader and editor. Create conventions is the only press in the panel that writes a file, and the panel reads the folder again after it. Here the Create conventions press only flips the sample to the state after it."
+           Code="@SetupCode">
+        <PopoverButton AriaLabel="Brain setup"
+                       TriggerBaseClass="devbook-stack__setup-toggle"
+                       CssClass="brain-setup"
+                       PanelCssClass="brain-setup__panel"
+                       AlignEnd="true"
+                       TestId="brain-pane-setup">
+            <Trigger>Setup</Trigger>
+            <ChildContent>
+                <p><strong>Brain setup</strong></p>
+                <p>Templates</p>
+                @foreach (var (name, usedBy, file) in SetupTemplates)
+                {
+                    <AppButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" TestId="@($"brain-pane-setup-template-{file}")">@name · @usedBy · @file</AppButton>
+                }
+                <p>Conventions</p>
+                @if (_hasConventions)
+                {
+                    <AppButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" TestId="brain-pane-setup-open-conventions">CONVENTIONS.md</AppButton>
+                }
+                else
+                {
+                    <AppButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Small" TestId="brain-pane-setup-create-conventions" OnClick="() => _hasConventions = true">Create conventions</AppButton>
+                }
+                <p>Collections: 4 collections, @(_hasConventions ? "declared" : "the defaults")</p>
+                <p>Hidden folders: _templates</p>
+            </ChildContent>
+        </PopoverButton>
     </Story>
 
     <Story Name="Collection tabs"
@@ -156,6 +190,45 @@ The first collection after the areas opens with a divider: its title wears devbo
     private bool _showHidden;
 
     private string _lens = "all";
+
+    private bool _hasConventions;
+
+    private static readonly (string Name, string UsedBy, string File)[] SetupTemplates =
+    [
+        ("Book title", "Books", "book.md"),
+        ("YYYY-MM-DD", "Journal", "journal.md"),
+        ("Meeting title", "Meetings", "meeting-note.md")
+    ];
+
+    private const string SetupCode = """
+        <PopoverButton AriaLabel="Brain setup"
+                       TriggerBaseClass="devbook-stack__setup-toggle"
+                       CssClass="brain-setup"
+                       PanelCssClass="brain-setup__panel"
+                       AlignEnd="true"
+                       TestId="brain-pane-setup">
+            <Trigger>Setup</Trigger>
+            <ChildContent>
+                <p><strong>Brain setup</strong></p>
+                <p>Templates</p>
+                @foreach (var (name, usedBy, file) in SetupTemplates)
+                {
+                    <AppButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Small">@name · @usedBy · @file</AppButton>
+                }
+                <p>Conventions</p>
+                @if (_hasConventions)
+                {
+                    <AppButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Small">CONVENTIONS.md</AppButton>
+                }
+                else
+                {
+                    <AppButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Small" OnClick="() => _hasConventions = true">Create conventions</AppButton>
+                }
+                <p>Collections: 4 collections, @(_hasConventions ? "declared" : "the defaults")</p>
+                <p>Hidden folders: _templates</p>
+            </ChildContent>
+        </PopoverButton>
+        """;
 
     private string _activeCollection = "inbox";
 
