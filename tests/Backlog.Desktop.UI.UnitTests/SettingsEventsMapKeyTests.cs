@@ -112,7 +112,7 @@ public sealed class SettingsEventsMapKeyTests
     /// geocoder answers: the page says the pass is running while the pane still holds it.
     /// </summary>
     [Fact]
-    public void The_first_saved_key_starts_one_pass_off_the_save_and_reports_what_it_got_back()
+    public async Task The_first_saved_key_starts_one_pass_off_the_save_and_reports_what_it_got_back()
     {
         using var page = Open();
         page.Pane.Hold();
@@ -123,11 +123,9 @@ public sealed class SettingsEventsMapKeyTests
         KeyInput(page).Change(string.Empty);
 
         Assert.Equal(Key, page.Store.Current.ApiKey);
-        page.Settings.Component.WaitForAssertion(() =>
-        {
-            Assert.Equal(1, page.Pane.Passes);
-            Assert.Equal(EventsSettingsPage.LookingUp, PassStatus(page));
-        });
+        await page.Pane.StartedAsync();
+        page.Settings.Component.WaitForAssertion(() => Assert.Equal(EventsSettingsPage.LookingUp, PassStatus(page)));
+        Assert.Equal(1, page.Pane.Passes);
 
         page.Pane.Answer(new AddressLookupPassDto(Placed: 2, NotFound: 1, NotLookedUpYet: 0));
 
@@ -182,7 +180,7 @@ public sealed class SettingsEventsMapKeyTests
     /// (local ADR 0061 §5).
     /// </summary>
     [Fact]
-    public void A_second_first_save_while_the_pass_runs_joins_it()
+    public async Task A_second_first_save_while_the_pass_runs_joins_it()
     {
         using var page = Open();
         page.Pane.Hold();
@@ -191,6 +189,7 @@ public sealed class SettingsEventsMapKeyTests
         ForgetButton(page).Click();
         Enter(page, "another-key");
 
+        await page.Pane.StartedAsync();
         page.Settings.Component.WaitForAssertion(() => Assert.Equal(EventsSettingsPage.LookingUp, PassStatus(page)));
         Assert.Equal(1, page.Pane.Passes);
 
@@ -208,11 +207,12 @@ public sealed class SettingsEventsMapKeyTests
     /// shows the same answer when it ends.
     /// </summary>
     [Fact]
-    public void Another_window_sees_the_running_pass_and_joins_it()
+    public async Task Another_window_sees_the_running_pass_and_joins_it()
     {
         using var first = Open();
         first.Pane.Hold();
         Enter(first, Key);
+        await first.Pane.StartedAsync();
 
         using var second = OpenBeside(first);
         second.Settings.Component.WaitForAssertion(() => Assert.Equal(EventsSettingsPage.LookingUp, PassStatus(second)));
@@ -344,10 +344,20 @@ public sealed class SettingsEventsMapKeyTests
     public class PendingPassPane : DispatchProxy
     {
         private readonly TaskCompletionSource<AddressLookupPassDto> _answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private bool _held;
         private int _passes;
 
         public int Passes => Volatile.Read(ref _passes);
+
+        /// <summary>
+        /// Completes once the first pass has reached the pane. The page starts the pass on the
+        /// thread pool (<see cref="KeyFirstAddressPass.Start"/>), so it can arrive after every
+        /// render the save caused; a <c>WaitForAssertion</c> on <see cref="Passes"/> re-checks
+        /// only when the component renders, and while the pass is held nothing renders again.
+        /// Awaited instead, the arrival is signalled rather than polled for.
+        /// </summary>
+        public Task StartedAsync() => _started.Task.WaitAsync(BunitWaitTimeout.Default, TestContext.Current.CancellationToken);
 
         /// <summary>Holds every pass until <see cref="Answer"/>.</summary>
         public void Hold() => _held = true;
@@ -365,6 +375,7 @@ public sealed class SettingsEventsMapKeyTests
             }
 
             Interlocked.Increment(ref _passes);
+            _started.TrySetResult();
             if (!_held && !_answer.Task.IsCompleted) _answer.TrySetResult(new AddressLookupPassDto(0, 0, 0));
             return _answer.Task;
         }
