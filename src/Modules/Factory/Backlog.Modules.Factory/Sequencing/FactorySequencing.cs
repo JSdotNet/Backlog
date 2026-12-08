@@ -32,6 +32,12 @@ public sealed record SequencerWaitOptions(TimeSpan MaxWait, TimeSpan Poll, TimeS
 /// run and asks the person whether to continue anyway. A parked run whose fact clears — or whose
 /// person says continue — is resumed by a queued session request (§6).
 /// </para>
+/// <para>
+/// The limits that stop a repository's factory (§7), at an effective Factory or Dark only — below
+/// it the person drives every run: <c>start_run</c> refuses while the repository's open pull
+/// requests are at their limit, and a run that reports <c>blocked</c> pauses the repository once
+/// its runs have failed as many times in a row as the limit, until the person resumes it.
+/// </para>
 /// </summary>
 public sealed class FactorySequencing(
     IFactoryConfigurations configurations,
@@ -46,11 +52,15 @@ public sealed class FactorySequencing(
     IGateFacts? gateFacts = null,
     IGateNotices? notices = null,
     IRunResumer? resumer = null,
-    IRepositoryPauses? pauses = null)
+    IRepositoryPauses? pauses = null,
+    IOpenPullRequestCount? openPullRequests = null,
+    IMergeQueueNotices? pauseNotices = null)
 {
     private readonly IGateFacts _facts = gateFacts ?? new UnreadableGateFacts();
     private readonly IGateNotices _notices = notices ?? new SilentGateNotices();
     private readonly IRunResumer _resumer = resumer ?? new NoRunResumer();
+    private readonly IOpenPullRequestCount _openPullRequests = openPullRequests ?? new UnreadableOpenPullRequestCount();
+    private readonly IMergeQueueNotices _pauseNotices = pauseNotices ?? new NoMergeQueueNotices();
 
     /// <summary>The stage a block reports under, by its phase id, as the flows name them.</summary>
     private static readonly Dictionary<string, string> StageNames = new(StringComparer.Ordinal)
@@ -133,7 +143,8 @@ public sealed class FactorySequencing(
     /// pinned answers what it pinned, so a resumed session reattaches.
     /// </summary>
     /// <exception cref="SequencerRefusal">The repository holds no configuration, or
-    /// <paramref name="configuration"/> names another.</exception>
+    /// <paramref name="configuration"/> names another; it is paused; or at an effective Factory or
+    /// Dark its open pull requests are at their limit or could not be counted.</exception>
     public async Task<JsonObject> StartAsync(
         string worktree,
         string runId,
@@ -146,6 +157,19 @@ public sealed class FactorySequencing(
         ArgumentException.ThrowIfNullOrWhiteSpace(worktree);
         ArgumentException.ThrowIfNullOrWhiteSpace(runId);
         ArgumentException.ThrowIfNullOrWhiteSpace(repositoryAlias);
+
+        // The level and the open pull requests are read before the sequencer's lock: the count is
+        // a GitHub call, and a slow one must never hold every other run's call. A run already
+        // pinned reads neither.
+        var ceiling = AutonomyLevel.Assisted;
+        var level = AutonomyLevel.Assisted;
+        int? open = null;
+        if (runs.Find(runId) is null)
+        {
+            ceiling = AutonomyLevels.ReadCeiling(await workspace.ReadStackConfigAsync(worktree, cancellationToken).ConfigureAwait(false));
+            level = AutonomyLevels.Effective(autonomy.Get(repositoryAlias).Level, ceiling);
+            if (level >= AutonomyLevel.Factory) open = await BestEffortAsync(() => _openPullRequests.CountAsync(repository, cancellationToken)).ConfigureAwait(false);
+        }
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -162,17 +186,23 @@ public sealed class FactorySequencing(
             var record = configurations.Get(repositoryAlias)
                 ?? throw new SequencerRefusal("sequencer.no_configuration", $"Backlog holds no factory configuration for {repository}: follow the built-in order.");
 
-            // A repository the merge queue paused starts no run until its target reads green
-            // again (local ADR 0081 §7); a run already pinned reattaches above.
+            // A paused repository starts no run until its target reads green again, or — paused
+            // for failures in a row — until the person resumes it (local ADR 0081 §7); a run
+            // already pinned reattaches above.
             if (pauses?.Find(repository) is { } paused)
             {
                 throw new SequencerRefusal(
                     "sequencer.repository_paused",
-                    $"{repository} is paused: {paused.Reason} No run starts until {paused.Target} is green again.");
+                    paused.Cause == PauseCause.FailuresInARow
+                        ? $"{repository} is paused: {paused.Reason} No run starts until the person resumes it on the Factory map."
+                        : $"{repository} is paused: {paused.Reason} No run starts until {paused.Target} is green again.");
             }
 
-            var ceiling = AutonomyLevels.ReadCeiling(await workspace.ReadStackConfigAsync(worktree, cancellationToken).ConfigureAwait(false));
-            var level = AutonomyLevels.Effective(autonomy.Get(repositoryAlias).Level, ceiling);
+            // A level lowered while the count was read applies; a raised one waits for the next run.
+            var now = AutonomyLevels.Effective(autonomy.Get(repositoryAlias).Level, ceiling);
+            if (now < level) level = now;
+
+            if (level >= AutonomyLevel.Factory) RequireRoomForPullRequest(repository, level, open, autonomy.Get(repositoryAlias).Limits.OpenPullRequests);
             var branches = await workspace.ReadBranchesAsync(worktree, cancellationToken).ConfigureAwait(false);
 
             var run = new SequencerRun
@@ -197,6 +227,36 @@ public sealed class FactorySequencing(
         finally
         {
             _gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// The open pull requests limit (§7): at Factory and Dark no run starts while the repository's
+    /// open pull requests, and its runs at Factory or Dark still under way that have not opened
+    /// theirs yet, are as many as its limit — a merge only lowers the count, so the limit is held
+    /// here — nor while the count cannot be read. Called under the sequencer's lock, so two
+    /// starts cannot both take the last place.
+    /// </summary>
+    private void RequireRoomForPullRequest(string repository, AutonomyLevel level, int? open, int limit)
+    {
+        if (open is not { } opened)
+        {
+            throw new SequencerRefusal(
+                "sequencer.open_pull_requests",
+                $"Backlog could not count the pull requests open on {repository}, so no run starts at {AutonomyLevels.Name(level)}: a count that could not be read counts as at the limit.");
+        }
+
+        var coming = runs.List().Count(run => SameRepository(run.Repository, repository)
+            && !run.Done
+            && run.BlockedAt is null
+            && EffectiveLevel(run) >= AutonomyLevel.Factory
+            && !(run.PhaseOutcomes.TryGetValue("phase-create-pr", out var created) && created == "opened"));
+
+        if (opened + coming >= limit)
+        {
+            throw new SequencerRefusal(
+                "sequencer.open_pull_requests",
+                $"{repository} has {opened} pull requests open and {coming} runs under way that will open one, at its limit of {limit}: no run starts at {AutonomyLevels.Name(level)} until one merges or closes.");
         }
     }
 
@@ -225,7 +285,7 @@ public sealed class FactorySequencing(
         ArgumentException.ThrowIfNullOrWhiteSpace(step);
         ArgumentException.ThrowIfNullOrWhiteSpace(outcome);
 
-        var (answer, informs) = await CompleteAsync(runId, step, outcome, kind, cancellationToken).ConfigureAwait(false);
+        var (answer, informs, paused) = await CompleteAsync(runId, step, outcome, kind, cancellationToken).ConfigureAwait(false);
 
         // An inform holds nothing: it is sent once the run has moved past it, outside the lock.
         foreach (var notice in informs)
@@ -233,10 +293,12 @@ public sealed class FactorySequencing(
             await BestEffortAsync(() => _notices.InformAsync(notice, cancellationToken)).ConfigureAwait(false);
         }
 
+        if (paused is not null) await BestEffortAsync(() => _pauseNotices.FailuresPausedAsync(paused, cancellationToken)).ConfigureAwait(false);
+
         return answer;
     }
 
-    private async Task<(JsonObject Answer, IReadOnlyList<GateNotice> Informs)> CompleteAsync(
+    private async Task<(JsonObject Answer, IReadOnlyList<GateNotice> Informs, RepositoryPause? Paused)> CompleteAsync(
         string runId,
         string step,
         string outcome,
@@ -278,17 +340,58 @@ public sealed class FactorySequencing(
 
             runs.Save(run);
 
+            var paused = outcome == SequencerSteps.Blocked ? PauseOnFailures(run) : null;
+
             var informs = run.Informed
                 .Skip(informedBefore)
                 .Select(informed => Notice(run, informed, InformGate(configuration, run, informed), "notification inform", fallback: $"The run passed {informed}."))
                 .ToList();
 
-            return (await AnswerAsync(run, skipped, resumed: null, cancellationToken).ConfigureAwait(false), informs);
+            return (await AnswerAsync(run, skipped, resumed: null, cancellationToken).ConfigureAwait(false), informs, paused);
         }
         finally
         {
             _gate.Release();
         }
+    }
+
+    /// <summary>
+    /// The failures in a row limit (§7): when a run at an effective Factory or Dark reports
+    /// <c>blocked</c> and the repository's runs pinned at Factory or Dark that ended since its last
+    /// resume, newest first, end in as many blocked runs as its limit, the repository pauses
+    /// until the person resumes it. Runs pinned below Factory never count: the person drove them.
+    /// A failures pause already in force stays; a red target's goes beneath the new one. Answers
+    /// the pause it set, or null.
+    /// </summary>
+    private RepositoryPause? PauseOnFailures(SequencerRun run)
+    {
+        // A failures pause already in force stays as it is; a red target's is kept beneath the
+        // new one, so the person's Resume still leaves it until the target is green.
+        if (pauses is null || EffectiveLevel(run) < AutonomyLevel.Factory || pauses.Find(run.Repository) is { Cause: PauseCause.FailuresInARow }) return null;
+
+        var limit = autonomy.Get(run.RepositoryAlias).Limits.PauseAfterFailures;
+        var since = pauses.LastResumedAt(run.Repository);
+        var failures = runs.List()
+            .Where(other => SameRepository(other.Repository, run.Repository)
+                && other.EndedAt is { } ended
+                && (since is null || ended > since)
+                && (AutonomyLevels.Parse(other.Level) ?? AutonomyLevels.DefaultCeiling) >= AutonomyLevel.Factory)
+            .OrderByDescending(other => other.EndedAt)
+            .TakeWhile(other => !other.Done && other.BlockedAt is not null)
+            .Count();
+
+        if (failures < limit) return null;
+
+        var pause = new RepositoryPause(
+            run.Repository,
+            run.TargetBranch ?? run.DefaultBranch ?? string.Empty,
+            0,
+            $"Its last {failures} runs stopped blocked, and it pauses after {limit} failures in a row.",
+            _clock.GetUtcNow(),
+            PauseCause.FailuresInARow);
+
+        pauses.Pause(pause);
+        return pause;
     }
 
     /// <summary>
@@ -829,6 +932,8 @@ public sealed class FactorySequencing(
     }
 
     private static string ReviewKey(SequencerRun run) => $"{run.RunId}@{run.GateReachedAt:O}";
+
+    private static bool SameRepository(string a, string b) => string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The run's level at this gate: the pinned one, or the repository's own when the
     /// person has lowered it since — a run never gains autonomy in flight.</summary>

@@ -60,6 +60,8 @@ Outside it: what each document means.
   are [Devbook](../devbook/context.md)'s.
 - A knowledge event and an event series are
   [Events](../events/domain.md#knowledge-event)'.
+- A repository's factory configuration and autonomy record are the Factory's (local
+  [ADR 0081 §1](../../arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md#1-one-versioned-configuration-per-repository-in-the-factorys-own-store)).
 - A `capture`-kind document becomes an inbox item in the
   [Inbox](../inbox/domain.md#inbox-item) (local
   [ADR 0009](../../arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md)).
@@ -97,7 +99,7 @@ it on lets the device:
 
 - register;
 - pair a second device;
-- push its task changes, session records, remarks, devbook subject states and knowledge events;
+- push its task changes, session records, remarks, devbook subject states, factory records and knowledge events;
 - pull back what the other devices changed.
 
 A session record travels as metadata only: it never carries a prompt, a

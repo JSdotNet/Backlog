@@ -38,6 +38,7 @@ Optional cloud sync carries this state between a person's devices. Every kind ri
 | Session records | a record in the `sessions` container | not reconciled: one machine writes each ([Session Record Sync](#session-record-sync)) | local ADR 0005 |
 | Remarks on devbook chapters | a remark in the `annotations` container | the task container's last-write-wins and tombstone terms | local ADR 0011 |
 | Devbook subject state | one document per subject in the `devbookSubjects` container, under an id every device derives alike | the later `updatedAt` wins whole, a tie changes nothing, and nothing is deleted | local ADR 0044 |
+| Factory configuration and autonomy record | one document per repository and kind in the `factoryConfigurations` container, under an id every device derives alike: kind `configuration` its valid versions, never a draft; kind `autonomy` one version, the record as JSON | the later `updatedAt` wins whole, a tie changes nothing, and nothing is deleted; the desktop applies a pulled autonomy level only when it is lower and a person set it later, and shows a higher one as another device's | local ADR 0081 |
 | Knowledge event, event series and the `events` switch | a document in the `knowledgeEvents` container, kind `knowledge-event`, `event-series` or `events-area` (one per owner) | the later `updatedAt` wins whole, a tie changes nothing, and nothing is deleted | local ADR 0050 |
 | Event attachment request | kind `event-attachment-request` in `tasks`, written by the phone | a desktop with Events on applies it, then tombstones it; others hold it | local ADR 0050, on ADR 0035 §8's terms |
 | Notifications and replies | a notification in the `notifications` container, a reply in `notificationReplies` | not reconciled; see [Notifications](#notifications) | local ADR 0039 |
@@ -99,11 +100,12 @@ never reads the first's. None may sit under the workspace root: a per-machine ca
 
 The per-device JSON files sit in one of two folders under `%LOCALAPPDATA%`, which `AppDataPaths` in `Backlog.SharedKernel` names. `Backlog` is shared by every build, so a Debug head reads the same settings as the installed app. `Backlog.Debug` in a Debug build, and `Backlog` in a Release one, holds the files a Debug head must never share, such as the workspace pointer, the device identity, the feature flags and the logs. A store whose file sits at one fixed path and is written synchronously reads and writes it through `JsonFileStore<T>`. A missing, locked or corrupt file reads as the store's default. A refused write keeps the change for the session and returns the store's own message. An empty document deletes the file. `ShellNavigationStore` and `ShellWindowStore` read through it and write through their queue. Other stores keep their own code, with the reason in a comment beside the class. The reasons include a write through a temporary file and a move, a value sealed with DPAPI, a root that can move, a copy kept as raw text (`StampedJsonFile`), and a project without a shared-kernel reference.
 
-- **Eleven containers in the cloud.** Seven are replicas, all partitioned on `/ownerId`:
+- **Twelve containers in the cloud.** Eight are replicas, all partitioned on `/ownerId`:
   - `tasks`
   - `sessions`
   - `annotations`
   - `devbookSubjects`
+  - `factoryConfigurations`
   - `knowledgeEvents`
   - `notifications`
   - `notificationReplies`
@@ -117,8 +119,9 @@ The per-device JSON files sit in one of two folders under `%LOCALAPPDATA%`, whic
   whole session records after 12 months, set on the `sessions` container. It
   expires a notification 30 days after it settled, and an unprocessed reply after
   30 days, both stamped per document. The `devbookSubjects` container has no TTL,
-  because a subject's state is never deleted. Nor has `knowledgeEvents`, because
-  an event is never deleted on the feed. Nothing reaps, so no scheduled job can fail silently.
+  because a subject's state is never deleted. Nor has `factoryConfigurations`, because
+  a factory record is never deleted, nor `knowledgeEvents`, because an event is never
+  deleted on the feed. Nothing reaps, so no scheduled job can fail silently.
 - **The sync service, not the store, keeps a device inside its own data.** The
   service holds an account-scoped managed identity and can see every partition of
   every container. Service code confines a device: it reads the `ownerId` out of

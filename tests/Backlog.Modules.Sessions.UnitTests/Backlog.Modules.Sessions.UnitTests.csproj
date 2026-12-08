@@ -53,6 +53,15 @@
     <Compile Include="..\Shared\TestDoubles\RecordingNotifications.cs" Link="Shared\TestDoubles\RecordingNotifications.cs" />
   </ItemGroup>
 
+  <!-- bUnit's default wait for this process, set before any test runs; the file
+       says why. Linked per project because only the bUnit projects reference bUnit.
+       The pane reads its sessions and runs on the thread pool, and some of these
+       tests read real run files off disk: under the full suite that first render
+       took longer than bUnit's own one second. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\BunitWaitTimeout.cs" Link="Shared\BunitWaitTimeout.cs" />
+  </ItemGroup>
+
   <!-- Recorded delivery run files, so DeliveryRunStagesTests draws a run read through the
        product's own reader — with the cumulative quality facts and without them. -->
   <ItemGroup>

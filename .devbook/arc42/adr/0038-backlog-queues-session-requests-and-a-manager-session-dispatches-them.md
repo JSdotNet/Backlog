@@ -26,7 +26,8 @@ flow-spec run `run-mviose3i-v0k24o` that drafted it, the `record-decision` item 
 2026-11-18, 2026-11-23, 2026-11-26 and 2026-12-04 ([History](#history)).
 
 The 2026-12-04 amendment, the two request kinds the app creates without a click (§1, §2),
-is proposed by local ADR 0081 §6 and not yet built.
+is proposed by local ADR 0081 §6 and built: the resume request (plan `factory-configuration`,
+item `run-gates`) and the ship request (item `ship-sessions`).
 
 The 2026-11-26 amendment, the session-host port of §4, is proposed: the
 `adr-session-host-port` item of the `agent-factory` plan drafted it, and the dispatcher
@@ -519,6 +520,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-08 | Status: the 2026-12-04 amendment reads as built — both request kinds were built on 2026-12-04, the resume request by item `run-gates` and the ship request by item `ship-sessions` — where it still said proposed and not yet built. | The final check of plan `factory-configuration` found the Status stale. |
 | 2026-12-04 | §2's ship kind built: a `Ship` session request carries the block, the pull request number and the head commit beside the run's entry id, and its brief is the block's `/delivery:` skill followed by the repository, the number and the head, refused unless every part is well formed. The ship flow queues one only beside a Started or Linked entry request for the run's entry, in that request's clone folder; it closes with the entry. | Local ADR 0081 §6, plan `factory-configuration`, item `ship-sessions`. |
 | 2026-12-04 | Proposed, §1 and §2 amended: the app creates a resume request when a parked run's fact gate clears, and a ship request for a ship flow event (failing checks, a conflict, a trusted review comment) on a run at Dark, each with a fixed brief no entry or pull request text reaches, and only for a run a session request started. | Local ADR 0081 lets a run wait on a fact and lets Dark carry a change to merged; both need a session the person's click to queue the run already asked for. |
 | 2026-12-03 | §3 and §4: a herdr mod queues a request with `start_session`, on the Start session action's terms, and pauses or resumes the queue with `set_dispatch_paused`, both under the Herdr mods grant alone. No agent's grant can call either. | herdr mods are the person's own screen beside the sessions. Plan `herdr-ide` entry 4; local ADR 0058 §4. |

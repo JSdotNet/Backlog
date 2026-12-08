@@ -58,6 +58,28 @@ public class FactoryConfigurationSyncEndpointTests : IDisposable
         Assert.False(string.IsNullOrWhiteSpace(pulled.Since));
     }
 
+    /// <summary>The autonomy record shares the container under its own id, as one version whose
+    /// text is the record as JSON; the service stores and returns it as sent, and a later one
+    /// replaces it whole (local ADR 0081 §1).</summary>
+    [Fact]
+    public async Task Two_paired_devices_share_a_repositorys_autonomy_record_beside_its_configuration()
+    {
+        var (desktop, laptop) = await PairedDevices();
+        var configuration = Record(Guid.CreateVersion7(), Saved, versions: 1);
+        var autonomyId = Guid.CreateVersion7();
+
+        await desktop.PushConfigurations([configuration, Autonomy(autonomyId, Saved, "assisted")]);
+        var lowered = await laptop.PushConfigurations([Autonomy(autonomyId, Saved.AddMinutes(5), "manual")]);
+
+        Assert.Equal(1, (await lowered.Content.ReadFromJsonAsync<PushFactoryConfigurationsResponse>(Cancellation))!.Accepted);
+        var pulled = (await desktop.PullConfigurations()).Configurations;
+        Assert.Equal(2, pulled.Count);
+        var autonomy = Assert.Single(pulled, record => record.Change.Configuration.Kind == FactoryConfigurationRecordLimits.AutonomyKind);
+        Assert.Equal(autonomyId, autonomy.Change.Id);
+        Assert.Equal("""{"level":"manual"}""", Assert.Single(autonomy.Change.Configuration.Versions).Configuration);
+        Assert.Equal(Saved.AddMinutes(5), autonomy.Change.UpdatedAt);
+    }
+
     [Fact]
     public async Task A_separate_owner_pulls_nothing()
     {
@@ -131,7 +153,7 @@ public class FactoryConfigurationSyncEndpointTests : IDisposable
         var response = await device.PushConfigurations(
         [
             Record(Guid.CreateVersion7(), Saved, versions: 1),
-            unknownKind with { Configuration = unknownKind.Configuration with { Kind = "autonomy" } },
+            unknownKind with { Configuration = unknownKind.Configuration with { Kind = "lanes" } },
         ]);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -202,6 +224,12 @@ public class FactoryConfigurationSyncEndpointTests : IDisposable
             FactoryConfigurationRecordLimits.ConfigurationKind,
             [.. Enumerable.Range(1, versions).Select(number => new FactoryConfigurationVersionPayload(
                 number, $$"""{"lanes":[{"name":"build","agents":{{number}}}]}""", by, at.AddMinutes(-versions + number)))]));
+
+    private static FactoryConfigurationChange Autonomy(Guid id, DateTimeOffset at, string level) =>
+        new(id, at, new FactoryConfigurationPayload(
+            Repository,
+            FactoryConfigurationRecordLimits.AutonomyKind,
+            [new FactoryConfigurationVersionPayload(1, $$"""{"level":"{{level}}"}""", "DEV-TOWER", at)]));
 
     private async Task<(HttpClient Desktop, HttpClient Laptop)> PairedDevices()
     {

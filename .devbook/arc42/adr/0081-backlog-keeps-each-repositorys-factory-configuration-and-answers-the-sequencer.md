@@ -23,12 +23,12 @@ Proposed, 2026-12-04, by the unattended flow-spec run of the `backlog-decision` 
 `factory-configuration`. §1's store is built — the Factory context's versioned configuration
 per repository, its checker held to devbook's conformance vectors, and its exchange through the
 `factoryConfigurations` container (item `configuration-store`). §1's autonomy record and §3's
-level change are built on this desktop (item `autonomy-record`); the record does not replicate
-yet. §4's tools and the sequencer behind them are built, with §5's Personal Validation and
+level change are built (item `autonomy-record`), and the record replicates beside the
+configuration as kind `autonomy`. §4's tools and the sequencer behind them are built, with §5's Personal Validation and
 `approval` rows and the stand-in at Factory and Dark (item `sequencer-tools`). §2's Factory map is built behind the same flag (item `factory-map`): the map and Grid of the selected repository's lanes, the step, lane and gate panel, New lane and the validity chip, every edit auto-saved; and its Autonomy panel with the level previewed on the map, the Show for target preview, the ship flow band at Dark and the four figures (item `factory-map-panels`); the Needs you strip that item also built is dropped from §2, and removed from the code (PR #2321); and the settings panel collapses to a rail so the map takes the full width (PR #2336). §5's notification
 and fact gates and §6's resume request are built (item `run-gates`), §6's ship request
-(item `ship-sessions`), and §7's merge queue at Dark (item `merge-queue`); the work in the
-lanes, the surface, and §7's merge queue at Factory are not yet built. It answers devbook's decision
+(item `ship-sessions`), and §7's merge queue at Dark (item `merge-queue`) and at Factory with
+auto-merge on, inside the open pull requests and failures in a row limits. Not yet built: the reviewer on another provider that stands in at Factory and Dark — none is registered, so Personal Validation waits for the person there, as `reviewer.ifUnavailable: wait` says, and a head pushed in the ship flow waits until its seven days are spent — the work in the lanes, and the surface. It answers devbook's decision
 `JSdotNet/devbook:.devbook/arc42/adr/sequencer.md`, merged in JSdotNet/devbook#445, and the
 contract that decision ships, `plugins/delivery-backlog/resources/factory-contract.md`. It
 amends local ADR 0038 §1 and §2. A **local** decision; bare ADR numbers are local.
@@ -104,9 +104,16 @@ autonomy record copy ADR 0044 §7: their own Cosmos container, `factoryConfigura
 partitioned on `/ownerId`, a deterministic id from the repository alias and the record kind,
 strictly later `updatedAt` winning whole and a tie refused, and no deletion. The desktop
 exchanges it in its own loop behind the `sync` flag and a paired device. A draft does not
-replicate: only valid versions and the autonomy record do. A level a pull pulls in is applied
-only when it is lower than this desktop's; a higher one is kept as the other device's and shown,
-never applied (§3).
+replicate: only valid versions and the autonomy record do. The autonomy record travels as one
+version whose text is the record as JSON. A level a pull pulls in is applied only when it is
+lower than this desktop's and a person set it later than this desktop's level was set; a higher
+one is kept as the other device's and shown, never applied (§3), and a push carries this
+desktop's own level alone. So a device that never raised cannot lower one that did by saving a
+switch. The rest of the record — limits, switches, reviewer, `autoMerge` and protected paths,
+each saved by a plain edit — follows the record's `updatedAt`. The autonomy records go after
+the configurations, in batches of their own under their own push watermark: a sync service
+older than kind `autonomy` refuses them as invalid, and they wait without stopping the
+configurations or the pull. They replicate once the service runs a build that knows the kind.
 
 ### 2. The Factory tab is one page per repository
 
@@ -161,7 +168,8 @@ proxy answers `none`, and every run follows the built-in order.
 A new scope, `factory:sequence`, admits `get_configuration`, `next_step`, `complete_step`,
 `wait_gate` and `decide_gate`. The Backlog delivery grant holds it; the Manager grant does not.
 `start_run` keeps its `runs:write` scope and gains the optional `configuration` and `entryId`
-arguments. This adds one row to ADR 0058 §4's table and changes no other scope. `wait_gate`
+arguments. `get_configuration` declares no `entryId`: the configuration is per repository, and one
+the proxy forwards is an argument the schema does not name, which the tools leave unbound. This adds one row to ADR 0058 §4's table and changes no other scope. `wait_gate`
 long-polls inside the MCP call, at most 50 seconds per call as the session-request wait route
 holds (ADR 0038 §4), and the runner calls it again until it answers.
 
@@ -214,8 +222,27 @@ Backlog's **merge queue** merges a pull request whose Personal Validation the st
 whose checks are green through ADR 0042's contract, and whose head `pr-merge-ready` scored
 `merge-ready` — the head the stand-in and every merge check cleared, read again just before the
 merge. It merges one at a time per target branch, only onto a target whose checks are green,
-through Repository Management's merge command and so the repository's own merge method, inside
-the repository's limits: merges per day, open pull requests and failures in a row.
+through Repository Management's merge command and so the repository's own merge method, at most
+the repository's merges per day.
+
+Its other two limits stop the repository's factory at an effective Factory or Dark; below it the
+person drives every run. A merge only lowers the count of open pull requests, so that limit is held
+where a pull request starts: `start_run` refuses while the repository's open and draft pull
+requests, together with its runs at an effective Factory or Dark under way — not done, not blocked
+— that have not yet opened theirs, are at the limit, or while the pull requests cannot be counted.
+A run that stops blocked pauses the repository once its runs pinned at Factory or Dark that ended
+since the person last resumed it end in as many failures in a row as the limit — a red
+target lifting on its own does not start the count afresh; runs pinned lower, which the
+person drove, neither count nor break the row. That pause lifts only when the person presses
+Resume on the Factory map, which changes no level and so asks no Windows Hello, and a red target
+never replaces it: a red target's pause that lands while it holds, or that it lands on, is kept
+beneath it and lifts once the target is green, after the person's Resume. A Resume that lifts
+nothing says why on the map.
+
+At Factory the ship flow's watch runs only so the queue has a cleared, scored head: a failing
+check, a branch behind or in conflict, a trusted comment or a push queues no session there — fixing
+them is Dark's — but stops the watch and comes to the person. Switching auto-merge off stops the
+next merge as lowering the level does.
 
 After each merge the queue watches the target branch's checks for two hours. When they turn red
 it opens a pull request reverting the newest merge into that branch, merges it once its own
@@ -245,7 +272,8 @@ Negative:
 - **The configuration lives on the owner's devices only.** A teammate's Backlog holds their own
   copy, and nothing merges two people's configurations.
 - **A raised level does not follow the owner to another device.** Each desktop raises its own,
-  so a second desktop runs lower until the person raises it there.
+  so a second desktop runs lower until the person raises it there; its Autonomy panel names the
+  higher level the other device holds.
 - **The merge queue needs the app running.** A Dark repository merges nothing while the desktop
   is closed, and a merge's two-hour watch ends early when it closes; it resumes the watch on
   start.
@@ -284,6 +312,14 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-08 | §1 and §7 hold in two more cases. A desktop that keeps a lower level a person set after the level of a later record whose settings it takes stamps the combined record past that record, so the service, already holding it, takes the lower rather than refusing a tie; a higher level kept is never stamped on. Lowering here clears the higher level shown as another device's. Only the person's Resume of a failures pause starts the failures in a row afresh; a red target's pause lifting on its own records no resume. | Review of the replication found a lower lost when another desktop's later setting reached the service first, and a red target's lift quietly resetting the failures count. Plan `factory-configuration`'s final gaps. |
+| 2026-12-08 | Status names what is not yet built: no reviewer on another provider is registered, so at Factory and Dark Personal Validation waits for the person (`reviewer.ifUnavailable: wait`) and a head pushed in the ship flow is never cleared. ADR 0038's Status and the decision index now read its 2026-12-04 amendment as built. | The final check of plan `factory-configuration` found the Status claiming a stand-in that cannot answer. How Backlog reaches a reviewer on another provider is a question this decision does not settle. |
+| 2026-12-08 | §1's autonomy record replicates through the `factoryConfigurations` container and the configuration's loop, behind the same `sync` flag and paired device: kind `autonomy` under `FactoryConfigurationIds.For(alias, "autonomy")`, one version whose text is the record as JSON, so the service's shared rule holds it to the configuration's alias, size and by bounds and reads no further. The settings — limits, switches, reviewer, protected paths, and `autoMerge`, saved by a plain checkbox — follow whole-record last-write-wins on `updatedAt`. The level does not: the record carries `levelSetAt`, when a person's raise or lower last set it — absent on a record saved before, which reads as never set — and a pulled lower level applies only when its `levelSetAt` is later than this desktop's, even from an older record, which is then stamped past every record this desktop holds, of either kind, and past now, so it stands past the push watermark and the lower travels on to a third desktop. The other device's level is the newest level-setting any pulled record carried after this desktop's own, whether or not that record's settings or level are taken; while higher it is shown on the Autonomy panel ("Dark on another device"), never applied or pushed. Runs in flight take a pulled lower at their next gate, as a lower made here. The autonomy records are pushed after the configurations, in batches of their own under their own watermark, so a service older than the kind, which refuses it as invalid, holds them back without stopping the configurations or the pull. | Whole-record last-write-wins alone would let a device that never raised lower one that did by saving a switch, and would carry a raise to another device. Plan `factory-configuration`'s final gaps. |
+| 2026-12-08 | §5's `approval` gate is held to its text through `wait_gate`: a run stands at it, `wait_gate` answers `{ pending: true }` until the person answers the Personal Validation question, then Approve and Approve + follow-up read `approve` and Revise `revise` with the person's words, all `by: person`; an answer decided before the run reached the gate leaves it pending; and one call holds on the clock until the answer comes, or gives up after its 50 seconds. No behaviour changed. | The sequencer's approval gate had no test that reached it and answered it through the long poll. Plan `factory-configuration`'s final gaps. |
+| 2026-12-08 | §4: `get_configuration` no longer declares the contract's optional `entryId`, which it discarded unread; an `entryId` the delivery-backlog proxy forwards is left unbound, as the tools' argument check leaves any argument the schema does not name to the binder, which ignores it. The sequencer writes' MCP notice no longer says no page shows a sequenced run: none is raised, and the run shows in the Sessions pane and the Factory map's figures, each read on request. | The parameter promised a use it never had, and the notice predated the Factory map. Plan `factory-configuration`'s final gaps. |
+| 2026-12-08 | §7's open pull requests and failures in a row limits built, at an effective Factory or Dark only. `start_run` counts the repository's open and draft pull requests through `IPullRequests.ListOpenAsync`, as the map's figure does, and refuses with `sequencer.open_pull_requests` at the limit or when the count cannot be read; a pinned run still reattaches. A run that reports `blocked` through `complete_step` keeps when (`blockedAt`, cleared by any later outcome; `doneAt` marks a run that passed its last step); when the repository's runs that ended since its last resume, newest first, end in `pauseAfterFailures` blocked runs, the repository pauses, the pause recording its cause — one kept on disk before causes reads as a red target's — with a critical alert. `start_run` refuses it with `sequencer.repository_paused`, saying the person resumes it. The merge queue lifts only a red target's pause; the person lifts a failures pause with Resume on the Factory map's pause banner, one click, which records the resume time and sends the resumed alert. A repository already paused keeps its pause. §7 now says where the open pull requests limit is held. | §7 listed both limits, the map showed them as figures, and nothing enforced them. Plan `factory-configuration`'s final gaps. |
+| 2026-12-08 | §7's limits hold under concurrency: a red target's pause never replaces a failures pause — the store keeps the failures pause on top and the red target's beneath it, whichever arrived first, so the person's Resume lifts the failures pause and leaves the red target's to lift once green — and every resume lifts a pause only if it still has the cause expected, in one step with that check, so a pause that changed while the target was read or the person clicked is left alone. `start_run` reads the level and the open pull requests before the sequencer's lock, and counts beside them the repository's runs at Factory or Dark under way that have not opened their pull request, so parallel starts cannot all pass the limit. The failures in a row count only runs pinned at Factory or Dark. A Resume that lifts nothing says why on the map. | Review of the limits found a red target's pause downgrading a failures pause, so a green target resumed what only the person may, a Resume racing a new pause, and parallel starts overshooting the open pull requests limit. Plan `factory-configuration`'s final gaps. |
+| 2026-12-08 | §7 built at Factory: one predicate, `AutonomyLevels.QueueMerges`, says the queue merges at an effective Dark and at an effective Factory while the record's `autoMerge` is on, read at every look, so switching it off stops the next merge as lowering does. The ship flow watches wherever the queue merges, because the queue merges only the head the watch cleared and `pr-merge-ready` scored; at Factory it queues only the `ready` event, and a failing check, a branch behind or in conflict, a trusted comment or a push stops the watch with the ship flow's notice rather than queuing a session. Auto-merge off, or a level below Factory, stops a running watch without a notice. The Factory map's Merge band at Factory with auto-merge says what still comes back to the person. | §7 named Factory with auto-merge on, and nothing read the switch. Plan `factory-configuration`'s final gaps. |
 | 2026-12-07 | Renumbered from 0079 to 0081, with every citation of it. Main took 0079 for named domain rules and 0080 for the orchestrator and project managers while plan `factory-configuration` ran. | Two decisions cannot share a number. |
 | 2026-12-07 | §2's settings panel collapses: Hide settings panel folds it to a 2.75rem Show settings panel rail and the map takes the full width; selecting a step, lane, gate, ship step or Grid row, or pressing Autonomy, reopens it, the tab's first selection on opening a repository does not; each device remembers the choice as `factoryPanelCollapsed` in the shell's navigation file, expanded by default, as the Calendar keeps its own (`IFactoryViewPreferences`, PR #2336). | The person asked for the full width for the diagram: the map needs it, and a fixed panel took it. Plan `factory-configuration`. |
 | 2026-12-06 | §2's Factory map drops the Needs you strip: open notifications — missed scheduled runs, Personal Validation waits — stay in the notification centre alone. The four figures stay on the map. The strip is removed from the code: the map no longer reads the repository's open notifications (PR #2321). | The strip was about running processes, not the configuration the map edits; it duplicated the notification centre; and with many open notifications it pushed the map off the first screen. Plan `factory-configuration`. |

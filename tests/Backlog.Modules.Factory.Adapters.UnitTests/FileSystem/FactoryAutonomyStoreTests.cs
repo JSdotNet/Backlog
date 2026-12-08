@@ -63,4 +63,44 @@ public sealed class FactoryAutonomyStoreTests : IDisposable
 
         Assert.Equal(AutonomyRecord.Default(Repository), record);
     }
+
+    /// <summary>A record saved before the record replicated has no <c>levelSetAt</c> and no
+    /// <c>otherDeviceLevel</c>: it reads as a level nobody set and no other device seen — the
+    /// added fields' safe defaults, so no migration is owed.</summary>
+    [Fact]
+    public void A_record_saved_before_replication_reads_its_level_as_set_by_nobody()
+    {
+        Directory.CreateDirectory(Folder);
+        File.WriteAllText(Path.Combine(Folder, CachePaths.Safe("jsdotnet/backlog") + ".json"), """
+            {
+              "id": "00000000-0000-0000-0000-000000000001",
+              "repositoryAlias": "JSdotNet/Backlog",
+              "level": "dark",
+              "limits": { "agentsAtOnce": 5, "openPullRequests": 5, "mergesPerDay": 5, "pauseAfterFailures": 3 },
+              "switches": { "protectedAreas": true, "devbookChanges": true, "specApproval": true, "spotCheckShare": 10 },
+              "reviewer": { "provider": "other-than-builder", "ifUnavailable": "wait" },
+              "autoMerge": false,
+              "protectedPaths": [ "infra/**" ],
+              "by": "Job",
+              "updatedAt": "2026-12-04T09:00:00+00:00"
+            }
+            """);
+
+        var record = Autonomy().Get(Repository);
+
+        Assert.Equal(AutonomyLevel.Dark, record.Level);
+        Assert.Equal(DateTimeOffset.MinValue, record.LevelSetAt);
+        Assert.Null(record.OtherDeviceLevel);
+    }
+
+    [Fact]
+    public void An_unknown_other_device_level_reads_as_the_default_record()
+    {
+        var autonomy = Autonomy();
+        autonomy.Lower(Repository, AutonomyLevel.Manual, "Job");
+        var path = Directory.GetFiles(Folder, "*.json")[0];
+        File.WriteAllText(path, File.ReadAllText(path).Replace("\"otherDeviceLevel\": null", "\"otherDeviceLevel\": \"unlimited\"", StringComparison.Ordinal));
+
+        Assert.Equal(AutonomyRecord.Default(Repository), Autonomy().Get(Repository));
+    }
 }

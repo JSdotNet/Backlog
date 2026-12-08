@@ -134,6 +134,39 @@ public sealed class MergeQueueTests
         Assert.Empty(_acts.Merged);
     }
 
+    /// <summary>At Factory the queue merges once the person switches auto-merge on, read from the
+    /// record at each look; the run's level is still the lower of pinned and current.</summary>
+    [Theory]
+    [InlineData("factory", AutonomyLevel.Factory, true, true)]
+    [InlineData("dark", AutonomyLevel.Factory, true, true)]
+    [InlineData("factory", AutonomyLevel.Dark, true, true)]
+    [InlineData("factory", AutonomyLevel.Factory, false, false)]
+    [InlineData("assisted", AutonomyLevel.Factory, true, false)]
+    [InlineData("factory", AutonomyLevel.Assisted, true, false)]
+    public async Task At_factory_the_queue_merges_only_with_auto_merge_on(string pinned, AutonomyLevel level, bool autoMerge, bool merges)
+    {
+        _autonomy.Record = _autonomy.Record with { Level = level, AutoMerge = autoMerge };
+        Ready(level: pinned);
+
+        await _queue.TickAsync(Cancellation);
+
+        Assert.Equal(merges ? [42] : [], _acts.Merged);
+    }
+
+    [Fact]
+    public async Task Switching_auto_merge_off_stops_the_next_merge()
+    {
+        _autonomy.Record = _autonomy.Record with { Level = AutonomyLevel.Factory, AutoMerge = true };
+        Ready(41, target: "a", level: "factory");
+        await _queue.TickAsync(Cancellation);
+
+        _autonomy.Record = _autonomy.Record with { AutoMerge = false };
+        Ready(42, target: "b", level: "factory");
+        await _queue.TickAsync(Cancellation);
+
+        Assert.Equal([41], _acts.Merged);
+    }
+
     [Fact]
     public async Task At_most_the_repositorys_merges_a_day_and_the_rest_wait_for_tomorrow()
     {
@@ -268,6 +301,85 @@ public sealed class MergeQueueTests
         Assert.Equal([41, 900, 42], _acts.Merged);
     }
 
+    /// <summary>A green target lifts only the pause a red target set, and records no resume the
+    /// failures in a row would count from — only the person's Resume does; a pause for failures
+    /// in a row is the person's to lift.</summary>
+    [Fact]
+    public async Task A_green_target_lifts_a_red_targets_pause_but_never_a_failures_pause_and_records_no_resume()
+    {
+        _store.Pause(new RepositoryPause(Repository, "main", 41, "main turned red.", _time.GetUtcNow()));
+        _store.Pause(new RepositoryPause("JSdotNet/Other", "main", 0, "Three runs stopped blocked.", _time.GetUtcNow(), PauseCause.FailuresInARow));
+        _time.Advance(TimeSpan.FromMinutes(5));
+
+        await _queue.TickAsync(Cancellation);
+
+        Assert.Null(_store.Find(Repository));
+        Assert.Null(_store.LastResumedAt(Repository));
+        Assert.NotNull(_store.Find("JSdotNet/Other"));
+        Assert.Null(_store.LastResumedAt("JSdotNet/Other"));
+        Assert.Equal(Repository, Assert.Single(_notices.Resumed).Repository);
+    }
+
+    /// <summary>A target that turns red on a repository already paused for failures in a row
+    /// reverts the merge and keeps its pause beneath the failures pause, so a green target never
+    /// lifts the failures pause: only the person's Resume does (local ADR 0081 §7).</summary>
+    [Fact]
+    public async Task A_red_target_never_replaces_a_failures_pause_so_a_green_target_does_not_lift_it()
+    {
+        Ready(41);
+        await _queue.TickAsync(Cancellation);
+        _store.Pause(new RepositoryPause(Repository, "main", 0, "Three runs stopped blocked.", _time.GetUtcNow(), PauseCause.FailuresInARow));
+
+        _acts.Target = TargetChecks.Red;
+        await _queue.TickAsync(Cancellation);
+
+        Assert.Equal([41], _acts.Reverted);
+        Assert.Equal(PauseCause.FailuresInARow, _store.Find(Repository)!.Cause);
+        Assert.Equal(PauseCause.FailuresInARow, Assert.Single(_notices.Paused).Held);
+
+        _acts.Target = TargetChecks.Green;
+        _time.Advance(TimeSpan.FromMinutes(5));
+        await _queue.TickAsync(Cancellation);
+
+        Assert.Equal(PauseCause.FailuresInARow, _store.Find(Repository)!.Cause);
+        Assert.Null(_store.LastResumedAt(Repository));
+        Assert.Empty(_notices.Resumed);
+
+        // The person's Resume lifts the failures pause; the red target's beneath it then lifts
+        // on the next green read.
+        Assert.NotNull(_store.Resume(Repository, PauseCause.FailuresInARow, _time.GetUtcNow()));
+        Assert.Equal(PauseCause.TargetRed, _store.Find(Repository)!.Cause);
+        await _queue.TickAsync(Cancellation);
+        Assert.Null(_store.Find(Repository));
+        Assert.Equal(PauseCause.TargetRed, Assert.Single(_notices.Resumed).Cause);
+    }
+
+    /// <summary>A failures pause set while the queue reads a red target's target is not lifted:
+    /// the queue lifts a pause only while it is still a red target's.</summary>
+    [Fact]
+    public async Task A_failures_pause_set_while_the_target_is_read_is_not_lifted_by_a_green_target()
+    {
+        _store.Pause(new RepositoryPause(Repository, "main", 41, "main turned red.", _time.GetUtcNow()));
+        _acts.OnReadTarget = () => _store.Pause(new RepositoryPause(Repository, "main", 0, "Three runs stopped blocked.", _time.GetUtcNow(), PauseCause.FailuresInARow));
+
+        await _queue.TickAsync(Cancellation);
+
+        Assert.Equal(PauseCause.FailuresInARow, _store.Find(Repository)!.Cause);
+        Assert.Null(_store.LastResumedAt(Repository));
+        Assert.Empty(_notices.Resumed);
+    }
+
+    [Fact]
+    public async Task A_repository_paused_for_failures_in_a_row_merges_nothing()
+    {
+        Ready();
+        _store.Pause(new RepositoryPause(Repository, "main", 0, "Three runs stopped blocked.", _time.GetUtcNow(), PauseCause.FailuresInARow));
+
+        await _queue.TickAsync(Cancellation);
+
+        Assert.Empty(_acts.Merged);
+    }
+
     [Fact]
     public async Task Two_hours_after_the_merge_the_target_is_no_longer_watched()
     {
@@ -394,19 +506,21 @@ public sealed class MergeQueueTests
     private sealed class InMemoryQueue : IMergeQueueStore
     {
         private readonly Dictionary<string, string> _merges = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, RepositoryPause> _pauses = new(StringComparer.OrdinalIgnoreCase);
+        private readonly InMemoryPauses _pauses = new();
 
         public IReadOnlyList<QueuedMerge> List() => [.. _merges.Values.Select(json => JsonSerializer.Deserialize<QueuedMerge>(json)!)];
 
         public void Save(QueuedMerge merge) => _merges[merge.RunId] = JsonSerializer.Serialize(merge);
 
-        public RepositoryPause? Find(string repository) => _pauses.GetValueOrDefault(repository);
+        public RepositoryPause? Find(string repository) => _pauses.Find(repository);
 
-        public IReadOnlyList<RepositoryPause> Pauses() => [.. _pauses.Values];
+        public IReadOnlyList<RepositoryPause> Pauses() => _pauses.Pauses();
 
-        public void Pause(RepositoryPause pause) => _pauses[pause.Repository] = pause;
+        public void Pause(RepositoryPause pause) => _pauses.Pause(pause);
 
-        public void Resume(string repository) => _pauses.Remove(repository);
+        public RepositoryPause? Resume(string repository, PauseCause cause, DateTimeOffset at) => _pauses.Resume(repository, cause, at);
+
+        public DateTimeOffset? LastResumedAt(string repository) => _pauses.LastResumedAt(repository);
     }
 
     /// <summary>GitHub's side: merges recorded, the target's checks set by the test, and each
@@ -425,6 +539,9 @@ public sealed class MergeQueueTests
 
         public TargetChecks Target { get; set; } = TargetChecks.Green;
 
+        /// <summary>Runs while the target is read, for a change that lands in between.</summary>
+        public Action? OnReadTarget { get; set; }
+
         public Task<string?> MergeAsync(string repository, int pullRequest, string head, CancellationToken cancellationToken = default)
         {
             Attempts++;
@@ -432,8 +549,11 @@ public sealed class MergeQueueTests
             return Task.FromResult(MergeRefusal);
         }
 
-        public Task<TargetChecks> ReadTargetAsync(string repository, string branch, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Target);
+        public Task<TargetChecks> ReadTargetAsync(string repository, string branch, CancellationToken cancellationToken = default)
+        {
+            OnReadTarget?.Invoke();
+            return Task.FromResult(Target);
+        }
 
         public Task<(int? Number, string? Refusal)> OpenRevertAsync(string repository, int pullRequest, CancellationToken cancellationToken = default)
         {
@@ -449,7 +569,7 @@ public sealed class MergeQueueTests
 
         public Dictionary<string, SpotCheckAnswer> Answers { get; } = new(StringComparer.Ordinal);
 
-        public List<(MergeNotice Merge, string Reason)> Paused { get; } = [];
+        public List<(MergeNotice Merge, string Reason, PauseCause Held)> Paused { get; } = [];
 
         public List<RepositoryPause> Resumed { get; } = [];
 
@@ -464,11 +584,13 @@ public sealed class MergeQueueTests
 
         public Task CloseSpotCheckAsync(string handle, string reason, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
-        public Task PausedAsync(MergeNotice merge, string reason, CancellationToken cancellationToken = default)
+        public Task PausedAsync(MergeNotice merge, string reason, PauseCause held, CancellationToken cancellationToken = default)
         {
-            Paused.Add((merge, reason));
+            Paused.Add((merge, reason, held));
             return Task.CompletedTask;
         }
+
+        public Task FailuresPausedAsync(RepositoryPause pause, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
         public Task ResumedAsync(RepositoryPause pause, CancellationToken cancellationToken = default)
         {

@@ -105,6 +105,19 @@ public sealed class SequencerRun
 
     /// <summary>When <c>start_run</c> pinned the run.</summary>
     public DateTimeOffset StartedAt { get; init; }
+
+    /// <summary>When the run last reported <c>blocked</c> through <c>complete_step</c>, or null
+    /// when it has not, or has moved on since: a blocked run is a failure the repository's
+    /// failures in a row count (local ADR 0081 §7).</summary>
+    public DateTimeOffset? BlockedAt { get; set; }
+
+    /// <summary>When the run passed its last step, or null while it has not.</summary>
+    public DateTimeOffset? DoneAt { get; set; }
+
+    /// <summary>When the run ended — passed its last step, or stopped blocked — or null while it
+    /// runs. A run kept before these times were recorded never reads as ended.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public DateTimeOffset? EndedAt => Done ? DoneAt : BlockedAt;
 }
 
 /// <summary>A gate the run passed over because its condition did not match the run (local ADR

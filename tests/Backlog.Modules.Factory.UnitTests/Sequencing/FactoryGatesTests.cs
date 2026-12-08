@@ -7,8 +7,9 @@ namespace Backlog.Modules.Factory.UnitTests.Sequencing;
 /// <summary>
 /// The gates Backlog holds at run time (local ADR 0081 §5 and §6): an <c>inform</c> sent as the
 /// run passes it, an <c>ask</c> held on a waiting question, a fact gate held until its fact clears
-/// or its timeout parks the run with a question, and a parked run resumed by a queued session once
-/// its fact clears or the person says continue.
+/// or its timeout parks the run with a question, a parked run resumed by a queued session once
+/// its fact clears or the person says continue, and an <c>approval</c> gate held through
+/// <c>wait_gate</c> until the person answers the Personal Validation question.
 /// </summary>
 public sealed class FactoryGatesTests
 {
@@ -27,16 +28,21 @@ public sealed class FactoryGatesTests
     private readonly FakeGateFacts _facts = new();
     private readonly FakeNotices _notices = new();
     private readonly FakeResumer _resumer = new();
+    private readonly FakeRunRecords _records = new();
     private readonly FactorySequencing _sequencing;
 
     public FactoryGatesTests()
     {
         _configurations.Hold(Alias, SequencerFixtures.EveryField);
-        _sequencing = new FactorySequencing(
-            _configurations, new FakeAutonomy(), _runs, _workspace, new FakeRunRecords(), new FakeEntries(), new FakeReviewer(), _time,
-            new SequencerWaitOptions(TimeSpan.Zero, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1)),
-            _facts, _notices, _resumer);
+        _sequencing = Sequencing(TimeSpan.Zero);
     }
+
+    /// <summary>A sequencer over this suite's fakes whose <c>wait_gate</c> holds a call at most
+    /// <paramref name="maxWait"/>, looking again every second of the fake clock.</summary>
+    private FactorySequencing Sequencing(TimeSpan maxWait) => new(
+        _configurations, new FakeAutonomy(), _runs, _workspace, _records, new FakeEntries(), new FakeReviewer(), _time,
+        new SequencerWaitOptions(maxWait, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1)),
+        _facts, _notices, _resumer);
 
     /// <summary>Starts a defect run and stands it at the bug lane's <c>dependencies</c> gate.</summary>
     private async Task AtDependenciesAsync()
@@ -298,5 +304,117 @@ public sealed class FactoryGatesTests
         await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
         var answer = await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "feature", Cancellation);
         Assert.Equal("spec-approval", answer["gate"]!["step"]!.GetValue<string>());
+    }
+    // ------------------------------------------------------------------ approval through wait_gate
+
+    /// <summary>Starts a feature run into the default branch and stands it at the feature lane's
+    /// <c>spec-approval</c> gate, an <c>approval</c> that applies there.</summary>
+    private async Task AtSpecApprovalAsync()
+    {
+        _workspace.Branches = new RunBranches("main", "main");
+        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, Alias, Entry, Cancellation);
+        await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
+        _time.Advance(TimeSpan.FromMinutes(1));
+        var answer = await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "feature", Cancellation);
+        Assert.Equal("spec-approval", answer["gate"]!["step"]!.GetValue<string>());
+        Assert.Equal("approval", answer["gate"]!["kind"]!.GetValue<string>());
+    }
+
+    /// <summary>The person's answer to the Personal Validation question, decided
+    /// <paramref name="ago"/> before now, as the run's record keeps it.</summary>
+    private void PersonAnswers(string decision, string choice, string? note, TimeSpan ago = default) =>
+        _records.Record = _records.Record! with { Approval = new RunApproval(decision, note, _time.GetUtcNow() - ago, choice, null) };
+
+    [Fact]
+    public async Task An_approval_gate_is_pending_until_the_person_approves_and_wait_gate_answers_it_by_person()
+    {
+        await AtSpecApprovalAsync();
+
+        var pending = await _sequencing.WaitGateAsync("run-1", "spec-approval", Cancellation);
+        Assert.True(pending["pending"]!.GetValue<bool>());
+
+        _time.Advance(TimeSpan.FromMinutes(5));
+        PersonAnswers("approved", "approve", "Looks right.");
+        var answer = await _sequencing.WaitGateAsync("run-1", "spec-approval", Cancellation);
+
+        Assert.Equal("approve", answer["decision"]!.GetValue<string>());
+        Assert.Equal("person", answer["by"]!.GetValue<string>());
+        Assert.Equal("approve", answer["choice"]!.GetValue<string>());
+        Assert.Equal("Looks right.", answer["note"]!.GetValue<string>());
+
+        var next = await _sequencing.CompleteStepAsync("run-1", "spec-approval", "approve", null, null, Cancellation);
+        Assert.Equal("implement", next["together"]![0]!["step"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task A_revise_at_an_approval_gate_answers_revise_with_the_persons_words_and_goes_back_to_scope()
+    {
+        await AtSpecApprovalAsync();
+        _time.Advance(TimeSpan.FromMinutes(5));
+
+        PersonAnswers("rejected", "revise", "Split the spec in two.");
+        var answer = await _sequencing.WaitGateAsync("run-1", "spec-approval", Cancellation);
+
+        Assert.Equal("revise", answer["decision"]!.GetValue<string>());
+        Assert.Equal("person", answer["by"]!.GetValue<string>());
+        Assert.Equal("Split the spec in two.", answer["note"]!.GetValue<string>());
+
+        var next = await _sequencing.CompleteStepAsync("run-1", "spec-approval", "revise", null, null, Cancellation);
+        Assert.Equal("scope", next["step"]!.GetValue<string>());
+    }
+
+    /// <summary>Only an answer given after the run reached the gate counts: one from before — an
+    /// earlier round's — leaves it pending.</summary>
+    [Fact]
+    public async Task An_answer_given_before_the_run_reached_the_approval_gate_does_not_count()
+    {
+        await AtSpecApprovalAsync();
+        PersonAnswers("approved", "approve", "An earlier round.", ago: TimeSpan.FromSeconds(30));
+
+        var answer = await _sequencing.WaitGateAsync("run-1", "spec-approval", Cancellation);
+
+        Assert.True(answer["pending"]!.GetValue<bool>());
+        Assert.False(_runs.Find("run-1")!.Decisions.ContainsKey("spec-approval"));
+    }
+
+    /// <summary><c>wait_gate</c> long-polls: one call holds on the fake clock and answers once the
+    /// person does, and with nobody answering it gives up at its limit with
+    /// <c>{ pending: true }</c> — no real seconds pass.</summary>
+    [Fact]
+    public async Task Wait_gate_holds_one_call_until_the_person_answers_or_its_limit_runs_out()
+    {
+        var sequencing = Sequencing(TimeSpan.FromSeconds(50));
+        await AtSpecApprovalAsync();
+
+        var (unanswered, waited) = await AdvanceUntilAsync(sequencing.WaitGateAsync("run-1", "spec-approval", Cancellation));
+        Assert.True(unanswered["pending"]!.GetValue<bool>());
+        Assert.True(waited >= TimeSpan.FromSeconds(50), $"wait_gate gave up after {waited}, before its 50 seconds.");
+
+        var answering = sequencing.WaitGateAsync("run-1", "spec-approval", Cancellation);
+        _time.Advance(TimeSpan.FromSeconds(1));
+        PersonAnswers("approved", "approve-follow-up", "Ship it; file the rest.");
+        var (answered, took) = await AdvanceUntilAsync(answering);
+
+        Assert.Equal("approve", answered["decision"]!.GetValue<string>());
+        Assert.Equal("approve-follow-up", answered["choice"]!.GetValue<string>());
+        Assert.Equal("person", answered["by"]!.GetValue<string>());
+        Assert.True(took < TimeSpan.FromSeconds(50));
+    }
+
+    /// <summary>Moves the fake clock a second at a time until <paramref name="wait"/> answers,
+    /// and answers its answer and how far the clock moved; a few real milliseconds between steps
+    /// let the poll register its next look.</summary>
+    private async Task<(JsonObject Answer, TimeSpan Waited)> AdvanceUntilAsync(Task<JsonObject> wait)
+    {
+        var start = _time.GetUtcNow();
+
+        for (var step = 0; step < 120 && !wait.IsCompleted; step++)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(5), Cancellation);
+            if (!wait.IsCompleted) _time.Advance(TimeSpan.FromSeconds(1));
+        }
+
+        Assert.True(wait.IsCompleted, "wait_gate did not answer within 120 seconds of the fake clock.");
+        return (await wait, _time.GetUtcNow() - start);
     }
 }

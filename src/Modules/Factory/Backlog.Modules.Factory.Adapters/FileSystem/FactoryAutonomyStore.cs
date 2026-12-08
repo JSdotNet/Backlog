@@ -80,6 +80,16 @@ public sealed class FactoryAutonomyStore : IFactoryAutonomyStore
         }
     }
 
+    /// <inheritdoc />
+    public IReadOnlyList<AutonomyRecord> ListChangedSince(DateTimeOffset watermark)
+    {
+        lock (_gate)
+        {
+            Load();
+            return [.. _records.Values.Where(record => record.UpdatedAt > watermark).OrderBy(record => record.UpdatedAt)];
+        }
+    }
+
     private string PathFor(string key) => Path.Combine(_rootDirectory(), FolderName, CachePaths.Safe(key) + ".json");
 
     /// <summary>Reads every file under the current root, once, and again whenever the root has
@@ -117,6 +127,8 @@ public sealed class FactoryAutonomyStore : IFactoryAutonomyStore
             if (record is null
                 || string.IsNullOrWhiteSpace(record.RepositoryAlias)
                 || !Enum.IsDefined(record.Level)
+                || record.OtherDeviceLevel is { } other && !Enum.IsDefined(other)
+                || record.OtherDeviceLevel.HasValue != record.OtherDeviceLevelSetAt.HasValue
                 || record.Limits is null
                 || record.Switches is null
                 || record.Reviewer is null

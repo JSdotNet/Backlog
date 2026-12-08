@@ -68,6 +68,28 @@ public class FactoryConfigurationDocumentTests
         Assert.Equal(Change().Configuration.Versions, record.Change.Configuration.Versions);
     }
 
+    /// <summary>The autonomy record is one more document in the container, its kind and its one
+    /// version's JSON text kept as sent (local ADR 0081 §1).</summary>
+    [Fact]
+    public void An_autonomy_record_round_trips_through_a_document_with_its_kind_and_text()
+    {
+        const string Record = """{"level":"assisted","levelSetAt":"2026-12-04T11:00:00+00:00"}""";
+        var change = new FactoryConfigurationChange(
+            ConfigurationId,
+            Noon,
+            new FactoryConfigurationPayload(
+                "JSdotNet/Backlog",
+                FactoryConfigurationRecordLimits.AutonomyKind,
+                [new FactoryConfigurationVersionPayload(1, Record, "DEV-TOWER", Noon)]));
+
+        var text = JsonSerializer.Serialize(FactoryConfigurationDocumentFactory.From(Scope, change), ReplicaDocumentSerialization.Options);
+        var back = FactoryConfigurationDocumentFactory.ToRecord(JsonSerializer.Deserialize<FactoryConfigurationDocument>(text, ReplicaDocumentSerialization.Options)!);
+
+        Assert.NotNull(back);
+        Assert.Equal("autonomy", back.Change.Configuration.Kind);
+        Assert.Equal(Record, Assert.Single(back.Change.Configuration.Versions).Configuration);
+    }
+
     /// <summary>No tombstones and no TTL (local ADR 0081 §1): a factory record is never
     /// deleted, so nothing here may expire.</summary>
     [Fact]

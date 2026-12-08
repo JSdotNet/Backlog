@@ -103,8 +103,16 @@ public static class LaneWalker
 
         var skipped = new List<SkippedGate>();
 
-        // Any block may end blocked: it stops the run on that stage and is never an edge.
-        if (outcome == SequencerSteps.Blocked) return skipped;
+        // Any block may end blocked: it stops the run on that stage and is never an edge. The
+        // time is kept, as the failure the repository's failures in a row count; any later
+        // outcome means the run moved on.
+        if (outcome == SequencerSteps.Blocked)
+        {
+            run.BlockedAt = now;
+            return skipped;
+        }
+
+        run.BlockedAt = null;
 
         if (stepId == SequencerSteps.UpdateBase || stepId == SequencerSteps.Scope)
         {
@@ -266,6 +274,7 @@ public static class LaneWalker
             if (stepId is null)
             {
                 run.Done = true;
+                run.DoneAt = now;
                 run.Current = string.Empty;
                 return;
             }

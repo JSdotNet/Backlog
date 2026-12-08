@@ -48,6 +48,18 @@ public static partial class FactoryAutonomyText
         _ => level.ToString(),
     };
 
+    /// <summary>The one line the Autonomy panel shows when another of the owner's devices holds
+    /// a higher level than this desktop, or null when none does. Shown, never applied: only a
+    /// click here raises this desktop's level (local ADR 0081 §1 and §3).</summary>
+    public static string? Elsewhere(AutonomyRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+
+        return AutonomyRecord.HigherElsewhere(record) is { } other
+            ? $"{Name(other)} on another device. This desktop stays at {Name(record.Level)} until you raise it here."
+            : null;
+    }
+
     /// <summary>Who starts work, answers Personal Validation and merges at the level.</summary>
     public static AutonomyHandover Handover(AutonomyLevel level) => level switch
     {

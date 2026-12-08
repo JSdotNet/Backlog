@@ -91,7 +91,7 @@ public class FactoryConfigurationReplicaMergeTests
 
         var outcome = merge.Apply(
         [
-            FactoryRecords.Record(FactoryRecords.Change(Noon, repository: "JSdotNet/Devbook", kind: "autonomy"), DeviceB, 1),
+            FactoryRecords.Record(FactoryRecords.Change(Noon, repository: "JSdotNet/Devbook", kind: "lanes"), DeviceB, 1),
             FactoryRecords.Record(FactoryRecords.Change(Noon), DeviceB, 2),
         ]);
 

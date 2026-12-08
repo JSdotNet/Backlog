@@ -1,6 +1,7 @@
 using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Factory.Autonomy;
 using Backlog.Modules.Factory.Services;
+using Backlog.Modules.Factory.Shipping;
 using Backlog.Modules.Factory.UI;
 using Backlog.SharedKernel;
 
@@ -147,6 +148,32 @@ public sealed class FactoryMapPanelsTests : IDisposable
         Assert.Equal(AutonomyLevel.Assisted, _autonomy.Get(Repository).Level);
     }
 
+    /// <summary>A higher level another device holds is shown on one line and never applied
+    /// here (local ADR 0081 §1 and §3).</summary>
+    [Fact]
+    public void A_higher_level_on_another_device_is_shown_and_not_applied()
+    {
+        _autonomyStore.Update(Repository, _ => AutonomyRecord.Default(Repository) with { OtherDeviceLevel = AutonomyLevel.Dark, By = "Laptop" });
+
+        var cut = OpenAutonomy(RenderTab());
+
+        Assert.Equal(
+            "Dark on another device. This desktop stays at Assisted until you raise it here.",
+            cut.WaitForElement("[data-testid='factory-other-device-level']").TextContent.Trim());
+        Assert.Contains("Assisted", cut.Find("[data-testid='factory-autonomy']").TextContent, StringComparison.Ordinal);
+        Assert.Equal(AutonomyLevel.Assisted, _autonomy.Get(Repository).Level);
+    }
+
+    [Fact]
+    public void A_level_this_desktop_already_holds_is_not_shown_as_another_devices()
+    {
+        _autonomyStore.Update(Repository, _ => AutonomyRecord.Default(Repository) with { Level = AutonomyLevel.Manual, OtherDeviceLevel = AutonomyLevel.Manual, By = "Laptop" });
+
+        var cut = OpenAutonomy(RenderTab());
+
+        Assert.Empty(cut.FindAll("[data-testid='factory-other-device-level']"));
+    }
+
     [Fact]
     public void Lower_takes_effect_without_windows_hello()
     {
@@ -176,6 +203,85 @@ public sealed class FactoryMapPanelsTests : IDisposable
         Assert.Equal("You or the scout", cut.WaitForElement("[data-testid='factory-queue-who']").TextContent.Trim());
         Assert.Contains("5 a day", cut.WaitForElement("[data-testid='factory-ship-merge-queue']").TextContent, StringComparison.Ordinal);
         Assert.Contains("3 rounds", cut.WaitForElement("[data-testid='factory-ship-checks']").TextContent, StringComparison.Ordinal);
+    }
+
+    /// <summary>A pause after failures in a row shows on the map with Resume, which lifts it in
+    /// one click — no Windows Hello, as resuming changes no level.</summary>
+    [Fact]
+    public void A_failures_pause_shows_with_Resume_and_one_click_lifts_it()
+    {
+        var pauses = new Sequencing.InMemoryPauses();
+        pauses.Pause(new RepositoryPause("JSdotnet/lets-bbq", "main", 0, "Its last 3 runs stopped blocked.", DateTimeOffset.UnixEpoch, PauseCause.FailuresInARow));
+        _context.Services.AddSingleton<IFactoryPauses>(new FactoryPauses(pauses, new Sequencing.FakePauseNotices(), alias => alias));
+
+        var cut = RenderTab();
+        Assert.Contains("Its last 3 runs stopped blocked.", cut.WaitForElement("[data-testid='factory-paused']").TextContent, StringComparison.Ordinal);
+
+        cut.Find("[data-testid='factory-resume']").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid='factory-paused']")));
+        Assert.Null(pauses.Find(Repository));
+        Assert.Empty(_consent.Asked);
+    }
+
+    /// <summary>A Resume that lifts nothing says why in one status line: the pause had already
+    /// lifted, or what is left is a red target's.</summary>
+    [Fact]
+    public void A_resume_that_lifts_nothing_says_why()
+    {
+        var pauses = new Sequencing.InMemoryPauses();
+        pauses.Pause(new RepositoryPause(Repository, "main", 0, "Its last 3 runs stopped blocked.", DateTimeOffset.UnixEpoch, PauseCause.FailuresInARow));
+        _context.Services.AddSingleton<IFactoryPauses>(new FactoryPauses(pauses, new Sequencing.FakePauseNotices(), alias => alias));
+
+        var cut = RenderTab();
+        cut.WaitForElement("[data-testid='factory-resume']");
+        pauses.Resume(Repository, PauseCause.FailuresInARow, DateTimeOffset.UnixEpoch);
+        cut.Find("[data-testid='factory-resume']").Click();
+
+        Assert.Contains("already lifted", cut.WaitForElement("[data-testid='factory-resume-note']").TextContent, StringComparison.Ordinal);
+    }
+
+    /// <summary>A Resume that lifts the failures pause over a red target's says the red
+    /// target's pause stays.</summary>
+    [Fact]
+    public void A_resume_over_a_red_targets_pause_says_that_pause_stays()
+    {
+        var pauses = new Sequencing.InMemoryPauses();
+        pauses.Pause(new RepositoryPause(Repository, "main", 0, "Its last 3 runs stopped blocked.", DateTimeOffset.UnixEpoch, PauseCause.FailuresInARow));
+        pauses.Pause(new RepositoryPause(Repository, "main", 41, "main turned red.", DateTimeOffset.UnixEpoch));
+        _context.Services.AddSingleton<IFactoryPauses>(new FactoryPauses(pauses, new Sequencing.FakePauseNotices(), alias => alias));
+
+        var cut = RenderTab();
+        cut.WaitForElement("[data-testid='factory-resume']").Click();
+
+        Assert.Contains("green again", cut.WaitForElement("[data-testid='factory-resume-note']").TextContent, StringComparison.Ordinal);
+        Assert.Contains("main turned red.", cut.Find("[data-testid='factory-paused']").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_red_targets_pause_shows_without_Resume()
+    {
+        var pauses = new Sequencing.InMemoryPauses();
+        pauses.Pause(new RepositoryPause(Repository, "main", 41, "main turned red.", DateTimeOffset.UnixEpoch));
+        _context.Services.AddSingleton<IFactoryPauses>(new FactoryPauses(pauses, new Sequencing.FakePauseNotices(), alias => alias));
+
+        var paused = RenderTab().WaitForElement("[data-testid='factory-paused']");
+
+        Assert.Contains("green again", paused.TextContent, StringComparison.Ordinal);
+        Assert.Empty(paused.QuerySelectorAll("[data-testid='factory-resume']"));
+    }
+
+    /// <summary>At Factory with auto-merge on the Merge band names the queue as the merger and
+    /// says what still comes back to the person: the ship flow that fixes it is Dark's.</summary>
+    [Fact]
+    public void At_factory_with_auto_merge_the_merge_band_names_the_queue_and_what_comes_back()
+    {
+        _autonomyStore.Update(Repository, _ => AutonomyRecord.Default(Repository) with { Level = AutonomyLevel.Factory, AutoMerge = true });
+
+        var merge = RenderTab().WaitForElement("[data-testid='factory-merge']").TextContent;
+
+        Assert.Contains("Merge queue", merge, StringComparison.Ordinal);
+        Assert.Contains("comes back to you", merge, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -312,6 +418,8 @@ public sealed class FactoryMapPanelsTests : IDisposable
             _records[key] = next;
             return next;
         }
+
+        public IReadOnlyList<AutonomyRecord> ListChangedSince(DateTimeOffset watermark) => [];
     }
 
     private sealed class FakeFacts : IAutonomyRepositoryFactsSource
