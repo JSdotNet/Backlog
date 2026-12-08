@@ -48,7 +48,43 @@ public sealed class MarkdownViewDevbookLinkTests
         var link = view.Find("a.devbook-ref--link");
 
         Assert.Equal("/knowledge/.arc42/03-context-and-scope.md", link.GetAttribute("href"));
-        Assert.Equal(".arc42/03-context-and-scope.md", link.TextContent);
+        Assert.Equal("Context and scope", link.TextContent);
+    }
+
+    [Fact]
+    public void A_path_written_as_the_reference_reads_as_its_name_with_the_path_as_the_tooltip()
+    {
+        // The span is nothing but the path, so there are no author's words to
+        // keep: the sentence reads the chapter's name, and the path a reader can
+        // still check is one hover away.
+        using var context = new BunitContext();
+
+        var view = Render(
+            context,
+            "Either mode the glossary defines (`.devbook/arc42/12-glossary.md#terms`).",
+            parameters => parameters
+                .Add(v => v.RenderDevbookMetadata, true)
+                .Add(v => v.OnDevbookNavigate, EventCallback.Factory.Create<DevbookReference>(this, _ => { })));
+
+        var button = view.Find("button.devbook-ref--action");
+
+        Assert.Equal("Glossary › Terms", button.TextContent);
+        Assert.Equal(".devbook/arc42/12-glossary.md#terms", button.GetAttribute("title"));
+    }
+
+    [Fact]
+    public void A_link_whose_words_are_its_own_path_reads_as_the_name_too()
+    {
+        using var context = new BunitContext();
+
+        var view = Render(
+            context,
+            "See [.domain/tasks/domain.md#task](.domain/tasks/domain.md#task).",
+            parameters => parameters
+                .Add(v => v.RenderDevbookMetadata, true)
+                .Add(v => v.OnDevbookNavigate, EventCallback.Factory.Create<DevbookReference>(this, _ => { })));
+
+        Assert.Equal("Tasks › Task", view.Find("button.devbook-ref--action").TextContent);
     }
 
     [Theory]
@@ -136,7 +172,8 @@ public sealed class MarkdownViewDevbookLinkTests
     {
         // No href and no handler: the same bargain DevbookReferenceLink already
         // strikes for a metadata field, which is a code span again — so the prose
-        // reads exactly as it did.
+        // reads exactly as it did. The path stays the text here: with nothing to
+        // hover onto, a name would hide the one thing a reader could look up.
         using var context = new BunitContext();
 
         var view = Render(context, "See `.tech/shared.md` for the rest.", parameters => parameters
