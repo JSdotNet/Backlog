@@ -84,7 +84,7 @@ node_modules/
 !.qa-workspace/backlog.db
 !.qa-workspace/config/
 
-# Playwright MCP and Playwright CLI browser output (screenshots, page snapshots,
+# Playwright CLI (and legacy Playwright MCP) browser output (screenshots, page snapshots,
 # console logs), written to the working directory of whichever session drove the
 # browser.
 .playwright-mcp/

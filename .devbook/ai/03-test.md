@@ -16,9 +16,9 @@ stage: [verify]
 substage: [verify/functional-qa]
 feeds: [".devbook/ai/03-test.md#personal-validation-gate: evidence"]
 evidence: recorded
-depends-on: [".devbook/tech/ai-development.md#subagents", ".devbook/tech/ai-development.md#model-context-protocol-servers", ".devbook/tech/testing.md#playwright"]
-related: [".devbook/ai/concepts.md#evidence-over-assertion"]
-date: 2026-09-25
+depends-on: [".devbook/tech/ai-development.md#subagents", ".devbook/tech/testing.md#playwright", ".devbook/tech/tooling.md#aspire-cli"]
+related: [".devbook/ai/concepts.md#evidence-over-assertion", ".devbook/ai/03-test.md#repository-procedures"]
+date: 2026-12-08
 ```
 
 `flow-code`'s `phase-verify` hands the change to the `qa:qa` agent.
@@ -28,22 +28,23 @@ flowchart LR
     pass["Build and tests pass"] --> handed["QA agent takes the change"] --> start["Start the application"] --> drive["Drive the harnesses"] --> evidence["Return the evidence"]
 ```
 
-The agent starts the application on Aspire through the `run` procedure and drives the
-Blazor harnesses with Playwright. Throughout, it monitors Aspire's resource state, logs and
-traces with the Aspire CLI: `aspire describe`, `aspire logs` and `aspire otel`, each naming
-this worktree's AppHost with `--apphost`. `.mcp.json` configures no Aspire MCP server (org ADR
-0013, CLI first). Each harness
-also sends its browser console to the dashboard through `.WithBrowserLogs()`, so a
-client-side error shows beside the server's. It returns an evidence path for every
-scenario it reports.
+The agent starts the application on Aspire through the `run` procedure and drives the Blazor
+harnesses with the Playwright CLI, `playwright-cli`, as the `capture` procedure says.
+Throughout, it monitors Aspire's resource state, logs and traces with the Aspire CLI:
+`aspire describe`, `aspire logs` and `aspire otel`, each naming this worktree's AppHost with
+`--apphost`. `.mcp.json` configures neither an Aspire nor a Playwright MCP server (org ADR
+0013, CLI first). Each harness also sends its browser console to the dashboard through
+`.WithBrowserLogs()`, so a client-side error shows beside the server's. It returns an
+evidence path for every scenario it reports.
 
 - **Used for** — full Playwright QA for new functionality, targeted checks for fixes and
   changes to an existing flow, startup-only for dependency moves.
 - **Adopted by** — every code-modifying flow run.
 - **Evidence** — screenshots and logs under `.qa-workspace/`, attached to the run's
   Validation stage.
-- **Limits** — the MAUI heads cannot be driven, so validation targets the harnesses; the
-  Playwright profile is shared per machine, so parallel sessions stagger QA.
+- **Limits** — the MAUI heads cannot be driven, so validation targets the harnesses. Each
+  scenario runs in its own named `playwright-cli` session, `-s=<branch-slug>-<scenario>`, so
+  parallel sessions never share a browser.
 
 ## Browser end-to-end suite
 
