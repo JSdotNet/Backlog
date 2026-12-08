@@ -41,8 +41,10 @@ Write `manifest.json` with `tools/devbook/evidence-run.mjs` — `test-evidence`'
 also takes the capture folder (`.qa-workspace/evidence/<branch>/`, `capture`'s): `--trx` the TRX
 folder, `--capture` the pictures, `--branch` the branch the run proves, `--depth` the depth Verify
 ran. It writes `branch`, `commit`, `ranAt`, `depth` and one item per matched result and per
-picture, `path` relative to the folder. A journey item `journey-run` returned is added by hand
-until Backlog has a journey suite. Then validate it;
+picture, `path` relative to the folder. `--journeys [<root>]` adds the journey runs: it copies
+each run folder under `<root>/.devbook/domain/` — the worktree root when `<root>` is left out —
+to `journeys/` at its path below `<root>`, with the items `journey-run`'s "Return" lists. Then
+validate it;
 an invalid manifest is a failed publish:
 
 ```bash
@@ -94,7 +96,11 @@ git rm -r -q --cached --ignore-unmatch -- ':(glob).devbook/domain/**/scenarios/*
 
 ## The workflow
 
-`.github/workflows/evidence.yml` is this block with Backlog's produce step.
+`.github/workflows/evidence.yml` is this block with Backlog's produce step. Its runner cannot
+start the AppHost the journeys walk, so the step carries the last published journey runs forward:
+it extracts every `<short-sha>/journeys/` tree of `evidence/main` into `.wip/evidence/carried/`
+and passes `--journeys .wip/evidence/carried`. A journey run changes only when a run that walked
+it publishes.
 
 ```yaml
 name: evidence

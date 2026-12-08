@@ -4,13 +4,20 @@
 // .agents/skills/publish-evidence.md).
 //
 //   node tools/devbook/evidence-run.mjs --out <run folder> [--trx <folder>]
-//        [--capture <folder>] [--branch <name>] [--depth <depth>] [--ran-at <iso>]
+//        [--capture <folder>] [--journeys [<root>]] [--branch <name>]
+//        [--depth <depth>] [--ran-at <iso>]
 //
-// Copies every TRX file under --trx into <out>/tests/ and every picture under
-// --capture into <out>/capture/, then writes <out>/manifest.json in the version 1
-// shape `.devbook/_tools/devbook-meta/evidence-manifest.schema.json` fixes: one
-// `test` item per TRX result a chapter's `dotnet` link names, claiming that
-// chapter, and one `screenshot` item per picture. The links are read from the
+// Copies every TRX file under --trx into <out>/tests/, every picture under
+// --capture into <out>/capture/, and every journey run folder under --journeys —
+// each `<root>/.devbook/domain/**/scenarios*/<journey>/` holding a run.json,
+// <root> the worktree root when omitted — into <out>/journeys/ at its path below
+// <root>, then writes <out>/manifest.json in the version 1 shape
+// `.devbook/_tools/devbook-meta/evidence-manifest.schema.json` fixes: one `test`
+// item per TRX result a chapter's `dotnet` link names, claiming that chapter, one
+// `screenshot` item per picture, and per journey run the items
+// .agents/skills/journey-run.md "Return" lists, claiming the journey. The nightly
+// passes --journeys the runs it carried forward from evidence/main, since its
+// runner cannot walk them. The links are read from the
 // graph `build.mjs --print` writes; no runner format reaches devbook, which reads
 // the manifest alone. It prints the links no result answered, one per line, and
 // never drops a failed result.
@@ -19,8 +26,9 @@
 // `devbook:update`, so this recipe lives here, as check-metadata.mjs does.
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
-import { basename, extname, join, relative, resolve, sep } from 'node:path';
+import { existsSync } from 'node:fs';
+import { copyFile, cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PICTURES = new Set(['.png', '.jpg', '.jpeg', '.webp']);
@@ -133,6 +141,77 @@ export function mapResults(links, files) {
   return { items: [...items.values()], unanswered };
 }
 
+/** Whether a run.json's path below a root is a journey run's: `.devbook/domain/<context>/scenarios<.name>/<journey>/run.json`. */
+export function isJourneyRun(relPath) {
+  const segments = relPath.split(/[\\/]/);
+  return (
+    segments.length >= 6 &&
+    segments[0] === '.devbook' &&
+    segments[1] === 'domain' &&
+    segments.at(-1) === 'run.json' &&
+    /^scenarios(?:\.[^./]+)*$/i.test(segments.at(-3))
+  );
+}
+
+/**
+ * The manifest items of one journey run, as .agents/skills/journey-run.md
+ * "Return" lists them: the run, `failed` when a part failed, `skipped` when none
+ * did and one is `not-run`, else `passed`; each label this run took, `captured`
+ * — a label whose shot an earlier run took is left out — and each failed part's
+ * failure screenshot, `failed`. `folder` is the run folder's path relative to the
+ * manifest; `exists(name)` says whether a file the run names is in it.
+ */
+export function journeyItems(run, folder, exists = () => true) {
+  const claim = run.journey;
+  const parts = Array.isArray(run.parts) ? run.parts : [];
+  const outcome = parts.some((part) => part.outcome === 'failed')
+    ? 'failed'
+    : parts.some((part) => part.outcome !== 'passed')
+      ? 'skipped'
+      : 'passed';
+  const items = [{ claim, kind: 'journey', path: `${folder}/run.json`, outcome }];
+  for (const shot of Object.values(run.shots ?? {})) {
+    if (shot?.file && shot.ranAt === run.ranAt && exists(shot.file)) {
+      items.push({ claim, kind: 'screenshot', path: `${folder}/${shot.file}`, outcome: 'captured' });
+    }
+  }
+  for (const part of parts) {
+    if (part.outcome === 'failed' && part.failureShot && exists(part.failureShot)) {
+      items.push({ claim, kind: 'screenshot', path: `${folder}/${part.failureShot}`, outcome: 'failed' });
+    }
+  }
+  return items;
+}
+
+/**
+ * Copy every journey run folder under `root` into `<runFolder>/journeys/`, at its
+ * path below `root`, and return their manifest items. A run.json that is not
+ * version 3 or names no journey is reported and left out.
+ */
+export async function collectJourneys(root, runFolder) {
+  const items = [];
+  for (const file of await filesUnder(join(root, '.devbook', 'domain'), (name) => name === 'run.json')) {
+    const rel = relative(root, file).split(sep).join('/');
+    if (!isJourneyRun(rel)) continue;
+    let run;
+    try {
+      run = JSON.parse(await readFile(file, 'utf8'));
+    } catch (error) {
+      console.error(`${rel}: ${error.message}; left out`);
+      continue;
+    }
+    if (run?.version !== 3 || typeof run.journey !== 'string' || !run.journey) {
+      console.error(`${rel}: not a run.json version 3 naming its journey; left out`);
+      continue;
+    }
+    const source = dirname(file);
+    const folder = `journeys/${dirname(rel)}`;
+    await cp(source, join(runFolder, folder), { recursive: true });
+    items.push(...journeyItems(run, folder, (name) => existsSync(join(source, name))));
+  }
+  return items;
+}
+
 async function filesUnder(folder, keep) {
   const found = [];
   let entries;
@@ -166,6 +245,20 @@ function printGraph(root) {
 function option(args, name) {
   const at = args.indexOf(name);
   return at >= 0 ? args[at + 1] : undefined;
+}
+
+/** An option whose value may be left out: `fallback` when it is, undefined when the option is absent. */
+function optionalValue(args, name, fallback) {
+  const at = args.indexOf(name);
+  if (at < 0) return undefined;
+  const value = args[at + 1];
+  return value === undefined || value.startsWith('--') ? fallback : value;
+}
+
+function inside(root, given, name) {
+  const folder = resolve(root, given);
+  if (folder !== root && !folder.startsWith(root + sep)) throw new Error(`${name} ${given} is outside the worktree`);
+  return folder;
 }
 
 async function main(args) {
@@ -203,6 +296,14 @@ async function main(args) {
     }
   }
 
+  const journeysRoot = optionalValue(args, '--journeys', '.');
+  let journeys = 0;
+  if (journeysRoot !== undefined) {
+    const found = await collectJourneys(inside(root, journeysRoot, '--journeys'), runFolder);
+    journeys = found.filter((item) => item.kind === 'journey').length;
+    items.push(...found);
+  }
+
   const git = (...rest) => execFileSync('git', rest, { cwd: root }).toString('utf8').trim();
   const manifest = {
     version: 1,
@@ -215,7 +316,7 @@ async function main(args) {
   await writeFile(join(runFolder, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
 
   const shown = relative(root, runFolder).split(sep).join('/');
-  console.log(`${shown}/manifest.json: ${items.length} items from ${files.length} TRX files`);
+  console.log(`${shown}/manifest.json: ${items.length} items from ${files.length} TRX files and ${journeys} journey runs`);
   if (unanswered.length) {
     console.log(`${unanswered.length} tests links no result answered:`);
     for (const line of unanswered) console.log(`  ${line}`);
