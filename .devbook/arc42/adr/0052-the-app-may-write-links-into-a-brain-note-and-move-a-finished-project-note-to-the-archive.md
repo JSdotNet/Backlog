@@ -19,7 +19,7 @@ Proposed, 2026-11-11. The link writer is built, and so is §5's archive move: a
 plan that finishes while the app is open offers it once per device in a toast, the
 press moves the note and repoints the plan's Knowledge Refs, and
 `list_brain_reviews` lists the notes still to move
-([Archiving a finished plan's project note](../../domain/work/features.md#archiving-a-finished-plans-project-note)).
+([Archiving a finished plan's project note](../../domain/work/features.plan.md#archiving-a-finished-plans-project-note)).
 The repository owner decided the link
 writer on 2026-10-29, as design question Q1 and change C15 of the GTD and PARA
 exploration, choosing option (b) of three. The owner decided the archive move
@@ -110,7 +110,7 @@ service's [invariants](../../domain/brain/domain.invariants.md#cross-linking).
 
 When the plan a project note names in its `roadmap` field is done, the app
 offers to archive the note. On the person's press, it moves the note's file into
-the Brain's archive area ([Archiving a finished plan's project note](../../domain/work/features.md#archiving-a-finished-plans-project-note) says how the offer reads). The move changes no byte inside the file. A Brain
+the Brain's archive area ([Archiving a finished plan's project note](../../domain/work/features.plan.md#archiving-a-finished-plans-project-note) says how the offer reads). The move changes no byte inside the file. A Brain
 without an archive area gets no offer.
 
 ### 6. Capture stays create-only, and the link writer is a second port

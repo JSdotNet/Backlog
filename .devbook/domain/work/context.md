@@ -85,7 +85,7 @@ The settings screen lists each feature flag below from the feature catalog in `A
 type: feature-flag
 key: github-integration
 default: on
-related: [".devbook/domain/work/features.md#issue-projection-and-state-read-back"]
+related: [".devbook/domain/work/features.task.md#issue-projection-and-state-read-back"]
 ```
 
 - **On:** Offers GitHub access in settings, pushing an entry to an issue, and refreshing issue or pull request state.
@@ -100,7 +100,7 @@ related: [".devbook/domain/work/features.md#issue-projection-and-state-read-back
 type: feature-flag
 key: copilot-cli
 default: on
-related: [".devbook/domain/work/features.md#hand-off-to-copilot-cli"]
+related: [".devbook/domain/work/features.task.md#hand-off-to-copilot-cli"]
 ```
 
 - **On:** Offers to start GitHub Copilot CLI from an entry, and from a devbook chapter in Devbook.
@@ -115,7 +115,7 @@ related: [".devbook/domain/work/features.md#hand-off-to-copilot-cli"]
 type: feature-flag
 key: ai-assistant
 default: on
-related: [".devbook/domain/work/features.md#ai-assistance-over-the-visible-backlog"]
+related: [".devbook/domain/work/features.task.md#ai-assistance-over-the-visible-backlog"]
 ```
 
 - **On:** Shows the assistant panel in the app chrome, which answers questions about the visible task content through Azure Foundry.
@@ -129,7 +129,7 @@ type: setting
 key: my-day-preferences.json
 scope: user
 default: on
-related: [.devbook/domain/work/features.md#my-day, .devbook/domain/work/domain.md#my-day, .devbook/domain/work/requirements.md#my-day, .devbook/arc42/adr/0032-my-day-preferences-ride-the-task-feed.md]
+related: [.devbook/domain/work/features.task.md#my-day, .devbook/domain/work/domain.md#my-day, .devbook/domain/work/requirements.task.md#my-day, .devbook/arc42/adr/0032-my-day-preferences-ride-the-task-feed.md]
 ```
 
 Whether today's [My Day](domain.md#my-day) starts empty each morning. On, the
@@ -154,7 +154,7 @@ type: setting
 key: planning-velocity.json
 scope: user
 default: 7
-related: [.devbook/domain/work/features.md#placing-a-plan-in-time, .devbook/domain/work/features.md#syncing-the-plan-between-devices, .devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md#4-the-importer-places-the-window-velocity-is-the-readers, .devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md, .devbook/domain/work/context.md#working-week]
+related: [.devbook/domain/work/features.plan.md#placing-a-plan-in-time, .devbook/domain/work/features.plan.md#syncing-the-plan-between-devices, .devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md#4-the-importer-places-the-window-velocity-is-the-readers, .devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md, .devbook/domain/work/context.md#working-week]
 ```
 
 This setting is how many story points the reader gets through in a working week.
@@ -167,15 +167,15 @@ It is the divisor behind one thing only: an imported plan that states no due
 date gets a **length from its effort**. Each of its repository
 [parts](domain.md#part) is as long as the story points registered by the work
 filed there, divided by that repository's figure, and
-[never shorter than a day](requirements.md#requirement-a-plan-is-never-shorter-than-its-start-day).
+[never shorter than a day](requirements.plan.md#requirement-a-plan-is-never-shorter-than-its-start-day).
 A plan that does state a due date
-[ends on it](requirements.md#requirement-a-due-date-ends-the-plan-whatever-its-effort),
+[ends on it](requirements.plan.md#requirement-a-due-date-ends-the-plan-whatever-its-effort),
 and this figure is not consulted.
 
 It is a **reading preference, not an estimate** (ADR 0013, ruling 4). The effort
 stays the tasks' own, added and never invented; the placement adds only how fast
 the reader says they work through it. A plan whose window is still sized by its
-effort [keeps up with its work](features.md#placing-a-plan-in-time) at the pace in
+effort [keeps up with its work](features.plan.md#placing-a-plan-in-time) at the pace in
 use, so changing the pace re-lays those bars. A measured pace moves them too, at
 the next load.
 
@@ -194,7 +194,7 @@ measuring period.
 A **measuring period** is whole calendar weeks, today included. Its hours include
 the [day overrides](domain.md#day-override) in it, while a working week stays the
 weekly pattern's total
-([requirement](requirements.md#requirement-a-measured-pace-counts-the-hours-in-its-stretch)).
+([requirement](requirements.plan.md#requirement-a-measured-pace-counts-the-hours-in-its-stretch)).
 With no overrides it measures the points divided by its weeks (2, 4 or 8), and a
 blocked day raises the figure. A period that finished nothing estimated measured
 no pace and cannot be picked. Besides the typed pace, only the choice is stored.
@@ -213,7 +213,7 @@ for its own repository:
 
 A plan filed under several repositories draws a bar in each of their
 [bands](domain.md#band), and its window ends on the latest of those bars
-([Placing a plan in time](features.md#placing-a-plan-in-time)). An entry filed
+([Placing a plan in time](features.plan.md#placing-a-plan-in-time)). An entry filed
 under two repositories counts in full toward both. A repository keeps no pace of
 its own until the reader sets one, so no bar moves on upgrading. The first change
 gives it its own entry. The half not being changed, the typed pace or the choice,
@@ -223,13 +223,13 @@ their Settings alias, compared without regard to case.
 Per value:
 
 - **A pace that cannot be read**
-  [reads as seven points a working week](requirements.md#requirement-a-pace-that-cannot-be-read-is-seven-points-a-week).
+  [reads as seven points a working week](requirements.plan.md#requirement-a-pace-that-cannot-be-read-is-seven-points-a-week).
   On the default week that is about 1.4 points a worked day. A pace of zero gives
   no length, and a default nobody chose should place a plan rather than refuse.
 - **A file from when the pace was a day** holds `storyPointsPerDay` and reads
   as seven times it; the next change writes `storyPointsPerWeek` in its place.
 - **A typed pace the roadmap cannot store as typed**
-  [is refused](requirements.md#requirement-a-typed-pace-the-roadmap-cannot-store-as-typed-is-refused).
+  [is refused](requirements.plan.md#requirement-a-typed-pace-the-roadmap-cannot-store-as-typed-is-refused).
   The file and the field hold four decimal places, so a finer pace would be
   written as zero and silently read back as the default. A parser that allowed
   group separators would read `2,5` as `25`. Every imported plan would be a
@@ -265,7 +265,7 @@ How the pace is stored and travels:
   pace, the chosen source and every repository's own pace travel between their
   paired devices. A second machine then does not start again at seven
   ([ADR 0018](../../arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md);
-  see [Syncing the plan between devices](features.md#syncing-the-plan-between-devices)).
+  see [Syncing the plan between devices](features.plan.md#syncing-the-plan-between-devices)).
 - The working week travels with the pace, as a `workingWeek` key in the same file
   and the same synced document
   ([ADR 0019](../../arc42/adr/0019-roadmap-counts-the-working-week.md)). The key
@@ -273,7 +273,7 @@ How the pace is stored and travels:
   per [day override](domain.md#day-override). A file without the key reads the
   device's own [working week](context.md#working-week), or the
   default week, and writes the key on its next change. How the overrides travel
-  is in [the requirements](requirements.md#carrying-the-pace-with-the-person).
+  is in [the requirements](requirements.plan.md#carrying-the-pace-with-the-person).
 
 ## Working week
 
@@ -282,7 +282,7 @@ type: setting
 key: working-hours.json
 scope: user
 default: Monday to Friday 09:00-17:30; Saturday and Sunday not worked
-related: [.devbook/domain/insights/features.md#personal-productivity-dashboard, .devbook/domain/insights/features.md#hours-worked, .devbook/domain/insights/domain.md#office-hours, .devbook/domain/work/features.md#placing-a-plan-in-time, .devbook/domain/work/domain.md#working-week, .devbook/domain/work/domain.md#day-override, .devbook/domain/work/features.md#blocking-and-unblocking-a-day, .devbook/domain/work/features.md#setting-days-off-in-a-list, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md]
+related: [.devbook/domain/insights/features.md#personal-productivity-dashboard, .devbook/domain/insights/features.md#hours-worked, .devbook/domain/insights/domain.md#office-hours, .devbook/domain/work/features.plan.md#placing-a-plan-in-time, .devbook/domain/work/domain.md#working-week, .devbook/domain/work/domain.md#day-override, .devbook/domain/work/features.plan.md#blocking-and-unblocking-a-day, .devbook/domain/work/features.plan.md#setting-days-off-in-a-list, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md]
 tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.WorkingHoursSettingsStoreTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsWorkingHoursTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.The_grid_outlines_the_hours_of_the_working_week]
 ```
 
@@ -306,9 +306,9 @@ here from Insights under
 
 On the dashboard the working week is presentation only. The hour grids outline the hours the week claims, and nothing else changes: no figure is recomputed and no work is excluded. Agent-active time at eleven at night counts as much as time at eleven in the morning. A grid that quietly dropped out-of-hours work would answer a different question from the one its tile is named for. The outline lets the reader see the difference.
 
-The roadmap does count it ([ADR 0019](../../arc42/adr/0019-roadmap-counts-the-working-week.md), proposed). A plan sized by its effort is counted over the hours this week claims and skips the days not worked. A pace's week is this week's total hours. Day and week columns show their working hours, and days not worked are shaded. See [Placing a plan in time](features.md#placing-a-plan-in-time).
+The roadmap does count it ([ADR 0019](../../arc42/adr/0019-roadmap-counts-the-working-week.md), proposed). A plan sized by its effort is counted over the hours this week claims and skips the days not worked. A pace's week is this week's total hours. Day and week columns show their working hours, and days not worked are shaded. See [Placing a plan in time](features.plan.md#placing-a-plan-in-time).
 
-This setting holds the weekly pattern only. A single date that differs from it, a holiday or a worked Saturday, is a [day override](domain.md#day-override). The person sets it on the roadmap, by pressing a day head ([Blocking and unblocking a day](features.md#blocking-and-unblocking-a-day)) or in the Days off dialog ([Setting days off in a list](features.md#setting-days-off-in-a-list)). A day override travels inside the same `workingWeek` key.
+This setting holds the weekly pattern only. A single date that differs from it, a holiday or a worked Saturday, is a [day override](domain.md#day-override). The person sets it on the roadmap, by pressing a day head ([Blocking and unblocking a day](features.plan.md#blocking-and-unblocking-a-day)) or in the Days off dialog ([Setting days off in a list](features.plan.md#setting-days-off-in-a-list)). A day override travels inside the same `workingWeek` key.
 
 The dashboard's hour grids ignore the overrides. Its [Hours worked](../insights/features.md#hours-worked) part reads them, because it splits the person's actual hours by their [office hours](../insights/domain.md#office-hours), and a blocked date has none.
 

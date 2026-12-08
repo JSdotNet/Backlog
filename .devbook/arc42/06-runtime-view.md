@@ -253,7 +253,7 @@ sequenceDiagram
 ## Mobile My Day and Task Push
 
 ```meta
-related: [".devbook/arc42/05-building-block-view.md#mobile-app", ".devbook/arc42/06-runtime-view.md#mobile-capture-and-sync", ".devbook/domain/work/features.md#my-day", ".devbook/domain/work/domain.task.md#agenda-time", ".devbook/domain/work/domain.md#completed", ".devbook/arc42/adr/0032-my-day-preferences-ride-the-task-feed.md", ".devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md"]
+related: [".devbook/arc42/05-building-block-view.md#mobile-app", ".devbook/arc42/06-runtime-view.md#mobile-capture-and-sync", ".devbook/domain/work/features.task.md#my-day", ".devbook/domain/work/domain.task.md#agenda-time", ".devbook/domain/work/domain.md#completed", ".devbook/arc42/adr/0032-my-day-preferences-ride-the-task-feed.md", ".devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md"]
 ```
 
 The phone's Today tab is My Day and nothing else. It reads the owner's task feed, not a My Day endpoint, and keeps only a projection of it. All four writes go through the device outbox:
@@ -320,8 +320,8 @@ sequenceDiagram
   - a non-task document never becomes a row: a `capture` is the Inbox's (ADR 0009), a `note` folds into its own view (ADR 0025).
 - **Preferences are kept, not folded.** A `my-day-preferences` document is taken out of the page, the later `UpdatedAt` wins, and it is saved in the same transaction. The phone never writes it and reads `clearsOvernight: true` until one arrives (ADR 0032).
 - **The roadmap plan is kept the same way.** A `work-plan` document is taken out of the page whole. Desktops write the plan under `work-plan` (local ADR 0073 §10), and the phone still reads a `roadmap-plan` one, which the replica keeps until the plan is next edited. The later `UpdatedAt` wins, and it is saved in the same transaction. The phone reads only each item's `tag` and `myDayOn` off it and never writes it (local ADR 0072 §8). A file from a build without its table pulls the feed from the start once; a file that kept it as `roadmap_plan` renames it to `work_plan` and keeps its cursor.
-- **My Day is arithmetic.** The phone applies the desktop's rule ([My Day](../domain/work/requirements.md#my-day), [one rule](../domain/work/domain.invariants.md#invariant-a-task-and-a-plan-are-in-my-day-by-one-rule)) over `task_view` and the kept preferences (ADR 0032 §5). A plan's stamp is the `myDayOn` of the items carrying its tag, matched by the roadmap's slug. The phone has no session queue, so a plan's run state reads off its entries alone.
-- **Other rows are one open list.** Timed tasks come first by agenda start, then the untimed in My Day order, with Done today below (`.devbook/domain/work/features.md#my-day`). A carried row has no agenda time and sits with the untimed.
+- **My Day is arithmetic.** The phone applies the desktop's rule ([My Day](../domain/work/requirements.task.md#my-day), [one rule](../domain/work/domain.invariants.md#invariant-a-task-and-a-plan-are-in-my-day-by-one-rule)) over `task_view` and the kept preferences (ADR 0032 §5). A plan's stamp is the `myDayOn` of the items carrying its tag, matched by the roadmap's slug. The phone has no session queue, so a plan's run state reads off its entries alone.
+- **Other rows are one open list.** Timed tasks come first by agenda start, then the untimed in My Day order, with Done today below (`.devbook/domain/work/features.task.md#my-day`). A carried row has no agenda time and sits with the untimed.
 - **A rejected cursor starts over.** `sync.cursor_malformed` or `sync.cursor_expired` drops the cursor and pulls from the beginning; kept rows fold to the same result. Any other failure keeps the list with one line saying why.
 - **Adding is a push.** The phone builds a `TaskChange` with a `Guid.CreateVersion7()` id and the typed title. It sets type `task`, status `draft` and priority `medium`, with `CreatedAt` now and `InMyDayOn` today. When the words name a clock time ("Call Kim at 3pm"), quick add takes it out of the title and sets `AgendaAt` to it and `AgendaMinutes` to 30 ([Agenda time](../domain/work/domain.task.md#agenda-time)). It is queued as outbox kind `task` and posted to `POST /api/sync/tasks` with a capture's order, backoff and waiting marker. A retry sends the same id, and the whole-document upsert makes it idempotent (ADR 0005).
 - **At once, then replaced.** The `task_view` row is written at queue time with server stamp 0, marked waiting. The pull after delivery brings back the replica's copy, which replaces it.
@@ -358,7 +358,7 @@ sequenceDiagram
 ```
 
 - **The phone never spawns an occurrence.** The desktop's merge runs Occurrence Spawning, as the desktop's own tick does. The successor is a desktop write that the next sync pushes and the phone pulls.
-- **Nothing spawns twice.** The merge refuses a version it holds, and two desktops derive the same successor id, so the replica keeps one document. Which tick spawns and which does not is [Recurring tasks](../domain/work/requirements.md#recurring-tasks).
+- **Nothing spawns twice.** The merge refuses a version it holds, and two desktops derive the same successor id, so the replica keeps one document. Which tick spawns and which does not is [Recurring tasks](../domain/work/requirements.task.md#recurring-tasks).
 
 ## Sync Item Lifecycle
 

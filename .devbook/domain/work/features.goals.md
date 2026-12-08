@@ -5,8 +5,8 @@ type: features
 ```
 
 > The goal and impediment features of Work, described in business/ubiquitous
-> language rather than implementation terms. The task's and the plan's are on
-> [features.md](features.md).
+> language rather than implementation terms. The task's are on
+> [features.task.md](features.task.md), the plan's on [features.plan.md](features.plan.md).
 
 Every feature here is always on but [the weekly review](#the-weekly-review), behind the [Weekly review](context.md#weekly-review) flag. Why goals and impediments are the model is local [ADR 0035](../../arc42/adr/0035-goals-and-impediments-replace-sprints.md).
 
@@ -253,10 +253,10 @@ For each open impediment, the reading gives who it is with, its days open, its c
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/domain.impediment.md#blocked-task-policy, .devbook/domain/work/features.md#marking-a-task-blocked, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md]
+related: [.devbook/domain/work/domain.impediment.md#blocked-task-policy, .devbook/domain/work/features.task.md#marking-a-task-blocked, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md]
 ```
 
-Retired. Marking a task blocked used to raise a New impediment, which nobody resolved for the person, so the stand-up kept listing blockers whose tasks were long done. A task's [blocked mark](features.md#marking-a-task-blocked) now raises nothing, and a person [raises an impediment](#raising-an-impediment) themselves.
+Retired. Marking a task blocked used to raise a New impediment, which nobody resolved for the person, so the stand-up kept listing blockers whose tasks were long done. A task's [blocked mark](features.task.md#marking-a-task-blocked) now raises nothing, and a person [raises an impediment](#raising-an-impediment) themselves.
 
 The impediments it raised stay. Each holds back its one task, so it reads ready to resolve once that task is settled.
 
@@ -276,7 +276,7 @@ A goal defines neither mark: it names a pull request by its repository and numbe
 
 ```meta
 type: feature
-related: [.devbook/domain/work/requirements.goals.md#the-weekly-review, .devbook/domain/work/context.md#weekly-review, .devbook/domain/work/features.md#next-actions, .devbook/domain/work/features.md#archiving-a-finished-plans-project-note, .devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md, .devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md]
+related: [.devbook/domain/work/requirements.goals.md#the-weekly-review, .devbook/domain/work/context.md#weekly-review, .devbook/domain/work/features.task.md#next-actions, .devbook/domain/work/features.plan.md#archiving-a-finished-plans-project-note, .devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md, .devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md]
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewChecklistBuilderTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewSurfaceTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_weekly_review_takes_the_screen_over_the_view_and_a_second_press_returns_to_it]
 ```
 
@@ -299,7 +299,7 @@ The review walks three stages, one at a time: **Get clear**, **Get current** and
 | Get clear | each unprocessed Inbox item | **Open the Inbox** |
 | Get clear | each note in the Brain's inbox area | **Open the note** |
 | Get clear | each deferred Inbox item due by the sixth day from today, and each deferred with no review date ("No review date: look at it again") | **Open the Inbox** |
-| Get current | each plan with open entries and no [next action](features.md#next-actions) | **Mark next action** on its first draft step that can move, else **Open the task** of its first open step |
+| Get current | each plan with open entries and no [next action](features.task.md#next-actions) | **Mark next action** on its first draft step that can move, else **Open the task** of its first open step |
 | Get current | each roadmap plan no entry carries | **Open the plan** |
 | Get current | each `projects/` note whose `roadmap` names no plan the roadmap or the backlog carries | **Open the note**, **Move to archive** |
 | Get current | each finished plan's project note still in `projects/` | **Move to archive**, **Open the note** |
@@ -310,7 +310,7 @@ The review walks three stages, one at a time: **Get clear**, **Get current** and
 | Get creative | each note whose `review` date has come, or whose value is no date | **Open the note** |
 | Get creative | each `areas/` note none of whose tasks was created, started or completed in the last 30 days | **Open the note** |
 
-A press that shows something leaves the review for it: the Inbox, the note in the Devbook on the Brain, the entry in the Tasks view, the Goals view, or the Tasks view on the plan. A press that writes stays and reads the review again, so the line it answered goes. **Mark next action** makes the step ready. **Move to archive** moves the note unchanged into the Brain's archive area, and a finished plan's note has its plan's `#brain:` Knowledge Refs pointed at the new path, as the [roadmap's offer](features.md#archiving-a-finished-plans-project-note) does. A refused action says why on the review and leaves the line.
+A press that shows something leaves the review for it: the Inbox, the note in the Devbook on the Brain, the entry in the Tasks view, the Goals view, or the Tasks view on the plan. A press that writes stays and reads the review again, so the line it answered goes. **Mark next action** makes the step ready. **Move to archive** moves the note unchanged into the Brain's archive area, and a finished plan's note has its plan's `#brain:` Knowledge Refs pointed at the new path, as the [roadmap's offer](features.plan.md#archiving-a-finished-plans-project-note) does. A refused action says why on the review and leaves the line.
 
 A stage with nothing left reads done: its option carries a check and the word "done", and the stage says **Clear**. The review reads when it opens, on **Refresh**, after a press that writes, and when the Brain's setting moves or its index is rebuilt. The areas are found by name or folder from the Brain's conventions, the PARA default otherwise. The tasks are every entry in the backlog, whatever the header's repository scope, since the plans are the whole roadmap's. A read that fails says so and draws no stage as done.
 
@@ -367,11 +367,11 @@ A change made on the phone shows there once a desktop has applied it. When a des
 
 ```meta
 type: feature
-depends-on: [.devbook/domain/work/features.md#multi-device-sync]
+depends-on: [.devbook/domain/work/features.task.md#multi-device-sync]
 related: [.devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md, .devbook/domain/work/requirements.goals.md#syncing-goals-and-impediments]
 ```
 
-Keep every goal and impediment the same on every paired device. They [travel as one document each](requirements.goals.md#requirement-goals-and-impediments-travel-as-one-document-each), beside the tasks the devices already sync ([Multi-device sync](features.md#multi-device-sync)).
+Keep every goal and impediment the same on every paired device. They [travel as one document each](requirements.goals.md#requirement-goals-and-impediments-travel-as-one-document-each), beside the tasks the devices already sync ([Multi-device sync](features.task.md#multi-device-sync)).
 
 Each document is replaced whole, never merged, so [the newer change wins](requirements.goals.md#requirement-the-newer-change-wins-per-document) and the older is lost, [a deletion](requirements.goals.md#requirement-a-deletion-travels-like-a-change) included. An impediment is never deleted: it is resolved.
 
