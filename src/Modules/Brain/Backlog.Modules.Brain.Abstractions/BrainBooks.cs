@@ -59,6 +59,20 @@ public sealed record BrainSeriesProgress(int Read, int Known)
     public override string ToString() => $"read {Read} of {Known}";
 }
 
+/// <summary>One series as its reader walks it: the books already read, then the
+/// ones still to read, each in shelf order.</summary>
+/// <param name="Series">The series, as the reader picked it.</param>
+/// <param name="Read">Its read books, in series order.</param>
+/// <param name="ToRead">Its wishlist books, in series order.</param>
+public sealed record BrainSeriesRun(string Series, IReadOnlyList<BrainBook> Read, IReadOnlyList<BrainBook> ToRead)
+{
+    /// <summary>The first book still to read; null once the series is read.</summary>
+    public BrainBook? Next => ToRead.Count > 0 ? ToRead[0] : null;
+
+    /// <summary>How far through the series its reader is.</summary>
+    public BrainSeriesProgress Progress => new(Read.Count, Read.Count + ToRead.Count);
+}
+
 /// <summary>A book under New in your series: past the highest index read in its
 /// series.</summary>
 /// <param name="Book">The wishlist book.</param>
@@ -272,6 +286,22 @@ public static partial class BrainBooks
         var key = SeriesKey(book);
         var series = books.Where(other => SeriesComparer.Equals(SeriesKey(other), key)).ToList();
         return new BrainSeriesProgress(series.Count(other => other.Status == BrainBookStatus.Read), Math.Max(series.Count, 1));
+    }
+
+    /// <summary><paramref name="series"/> among <paramref name="books"/>, matched
+    /// the way <see cref="SeriesKey"/> reads it: what is read, then what is left,
+    /// each in shelf order.</summary>
+    public static BrainSeriesRun SeriesRun(IEnumerable<BrainBook> books, string series)
+    {
+        ArgumentNullException.ThrowIfNull(books);
+        ArgumentException.ThrowIfNullOrWhiteSpace(series);
+
+        var key = series.Trim();
+        var inSeries = Sort(books.Where(book => SeriesComparer.Equals(SeriesKey(book), key)));
+        return new BrainSeriesRun(
+            key,
+            [.. inSeries.Where(book => book.Status == BrainBookStatus.Read)],
+            [.. inSeries.Where(book => book.Status == BrainBookStatus.Wishlist)]);
     }
 
     /// <summary>
