@@ -261,6 +261,26 @@ public sealed class McpScopeGateTests
         Assert.Equal("propose_restore", Assert.Single(audit.Records).Tool);
     }
 
+    /// <summary><c>clear_notifications</c> settles the person's notifications in bulk, so it needs
+    /// <c>work:admin</c> (local ADR 0058 §4): a grant that publishes and closes its own
+    /// notifications through <c>notify:ask</c>, even beside <c>work:write</c>, is refused it before
+    /// anything is read or settled.</summary>
+    [Fact]
+    public async Task A_grant_without_work_admin_is_refused_clear_notifications()
+    {
+        var audit = new RecordingAuditLog();
+        await using var harness = new Harness(audit);
+        using var client = harness.CreateClient();
+
+        var body = await CallToolAsync(client, "clear_notifications", [McpScopes.NotifyAsk, McpScopes.WorkWrite], new { });
+
+        Assert.Contains("needs the scope " + Escaped(McpScopes.WorkAdmin), body, StringComparison.Ordinal);
+        var call = Assert.Single(audit.Records);
+        Assert.Equal("clear_notifications", call.Tool);
+        Assert.Equal(McpCallOutcome.Refused, call.Outcome);
+        Assert.Equal(TestGrant, call.Caller);
+    }
+
     /// <summary>A grant holding only a single-purpose scope - the Question hook's
     /// <c>notify:ask</c> - calls no tool, <c>request_access</c> included: the refusal is
     /// in-band, says how to ask instead, and the audit names the grant (local ADR 0024).</summary>

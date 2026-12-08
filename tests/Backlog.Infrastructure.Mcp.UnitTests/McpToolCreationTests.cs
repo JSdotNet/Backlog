@@ -68,8 +68,9 @@ public class McpToolCreationTests
     ];
 
     /// <summary>The writers that destroy: <c>delete_goal</c> removes a goal and what it holds,
-    /// and <c>revoke_agent</c> cuts an agent off for good. Every other writer adds or replaces.</summary>
-    private static readonly string[] Destructive = [GoalTools.DeleteGoal, GrantTools.RevokeAgent];
+    /// <c>revoke_agent</c> cuts an agent off for good, and <c>clear_notifications</c> settles
+    /// notifications no later call reopens. Every other writer adds or replaces.</summary>
+    private static readonly string[] Destructive = [GoalTools.DeleteGoal, GrantTools.RevokeAgent, ClearTools.ClearNotifications];
 
     /// <summary>
     /// Every tool builds, under the name the catalog claims, and reaches the wire
@@ -84,7 +85,7 @@ public class McpToolCreationTests
     /// a write claiming to be a read is worse than an unstated hint, and a write
     /// quietly flattened into one more read is how that happens. Every writer is
     /// held to <c>DestructiveHint == false</c> besides, but the one in
-    /// <see cref="Destructive"/>: <c>delete_goal</c> is the only delete here.
+    /// <see cref="Destructive"/>, the deletes and the bulk clear.
     /// </para>
     /// <para>
     /// Naming the readers rather than the writers is deliberate. A tool added
@@ -153,6 +154,7 @@ public class McpToolCreationTests
                 LoopTools.CheckIn,
                 SessionRequestTools.ClaimDelivery,
                 SessionRequestTools.ClaimSessionRequest,
+                ClearTools.ClearNotifications,
                 NotificationTools.Close,
                 TrackerTools.Comment,
                 GoalTools.CreateGoal,
@@ -276,6 +278,9 @@ public class McpToolCreationTests
             schemas["ask"]);
         Assert.Equal(["id", "sessionId", "waitSeconds"], schemas["get_answer"]);
         Assert.Equal(["id", "reason", "sessionId", "answers"], schemas["close"]);
+        // Every argument has a default: the cutoff is seven days, and questions stay out.
+        Assert.Equal(["olderThanDays", "includeQuestions", "reason", "sessionId"], schemas["clear_notifications"]);
+        Assert.Empty(Required(Tools().Single(tool => tool.ProtocolTool.Name == "clear_notifications")));
 
         // A session hook relaying its question passes questions instead of a title (local ADR 0041),
         // so ask requires neither at the schema level; the tool refuses a call with neither.

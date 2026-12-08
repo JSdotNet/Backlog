@@ -275,7 +275,7 @@ old name a grant, a token or a request still carries reads as its new one.
 | --- | --- | --- |
 | `work:read` | `find_item`, `read_item`, `list_entries`, `get_plan_items`, `get_planned_work` (and `get_roadmap`, its alias since ADR 0073 §10), `list_goals`, `list_change_sets` | every agent |
 | `work:write` | `create_item`, `comment`, `transition`, `set_blocked`, goal attach and detach, `capture_note`, `propose_restore` | coding agents |
-| `work:admin` | `delete_goal`, any bulk change | none |
+| `work:admin` | `delete_goal`, `clear_notifications`, any bulk change | none |
 | `devbook:read` | `read_knowledge_chapter`, `list_annotations`, `devbook_get_state`, `devbook_list_notes`, `list_sync_directions` | every agent |
 | `devbook:write` | `resolve_annotation`, `devbook_post_note`, `devbook_resolve_note`, `devbook_set_state` to `draft` | coding agents |
 | `devbook:decide` | approve, accept, a decided or declined state | never an agent (§7) |
@@ -595,6 +595,7 @@ signing key into Key Vault under a managed identity, with a planned rotation.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-08 | §4: `clear_notifications`, which settles the owner desktop's open notifications older than a cutoff on the person's request, is placed under `work:admin` as a bulk change, so §6's Windows Hello asks on every call. No scope is added. | An agent could not clean up older notifications for the person. Flow-code run `run-mxf3m052-z86q7l`. |
 | 2026-12-08 | §4: a read-only `list_repositories` tool answers each configured repository's owner/name, alias, local clone folder and whether it is archived, never a token or account. It is `work:read`, and on the Herdr mods grant's fixed list of reads. | The herdr IDE's New session view offers Backlog's repositories as its project select. Flow-code run `run-mxdzrfhv-7hqzcs`, PR #2347. |
 | 2026-12-04 | §3 and §4: local ADR 0081 §4's `factory:sequence` row is built. The delivery grant gains it once on the next start; it is non-delegable and locked on the Unauthenticated row, since `decide_gate` records a person's answer. | Plan `factory-configuration`, item `sequencer-tools`. |
 | 2026-12-04 | §4: the Manager grant the app makes on start — not a Manager-role grant a person or an agent makes, which `sessions:dispatch` alone would admit — also calls `list_needs_you`, `list_sessions` and `start_session`, and `answer_question` for an open question a Claude session asked about itself (source `sessions`, subject `sessions/session/<id>`), never a delivery run's gate, a pairing or another context's question. A grant token for an app-made grant carries its name as a claim. | Local ADR 0080 §2–§3's project manager queues and answers under the Manager grant until a grant can be bound to one repository. Plan `herdr-ide` entry 24. |

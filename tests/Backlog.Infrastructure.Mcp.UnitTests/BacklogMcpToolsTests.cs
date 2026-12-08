@@ -144,6 +144,9 @@ public class BacklogMcpToolsTests
                 "get_answer",
                 "close",
 
+                // The person's request to clear older notifications, behind the same key.
+                "clear_notifications",
+
                 // The Inbox's captures: list, read, archive once filed, and capture an action (local ADR 0054).
                 "list_inbox_items",
                 "read_inbox_item",
@@ -201,6 +204,7 @@ public class BacklogMcpToolsTests
         Assert.Equal(SessionFeatures.SessionRequests, SessionsMcpTools.QueueControl.FeatureKey);
         Assert.Equal(SessionFeatures.SessionRequests, WorkMcpTools.EntrySessions.FeatureKey);
         Assert.Equal(NotificationsFeatures.Notifications, NotificationsMcpTools.NeedsYou.FeatureKey);
+        Assert.Equal(NotificationsFeatures.Notifications, NotificationsMcpTools.Clear.FeatureKey);
         Assert.Equal(NotificationsFeatures.Notifications, BacklogMcpTools.Notifications.FeatureKey);
         // The Inbox is always on: its flag is retired, so its tools carry no key.
         Assert.Null(BacklogMcpTools.Inbox.FeatureKey);
@@ -273,7 +277,7 @@ public class BacklogMcpToolsTests
             [WorkMcpTools.EntrySessions, BacklogMcpTools.SessionRequests, SessionsMcpTools.QueueControl, SessionsMcpTools.AgentLimits],
             byKey[SessionFeatures.SessionRequests]);
         Assert.Equal(
-            [BacklogMcpTools.Notifications, NotificationsMcpTools.NeedsYou],
+            [BacklogMcpTools.Notifications, NotificationsMcpTools.NeedsYou, NotificationsMcpTools.Clear],
             byKey[NotificationsFeatures.Notifications]);
 
         // Every other key is one group's. Named rather than asserted as "a few may
@@ -407,13 +411,14 @@ public class BacklogMcpToolsTests
             GrantTools.RevokeAgent,
             LoopTools.CheckIn,
             NeedsYouTools.AnswerQuestion,
+            ClearTools.ClearNotifications,
             EntrySessionTools.StartSession,
             QueueControlTools.SetDispatchPaused,
             AgentLimitTools.SetKillSwitch,
             AgentLimitTools.ResumeRepository
         ];
 
-        string[] destructive = [GoalTools.DeleteGoal, GrantTools.RevokeAgent];
+        string[] destructive = [GoalTools.DeleteGoal, GrantTools.RevokeAgent, ClearTools.ClearNotifications];
 
         // The writes a client may safely repeat, and which ones is not guessable
         // from the verb. On the surface: showing a pane that is already showing
@@ -451,7 +456,9 @@ public class BacklogMcpToolsTests
             // Setting the kill switch to what it is, or resuming a repository again, changes
             // nothing but the resume time.
             AgentLimitTools.SetKillSwitch,
-            AgentLimitTools.ResumeRepository
+            AgentLimitTools.ResumeRepository,
+            // Clearing again finds nothing older still open, so it settles nothing new.
+            ClearTools.ClearNotifications
         ];
 
         var seen = new List<string>();
@@ -791,7 +798,7 @@ public class BacklogMcpToolsTests
 
         features.SetEnabled(NotificationsFeatures.Notifications, enabled: false);
 
-        McpToolGroup[] notifications = [BacklogMcpTools.Notifications, NotificationsMcpTools.NeedsYou];
+        McpToolGroup[] notifications = [BacklogMcpTools.Notifications, NotificationsMcpTools.NeedsYou, NotificationsMcpTools.Clear];
 
         Assert.All(notifications.SelectMany(group => group.ToolNames), name => Assert.False(BacklogMcpTools.IsExposed(name, features)));
         Assert.All(
