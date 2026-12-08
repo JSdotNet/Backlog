@@ -66,7 +66,7 @@ tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.The_brain
 
 The system SHALL list every pull request while Brain is the only chip pressed, and the pressed repositories' pull requests while Brain is pressed beside them.
 
-#### Scenario: Brain alone
+#### Scenario: The Brain alone lists every pull request
 
 - **Given** pull requests in `backlog` and in `tools`
 - **When** the reader presses Brain and opens Pull requests
@@ -557,7 +557,7 @@ tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLifeLensTests.T
 
 The system SHALL show, right of the tab strip while the pane shows the Brain, one choice of *All*, *Work* and *Personal*, each labelled in words, with *All* chosen until the reader picks another.
 
-#### Scenario: First look
+#### Scenario: The lens is three worded radios and All is chosen by default
 
 - **Given** the reader has never picked a lens on this device
 - **When** the pane shows the Brain
@@ -1230,7 +1230,7 @@ tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.LobesAtlasTakeoverTests.The_foo
 
 The system SHALL show under the map the drag and scroll hint with the zoom level, and an orientation marker that turns with the camera.
 
-#### Scenario: Zooming in
+#### Scenario: The foot shows the hint with the zoom level and the marker turns with the camera
 
 - **Given** the atlas at its default view
 - **When** the reader scrolls to zoom in to 150%
@@ -1341,7 +1341,7 @@ The system SHALL turn the near face of a brain with the pointer on both axes whi
 - **When** the reader drags to the right across the map
 - **Then** the near face of the brains moves to the right with the pointer
 
-#### Scenario: A fling
+#### Scenario: A fling slows and comes to rest within a second and a half
 
 - **Given** the atlas is open
 - **When** the reader drags quickly across it and lets go while moving
@@ -1389,13 +1389,13 @@ tests: [unit:dotnet:Backlog.UI.Components.UnitTests.LobesCameraScriptTests.The_s
 
 The system SHALL ease the camera from the last view to the default view, the short way round, when the header's scope or the Ghosts toggle changes what the atlas draws.
 
-#### Scenario: Switching scope
+#### Scenario: The scope curve starts at rest, ends at rest and never turns back
 
 - **Given** the reader has turned the brains in All
 - **When** the reader presses a devbook's header chip alone
 - **Then** the camera turns through the views in between and settles on the default view within a second
 
-#### Scenario: After a long idle turn
+#### Scenario: Easing home takes the short way round however far the idle turn wound
 
 - **Given** the brains have turned on their own for several minutes
 - **When** the reader changes the header's scope
@@ -1605,7 +1605,7 @@ tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriter
 
 The system SHALL read a note's optional `review` date and SHALL never add, change or remove it, through capture, To Brain or the link writer.
 
-#### Scenario: Linking a note with a review date
+#### Scenario: A link written beside a review date never touches it
 
 - **Given** a note whose top `meta` block says `review: 2026-12-01`
 - **When** the app appends a task id to the note's `tasks` field
@@ -1824,7 +1824,7 @@ tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.Ct
 
 The system SHALL open, on Ctrl+J anywhere in the app, a box whose entry is appended to today's journal file as the entry box appends it, and SHALL close the box and leave the screen behind it as it was.
 
-#### Scenario: A thought during triage
+#### Scenario: Ctrl+J opens a box that appends to today without leaving the screen
 
 - **Given** the reader is in the Inbox
 - **When** they press Ctrl+J, type *Cat flap stuck*, turn on **→ task** and press Enter
@@ -1943,7 +1943,7 @@ tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Read_sh
 
 The system SHALL offer Covers and Table on Read and on Wishlist, Table being the shelf's table, and both in the shelf's sort order.
 
-#### Scenario: From the table to covers
+#### Scenario: Read shows covers in the table order and toggles to the table
 
 - **Given** Read in Table
 - **When** the reader picks Covers
@@ -1990,7 +1990,7 @@ tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Mark_as
 
 The system SHALL keep Up next selected after Mark as read on a book there, the book leaving Up next as it becomes read.
 
-#### Scenario: Finishing the next book
+#### Scenario: Mark as read on Up next stays on Up next and the book leaves it
 
 - **Given** book 3 of a series under Continue a series, books 1 and 2 read
 - **When** the reader selects it and presses Mark as read
@@ -2022,7 +2022,7 @@ tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.An_auth
 
 The system SHALL filter the shelf by a search over title, author and series, by an Author chip and by a Series chip or Standalone, and SHALL narrow the Series chips to the picked author's series.
 
-#### Scenario: Picking an author
+#### Scenario: An author narrows the series chips, and Standalone and search filter
 
 - **Given** books by two authors, each with their own series
 - **When** the reader picks one author

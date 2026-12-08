@@ -302,6 +302,25 @@ to the session's waiting hook (local ADR 0041) and a question answered on the ph
 Backlog app drops off the card on the next read. The chat reads Backlog about every 5 seconds while it
 shows, and not at all while the bell's `backlog.needsYou` lists nothing for the session.
 
+Files go with a message as attachments, shown as chips over the box, each with its **×**, and a
+**Remove** that drops them all:
+
+| You | Attaches |
+| --- | --- |
+| drop files on the chat (not on a sub-agent's view) | each file, where it is |
+| Ctrl+V with files copied in Explorer | each copied file, where it is |
+| Ctrl+V with an image on the clipboard | the image, saved as `%TEMP%\backlog-herdr\<tab id>\paste-<n>.png` |
+
+Each goes to Claude as a line after the text, `[Image: <path>]` or `[File: <path>]`, and stays with
+the text when the message waits in Claude's queue. A dev container's Claude gets each file
+`docker cp`-ed into its `/tmp` and that path instead. Claude may ask to read a file outside its
+working folder. Removing a saved image before it is sent deletes it; the rest of a tab's folder goes
+once the tab is closed (New session's sweep, below). The clipboard is read with .NET through
+PowerShell, so pasting needs Windows; elsewhere a local Claude still takes an image on its own paste
+key, and dropping works everywhere. herdr tells a mod nothing while a file is dragged over it, so
+the chat does not light up until the drop. The logic is `attachments.js`, a byte copy of
+`backlog-sessions`' (`tests/shared-copies.test.mjs`), held by `attachments.test.mjs` there.
+
 A `/` at the start of the box or after a space opens the / menu: Claude's commands, then every
 skill the transcript's skill listing names, a plugin's as `plugin:skill` (`backlog-tools:catch-up`)
 and those listed without a description too. The skills on disk for the session's folder give a
@@ -325,8 +344,7 @@ The **+** left of the box opens a menu:
 In a dev container session Add files and Add folder are off, their tooltip saying why: the
 container cannot see this machine's files, and the skills on disk are not read. Whenever no
 plugin was found on disk, a dev container always, Plugins groups the listing's namespaced skills
-instead; it is off while neither has one. An image pasted into the box still goes to Claude's
-own paste, as before. The composer's model is
+instead; it is off while neither has one. The composer's model is
 `composer.js` and the disk discovery `skills.js`, held by `composer.test.mjs` and
 `skills.test.mjs`; `backlog-sessions` holds a byte-for-byte copy of each.
 `mods/backlog-chat/CHANGES.md` lists every change to the original.
@@ -841,6 +859,15 @@ the chips, each with a small dropdown of its own:
 | Model · effort | Default, Opus, Fable, Sonnet, Haiku; Default, Low, Medium, High, Extra high, Max | `--model <alias>`, `--effort`; Default adds neither |
 | Permission mode | Auto, Accept edits (default), Manual, Plan, Don't ask — most permission to least, each with Claude Code's one-line description | `--permission-mode`; never `bypassPermissions`, which the launcher refuses |
 
+Files dropped anywhere on the view, files copied in Explorer and a clipboard image pasted into the
+box attach to the first message as in the chat: chips over the box, each a line after the text. A
+pasted image is saved under the new conversation's id, `%TEMP%\backlog-herdr\<id>\paste-<n>.png`, as
+the tab does not exist yet; a paste with nothing to attach says so and starts nothing. Attachments
+alone may start a session. They clear once it started, and stay when the start fails. Every minute
+the view deletes each folder under `%TEMP%\backlog-herdr` that no tab, labelled conversation or pending
+start names, on its second stale pass and only once herdr has read this computer's tabs, so a closed
+tab's images go with it.
+
 The box's text is the first message (`tab.new.task`), and its first words name the tab — a Shaping
 prefix it starts with (`PLAN: …`) kept, so the session lists in Shaping. Start runs `tab.new` in the
 focused space, focused, running `bin/start-claude.ps1 --session-id <new id>` with those flags, so a
@@ -850,7 +877,7 @@ terminal — the one whose launch argv names that id — `claude.session=<id>`, 
 and selects it in the menu, so it appears in Projects (or Shaping) and the Session area follows it;
 one not found within 30 seconds is dropped with an error line under Projects. A value Claude would
 not take is refused before anything starts. The model is `sessions.js`, held by
-`sessions.test.mjs`.
+`sessions.test.mjs`, and the attachments' is `attachments.js`, held by `attachments.test.mjs`.
 
 The box has the chat's / menu and **+** menu ([The chat](#the-chat)), from copies of its
 `composer.js`, `skills.js` and `commands.js`. A new session has no transcript to list its skills,

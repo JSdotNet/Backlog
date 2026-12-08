@@ -340,8 +340,8 @@ public sealed class Arc42DevbookPanelTests : IDisposable
 
         component.WaitForAssertion(() =>
         {
-            Assert.Equal("1", component.Find("[data-testid='arc42-surface-decisions-count']").TextContent.Trim());
-            Assert.Equal("1", component.Find("[data-testid='arc42-surface-debt-count']").TextContent.Trim());
+            Assert.Equal("09 Decisions, 1", component.Find("[data-testid='arc42-surface-decisions']").GetAttribute("aria-label"));
+            Assert.Equal("11 Technical debt, 1", component.Find("[data-testid='arc42-surface-debt']").GetAttribute("aria-label"));
 
             // The two numbered chapters and the building block; no record, no index.
             var chapters = component.FindAll("[data-testid='arc42-surface-chapter']").Select(line => line.TextContent).ToList();

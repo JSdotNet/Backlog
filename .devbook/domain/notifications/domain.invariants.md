@@ -67,12 +67,12 @@ Enforced at: constructor
 ```meta
 type: invariant
 rule: notifications.notification.state-moves-once-from-open
-tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_closed_notification_stays_closed, unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_question_is_not_acknowledged, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.An_alert_moves_once_from_open_to_acknowledged, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.Only_an_alert_is_acknowledged, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.Only_a_question_is_answered, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.A_closed_notification_stays_closed]
+tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_closed_notification_stays_closed, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.An_alert_moves_once_from_open_to_acknowledged, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.Only_an_alert_is_acknowledged, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.Only_a_question_is_answered, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.A_closed_notification_stays_closed]
 ```
 
 A notification starts Open and moves once, to Acknowledged, Answered or Closed (`notification.already_settled`). Only an alert is acknowledged, and only a question is answered.
 
-Enforced at: `NotificationRules.StateMovesOnceFromOpen` (`notifications.notification.state-moves-once-from-open`), in `Acknowledge()`, `Accept()`, `Close()` and `CloseForSubject()`
+Enforced at: `NotificationRules.StateMovesOnceFromOpen` (`notifications.notification.state-moves-once-from-open`), in `Accept()`, `Close()` and `CloseForSubject()`; the move to Acknowledged by `NotificationRules.AcknowledgementSettlesOnlyAnOpenAlert`
 
 ### Invariant: A question has at most one answer
 
@@ -194,12 +194,13 @@ Enforced at: `ReplyRules.ChoiceThatTakesTextComesWithText` (`notifications.reply
 ```meta
 type: invariant
 related: [.devbook/domain/notifications/domain.md#acknowledgement, .devbook/domain/notifications/domain.invariants.md#invariant-state-moves-only-forward-from-open]
-tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_question_is_not_acknowledged, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.An_alert_moves_once_from_open_to_acknowledged, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.Only_an_alert_is_acknowledged]
+rule: notifications.notification.acknowledgement-settles-only-an-open-alert
+tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_question_is_not_acknowledged, unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_closed_alert_is_not_acknowledged, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.An_alert_moves_once_from_open_to_acknowledged, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.Only_an_alert_is_acknowledged]
 ```
 
 Only an open alert is acknowledged, once, on the owner's own screen: a question is refused (`notification.wrong_kind`) and an alert already settled stays as it is (`notification.already_settled`). A viewer's reply never acknowledges an alert: the owner's exchange hands every reply to `Accept()`, which refuses one addressed to an alert (`notification.wrong_kind`).
 
-Enforced at: `NotificationRules.StateMovesOnceFromOpen` (`notifications.notification.state-moves-once-from-open`), in `Acknowledge()` on the Notification; a viewer's reply to an alert is refused by `Accept()`
+Enforced at: `NotificationRules.AcknowledgementSettlesOnlyAnOpenAlert` (`notifications.notification.acknowledgement-settles-only-an-open-alert`), in `Acknowledge()` on the Notification; a viewer's reply to an alert is refused by `Accept()`
 
 ### Invariant: A reply to a closed question is rejected
 

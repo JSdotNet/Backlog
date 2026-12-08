@@ -185,6 +185,11 @@
                         <CameraIcon Size="@size.Value" TestId="@($"camera-icon-{size.Value}")" />
                         <ImageIcon Size="@size.Value" TestId="@($"image-icon-{size.Value}")" />
                         <PaperclipIcon Size="@size.Value" TestId="@($"paperclip-icon-{size.Value}")" />
+                        <FolderIcon Size="@size.Value" TestId="@($"folder-icon-{size.Value}")" />
+                        @foreach (var file in FileTypeSamples)
+                        {
+                            <FileTypeIcon FileName="@file" Size="@size.Value" TestId="@($"file-type-icon-{FileTypeIcon.KindFor(file).ToString().ToLowerInvariant()}-{size.Value}")" />
+                        }
                     </div>
                 }
             </div>
@@ -267,7 +272,14 @@
         <CameraIcon Size="16" />
         <ImageIcon Size="16" />
         <PaperclipIcon Size="16" />
+        <FolderIcon Size="16" />
+        <FileTypeIcon FileName="TreeView.cs" Size="16" />
         """;
+
+    /// <summary>One file of each kind FileTypeIcon draws, the last a name it does
+    /// not know, so the gallery shows every drawing including the plain page.</summary>
+    private static readonly string[] FileTypeSamples =
+        ["TreeView.cs", "appsettings.json", "README.md", "logo.svg", "ci.yml", "publish.ps1", "notes.bin"];
 
     private TokenReport? _tokens;
 

@@ -87,7 +87,7 @@ The system SHALL read nothing from GitHub for an archived repository in the Pull
 
 ```meta
 type: requirement
-related: [.devbook/domain/work/features.md#search-filter-and-organize, .devbook/domain/work/features.md#board-view]
+related: [.devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/domain/work/features.task.md#board-view]
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.An_archived_repository_has_no_scope_chip_while_show_archived_is_off, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.Turning_show_archived_on_offers_the_archived_repository_marked_and_remembers_it, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksArchivedRepositoryTests]
 ```
 
@@ -143,7 +143,7 @@ The system SHALL remember whether show archived is on for this device, and not c
 
 ```meta
 type: requirement
-related: [.devbook/domain/work/features.md#search-filter-and-organize]
+related: [.devbook/domain/work/features.task.md#search-filter-and-organize]
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_remembered_scope_drops_a_repository_archived_since_while_show_archived_is_off, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_remembered_scope_keeps_an_archived_repository_while_show_archived_is_on]
 ```
 
@@ -165,7 +165,7 @@ The system SHALL drop an archived repository from a remembered scope when the sc
 
 ```meta
 type: requirement
-related: [.devbook/domain/work/features.md#linked-tasks, .devbook/domain/work/domain.md#connected-target, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
+related: [.devbook/domain/work/features.task.md#linked-tasks, .devbook/domain/work/domain.md#connected-target, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
 tests: [unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.LinkedTaskSyncWorkerTests.A_tick_skips_a_target_whose_repository_is_archived_until_it_is_unarchived, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.A_target_whose_repository_is_archived_is_paused_with_no_fetch_and_nothing_written]
 ```
 
@@ -227,7 +227,7 @@ The system SHALL offer, on archiving and afterwards from the archived row, to mo
 
 ```meta
 type: requirement
-related: [.devbook/domain/work/features.md#reading-the-plan-by-repository]
+related: [.devbook/domain/work/features.plan.md#reading-the-plan-by-repository]
 tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewArchivedTests.Finished_work_in_the_drawn_window_draws_the_archived_band_marked_archived, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewArchivedTests.Finished_work_before_the_drawn_window_draws_no_band_until_the_window_reaches_back_to_it]
 ```
 
@@ -250,7 +250,7 @@ The system SHALL draw an archived repository's band, greyed, tagged Archived, wi
 
 ```meta
 type: requirement
-related: [.devbook/domain/work/features.md#reading-the-plan-by-repository]
+related: [.devbook/domain/work/features.plan.md#reading-the-plan-by-repository]
 tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewArchivedTests.Open_work_of_an_archived_repository_is_drawn_in_no_band_and_not_under_no_repository, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewArchivedTests.Show_archived_draws_the_whole_band_with_its_open_work, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandArchivedTests.Show_archived_on_draws_the_whole_band_greyed_and_tagged_archived]
 ```
 
@@ -433,7 +433,9 @@ related: [.devbook/domain/repositories/features.md#repository-devbook-folder-set
 ```
 
 > Where a repository's published evidence is read from: a branch and the folder
-> inside it, set on the repository's card in Settings.
+> inside it, set on the repository's card in Settings. That setting is the default
+> branch's. A feature branch's runs are always read from its own branch,
+> `evidence/<branch-slug>`.
 
 ### Requirement: The evidence branch defaults to evidence/main
 
@@ -461,7 +463,7 @@ The system SHALL read a repository's journey runs, trace table and stage screens
 
 #### Scenario: A folder inside the branch
 
-- **Given** `backlog`'s evidence branch holds runs under `main/` and under `branches/claude-x/`
+- **Given** `backlog`'s evidence branch holds runs under `main/` and under `release/`
 - **When** the person sets the evidence folder to `main`
 - **Then** the Devbook viewer reads only the runs under `main/`
 
@@ -469,10 +471,10 @@ The system SHALL read a repository's journey runs, trace table and stage screens
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.An_empty_evidence_ref_turns_the_source_off, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsEvidenceSourceTests.Emptying_the_ref_turns_the_source_off_and_the_default_typed_out_is_no_choice, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.EvidenceSourceSettingsTests.An_empty_ref_is_kept_as_empty_and_turns_the_source_off]
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.An_empty_evidence_ref_turns_the_source_off, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.An_evidence_source_turned_off_reads_no_branch_evidence, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsEvidenceSourceTests.Emptying_the_ref_turns_the_source_off_and_the_default_typed_out_is_no_choice, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.EvidenceSourceSettingsTests.An_empty_ref_is_kept_as_empty_and_turns_the_source_off]
 ```
 
-The system SHALL read no published evidence for a repository whose evidence branch is empty, and SHALL not ask GitHub for it.
+The system SHALL read no published evidence for a repository whose evidence branch is empty, a feature branch's included, and SHALL not ask GitHub for it.
 
 #### Scenario: Turning the source off
 
@@ -516,22 +518,24 @@ The system SHALL carry a repository's evidence source to every paired device wit
 ```meta
 type: requirement
 related: [.devbook/domain/repositories/features.md#the-detail-panel-of-a-pull-request]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_branch_with_published_evidence_wears_the_chip_and_its_detail_draws_the_frames, unit:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Without_a_manifest_reader_no_row_wears_the_chip, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_with_a_published_manifest_is_found_from_the_index_alone, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_with_no_published_manifest_has_no_evidence, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_frames_come_from_its_latest_run_failures_first, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_naming_another_branch_is_not_this_branch_s, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_frames_stop_at_six_and_skip_what_lies_outside_the_evidence]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_branch_with_published_evidence_wears_the_chip_and_its_detail_draws_the_frames, unit:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Without_a_manifest_reader_no_row_wears_the_chip, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_evidence_is_read_from_its_own_evidence_ref_from_the_index_alone, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_folder_on_the_configured_evidence_ref_is_no_branch_s_evidence, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_evidence_ref_is_found_by_either_slug, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_evidence_refs_are_its_slugs_canonical_first, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_with_no_published_manifest_has_no_evidence, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_frames_come_from_its_latest_run_failures_first, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_naming_another_branch_is_not_this_branch_s, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_frames_stop_at_six_and_skip_what_lies_outside_the_evidence, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.A_branch_evidence_ref_is_read_whole_beside_the_configured_one, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.The_configured_and_a_branch_evidence_ref_are_cached_apart, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.A_missing_branch_evidence_ref_is_asked_for_once_per_interval, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.A_branch_evidence_ref_that_lands_announces_nothing, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.The_configured_evidence_ref_is_no_branch_s, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.An_archived_repository_s_branch_evidence_is_served_as_it_is]
 ```
 
-The system SHALL show an Evidence chip on a pull request's row only when the repository's evidence source holds a manifest under `branches/<branch>/`, the branch's slashes as dashes, and SHALL draw that branch's latest published frames in the pull request's detail, failures first and at most six.
+The system SHALL show an Evidence chip on a pull request's row only when the branch's own evidence branch, `evidence/<branch-slug>`, holds a `<short-sha>/manifest.json`, and SHALL draw that branch's latest published frames in the pull request's detail, failures first and at most six.
+
+The slug is the branch lower-cased, each run of characters other than `a-z0-9` one dash, as `publish-evidence` writes it. Where it differs other than in case, the branch with only its slashes as dashes is read too. GitHub is asked for each spelling at most once per ten minutes. The evidence branch and folder set in Settings are never read for a feature branch.
 
 #### Scenario: A branch that published a run
 
-- **Given** `backlog`'s evidence branch holds `branches/claude-guest-checkout/3f9c2e1/manifest.json` listing a failed frame and a passed one
+- **Given** `backlog` holds the branch `evidence/claude-guest-checkout`, whose `3f9c2e1/manifest.json` lists a failed frame and a passed one
 - **When** the pull request from `claude/guest-checkout` is listed and picked
 - **Then** its row wears the Evidence chip and its detail shows the failed frame first, then the passed one
 
 #### Scenario: A branch that published nothing
 
-- **Given** `backlog`'s evidence branch holds no folder for `claude/other`
-- **When** the pull request from `claude/other` is listed
-- **Then** its row wears no Evidence chip and its detail shows no evidence
+- **Given** `backlog` holds no branch `evidence/claude-other`
+- **When** the pull request from `claude/other` is listed again within ten minutes
+- **Then** its row wears no Evidence chip, its detail shows no evidence, and GitHub was asked for `evidence/claude-other` once
 
 ## Pull request status
 

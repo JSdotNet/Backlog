@@ -679,7 +679,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>
     /// True while the view is narrowed to the person's next actions: the <b>Next
-    /// actions</b> slice (<c>.devbook/domain/work/features.md#next-actions</c>, local
+    /// actions</b> slice (<c>.devbook/domain/work/features.task.md#next-actions</c>, local
     /// ADR 0054 §4 and §5).
     /// <para>
     /// The open tasks that can be picked up now (<see cref="IsNextAction"/>), grouped
@@ -1069,7 +1069,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// The date the My Day scope is narrowing to, or null while the scope is off.
     /// <para>
     /// A date rather than a flag, and one this class is told rather than one it
-    /// works out. <c>.devbook/domain/work/features.md#feature-my-day</c> makes My Day
+    /// works out. <c>.devbook/domain/work/features.task.md#my-day</c> makes My Day
     /// membership arithmetic against "the reader's current local date", and the
     /// clock that answers that belongs to the pane — one place reads it, so there
     /// is one answer. Holding the date the reader turned the scope on with keeps
@@ -3361,7 +3361,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>
     /// A plan task row's check-off (local ADR 0072 §5;
-    /// <c>.devbook/domain/work/requirements.md#requirement-a-task-row-in-a-plan-is-checked-off-like-any-task</c>):
+    /// <c>.devbook/domain/work/requirements.task.md#requirement-a-task-row-in-a-plan-is-checked-off-like-any-task</c>):
     /// the box reads <see cref="EntryRow.IsPreviewFinished"/>, the fact the row's Done
     /// badge reads, so an entry moved to Done with no completion date — a prompt whose
     /// pull request merged — shows ticked. Unticking a finished entry reopens it in one
@@ -3429,7 +3429,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <see cref="RepositoryFor"/> for why those are different facts.
     /// <para>
     /// Only the target the picker is showing changes. An entry may name several
-    /// (<c>.devbook/domain/work/features.md#multi-repo-targeting</c>) while the control
+    /// (<c>.devbook/domain/work/features.task.md#multi-repo-targeting</c>) while the control
     /// speaks about one, so the rest are left exactly as the text wrote them: a
     /// single-choice control is not a reason to silently drop the second
     /// repository somebody typed.
@@ -4184,7 +4184,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// self-chosen grouping the person files an entry under — the taxonomy belongs
     /// to the person, not the product" (<c>.devbook/domain/work/domain.md#area</c>), and
     /// <c>repo_ids</c> is the field that targets repositories
-    /// (<c>.devbook/domain/work/features.md#multi-repo-targeting</c>). Reading the area
+    /// (<c>.devbook/domain/work/features.task.md#multi-repo-targeting</c>). Reading the area
     /// instead is what made every imported entry read "No repo": a plan files its
     /// entries under a pile such as <c>@repos</c> and names the repository in
     /// <c>repo:</c>, exactly as the grammar says to.

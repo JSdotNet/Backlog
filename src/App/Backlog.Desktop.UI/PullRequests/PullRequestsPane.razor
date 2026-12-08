@@ -1884,7 +1884,8 @@
 
     /// <summary>
     /// Whether the row's branch has a published manifest — asked once per branch from
-    /// the evidence ref's index, nothing downloaded, and drawn when the answer lands. No
+    /// the index of its own evidence ref, <c>evidence/&lt;branch-slug&gt;</c>, nothing
+    /// downloaded, and drawn when the answer lands. No
     /// chip until then, and none without one.
     /// </summary>
     private bool HasEvidence(BoardRow row)

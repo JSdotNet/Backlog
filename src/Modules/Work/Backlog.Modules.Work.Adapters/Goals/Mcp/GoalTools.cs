@@ -158,7 +158,7 @@ public sealed class GoalTools(IGoals goals, IRepositoryDirectory repositories, I
     [McpServerTool(Name = CreateGoal, Title = "Set a goal", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]
     [Description(
         "Sets a new goal, holding nothing yet; attach its work with attach_to_goal. Refused without a title "
-        + "(work.goal_without_title) or with an outcome of more than one line (work.outcome_not_one_line). "
+        + "(work.goal.has-a-title) or with an outcome of more than one line (work.goal.outcome-is-one-line). "
         + "Calling it twice sets two goals.")]
     public async Task<GoalPayload> CreateAsync(
         [Description("What the goal is, e.g. \"Local development\".")]
@@ -186,8 +186,8 @@ public sealed class GoalTools(IGoals goals, IRepositoryDirectory repositories, I
     [Description(
         "Changes a goal's title, outcome or due date. Only the fields given change; an outcome given as an empty "
         + "string clears it. What the goal holds is unchanged. Refused for an unknown goal (work.goal_not_found), "
-        + "a blank title (work.goal_without_title) or an outcome of more than one line "
-        + "(work.outcome_not_one_line).")]
+        + "a blank title (work.goal.has-a-title) or an outcome of more than one line "
+        + "(work.goal.outcome-is-one-line).")]
     public async Task<GoalPayload> UpdateAsync(
         [Description("The goal's id, as a GUID.")]
         Guid id,
@@ -214,7 +214,7 @@ public sealed class GoalTools(IGoals goals, IRepositoryDirectory repositories, I
     [Description(
         "Attaches one plan, task or pull request to a goal. Name exactly one: planTag, or taskId, or repository and "
         + "number together. Attaching what the goal already holds changes nothing. An item another goal holds is "
-        + "refused, naming that goal (work.item_in_other_goal), unless moveFromOtherGoal is true: then it leaves "
+        + "refused, naming that goal (work.goal.item-belongs-to-one-goal), unless moveFromOtherGoal is true: then it leaves "
         + "that goal and joins this one. The task, plan or pull request itself is never changed.")]
     public async Task<GoalPayload> AttachAsync(
         [Description("The goal's id, as a GUID.")]

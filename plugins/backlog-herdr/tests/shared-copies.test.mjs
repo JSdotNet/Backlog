@@ -74,6 +74,13 @@ for (const mod of ["backlog-chat", "backlog-topbar"]) {
   });
 }
 
+// The chat's composer attaches files as New session does, from its own copy of the logic
+// (held by mods/backlog-sessions/attachments.test.mjs).
+test("mods/backlog-chat/attachments.js is mods/backlog-sessions/attachments.js, unchanged", () => {
+  const read = (m) => fs.readFileSync(path.join(ROOT, "mods", m, "attachments.js"), "utf8").replace(/\r\n/g, "\n");
+  assert.equal(read("backlog-chat"), read("backlog-sessions"), "edit mods/backlog-sessions/attachments.js and copy it to mods/backlog-chat/attachments.js");
+});
+
 // The New session box offers the chat's / and "+" menus from its own copies of the chat's
 // composer helpers, skill discovery and Claude's command list, and so carries Herdr Zoo's licence
 // and notice as the chat does.
