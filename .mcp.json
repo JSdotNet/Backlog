@@ -13,11 +13,6 @@
       "type": "stdio",
       "command": "dnx",
       "args": ["JSdotNet.AppDefaults.Mcp", "--yes"]
-    },
-    "playwright": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "@playwright/mcp@latest", "--isolated"]
     }
   }
 }
