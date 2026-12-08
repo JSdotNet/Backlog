@@ -202,10 +202,24 @@ Not in Claude Desktop: there, install `backlog-desktop`.
 ## Pinned mods and layouts
 
 `mods.lock.json` lists every herdr mod and layout the Backlog IDE window uses, and the files beside
-them, each pinned so an upstream change never lands unseen. herdr has no mod installer: the
-person's `install-herdr.ps1` reads this file, copies each entry into `~/.config/herdr-app`,
-replacing only what the file names, and runs `herdr-app check` on every mod. Adding or moving a
-pin is a change to this file.
+them, each pinned so an upstream change never lands unseen. herdr has no mod installer:
+`scripts/install-mods.mjs` reads this file, copies each entry into the herdr app home
+(`$HERDR_APP_HOME`, else `~/.config/herdr-app`), replacing only what the file names, runs
+`herdr-app check` on every mod, and stamps the version it installed in
+`<herdr app home>/backlog/mods-version.json`. The person's `install-herdr.ps1` copies the same way;
+the [layout settings dialog](#mods-update) runs the script when the installed plugin is newer.
+Adding or moving a pin is a change to this file.
+
+```
+node <plugin folder>/scripts/install-mods.mjs [--plugin <folder>] [--home <herdr app home>] [--herdr-app <path>|none] [--json]
+```
+
+A mod's folder is made to match its source: every file written, then the files its source no
+longer has removed, inside that folder only; `backlog-area` goes last, since it hosts the dialog.
+A `github:` entry is fetched at its pinned commit with `git`. The stamp is written only when every
+copy and check passed, so a failed run leaves the update on offer; the script exits 1 then. A mod
+that fails its check is already copied and live by then — herdr keeps its old build running while
+a new one fails to load — so read the check's output before running the update again.
 
 The file is a JSON list. Each entry:
 
@@ -451,7 +465,7 @@ running session, its Activity pane, the tool panes and the Queue. `layout.switch
 | Area | Node id | Shows | Mod |
 | --- | --- | --- | --- |
 | Top bar | `topbar` | the window's title bar: the Backlog mark, Claude's weekly limit, today's token budget, the notifications button, Stop all agents and, on Windows and Linux, the window buttons | `backlog-topbar` |
-| Menu | `sidebar` | shaping sessions, the long-running agents, then the sessions by repository; New session and the session menu, over a one-row footer: Add machine with the Settings button beside it | `backlog-shaping`, `backlog-agents`, `backlog-projects`, `backlog-sessions` (the session menu popup), `backlog-area` (`props.footer`) |
+| Menu | `sidebar` | shaping sessions, the long-running agents, then the sessions by repository; New session and the session menu, over a one-row footer: Add machine with the layout settings and Settings buttons beside it | `backlog-shaping`, `backlog-agents`, `backlog-projects`, `backlog-sessions` (the session menu popup), `backlog-area` (`props.footer`) |
 | Session | `session` | the selected or focused agent's chat, or the tab's terminals, or New session | `backlog-chat`, the tab, and `backlog-sessions` (New session) in a `views` stack |
 | Activity | `session-sidebar` | that session's entry, branch, pull request, tasks, context and artifacts | `backlog-session` |
 | Tool panes | `tools` | a `tool-tabs` stack, a tab each: Changes, the selected session's diff; Devbook, the followed session's repository devbook; Artifacts, what the session published; Delivery, the session's delivery run | `backlog-changes`; `backlog-devbook`; `backlog-artifacts`; `backlog-delivery` |
@@ -495,6 +509,42 @@ ADR 0080 §5) is listed under *Paused after failures* with its own Resume, throu
 `resume_repository`, and its waiting requests read as held; while the kill switch is on (§6) a
 banner says every agent is stopped. Both come in the `list_session_requests` answer
 (`pausedRepositories`, `killSwitch`).
+
+### Layout settings
+
+The **Backlog layout settings** dialog (the layout button in the Menu's footer, beside Settings,
+or the palette) turns parts of the layout on or off, kept per person in
+`<herdr app home>/backlog/layout-settings.json` — the app home as [Launch settings](#launch-settings)
+resolves it, never the repository. Settings beside it still opens herdr's own settings.
+
+| Part | Node ids |
+| --- | --- |
+| Top bar | `topbar` |
+| Menu, and each of its parts: Shaping, Agents, Projects | `sidebar`; `backlog-shaping`, `backlog-agents`, `backlog-projects` |
+| Activity | `session-sidebar` |
+| Tool panes, and each tab: Changes, Devbook, Artifacts, Delivery | `tools`; `changes`, `devbook`, `artifacts`, `delivery` |
+| Queue | `queue` |
+
+The Session area is always on. A switch applies at once: off hides the part and its rail
+(`layout.hide`), on shows it again with its rail hidden (`layout.show`); a full screen is left
+first. Each start hides the parts that are off once, from the Session header, and leaves the rest
+as they are, so a collapsed area stays collapsed. The last tool tab and the last Menu part cannot
+be turned off — turn off the column instead — and hiding the shown tab selects the first tab left.
+A part inside a column that is off keeps its own switch for when the column comes back. With the
+Menu off, the palette's **Backlog layout settings** is the way back. With the top bar off the
+window has no title bar to drag and, on Windows and Linux, no window buttons. `mods/backlog-area/layout-settings.js`
+holds the rules, held by `tests/layout-settings.test.mjs` against the layout's own ids.
+
+#### Mods update
+
+The dialog's **Backlog mods** part compares the backlog-herdr version Claude Code has installed
+(`~/.claude/plugins/installed_plugins.json`) with the version stamped in
+`<herdr app home>/backlog/mods-version.json`. When the plugin is newer, or nothing is stamped yet,
+it says an update is ready and shows both versions; **Update** runs that plugin's
+`scripts/install-mods.mjs` ([Pinned mods and layouts](#pinned-mods-and-layouts)) and herdr reloads
+every mod and layout the copy changed. Nothing updates on its own, and herdr-app's own updates stay
+herdr's (Settings). `mods/backlog-area/mods-update.js` holds the comparison and the lock file's
+rules, held by `tests/install-mods.test.mjs`, which also runs the script end to end.
 
 ## The Backlog theme
 
