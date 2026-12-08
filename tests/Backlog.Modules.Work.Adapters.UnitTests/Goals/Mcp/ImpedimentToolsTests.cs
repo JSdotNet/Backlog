@@ -212,7 +212,7 @@ public sealed class ImpedimentToolsTests
 
         var failure = await Assert.ThrowsAsync<McpException>(() => Tools(port).SetStateAsync(Guid.NewGuid(), "reported", null, cancellationToken: Cancellation));
 
-        Assert.StartsWith("work.impediment_move_not_allowed", failure.Message, StringComparison.Ordinal);
+        Assert.StartsWith("work.impediment.moves-forward", failure.Message, StringComparison.Ordinal);
     }
 }
 

@@ -174,6 +174,7 @@ Enforced at: `ClaudeCodeOtlpLogs.OnlyTheApiRequestEventIsKept` (`sessions.claude
 
 ```meta
 type: invariant
+tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteClaudeApiRequestStoreTests.Who_made_a_request_is_neither_a_field_of_the_request_nor_a_column_of_its_table, unit:dotnet:Backlog.Desktop.UI.UnitTests.ClaudeCodeOtlpLogsTests.The_captured_json_export_yields_its_api_requests_and_nothing_else]
 ```
 
 The account, the organization and the e-mail address Claude Code attaches to every event are never stored with a request.

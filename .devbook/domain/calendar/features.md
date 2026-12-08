@@ -10,7 +10,7 @@ related: [.devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-la
 ```meta
 type: feature
 setting: [.devbook/domain/calendar/context.md#calendar-range, .devbook/domain/calendar/context.md#show-tasks, .devbook/domain/calendar/context.md#show-plans, .devbook/domain/calendar/context.md#show-events]
-related: [.devbook/domain/calendar/requirements.md#calendar-view, .devbook/domain/work/features.md#tasks-on-the-calendar, .devbook/domain/work/domain.md#due-date, .devbook/domain/work/features.md#laying-out-a-plan-whose-tasks-arrived-first, .devbook/design/interaction-guidelines.md#group-shape-says-cardinality, .devbook/domain/events/features.md#events-on-the-calendar, .devbook/design/color-scheme.md#calendar-event-tones, .devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md, .devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md#7-the-calendar-gets-a-header-tab-of-its-own]
+related: [.devbook/domain/calendar/requirements.md#calendar-view, .devbook/domain/work/features.task.md#tasks-on-the-calendar, .devbook/domain/work/domain.md#due-date, .devbook/domain/work/features.plan.md#laying-out-a-plan-whose-tasks-arrived-first, .devbook/design/interaction-guidelines.md#group-shape-says-cardinality, .devbook/domain/events/features.md#events-on-the-calendar, .devbook/design/color-scheme.md#calendar-event-tones, .devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md, .devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md#7-the-calendar-gets-a-header-tab-of-its-own]
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_calendar_range_is_remembered_and_a_fresh_shell_reopens_on_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridEventsTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_shell_navigation_file_written_before_the_calendar_module_reopens_the_calendar_on_its_range_and_choices, unit:dotnet:Backlog.Desktop.UI.UnitTests.ShellCalendarViewPreferencesTests, unit:dotnet:Backlog.Modules.Calendar.UnitTests.CalendarPlansLayerTests, unit:dotnet:Backlog.Modules.Calendar.UnitTests.CalendarEventsLayerTests]
 ```
 
@@ -20,7 +20,7 @@ grid of its own. It has [a header tab of its own](requirements.md#requirement-th
 task list is on screen. Each layer is drawn while its
 [layer choice](domain.md#layer-choice) is on.
 
-The [Tasks layer](../work/features.md#tasks-on-the-calendar) lays each task with a due
+The [Tasks layer](../work/features.task.md#tasks-on-the-calendar) lays each task with a due
 date out on that date, and [no Tasks filter narrows it](requirements.md#requirement-no-tasks-filter-narrows-the-calendar).
 A **Show tasks** choice beside the month's name
 [turns the tasks and their hours off](requirements.md#requirement-tasks-are-drawn-while-show-tasks-is-ticked), and
@@ -71,7 +71,7 @@ remembered on this device apart from Show plans.
 
 Beside the calendar, **Plans without a window** lists the plans
 waiting on the roadmap's
-[shelf](../work/features.md#laying-out-a-plan-whose-tasks-arrived-first).
+[shelf](../work/features.plan.md#laying-out-a-plan-whose-tasks-arrived-first).
 Dropping one on a day [starts its window there](requirements.md#requirement-a-shelf-plan-starts-where-it-is-dropped). The roadmap, never the Calendar,
 works out where it ends from its points and the pace, as it places any plan.
 
@@ -87,7 +87,7 @@ it starts a shelf plan through the roadmap, and sets due dates and hours through
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/calendar/requirements.md#planned-hours, .devbook/domain/work/domain.md#planned-hours, .devbook/domain/calendar/features.md#calendar-view, .devbook/domain/work/features.md#tasks-on-the-calendar, .devbook/domain/work/features.md, .devbook/design/interaction-guidelines.md#combobox]
+related: [.devbook/domain/calendar/requirements.md#planned-hours, .devbook/domain/work/domain.md#planned-hours, .devbook/domain/calendar/features.md#calendar-view, .devbook/domain/work/features.task.md#tasks-on-the-calendar, .devbook/design/interaction-guidelines.md#combobox]
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridHoursTests, unit:dotnet:Backlog.UI.Components.UnitTests.PlannedHoursEditorTests, unit:dotnet:Backlog.UI.Components.UnitTests.CalendarHoursTests, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPanePlannedHoursTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.Hours_added_changed_and_removed_on_a_day_go_through_the_port, unit:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.TasksCalendarTasksTests]
 ```
 

@@ -633,7 +633,7 @@ this machine's: it survives a restart and does not replicate.
 ```meta
 type: entity
 aliases: [SessionRequest, session request, entry request, plan request, ship request, dispatcher, Manager session]
-related: [.devbook/domain/sessions/domain.session-log.md#agent-session, .devbook/domain/work/features.md#copy-as-a-runnable-paste, .devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md, .devbook/arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md#6-a-session-may-start-without-a-click-in-two-cases]
+related: [.devbook/domain/sessions/domain.session-log.md#agent-session, .devbook/domain/work/features.task.md#copy-as-a-runnable-paste, .devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md, .devbook/arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md#6-a-session-may-start-without-a-click-in-two-cases]
 ```
 
 A person's ask for a session that runs one entry or one plan, or the app's own ask for a

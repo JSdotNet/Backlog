@@ -11,11 +11,13 @@ public static class DevbookAreaCatalog
     /// devbook section.</summary>
     public const string InstructionsKey = "instructions";
 
+    // The order each folder builds on the one before: architecture, the domain
+    // inside it, the technology under both, the design over them, then AI.
     private static readonly DevbookArea[] Areas =
     [
         new("instructions", "Instructions"),
-        new("domain", "Domain"),
         new("arc42", "Architecture"),
+        new("domain", "Domain"),
         new("tech", "Technology"),
         new("design", "Design"),
         new("ai", "AI")

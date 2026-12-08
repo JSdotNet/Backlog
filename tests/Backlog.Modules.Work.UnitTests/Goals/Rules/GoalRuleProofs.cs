@@ -21,9 +21,9 @@ public sealed class GoalRuleProofs
 
         var renamed = goal.Rename("   ");
 
-        Assert.Equal("work.goal_without_title", Assert.IsType<Error>(renamed.Value).Code);
+        Assert.Equal("work.goal.has-a-title", Assert.IsType<Error>(renamed.Value).Code);
         Assert.Equal("Customers get paid faster", goal.Title);
-        Assert.Equal("work.goal_without_title", Assert.IsType<Error>(Goal.Create(Guid.NewGuid(), "   ", null, MakeGoal.Due).Value).Code);
+        Assert.Equal("work.goal.has-a-title", Assert.IsType<Error>(Goal.Create(Guid.NewGuid(), "   ", null, MakeGoal.Due).Value).Code);
     }
 
     [ProofFact("work.goal.outcome-is-one-line")]
@@ -33,7 +33,7 @@ public sealed class GoalRuleProofs
 
         var changed = goal.ChangeOutcome("Invoices are paid\nwithin a week");
 
-        Assert.Equal("work.outcome_not_one_line", Assert.IsType<Error>(changed.Value).Code);
+        Assert.Equal("work.goal.outcome-is-one-line", Assert.IsType<Error>(changed.Value).Code);
         Assert.Null(goal.Outcome);
     }
 
@@ -69,8 +69,8 @@ public sealed class GoalRuleProofs
         var withoutRepository = GoalAttachment.ForPullRequest("  ", 412, MakeGoal.Today);
         var withoutNumber = GoalAttachment.ForPullRequest("acme/payments", 0, MakeGoal.Today);
 
-        Assert.Equal("work.pull_request_without_repository", Assert.IsType<Error>(withoutRepository.Value).Code);
-        Assert.Equal("work.pull_request_without_repository", Assert.IsType<Error>(withoutNumber.Value).Code);
+        Assert.Equal("work.goal.pull-request-names-its-repository", Assert.IsType<Error>(withoutRepository.Value).Code);
+        Assert.Equal("work.goal.pull-request-names-its-repository", Assert.IsType<Error>(withoutNumber.Value).Code);
     }
 
     [ProofFact("work.goal.item-belongs-to-one-goal")]
@@ -83,7 +83,7 @@ public sealed class GoalRuleProofs
 
         var refused = GoalAssignment.Assign(all, target, task);
 
-        Assert.Equal("work.item_in_other_goal", Assert.IsType<Error>(refused.Value).Code);
+        Assert.Equal("work.goal.item-belongs-to-one-goal", Assert.IsType<Error>(refused.Value).Code);
         Assert.False(target.Holds(task));
 
         var moved = GoalAssignment.Assign(all, target, task, move: true);

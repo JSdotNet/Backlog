@@ -71,7 +71,7 @@ the impediment reach each other inside the context, so no row names any of them;
     the [actual hours](domain.md#actual-hours) of begun days from them.
   - A failed read leaves the begun [column heads](domain.md#column-head) blank,
     never the plan
-    ([requirement](requirements.md#requirement-a-begun-head-shows-no-hours-when-actual-hours-cannot-be-read)).
+    ([requirement](requirements.plan.md#requirement-a-begun-head-shows-no-hours-when-actual-hours-cannot-be-read)).
 - **Repositories, for a goal's pull requests:** No goal narrows to the header's
   repository scope. An archived repository's pull requests are not read. A goal asks
   for nothing but a pull request's repository and number, through Repositories'
@@ -99,7 +99,7 @@ the impediment reach each other inside the context, so no row names any of them;
   `Backlog.Modules.Work` decides whether a pulled copy replaces the local task. Sync
   stores the document without reading it. What a
   task is, and how a pulled copy merges into the local store, stay with Work
-  ([Multi-device sync](features.md#multi-device-sync)).
+  ([Multi-device sync](features.task.md#multi-device-sync)).
 
 ## Inbound dependents (known)
 
@@ -110,7 +110,7 @@ the impediment reach each other inside the context, so no row names any of them;
 | [Insights](../insights/features.md#personal-productivity-dashboard) | OHS + Published Language (Work = supplier) | Published event; not emitted yet | `.devbook/domain/work/domain.md#statuschanged`, `.devbook/domain/work/domain.md#taskprojected`, `.devbook/domain/work/domain.md#taskcompleted`, `.devbook/domain/work/domain.md#occurrencespawned`, `.devbook/domain/work/domain.md#roadmapitemscheduled` | Work-state, projection and scheduling changes, to compare intent against delivery. |
 | [Insights](../insights/domain.md#productivity-ledger) | OHS + Published Language (Work = supplier) | Published event | `.devbook/domain/work/domain.md#aiworklogged` | AI-assisted activity evidence linked to a task. |
 | [Insights](../insights/features.md#hours-worked) | Shared Kernel (`WorkingHours` in `Backlog.SharedKernel`) | Shared kernel read | `.devbook/domain/work/context.md#working-week`, `.devbook/domain/work/domain.md#day-override`, `.devbook/domain/work/domain.md#working-stretch` | The working week, its day overrides and the working stretch rule. |
-| [Sessions](../sessions/context.md) | Customer/Supplier (Work = supplier) | In-process call to a published capability | `.devbook/domain/work/features.md#filing-a-follow-up-after-an-entry`, `.devbook/domain/work/requirements.md#filing-a-follow-up-after-an-entry` | Work filing one `ready` prompt per notification id. |
+| [Sessions](../sessions/context.md) | Customer/Supplier (Work = supplier) | In-process call to a published capability | `.devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry`, `.devbook/domain/work/requirements.task.md#filing-a-follow-up-after-an-entry` | Work filing one `ready` prompt per notification id. |
 | [Events](../events/context.md) | Customer/Supplier (Work = supplier) | Consumer's own port, answered by an adapter ([Desktop App](../../arc42/05-building-block-view.md#desktop-app)) | `.devbook/domain/events/domain.md#harvest-task-policy`; local [ADR 0050](../../arc42/adr/0050-events-is-its-own-bounded-context.md) §3 | Filing a task under a caller's id at most once, reading a task by id, and ticking one off. |
 | [Calendar](../calendar/context.md) | Customer/Supplier (Work = supplier) | Consumer's own ports, answered by adapters ([ADR 0056 §2](../../arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md#2-tasks-answers-a-layer-port-icalendartasks)) | Work's published contracts; local [ADR 0056](../../arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md) §2 | Tasks due in a window with their planned hours, the change signal, and writing a due date and hours; the plans, the shelf and the working week. |
 | Desktop shell (composition root), for Repositories' pull requests pane and Sessions' detail panel | OHS + Published Language (Work = supplier) | In-process lookup port ([ADR 0042 §9](../../arc42/adr/0042-repository-management-owns-pull-request-state.md#9-tasks-publishes-a-lookup-from-a-session-or-a-pull-request-to-its-task)) | `.devbook/domain/work/domain.task.md#projection-ref` | The `session` or `pull-request` Projection Ref a task carries. |
@@ -163,13 +163,13 @@ the impediment reach each other inside the context, so no row names any of them;
     ([Roadmap Tag](domain.plan.md#roadmap-tag)).
   - **Gathering.** A plan gathers tasks by tag and by link and totals their
     registered `effort`; the task registers the effort and files the tag. The
-    [shelf](features.md#laying-out-a-plan-whose-tasks-arrived-first) reads the
+    [shelf](features.plan.md#laying-out-a-plan-whose-tasks-arrived-first) reads the
     imported plans the backlog holds, the tasks grouped by their import plan, to
     offer the plans no item carries the tag of (`IImportedPlanSource`).
   - **Import.** The task's Import hands its `plan` entries and the plan tags the
     tasks carried to the plan's own import command (`IRoadmapPlanIntake`), once per
     Import run, after the task entries are written. The plan creates or updates one
-    item per plan, [places it](features.md#placing-a-plan-in-time), and changes the
+    item per plan, [places it](features.plan.md#placing-a-plan-in-time), and changes the
     length of items an import placed whose tasks changed. An import never deletes an
     item.
   - **My Day.** A plan's date lives on its Roadmap Item and is read by the one
@@ -198,7 +198,7 @@ the impediment reach each other inside the context, so no row names any of them;
   priority; a plan owns planning priority and sequence.** Neither writes or
   derives the other's value
   ([the invariant](domain.plan.invariants.md#invariant-planning-priority-never-touches-the-task)).
-- The plan [publishes and does not subscribe](features.md#publishing-planned-intent-for-observation).
+- The plan [publishes and does not subscribe](features.plan.md#publishing-planned-intent-for-observation).
   Import is no exception: the plan does not react to a task being created. A person
   pressing Import is a person changing the plan, and a command writes the plan
   exactly as a drag on the timeline does.

@@ -77,7 +77,7 @@ public sealed class GoalsTests : IDisposable
     [Fact]
     public async Task A_goal_without_a_title_is_not_saved()
     {
-        Assert.Equal("work.goal_without_title", Assert.IsType<Error>((await Goals.CreateAsync(Paid with { Title = " " }, Cancellation)).Value).Code);
+        Assert.Equal("work.goal.has-a-title", Assert.IsType<Error>((await Goals.CreateAsync(Paid with { Title = " " }, Cancellation)).Value).Code);
         Assert.Equal(0, _repository.Saves);
     }
 
@@ -116,7 +116,7 @@ public sealed class GoalsTests : IDisposable
 
         var edited = await Goals.EditAsync(goal.Id, new SetGoalRequest("Renamed", "two\nlines", MakeGoal.Due), Cancellation);
 
-        Assert.Equal("work.outcome_not_one_line", Assert.IsType<Error>(edited.Value).Code);
+        Assert.Equal("work.goal.outcome-is-one-line", Assert.IsType<Error>(edited.Value).Code);
         Assert.Equal(saves, _repository.Saves);
         Assert.Equal("Customers get paid faster", Assert.IsType<Ok<GoalDto>>((await Goals.GetAsync(goal.Id, Cancellation)).Value).Value.Title);
     }
@@ -169,7 +169,7 @@ public sealed class GoalsTests : IDisposable
     {
         var goal = await CreateAsync();
 
-        Assert.Equal("work.pull_request_without_repository",
+        Assert.Equal("work.goal.pull-request-names-its-repository",
             Assert.IsType<Error>((await Goals.AttachAsync(goal.Id, new GoalItemDto(GoalAttachmentKind.PullRequest, Number: 4), cancellationToken: Cancellation)).Value).Code);
         Assert.Equal("work.plan_tag_required",
             Assert.IsType<Error>((await Goals.AttachAsync(goal.Id, new GoalItemDto(GoalAttachmentKind.Plan), cancellationToken: Cancellation)).Value).Code);

@@ -80,11 +80,12 @@ Enforced at: `CopilotSessionReader.LiveStatesNeedEvidenceOfLife` (`sessions.sess
 
 ```meta
 type: invariant
+tests: unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionLogInvariantTests.A_session_state_is_running_stalled_finished_or_waiting_and_never_failed
 ```
 
 `Session State` has no Failed value, because a record that stops says nothing about why.
 
-Enforced at: `AgentSessionState` (Running, Stalled, Finished)
+Enforced at: `AgentSessionState` (Running, Stalled, Finished, and Waiting, which the question relay gives a live session)
 
 ### Invariant: An open Waiting Question makes a live session Waiting
 
@@ -272,6 +273,7 @@ Enforced at: `LocalAgentSessionSource.AResolvedRepositorySitsBesideTheRecordedOn
 
 ```meta
 type: invariant
+tests: unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionLogInvariantTests.A_session_always_carries_its_last_activity_while_its_start_may_be_unknown
 ```
 
 Every session carries the instant of its last activity, while its start may be unknown.
@@ -333,6 +335,7 @@ Enforced at: `AgentSessionActivity.HumanTurns`, a list of instants that the sess
 
 ```meta
 type: invariant
+tests: unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunReaderTests.A_run_s_status_is_read_verbatim_however_unusual_the_word
 ```
 
 A delivery run's status is the status word its file states, kept verbatim and never mapped onto a smaller set.

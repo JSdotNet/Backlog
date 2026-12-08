@@ -250,7 +250,7 @@ public sealed class Arc42SurfaceTests : IDisposable
         Assert.Equal("Container Diagram", views[1].GetAttribute("title"));
 
         Assert.Equal("Decisions, 3 · 1 proposed", DecisionsLabel(component));
-        Assert.Equal("1", component.Find("[data-testid='arc42-surface-debt-count']").TextContent);
+        Assert.Equal("Technical debt, 1", component.Find("[data-testid='arc42-surface-debt']").GetAttribute("aria-label"));
     }
 
     /// <summary>The records sit under the chapter that holds them: Decisions right after
@@ -291,7 +291,7 @@ public sealed class Arc42SurfaceTests : IDisposable
         component.WaitForAssertion(() =>
         {
             Assert.Equal(["01", "05", "09", "11"], Slots(component));
-            Assert.Equal("2", component.Find("[data-testid='arc42-surface-building-blocks-count']").TextContent);
+            Assert.Equal("Building blocks · 2", component.Find("[data-testid='arc42-surface-building-blocks']").GetAttribute("title"));
             Assert.Equal(["Devbook", "Api"], component.FindAll($"{BuildingBlocks} .arc42-surface-nav__label").Select(label => label.TextContent));
         });
         Assert.Equal("false", Expanded(component, "arc42-surface-building-blocks"));
@@ -372,7 +372,9 @@ public sealed class Arc42SurfaceTests : IDisposable
         Assert.Empty(component.FindAll("[data-testid='arc42-surface-decision-filter']"));
     }
 
-    /// <summary>The chapter's line is the list's heading: no second one names it.</summary>
+    /// <summary>The chapter's line is the list's heading: no second one names it. The
+    /// fold is a twisty before the line, with nothing on the row but the chevron — the
+    /// count is its name.</summary>
     [Fact]
     public async Task A_chapter_that_holds_a_list_is_its_only_heading()
     {
@@ -380,7 +382,10 @@ public sealed class Arc42SurfaceTests : IDisposable
         var component = harness.Render(null);
         Settle(component);
 
-        component.WaitForAssertion(() => Assert.Equal("3", component.Find("[data-testid='arc42-surface-decisions']").TextContent.Trim()));
+        component.WaitForAssertion(() => Assert.Equal(string.Empty, component.Find("[data-testid='arc42-surface-decisions'] .fold__label").TextContent.Trim()));
+        var branch = component.Find("[data-testid='arc42-surface-decisions']").Closest(".arc42-surface-nav__branch")!;
+        Assert.Equal(["arc42-surface-decisions", "arc42-surface-chapter"], branch.QuerySelectorAll("button").Select(button => button.GetAttribute("data-testid")));
+        Assert.Empty(component.FindAll("[data-testid$='-count']"));
         Assert.Empty(component.FindAll("[data-testid='arc42-surface-chapters'] h3:not(.arc42-surface-nav__subheading)"));
     }
 
@@ -838,7 +843,7 @@ public sealed class Arc42SurfaceTests : IDisposable
         await using var harness = CreateHarness(subjects: subjects, status: true);
         var component = harness.Render(null);
         Settle(component);
-        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='arc42-surface-decisions-count']")));
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='arc42-surface-decisions']")));
 
         // Found and typed into in one dispatch: the surface is still settling, and a
         // render between the two would leave the handler stale.

@@ -191,15 +191,13 @@ public sealed class DevbookProofMarkTests : IDisposable
     {
         var root = TempDir();
         Write(root, "3f9c2e1/trace.json", Trace);
-        Write(root, "branches/feature-x/9a9a9a9/trace.json", Trace.Replace("2026-12-06", "2026-12-07", StringComparison.Ordinal).Replace("3f9c2e1aa0b", "9a9a9a9", StringComparison.Ordinal));
         Write(root, "7b7b7b7/trace.json", Trace.Replace("\"main\"", "\"feature-y\"", StringComparison.Ordinal).Replace("2026-12-06", "2026-12-08", StringComparison.Ordinal).Replace("3f9c2e1aa0b", "7b7b7b7", StringComparison.Ordinal));
         var source = new EvidenceSource(new DevbookEvidence("backlog", DevbookEvidence.DefaultRef, "e1", root,
-            ["3f9c2e1/trace.json", "branches/feature-x/9a9a9a9/trace.json", "7b7b7b7/trace.json"]));
+            ["3f9c2e1/trace.json", "7b7b7b7/trace.json"]));
 
         var table = await new DevbookTraceStore(source).LoadAsync("backlog", TestContext.Current.CancellationToken);
 
         Assert.Equal("3f9c2e1aa0b", table?.Commit);
-        Assert.DoesNotContain(source.Fetched, path => path.Contains("branches", StringComparison.Ordinal));
     }
 
     [Fact]

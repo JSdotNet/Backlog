@@ -1061,7 +1061,7 @@ related: [.devbook/arc42/05-building-block-view.md]
 - `Sessions` and `Work` supply each other through different parts, so the two
   edges make no cycle of modules. Sessions supplies the session
   state a task's work badge shows. Work supplies
-  [filing a follow-up after an entry](../domain/work/features.md#filing-a-follow-up-after-an-entry),
+  [filing a follow-up after an entry](../domain/work/features.task.md#filing-a-follow-up-after-an-entry),
   which the Sessions answer handler calls when the person approves a run with a
   follow-up.
 

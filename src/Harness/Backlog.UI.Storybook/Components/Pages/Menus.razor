@@ -25,6 +25,17 @@ No open-in-VS-Code button here: a tree of rows is a tree of rows, and this one h
         </p>
     </Story>
 
+    <Story Name="TreeView with files of every kind"
+           Description="Every row leads with an icon: the folder outline on a folder, and on a file the drawing its FileName's extension picks — code, braces, text, a picture, a cog, a prompt, or the plain page for a name it does not know. Set FileName from the path, never from the label."
+           Code="@TreeFilesCode">
+        <TreeView Nodes="MixedFiles"
+                  HeadingLabel="Files"
+                  HeadingTestId="tree-files-heading"
+                  ShowOpenButton="false"
+                  IsNodeExpanded="_ => true"
+                  NodeClass="RowClass" />
+    </Story>
+
     <Story Name="TreeView with a control in its heading"
            Description="HeadingTrailing puts a host's own control at the end of the heading row, after the open button when there is one. The tree draws it and decides nothing about it: what the control changes is the host's. The Devbook pane's Brain menu puts its Show hidden switch here."
            Code="@TreeHeadingTrailingCode">
@@ -199,21 +210,41 @@ The icon is `aria-hidden` and the accessible name says which folder. The SVG is 
     [
         new("arc42", "Architecture", TreeNodeKind.Folder, true, null,
         [
-            TreeNode.Leaf("arc42-1", "Introduction and goals"),
-            TreeNode.Leaf("arc42-5", "Building block view"),
+            TreeNode.Leaf("arc42-1", "Introduction and goals") with { FileName = "01-introduction-and-goals.md" },
+            TreeNode.Leaf("arc42-5", "Building block view") with { FileName = "05-building-block-view.md" },
             new("arc42-8", "Cross-cutting concepts", TreeNodeKind.Folder, true, null,
             [
-                TreeNode.Leaf("arc42-8-ui", "UI components"),
-                TreeNode.Leaf("arc42-8-sync", "Sync")
+                TreeNode.Leaf("arc42-8-ui", "UI components") with { FileName = "08-concepts/ui-components.md" },
+                TreeNode.Leaf("arc42-8-sync", "Sync") with { FileName = "08-concepts/sync.md" }
             ])
         ]),
         new("design", "Design", TreeNodeKind.Folder, true, null,
         [
-            TreeNode.Leaf("design-colors", "Color scheme"),
-            TreeNode.Leaf("design-tokens", "Design tokens"),
-            TreeNode.Leaf("design-motion", "Motion", available: false, message: "Not written yet")
+            TreeNode.Leaf("design-colors", "Color scheme") with { FileName = "color-scheme.md" },
+            TreeNode.Leaf("design-tokens", "Design tokens") with { FileName = "tokens.json" },
+            TreeNode.Leaf("design-motion", "Motion", available: false, message: "Not written yet") with { FileName = "motion.md" }
         ]),
         new("empty", string.Empty, TreeNodeKind.Message, true, "No technology chapters have been generated.")
+    ];
+
+    // One folder of each kind of file the icon tells apart, and one it does not,
+    // labelled by name as a file tree is.
+    private static readonly IReadOnlyList<TreeNode> MixedFiles =
+    [
+        new("src", "src", TreeNodeKind.Folder, true, null,
+        [
+            new("src/build", "build", TreeNodeKind.Folder, true, null,
+            [
+                TreeNode.Leaf("src/build/publish.ps1", "publish.ps1") with { FileName = "src/build/publish.ps1" }
+            ]),
+            TreeNode.Leaf("src/TreeView.cs", "TreeView.cs") with { FileName = "src/TreeView.cs" },
+            TreeNode.Leaf("src/appsettings.json", "appsettings.json") with { FileName = "src/appsettings.json" },
+            TreeNode.Leaf("src/README.md", "README.md") with { FileName = "src/README.md" },
+            TreeNode.Leaf("src/logo.svg", "logo.svg") with { FileName = "src/logo.svg" },
+            TreeNode.Leaf("src/ci.yml", "ci.yml") with { FileName = "src/ci.yml" },
+            TreeNode.Leaf("src/LICENSE", "LICENSE") with { FileName = "src/LICENSE" },
+            TreeNode.Leaf("src/notes.bin", "notes.bin") with { FileName = "src/notes.bin" }
+        ])
     ];
 
     // Fincent's Financieel as the Domain view lists it: its kinds, each split
@@ -354,6 +385,21 @@ The icon is `aria-hidden` and the accessible name says which folder. The SVG is 
     private void OnMenuItemSelected(MenuItem item) => _lastAction = $"Menu: {item.Label}";
 
     private void OnContextItemSelected(MenuItem item) => _lastAction = $"Context: {item.Label}";
+
+    private const string TreeFilesCode = """
+        <TreeView Nodes="@_nodes" IsNodeExpanded="_ => true" />
+
+        @code {
+            private readonly IReadOnlyList<TreeNode> _nodes =
+            [
+                new("src", "src", TreeNodeKind.Folder, true, null,
+                [
+                    TreeNode.Leaf("src/TreeView.cs", "TreeView.cs") with { FileName = "src/TreeView.cs" },
+                    TreeNode.Leaf("src/appsettings.json", "appsettings.json") with { FileName = "src/appsettings.json" }
+                ])
+            ];
+        }
+        """;
 
     private const string TreeTrailCode = """
         <TreeView Nodes="@_nodes"

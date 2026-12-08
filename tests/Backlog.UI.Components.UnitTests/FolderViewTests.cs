@@ -19,6 +19,26 @@ public sealed class FolderViewTests
     }
 
     [Fact]
+    public void A_file_row_takes_its_type_icon_from_its_path_and_a_folder_row_the_folder()
+    {
+        using var context = new BunitContext();
+
+        var view = Render(context, p => p
+            .Add(v => v.Name, "src")
+            .Add(v => v.Entries, new[]
+            {
+                FolderEntry.Folder("build", "build", FolderEntry.File("build/publish.ps1", "Publish")),
+                FolderEntry.File("TreeView.cs", "Tree view", 1_024)
+            })
+            .Add(v => v.InitiallyExpandedDepth, 1));
+
+        var rows = view.FindAll("[role='treeitem']");
+        Assert.NotNull(rows[0].QuerySelector(".folder-tree__icon svg.folder-icon"));
+        Assert.Equal("terminal", rows[1].QuerySelector(".folder-tree__icon svg")!.GetAttribute("data-file-type"));
+        Assert.Equal("code", rows[2].QuerySelector(".folder-tree__icon svg")!.GetAttribute("data-file-type"));
+    }
+
+    [Fact]
     public void The_header_says_what_the_folder_is_and_counts_what_is_in_it()
     {
         using var context = new BunitContext();
