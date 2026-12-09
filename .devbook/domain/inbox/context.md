@@ -5,6 +5,7 @@ index: root
 type: context
 c4: [backlog.desktop.inbox]
 related: [.devbook/arc42/05-building-block-view.md#desktop-app]
+code: [src/Modules/Inbox]
 ```
 
 The Inbox is the processing queue for all captured input. It decides what
@@ -35,6 +36,11 @@ flowchart LR
 ```
 
 The Inbox is always on. The Inbox option in the Home shell's header is the way to the [incoming queue](features.md#incoming-queue) on the desktop, and the settings screen always carries the Inbox page where the [routing rules](#inbox-routing-rules) are written. The `inbox-pane` flag switched all of it while triage was built and is retired. A `features.json` that still names it loads, and the next save leaves the key out ([Feature Enablement](../../arc42/08-crosscutting-concepts.md#feature-enablement)).
+
+The Inbox component of the desktop app triages arriving items: it classifies, routes,
+promotes or discards each one. What triage means is the
+[Inbox context](context.md)'s. Capturing an item is Capture's, and
+where a routed item lands is answered by the target behind each routing port.
 
 ## Inbox routing rules
 
@@ -78,3 +84,23 @@ per-user settings, and never synced.
 Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0073 §6).
 
 - `InboxTools`: `list_inbox_items`, `read_inbox_item`, `archive_inbox_item` and `capture_to_inbox`, always listed.
+
+## Interfaces
+
+- **The Inbox pane:** `InboxPane` in `Backlog.Modules.Inbox.UI`, which the shell offers.
+- **The intake:** `IInboxIntake`, through which Capture and Sync hand over arriving items.
+- **The routing ports:** `IInboxBacklogTarget`, `IInboxBrainTarget`, `IInboxEventTarget`
+  and the other interfaces in `Backlog.Modules.Inbox.Abstractions`, which adapters
+  outside the module implement.
+
+## Structure
+
+| Project | Holds |
+| --- | --- |
+| `Backlog.Modules.Inbox.Abstractions` | The intake and the routing, advice and attachment ports |
+| `Backlog.Modules.Inbox` | The item, list and group models and their services |
+| `Backlog.Modules.Inbox.UI` | The pane, its detail and routing panels, and its settings |
+
+The module holds three aggregates, an item, a list and a group:
+
+![Code — Inbox](c4:backlog-desktop-inbox-code)

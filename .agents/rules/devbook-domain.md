@@ -11,15 +11,16 @@ organized by bounded context: what the business means, and what must hold.
 ## Where a fact lives
 
 Which folder keeps a fact, and how a task loads one, is "One folder keeps a fact" in
-`devbook-writing.md`. `domain/` ranks fourth, but always keeps a business rule and a term
-its ubiquitous language defines. Load the relevant context's chapters for domain work, and
+`devbook-writing.md`. `domain/` ranks fourth, but always keeps a business rule, a term
+its ubiquitous language defines, and a bounded context's whitebox. Load the relevant context's chapters for domain work, and
 for implementation work that touches domain behaviour, an aggregate boundary, or naming.
 
-- `context.md` names the C4 element that hosts the context in `c4`, links to the
-  `arc42/` building block that owns that element through `related`, and keeps only
-  the business side of each relationship: the DDD pattern, such as ACL or
-  Customer-Supplier, and why. The mechanism and the contract are the building
-  block's `## Dependencies`, and the dependency tables link to it.
+- A module or bounded context written in this repository is no `arc42/` building
+  block, per "Building block or bounded context" in `devbook-arc42.md`. Its whitebox
+  — responsibility, interfaces, structure, runtime, and dependencies — is its
+  `context.md`'s, which names the hosting C4 element in `c4` and its folders in
+  `code`. A building block the context uses, such as an identity provider, is linked
+  through `related`, never restated.
 - Which contexts there are, how each ships, how they relate, and which subdomain
   each serves are the C4 workspace's, per "C4 model" in `devbook-arc42.md`. `domain/`
   holds no context map.
@@ -153,6 +154,14 @@ subpage of the domain page its aggregate is on. Each behaviour
 chapter points back at the chapter it belongs to through `related`, and that
 chapter points at it, so either half is reachable from the other.
 
+A rule keeps the claim; the reason it exists lives where the reason was
+decided. When a rule exists because of an architecture choice — orders are
+accepted while shipping is down because the messaging record chose to queue
+them — its `related` names that `arc42/adr/` record and the chapter writes no
+why sentence of its own, because a paraphrase goes stale when the record
+changes and the record does not know it is quoted. The record links the rule
+back, per `devbook-arc42.md`.
+
 **A flow opens the chapter of what moves; there is no flow page.** A diagram
 sits directly under the `meta` block of the chapter it draws, before any prose,
 and the prose after it says only what the picture cannot: why, the edge a reader
@@ -164,7 +173,7 @@ would miss, which state is persisted. What moves decides the chapter:
 | A process one capability runs, or a value it derives | The domain service that owns it, else the feature or skill |
 | How the context's processes hand over to one another | `context.md`, after the boundary |
 | A path across contexts | `arc42/`: a `dynamic` view of the workspace, in the runtime view |
-| A sequence whose participants are building blocks, not domain terms | `arc42/`: the runtime view, or the block's `## Runtime` |
+| A sequence whose participants are the context's components, not domain terms | `context.md`'s `## Runtime`, as a `dynamic` view |
 
 A rule a transition enforces stays an invariant or a requirement, and the note
 under the diagram links to it instead of restating it. A chapter holding two
@@ -236,8 +245,8 @@ An actor is the EventStorming and Domain Storytelling actor — the one that iss
 a command — and deliberately not a persona. A persona is a UX archetype of goals
 and frustrations, is not ubiquitous language, and belongs in `design/` where a
 repository wants one. Nor is a `technical` actor the actor-model kind: a mailbox
-object, grain, or process is an implementation building block and belongs in
-`arc42/`. A context nobody works with directly — a library, or one reached only
+object, grain, or process is implementation structure and belongs in
+`context.md`'s `## Structure`. A context nobody works with directly — a library, or one reached only
 by another context — omits the file, and its absence is not a missing file.
 
 **The ubiquitous language is the model, so it lives on the model.** A term that
@@ -340,10 +349,10 @@ Adding a context or a file needs no declaration anywhere; just regenerate
   switches, and — until they outgrow it — its actors and dependencies. The
   context's root document.
   - Opens with the boundary: what the context is responsible for, what is
-    inside it, what is outside it and where that is answered instead, and a
-    link to the building block that hosts it. Prose under the file-level
-    block, no chapter of its own. The block names the hosting C4 element in
-    `c4`.
+    inside it, what is outside it and where that is answered instead. Prose
+    under the file-level block, no chapter of its own. The block names the
+    hosting C4 element in `c4` and the folders that hold the context's code in
+    `code`.
   - **`type: feature-flag`** — a capability switch decided at release, from
     configuration. Carries `key` (the flag key the code checks) and, where the
     catalog states one, `default: on` or `off`. The prose says who owns the
@@ -360,9 +369,15 @@ Adding a context or a file needs no declaration anywhere; just regenerate
     `setting`.
   - The actor chapters, exactly as `actors.md` describes them, when the
     context keeps them here.
-  - A structural `## Dependencies` section, last, holding the tables
-    `dependencies.md` describes, when the context keeps them here. It carries
-    no metadata block, like `model.md`'s sections.
+  - The whitebox, as structural sections after the chapters, each optional and
+    carrying no metadata block, like `model.md`'s sections:
+    `## Interfaces` — how the context is reached: its UI, routes, ports,
+    commands, and the published language it offers other contexts;
+    `## Structure` — its parts with a distinct responsibility, with its
+    component view and each component's `image` view embedded;
+    `## Runtime` — flows inside it, as `dynamic` views;
+    `## Dependencies`, last — the tables `dependencies.md` describes, when the
+    context keeps them here.
 - **domain.md** — One chapter per Aggregate, Domain Service, Domain Event, or
   Shared Value Objects / Shared Enums grouping in the context.
   - Aggregate chapters include sub-chapters for their owned Entities, Value
@@ -420,6 +435,16 @@ Adding a context or a file needs no declaration anywhere; just regenerate
 - **features.md** — The features and sub-features this bounded context
   supports, in business language. Group sub-features under their parent
   feature.
+  - A feature says what a person can do and why, and draws its flow. It names
+    no code span, file, decision record path, or endpoint: the mechanism is
+    `context.md`'s, and the record is reached through `related`. It uses no
+    promise word — SHALL, must, never, always, cannot, refuse — because a
+    promise is a requirement.
+  - The check counts words outside every fenced block and heading: a lead past
+    `policy["prose.feature-lead"]` (default 120) or a sub-feature past
+    `policy["prose.sub-feature"]` (default 60) is a finding. Each finding on
+    this file and `requirements.md` warns at `policy["prose.level"]` 1, the
+    default, and fails at 2.
 - **skills.md** — The same question for a repository whose product is
   procedures rather than a running application: one chapter per skill the
   context ships, in the language of what the skill does for whoever runs it.
@@ -441,7 +466,10 @@ Adding a context or a file needs no declaration anywhere; just regenerate
     holding exactly one SHALL sentence and nothing else, with one
     `#### Scenario: <name>` per case beneath it: Given, When, Then, one clause
     per line. A chapter with two SHALL sentences is two requirements, and
-    neither can be accepted on its own.
+    neither can be accepted on its own. The check reports a requirement of more
+    than one sentence, a SHALL sentence past `policy["prose.shall"]` words
+    (default 40), a case past `policy["prose.scenario"]` (default 45), and a
+    step that joins two clauses with a semicolon or a comma and a conjunction.
   - A case a journey proves holds one line instead of its own steps:
     `Proved by: <scenarios file>#<part>`, written from the requirement's folder
     — `scenarios.md#<part>` in its own context, `../<context>/scenarios.md#<part>`
@@ -484,7 +512,8 @@ Adding a context or a file needs no declaration anywhere; just regenerate
   - **`type: invariant`** — one `### Invariant: <name>` chapter per rule: one
     sentence stating a claim that is either true or false, in the domain's own
     words, with the rejection code in parentheses where the type has one
-    ``(`order-already-confirmed`)``; optionally one sentence of why; then an
+    ``(`order-already-confirmed`)``; optionally one sentence of why, or none
+    when `related` names the decision record that carries it; then an
     `Enforced at:` line naming where the guarantee is made — `constructor`, a
     named transition (`Confirm()`, `AddLine()`), `all mutations` where it
     genuinely holds across every one, or `open` for a rule nobody has settled.
@@ -517,9 +546,9 @@ Adding a context or a file needs no declaration anywhere; just regenerate
   - Use explicit DDD relationship semantics (`ACL`, `Customer/Supplier`,
     `Partnership`, `OHS + Published Language`, etc.) instead of ad hoc
     integration prose.
-  - For each relationship, document the DDD pattern and why or what the
-    dependency relies on. The mechanism and the contract stay in the hosting
-    building block, per "Where a fact lives".
+  - For each relationship, document the DDD pattern, why or what the
+    dependency relies on, and the mechanism and the contract. A strategic rule
+    that constrains the relationship is a sentence under its table.
   - An actor chapter never restates one of these relationships: another
 
     bounded context or a module is a dependency, not an actor, and a
@@ -792,11 +821,10 @@ instructions.
 index: root
 type: context
 c4: [<system>.<container>.<component>]
-related: [.devbook/arc42/building-blocks/<block-slug>.md]
+code: [<src/the/context's/folder>]
 \`\`\`
 
-What this context is responsible for, in one or two sentences, and the
-[building block](../../arc42/building-blocks/<block-slug>.md) that hosts it.
+What this context is responsible for, in one or two sentences.
 
 Inside the boundary: <the things this context owns and decides>.
 
@@ -839,24 +867,39 @@ related: [.devbook/domain/<context>/features.md#<heading-slug>]
 The actor chapters, exactly as in `actors.md` below, while the context keeps
 them here.
 
+## Interfaces
+
+The UI, routes, ports, and commands that reach the context, and the published
+language it offers other contexts.
+
+## Structure
+
+![<Context> components](c4:<component-view-key>)
+
+The parts with a distinct responsibility, and what each one guarantees.
+
+## Runtime
+
+![<Flow>](c4:<dynamic-view-key>)
+
 ## Dependencies
 
 ### Outbound dependencies
 
-| Depends on (context/module) | DDD pattern | Why |
-|---|---|---|
-| <OtherContext> | <ACL / Customer-Supplier / Partnership / OHS + Published Language> | <reason this context needs it> |
+| Depends on (context, module, or building block) | DDD pattern | Why | Mechanism and contract |
+|---|---|---|---|
+| <OtherContext> | <ACL / Customer-Supplier / Partnership / OHS + Published Language> | <reason this context needs it> | <port, event, or API, and its contract> |
 
 ### Inbound dependents (known)
 
-| Consumer (context/module) | DDD pattern | What it relies on |
-|---|---|---|
-| <OtherContext> | <ACL / Customer-Supplier / Partnership / OHS + Published Language> | <what would break if changed> |
+| Consumer (context/module) | DDD pattern | What it relies on | Mechanism and contract |
+|---|---|---|---|
+| <OtherContext> | <ACL / Customer-Supplier / Partnership / OHS + Published Language> | <what would break if changed> | <port, event, or API, and its contract> |
 ```
 
-`## Dependencies` is the file's one structural section: it carries no
-metadata block, and it comes last. The tables are the ones `dependencies.md`
-describes, one heading level down.
+The whitebox sections are structural: they carry no metadata block, each is
+optional, and `## Dependencies` comes last. Its tables are the ones
+`dependencies.md` describes, one heading level down.
 
 ### domain.md
 
@@ -1018,7 +1061,7 @@ sub-sections of that one chapter rather than addressable chapters, so they carry
 no metadata block. `build.mjs --check` warns on each of them, as it does on
 every structural heading: the validator cannot know which headings a folder means
 to be addressable, so the warning is expected here and never driven to zero.
-`## Rights` in `actors.md` and `## Dependencies` in `context.md` are the same
+`## Rights` in `actors.md` and the whitebox sections in `context.md` are the same
 case one level up — structural sections of the file rather than addressable
 chapters — and warn the same way.
 
@@ -1120,9 +1163,8 @@ related: [.devbook/domain/<context>/requirements.md#<feature-heading-slug>]
 <flowchart of the process it runs, when no domain service owns it>
 \`\`\`
 
-Short description of the capability and the business value it delivers. What it
-guarantees is not here: those are `### Requirement:` chapters under the matching
-`## <FeatureName>` chapter in `requirements.md`, which `related` points at.
+<What a person can do with it and why it matters, in business words. At most
+120 words, `prose.feature-lead`; no code, file, endpoint, or promise word.>
 
 ### <SubFeatureName>
 
@@ -1130,7 +1172,8 @@ guarantees is not here: those are `### Requirement:` chapters under the matching
 type: sub-feature
 \`\`\`
 
-Description of the sub-feature and how it fits under the parent feature.
+<What this part adds under the parent feature. At most 60 words,
+`prose.sub-feature`.>
 
 ### <NextSubFeatureName>
 
@@ -1167,8 +1210,9 @@ type: feature
 <flowchart of its stages, when it has more than one>
 \`\`\`
 
-What the skill does for whoever runs it, what it guarantees, and where it
-stops. Name the skill exactly as a user types it, so the anchor is the name.
+<What the skill does for whoever runs it, and where it stops, in at most 120
+words, `prose.feature-lead`.> Name the skill exactly as a user types it, so the
+anchor is the name.
 
 ### <Stage or Mode Name>
 
@@ -1176,7 +1220,8 @@ stops. Name the skill exactly as a user types it, so the anchor is the name.
 type: sub-feature
 \`\`\`
 
-One stage of the skill, or one mode it can run in.
+<One stage of the skill, or one mode it can run in, in at most 60 words,
+`prose.sub-feature`.>
 
 ## <next-skill-name>
 
@@ -1193,7 +1238,8 @@ type: requirements
 \`\`\`
 
 > What this context's features guarantee, one chapter per feature. Each
-> requirement is one SHALL sentence with the scenarios that prove it.
+> requirement is one SHALL sentence of at most 40 words, `prose.shall`, with
+> the scenarios that prove it, each at most 45 words, `prose.scenario`.
 
 ## <FeatureName>
 
@@ -1382,21 +1428,21 @@ section; then the section moves here whole.
 type: dependencies
 \`\`\`
 
-> Dependencies this bounded context has on other bounded contexts or
-> modules, and known dependents, by DDD pattern. The mechanism and the contract
-> are the hosting building block's `## Dependencies`.
+> Dependencies this bounded context has on other bounded contexts,
+> modules, and building blocks, and known dependents, by DDD pattern, with the
+> mechanism and the contract.
 
 ## Outbound dependencies
 
-| Depends on (context/module) | DDD pattern | Why |
-|---|---|---|
-| <OtherContext> | <ACL / Customer-Supplier / Partnership / OHS + Published Language> | <reason this context needs it> |
+| Depends on (context, module, or building block) | DDD pattern | Why | Mechanism and contract |
+|---|---|---|---|
+| <OtherContext> | <ACL / Customer-Supplier / Partnership / OHS + Published Language> | <reason this context needs it> | <port, event, or API, and its contract> |
 
 ## Inbound dependents (known)
 
-| Consumer (context/module) | DDD pattern | What it relies on |
-|---|---|---|
-| <OtherContext> | <ACL / Customer-Supplier / Partnership / OHS + Published Language> | <what would break if changed> |
+| Consumer (context/module) | DDD pattern | What it relies on | Mechanism and contract |
+|---|---|---|---|
+| <OtherContext> | <ACL / Customer-Supplier / Partnership / OHS + Published Language> | <what would break if changed> | <port, event, or API, and its contract> |
 
 ## Notes
 

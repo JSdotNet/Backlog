@@ -12,7 +12,7 @@ type: features
 ```meta
 type: feature
 depends-on: [.devbook/domain/devbook/features.md#devbook-retrieval]
-related: [.devbook/domain/devbook/requirements.md#unified-search, .devbook/arc42/08-crosscutting-concepts.md#devbook-database]
+related: [.devbook/domain/devbook/requirements.md#unified-search, .devbook/domain/devbook/context.md]
 ```
 
 ```mermaid
@@ -382,7 +382,7 @@ first. A repository whose evidence holds no trace table shows no mark.
 
 ```meta
 type: sub-feature
-related: [.devbook/arc42/08-crosscutting-concepts.md#devbook-database]
+related: [.devbook/domain/devbook/context.md]
 ```
 
 ```mermaid
@@ -542,7 +542,7 @@ storage.
 ```meta
 type: feature
 depends-on: [.devbook/domain/devbook/features.md#rendered-devbook-documents]
-related: [.devbook/domain/devbook/requirements.md#c4-zoom-navigation, .devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md, .devbook/arc42/08-crosscutting-concepts.md#devbook-database, .devbook/design/accessibility.md#reduced-motion]
+related: [.devbook/domain/devbook/requirements.md#c4-zoom-navigation, .devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md, .devbook/domain/devbook/context.md, .devbook/design/accessibility.md#reduced-motion]
 ```
 
 ```mermaid
@@ -1286,7 +1286,7 @@ A figure with none is not shown.
 
 ```meta
 type: feature
-related: [.devbook/domain/brain/features.md#topic-and-tag-grouping, .devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/arc42/08-crosscutting-concepts.md#devbook-database]
+related: [.devbook/domain/brain/features.md#topic-and-tag-grouping, .devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/domain/devbook/context.md]
 ```
 
 Find the chapter that answers a question across every area and every note at once.

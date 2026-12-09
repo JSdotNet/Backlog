@@ -401,10 +401,11 @@ error. A delta may name a chapter its own change adds, by the path it lands at.
 - **c4-touches** (optional, `arc42/`, `domain/`) — the elements this chapter's
   consequences name but its decision is not about, in the form of `c4`. An
   element belongs in one of the two fields, never both.
-- **code** (optional, an `arc42/building-blocks/<slug>.md` file only) — the
-  repository-relative folders that hold the block's code:
-  `code: [plugins/devbook/tools/devbook-meta]`. Folders, never files. The block
-  names its element in `c4` beside it, per `devbook-arc42.md`.
+- **code** (optional, the top-level block of a `domain/<context>/context.md` or an
+  `arc42/building-blocks/<slug>.md` file only) — the repository-relative folders that
+  hold the context's code, or the code that wires a building block in:
+  `code: [src/Modules/Orders]`. Folders, never files. The chapter names its element
+  in `c4` beside it, per `devbook-arc42.md`.
 - **severity** (required on an `arc42/tdr/` debt record, and nowhere else) — `low`, `medium`, `high`, or
   `critical`: what the debt costs while it stands. A record without it is reported as a
   warning, never an error, so a debt set written before the field keeps validating until each is ranked.
@@ -507,9 +508,9 @@ see "Counterpart resolution" in the devbook plugin's `assets/code-sync-protocol.
 materialized into a repository — shared by
 `capture-specs`, `apply-change`, and `verify-change`. A path in a metadata block rots on the first refactor
 and gives no signal when it does, so a chapter and its implementation are paired
-through naming instead. The one exception is a building block's `code`: a
-folder outlives the files in it, the block is already the chapter that
-documents its element's code, and a listed folder that no longer exists is
+through naming instead. The one exception is `code` on a `context.md` or a
+building block: a folder outlives the files in it, the chapter is already the one
+that documents its element's code, and a listed folder that no longer exists is
 reported as drift.
 
 A test link is admissible for exactly the reason a code link is not: **it is

@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-11-19
-related: [".devbook/arc42/adr/0034-archify-renders-are-generated-on-demand-not-committed.md", ".devbook/arc42/tdr/0001-archify-artifacts-are-invisible-on-a-branch-snapshot.md", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/11-risks-and-technical-debt.md#technical-debt", ".devbook/arc42/08-crosscutting-concepts.md#devbook-database", ".devbook/tech/tooling.md#archify", ".devbook/tech/shared.md#mermaid", ".devbook/design/component-libraries.md#diagram-and-graph-strategy", ".devbook/domain/devbook/requirements.md"]
+related: [".devbook/arc42/adr/0034-archify-renders-are-generated-on-demand-not-committed.md", ".devbook/arc42/tdr/0001-archify-artifacts-are-invisible-on-a-branch-snapshot.md", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/11-risks-and-technical-debt.md#technical-debt", ".devbook/domain/devbook/context.md", ".devbook/tech/tooling.md#archify", ".devbook/tech/shared.md#mermaid", ".devbook/design/component-libraries.md#diagram-and-graph-strategy", ".devbook/domain/devbook/requirements.md"]
 c4: [backlog.desktop.devbook]
 ```
 

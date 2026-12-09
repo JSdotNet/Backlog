@@ -29,17 +29,19 @@ export const WORKSPACE = `${DEVBOOK_PREFIX}arc42/workspace.dsl`;
 
 const ARC42 = `${DEVBOOK_PREFIX}arc42/`;
 const BUILDING_BLOCK = /^building-blocks\/[^/]+\.md$/;
+const CONTEXT_PAGE = new RegExp(`^${DEVBOOK_PREFIX.replace(/[.]/g, "\\.")}domain/[^/]+/context\\.md$`);
 
 // Where each view kind is embedded, per the rule's table: the chapter, and for
-// a building block's runtime the `## Runtime` section inside it.
+// the runtime or structure of a building block or a bounded context's
+// `context.md` the `## Runtime` or `## Structure` section inside it.
 const VIEW_PLACES = {
     systemLandscape: { chapters: ["03-context-and-scope.md"], says: "`03-context-and-scope.md`" },
     systemContext: { chapters: ["03-context-and-scope.md"], says: "`03-context-and-scope.md`" },
-    container: { chapters: ["05-building-block-view.md"], block: true, says: "`05-building-block-view.md` or a `building-blocks/<slug>.md`" },
-    component: { chapters: ["05-building-block-view.md"], block: true, says: "`05-building-block-view.md` or a `building-blocks/<slug>.md`" },
-    dynamic: { chapters: ["06-runtime-view.md"], runtime: true, says: "`06-runtime-view.md` or a building block's `## Runtime`" },
+    container: { chapters: ["05-building-block-view.md"], block: true, says: "`05-building-block-view.md`, a `building-blocks/<slug>.md`, or a context's `context.md`" },
+    component: { chapters: ["05-building-block-view.md"], block: true, says: "`05-building-block-view.md`, a `building-blocks/<slug>.md`, or a context's `context.md`" },
+    dynamic: { chapters: ["06-runtime-view.md"], runtime: true, says: "`06-runtime-view.md`, or the `## Runtime` of a building block or a context's `context.md`" },
     deployment: { chapters: ["07-deployment-view.md"], says: "`07-deployment-view.md`" },
-    image: { chapters: [], structure: true, says: "the component's building block, under `## Structure`" },
+    image: { chapters: [], structure: true, says: "the component's `context.md` or building block, under `## Structure`" },
 };
 
 // Kinds a description is asked of: every declared element. An instance is a
@@ -226,11 +228,12 @@ export async function c4Graph(repoRoot, docs, nodes) {
             const place = VIEW_PLACES[view.kind];
             const subject = relPath.startsWith(ARC42) ? relPath.slice(ARC42.length) : null;
             // The building-blocks index lists the blocks; it is none of them.
-            const inBlock = subject !== null && BUILDING_BLOCK.test(subject) && fileMeta?.index !== "root";
+            // A bounded context's `context.md` keeps its whitebox, as a block's
+            // file keeps an external block's (contract 46).
+            const inBlock = (subject !== null && BUILDING_BLOCK.test(subject) && fileMeta?.index !== "root") || CONTEXT_PAGE.test(relPath);
             const under = (slug) => embed.trail.some((h) => h.level === 2 && h.slug === slug);
             const fits =
-                subject !== null &&
-                (place.chapters.includes(subject) || (place.block && inBlock) || (place.runtime && inBlock && under("runtime")) || (place.structure && inBlock && under("structure")));
+                (subject !== null && place.chapters.includes(subject)) || (place.block && inBlock) || (place.runtime && inBlock && under("runtime")) || (place.structure && inBlock && under("structure"));
             if (!fits) {
                 report("error", relPath, `${at} embeds the \`${view.kind}\` view \`${view.key}\`, which belongs in ${place.says} — any other chapter links to the section that embeds it.`);
             } else if (place.structure && view.scope) {
@@ -239,7 +242,7 @@ export async function c4Graph(repoRoot, docs, nodes) {
                 const named = new Set((nodes.get(relPath)?.c4 ?? []).map((e) => String(e).toLowerCase()));
                 let owner = elements.get(view.scope.toLowerCase());
                 while (owner && !named.has(owner.id.toLowerCase())) owner = owner.parent ? elements.get(owner.parent.toLowerCase()) : null;
-                if (!owner) report("error", relPath, `${at} embeds the \`image\` view \`${view.key}\` of \`${view.scope}\` in a building block whose \`c4\` names neither it nor an element holding it — embed it in that component's building block.`);
+                if (!owner) report("error", relPath, `${at} embeds the \`image\` view \`${view.key}\` of \`${view.scope}\` in a chapter whose \`c4\` names neither it nor an element holding it — embed it in that component's \`context.md\` or building block.`);
             }
         }
     }

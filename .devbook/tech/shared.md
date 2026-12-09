@@ -462,7 +462,7 @@ rating: adopted
 type: package
 version: "8.9.1"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/tech/shared.md#microsoftextensionshttpresilience", ".devbook/arc42/08-crosscutting-concepts.md#task-sync"]
+related: [".devbook/tech/shared.md#microsoftextensionshttpresilience", ".devbook/domain/sync/context.md"]
 ```
 
 The resilience pipeline library under the HTTP resilience handlers.

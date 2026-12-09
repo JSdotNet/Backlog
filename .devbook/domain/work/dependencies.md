@@ -229,3 +229,23 @@ the impediment reach each other inside the context, so no row names any of them;
   as the `workingWeek` key in the synced `planning-pace` document, and is held in the
   shared kernel as `WorkingHours`, which Insights reads. The pace file's key wins,
   then the device's `working-hours.json`, then the default week.
+
+## Mechanisms and contracts
+
+What the block depends on:
+
+| Dependency | Mechanism |
+| --- | --- |
+| Shared kernel, UI Components | Project references |
+| `Infrastructure.Copilot`, `Infrastructure.GitHub` | Project references from the module UI |
+| Repositories | `IGoalPullRequestReader`, answered by the adapter in `Backlog.Modules.Work.Adapters/Goals/` |
+
+What depends on the block:
+
+| Dependent | Mechanism |
+| --- | --- |
+| Shell, `Backlog.Desktop.UI` | Offers the panes and the views |
+| `Backlog.Desktop.Composition` | Registers the module and its adapters |
+| `Infrastructure.Sqlite` | Stores tasks and plans |
+| `Infrastructure.FileSystem`, `Backlog.Modules.Sync.Adapters`, `Infrastructure.SpecManager` | Implement Work's ports over files, the replica and Spec Manager |
+| Devbook, Sessions, Brain, Dev PC, GitHub and MCP adapters | Read through the Abstractions ports |
