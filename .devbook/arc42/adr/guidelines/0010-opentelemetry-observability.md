@@ -1,7 +1,7 @@
 # ADR 0010: OpenTelemetry for observability
 
 ```meta
-related: [".devbook/arc42/08-crosscutting-concepts.md#observability", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/adr/0082-observability-is-wired-once-and-every-log-line-is-a-loggermessage.md", ".devbook/arc42/09-architecture-decisions.md"]
 ```
 
 Inherited from the organization's ADR 0010 (decided 2025-11-26,

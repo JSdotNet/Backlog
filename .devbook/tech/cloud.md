@@ -94,7 +94,7 @@ rating: adopted
 type: package
 version: "3.3.0"
 depends-on: [".devbook/tech/cloud.md#microsoftaspnetcoreopenapi"]
-related: [".devbook/arc42/08-crosscutting-concepts.md#results-and-errors"]
+related: [".devbook/domain/sync/context.md#interfaces"]
 ```
 
 Renders the sync API's OpenAPI document as an interactive API reference.

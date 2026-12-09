@@ -282,6 +282,35 @@ Its key and where a person's choice is kept are [Sync and Notifications adapters
 
 This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) (local ADRs 0012, 0073 §6). The sync service runs a `/mcp` endpoint of its own for the claude.ai connector, apart from this channel: it files a capture on the replica, and the desktop picks it up at its next sync (local [ADR 0058 §8](../../arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#8-a-remote-agent-reaches-backlog-through-oauth-21-on-the-sync-service)).
 
+## Interfaces
+
+**Errors at the sync edge.** Every failure the sync service answers under `/api/sync` is an
+RFC 9457 Problem Details body, as org ADR 0004 asks. The body carries
+`type`, `title`, `status`, `traceId`, and for a handler's error also `detail` and the `code` a
+client branches on. A handler's error is a `Result`'s `Error`, from the
+[JSdotNet.Domain](../../arc42/building-blocks/jsdotnet-domain.md) building block.
+
+| Failure | Answered by | Status |
+| --- | --- | --- |
+| A body missing a field its request record marks `[Required]` | built-in minimal-API validation (`AddValidation()`) | 400, with an `errors` extension |
+| A body that is not JSON | the framework, through the exception handler | 400 |
+| No valid device token | the bearer handler's challenge | 401 |
+| A handler's `Error` | `SyncResults`, one switch over its code, then its `ErrorType` | 400, 404 or 409 by type; 401, 403, 413, 415, 429, 502 or 503 for named codes |
+| An exception nobody expected | the exception handler | 500, without internals |
+
+- **Validation stays at the edge:** the attributes say only that a field is present. What a
+  value means, such as a device name the model accepts, stays with the handler and the model,
+  which answer with their own code.
+- **Proved per route:** `SyncProblemDetailsCoverageTests` reads every route the service maps
+  and probes each one without a token, with an empty object and with a body that is not JSON.
+  `SyncResultsProblemTests` renders every code in `SyncErrorCodes` under every `ErrorType`.
+- **Routes with a contract of their own:** the OAuth authorization server answers RFC 6749
+  error bodies and browser pages (local ADR 0058 §8). The GitHub callback is a browser
+  redirect, `/mcp` answers JSON-RPC, and `/` describes the service. The coverage test pins
+  this list, so a new root route must be placed on one side.
+- **API reference:** in Development the service maps its OpenAPI document and renders it with
+  Scalar at `/scalar`. A deployed service maps neither.
+
 ## Dependencies
 
 Sync is upstream of the contexts whose documents it carries. It publishes the
