@@ -353,9 +353,7 @@ The system SHALL read a journey's run and its screenshots from the run the repos
 
 #### Scenario: A run published on the evidence branch
 
-- **Given** `backlog`'s evidence branch holds a passed run of the `guest-checkout` journey, and `work/scenarios/guest-checkout/run.json` beside the scenarios file records a failed one
-- **When** the reader opens `work/scenarios.md`
-- **Then** the journey shows the passed run, and its screenshots are fetched from the evidence branch as they are shown
+Proved by: scenarios.md#the-scenarios-page-shows-the-published-run
 
 #### Scenario: No run published for the journey
 
@@ -380,9 +378,7 @@ The system SHALL end the source line of a `scenario:` or `shot:` image on the ev
 
 #### Scenario: A shot from a published run
 
-- **Given** the run of `guest-checkout` was read from the evidence branch at commit `e1e2e3e…`
-- **When** a chapter shows `scenario:work/scenarios.md#paid`
-- **Then** the source line under the image ends `evidence @e1e2e3e`
+Proved by: scenarios.md#a-screenshot-names-the-evidence-commit-it-came-from
 
 ## Remarks on a chapter
 
@@ -557,6 +553,10 @@ tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofMarkTests.Each_trac
 ```
 
 The system SHALL show beside a requirement's or an invariant's heading the highest rung its proof reached in the trace table on the repository's evidence source, with the flags the trace raised as its tooltip.
+
+#### Scenario: A requirement whose tests passed
+
+Proved by: scenarios.md#a-requirement-shows-how-far-its-proof-reached
 
 #### Scenario: A requirement whose test failed
 

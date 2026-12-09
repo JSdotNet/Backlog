@@ -183,9 +183,7 @@ The system SHALL draw a verify stage's screenshots from the repository's evidenc
 
 #### Scenario: A finished run whose worktree is gone
 
-- **Given** a finished run whose Verify stage names `evidence/main:3f9c2e1/manifest.json`, and whose worktree has been removed
-- **When** the person opens the stage's panel
-- **Then** the stage's screenshots are drawn from the evidence branch under *From evidence @e1e2e3e on evidence/main*
+Proved by: ../devbook/scenarios.md#a-finished-runs-screenshots-outlive-its-worktree
 
 #### Scenario: The evidence branch is still being fetched
 

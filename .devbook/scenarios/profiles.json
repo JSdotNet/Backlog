@@ -1,0 +1,3 @@
+{
+  "default": { "portals": { "desktop": "env:BACKLOG_DESKTOP_URL" }, "tenant": "local", "flags": {}, "settings": {} }
+}

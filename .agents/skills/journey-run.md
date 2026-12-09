@@ -13,29 +13,32 @@ wrapper's goal, `.devbook/_tools/scenarios/README.md`, and
 
 ## Run
 
-<!-- This seed runs a Playwright Test suite through devbook's reporter. For another runner — an
-     xUnit suite on Microsoft.Playwright, say — replace this section with its command and have it
-     write the same run.json and PNGs: a Node step may call writeRun from
-     .devbook/_tools/scenarios/report.mjs, any other writes the file itself. The coverage check
-     reads an xUnit journey class's [Journey("<address>", "<signature>")] and its Shot("<label>")
-     calls the way it reads a spec header. Then delete this comment. -->
+A journey's spec is an xUnit class on Microsoft.Playwright,
+`tests/Backlog.EndToEndTests/Journeys/<Name>Journey.cs`, marked
+`[Journey("<scenarios file>#<journey>", "<signature>")]` with a `Shot("<label>")` at each label.
+The `Journey` suffix names the spec kind, as `Tests` does — an exception to `naming.md`'s
+no-redundant-suffix rule. The specs are the classes whose attribute names a journey asked for —
+every such class when all were asked for. Each needs Docker and runs the AppHost through Aspire,
+as `tests/Backlog.EndToEndTests/README.md` says:
 
-`playwright.config.ts` lists `.devbook/_tools/scenarios/report.mjs` as a reporter; without it
-nothing is written, so stop and say so. The specs are those whose `// scenario:` header names a
-journey asked for — every such spec when all were asked for.
-
-```bash
-npx playwright test <spec files>
+```powershell
+$env:BACKLOG_E2E='1'; dotnet test --project tests\Backlog.EndToEndTests -- --filter-class Backlog.EndToEndTests.Journeys.<Class>
 ```
 
-No `--grep`, `.only`, or line filter: a filtered run writes nothing, by design. Each journey
-runs under its own `profile`; leave `SCENARIO_PROFILE` unset unless the caller asked for one
-profile across every journey.
+One `[Fact]` per journey walks every part in order; a part it never reached is `not-run`, and
+`journey-run.mjs` writes nothing when no part ran. That is devbook's contract: the `[Fact]`
+schedules every part, so no method filter can split a journey. The class writes
+`.qa-workspace/e2e/journeys/<journey>/result.json` and runs `node tools/devbook/journey-run.mjs`
+on it, which writes `run.json` and the PNGs beside the scenarios file through devbook's
+`writeRun`. It refuses a class whose signature is not the journey's current one; bring the class
+to the journey. Each journey runs under its own `profile`; leave `SCENARIO_PROFILE` unset unless
+the caller asked for one profile across every journey.
 
 ## Return
 
 Read each `<scenarios file without .md>/<journey>/run.json` the run wrote. One manifest item per
-journey and per PNG, paths relative to the worktree root:
+journey and per PNG, paths relative to the worktree root; `evidence-run.mjs --journeys` rewrites
+them relative to the manifest, `journeys/<path>`:
 
 | Item | `claim` | `kind` | `path` | `outcome` |
 | --- | --- | --- | --- | --- |
