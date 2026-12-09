@@ -1,8 +1,7 @@
 using System.Text.Json;
 
 using Backlog.Mobile.UI.Events;
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 using Microsoft.Extensions.Time.Testing;

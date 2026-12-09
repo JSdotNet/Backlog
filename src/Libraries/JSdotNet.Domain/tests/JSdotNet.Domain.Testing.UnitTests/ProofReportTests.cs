@@ -65,9 +65,11 @@ public class ProofReportTests
     [Theory]
     [InlineData(new[] { ProofVerdict.Proven, ProofVerdict.Proven }, ProofVerdict.Proven)]
     [InlineData(new[] { ProofVerdict.Proven, ProofVerdict.Vacuous }, ProofVerdict.Vacuous)]
-    [InlineData(new[] { ProofVerdict.Vacuous, ProofVerdict.Miswired }, ProofVerdict.Miswired)]
-    [InlineData(new[] { ProofVerdict.Miswired, ProofVerdict.Inconclusive }, ProofVerdict.Inconclusive)]
-    [InlineData(new[] { ProofVerdict.Inconclusive, ProofVerdict.Broken, ProofVerdict.Proven }, ProofVerdict.Broken)]
+    [InlineData(new[] { ProofVerdict.Proven, ProofVerdict.Inconclusive }, ProofVerdict.Inconclusive)]
+    [InlineData(new[] { ProofVerdict.Inconclusive, ProofVerdict.Miswired }, ProofVerdict.Miswired)]
+    [InlineData(new[] { ProofVerdict.Miswired, ProofVerdict.Vacuous }, ProofVerdict.Vacuous)]
+    [InlineData(new[] { ProofVerdict.Vacuous, ProofVerdict.Inconclusive, ProofVerdict.Miswired }, ProofVerdict.Vacuous)]
+    [InlineData(new[] { ProofVerdict.Vacuous, ProofVerdict.Broken, ProofVerdict.Proven }, ProofVerdict.Broken)]
     public void Should_TakeTheWorstVerdict_When_ARuleHasSeveralProofs(ProofVerdict[] verdicts, ProofVerdict expected) =>
         Assert.Equal(expected, ProofReport.Combine(verdicts));
 

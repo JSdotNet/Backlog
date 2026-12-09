@@ -1,5 +1,5 @@
-using Backlog.Modules.Events.Abstractions.Services;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.Services;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -15,12 +15,12 @@ public sealed record KnowledgeEventMergeOutcome(int Applied);
 /// <para>
 /// Within a page, the later of two records for one id is decided by the replica's stamp, then
 /// the writing device's <c>UpdatedAt</c>, then the device id. Against the local copy, Events
-/// decides (<see cref="IKnowledgeEventReplication"/>): a copy wins only when its stamp is later,
+/// decides (<see cref="IEventReplication"/>): a copy wins only when its stamp is later,
 /// and then whole, at that stamp, in the same step as the write.
 /// </para>
 /// <para>
 /// A record this device cannot file is skipped and named rather than thrown on: one whose
-/// document does not read as the event or series its envelope names, or that Events finds
+/// document Events does not read as the event or series its envelope names, or finds
 /// unreadable. A kind this build does not know is skipped the same way. The
 /// <see cref="KnowledgeEventKinds.EventsArea"/> switch is passed over without a word: it is the
 /// phone's to read, and a desktop's own <c>events</c> flag never follows another's.
@@ -28,10 +28,10 @@ public sealed record KnowledgeEventMergeOutcome(int Applied);
 /// </summary>
 public sealed partial class KnowledgeEventReplicaMerge
 {
-    private readonly IKnowledgeEventReplication _replication;
+    private readonly IEventReplication _replication;
     private readonly ILogger _log;
 
-    public KnowledgeEventReplicaMerge(IKnowledgeEventReplication replication, ILogger<KnowledgeEventReplicaMerge>? log = null)
+    public KnowledgeEventReplicaMerge(IEventReplication replication, ILogger<KnowledgeEventReplicaMerge>? log = null)
     {
         ArgumentNullException.ThrowIfNull(replication);
 
@@ -77,38 +77,19 @@ public sealed partial class KnowledgeEventReplicaMerge
             // The phone's switch, not this desktop's: a desktop keeps its own flag (local ADR 0050 §6).
             if (string.Equals(record.Change.Kind, KnowledgeEventKinds.EventsArea, StringComparison.Ordinal)) continue;
 
-            var outcome = await ApplyAsync(record.Change, cancellationToken).ConfigureAwait(false);
+            var outcome = await _replication.OfferAsync(record.Change, cancellationToken).ConfigureAwait(false);
 
-            if (outcome == KnowledgeEventReplicaOutcome.Taken)
+            if (outcome == EventReplicaOutcome.Taken)
             {
                 applied++;
             }
-            else if (outcome == KnowledgeEventReplicaOutcome.Unreadable)
+            else if (outcome == EventReplicaOutcome.Unreadable)
             {
                 LogUnreadableSkipped(_log, record.Change.Kind, record.Change.Id);
             }
         }
 
         return new KnowledgeEventMergeOutcome(applied);
-    }
-
-    private async Task<KnowledgeEventReplicaOutcome> ApplyAsync(KnowledgeEventChange change, CancellationToken cancellationToken)
-    {
-        if (string.Equals(change.Kind, KnowledgeEventKinds.KnowledgeEvent, StringComparison.Ordinal))
-        {
-            return KnowledgeEventDocuments.ReadEvent(change) is { } knowledgeEvent
-                ? await _replication.ApplyEventAsync(knowledgeEvent, cancellationToken).ConfigureAwait(false)
-                : KnowledgeEventReplicaOutcome.Unreadable;
-        }
-
-        if (string.Equals(change.Kind, KnowledgeEventKinds.EventSeries, StringComparison.Ordinal))
-        {
-            return KnowledgeEventDocuments.ReadSeries(change) is { } series
-                ? await _replication.ApplySeriesAsync(series, cancellationToken).ConfigureAwait(false)
-                : KnowledgeEventReplicaOutcome.Unreadable;
-        }
-
-        return KnowledgeEventReplicaOutcome.Unreadable;
     }
 
     private static IEnumerable<KnowledgeEventChangeRecord> Winners(IReadOnlyList<KnowledgeEventChangeRecord> page)

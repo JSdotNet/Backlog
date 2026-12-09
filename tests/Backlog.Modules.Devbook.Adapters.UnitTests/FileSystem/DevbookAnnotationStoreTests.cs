@@ -736,5 +736,24 @@ public class DevbookAnnotationStoreTests : IDisposable
         Assert.Empty(store.ListChangedSince(_time.GetUtcNow().AddDays(-1)));
     }
 
+    /// <summary>A remark in a root review folder named like a section's alias (local
+    /// ADR 0077 §3) stays on that file: with the sections under <c>.devbook/</c>, the
+    /// review folder's <c>design/brief.md</c> is not the section's
+    /// <c>.devbook/design/brief.md</c>, in either direction.</summary>
+    [Theory]
+    [InlineData("design", "design/brief.md", ".devbook/design/brief.md")]
+    [InlineData("arc42", "arc42/adr/0001-x.md", ".devbook/arc42/adr/0001-x.md")]
+    public void A_remark_in_a_review_folder_named_like_an_alias_stays_on_its_file(string reviewFolder, string reviewPath, string sectionPath)
+    {
+        var store = Store(new StubFolderSource(DevbookFolderSetting.Defaults()) { ReviewFolderPaths = [reviewFolder] });
+
+        store.Add(Repository, reviewPath, 0, "DEV-TOWER");
+        store.Add(Repository, sectionPath, 1, "DEV-TOWER");
+
+        Assert.Equal(reviewPath, Assert.Single(store.List(Repository, reviewPath)).ChapterPath);
+        Assert.Equal(1, Assert.Single(store.List(Repository, sectionPath)).BlockIndex);
+        Assert.Single(Store(new StubFolderSource(DevbookFolderSetting.Defaults()) { ReviewFolderPaths = [reviewFolder] }).List(Repository, reviewPath));
+    }
+
     public void Dispose() => _temp.Dispose();
 }

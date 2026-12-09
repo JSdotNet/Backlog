@@ -70,6 +70,7 @@ public sealed class AppFeatureSettingsStoreTests
                 SessionFeatures.SessionRequests,
                 SyncFeatures.Sync,
                 Backlog.Modules.Notifications.Abstractions.NotificationsFeatures.Notifications,
+                Backlog.Modules.Factory.Abstractions.FactoryFeatures.Factory,
                 Backlog.Modules.Events.Abstractions.EventsFeatures.Events,
 
                 // Cross-cutting

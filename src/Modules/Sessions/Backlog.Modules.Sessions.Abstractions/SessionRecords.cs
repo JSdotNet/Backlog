@@ -100,7 +100,7 @@ public static class AgentSessionRecords
     /// <summary>
     /// A reading amends a session record and takes nothing from it: a value it lacks keeps
     /// the recorded one, activity before its first instant stays, and limit hits and human
-    /// turns are a union (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>,
+    /// turns are a union (<c>.devbook/domain/sessions/domain.session-log.invariants.md#session-log</c>,
     /// local ADR 0079). The effect is the record held under the reading in
     /// <see cref="Amend"/>; without it the reading would replace the record whole.
     /// </summary>

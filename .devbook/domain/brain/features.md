@@ -34,7 +34,7 @@ Organize notes into areas, one top folder and one tab each. The areas the Brain'
 
 People and the journal are [collections](#collections) after the areas, not areas (local ADR 0076 §3).
 
-Every other top folder that holds a note follows as an area named after its folder, so a note filed into a new folder shows at once. One area is one tab: a folder on disk that reads as a declared area's, in another case or with a `_` at either end, is that area's folder, so `_archive` is the Archive tab. [An ignored folder has no tab](requirements.md#requirement-an-ignored-folder-has-no-tab), nor does a lens folder `CONVENTIONS.md` lists under `## Lens` ([Life lens](#life-lens)), and [a deeper ignored folder is in no tab](requirements.md#requirement-a-deeper-ignored-folder-is-in-no-tab).
+Every other top folder that holds a note follows as an area named after its folder, so a note filed into a new folder shows at once. One area is one tab: a folder on disk that reads as a declared area's, in another case or with a `_` at either end, is that area's folder, so `_archive` is the Archive tab. [An ignored folder has no tab](requirements.md#requirement-an-ignored-folder-has-no-tab), nor does a lens folder `CONVENTIONS.md` lists under `## Lens` ([Life lens](#life-lens)). [A deeper ignored folder is in no tab](requirements.md#requirement-a-deeper-ignored-folder-is-in-no-tab).
 
 [A dated area lists newest first](requirements.md#requirement-a-dated-area-lists-newest-first). Its entries are named by date, so name descending is date descending at every level.
 
@@ -66,7 +66,7 @@ These discovery tags are the context's own `#keyword`s, not a chapter's [Roadmap
 
 ```meta
 type: feature
-related: [.devbook/domain/brain/requirements.md#bi-directional-linking, .devbook/domain/brain/domain.md#task-link, .devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md, .devbook/domain/brain/domain.invariants.md#cross-linking, .devbook/domain/work/features.md#search-filter-and-organize]
+related: [.devbook/domain/brain/requirements.md#bi-directional-linking, .devbook/domain/brain/domain.md#task-link, .devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md, .devbook/domain/brain/domain.invariants.md#cross-linking, .devbook/domain/work/features.task.md#search-filter-and-organize]
 ```
 
 Link a Brain note to the tasks it is about, and see the link from both ends. A note names its tasks in its `tasks` field, one [Task Link](domain.md#task-link) per task, by the task's stored id. The Brain's database carries the field, and the app reads it both ways:
@@ -80,7 +80,7 @@ The link is written into the note only: a task's record carries no note. The app
 
 ```meta
 type: feature
-related: [.devbook/domain/brain/requirements.md#brain-scope, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/domain/work/features.md#search-filter-and-organize, .devbook/design/interaction-guidelines.md#shell-header, .devbook/domain/notifications/context.md#owner-screens]
+related: [.devbook/domain/brain/requirements.md#brain-scope, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/design/interaction-guidelines.md#shell-header, .devbook/domain/notifications/context.md#owner-screens]
 ```
 
 Pick the Brain the way a repository is picked. The header's repository scope leads with a **Brain** chip, set off from the repository chips by a divider and worn in the Brain's teal. It cannot be removed and needs no repository, so the scope works for a person who has configured none.
@@ -194,7 +194,7 @@ related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-jour
 
 File a note from the Brain's inbox area where tend-brain suggested, without leaving the app. A note in the inbox area whose `meta` block carries `suggested:` offers **File it** on its [clarify queue](#clarify-queue) card. The press does what tend-brain does: it writes a copy at the suggested home, then stamps the original `filed: YYYY-MM-DD` and moves it to `archive/processed/`. The app computes no home of its own: a note without `suggested:` is filed only where the reader picks with **Change…** (local ADR 0076 §5).
 
-The copy carries the original's `meta` fields but `suggested`, its life when only its folder gave one, and `source:` naming the processed original, then a link to that original and the person's words unchanged; a meeting's words sit under `## Raw notes`. A name already taken at either end gets the next free one, `name-2.md`, so no file is ever overwritten.
+The copy carries the original's `meta` fields but `suggested`, its life when only its folder gave one, and `source:` naming the processed original, then a link to that original and the person's words unchanged. A meeting's words sit under `## Raw notes`. A name already taken at either end gets the next free one, `name-2.md`, so no file is ever overwritten.
 
 ## Clarify queue
 
@@ -206,7 +206,7 @@ related: [.devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-
 
 Clarify what waits in the Brain's inbox area, one note at a time, and send each to its one home (local ADR 0054). The inbox tab draws no menu: it is a queue beside the note being clarified. The inbox tab is the area the writer files captures into: the one named Inbox, under whatever folder `CONVENTIONS.md` declares it, or an `_inbox` or `inbox` folder. The tab carries the to-clarify count after its name, the notes the life lens lets through, and drops it when none waits.
 
-The queue lists every note in the inbox area, its subfolders included, grouped by its `type`: **Meetings to process**, **Captures** and **Book highlights**, then any other type. A row is titled by the note's title heading, else its first line with words, never its file name. It carries the kind's letter, a meta line — kind, date and how many action lines it holds — and its life. The header counts the notes and says how old the oldest is. The search narrows the queue to the notes holding every word typed, and the [life lens](#life-lens) filters it.
+The queue lists every note in the inbox area, its subfolders included, grouped by its `type`: **Meetings to process**, **Captures** and **Book highlights**, then any other type. A row is titled by the note's title heading, else its first line with words, never its file name. It carries the kind's letter, its life, and a meta line of kind, date and how many action lines it holds. The header counts the notes and says how old the oldest is. The search narrows the queue to the notes holding every word typed, and the [life lens](#life-lens) filters it.
 
 The note picked shows its title and path, its properties as chips, and a **Suggested home** card with **File it** and **Change…** ([Filing an inbox note](#filing-an-inbox-note)). Under it come the six outcomes:
 
@@ -221,7 +221,7 @@ The note picked shows its title and path, its properties as chips, and a **Sugge
 
 Each says what it did, and a refusal says why and leaves the note where it was. An outcome that cannot run here stays on screen, disabled with its reason.
 
-**Your words, unchanged** shows the note's lines after its title and `meta` block exactly as written. **Action lines found** lists the lines that read as actions, each ticked: an open `- [ ]` item, a line ending in `!`, or a line whose first word is one of a fixed list of English and Dutch verbs kept in the code. A ticked item, a heading and a fenced line never are. **Create n tasks** makes a draft task from each ticked line, tagged with the note's life (`#work`, `#personal`), and lists them in the note's `tasks`; the lines it made are unticked, so a second press makes none. The tasks follow the note when it leaves the inbox: every outcome that moves it points each listed task's `#brain:` reference at the filed copy, or at the processed original when the note went to the journal, the trash or a task.
+**Your words, unchanged** shows the note's lines after its title and `meta` block exactly as written. **Action lines found** lists, each ticked, the lines that read as actions. Those are an open `- [ ]` item, a line ending in `!`, or a line whose first word is one of a fixed list of English and Dutch verbs kept in the code. A ticked item, a heading and a fenced line never are. **Create n tasks** makes a draft task from each ticked line, tagged with the note's life (`#work`, `#personal`), and lists them in the note's `tasks`; the lines it made are unticked, so a second press makes none. The tasks follow the note when it leaves the inbox. Every outcome that moves it points each listed task's `#brain:` reference at the filed copy, or at the processed original when the note went to the journal, the trash or a task.
 
 ## Books
 
@@ -231,16 +231,27 @@ depends-on: [.devbook/domain/brain/features.md#collections]
 related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/domain.md#book, .devbook/domain/brain/requirements.md#books-shelf]
 ```
 
-Keep a shelf of the books read and wished for. A [book](domain.md#book) is a note of `type: book`, filed anywhere, and the Books collection lists them all. It carries `author`, an optional `series` and `series-index`, `status` (`read` or `wishlist`), `read` (the month or months it was read) and a `rating` of 1 to 5 once read. The body is the person's own note on it. Nothing else is tracked (local ADR 0076 §6).
+Keep a shelf of the books read and wished for. A [book](domain.md#book) is a note of `type: book`, filed anywhere, and the Books collection lists them all. It carries `author`, an optional `series` and `series-index`, `status` (`read` or `wishlist`), `read` (the month or months it was read), a `rating` of 1 to 5 once read, and an optional `cover`: an image path relative to the note that stays inside the Brain, or an http(s) URL. The body is the person's own note on it. Pages, ISBN and progress are not tracked (local ADR 0076, as amended 2026-12-06).
 
 The Books tab is the shelf itself, with no chapter tree beside it:
 
-- **Read** and **Wishlist** switch the list, each with its count.
+- **Up next**, **Read** and **Wishlist** switch the list, each with its count. Up next is selected when the tab opens.
 - A search matches title, author and series. **Author** chips narrow the list and the **Series** chips to that author's books, and **Standalone** picks the books in no series.
-- The table shows each book's title over the first line of its note, its series and index, its author and, on Read, its rating as stars. It sorts by series, then `series-index`, with standalone books last.
-- Beside the table, the selected book shows its 1–5 star rating as a radio group on Read, **Mark as read** on Wishlist, its note in a text area saved when the field is left, and its file path. Mark as read sets `status: read` and adds the current month to `read`.
-- The [life lens](#life-lens) narrows the shelf: under Work or Personal the lists, their counts and the Author and Series chips hold only the books of that life, and a chip the lens leaves no book under lets go.
-- **Add book** asks for a title, author, series, index and Read or Wishlist. It writes `resources/books/<slug>.md` from the Brain's `_templates/book.md`, or the shipped fields when there is none, and never overwrites a file.
+- Read and Wishlist show **Covers** or **Table**. The table shows each book's title over the first line of its note, its series and index, its author and, on Read, its rating as stars. Both sort by series, then `series-index`, with standalone books last.
+- A book with no cover, or one that cannot be shown, draws a placeholder: its title and author on a colour derived from the title, so the same title always gets the same colour.
+- Beside the list, the selected book shows its cover, its series progress (*read N of M* known books in its series), its 1–5 star rating as a radio group on Read, **Mark as read** on Up next and Wishlist, its note in a text area saved when the field is left, and its file path. Mark as read sets `status: read` and adds the current month to `read`. On Wishlist the book moves to Read; on Up next the list stays and the book leaves it.
+- The [life lens](#life-lens) narrows the shelf: under Work or Personal the lists, every Up next section, their counts and the Author and Series chips hold only the books of that life, and a chip the lens leaves no book under lets go. The search narrows every section and count the same way.
+- **Add book** asks for a title, author, series, index and Read or Wishlist. It writes `resources/books/<slug>.md` from the Brain's `_templates/book.md`, or the shipped fields when there is none, and never overwrites a file. The template may carry an empty `cover:`.
+
+Up next is worked out from `status`, `series` and `series-index` alone, and has three sections. A book shows in one of them at most.
+
+| Section | Holds |
+| --- | --- |
+| **New in your series** | Wishlist books whose numeric `series-index` is past the highest numeric index read in that series. A non-numeric index never qualifies. |
+| **Continue a series** | For each series with a read book, its lowest-indexed wishlist book that New in your series does not already show. |
+| **Not started yet** | Wishlist books in a series with nothing read, and standalone wishlist books, as a grid of covers. |
+
+Each book under New in your series says *You read #a–b · last YYYY-MM*: the lowest and highest index read in its series, and the latest month a book of that series was read. Not started yet has the chips **All**, **Series**, **Standalone** and **By authors I read**, the last picking books by an author with at least one read book.
 
 Every change is written into the book's own `meta` block or body; the shelf keeps nothing else.
 
@@ -339,7 +350,7 @@ When nothing in scope has a devbook, such as a repository with none pressed alon
 the atlas says so in words and offers another pick or **Ghosts**. It never draws
 an empty map or everything.
 
-**Layout.** The map fills the atlas with the title, the panel and scope card, the controls and chips, the list of marks and the foot over it, and a narrow window stacks them in one column; where each sits is [Atlas Maps](../../design/interaction-guidelines.md#atlas-maps).
+**Layout.** The map fills the atlas with the title, the panel and scope card, the controls and chips, the list of marks and the foot over it. A narrow window stacks them in one column. Where each sits is [Atlas Maps](../../design/interaction-guidelines.md#atlas-maps).
 
 **The idle turn.** The brains turn slowly on their own while nobody touches them, and **Pause** holds the turn; when it starts, stops and pauses is the recorded deviation in [Motion and Reduced Motion](../../design/interaction-guidelines.md#motion-and-reduced-motion).
 
@@ -463,5 +474,5 @@ The capture tool, `capture_note`, [writes through the pane's writer](requirement
 
 An action an assistant hears goes to the Inbox instead, through `capture_to_inbox`, so it reaches clarify ([Work the queue over MCP](../inbox/features.md#work-the-queue-over-mcp), local ADR 0054).
 
-`list_brain_reviews` answers the notes whose `review` date has come, oldest first, each with its path from the Brain's root ([A note's review date comes due](requirements.md#requirement-a-notes-review-date-comes-due), local ADR 0054 §6). It compares against today unless the call names a day. A note whose value is no `YYYY-MM-DD` date is listed under warnings and left out, never an error. Like `capture_note` it is the Brain's alone and takes no scope, and like it, it says so in words when no Brain is set or the host has none. Under `toArchive` it also lists every finished plan's project note still in the projects area, with the plan that gathers it ([Archiving a finished plan's project note](../work/features.md#archiving-a-finished-plans-project-note), local ADR 0052 §5).
+`list_brain_reviews` answers the notes whose `review` date has come, oldest first, each with its path from the Brain's root ([A note's review date comes due](requirements.md#requirement-a-notes-review-date-comes-due), local ADR 0054 §6). It compares against today unless the call names a day. A note whose value is no `YYYY-MM-DD` date is listed under warnings and left out, never an error. Like `capture_note` it is the Brain's alone and takes no scope, and like it, it says so in words when no Brain is set or the host has none. Under `toArchive` it also lists every finished plan's project note still in the projects area, with the plan that gathers it ([Archiving a finished plan's project note](../work/features.plan.md#archiving-a-finished-plans-project-note), local ADR 0052 §5).
 

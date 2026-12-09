@@ -198,7 +198,17 @@ public sealed class ReceiveCaptureCommandHandler(
             }
 
             // Filing is not triage: the item stays unprocessed in the list.
-            if (capture.ListId is { } listId) item.MoveToList(listId);
+            // MoveToList cannot refuse today; the switch reads its Result so
+            // that, should it ever refuse, the item stays unfiled and the
+            // capture is still kept, as a refused tag is below.
+            if (capture.ListId is { } listId)
+            {
+                _ = item.MoveToList(listId) switch
+                {
+                    Ok => true,
+                    Error => false,
+                };
+            }
 
             if (capture.Tags is { Count: > 0 } tags)
             {

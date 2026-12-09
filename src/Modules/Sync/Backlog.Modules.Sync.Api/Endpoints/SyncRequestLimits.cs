@@ -262,6 +262,23 @@ internal static class SyncRequestLimits
     internal const long DevbookSubjectPushBodyBytes = 4L * 1024 * 1024;
 
     /// <summary>
+    /// The most factory configuration changes one push may carry: 10, far below the subject
+    /// cap, because one record may carry <see cref="FactoryConfigurationRecordLimits.MaxVersions"/>
+    /// versions of <see cref="FactoryConfigurationRecordLimits.ConfigurationLength"/> characters
+    /// each — about 1.3 million characters at its bound. The desktop batches at 5.
+    /// </summary>
+    internal const int MaximumPushFactoryConfigurations = 10;
+
+    /// <summary>
+    /// The most a factory configuration push body may weigh: 32 MB. Ten records at their bound
+    /// are about 13 million characters of configuration; each one is JSON nested in a JSON
+    /// string, so every quote in it doubles, and this leaves room for that and the envelopes.
+    /// A person's configuration is a few kilobytes, so no batch of ours comes near it; it is the
+    /// bound on the callers that are not ours.
+    /// </summary>
+    internal const long FactoryConfigurationPushBodyBytes = 32L * 1024 * 1024;
+
+    /// <summary>
     /// The most knowledge event changes one push may carry. Lower than the subject cap
     /// because one event document may weigh up to
     /// <see cref="KnowledgeEventRecordLimits.DocumentBytes"/>: this many at that size still

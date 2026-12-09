@@ -55,15 +55,15 @@ stateDiagram-v2
 - The `Ready → InProgress` transition would emit `TaskProjected`, and `Done`
   would emit `TaskCompleted`. Both are documented, not yet emitted; see
   [Projection](domain.md#projection) for the policy and
-  [its requirements](requirements.md#projection) for what it will do on each.
+  [its requirements](requirements.task.md#projection) for what it will do on each.
 - [The first move into `InProgress` stamps Started](domain.task.invariants.md#invariant-the-first-move-into-progress-stamps-the-start),
   and pausing or reopening leaves the stamp where it is. A linked task's sync
   that only passes through `InProgress` on the way to `Done`
-  [stamps no start](requirements.md#requirement-the-sync-walks-the-status-along-the-lifecycle).
+  [stamps no start](requirements.task.md#requirement-the-sync-walks-the-status-along-the-lifecycle).
 - `Done` and `Archived` say the work is over. The tick that says the person has
   dealt with the task is [Completed](domain.md#completed), a separate fact and
   not a state in this diagram.
-  [The list's checkbox also moves an open task to `done`](requirements.md#requirement-ticking-an-open-task-off-moves-it-to-done)
+  [The list's checkbox also moves an open task to `done`](requirements.task.md#requirement-ticking-an-open-task-off-moves-it-to-done)
   in the same save. A finished task that still read "in progress" would be the
   list contradicting itself.
 - Scheduling attributes do not appear in this diagram, and that is deliberate.
@@ -88,7 +88,7 @@ set rather than in any external system:
   [an invariant of the task](domain.task.invariants.md#invariant-a-blank-area-is-unfiled).
 - `order`, a manual rank used to hand-sequence tasks within the backlog. How the
   backlog lists the tasks nobody ranked is a requirement of
-  [Manual ordering](requirements.md#requirement-unranked-tasks-fall-back-to-recency).
+  [Manual ordering](requirements.task.md#requirement-unranked-tasks-fall-back-to-recency).
 
 Both are freely re-settable and carry no lifecycle invariant of their own. Both
 are aggregate state rather than a display preference, so both travel with the
@@ -115,10 +115,10 @@ how the tick differs from `status`. The tick carries no invariant. The list's
 checkbox writes two facts at once, because a person who ticks something off has
 finished the work. That is the checkbox's choice, not a rule on the task. What it
 does to the status is therefore a requirement of
-[Archive and lifecycle](requirements.md#archive-and-lifecycle), and a
+[Archive and lifecycle](requirements.task.md#archive-and-lifecycle), and a
 `completed:` token typed into the text moves no status. The phone's done and
 undone are
-[that same checkbox](requirements.md#requirement-a-tick-on-the-phone-is-the-desktops-tick).
+[that same checkbox](requirements.task.md#requirement-a-tick-on-the-phone-is-the-desktops-tick).
 
 `started_on` records that the task is [Started](domain.md#started).
 [The first move into progress stamps it](domain.task.invariants.md#invariant-the-first-move-into-progress-stamps-the-start)
@@ -147,7 +147,7 @@ nor clears it. Each figure stays within
 and the task holds
 [one figure a day](domain.task.invariants.md#invariant-a-task-holds-one-planned-hours-figure-a-day).
 A recurring task's next occurrence
-[starts with none](requirements.md#requirement-the-next-occurrence-carries-the-repeat-and-starts-the-occurrence-fresh),
+[starts with none](requirements.task.md#requirement-the-next-occurrence-carries-the-repeat-and-starts-the-occurrence-fresh),
 since the days belonged to this one.
 
 `attachment` names the one place on disk where the task's material lives, as an
@@ -163,7 +163,7 @@ the lifecycle or any invariant reads it, and a task that never
 carried one has none.
 
 It is written on the task's
-metadata line, so [it survives a text save](requirements.md#requirement-a-view-token-on-the-line-survives-a-save),
+metadata line, so [it survives a text save](requirements.task.md#requirement-a-view-token-on-the-line-survives-a-save),
 and it travels to the person's other devices through the replica. Its spelling is in
 `.devbook/design/content-editing.md#scheduling-and-dependency-tokens`.
 
@@ -178,11 +178,11 @@ also the key a later import of the same plan uses to recognize the task an item
 already produced. Re-importing an updated plan therefore brings a task under way
 up to date instead of standing a second one beside it. Such an import
 clears the plan's not-yet-started tasks by `import_plan_id` alone; see
-[Re-importing an updated plan](features.md#re-importing-an-updated-plan).
+[Re-importing an updated plan](features.task.md#re-importing-an-updated-plan).
 
 `import_plan_id` is also added to the task's `tags`, so filing and filtering by plan
 reuse the mechanism of filing against a
-[roadmap tag](features.md#filing-a-task-against-a-roadmap-tag). It is that tag verbatim, with the plan sigil the
+[roadmap tag](features.task.md#filing-a-task-against-a-roadmap-tag). It is that tag verbatim, with the plan sigil the
 [Roadmap Tag](domain.plan.md#roadmap-tag) term describes, and
 [the plan id keeps its sigil](domain.task.invariants.md#invariant-a-plan-id-keeps-its-sigil).
 A plan written under a general `#slug` before the sigil existed is a
@@ -190,7 +190,7 @@ different plan from one written under `+slug`
 (`.devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md`).
 
 A task filed as a
-[follow-up after an entry](features.md#filing-a-follow-up-after-an-entry) carries
+[follow-up after an entry](features.task.md#filing-a-follow-up-after-an-entry) carries
 `source_notification_id`, naming the notification whose answer asked for it. It is
 provenance with no invariant, and the key that keeps a second delivery of the same answer from filing
 a second task. Such a task carries its plan's tag but no `import_plan_id`, so a
@@ -211,14 +211,14 @@ machines:
   a change to `order` or `area` included, which is what makes those travel.
   On this device it is also what a write is checked against: a task read from the
   store carries the `updated_at` it was read at, and
-  [a write made on an older version is refused](requirements.md#requirement-a-write-made-on-an-older-version-is-refused).
+  [a write made on an older version is refused](requirements.task.md#requirement-a-write-made-on-an-older-version-is-refused).
 - `deleted_at` makes the task a [Tombstone](domain.md#tombstone).
 
 Neither carries a lifecycle invariant, and the device writes both.
 
 They are here rather than in the storage adapter because reconciliation is a
 domain rule. When the same task is edited on two
-machines, [the later edit wins whole](requirements.md#requirement-the-later-edit-wins-whole).
+machines, [the later edit wins whole](requirements.task.md#requirement-the-later-edit-wins-whole).
 A deletion has the same
 problem in sharper form, which is why it leaves a [Tombstone](domain.md#tombstone).
 
@@ -311,7 +311,7 @@ rather than the completion date.
 ```meta
 type: value-object
 aliases: [agenda_time, AgendaTime, at, for]
-related: [.devbook/domain/work/domain.md#my-day, .devbook/domain/work/features.md#my-day, .devbook/design/content-editing.md#scheduling-and-dependency-tokens, .devbook/domain/work/requirements.md#requirement-quick-add-reads-a-time-in-the-words]
+related: [.devbook/domain/work/domain.md#my-day, .devbook/domain/work/features.task.md#my-day, .devbook/design/content-editing.md#scheduling-and-dependency-tokens, .devbook/domain/work/requirements.task.md#requirement-quick-add-reads-a-time-in-the-words]
 ```
 
 Where a task sits in its My Day: a `start`, a local wall-clock time of day in
@@ -342,7 +342,7 @@ on a task with no slot, as in a document from a build that never sent them. The 
 The desktop sets, changes and clears an agenda time. The phone sets one only
 when Today's quick add reads a clock time in the words of a task it adds to
 today's My Day: that start, 30 minutes long. It reads the agenda time to order
-Today's open list and for Focus, as [My Day](features.md#my-day) describes, and
+Today's open list and for Focus, as [My Day](features.task.md#my-day) describes, and
 clears one only by moving a task to tomorrow.
 
 ### Attachment
@@ -416,7 +416,7 @@ aliases: [TaskType]
 
 Classification of the task: `prompt`, `task`, `idea`, `test`. A follow-up is a
 `Dependency` on the task it comes after rather than a type of its own. One
-[filed from a gate answer](features.md#filing-a-follow-up-after-an-entry) is a
+[filed from a gate answer](features.task.md#filing-a-follow-up-after-an-entry) is a
 `prompt`.
 
 ### Task Status

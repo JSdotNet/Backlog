@@ -59,7 +59,7 @@ public class InMemorySessionReplicaTests
     }
 
     /// <summary>Two agents may issue the same session id, and
-    /// .devbook/domain/sessions/domain.md#session-identity says that is two sessions.
+    /// .devbook/domain/sessions/domain.session-log.md#session-identity says that is two sessions.
     /// Keying on the id alone would show one row where there were two.</summary>
     [Fact]
     public async Task Two_agents_reporting_one_session_id_keep_two_records()

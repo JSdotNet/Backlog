@@ -28,20 +28,52 @@
                                 as a plain file because neither value is a secret
       TaskFeedMerge             a pulled page reduced to one winner per
                                 document and routed by kind: a task to Work's
-                                ITaskReplication, a capture to the Inbox's
-                                intake, the rest to their owners' ports
+                                ITaskReplication (Work's documents too, by
+                                TaskFeedDocument), a capture or a note to the
+                                Inbox's INoteReplication, the rest to their owners' ports
       TaskSyncSession           one exchange: push what changed here (tasks,
-                                then the Inbox's capture acknowledgements as
+                                then the Inbox's notes, then its acknowledgements as
                                 tombstones), pull what changed elsewhere
       Extensions/               AddSyncClient() composition for hosts
-    Of the Sync module it sees only the published surface — the wire records, the
-    routes and the pairing-code format — and nothing else of it. Hosts choose
-    which credential store and which sync-state store are behind those ports;
-    AddSyncClient deliberately registers neither.
+    Hosts choose which credential store and which sync-state store are behind those
+    ports; AddSyncClient deliberately registers neither.
 
-    Of every other module it sees the published surface only (local ADR 0074 §4). A
-    task is Work's: Work's adapters answer ITaskReplication, mapping the aggregate to
-    and from its document, and Work decides which copy wins.
+    What it references, and why (local ADR 0078 §4, pinned by
+    InfrastructureKnowsNoContextTests.Sync_client_adapters_reference_no_module_but_sync
+    with no exception):
+      Backlog.SharedKernel          the results, errors and time every project shares
+      Backlog.Modules.Sync.Abstractions
+                                    of the Sync module, only its published surface:
+                                    the wire records, the routes, the pairing-code
+                                    format, and the participant ports (Services/)
+                                    every owner answers
+      Backlog.Infrastructure.GitHub UserDpapi.cs alone, compiled in by link, not
+                                    referenced (below)
+    No other context's project, not even its .Abstractions: this project is owner-blind,
+    because the phone composes it and because an owner's decision taken here would be a
+    second copy of it. Every decision about an owner's data is that owner's, asked through
+    a participant port its own .Adapters/Sync answers:
+
+    A task is Work's, and so are the plan, the pace, goals, impediments, the My Day
+    preferences, the iteration settings, the stand-up context and the phone's
+    impediment edits: Work's adapters answer ITaskReplication, mapping each to and
+    from its document, and Work decides which copy wins. The loop answers
+    ITaskFeedTrigger, over which Work's roadmap waits for its first pull. A
+    session is the Sessions context's: its adapters answer ISessionReplication —
+    which sessions go, the record each goes as, where the pulled records are kept —
+    and contribute the replicated sources; the loop answers ISessionSyncTrigger and
+    IThisDevice, over which those adapters republish and tell this machine's own
+    records apart. A notification is the Notifications context's: its adapters answer
+    INotificationReplication — which are open, what each is pushed as, its screenshots
+    and their bytes, the repository it is about, whether a reply's owner may act on it
+    and whether a reply is the answer — while the exchange keeps the transport, the
+    device check, the uploads and the tracking. A pairing this desktop's code opened is
+    Sync's; what it asks and closes goes through IPairingNotices, which the same
+    adapters answer, and their answer handler and probe ask back through IPairings. A
+    capture or a note is the Inbox's (INoteReplication), a knowledge event the Events
+    context's (IEventReplication), the GitHub settings Repositories' (IGitHubSettingsReplication,
+    local ADR 0021), annotations and devbook subjects Devbook's. Each port is optional where
+    a head may compose without its owner, and the exchange says what it did not keep.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Sync.Adapters</RootNamespace>
@@ -49,51 +81,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
-    <!-- Also the GitHub settings replication port (local ADR 0021): the merge hands
-         a repository-registry or github-accounts document to
-         IGitHubSettingsReplication and the session reads both from it on the push.
-         Taken as optional, like the roadmap's, so the merge and the session route by
-         kind; Repositories' adapters answer the port on the desktop. -->
+    <!-- Sync's published surface and the participant ports the owners answer (above). -->
     <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
-    <!-- The Inbox's two sync-facing ports and the capture shape they are phrased
-         in: the merge hands a capture document to IInboxIntake, and the session
-         drains IInboxCaptureOutbox into tombstones on the push. The published
-         surface only, and both taken as optional so a head without an inbox store
-         composes unchanged. An adapter seeing a published surface is the normal
-         direction. -->
-    <ProjectReference Include="..\..\Inbox\Backlog.Modules.Inbox.Abstractions\Backlog.Modules.Inbox.Abstractions.csproj" />
-    <!-- Roadmap's replication port (local ADR 0018): the merge hands a roadmap-plan
-         or planning-pace document to IRoadmapReplication, and the session reads
-         both from it on the push; the loop answers IRoadmapCatchUp. The published
-         surface only, taken as optional like the Inbox's, so this project routes by
-         kind and holds no roadmap logic. -->
-    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
-    <!-- The Notifications module's published surface (local ADR 0039): the notification
-         exchange reads the owner's notifications through INotificationReplication and hands
-         each reply to INotificationReplies, the owner's one gate, so the first valid reply
-         wins. Published surface only, resolved per cycle, so a head without the module
-         composes unchanged. -->
-    <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
-    <!-- The published surface only, and deliberately not Backlog.Modules.Sessions.Adapters,
-         which holds the local readers. Session replication reads AgentSession off
-         whatever answers IAgentSessionSource and hands replicated records back as a
-         second implementation of the same port, which is the widening that port's
-         own doc comment anticipates. The reverse reference is the one that cannot
-         exist: Backlog.Modules.Sessions.UI may not see Backlog.Modules.Sync.Abstractions,
-         because ModuleBoundaryTests forbids a module UI consuming another module's
-         published surface - which is why the replicated source lives here rather
-         than beside the local one. -->
-    <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
-    <!-- Notifications' published surface, for PairingSubjects: a pairing code this
-         device issues is a subject a notification can be about, and the pairing client
-         that issues it is here, so this is where the pairing's end reaches
-         INotifications (.devbook/domain/notifications/context.md). Never the module. -->
-    <!-- Events' published surface (local ADR 0050 §2): the knowledge event exchange reads
-         events and series through IKnowledgeEventReplication and hands other desktops'
-         copies back through it, and the wire shape it serializes, KnowledgeEventReplicaDto,
-         is the one the phone reads. Published surface only, resolved per cycle, so a head
-         without the module composes unchanged. -->
-    <ProjectReference Include="..\..\Events\Backlog.Modules.Events.Abstractions\Backlog.Modules.Events.Abstractions.csproj" />
   </ItemGroup>
 
   <ItemGroup>

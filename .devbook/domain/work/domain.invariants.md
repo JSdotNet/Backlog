@@ -41,12 +41,13 @@ related: [.devbook/domain/work/domain.md#roadmap-item-gathering]
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupDtoTotalsTests.AMixOfEstimatedAndUnestimated_SumsTheOne_AndCountsTheOther
+rule: work.roadmap-item-gathering.registered-effort-is-summed
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapGatheringRuleProofs.The_total_is_the_sum_of_every_registered_estimate, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupDtoTotalsTests.AMixOfEstimatedAndUnestimated_SumsTheOne_AndCountsTheOther]
 ```
 
 An item's total registered effort is the sum of the story points registered on what it gathers.
 
-Enforced at: `RoadmapItemRollupDto.TotalEffort`
+Enforced at: `RoadmapItemRollupDto.RegisteredEffortIsSummed` (`work.roadmap-item-gathering.registered-effort-is-summed`), in `RoadmapItemRollupDto.TotalEffort`
 
 ### Invariant: No estimate is invented
 
@@ -77,13 +78,14 @@ Enforced at: `RoadmapRollup.SomethingReachedBothWaysIsCountedOnce` (`work.roadma
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.AnEntryWearingThePlanSigil_AndOneWearingTheBareSlug_BothRollUp, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.APersonTagSpellingTheSlug_DoesNotRollUp]
+rule: work.roadmap-item-gathering.a-plan-tag-matches-with-or-without-its-sigil
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapGatheringRuleProofs.An_entry_wearing_the_plan_sigil_is_gathered_by_the_bare_slug, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.AnEntryWearingThePlanSigil_AndOneWearingTheBareSlug_BothRollUp, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.APersonTagSpellingTheSlug_DoesNotRollUp]
 ```
 
 A task tagged `+slug` and a task tagged with the bare `slug` are both gathered by the item whose tag is `slug`, and a task tagged `@slug` is not.
 A task tagged before the [Plan Sigil](domain.md#plan-sigil) existed still counts toward its item.
 
-Enforced at: `RoadmapItemRollupBuilder.CarriesPlanTag()`, which lifts only a leading `+` before comparing
+Enforced at: `PlanTagMatch.APlanTagMatchesWithOrWithoutItsSigil` (`work.roadmap-item-gathering.a-plan-tag-matches-with-or-without-its-sigil`), in `PlanTagMatch.Carries()` and `SlugsCarried()`, which lift only a leading `+` before comparing; `RoadmapItemRollupBuilder` gathers by `Carries()`
 
 ### Invariant: Unknown progress is never finished
 
@@ -115,13 +117,14 @@ Enforced at: `RoadmapItemRollupBuilder.AWaitOnWorkTheItemDidNotGatherIsDropped` 
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupDtoProgressTests.DoneEffort_SumsOnlyWhatIsFinished_AndTotalEffortStillSumsTheLot, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupDtoProgressTests.FinishedWorkThatRegisteredNoEstimate_RaisesTheDoneCount_ButNotTheDoneEffort]
+rule: work.roadmap-item-gathering.finished-effort-counts-registered-estimates-only
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapGatheringRuleProofs.Finished_effort_sums_only_the_estimates_of_finished_work, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupDtoProgressTests.DoneEffort_SumsOnlyWhatIsFinished_AndTotalEffortStillSumsTheLot, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupDtoProgressTests.FinishedWorkThatRegisteredNoEstimate_RaisesTheDoneCount_ButNotTheDoneEffort]
 ```
 
 The finished effort is the sum of the estimates registered on finished work, and the finished count counts every finished thing, estimated or not.
 A reading from effort alone would overstate how far along an item is as soon as finished work turned out to be unsized.
 
-Enforced at: `RoadmapItemRollupDto.DoneEffort` and `RoadmapItemRollupDto.DoneCount`
+Enforced at: `RoadmapItemRollupDto.FinishedEffortCountsRegisteredEstimatesOnly` (`work.roadmap-item-gathering.finished-effort-counts-registered-estimates-only`), in `RoadmapItemRollupDto.DoneEffort`; `RoadmapItemRollupDto.DoneCount` counts every finished thing
 
 ### Invariant: An entry's own dates win over its sessions'
 
@@ -164,25 +167,27 @@ Enforced at: `RoadmapRollup.NothingIsPlacedBeforeWhatItWaitsOn` (`work.roadmap-i
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupOrderTests.TwoStepsWaitingOnNothing_KeepTheOrderTheyArrivedIn, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupOrderTests.AStepFreedLaterStillLosesATieToOneThatArrivedEarlier]
+rule: work.roadmap-item-gathering.steps-equally-free-keep-the-order-they-were-gathered-in
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapGatheringRuleProofs.Steps_free_at_once_come_out_in_the_order_they_were_gathered, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupOrderTests.TwoStepsWaitingOnNothing_KeepTheOrderTheyArrivedIn, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupOrderTests.AStepFreedLaterStillLosesATieToOneThatArrivedEarlier]
 ```
 
 Of two steps equally free to go next, the one gathered first comes first.
 The order invents no ranking of its own.
 
-Enforced at: `RoadmapRollup.InDependencyOrder()`
+Enforced at: `RoadmapRollup.StepsEquallyFreeKeepTheOrderTheyWereGatheredIn` (`work.roadmap-item-gathering.steps-equally-free-keep-the-order-they-were-gathered-in`), in `RoadmapRollup.InDependencyOrder()`, which picks the earliest free step
 
 ### Invariant: A cycle of waits is released at the earliest waiter
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupOrderTests.ACycle_FallsBackToAppearanceOrder_RatherThanThrowing, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupOrderTests.WorkDownstreamOfACycle_StillLandsAfterIt, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupWaveTests.ACycle_StillPlacesEveryStepExactlyOnce]
+rule: work.roadmap-item-gathering.a-cycle-of-waits-is-released-at-the-earliest-waiter
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapGatheringRuleProofs.A_cycle_is_broken_at_the_step_gathered_first, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupOrderTests.ACycle_FallsBackToAppearanceOrder_RatherThanThrowing, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupOrderTests.WorkDownstreamOfACycle_StillLandsAfterIt, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupWaveTests.ACycle_StillPlacesEveryStepExactlyOnce]
 ```
 
 When every remaining step waits on another, the earliest gathered of them is released and the ordering goes on, rather than the item being refused.
 A person may write a cycle of tasks, so a typed `after:` must not break the reading.
 
-Enforced at: `RoadmapRollup.InDependencyOrder()`
+Enforced at: `RoadmapRollup.ACycleOfWaitsIsReleasedAtTheEarliestWaiter` (`work.roadmap-item-gathering.a-cycle-of-waits-is-released-at-the-earliest-waiter`), in `RoadmapRollup.InDependencyOrder()`, which releases the earliest waiter when no step is free
 
 ### Invariant: A whole plan is gathered the way each item is
 
@@ -211,6 +216,7 @@ Enforced at: `RoadmapItemRollupBuilder.BuildPlan()`
 
 ```meta
 type: invariant
+tests: unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.RoadmapItemRollupServiceReadOnlyTests.Gathering_an_item_and_a_whole_plan_only_reads
 ```
 
 Gathering changes nothing in the plan, in a task, in a chapter or in a Brain note, and stores none of what it reads, the actual dates included.

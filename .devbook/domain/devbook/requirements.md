@@ -128,13 +128,19 @@ type: requirement
 related: [.devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md]
 ```
 
-The system SHALL keep the remarks and state of a review folder's file under one key: the name a devbook section gives the file when a section also reads it, and otherwise its path inside the repository.
+The system SHALL keep the remarks of a review folder's file under one key, the name a devbook section gives the file when a section also reads it and otherwise its path inside the repository, and a record's state under its path inside the repository, so both read the same from either tab.
 
 #### Scenario: A section points into the review folder
 
 - **Given** `app-defaults` lists the review folder `defaults`, and its architecture section points at `defaults/arc42`
 - **When** the reader leaves a remark on `defaults/arc42/adr/0001-tokens.md` in the review folder's tab
 - **Then** the same remark shows on that record in the architecture area
+
+#### Scenario: A record's state from either tab
+
+- **Given** `app-defaults` lists the review folder `defaults`, and its architecture section points at `defaults/arc42`
+- **When** the reader sets the state of the debt record `defaults/arc42/tdr/0001-tokens.md` in the review folder's tab
+- **Then** the architecture area shows the same state on that record
 
 #### Scenario: No section reads the file
 
@@ -335,6 +341,45 @@ The chapter view SHALL draw nothing for a chapter's `issue`, `effort`, `roadmap`
 - **When** the reader opens it
 - **Then** no issue badge and no effort, roadmap or change row is drawn, and its other fields are listed as before
 
+### Requirement: A journey's run is read from the evidence branch first
+
+```meta
+type: requirement
+related: [.devbook/domain/repositories/requirements.md#evidence-source]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookScenarioStoreTests.A_run_on_the_evidence_ref_is_read_before_the_chapter_s_own, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookScenarioStoreTests.Without_the_evidence_ref_the_chapter_s_own_run_is_read, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.DevbookReferenceResolverTests.A_run_published_on_the_evidence_ref_is_read_before_the_chapter_s_own, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.DevbookReferenceResolverTests.Without_a_published_run_for_the_journey_the_chapter_s_own_run_answers, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.The_evidence_ref_is_fetched_on_demand_and_names_its_commit, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.A_repository_without_the_evidence_ref_has_no_evidence, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.Evidence_files_are_fetched_only_inside_the_evidence_and_only_when_missing, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookEvidenceTests.A_run_published_at_its_repository_path_is_the_journey_s]
+```
+
+The system SHALL read a journey's run and its screenshots from the run the repository's evidence branch publishes for that journey, and from the run committed beside the scenarios file only when the branch holds none or the repository has no evidence branch.
+
+#### Scenario: A run published on the evidence branch
+
+Proved by: scenarios.md#the-scenarios-page-shows-the-published-run
+
+#### Scenario: No run published for the journey
+
+- **Given** `backlog`'s evidence branch holds runs of other journeys only
+- **When** the reader opens `work/scenarios.md`
+- **Then** the `guest-checkout` journey shows the run committed beside the scenarios file
+
+#### Scenario: A repository without an evidence branch
+
+- **Given** a repository whose evidence branch does not exist
+- **When** the reader opens a scenarios file
+- **Then** each journey shows the run committed beside the file, as before, and the pane is not reloaded for evidence
+
+### Requirement: A screenshot from the evidence branch names its commit
+
+```meta
+type: requirement
+tests: unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookScenarioStoreTests.A_run_on_the_evidence_ref_is_read_before_the_chapter_s_own
+```
+
+The system SHALL end the source line of a `scenario:` or `shot:` image on the evidence branch's short commit when the run it shows came from that branch.
+
+#### Scenario: A shot from a published run
+
+Proved by: scenarios.md#a-screenshot-names-the-evidence-commit-it-came-from
+
 ## Remarks on a chapter
 
 ```meta
@@ -499,6 +544,40 @@ The system SHALL show a verdict in the sweep's own word, and show a word outside
 - **Given** a sweep recorded the verdict `drifting` for a chapter
 - **When** the reader opens the chapter
 - **Then** its badge reads `drifting` in the unknown tone, not the tone of a known verdict
+
+### Requirement: A rule chapter shows how far its proof reached
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofMarkTests.Each_traced_heading_carries_its_mark_beside_the_sync_verdict_badge, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofMarkTests.The_failing_flag_is_the_tooltip_and_leads_it]
+```
+
+The system SHALL show beside a requirement's or an invariant's heading the highest rung its proof reached in the trace table on the repository's evidence source, with the flags the trace raised as its tooltip.
+
+#### Scenario: A requirement whose tests passed
+
+Proved by: scenarios.md#a-requirement-shows-how-far-its-proof-reached
+
+#### Scenario: A requirement whose test failed
+
+- **Given** the trace table holds a requirement whose linked test failed, flagged `failed` and `name drift`
+- **When** the reader opens the chapter
+- **Then** its mark stops at `ran` in the fault tone, and its tooltip names `failed` first
+
+### Requirement: No trace table, no mark
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofMarkTests.Without_a_trace_table_no_mark_is_drawn, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofMarkTests.A_repository_without_evidence_or_without_a_table_has_none]
+```
+
+The system SHALL show no proof mark beside any chapter of a repository whose evidence source holds no trace table.
+
+#### Scenario: A repository that publishes no trace
+
+- **Given** a repository whose evidence branch holds no `trace.json`
+- **When** the reader opens a requirement that a sweep found aligned
+- **Then** the heading shows the sync verdict badge and no proof mark
 
 ## Choosing where the devbook is read from
 

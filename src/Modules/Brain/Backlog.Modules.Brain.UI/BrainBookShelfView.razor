@@ -1,14 +1,26 @@
 @implements IDisposable
 @using global::Backlog.UI.Components.Badges
 @using global::Backlog.UI.Components.Data
+@using global::Backlog.UI.Components.Metrics
+@using Microsoft.Extensions.Logging
 
 @*
     The Books collection as a shelf (local ADR 0076 §6,
     .devbook/domain/brain/features.md#books; the design canvas's artboards
-    "Books — shelf" and "Books — one book"): Read and Wishlist with their counts,
-    a search, Author and Series chips, the table, the selected book beside it, and
-    Add book. The life lens narrows all of it — the lists, their counts and the
-    chips — to the books of the chosen life (local ADR 0076 §1, Verification 4).
+    "Books — shelf" and "Books — one book"): Up next, Read and Wishlist with their
+    counts, a search, Author and Series chips, Up next's three sections, Read and
+    Wishlist as covers or the table, the selected book beside it with its cover and
+    series progress, and Add book. The life lens narrows all of it — the lists,
+    every Up next section, their counts and the chips — to the books of the chosen
+    life (local ADR 0076 §1, Verification 4). Up next is worked out over every book
+    on the shelf, then narrowed, so a lens or a search never moves a book from one
+    section to another. What a render draws - the rows, the three sections, the
+    chips, the counts and the selected book - is worked out once per change of
+    what it depends on (ShelfView), not once per tile. The shelf renders as soon
+    as it is read; covers are resolved after, a few at a time, each re-rendering
+    as it lands, and outside the write lock. The view keeps the covers of the
+    books on the shelf only; the adapter reads a cover file again only when its
+    size or time changed.
     Everything it shows is read from the book notes and every change is
     written back into one of them, through IBrainBookShelf; the view keeps nothing
     of its own but what is selected and typed.
@@ -16,7 +28,7 @@
 
 <div class="brain-books" data-testid="brain-books">
     <div class="brain-books__header">
-        <RadioGroup TValue="BrainBookStatus"
+        <RadioGroup TValue="BrainBookShelfList"
                     Options="@Lists"
                     Value="@_list"
                     ValueChanged="PickList"
@@ -24,8 +36,20 @@
                     CssClass="brain-books__lists"
                     OptionTestId="@(list => $"brain-books-list-{ListKey(list)}")"
                     TestId="brain-books-lists">
-            <OptionContent Context="list">@ListLabel(list) <Badge BaseClass="brain-books__count" Kind="" TestId="@($"brain-books-count-{ListKey(list)}")">· @Count(list)</Badge></OptionContent>
+            <OptionContent Context="list">@ShelfListLabel(list) <Badge BaseClass="brain-books__count" Kind="" TestId="@($"brain-books-count-{ListKey(list)}")">· @Count(list)</Badge></OptionContent>
         </RadioGroup>
+        @if (_list != BrainBookShelfList.UpNext && View.Run is null)
+        {
+            <RadioGroup TValue="BrainBookShelfLayout"
+                        Options="@Layouts"
+                        Value="@_layout"
+                        ValueChanged="PickLayout"
+                        OptionLabel="@(layout => layout == BrainBookShelfLayout.Covers ? "Covers" : "Table")"
+                        AriaLabel="Show as"
+                        CssClass="brain-books__layouts"
+                        OptionTestId="@(layout => $"brain-books-layout-{(layout == BrainBookShelfLayout.Covers ? "covers" : "table")}")"
+                        TestId="brain-books-layouts" />
+        }
         <AppButton Variant="ButtonVariant.Primary"
                    CssClass="brain-books__add"
                    OnClick="OpenAdd"
@@ -47,7 +71,7 @@
                 <div class="brain-books__filter">
                     <span class="brain-books__filter-label" id="brain-books-author-label">Author</span>
                     <RadioGroup TValue="string"
-                                Options="@AuthorOptions"
+                                Options="@View.AuthorOptions"
                                 Value="@(_author ?? string.Empty)"
                                 ValueChanged="PickAuthor"
                                 OptionLabel="@(author => author.Length == 0 ? "All" : author)"
@@ -59,7 +83,7 @@
                 <div class="brain-books__filter">
                     <span class="brain-books__filter-label">Series</span>
                     <RadioGroup TValue="string"
-                                Options="@SeriesOptions"
+                                Options="@View.SeriesOptions"
                                 Value="@(_series ?? string.Empty)"
                                 ValueChanged="PickSeries"
                                 OptionLabel="@SeriesLabel"
@@ -70,46 +94,223 @@
                 </div>
             </div>
 
-            <DataTable TItem="BrainBook"
-                       Items="@Shown"
-                       Columns="@Columns"
-                       RowKey="@(book => book.Path)"
-                       RowCssClass="@(book => string.Equals(book.Path, Selected?.Path, StringComparison.Ordinal) ? "brain-books__row--selected" : null)"
-                       AriaLabel="Books"
-                       EmptyMessage="@(_loaded ? "No books match these filters." : "Reading the shelf…")"
-                       RowNoun="book"
-                       CssClass="brain-books__table"
-                       TestId="brain-books-table">
-                <Row Context="book">
-                    <td>
-                        <AppButton Variant="ButtonVariant.None"
-                                   BaseClass="brain-books__pick"
-                                   OnClick="@(() => Select(book))"
-                                   TestId="@($"brain-books-row-{Slug(book.Path)}")">
-                            <span class="brain-books__title">@book.Title</span>
-                            <span class="brain-books__line">@book.NoteLine</span>
-                        </AppButton>
-                    </td>
-                    <td>@SeriesLine(book)</td>
-                    <td>@(book.Author ?? "—")</td>
-                    @if (_list == BrainBookStatus.Read)
+            @if (View.Run is { } run)
+            {
+                <section class="brain-books__section" aria-labelledby="brain-books-run-title" data-testid="brain-books-run">
+                    <h3 class="brain-books__section-title" id="brain-books-run-title">@run.Series <Badge BaseClass="brain-books__count" Kind="" TestId="brain-books-run-count">· @run.Progress</Badge></h3>
+                    @Progress(run.Progress, "brain-books-run-progress")
+                </section>
+
+                <section class="brain-books__section" aria-labelledby="brain-books-run-read-title" data-testid="brain-books-run-read">
+                    <h4 class="brain-books__section-title" id="brain-books-run-read-title">Read <Badge BaseClass="brain-books__count" Kind="" TestId="brain-books-run-read-count">· @run.Read.Count</Badge></h4>
+                    @if (run.Read.Count == 0)
                     {
-                        <td class="brain-books__stars" data-testid="brain-books-rating">
-                            <span aria-hidden="true">@Stars(book.Rating)</span>
-                            <span class="sr-only">@(book.Rating is { } rating ? $"{rating} of 5" : "Not rated")</span>
-                        </td>
+                        <EmptyState Title="Nothing read in this series yet" CssClass="brain-books__none" TestId="brain-books-run-read-empty" />
                     }
-                </Row>
-            </DataTable>
+                    else
+                    {
+                        <div class="brain-books__grid" role="list" aria-label="Read in this series">
+                            @foreach (var done in run.Read)
+                            {
+                                <div role="listitem" class="brain-books__grid-item">
+                                    @BookTile(done, null, ReadMonths(done))
+                                </div>
+                            }
+                        </div>
+                    }
+                </section>
+
+                <section class="brain-books__section" aria-labelledby="brain-books-run-to-read-title" data-testid="brain-books-run-to-read">
+                    <h4 class="brain-books__section-title" id="brain-books-run-to-read-title">Still to read <Badge BaseClass="brain-books__count" Kind="" TestId="brain-books-run-to-read-count">· @run.ToRead.Count</Badge></h4>
+                    @if (run.ToRead.Count == 0)
+                    {
+                        <EmptyState Title="Every book you know of in this series is read" CssClass="brain-books__none" TestId="brain-books-run-to-read-empty" />
+                    }
+                    else
+                    {
+                        <div class="brain-books__grid" role="list" aria-label="Still to read in this series">
+                            @foreach (var left in run.ToRead)
+                            {
+                                <div role="listitem" class="brain-books__grid-item">
+                                    @BookTile(left, null, ReferenceEquals(left, run.Next) ? NextBadge : null)
+                                </div>
+                            }
+                        </div>
+                    }
+                </section>
+            }
+            else if (_list == BrainBookShelfList.UpNext)
+            {
+                @if (!_loaded)
+                {
+                    <EmptyState Title="Reading the shelf" CssClass="brain-books__none" TestId="brain-books-reading" />
+                }
+                else if (View.UpNextEmpty)
+                {
+                    <EmptyState Title="Nothing up next"
+                                Description="@(Lensed.Any(book => book.Status == BrainBookStatus.Wishlist) ? "No wishlist book matches these filters." : "Add a book to your wishlist and it shows here.")"
+                                TestId="brain-books-up-next-empty" />
+                }
+                else
+                {
+                    <section class="brain-books__section" aria-labelledby="brain-books-section-new-title" data-testid="brain-books-section-new">
+                        <h3 class="brain-books__section-title" id="brain-books-section-new-title">New in your series <Badge BaseClass="brain-books__count" Kind="" TestId="brain-books-section-new-count">· @View.New.Count</Badge></h3>
+                        @if (View.New.Count == 0)
+                        {
+                            <EmptyState Title="No book past the last one you read" CssClass="brain-books__none" TestId="brain-books-section-new-empty" />
+                        }
+                        else
+                        {
+                            <div class="brain-books__cards">
+                                @foreach (var entry in View.New)
+                                {
+                                    <AppButton Variant="ButtonVariant.None"
+                                               BaseClass="brain-books__card"
+                                               CssClass="@SelectedClass(entry.Book, "brain-books__card--selected")"
+                                               OnClick="@(() => Select(entry.Book))"
+                                               TestId="@($"brain-books-tile-{Slug(entry.Book.Path)}")">
+                                        <BrainBookCover Title="@entry.Book.Title" Author="@entry.Book.Author" Src="@CoverSrc(entry.Book)" Decorative="true" CssClass="brain-books__cover--small" TestId="@($"brain-books-cover-{Slug(entry.Book.Path)}")" />
+                                        <span class="brain-books__card-text">
+                                            <Badge BaseClass="brain-books__new" Kind="" TestId="brain-books-new-badge">New</Badge>
+                                            <span class="brain-books__title">@entry.Book.Title</span>
+                                            <span class="brain-books__line">@SeriesLine(entry.Book)</span>
+                                            <span class="brain-books__line" data-testid="brain-books-new-caption">@entry.Caption</span>
+                                        </span>
+                                    </AppButton>
+                                }
+                            </div>
+                        }
+                    </section>
+
+                    <section class="brain-books__section" aria-labelledby="brain-books-section-continue-title" data-testid="brain-books-section-continue">
+                        <h3 class="brain-books__section-title" id="brain-books-section-continue-title">Continue a series <Badge BaseClass="brain-books__count" Kind="" TestId="brain-books-section-continue-count">· @View.Continue.Count</Badge></h3>
+                        @if (View.Continue.Count == 0)
+                        {
+                            <EmptyState Title="No series waiting on its next book" CssClass="brain-books__none" TestId="brain-books-section-continue-empty" />
+                        }
+                        else
+                        {
+                            <div class="brain-books__grid">
+                                @foreach (var entry in View.Continue)
+                                {
+                                    @BookTile(entry.Book, null, Progress(entry.Progress, "brain-books-tile-progress"))
+                                }
+                            </div>
+                        }
+                    </section>
+
+                    <section class="brain-books__section" aria-labelledby="brain-books-section-not-started-title" data-testid="brain-books-section-not-started">
+                        <h3 class="brain-books__section-title" id="brain-books-section-not-started-title">Not started yet <Badge BaseClass="brain-books__count" Kind="" TestId="brain-books-section-not-started-count">· @View.NotStarted.Count</Badge></h3>
+                        @if (View.NotStartedBeforeChip.Count == 0)
+                        {
+                            <EmptyState Title="Every series on your wishlist is started" CssClass="brain-books__none" TestId="brain-books-section-not-started-empty" />
+                        }
+                        else
+                        {
+                            <RadioGroup TValue="BrainBookNotStartedFilter"
+                                        Options="@NotStartedFilters"
+                                        Value="@_notStarted"
+                                        ValueChanged="PickNotStarted"
+                                        OptionLabel="@NotStartedLabel"
+                                        AriaLabel="Filter not started books"
+                                        CssClass="brain-books__chips"
+                                        OptionTestId="@(filter => $"brain-books-not-started-{NotStartedKey(filter)}")"
+                                        TestId="brain-books-not-started-filters" />
+                            @if (View.NotStarted.Count == 0)
+                            {
+                                <EmptyState Title="No book here under this chip" CssClass="brain-books__none" TestId="brain-books-section-not-started-none" />
+                            }
+                            else
+                            {
+                                <div class="brain-books__grid brain-books__grid--small">
+                                    @foreach (var wish in View.NotStarted)
+                                    {
+                                        @BookTile(wish, "brain-books__cover--small", null)
+                                    }
+                                </div>
+                            }
+                        }
+                    </section>
+                }
+            }
+            else if (_layout == BrainBookShelfLayout.Covers)
+            {
+                @if (View.Shown.Count == 0)
+                {
+                    <EmptyState Title="@(_loaded ? "No books match these filters" : "Reading the shelf")" TestId="brain-books-covers-empty" />
+                }
+                else
+                {
+                    <div class="brain-books__grid" role="list" aria-label="Books" data-testid="brain-books-covers">
+                        @foreach (var shelved in View.Shown)
+                        {
+                            <div role="listitem" class="brain-books__grid-item">
+                                @BookTile(shelved, null, null)
+                            </div>
+                        }
+                    </div>
+                }
+            }
+            else
+            {
+                <DataTable TItem="BrainBook"
+                           Items="@View.Shown"
+                           Columns="@Columns"
+                           RowKey="@(book => book.Path)"
+                           RowCssClass="@(book => SelectedClass(book, "brain-books__row--selected"))"
+                           AriaLabel="Books"
+                           EmptyMessage="@(_loaded ? "No books match these filters." : "Reading the shelf…")"
+                           RowNoun="book"
+                           CssClass="brain-books__table"
+                           TestId="brain-books-table">
+                    <Row Context="book">
+                        <td>
+                            <AppButton Variant="ButtonVariant.None"
+                                       BaseClass="brain-books__pick"
+                                       OnClick="@(() => Select(book))"
+                                       TestId="@($"brain-books-row-{Slug(book.Path)}")">
+                                <span class="brain-books__title">@book.Title</span>
+                                <span class="brain-books__line">@book.NoteLine</span>
+                            </AppButton>
+                        </td>
+                        <td>@SeriesLine(book)</td>
+                        <td>@(book.Author ?? "—")</td>
+                        @if (_list == BrainBookShelfList.Read)
+                        {
+                            <td class="brain-books__stars" data-testid="brain-books-rating">@StarsText(book)</td>
+                        }
+                    </Row>
+                </DataTable>
+            }
         </section>
 
-        @if (Selected is { } book)
+        @if (View.Selected is { } book)
         {
             <aside class="brain-books__detail" aria-label="Selected book" data-testid="brain-books-detail">
+                <BrainBookCover Title="@book.Title" Author="@book.Author" Src="@CoverSrc(book)" CssClass="brain-books__cover--large" TestId="brain-books-detail-cover" />
                 <div class="brain-books__detail-head">
                     <h2 class="brain-books__detail-title" data-testid="brain-books-detail-title">@book.Title</h2>
-                    <span class="brain-books__detail-by">@(book.Author ?? "Unknown author") · @SeriesLine(book)</span>
+                    <span class="brain-books__detail-by">
+                        @(book.Author ?? "Unknown author") ·
+                        @if (BrainBooks.SeriesKey(book) is { } seriesOf)
+                        {
+                            <AppButton Variant="ButtonVariant.None"
+                                       BaseClass="brain-books__series-link"
+                                       OnClick="@(() => ShowSeries(seriesOf))"
+                                       title="Show the series in order"
+                                       TestId="brain-books-detail-series">@SeriesLine(book)</AppButton>
+                        }
+                        else
+                        {
+                            @SeriesLine(book)
+                        }
+                    </span>
                 </div>
+
+                @if (BrainBooks.SeriesProgress(_books, book) is { } progress)
+                {
+                    @Progress(progress, "brain-books-detail-progress")
+                }
 
                 @if (book.Status == BrainBookStatus.Read)
                 {
@@ -171,7 +372,7 @@
                 <TextField Label="Index" @bind-Value="_newIndex" CssClass="brain-books-add__index" TestId="brain-books-add-index" />
             </div>
             <RadioGroup TValue="BrainBookStatus"
-                        Options="@Lists"
+                        Options="@Statuses"
                         @bind-Value="_newStatus"
                         OptionLabel="@ListLabel"
                         AriaLabel="Read or Wishlist"
@@ -195,7 +396,12 @@
 </Modal>
 
 @code {
-    private static readonly IReadOnlyList<BrainBookStatus> Lists = [BrainBookStatus.Read, BrainBookStatus.Wishlist];
+    private static readonly IReadOnlyList<BrainBookShelfList> Lists = [BrainBookShelfList.UpNext, BrainBookShelfList.Read, BrainBookShelfList.Wishlist];
+    private static readonly IReadOnlyList<BrainBookStatus> Statuses = [BrainBookStatus.Read, BrainBookStatus.Wishlist];
+    private static readonly IReadOnlyList<BrainBookShelfLayout> Layouts = [BrainBookShelfLayout.Covers, BrainBookShelfLayout.Table];
+    private static readonly IReadOnlyList<BrainBookNotStartedFilter> NotStartedFilters =
+        [BrainBookNotStartedFilter.All, BrainBookNotStartedFilter.Series, BrainBookNotStartedFilter.Standalone, BrainBookNotStartedFilter.AuthorsIRead];
+    private static readonly Func<decimal, string> WholeNumber = value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
     private static readonly IReadOnlyList<int> Ratings = [1, 2, 3, 4, 5];
 
     /// <summary>The Series chip that picks the books in no series.</summary>
@@ -218,7 +424,17 @@
 
     private IReadOnlyList<BrainBook> _books = [];
     private bool _loaded;
-    private BrainBookStatus _list = BrainBookStatus.Read;
+    private BrainBookShelfList _list = BrainBookShelfList.UpNext;
+    private BrainBookShelfLayout _layout = BrainBookShelfLayout.Covers;
+    private BrainBookNotStartedFilter _notStarted = BrainBookNotStartedFilter.All;
+    private BrainUpNext _upNext = BrainBooks.UpNext([]);
+    private Dictionary<(string Path, string Cover), string> _covers = [];
+    private readonly CancellationTokenSource _disposed = new();
+    private CancellationTokenSource? _coverPass;
+    private bool _isDisposed;
+
+    /// <summary>How many covers are read at once.</summary>
+    private const int CoverReads = 4;
     private string? _search;
     private string? _author;
     private string? _series;
@@ -240,6 +456,9 @@
     private IDevbookPersonalSource? _subscribed;
     private readonly SemaphoreSlim _writes = new(1, 1);
 
+    [Inject]
+    private IServiceProvider Services { get; set; } = null!;
+
     protected override async Task OnParametersSetAsync()
     {
         if (!ReferenceEquals(_subscribed, Source))
@@ -258,13 +477,24 @@
         // The lens may have moved: a chip it leaves no book under lets go, and
         // the side shows a book the lens lets through. A parent render under the
         // same lens changes nothing here.
-        if (_author is not null && !AuthorOptions.Contains(_author, StringComparer.CurrentCultureIgnoreCase))
+        if (_author is not null && !View.AuthorOptions.Contains(_author, StringComparer.CurrentCultureIgnoreCase))
         {
             _author = null;
             _series = null;
         }
 
-        if (_series is not null && !SeriesOptions.Contains(_series, StringComparer.CurrentCultureIgnoreCase)) _series = null;
+        // A series run stays while the lens leaves any book of it; another chip
+        // while the list still offers it.
+        if (_series is not null
+            && !View.SeriesOptions.Contains(_series, BrainBooks.SeriesComparer)
+            && (_series == StandaloneKey || View.Run is not { Read.Count: > 0 } and not { ToRead.Count: > 0 }))
+        {
+            _series = null;
+        }
+
+        // A Not started yet chip lets go when the lens leaves the section no book
+        // at all; a chip the person picked that shows nothing stays theirs.
+        if (_notStarted != BrainBookNotStartedFilter.All && View.NotStartedBeforeChip.Count == 0) _notStarted = BrainBookNotStartedFilter.All;
 
         SyncNoteDraft();
     }
@@ -277,11 +507,17 @@
 
     private async Task ReloadAsync()
     {
+        if (_isDisposed) return;
+
         var read = ++_read;
         IReadOnlyList<BrainBook> books;
         try
         {
-            books = await Shelf.ReadAsync();
+            books = await Shelf.ReadAsync(_disposed.Token);
+        }
+        catch (OperationCanceledException) when (_disposed.IsCancellationRequested)
+        {
+            return;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -289,37 +525,234 @@
             return;
         }
 
-        if (read != _read) return;
+        if (read != _read || _isDisposed) return;
         _books = books;
+        _upNext = BrainBooks.UpNext(books);
         _loaded = true;
+        if (_notStarted != BrainBookNotStartedFilter.All && View.NotStartedBeforeChip.Count == 0) _notStarted = BrainBookNotStartedFilter.All;
+
+        // Only the covers of the books still on the shelf are kept.
+        var keep = books.Where(book => book.Cover is not null).Select(book => (book.Path, book.Cover!)).ToHashSet();
+        _covers = _covers.Where(cover => keep.Contains(cover.Key)).ToDictionary();
+
         SyncNoteDraft();
+        StartCoverPass(books, read);
+    }
+
+    /// <summary>Starts a cover pass for <paramref name="books"/>, cancelling the one
+    /// before it, so overlapping reads never stack more than one pass of reads.</summary>
+    private void StartCoverPass(IReadOnlyList<BrainBook> books, int read)
+    {
+        if (_isDisposed) return;
+
+        _coverPass?.Cancel();
+        var pass = CancellationTokenSource.CreateLinkedTokenSource(_disposed.Token);
+        _coverPass = pass;
+        _ = ResolveCoversAsync(books, read, pass);
+    }
+
+    /// <summary>
+    /// Asks the shelf for each book's cover after the books are drawn, off the
+    /// renderer's thread and at most <see cref="CoverReads"/> at a time,
+    /// re-rendering as each lands. A cover that cannot be shown is asked again on
+    /// the next read, so a file added since shows. Never awaited by a write, so a
+    /// slow cover never holds one up.
+    /// </summary>
+    private async Task ResolveCoversAsync(IReadOnlyList<BrainBook> books, int read, CancellationTokenSource pass)
+    {
+        var token = pass.Token;
+        var wanted = books.Where(book => book.Cover is not null).ToList();
+        try
+        {
+            if (wanted.Count == 0) return;
+
+            await Task.Run(async () =>
+            {
+                using var gate = new SemaphoreSlim(CoverReads, CoverReads);
+                await Task.WhenAll(wanted.Select(async book =>
+                {
+                    await gate.WaitAsync(token).ConfigureAwait(false);
+                    try
+                    {
+                        string? src;
+                        try
+                        {
+                            src = await Shelf.ReadCoverAsync(book.Path, book.Cover!, token).ConfigureAwait(false);
+                        }
+                        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                        {
+                            // A cover that cannot be read draws the book without it.
+                            src = null;
+                        }
+
+                        await InvokeAsync(() => Land(book, src, read, token)).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        gate.Release();
+                    }
+                })).ConfigureAwait(false);
+            }, token);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // A newer pass, or the view went away.
+        }
+        catch (Exception exception)
+        {
+            // A pass runs unobserved, so a fault is logged here rather than lost;
+            // the books it did not reach draw without their covers.
+            if (Services.GetService<ILogger<BrainBookShelfView>>() is { } logger) LogCoverPassFailed(logger, exception);
+        }
+        finally
+        {
+            if (ReferenceEquals(_coverPass, pass)) _coverPass = null;
+            pass.Dispose();
+        }
+    }
+
+    /// <summary>One cover landed: kept, or let go, and drawn if it changed.</summary>
+    private void Land(BrainBook book, string? src, int read, CancellationToken token)
+    {
+        if (_isDisposed || read != _read || token.IsCancellationRequested) return;
+
+        var key = (book.Path, book.Cover!);
+        var had = _covers.GetValueOrDefault(key);
+        if (src is null) _covers.Remove(key);
+        else _covers[key] = src;
+        if (!string.Equals(had, src, StringComparison.Ordinal)) StateHasChanged();
+    }
+
+    private string? CoverSrc(BrainBook book) =>
+        book.Cover is { } cover && _covers.TryGetValue((book.Path, cover), out var src) ? src : null;
+
+    /// <summary>What a render draws, worked out together: the rows, Up next's
+    /// three sections, the chips, the counts and the selected book.</summary>
+    private sealed record ShelfView(
+        IReadOnlyList<BrainBook> Shown,
+        IReadOnlyList<BrainNewInSeries> New,
+        IReadOnlyList<BrainContinueSeries> Continue,
+        IReadOnlyList<BrainBook> NotStartedBeforeChip,
+        IReadOnlyList<BrainBook> NotStarted,
+        IReadOnlyList<string> AuthorOptions,
+        IReadOnlyList<string> SeriesOptions,
+        int UpNextCount,
+        int ReadCount,
+        int WishlistCount,
+        BrainBook? Selected,
+        BrainSeriesRun? Run)
+    {
+        /// <summary>Whether Up next holds nothing before its own chip narrows it.</summary>
+        public bool UpNextEmpty => New.Count == 0 && Continue.Count == 0 && NotStartedBeforeChip.Count == 0;
+    }
+
+    /// <summary>Everything <see cref="ShelfView"/> is worked out from; a new key is
+    /// a new view, and the same key the view already drawn.</summary>
+    private readonly record struct ShelfViewKey(
+        IReadOnlyList<BrainBook> Books,
+        Func<string, bool>? Filter,
+        BrainBookShelfList List,
+        string? Search,
+        string? Author,
+        string? Series,
+        BrainBookNotStartedFilter NotStarted,
+        string? SelectedPath);
+
+    private ShelfViewKey? _viewKey;
+    private ShelfView? _view;
+
+    private ShelfView View
+    {
+        get
+        {
+            var key = new ShelfViewKey(_books, NoteFilter, _list, _search, _author, _series, _notStarted, _selectedPath);
+            if (_view is null || _viewKey != key)
+            {
+                _view = BuildView();
+                _viewKey = key;
+            }
+
+            return _view;
+        }
+    }
+
+    private ShelfView BuildView()
+    {
+        var lensed = Lensed.ToList();
+        var upNext = _upNext.Books.Where(InLens).ToList();
+        var inList = _list switch
+        {
+            BrainBookShelfList.UpNext => upNext,
+            BrainBookShelfList.Read => lensed.Where(book => book.Status == BrainBookStatus.Read).ToList(),
+            _ => lensed.Where(book => book.Status == BrainBookStatus.Wishlist).ToList(),
+        };
+
+        var byAuthor = inList.Where(book => _author is null || string.Equals(book.Author, _author, StringComparison.CurrentCultureIgnoreCase)).ToList();
+        IReadOnlyList<string> authors = [string.Empty, .. inList.Select(book => book.Author).OfType<string>().Distinct(StringComparer.CurrentCultureIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase)];
+        IReadOnlyList<string> series = [string.Empty, .. byAuthor.Select(BrainBooks.SeriesKey).OfType<string>().Distinct(BrainBooks.SeriesComparer).Order(BrainBooks.SeriesComparer), StandaloneKey];
+        IReadOnlyList<BrainBook> shown = [.. byAuthor.Where(InSeriesChip).Where(Matches)];
+
+        // Up next's sections hold the books Up next would show: under the lens and
+        // the search always, and under the Author and Series chips while it is the
+        // list shown — they are its chips then, and another list's otherwise.
+        var upNextShown = (_list == BrainBookShelfList.UpNext ? shown : upNext.Where(Matches)).Select(book => book.Path).ToHashSet(StringComparer.Ordinal);
+        IReadOnlyList<BrainNewInSeries> fresh = [.. _upNext.New.Where(entry => upNextShown.Contains(entry.Book.Path))];
+        IReadOnlyList<BrainContinueSeries> next = [.. _upNext.Continue.Where(entry => upNextShown.Contains(entry.Book.Path))];
+        IReadOnlyList<BrainBook> notStartedAll = [.. _upNext.NotStarted.Where(book => upNextShown.Contains(book.Path))];
+        IReadOnlyList<BrainBook> notStarted = [.. notStartedAll.Where(UnderNotStartedChip)];
+
+        // A series picked shows its whole run, read and still to read, whichever
+        // list it was picked on: under the lens, never the search or another chip.
+        var run = _series is { } picked && picked != StandaloneKey ? BrainBooks.SeriesRun(lensed, picked) : null;
+
+        IReadOnlyList<BrainBook> rows = run is not null
+            ? [.. run.Read.Concat(run.ToRead)]
+            : _list == BrainBookShelfList.UpNext
+                ? [.. fresh.Select(entry => entry.Book).Concat(next.Select(entry => entry.Book)).Concat(notStarted)]
+                : shown;
+        var selected = rows.FirstOrDefault(book => string.Equals(book.Path, _selectedPath, StringComparison.Ordinal)) ?? rows.FirstOrDefault();
+
+        return new ShelfView(
+            shown,
+            fresh,
+            next,
+            notStartedAll,
+            notStarted,
+            authors,
+            series,
+            upNext.Count(Matches),
+            lensed.Count(book => book.Status == BrainBookStatus.Read && Matches(book)),
+            lensed.Count(book => book.Status == BrainBookStatus.Wishlist && Matches(book)),
+            selected,
+            run);
     }
 
     /// <summary>The books the lens lets through, in the shelf's order.</summary>
     private IEnumerable<BrainBook> Lensed => NoteFilter is { } filter ? _books.Where(book => filter(book.Path)) : _books;
 
-    private IEnumerable<BrainBook> InList => Lensed.Where(book => book.Status == _list);
+    private bool InLens(BrainBook book) => NoteFilter is not { } filter || filter(book.Path);
 
-    private int Count(BrainBookStatus list) => Lensed.Count(book => book.Status == list);
+    private bool InSeriesChip(BrainBook book) =>
+        _series is null || (_series == StandaloneKey ? book.Standalone : BrainBooks.SeriesComparer.Equals(BrainBooks.SeriesKey(book), _series));
 
-    private IReadOnlyList<string> AuthorOptions =>
-        [string.Empty, .. InList.Select(book => book.Author).OfType<string>().Distinct(StringComparer.CurrentCultureIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase)];
+    private bool UnderNotStartedChip(BrainBook book) => _notStarted switch
+    {
+        BrainBookNotStartedFilter.Series => !book.Standalone,
+        BrainBookNotStartedFilter.Standalone => book.Standalone,
+        BrainBookNotStartedFilter.AuthorsIRead => book.Author is { } author && _upNext.AuthorsRead.Contains(author),
+        _ => true,
+    };
 
-    /// <summary>The series of the list's books, narrowed to the author picked, then
-    /// Standalone.</summary>
-    private IReadOnlyList<string> SeriesOptions =>
-        [string.Empty, .. ByAuthor.Select(book => book.Series).OfType<string>().Distinct(StringComparer.CurrentCultureIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase), StandaloneKey];
-
-    private IEnumerable<BrainBook> ByAuthor =>
-        InList.Where(book => _author is null || string.Equals(book.Author, _author, StringComparison.CurrentCultureIgnoreCase));
-
-    /// <summary>The rows: the list, the author, the series and the search, in the
-    /// shelf's order — by series and index, standalone last.</summary>
-    private IReadOnlyList<BrainBook> Shown =>
-        [.. ByAuthor
-            .Where(book => _series is null
-                || (_series == StandaloneKey ? book.Standalone : string.Equals(book.Series, _series, StringComparison.CurrentCultureIgnoreCase)))
-            .Where(Matches)];
+    /// <summary>A list's count, under the lens and the search alone — never a
+    /// chip: Read's and Wishlist's books, and Up next's books across its sections,
+    /// each once, before the Author, Series or Not started yet chips narrow them.
+    /// A section's own badge counts what it draws, its chips included.</summary>
+    private int Count(BrainBookShelfList list) => list switch
+    {
+        BrainBookShelfList.UpNext => View.UpNextCount,
+        BrainBookShelfList.Read => View.ReadCount,
+        _ => View.WishlistCount,
+    };
 
     private bool Matches(BrainBook book)
     {
@@ -332,18 +765,16 @@
     }
 
     private IReadOnlyList<DataTableColumn> Columns =>
-        _list == BrainBookStatus.Read
+        _list == BrainBookShelfList.Read
             ? [new("Title"), new("Series"), new("Author"), new("Rating", "brain-books__stars")]
             : [new("Title"), new("Series"), new("Author")];
 
-    /// <summary>The book on the side: the one picked, while it is on the list
-    /// shown, else the first row.</summary>
-    private BrainBook? Selected =>
-        Shown.FirstOrDefault(book => string.Equals(book.Path, _selectedPath, StringComparison.Ordinal)) ?? Shown.FirstOrDefault();
+    private string? SelectedClass(BrainBook book, string modifier) =>
+        string.Equals(book.Path, View.Selected?.Path, StringComparison.Ordinal) ? modifier : null;
 
     private void SyncNoteDraft()
     {
-        var selected = Selected;
+        var selected = View.Selected;
         if (selected is null)
         {
             _noteOf = null;
@@ -364,11 +795,20 @@
         SyncNoteDraft();
     }
 
-    private void PickList(BrainBookStatus list)
+    private void PickList(BrainBookShelfList list)
     {
         _list = list;
         _author = null;
         _series = null;
+        _notStarted = BrainBookNotStartedFilter.All;
+        SyncNoteDraft();
+    }
+
+    private void PickLayout(BrainBookShelfLayout layout) => _layout = layout;
+
+    private void PickNotStarted(BrainBookNotStartedFilter filter)
+    {
+        _notStarted = filter;
         SyncNoteDraft();
     }
 
@@ -393,6 +833,17 @@
         SyncNoteDraft();
     }
 
+    /// <summary>The selected book's series, from its line: the run shows with the
+    /// book still selected, and the Author chip lets go so the Series chip is there.</summary>
+    private void ShowSeries(string series)
+    {
+        _author = null;
+
+        // The chip's own spelling, so it shows checked whichever way a note wrote it.
+        _series = View.SeriesOptions.FirstOrDefault(option => option != StandaloneKey && BrainBooks.SeriesComparer.Equals(option, series)) ?? series;
+        SyncNoteDraft();
+    }
+
     private async Task RateAsync(BrainBook book, int stars)
     {
         await WriteAsync(() => Shelf.SetRatingAsync(book.Path, stars));
@@ -402,10 +853,17 @@
     {
         if (await WriteAsync(() => Shelf.MarkReadAsync(book.Path)))
         {
-            _list = BrainBookStatus.Read;
-            _author = null;
-            _series = null;
-            _selectedPath = book.Path;
+            // On Up next the list stays and the book leaves it; on Wishlist the
+            // book moves to Read, and the shelf follows it there.
+            // A series run already holds the book either way, so it stays put.
+            if (_list != BrainBookShelfList.UpNext && View.Run is null)
+            {
+                _list = BrainBookShelfList.Read;
+                _author = null;
+                _series = null;
+                _selectedPath = book.Path;
+            }
+
             SyncNoteDraft();
         }
     }
@@ -425,6 +883,8 @@
     {
         // One write at a time, in the order asked: leaving the note for a star
         // saves the note, then the rating, rather than dropping either.
+        if (_isDisposed) return false;
+
         await _writes.WaitAsync();
         _busy = true;
         _error = null;
@@ -439,7 +899,7 @@
 
             _noteOf = null;
             await ReloadAsync();
-            return true;
+            return !_isDisposed;
         }
         finally
         {
@@ -486,7 +946,7 @@
             }
 
             _adding = false;
-            _list = _newStatus;
+            _list = _newStatus == BrainBookStatus.Read ? BrainBookShelfList.Read : BrainBookShelfList.Wishlist;
             _author = null;
             _series = null;
             _search = null;
@@ -505,6 +965,91 @@
 
     private static string ListKey(BrainBookStatus list) => list == BrainBookStatus.Read ? "read" : "wishlist";
 
+    private static string ShelfListLabel(BrainBookShelfList list) => list switch
+    {
+        BrainBookShelfList.UpNext => "Up next",
+        BrainBookShelfList.Read => "Read",
+        _ => "Wishlist",
+    };
+
+    private static string ListKey(BrainBookShelfList list) => list switch
+    {
+        BrainBookShelfList.UpNext => "up-next",
+        BrainBookShelfList.Read => "read",
+        _ => "wishlist",
+    };
+
+    private static string NotStartedLabel(BrainBookNotStartedFilter filter) => filter switch
+    {
+        BrainBookNotStartedFilter.Series => "Series",
+        BrainBookNotStartedFilter.Standalone => "Standalone",
+        BrainBookNotStartedFilter.AuthorsIRead => "By authors I read",
+        _ => "All",
+    };
+
+    private static string NotStartedKey(BrainBookNotStartedFilter filter) => filter switch
+    {
+        BrainBookNotStartedFilter.Series => "series",
+        BrainBookNotStartedFilter.Standalone => "standalone",
+        BrainBookNotStartedFilter.AuthorsIRead => "authors-i-read",
+        _ => "all",
+    };
+
+    /// <summary>One book as a front in a grid: its cover over its title and its
+    /// series, on Read its stars, and under it <paramref name="footer"/>, if any.
+    /// The cover is decorative here: the title beside it names the book.</summary>
+    private RenderFragment BookTile(BrainBook book, string? coverSize, RenderFragment? footer) => __builder =>
+    {
+        <div class="@($"brain-books__tile {SelectedClass(book, "brain-books__tile--selected")}".TrimEnd())">
+            <AppButton Variant="ButtonVariant.None"
+                       BaseClass="brain-books__tile-pick"
+                       OnClick="@(() => Select(book))"
+                       TestId="@($"brain-books-tile-{Slug(book.Path)}")">
+                <BrainBookCover Title="@book.Title" Author="@book.Author" Src="@CoverSrc(book)" Decorative="true" CssClass="@coverSize" TestId="@($"brain-books-cover-{Slug(book.Path)}")" />
+                <span class="brain-books__title">@book.Title</span>
+                <span class="brain-books__line">@(book.Standalone ? book.Author ?? "Standalone" : SeriesLine(book))</span>
+                @if (book.Status == BrainBookStatus.Read)
+                {
+                    <span class="brain-books__stars">@StarsText(book)</span>
+                }
+            </AppButton>
+            @footer
+        </div>
+    };
+
+    /// <summary>A book's rating as stars, and in words for a screen reader.</summary>
+    private static RenderFragment StarsText(BrainBook book) => __builder =>
+    {
+        <span aria-hidden="true">@Stars(book.Rating)</span>
+        <span class="sr-only">@(book.Rating is { } rating ? $"{rating} of 5" : "Not rated")</span>
+    };
+
+    /// <summary>Under a read book in a series run: the months it was read.</summary>
+    private static RenderFragment? ReadMonths(BrainBook book) => book.ReadMonths.Count == 0
+        ? null
+        : __builder =>
+        {
+            <span class="brain-books__line" data-testid="brain-books-run-month">Read @string.Join(", ", book.ReadMonths)</span>
+        };
+
+    /// <summary>Under the first book still to read in a series run.</summary>
+    private static readonly RenderFragment NextBadge = __builder =>
+    {
+        <Badge BaseClass="brain-books__new" Kind="" TestId="brain-books-run-next">Next</Badge>
+    };
+
+    /// <summary>How far through its series a book's reader is, as a meter.</summary>
+    private static RenderFragment Progress(BrainSeriesProgress progress, string testId) => __builder =>
+    {
+        <MetricMeter Value="@progress.Read"
+                     Max="@progress.Known"
+                     Label="Read"
+                     FormatValue="@WholeNumber"
+                     Caption=""
+                     CssClass="brain-books__progress"
+                     TestId="@testId" />
+    };
+
     private static string SeriesLabel(string series) =>
         series.Length == 0 ? "All" : series == StandaloneKey ? "Standalone" : series;
 
@@ -518,9 +1063,18 @@
     private static string Slug(string value) =>
         value.Length == 0 ? "all" : value == StandaloneKey ? "standalone" : BrainNoteText.FileStemFor(value);
 
+    /// <summary>
+    /// Lets go of the source and cancels the reads in flight. The token source
+    /// and the write lock are left to the collector rather than disposed: a write
+    /// or a read already running resumes after this and still touches both, and
+    /// <see cref="_isDisposed"/> sends it home.
+    /// </summary>
     public void Dispose()
     {
+        if (_isDisposed) return;
+
+        _isDisposed = true;
         if (_subscribed is not null) _subscribed.Changed -= OnSourceChanged;
-        _writes.Dispose();
+        _disposed.Cancel();
     }
 }

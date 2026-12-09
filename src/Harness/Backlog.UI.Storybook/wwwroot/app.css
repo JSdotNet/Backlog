@@ -1437,3 +1437,100 @@ html, body {
     color: var(--color-text-secondary);
     font-size: var(--font-size-sm);
 }
+
+/* The Brain books page's fronts: page chrome standing in for the Brain module's
+   BrainBookCover, which cannot render here. These mirror brain.css's
+   .brain-books__cover and .brain-books__jacket rules - a book's proportions, its
+   image, or its title and author on one of the five band colours - so a change
+   to those is made here too. */
+.sb-book-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: var(--spacing-md);
+}
+
+.sb-book-grid--small {
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+}
+
+.sb-book-tile,
+.sb-book-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.sb-book-card {
+    flex-direction: row;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-alt);
+}
+
+.sb-book-front {
+    display: block;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    border-radius: var(--border-radius-sm);
+}
+
+.sb-book-front--small {
+    width: 4rem;
+}
+
+.sb-book-front img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.sb-book-front__jacket {
+    --sb-book-jacket: var(--color-band-1);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%;
+    padding: var(--spacing-xs);
+    border-left: var(--border-width-4) solid var(--sb-book-jacket);
+    background: color-mix(in srgb, var(--sb-book-jacket) 34%, var(--color-background));
+    font-size: var(--font-size-xs);
+}
+
+.sb-book-front__jacket--2 { --sb-book-jacket: var(--color-band-2); }
+.sb-book-front__jacket--3 { --sb-book-jacket: var(--color-band-3); }
+.sb-book-front__jacket--4 { --sb-book-jacket: var(--color-band-4); }
+.sb-book-front__jacket--5 { --sb-book-jacket: var(--color-band-5); }
+
+/* The C4 panel fold story: two columns, each as tall as a short surface, the open
+   handle positioned against its column as the surface's columns position it. */
+.sb-c4-panel-edges {
+    display: flex;
+    gap: var(--spacing-xl);
+}
+
+.sb-c4-panel-edges__column {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    gap: var(--spacing-md);
+    min-width: 12rem;
+    height: 10rem;
+    padding: 0 var(--spacing-md);
+    border: var(--border-width) dashed var(--color-border);
+    border-radius: var(--border-radius-md);
+}
+
+.sb-c4-panel-edges__column > .sb-state {
+    align-self: center;
+}

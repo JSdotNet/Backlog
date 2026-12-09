@@ -6,7 +6,7 @@ argument-hint: "[path to the Brain folder; default the working directory]"
 
 # Tend the Second Brain
 
-Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled.
+Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled: read by its absolute path with the file-read tool, not a shell command.
 
 The Brain is the argument's folder, else the working directory; its own files are the only rules. **Human input** is every
 file this skill did not write or step 3 put in the inbox area: never change its words. A **copy** files an input or an item.

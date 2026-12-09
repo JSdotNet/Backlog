@@ -67,7 +67,7 @@ public static class DeliveryRunMerging
     /// <summary>
     /// Two dashboards' files are one delivery run when they name one skill, start within
     /// <see cref="Window"/>, and agree on the session
-    /// (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>, local ADR 0079). The
+    /// (<c>.devbook/domain/sessions/domain.session-log.invariants.md#session-log</c>, local ADR 0079). The
     /// effect is a primary taking its partners in <see cref="Merge"/>; without it every file
     /// is a run of its own.
     /// </summary>

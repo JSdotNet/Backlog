@@ -203,7 +203,7 @@ aliases: [book, book note, Books]
 related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/features.md#books]
 ```
 
-A [Knowledge Note](#knowledge-note) of `type: book`. Its `meta` block carries `author`, an optional `series` and `series-index`, `status` (`read` or `wishlist`), `read` (a `YYYY-MM` month or a list of them) and `rating`, 1 to 5, only when read. Its body is the person's note on the book.
+A [Knowledge Note](#knowledge-note) of `type: book`. Its `meta` block carries `author`, an optional `series` and `series-index`, `status` (`read` or `wishlist`), `read` (a `YYYY-MM` month or a list of them), `rating`, 1 to 5, only when read, and an optional `cover`. A cover is an image path relative to the note that stays inside the Brain, or an http(s) URL. Its body is the person's note on the book.
 
 ### Journal day
 
@@ -213,7 +213,7 @@ aliases: [journal day, journal line, journal file]
 related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/features.md#journal, .devbook/domain/inbox/domain.md#journal]
 ```
 
-One day's journal: a Brain file `journal/YYYY/MM/YYYY-MM-DD.md` of lines `- HH:MM <text>`, each optionally ending `#work` or `#personal`, and `#phone` when the phone wrote it, and starting `[ ]` after its time when it is meant as a task, `[>]` once that task was sent. A line the phone sent a photo with ends, after its tags, with an image link to the photo's copy in the month's `att/` folder, `![](att/YYYY-MM-DD-HHmm.jpg)`. The desktop appends the lines the phone wrote into the day's Inbox [journal](../inbox/domain.md#journal) note. A `[ ]` line, once sent, becomes an Inbox capture, and the file changes only to mark it sent (local ADR 0076 §7).
+One day's journal: a Brain file `journal/YYYY/MM/YYYY-MM-DD.md` of lines `- HH:MM <text>`. A line may end `#work` or `#personal`, and ends `#phone` when the phone wrote it. A line meant as a task starts `[ ]` after its time, and `[>]` once that task was sent. A line the phone sent a photo with ends, after its tags, with an image link to the photo's copy in the month's `att/` folder, `![](att/YYYY-MM-DD-HHmm.jpg)`. The desktop appends the lines the phone wrote into the day's Inbox [journal](../inbox/domain.md#journal) note. A `[ ]` line, once sent, becomes an Inbox capture, and the file changes only to mark it sent (local ADR 0076 §7).
 
 ### Repo link
 

@@ -39,8 +39,17 @@ internal sealed class FakeDevbookFolderSource(string rootPath, params DevbookFol
     public IReadOnlyList<DevbookFolderSetting> Folders(string? repositoryAlias) =>
         repositoryAlias is null ? [] : folders;
 
+    /// <summary>The repository's review folders (local ADR 0077), each read from
+    /// <c>rootPath</c> by its key as the real source reads it from the clone.</summary>
+    public IReadOnlyList<string> ReviewFolderPaths { get; init; } = [];
+
+    public IReadOnlyList<string> ReviewFolders(string? repositoryAlias) =>
+        repositoryAlias is null ? [] : ReviewFolderPaths;
+
     public DevbookFolderLocation Resolve(string key, string? repositoryAlias = null)
     {
+        if (DevbookReviewFolders.TryParseKey(key, out var reviewPath)) return ResolveReviewFolder(key, reviewPath, repositoryAlias);
+
         var folder = folders.FirstOrDefault(candidate =>
             string.Equals(candidate.Key, key, StringComparison.OrdinalIgnoreCase));
 
@@ -67,6 +76,32 @@ internal sealed class FakeDevbookFolderSource(string rootPath, params DevbookFol
                 $"The '{folder.DisplayName}' folder is not on this machine.",
                 folder: folder,
                 repositoryAlias: repositoryAlias);
+    }
+
+    private DevbookFolderLocation ResolveReviewFolder(string key, string path, string? repositoryAlias)
+    {
+        var listed = ReviewFolderPaths.FirstOrDefault(folder => ReviewFolderPath.Same(folder, path));
+        if (repositoryAlias is null || listed is null)
+        {
+            return DevbookFolderLocation.Unavailable(key, $"No review folder '{path}' is listed.", repositoryAlias: repositoryAlias);
+        }
+
+        var folder = DevbookReviewFolders.Setting(listed);
+        var fullPath = Path.Combine(rootPath, listed);
+
+        return Directory.Exists(fullPath)
+            ? new DevbookFolderLocation(
+                key,
+                Available: true,
+                Message: null,
+                RepositoryFullName: null,
+                folder,
+                fullPath,
+                RootPath: rootPath,
+                ScopeLabel: repositoryAlias,
+                RepositoryAlias: repositoryAlias,
+                ReadOnly: true)
+            : DevbookFolderLocation.Unavailable(key, $"The review folder '{listed}' is not on this machine.", folder: folder, repositoryAlias: repositoryAlias);
     }
 
     public Task<DevbookFolderLocation> PrepareContentAsync(

@@ -25,9 +25,9 @@ public sealed class ImpedimentRuleProofs
 
         var renamed = impediment.Rename("   ");
 
-        Assert.Equal("work.impediment_without_title", Assert.IsType<Error>(renamed.Value).Code);
+        Assert.Equal("work.impediment.has-a-title", Assert.IsType<Error>(renamed.Value).Code);
         Assert.Equal("Bank sample files missing", impediment.Title);
-        Assert.Equal("work.impediment_without_title", Assert.IsType<Error>(Impediment.Raise(Guid.NewGuid(), "   ", Wed14).Value).Code);
+        Assert.Equal("work.impediment.has-a-title", Assert.IsType<Error>(Impediment.Raise(Guid.NewGuid(), "   ", Wed14).Value).Code);
     }
 
     [ProofFact("work.impediment.starts-new")]
@@ -46,7 +46,7 @@ public sealed class ImpedimentRuleProofs
 
         var moved = impediment.MoveTo(ImpedimentState.BeingHandled, Thu15, "Finance");
 
-        Assert.True(moved is Error { Code: "work.impediment_move_not_allowed" });
+        Assert.True(moved is Error { Code: "work.impediment.moves-forward" });
         Assert.Equal(ImpedimentState.New, impediment.State);
         Assert.Single(impediment.History);
     }
@@ -71,7 +71,7 @@ public sealed class ImpedimentRuleProofs
 
         var moved = impediment.MoveTo(ImpedimentState.Reported, Fri16, "Finance");
 
-        Assert.True(moved is Error { Code: "work.impediment_resolved" });
+        Assert.True(moved is Error { Code: "work.impediment.resolved-stays-resolved" });
         Assert.Equal(ImpedimentState.Resolved, impediment.State);
     }
 
@@ -82,7 +82,7 @@ public sealed class ImpedimentRuleProofs
 
         var backwards = impediment.MoveTo(ImpedimentState.Reported, Wed14, "Finance");
 
-        Assert.True(backwards is Error { Code: "work.impediment_move_before_last_step" });
+        Assert.True(backwards is Error { Code: "work.impediment.every-move-is-recorded" });
         Assert.Single(impediment.History);
 
         impediment.MoveTo(ImpedimentState.Reported, Fri16, "Finance");
@@ -111,15 +111,15 @@ public sealed class ImpedimentRuleProofs
 
         var released = impediment.Release(HeldTask(Guid.NewGuid()));
 
-        Assert.False(released);
+        Assert.Equal("work.impediment.release-of-nothing-changes-nothing", Assert.IsType<Error>(released.Value).Code);
         Assert.Equal([held], impediment.HoldsBack);
     }
 
     [ProofFact("work.impediment.held-back-item-names-its-identity")]
     public void A_held_back_item_that_does_not_name_its_whole_identity_is_refused()
     {
-        Assert.Equal("work.held_back_item_without_identity", Assert.IsType<Error>(HeldBackItem.ForTask(Guid.Empty).Value).Code);
-        Assert.Equal("work.held_back_item_without_identity", Assert.IsType<Error>(HeldBackItem.ForPullRequest("acme/payments", 0).Value).Code);
-        Assert.Equal("work.held_back_item_without_identity", Assert.IsType<Error>(HeldBackItem.ForPlan("+").Value).Code);
+        Assert.Equal("work.impediment.held-back-item-names-its-identity", Assert.IsType<Error>(HeldBackItem.ForTask(Guid.Empty).Value).Code);
+        Assert.Equal("work.impediment.held-back-item-names-its-identity", Assert.IsType<Error>(HeldBackItem.ForPullRequest("acme/payments", 0).Value).Code);
+        Assert.Equal("work.impediment.held-back-item-names-its-identity", Assert.IsType<Error>(HeldBackItem.ForPlan("+").Value).Code);
     }
 }

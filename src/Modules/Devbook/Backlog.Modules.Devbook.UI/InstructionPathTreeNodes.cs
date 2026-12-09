@@ -16,11 +16,11 @@ public static class InstructionPathTreeNodes
 
     /// <summary>Folders stay folders with their children; files become leaves. A
     /// node keeps the repository-relative path as its id, which is what the globs
-    /// are matched against.</summary>
+    /// are matched against, and a leaf's file name is that same path.</summary>
     public static IReadOnlyList<TreeNode> From(IReadOnlyList<InstructionPathNode> nodes) =>
     [
         .. nodes.Select(node => node.IsFolder
             ? new TreeNode(node.Id, node.Label, TreeNodeKind.Folder, true, null, From(node.Children))
-            : TreeNode.Leaf(node.Id, node.Label))
+            : TreeNode.Leaf(node.Id, node.Label) with { FileName = node.Id })
     ];
 }

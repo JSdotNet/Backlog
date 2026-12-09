@@ -1,6 +1,8 @@
-using Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios;
+using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios;
+using Bunit;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -159,6 +161,115 @@ public sealed class DevbookScenarioStoreTests : IDisposable
         var catalog = await Store(repo).LoadAsync("backlog", TestContext.Current.CancellationToken);
 
         Assert.Null(Assert.Single(catalog.Scenarios).Run);
+    }
+
+    private const string PublishedFolder = "3f9c2e1/journeys/" + RunFolder;
+
+    /// <summary>A run published on the evidence ref is read before the one beside the
+    /// scenarios file; its screenshots are fetched from the ref when drawn.</summary>
+    [Fact]
+    public async Task A_run_on_the_evidence_ref_is_read_before_the_chapter_s_own()
+    {
+        var repo = Repository();
+        WritePage(repo, "orders/scenarios.md", Scenarios);
+        WriteRun(repo, RunFolder, """
+            { "version": 3, "journey": ".domain/orders/scenarios.md#place-an-order", "signature": "00000000", "parts": [], "shots": {} }
+            """);
+        var evidenceRoot = TempDir();
+        var cache = new EvidenceCache(evidenceRoot, PublishedFolder + "/run.json", PublishedFolder + "/cart-filled.png");
+        WriteRun(evidenceRoot, PublishedFolder, $$"""
+            { "version": 3, "journey": ".domain/orders/scenarios.md#place-an-order", "signature": "{{Signature()}}",
+              "parts": [ { "title": "The cart is filled", "anchor": "the-cart-is-filled", "outcome": "passed" } ],
+              "shots": { "cart-filled": { "part": "the-cart-is-filled", "file": "cart-filled.png" } } }
+            """);
+        File.Delete(Path.Combine(evidenceRoot, PublishedFolder.Replace('/', Path.DirectorySeparatorChar), "cart-filled.png"));
+        var store = Store(repo, cache);
+
+        var scenario = Assert.Single((await store.LoadAsync("backlog", TestContext.Current.CancellationToken)).Scenarios);
+
+        Assert.Equal(ScenarioState.Passed, scenario.State);
+        Assert.NotNull(scenario.Evidence);
+        Assert.Equal("e1e2e3e", scenario.Evidence.ShortCommit);
+        Assert.StartsWith(evidenceRoot, scenario.RunFolder, StringComparison.OrdinalIgnoreCase);
+
+        var shot = scenario.ShotFile("cart-filled");
+        Assert.NotNull(shot);
+        await store.ImageAsync(scenario, shot, TestContext.Current.CancellationToken);
+
+        // The shot's source line names the evidence commit it was read from.
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        var resolution = new DevbookScenarioCatalog([scenario]).Resolve("scenario:orders/scenarios.md#cart-filled", null);
+        Assert.NotNull(resolution);
+        var component = context.Render<DevbookScenarioShot>(parameters => parameters.Add(view => view.Resolution, resolution));
+        Assert.EndsWith(
+            "evidence @e1e2e3e",
+            component.Find("[data-testid='devbook-scenario-shot-source']").TextContent.Trim(),
+            StringComparison.Ordinal);
+        Assert.Contains(cache.Selections, selection => selection.SequenceEqual([PublishedFolder + "/cart-filled.png"]));
+    }
+
+    /// <summary>A repository without the evidence ref reads the run beside its
+    /// scenarios file, as before.</summary>
+    [Fact]
+    public async Task Without_the_evidence_ref_the_chapter_s_own_run_is_read()
+    {
+        var repo = Repository();
+        WritePage(repo, "orders/scenarios.md", Scenarios);
+        WriteRun(repo, RunFolder, $$"""
+            { "version": 3, "journey": ".domain/orders/scenarios.md#place-an-order", "signature": "{{Signature()}}",
+              "parts": [ { "title": "The cart is filled", "anchor": "the-cart-is-filled", "outcome": "passed" } ], "shots": {} }
+            """);
+
+        var scenario = Assert.Single((await Store(repo, new EvidenceCache(TempDir()) { Missing = true }).LoadAsync("backlog", TestContext.Current.CancellationToken)).Scenarios);
+
+        Assert.Equal(ScenarioState.Passed, scenario.State);
+        Assert.Null(scenario.Evidence);
+        Assert.StartsWith(repo, scenario.RunFolder, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private DevbookScenarioStore Store(string repo, IDevbookSnapshotCache evidence)
+    {
+        var settings = new GitHubSettingsStore(Path.Combine(TempDir(), "github.json"));
+        var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog");
+        Assert.Empty(errors);
+        settings.SetRepositories(repositories);
+        settings.SetCloneDirectory("backlog", repo);
+        return new DevbookScenarioStore(new DevbookFolderSource(settings, new WorkspaceSettingsStore(TempDir()), evidence));
+    }
+
+    /// <summary>The evidence ref as a snapshot already on disk: its index lists
+    /// <paramref name="files"/>, and every file selection asked of it is recorded.
+    /// <see cref="Missing"/> is a repository that never published one.</summary>
+    private sealed class EvidenceCache(string path, params string[] files) : IDevbookSnapshotCache
+    {
+        public bool Missing { get; init; }
+
+        public List<string[]> Selections { get; } = [];
+
+        public string SnapshotPath(GitHubRepositoryRef repository, string? branch) => path;
+
+        public DevbookSnapshot? TryRead(GitHubRepositoryRef repository, string? branch) =>
+            Missing ? null : new DevbookSnapshot(branch ?? "main", "e1e2e3e4f5a6", DateTimeOffset.UtcNow);
+
+        public DevbookSnapshotIndex? TryReadIndex(GitHubRepositoryRef repository, string? branch) =>
+            TryRead(repository, branch) is { } snapshot
+                ? new DevbookSnapshotIndex(snapshot, [.. files.Select(file => new DevbookSnapshotEntry(file, "blob", false))], new HashSet<string>(), false)
+                : null;
+
+        public Task<DevbookSnapshotResult> FetchAsync(GitHubRepositoryRef repository, string? branch, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Missing
+                ? DevbookSnapshotResult.Failed(null, "No branch.")
+                : new DevbookSnapshotResult(TryRead(repository, branch), false, false, null));
+
+        public Task<DevbookSnapshotResult> CheckAsync(GitHubRepositoryRef repository, string? branch, CancellationToken cancellationToken = default) =>
+            FetchAsync(repository, branch, cancellationToken);
+
+        public Task<DevbookSnapshotResult> EnsureAsync(GitHubRepositoryRef repository, string? branch, IReadOnlyCollection<string> selection, CancellationToken cancellationToken = default)
+        {
+            lock (Selections) Selections.Add([.. selection]);
+            return FetchAsync(repository, branch, cancellationToken);
+        }
     }
 
     private static string Signature() =>

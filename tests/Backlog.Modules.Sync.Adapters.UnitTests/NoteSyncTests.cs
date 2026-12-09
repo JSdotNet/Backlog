@@ -4,6 +4,7 @@ using System.Text.Json;
 
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Adapters.Sync;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 using Microsoft.Extensions.Time.Testing;
@@ -35,7 +36,7 @@ public sealed class NoteSyncTests
             ? built with { Task = built.Task with { Attachments = [attachment] } }
             : null!;
 
-        var merged = await new TaskFeedMerge(new TaskReplication(tasks), notes: notes)
+        var merged = await new TaskFeedMerge(new TaskReplication(tasks), new NoteReplication(notes: notes))
             .ApplyAsync([new TaskChangeRecord(change, Phone, 10)], Cancellation);
 
         Assert.Equal(1, merged.Applied);
@@ -64,6 +65,25 @@ public sealed class NoteSyncTests
         Assert.Empty(tasks.Writes);
     }
 
+    /// <summary>A head that composes the Inbox's half but keeps no inbox store: the port
+    /// answers that it keeps none, and the note is held exactly as on a head without the
+    /// port — not applied, not skipped (local ADR 0078, Q3).</summary>
+    [Fact]
+    public async Task A_note_on_a_head_whose_inbox_keeps_none_is_held_on_the_replica()
+    {
+        var tasks = new InMemoryTaskStore();
+        var activity = new SyncActivityLog();
+        var change = NoteReplicaDocuments.ToChange(new InboxNoteDto(Guid.CreateVersion7(), "Standup", null, "mobile", Noon, Noon));
+
+        var merged = await new TaskFeedMerge(new TaskReplication(tasks), new NoteReplication(), activity: activity)
+            .ApplyAsync([new TaskChangeRecord(change, Phone, 10)], Cancellation);
+
+        Assert.Equal(0, merged.Applied);
+        Assert.Equal(0, merged.Skipped);
+        Assert.Empty(tasks.Writes);
+        Assert.Empty(activity.Snapshot());
+    }
+
     [Theory]
     [InlineData(InboxIntakeOutcome.Received, 1, null)]
     [InlineData(InboxIntakeOutcome.Updated, 1, "edited")]
@@ -75,7 +95,7 @@ public sealed class NoteSyncTests
         var notes = new RecordingNoteReplication { Answer = answer };
         var change = NoteReplicaDocuments.ToChange(new InboxNoteDto(Guid.CreateVersion7(), "Standup", null, "mobile", Noon, Noon));
 
-        var merged = await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), activity: activity, notes: notes)
+        var merged = await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), new NoteReplication(notes: notes), activity: activity)
             .ApplyAsync([new TaskChangeRecord(change, Phone, 10)], Cancellation);
 
         Assert.Equal(applied, merged.Applied);
@@ -112,7 +132,8 @@ public sealed class NoteSyncTests
         Assert.Equal("edited here", sent[0].Task.ContentMd);
         Assert.Equal(Noon.AddMinutes(5), sent[0].UpdatedAt);
         Assert.Equal("mobile", sent[0].Task.SourceInboxId);
-        Assert.Equal([first, second], notes.MarkedPushed);
+        // The mark reads a note by id and the stamp it went out with, so a later edit stays pending.
+        Assert.Equal([(first.Id, first.UpdatedAt), (second.Id, second.UpdatedAt)], notes.MarkedPushed.Select(note => (note.Id, note.UpdatedAt)));
 
         // Nothing pending since: the next push sends nothing.
         var again = await fixture.Session.PushAsync(Cancellation);
@@ -178,25 +199,6 @@ public sealed class NoteSyncTests
         Assert.Equal("capture", Assert.Single(sent, change => change.Id != id).Task.Type);
     }
 
-    /// <summary>A meeting travels as a note does — a <c>note</c> document — with its
-    /// kind beside the type, so the other side keeps it a meeting; a plain note's
-    /// document carries no kind, and reads as it did before meetings existed.</summary>
-    [Fact]
-    public void A_meeting_travels_as_a_note_document_that_names_its_kind()
-    {
-        var meeting = new InboxNoteDto(Guid.CreateVersion7(), "Weekly sync", null, "mobile", Noon, Noon, Kind: "meeting");
-        var note = new InboxNoteDto(Guid.CreateVersion7(), "Standup", null, "mobile", Noon, Noon);
-
-        var meetingChange = NoteReplicaDocuments.ToChange(meeting);
-        var noteChange = NoteReplicaDocuments.ToChange(note);
-
-        Assert.Equal("note", meetingChange.Task.Type);
-        Assert.Equal("meeting", meetingChange.Task.NoteKind);
-        Assert.Null(noteChange.Task.NoteKind);
-        Assert.Equal("meeting", NoteReplicaDocuments.ToNote(meetingChange).Kind);
-        Assert.Equal("note", NoteReplicaDocuments.ToNote(noteChange).Kind);
-    }
-
     [Fact]
     public async Task A_meetings_acknowledgement_goes_out_as_a_note_tombstone()
     {
@@ -260,7 +262,7 @@ public sealed class NoteSyncTests
 
             var session = new TaskSyncSession(
                 new TaskSyncClient(http),
-                new TaskFeedMerge(new TaskReplication(tasks), notes: notes),
+                new TaskFeedMerge(new TaskReplication(tasks), new NoteReplication(notes: notes)),
                 new TaskReplication(tasks),
                 state,
                 new InMemoryDeviceCredentialStore(new DeviceCredential(
@@ -269,9 +271,8 @@ public sealed class NoteSyncTests
                     "Workshop PC",
                     "a-registration-credential")),
                 new FakeTimeProvider(Noon.AddHours(6)),
-                outbox,
-                activity,
-                notes: notes);
+                new NoteReplication(notes: notes, outbox: outbox),
+                activity);
 
             return new Fixture(http, session, bodies);
         }

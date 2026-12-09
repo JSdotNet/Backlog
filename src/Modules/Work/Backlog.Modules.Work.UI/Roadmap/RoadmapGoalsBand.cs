@@ -27,7 +27,7 @@ public sealed record RoadmapGoalsReading(
 
 /// <summary>
 /// The Goals band (local ADR 0075 §4,
-/// <c>.devbook/domain/work/features.md#the-goals-band</c>): a band below the milestones'
+/// <c>.devbook/domain/work/features.plan.md#the-goals-band</c>): a band below the milestones'
 /// Dates band with one row per goal, in goal order, and the marks the goals and the open
 /// impediments put on the plan bars.
 /// <list type="bullet">

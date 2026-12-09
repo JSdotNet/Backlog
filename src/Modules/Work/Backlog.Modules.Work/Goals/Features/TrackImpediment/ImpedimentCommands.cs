@@ -23,7 +23,9 @@ public sealed record EditImpedimentNoteCommand(Guid ImpedimentId, string? Note);
 /// <summary>Links a task, pull request or plan an impediment holds back.</summary>
 public sealed record HoldBackItemCommand(Guid ImpedimentId, HeldBackItemDto Item);
 
-/// <summary>Unlinks a task, pull request or plan an impediment held back.</summary>
+/// <summary>Unlinks a task, pull request or plan an impediment held back. One it does not
+/// hold back is refused as <c>work.impediment.release-of-nothing-changes-nothing</c> and
+/// writes nothing.</summary>
 public sealed record ReleaseItemCommand(Guid ImpedimentId, HeldBackItemDto Item);
 
 /// <summary>Applies one edit the phone asked for (local ADR 0035 §8), while the field it
@@ -201,11 +203,7 @@ public sealed class ImpedimentCommandHandler(ImpedimentChanges changes, TimeProv
         {
             Ok<HeldBackItem>(var item) => await changes.ChangeAsync(
                 command.ImpedimentId,
-                impediment =>
-                {
-                    impediment.Release(item);
-                    return Result.Success();
-                },
+                impediment => impediment.Release(item),
                 cancellationToken).ConfigureAwait(false),
             Error error => error,
         };

@@ -133,7 +133,12 @@
             },
             node.Available,
             node.Message,
-            [.. node.Children.Select((child, index) => Map(child, $"{id}/{index}"))]);
+            [.. node.Children.Select((child, index) => Map(child, $"{id}/{index}"))])
+        {
+            // From the path, never the label: "Building block view" is a
+            // Markdown file. Files only — a folder's path may be its index.md.
+            FileName = node.Kind == DevbookMenuNodeKind.File ? node.Path : null
+        };
     }
 
     private RenderFragment? MarkFor(TreeNode node) => NodeMark?.Invoke(Original(node));

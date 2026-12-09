@@ -209,6 +209,8 @@ carries no delivery receipt.
 Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) (local ADRs 0012, 0073 §6).
 
 - `NotificationTools`: `notify`, `ask`, `get_answer` and `close`, behind the `notifications` flag.
+- `NeedsYouTools`: `list_needs_you` and `answer_question`, behind the same flag, under `herdr:mods`, so no agent grant reaches them (local ADR 0058 §4).
+- `ClearTools`: `clear_notifications`, behind the same flag, under `work:admin`, so Windows Hello confirms every call. It [clears the older notifications on the person's request](requirements.md#requirement-the-person-clears-older-notifications-through-an-agent).
 
 The channel's own `ChangeTools` publishes its restore proposal through this context's port, as any other source does.
 

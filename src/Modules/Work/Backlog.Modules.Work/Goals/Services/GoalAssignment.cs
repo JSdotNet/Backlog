@@ -39,7 +39,7 @@ public static class GoalAssignment
     /// <summary>
     /// Attaches <paramref name="item"/> to <paramref name="target"/>. Refused, with nothing
     /// changed, when another goal among <paramref name="all"/> holds it
-    /// (<c>work.item_in_other_goal</c>, naming that goal) — unless
+    /// (<c>work.goal.item-belongs-to-one-goal</c>, naming that goal) — unless
     /// <paramref name="move"/> is set, when it is detached from that goal first. Answers
     /// the goal it moved from, which the caller saves too, or null.
     /// </summary>
@@ -54,7 +54,8 @@ public static class GoalAssignment
         if (!ItemBelongsToOneGoal.Check(holder))
         {
             if (!move) return GoalsErrors.ItemInOtherGoal(holder!.Title);
-            holder!.Detach(item);
+            // The holder was found by holding the item, so this detach always takes it out.
+            if (holder!.Detach(item) is Error unheld) return unheld;
         }
 
         target.Attach(item);

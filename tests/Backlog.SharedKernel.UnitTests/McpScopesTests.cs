@@ -55,4 +55,22 @@ public sealed class McpScopesTests
     {
         Assert.True(McpScopes.MayRequestAccess(["tasks:read"]));
     }
+
+    /// <summary>The herdr mods' grant (local ADR 0058 §4): a grant may hold it, no agent hands it
+    /// on, no tokenless caller is offered it, and a grant holding it alone may not ask for
+    /// more.</summary>
+    [Fact]
+    public void Herdr_mods_is_grantable_non_delegable_never_unauthenticated_and_single_purpose()
+    {
+        Assert.Equal("herdr:mods", McpScopes.HerdrMods);
+        Assert.True(McpScopes.IsGrantable(McpScopes.HerdrMods));
+        Assert.Contains(McpScopes.HerdrMods, McpScopes.Grantable);
+        Assert.Contains(McpScopes.HerdrMods, McpScopes.NonDelegable);
+        Assert.False(McpScopes.IsDelegable(McpScopes.HerdrMods));
+        Assert.Contains(McpScopes.HerdrMods, McpScopes.NeverUnauthenticated);
+        Assert.False(McpScopes.IsUnauthenticatedOfferable(McpScopes.HerdrMods));
+        Assert.Contains(McpScopes.HerdrMods, McpScopes.SinglePurpose);
+        Assert.False(McpScopes.MayRequestAccess([McpScopes.HerdrMods]));
+        Assert.False(McpScopes.MayRequestAccess([McpScopes.HerdrMods, McpScopes.NotifyAsk]));
+    }
 }

@@ -11,17 +11,17 @@
     Three looks, each a promise about what a press does. The current step is ringed in
     the primary colour and pressing it does nothing. A plain step jumps there: every
     step behind the reader, and a deeper one once its element is known. A grey step
-    reads "pick a container" or "pick a component" and is disabled, because selecting
-    an element fills it in first. The current step stays enabled, so a keyboard reader
+    is disabled and says "pick a container" or "pick a component" on hover, because
+    selecting an element fills it in first. The current step stays enabled, so a keyboard reader
     can reach the step marked aria-current; pressing it is a no-op.
 *@
 
 <nav class="c4-zoom-bar" aria-label="Zoom" data-testid="@TestId">
-    <span class="c4-zoom-bar__label" aria-hidden="true">Zoom</span>
-
     <ol class="c4-zoom-bar__steps">
-        @foreach (var step in State.Steps)
+        @for (var index = 0; index < State.Steps.Count; index++)
         {
+            var step = State.Steps[index];
+            var scope = ShownScope(index);
             <li class="c4-zoom-bar__item">
                 <AppButton BaseClass="c4-zoom-bar__step"
                            CssClass="@StepClass(step)"
@@ -34,14 +34,19 @@
                            OnClick="() => OnStep.InvokeAsync(step)">
                     <span class="c4-zoom-bar__number" aria-hidden="true">@((int)step.Level)</span>
                     <span class="c4-zoom-bar__name">@step.Label</span>
-                    @if (step.Scope is not null || step.Placeholder is not null)
+                    @if (scope is not null)
                     {
-                        <span class="c4-zoom-bar__scope" data-testid="c4-zoom-step-scope">@(step.Scope ?? step.Placeholder)</span>
+                        <span class="c4-zoom-bar__scope" data-testid="c4-zoom-step-scope">@scope</span>
                     }
                 </AppButton>
             </li>
         }
     </ol>
+
+    @if (Tools is not null)
+    {
+        <span class="c4-zoom-bar__tools" data-testid="c4-zoom-bar-tools">@Tools</span>
+    }
 
     @if (State.Also.Count > 0)
     {
@@ -77,6 +82,31 @@
 
     [Parameter]
     public string? TestId { get; set; } = "c4-zoom-bar";
+
+    /// <summary>The host's switches for the open picture — its overlay, its
+    /// environment — drawn on the bar's own row before Also, so the picture keeps the
+    /// height a row of their own would take.</summary>
+    [Parameter]
+    public RenderFragment? Tools { get; set; }
+
+    /// <summary>What a step says beside its name: the element it is scoped to, and
+    /// only where that adds something. Context is always the whole system, a scope
+    /// the step before already said is not said again, and a step still waiting says
+    /// what it waits for on hover rather than in the bar.</summary>
+    private string? ShownScope(int index)
+    {
+        var step = State.Steps[index];
+        if (step.Scope is null || step.Level == C4ZoomLevel.Context) return null;
+
+        for (var before = index - 1; before >= 0; before--)
+        {
+            var earlier = State.Steps[before];
+            if (earlier.Level == C4ZoomLevel.Context) break;
+            if (string.Equals(earlier.Scope, step.Scope, StringComparison.Ordinal)) return null;
+        }
+
+        return step.Scope;
+    }
 
     private static string StepClass(C4ZoomStep step) =>
         step.Current ? "c4-zoom-bar__step--current"

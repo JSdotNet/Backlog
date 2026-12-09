@@ -277,18 +277,17 @@ public sealed class C4CodeViewTests : IDisposable
         string Scale() => view.Find(".c4-code__canvas").GetAttribute("data-scale")!;
 
         Assert.Equal("100", Scale());
-        Assert.DoesNotContain("zoom", view.Find(".c4-code__canvas").GetAttribute("style"), StringComparison.Ordinal);
+        Assert.DoesNotContain("zoom:", view.Find(".c4-code__canvas").GetAttribute("style"), StringComparison.Ordinal);
 
         view.Find("[data-testid='c4-code-scale-in']").Click();
         Assert.Equal("125", Scale());
         Assert.Contains("zoom: 1.25", view.Find(".c4-code__canvas").GetAttribute("style"), StringComparison.Ordinal);
 
-        view.Find("[data-testid='c4-code-scale-out']").Click();
-        view.Find("[data-testid='c4-code-scale-out']").Click();
-        view.Find("[data-testid='c4-code-scale-out']").Click();
-        Assert.Equal("50", Scale());
+        for (var press = 0; press < 5; press++) view.Find("[data-testid='c4-code-scale-out']").Click();
+        Assert.Equal("10", Scale());
         Assert.True(view.Find("[data-testid='c4-code-scale-out']").HasAttribute("disabled"));
 
+        // Fit asks the viewer what fits the frame; with none to measure, the own size.
         view.Find("[data-testid='c4-code-scale-fit']").Click();
         Assert.Equal("100", Scale());
     }

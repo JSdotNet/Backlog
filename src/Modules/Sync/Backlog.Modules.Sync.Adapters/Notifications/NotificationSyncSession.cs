@@ -1,8 +1,9 @@
 using System.Security.Cryptography;
 
-using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications;
+using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
 
@@ -29,16 +30,18 @@ public sealed record NotificationSyncSummary(int Pushed, int Accepted, int Rejec
 /// <item>push the notifications published here, and the ones that settled here, since the last
 /// push;</item>
 /// <item>while any question is open, list the replies addressed to this instance and hand each,
-/// in the order the replica took them, to <see cref="INotificationReplies.AcceptReplyAsync"/> —
+/// in the order the replica took them, to <see cref="INotificationReplication.AcceptReplyAsync"/> —
 /// the owner's one gate, so the first valid reply wins and every later one is rejected with its
 /// reason;</item>
 /// <item>delete each reply once processed, and push the notifications the replies settled or
 /// added a rejection to.</item>
 /// </list>
 /// <para>
-/// The owner checks the account again before it accepts: a reply the replica stamped with
-/// another owner is rejected as <c>reply.foreign_owner</c> — the service's partition already
-/// keeps one out, and this is the second check ADR 0039 §2 asks for.
+/// The owner checks the account again before it accepts (<see cref="INotificationReplication.CheckOwner"/>):
+/// a reply the replica stamped with another owner is rejected as <c>reply.foreign_owner</c> — the
+/// service's partition already keeps one out, and this is the second check ADR 0039 §2 asks for.
+/// What a notification says, how it is written and which refusal is which are the owner's
+/// (local ADR 0078); this exchange never looks inside one.
 /// </para>
 /// <para>
 /// It checks the device too: a reply to an open notification from a device that is not one of
@@ -64,19 +67,6 @@ public sealed record NotificationSyncSummary(int Pushed, int Accepted, int Rejec
 /// </summary>
 public sealed partial class NotificationSyncSession
 {
-    /// <summary>
-    /// A reply, an acknowledgement included, is accepted only from a device under the same owner
-    /// as the notification (<c>.devbook/domain/notifications/domain.invariants.md#reply</c>, local
-    /// ADR 0079). Asked of every reply before the owner's gate takes it, as the owner's second
-    /// check after the service's partition (ADR 0039 §2); a refusal is answered with
-    /// <c>reply.foreign_owner</c>, the code the phone and the extension already read.
-    /// </summary>
-    public static readonly Guard<(Guid ReplyOwner, Guid Owner)> ReplyComesFromTheSameOwner =
-        Rule.Guard<(Guid ReplyOwner, Guid Owner)>(
-            "notifications.reply.comes-from-the-same-owner",
-            pair => pair.ReplyOwner == pair.Owner,
-            "The reply comes from a device under another owner.");
-
     /// <summary>
     /// A reply to an open notification is accepted only from a device that is one of the owner's
     /// paired devices now (<c>.devbook/domain/notifications/domain.invariants.md#reply</c>, ADR
@@ -126,13 +116,10 @@ public sealed partial class NotificationSyncSession
 
     private readonly NotificationSyncClient _client;
     private readonly INotificationReplication _notifications;
-    private readonly INotificationReplies _replies;
     private readonly INotificationSyncStateStore _state;
     private readonly IDeviceCredentialStore _credentials;
     private readonly IDeviceIdentitySource _identity;
     private readonly TimeProvider _time;
-    private readonly INotifications? _owner;
-    private readonly INotificationRepositorySource? _repositories;
     private readonly IPairedDevices? _devices;
     private readonly IMcpAuditLog? _audit;
     private readonly ILogger _log;
@@ -144,28 +131,19 @@ public sealed partial class NotificationSyncSession
     /// <summary>Where a dropped answer is recorded, for the same composition test.</summary>
     internal IMcpAuditLog? AuditLog => _audit;
 
-    /// <summary>Why a notification the replica holds under another owner instance is closed
-    /// here: the same id published on two desktops — a question both read from the same source —
-    /// belongs to the desktop that put it on the replica first, and this one stays a viewer of it.</summary>
-    public const string OwnedElsewhereReason = "Owned by another desktop";
-
     public NotificationSyncSession(
         NotificationSyncClient client,
         INotificationReplication notifications,
-        INotificationReplies replies,
         INotificationSyncStateStore state,
         IDeviceCredentialStore credentials,
         IDeviceIdentitySource identity,
         TimeProvider time,
         ILogger<NotificationSyncSession>? log = null,
-        INotifications? owner = null,
-        INotificationRepositorySource? repositories = null,
         IPairedDevices? devices = null,
         IMcpAuditLog? audit = null)
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(notifications);
-        ArgumentNullException.ThrowIfNull(replies);
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(credentials);
         ArgumentNullException.ThrowIfNull(identity);
@@ -173,13 +151,10 @@ public sealed partial class NotificationSyncSession
 
         _client = client;
         _notifications = notifications;
-        _replies = replies;
         _state = state;
         _credentials = credentials;
         _identity = identity;
         _time = time;
-        _owner = owner;
-        _repositories = repositories;
         _devices = devices;
         _audit = audit;
         _log = log ?? NullLogger<NotificationSyncSession>.Instance;
@@ -222,7 +197,7 @@ public sealed partial class NotificationSyncSession
             // Replies are listed while a question is open, and once more in the cycle that pushes a
             // notification as settled: a reply that reached the service before the question closed
             // here is then rejected as closed rather than left waiting for the backstop expiry.
-            if ((!pollReplies || !open.Any(notification => notification.Kind == NotificationKind.Question)) && !pushCounts.Settled)
+            if ((!pollReplies || !open.Any(notification => notification.IsQuestion)) && !pushCounts.Settled)
             {
                 Prune();
                 return Result.Success(new NotificationSyncSummary(pushCounts.Pushed, 0, 0, PolledReplies: false, _time.GetUtcNow()));
@@ -287,11 +262,11 @@ public sealed partial class NotificationSyncSession
     /// no longer open settled here; one pushed open a week ago is due to refresh its replica
     /// copy's expiry; an open question pushed more than <see cref="PresenceRefresh"/> ago is
     /// due to say this desktop is still running. All four go on the next push.</summary>
-    private void MarkLocalChanges(IReadOnlyList<NotificationSnapshot> open)
+    private void MarkLocalChanges(IReadOnlyList<OpenNotification> open)
     {
         var tracked = new Dictionary<Guid, TrackedNotification>(_state.Current.Tracked);
         var openIds = open.Select(notification => notification.Id).ToHashSet();
-        var questionIds = open.Where(notification => notification.Kind == NotificationKind.Question).Select(notification => notification.Id).ToHashSet();
+        var questionIds = open.Where(notification => notification.IsQuestion).Select(notification => notification.Id).ToHashSet();
         var changed = false;
 
         foreach (var id in openIds.Where(id => !tracked.ContainsKey(id)))
@@ -333,8 +308,8 @@ public sealed partial class NotificationSyncSession
 
         for (var start = 0; start < dirty.Count; start += PushBatchSize)
         {
-            var batch = new List<(NotificationChange Change, NotificationSnapshot Snapshot)>();
-            var held = new List<NotificationSnapshot>();
+            var batch = new List<(NotificationChange Change, OutgoingNotification Snapshot)>();
+            var held = new List<OutgoingNotification>();
 
             foreach (var id in dirty.Skip(start).Take(PushBatchSize))
             {
@@ -354,7 +329,7 @@ public sealed partial class NotificationSyncSession
             foreach (var snapshot in held)
             {
                 var id = snapshot.Id;
-                var repository = repositories.TryGetValue(id, out var alias) ? PublishedRepository.Of(alias) : null;
+                var repository = repositories.TryGetValue(id, out var published) ? published : null;
 
                 var (waiting, attachments) = await AttachmentsOfAsync(snapshot, cancellationToken).ConfigureAwait(false);
 
@@ -362,7 +337,7 @@ public sealed partial class NotificationSyncSession
                 if (waiting) continue;
 
                 var entry = _state.Current.Tracked[id];
-                var change = NotificationPayloads.ToChange(snapshot, entry.RejectedReplies, StampAfter(entry.PushedAt), _credentials.Current?.DeviceName, repository, attachments);
+                var change = snapshot.ToChange(entry.RejectedReplies, StampAfter(entry.PushedAt), _credentials.Current?.DeviceName, repository, attachments);
 
                 if (NotificationRecordLimits.WhyRefused(change) is { } reason)
                 {
@@ -440,14 +415,16 @@ public sealed partial class NotificationSyncSession
     /// for the next cycle rather than going without an image the person would have seen. An image
     /// gone from disk, past its bound, or refused by the store is left out, by its place in the
     /// list and never its path. One another program holds open waits like a failed upload, until
-    /// <see cref="BusyScreenshotWait"/> after <see cref="NotificationSnapshot.CreatedAt"/>; then it
-    /// is left out too.
+    /// <see cref="BusyScreenshotWait"/> after <see cref="OutgoingNotification.CreatedAt"/>; then it
+    /// is left out too. Which screenshots go and their bytes are the owner's
+    /// (<see cref="OutgoingNotification.ReadScreenshotAsync"/>); recording that they were uploaded
+    /// is this exchange's tracking.
     /// </summary>
     private async Task<(bool Waiting, IReadOnlyList<AttachmentMetadata>? Attachments)> AttachmentsOfAsync(
-        NotificationSnapshot snapshot,
+        OutgoingNotification snapshot,
         CancellationToken cancellationToken)
     {
-        if (snapshot.Images is not { Count: > 0 } images) return (false, null);
+        if (snapshot.Screenshots is not { Count: > 0 } images) return (false, null);
 
         var entry = _state.Current.Tracked[snapshot.Id];
         if (entry.Attachments is { } known) return (false, known);
@@ -457,7 +434,7 @@ public sealed partial class NotificationSyncSession
         for (var index = 0; index < images.Count; index++)
         {
             var image = images[index];
-            var read = await NotificationImageFiles.Read(image, cancellationToken).ConfigureAwait(false);
+            var read = await snapshot.ReadScreenshotAsync(index, cancellationToken).ConfigureAwait(false);
 
             if (read.Busy)
             {
@@ -535,23 +512,23 @@ public sealed partial class NotificationSyncSession
         or "sync.http_413"
         or "sync.http_415";
 
-    /// <summary>The repository each of <paramref name="notifications"/> is about, as it stands
-    /// now (local ADR 0039 §6), or nothing at all without a source. A source that fails is a
-    /// convenience lost, never a push lost: its notifications go out as not known.</summary>
-    private async Task<IReadOnlyDictionary<Guid, string?>> RepositoriesOfAsync(
-        IReadOnlyList<NotificationSnapshot> notifications,
+    /// <summary>The repository each of <paramref name="notifications"/> is about, as the owner
+    /// works it out now (local ADR 0039 §6), or nothing at all without a source. A source that
+    /// fails is a convenience lost, never a push lost: its notifications go out as not known.</summary>
+    private async Task<IReadOnlyDictionary<Guid, PublishedRepository>> RepositoriesOfAsync(
+        IReadOnlyList<OutgoingNotification> notifications,
         CancellationToken cancellationToken)
     {
-        if (_repositories is null || notifications.Count == 0) return new Dictionary<Guid, string?>();
+        if (notifications.Count == 0) return new Dictionary<Guid, PublishedRepository>();
 
         try
         {
-            return await _repositories.ResolveAsync(notifications, cancellationToken).ConfigureAwait(false);
+            return await _notifications.RepositoriesOfAsync([.. notifications.Select(notification => notification.Id)], cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             LogRepositoriesUnresolved(_log, exception, notifications.Count);
-            return new Dictionary<Guid, string?>();
+            return new Dictionary<Guid, PublishedRepository>();
         }
     }
 
@@ -564,12 +541,19 @@ public sealed partial class NotificationSyncSession
     /// </summary>
     private async Task CloseOwnedElsewhereAsync(IReadOnlySet<Guid> notOwned, CancellationToken cancellationToken)
     {
-        if (_owner is null) return;
-
         foreach (var id in notOwned)
         {
-            var closed = await _owner.CloseAsync(id, OwnedElsewhereReason, cancellationToken).ConfigureAwait(false);
-            if (closed is Error) continue;
+            var closed = await _notifications.CloseOwnedElsewhereAsync(id, cancellationToken).ConfigureAwait(false);
+
+            // A switch expression, so CS8509 proves every outcome handled: only a close the
+            // owner made marks the notification pushed as closed.
+            var marked = closed switch
+            {
+                OwnedElsewhereOutcome.Closed => true,
+                OwnedElsewhereOutcome.NotClosed => false,
+                OwnedElsewhereOutcome.NotKept => false,
+            };
+            if (!marked) continue;
 
             if (_state.Current.Tracked.TryGetValue(id, out var entry))
             {
@@ -617,13 +601,9 @@ public sealed partial class NotificationSyncSession
 
                 if (!AlreadyProcessed(record, snapshot))
                 {
-                    Result<NotificationAnswer> outcome;
+                    var outcome = _notifications.CheckOwner(record.OwnerId, me.OwnerId);
 
-                    if (!ReplyComesFromTheSameOwner.Check((record.OwnerId, me.OwnerId)))
-                    {
-                        outcome = Result.Failure<NotificationAnswer>(NotificationsErrors.ReplyForeignOwner());
-                    }
-                    else
+                    if (outcome.Outcome == NotificationReplyOutcome.Accepted)
                     {
                         var paired = await FromPairedDeviceAsync(record, snapshot, me, standings, cancellationToken).ConfigureAwait(false);
 
@@ -631,15 +611,17 @@ public sealed partial class NotificationSyncSession
                         if (paired is Error unread) return Result.Failure<(int, int)>(unread);
 
                         outcome = paired is Ok<bool> { Value: true }
-                            ? await _replies.AcceptReplyAsync(ToReply(record, me), cancellationToken).ConfigureAwait(false)
-                            : Result.Failure<NotificationAnswer>(NotificationsErrors.ReplyUnpairedDevice());
+                            ? await _notifications.AcceptReplyAsync(record.Reply, FromDevice(record, me), cancellationToken).ConfigureAwait(false)
+                            : _notifications.RefuseUnpairedDevice();
                     }
 
                     // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0005).
-                    var taken = outcome switch
+                    var taken = outcome.Outcome switch
                     {
-                        Ok<NotificationAnswer> => Accept(),
-                        Error refusal => Refuse(refusal),
+                        NotificationReplyOutcome.Accepted => Accept(),
+                        // Only NotificationReplyResult.Refused builds a refused result, and it
+                        // never without its refusal.
+                        NotificationReplyOutcome.Refused => Refuse(outcome.Refusal!),
                     };
 
                     if (taken) accepted++;
@@ -651,7 +633,7 @@ public sealed partial class NotificationSyncSession
                         return true;
                     }
 
-                    bool Refuse(Error refusal)
+                    bool Refuse(NotificationReplyRefusal refusal)
                     {
                         // Logged by id and code only: an open answer is the person's own text.
                         LogReplyRejected(_log, reply.Id, reply.NotificationId, refusal.Code);
@@ -689,14 +671,14 @@ public sealed partial class NotificationSyncSession
     /// </summary>
     private async Task<Result<bool>> FromPairedDeviceAsync(
         NotificationReplyRecord record,
-        NotificationSnapshot? snapshot,
+        OutgoingNotification? snapshot,
         DeviceCredential me,
         Dictionary<Guid, DeviceStanding> standings,
         CancellationToken cancellationToken)
     {
         if (_devices is null
             || record.FromDeviceId == me.DeviceId
-            || snapshot is not { State: NotificationState.Open })
+            || snapshot is not { IsOpen: true })
         {
             return true;
         }
@@ -737,26 +719,18 @@ public sealed partial class NotificationSyncSession
 
     /// <summary>Whether this reply was handled on an earlier run whose delete did not land: it
     /// is the answer already, or it is already rejected.</summary>
-    private bool AlreadyProcessed(NotificationReplyRecord record, NotificationSnapshot? snapshot) =>
-        snapshot?.Answer?.ReplyId == record.Reply.Id
+    private bool AlreadyProcessed(NotificationReplyRecord record, OutgoingNotification? snapshot) =>
+        snapshot?.AnswerReplyId == record.Reply.Id
         || (_state.Current.Tracked.TryGetValue(record.Reply.NotificationId, out var entry)
             && entry.RejectedReplies.Any(rejection => rejection.ReplyId == record.Reply.Id));
 
-    /// <summary>The reply as the owner's gate takes it. The device it came from is the sync
-    /// device the service stamped — except this instance's own, which is named by its
-    /// installation identity, so an owner-only question still takes a reply made here.</summary>
-    private NotificationReply ToReply(NotificationReplyRecord record, DeviceCredential me) =>
-        new(
-            record.Reply.Id,
-            record.Reply.NotificationId,
-            record.Reply.OwnerInstanceId,
-            record.FromDeviceId == me.DeviceId ? _identity.Current.Id : record.FromDeviceId,
-            record.Reply.ChoiceIds ?? [],
-            record.Reply.Text,
-            record.Reply.RepliedAt,
-            record.Reply.Note);
+    /// <summary>The device a reply came from, as the owner's gate takes it: the sync device the
+    /// service stamped — except this instance's own, which is named by its installation
+    /// identity, so an owner-only question still takes a reply made here.</summary>
+    private Guid FromDevice(NotificationReplyRecord record, DeviceCredential me) =>
+        record.FromDeviceId == me.DeviceId ? _identity.Current.Id : record.FromDeviceId;
 
-    private void Reject(NotificationReplyRecord record, Error error)
+    private void Reject(NotificationReplyRecord record, NotificationReplyRefusal refusal)
     {
         var id = record.Reply.NotificationId;
         var entry = _state.Current.Tracked.TryGetValue(id, out var held)
@@ -766,9 +740,9 @@ public sealed partial class NotificationSyncSession
         var rejection = new NotificationReplyRejection(
             record.Reply.Id,
             record.FromDeviceId,
-            NotificationReplyReasons.For(error.Code),
-            error.Code,
-            error.Message,
+            refusal.Reason,
+            refusal.Code,
+            refusal.Message,
             _time.GetUtcNow());
 
         Update(id, entry with

@@ -10,6 +10,7 @@ using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Adapters.Sessions;
+using Backlog.Modules.Sessions.Adapters.Sync;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions;
@@ -1889,10 +1890,8 @@ public sealed class SettingsDevicesTests
         {
             testContext.Services.AddSingleton(_ => new SessionSyncSession(
                 new SessionSyncClient(http),
-                new OneSessionSource(),
-                new NoAliases(),
+                new SessionReplication(new OneSessionSource(), new NoAliases(), new ForgetfulReplicatedSessionStore()),
                 sessionSyncState,
-                new ForgetfulReplicatedSessionStore(),
                 credentials,
                 TimeProvider.System));
 

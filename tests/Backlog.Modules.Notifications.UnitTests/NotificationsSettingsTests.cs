@@ -323,15 +323,15 @@ public sealed class NotificationsSettingsTests : IDisposable
     private static string Timing(string key) => $"[data-testid='notifications-timing-{key}'] input";
 
     [Fact]
-    public void The_timings_card_shows_the_three_stored_timings_in_their_units()
+    public void The_timings_card_shows_the_two_stored_timings_in_minutes_and_no_dialog_wait()
     {
         var page = _context.Render<NotificationsSettings>();
 
         Assert.Equal("10", page.Find(Timing("away-after")).GetAttribute("value"));
         Assert.Equal("15", page.Find(Timing("notify-after")).GetAttribute("value"));
-        Assert.Equal("8", page.Find(Timing("dialog-wait")).GetAttribute("value"));
+        Assert.Equal(2, page.FindAll("[data-testid^='notifications-timing-'] input").Count);
         Assert.Equal(
-            "Away after 10 minutes without input or while locked; questions asked at the keyboard reach you after 15 minutes; a dialog waits up to 8 hours.",
+            "Away after 10 minutes without input or while locked; questions asked at the keyboard reach you after 15 minutes.",
             page.Find("[data-testid='notifications-timings-status']").TextContent.Trim());
     }
 
@@ -341,11 +341,9 @@ public sealed class NotificationsSettingsTests : IDisposable
         var page = _context.Render<NotificationsSettings>();
 
         page.Find(Timing("notify-after")).Change("30");
-        page.Find(Timing("dialog-wait")).Change("4");
 
         Assert.Equal(TimeSpan.FromMinutes(10), _timings.AwayAfter);
         Assert.Equal(TimeSpan.FromMinutes(30), _timings.NotifyAfter);
-        Assert.Equal(TimeSpan.FromHours(4), _timings.DialogWait);
         Assert.Equal("30", page.Find(Timing("notify-after")).GetAttribute("value"));
     }
 
@@ -364,13 +362,13 @@ public sealed class NotificationsSettingsTests : IDisposable
     [Fact]
     public void A_timing_the_settings_refuse_shows_their_sentence()
     {
-        _timings.Refusal = "Dialog wait must be between 1 and 24 hours.";
+        _timings.Refusal = "Notify after must be between 1 and 480 minutes.";
         var page = _context.Render<NotificationsSettings>();
 
-        page.Find(Timing("dialog-wait")).Change("48");
+        page.Find(Timing("notify-after")).Change("600");
 
-        Assert.Equal(TimeSpan.FromHours(8), _timings.DialogWait);
-        Assert.Equal("48", page.Find(Timing("dialog-wait")).GetAttribute("value"));
+        Assert.Equal(TimeSpan.FromMinutes(15), _timings.NotifyAfter);
+        Assert.Equal("600", page.Find(Timing("notify-after")).GetAttribute("value"));
         Assert.Equal(_timings.Refusal, page.Find("[data-testid='notifications-timings-status']").TextContent.Trim());
     }
 
@@ -379,7 +377,7 @@ public sealed class NotificationsSettingsTests : IDisposable
     {
         var page = _context.Render<NotificationsSettings>();
 
-        _timings.Set(TimeSpan.FromMinutes(5), _timings.NotifyAfter, _timings.DialogWait);
+        _timings.Set(TimeSpan.FromMinutes(5), _timings.NotifyAfter);
 
         page.WaitForAssertion(() => Assert.Equal("5", page.Find(Timing("away-after")).GetAttribute("value")));
     }
@@ -391,17 +389,15 @@ public sealed class NotificationsSettingsTests : IDisposable
 
         public TimeSpan NotifyAfter { get; private set; } = TimeSpan.FromMinutes(15);
 
-        public TimeSpan DialogWait { get; private set; } = TimeSpan.FromHours(8);
-
         public string? Refusal { get; set; }
 
         public event Action? Changed;
 
-        public string? Set(TimeSpan awayAfter, TimeSpan notifyAfter, TimeSpan dialogWait)
+        public string? Set(TimeSpan awayAfter, TimeSpan notifyAfter)
         {
             if (Refusal is not null) return Refusal;
 
-            (AwayAfter, NotifyAfter, DialogWait) = (awayAfter, notifyAfter, dialogWait);
+            (AwayAfter, NotifyAfter) = (awayAfter, notifyAfter);
             Changed?.Invoke();
             return null;
         }

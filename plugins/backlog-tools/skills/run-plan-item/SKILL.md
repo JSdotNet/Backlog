@@ -5,7 +5,7 @@ description: Run one item of a Backlog import plan that the user pasted into the
 
 # Run a Backlog plan item
 
-Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled.
+Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled: read by its absolute path with the file-read tool, not a shell command.
 
 The user copied an entry out of the Backlog app (or a plan document) and pasted it here.
 Recognize it, decide whether it still needs doing, and only then do it. When a `backlog`

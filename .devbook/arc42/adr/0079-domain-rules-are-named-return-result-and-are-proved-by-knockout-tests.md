@@ -1,7 +1,7 @@
 # ADR 0079: Domain rules are named, return Result and are proved by knockout tests
 
 ```meta
-date: 2026-12-04
+date: 2026-12-08
 related: [".devbook/arc42/adr/guidelines/0004-result-objects-for-expected-failures.md", ".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/arc42/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md", ".devbook/arc42/adr/0067-each-module-ships-its-own-ui-project-and-the-apps-compose-them.md", ".devbook/arc42/08-crosscutting-concepts.md", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog]
 c4-touches: [backlog.desktop.work, backlog.desktop.repositories]
@@ -19,9 +19,9 @@ built in this repository first.
 ```
 
 Accepted, 2026-12-04, by the person in the research page
-[Proven Domain Rules](https://claude.ai/code/artifact/17fc2ee9-975e-4f32-93c1-289efc16b324);
-not yet built — plan `proven-domain-rules` builds it. A **local** decision; bare ADR numbers are
-local.
+[Proven Domain Rules](https://claude.ai/code/artifact/17fc2ee9-975e-4f32-93c1-289efc16b324).
+Built: plan `proven-domain-rules` landed on `main` in PR #2300 (merge `d6313029`, 2026-12-06).
+A **local** decision; bare ADR numbers are local.
 
 ## Context
 
@@ -38,8 +38,8 @@ App-defaults already asks for behaviour methods that return `Result`
 ([domain model](https://github.com/JSdotNet/app-defaults/blob/main/defaults/arc42/building-blocks/domain-model.md))
 and for edge validation that never stands in for the domain
 ([validation](https://github.com/JSdotNet/app-defaults/blob/main/defaults/arc42/08-crosscutting-concepts.md#validation)).
-Backlog's `Result`, `Ok`, `Error` and `Result<T>` live in `Backlog.SharedKernel/Results`, where no
-other repository can reuse them.
+Backlog's `Result`, `Ok`, `Error` and `Result<T>` lived in `Backlog.SharedKernel/Results`, where no
+other repository could reuse them.
 
 ## Decision
 
@@ -55,8 +55,7 @@ other repository can reuse them.
 
 | Package | Holds |
 | --- | --- |
-| `JSdotNet.Domain` | `Result`, `Ok`, `Error`, `Result<T>`; `Entity<TId>`, `AggregateRoot<TId>` with Id, Version and domain events; `IEntity<TId>`, `IAggregateRoot`; the named `Guard<T>` and `Effect` rules |
-| `JSdotNet.Domain.Analyzers` | Roslyn rules over rule ids and their use |
+| `JSdotNet.Domain` | `Result`, `Ok`, `Error`, `Result<T>`; `Entity<TId>`, `AggregateRoot<TId>` with Id, Version and domain events; `IEntity<TId>`, `IAggregateRoot`; the named `Guard<T>` and `Effect` rules. Under `analyzers/dotnet/cs` it also carries the Roslyn rules `JSDOM001`–`JSDOM003` over rule ids and their use, built from the unpackable `JSdotNet.Domain.Analyzers` project, and the `RuleCatalog` source generator from `JSdotNet.Domain.Generators` |
 | `JSdotNet.Domain.Testing` | `[ProofFact]`, the knockout scope and the verdicts |
 | `JSdotNet.Domain.Validation` | `[Rule<T>]` and the mapping from a rule violation to a validation result |
 | `JSdotNet.Domain.Validation.Blazor` | The bridge from a violation to a Blazor form's field messages |
@@ -130,6 +129,20 @@ is implemented; so does every open invariant elsewhere.
   it is fixed.
 - `JSdotNet.Domain.slnx` builds and tests on its own, and Backlog's build includes its projects.
 - The test run grows by one rule-off case per proving test, run serially.
+- A project that references `JSdotNet.Domain` by `ProjectReference` adds
+  `JSdotNet.Domain.Generators` as an `Analyzer` reference itself: analyzers do not flow across
+  project references. A `RuleCoverageGate` over a domain assembly reads its `RuleCatalog` and
+  fails while a rule it declares has no `[ProofFact]`.
+- `.editorconfig` raises `JSDOM002` (a state change that returns `void`) and `JSDOM003` (a
+  `throw` other than an `ArgumentException`) to errors for `src/**.cs`.
+- Each rule-off case writes its verdict to `TestResults/rule-proofs.json`. The `dotnet` job of
+  `.github/workflows/pull-request.yml` merges those files into a *Rule proofs* table on the job
+  summary and keeps them as the `rule-proofs` artifact. The `domain-library` job builds and tests
+  `JSdotNet.Domain.slnx` alone on Linux, so a dependency on the repository around the folder
+  fails before the move.
+- **Open: an `Effect` knockout counts no evaluations.** A guard's knockout counts them; an
+  effect's seam is a flag, so an effect proof is never reported MISWIRED. Whether a proof should
+  count an effect's evaluations is decision entry 32 of plan `proven-domain-rules`, undecided.
 
 ## Rejected
 
@@ -154,4 +167,5 @@ is implemented; so does every open invariant elsewhere.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-08 | Built; §1's table says the analyzers and the `RuleCatalog` generator ship inside the `JSdotNet.Domain` package rather than as packages of their own; Consequences name the coverage gate, the `.editorconfig` severities, the CI rule-proofs report and the open `Effect` limit. | The final check of plan `proven-domain-rules`: PR #2300 built them that way. |
 | 2026-12-04 | Proposed and accepted. | Entry `record-adr` of plan `proven-domain-rules` records the choices the research page settled. |

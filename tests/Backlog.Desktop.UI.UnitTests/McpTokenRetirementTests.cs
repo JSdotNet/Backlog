@@ -48,7 +48,7 @@ public sealed class McpTokenRetirementTests : IDisposable
     private static JsonObject Read(string path) => (JsonObject)JsonNode.Parse(File.ReadAllText(path))!;
 
     [Fact]
-    public void The_first_start_makes_the_three_grants_and_records_them()
+    public void The_first_start_makes_the_five_grants_and_records_them()
     {
         var settings = Settings(Upgraded);
         var grants = Grants();
@@ -66,11 +66,14 @@ public sealed class McpTokenRetirementTests : IDisposable
         var manager = grants.Find(made.Manager!)!;
         Assert.Equal("Manager", manager.Name);
         Assert.Equal(McpTokenRetirement.ManagerScopes, manager.Scopes);
+        var herdrMods = grants.Find(made.HerdrMods!)!;
+        Assert.Equal("Herdr mods", herdrMods.Name);
+        Assert.Equal([McpScopes.HerdrMods], herdrMods.Scopes);
 
-        // Recorded, so the next start reads them back instead of making three more.
+        // Recorded, so the next start reads them back instead of making five more.
         Assert.Equal(made, Settings().McpServerGrants);
         Assert.Equal(made, McpTokenRetirement.EnsureGrants(Settings(), Grants()));
-        Assert.Equal(4, Grants().List().Count);
+        Assert.Equal(5, Grants().List().Count);
     }
 
     /// <summary>A grant the person revoked stays revoked: the migration never makes it again.</summary>
@@ -84,7 +87,7 @@ public sealed class McpTokenRetirementTests : IDisposable
 
         Assert.Equal(made, again);
         Assert.True(Grants().Find(made.Telemetry)!.Revoked);
-        Assert.Equal(4, Grants().List().Count);
+        Assert.Equal(5, Grants().List().Count);
     }
 
     /// <summary>
@@ -197,7 +200,7 @@ public sealed class McpTokenRetirementTests : IDisposable
         Assert.Equal(0, second.RegistrationsRewritten);
         Assert.False(second.TelemetryRewritten);
         Assert.Equal(written, File.GetLastWriteTimeUtc(Files.UserConfigPath));
-        Assert.Equal(4, Grants().List().Count);
+        Assert.Equal(5, Grants().List().Count);
     }
 
     /// <summary>A fresh install — no retired token, no Claude files — still gets its grants, so
@@ -256,14 +259,38 @@ public sealed class McpTokenRetirementTests : IDisposable
 
         var again = McpTokenRetirement.EnsureGrants(Settings(), Grants());
 
-        Assert.Equal(made with { Manager = again.Manager }, again);
+        Assert.Equal(made with { Manager = again.Manager, HerdrMods = again.HerdrMods }, again);
         var after = Grants().Find(made.Delivery)!;
         Assert.Equal(McpTokenRetirement.DeliveryScopes.ToHashSet(), after.Scopes.ToHashSet());
         Assert.True(after.Version > before.Version);
 
         _ = McpTokenRetirement.EnsureGrants(Settings(), Grants());
         Assert.Equal(after.Version, Grants().Find(made.Delivery)!.Version);
-        Assert.Equal(4, Grants().List().Count);
+        Assert.Equal(5, Grants().List().Count);
+    }
+
+    /// <summary>A delivery grant topped up before <c>factory:sequence</c> joined the additions
+    /// holds the preset with <c>devbook:write</c> and <c>ui:open</c>: the next start gives it
+    /// <c>factory:sequence</c> once (local ADR 0081 §4), and a start after that changes
+    /// nothing.</summary>
+    [Fact]
+    public void A_delivery_grant_topped_up_before_factory_sequence_is_given_it_once()
+    {
+        var made = MigratedBeforeTheAdditions();
+        var earlier = Grants().SetScopes(
+            made.Delivery,
+            [.. McpTokenRetirement.DeliveryPreset.Union([McpScopes.DevbookWrite, McpScopes.UiOpen], StringComparer.Ordinal)])!;
+        Assert.DoesNotContain(McpScopes.FactorySequence, earlier.Scopes);
+
+        _ = McpTokenRetirement.EnsureGrants(Settings(), Grants());
+
+        var after = Grants().Find(made.Delivery)!;
+        Assert.Contains(McpScopes.FactorySequence, after.Scopes);
+        Assert.Equal(McpTokenRetirement.DeliveryScopes.ToHashSet(), after.Scopes.ToHashSet());
+        Assert.True(after.Version > earlier.Version);
+
+        _ = McpTokenRetirement.EnsureGrants(Settings(), Grants());
+        Assert.Equal(after.Version, Grants().Find(made.Delivery)!.Version);
     }
 
     /// <summary>A delivery grant whose scopes the person changed on the Agents card keeps their
@@ -378,18 +405,18 @@ public sealed class McpTokenRetirementTests : IDisposable
 
         var again = McpTokenRetirement.EnsureGrants(Settings(), Grants());
 
-        Assert.Equal(made with { Manager = again.Manager }, again);
+        Assert.Equal(made with { Manager = again.Manager, HerdrMods = again.HerdrMods }, again);
         Assert.NotNull(again.Manager);
         Assert.Equal(again, Settings().McpServerGrants);
         Assert.Equal(McpTokenRetirement.ManagerScopes, Grants().Find(again.Manager!)!.Scopes);
         Assert.Superset(McpTokenRetirement.DeliveryPreset.ToHashSet(), Grants().Find(made.Delivery)!.Scopes.ToHashSet());
-        Assert.Equal(4, Grants().List().Count);
+        Assert.Equal(5, Grants().List().Count);
 
         Grants().Revoke(again.Manager!);
 
         Assert.Equal(again, McpTokenRetirement.EnsureGrants(Settings(), Grants()));
         Assert.True(Grants().Find(again.Manager!)!.Revoked);
-        Assert.Equal(4, Grants().List().Count);
+        Assert.Equal(5, Grants().List().Count);
     }
 
     /// <summary>The state entry 9 left: three grants recorded and no Manager, the delivery grant
@@ -403,5 +430,66 @@ public sealed class McpTokenRetirementTests : IDisposable
             grants.Create(McpTokenRetirement.TelemetryGrantName, [McpScopes.TelemetryWrite], McpTokenRetirement.CreatedBy).Id);
         _ = Settings().SetMcpServerGrants(made);
         return made;
+    }
+
+    /// <summary>An install migrated before the Herdr mods grant existed — the Manager grant
+    /// recorded, no Herdr mods — gets it once on the next start, recorded beside the others; a
+    /// start after the person revoked it makes nothing.</summary>
+    [Fact]
+    public void An_install_migrated_before_the_herdr_mods_grant_gets_it_once()
+    {
+        var migrated = MigratedBeforeTheAdditions();
+        var made = migrated with
+        {
+            Manager = Grants().Create(McpTokenRetirement.ManagerGrantName, McpTokenRetirement.ManagerScopes, McpTokenRetirement.CreatedBy).Id,
+        };
+        _ = Settings().SetMcpServerGrants(made);
+        Assert.Null(Settings().McpServerGrants!.HerdrMods);
+
+        var again = McpTokenRetirement.EnsureGrants(Settings(), Grants());
+
+        Assert.Equal(made with { HerdrMods = again.HerdrMods }, again);
+        Assert.NotNull(again.HerdrMods);
+        Assert.Equal(again, Settings().McpServerGrants);
+        var herdrMods = Grants().Find(again.HerdrMods!)!;
+        Assert.Equal(McpTokenRetirement.HerdrModsGrantName, herdrMods.Name);
+        Assert.Equal([McpScopes.HerdrMods], herdrMods.Scopes);
+        Assert.Equal(5, Grants().List().Count);
+
+        Grants().Revoke(again.HerdrMods!);
+
+        Assert.Equal(again, McpTokenRetirement.EnsureGrants(Settings(), Grants()));
+        Assert.True(Grants().Find(again.HerdrMods!)!.Revoked);
+        Assert.Equal(5, Grants().List().Count);
+    }
+
+    /// <summary>An install with neither the Manager nor the Herdr mods grant gets both in one start.</summary>
+    [Fact]
+    public void An_install_missing_the_manager_and_herdr_mods_grants_gets_both_in_one_start()
+    {
+        var made = MigratedBeforeTheAdditions();
+
+        var again = McpTokenRetirement.EnsureGrants(Settings(), Grants());
+
+        Assert.NotNull(again.Manager);
+        Assert.NotNull(again.HerdrMods);
+        Assert.Equal(McpTokenRetirement.ManagerScopes, Grants().Find(again.Manager!)!.Scopes);
+        Assert.Equal([McpScopes.HerdrMods], Grants().Find(again.HerdrMods!)!.Scopes);
+        Assert.Equal(again, Settings().McpServerGrants);
+        Assert.Equal(made.Delivery, again.Delivery);
+        Assert.Equal(5, Grants().List().Count);
+    }
+
+    /// <summary><c>settings.json</c> keeps the Herdr mods grant's id under <c>herdrMods</c> and
+    /// reads it back.</summary>
+    [Fact]
+    public void The_settings_file_round_trips_the_herdr_mods_grant()
+    {
+        var made = McpTokenRetirement.EnsureGrants(Settings(Upgraded), Grants());
+
+        var row = Read(Path.Combine(AppData, "settings.json"))["mcpServer"]!["grants"]!.AsObject();
+
+        Assert.Equal(made.HerdrMods, row["herdrMods"]!.GetValue<string>());
+        Assert.Equal(made.HerdrMods, Settings().McpServerGrants!.HerdrMods);
     }
 }

@@ -5,7 +5,9 @@
     database in a temporary folder, the way the app opens one, and the spec-manager
     connector against recorded responses and a stub server (SpecManager/), and its
     MCP tool groups - the backlog, the tracker operations and the planned work (Mcp/) -
-    and the goals' stores, files and tool groups (Goals/, local ADR 0075 §3).
+    and the goals' stores, files and tool groups (Goals/, local ADR 0075 §3), and Work's
+    half of the task exchange (Sync/, local ADR 0078) against the recorded wire documents
+    (Wire/Fixtures/).
   -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Adapters\Backlog.Modules.Work.Adapters.csproj" />
@@ -24,6 +26,13 @@
        read from disk so a reader can compare them with the contract without reading C#. -->
   <ItemGroup>
     <None Update="SpecManager\Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Wire/Fixtures: the Work documents the task feed carried before their mapping moved here
+       from Sync's adapters (local ADR 0078), read through the shared WireFixture. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\WireFixture.cs" Link="Shared\WireFixture.cs" />
+    <None Update="Wire\Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

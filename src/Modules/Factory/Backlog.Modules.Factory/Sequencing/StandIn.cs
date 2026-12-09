@@ -1,0 +1,146 @@
+using Backlog.Modules.Factory.Abstractions;
+
+namespace Backlog.Modules.Factory.Sequencing;
+
+/// <summary>What the stand-in makes of a Personal Validation at Factory or Dark.</summary>
+public enum StandInOutcome
+{
+    /// <summary>A switch sends the change to the person; the stand-in does not answer.</summary>
+    ToPerson,
+
+    /// <summary>Not every check has answered yet, or no reviewer is available: the gate keeps
+    /// waiting, and a person may still answer it.</summary>
+    Wait,
+
+    /// <summary>A merge check failed or the reviewer did not approve: back to the lane's revise
+    /// edge, within its limit.</summary>
+    Revise,
+
+    /// <summary>The reviewer approved and every merge check passed.</summary>
+    Approve,
+}
+
+/// <summary>The stand-in's verdict, with the reason a person reads.</summary>
+public sealed record StandInVerdict(StandInOutcome Outcome, string Reason, string? Provider = null, string? Model = null);
+
+/// <summary>
+/// Who answers Personal Validation at Factory and Dark (local ADR 0081 §5; devbook's engine
+/// contract, <b>Autonomy</b>): a reviewer on another provider plus every merge check, unless a
+/// switch sends the change to the person. Pure: the facts are its caller's to read.
+/// </summary>
+public static class StandIn
+{
+    /// <summary>The paths that are always protected, whatever the record lists: committed
+    /// configuration, workflows, licences and deploy files.</summary>
+    public static IReadOnlyList<string> AlwaysProtected { get; } =
+        [".devbook/config.json", ".github/workflows/**", "LICENSE", "LICENSE.*", "infra/**", "**/*.bicep"];
+
+    /// <summary>
+    /// The switches first — a devbook change, a protected path, or a change set that cannot be
+    /// read while protected areas are on sends it to the person — then the run's own merge checks
+    /// from the outcomes its blocks reported, then the reviewer and the draft's checks.
+    /// </summary>
+    /// <param name="flow">The lane's flow.</param>
+    /// <param name="record">The repository's autonomy record, for its switches and protected
+    /// paths.</param>
+    /// <param name="changedPaths">The paths the change touches, or null when unknown.</param>
+    /// <param name="phaseOutcomes">The last outcome each block of the run reported.</param>
+    /// <param name="review">The reviewer's answer, or null when none is available.</param>
+    public static StandInVerdict Evaluate(
+        string? flow,
+        AutonomyRecord record,
+        IReadOnlyCollection<string>? changedPaths,
+        IReadOnlyDictionary<string, string> phaseOutcomes,
+        StandInReview? review)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        ArgumentNullException.ThrowIfNull(phaseOutcomes);
+
+        // A devbook change is a spec lane's, or any change that touches .devbook/.
+        if (record.Switches.DevbookChanges
+            && (flow == "flow-spec" || changedPaths?.Any(path => GateConditions.Matches(".devbook/**", path)) == true))
+        {
+            return new(StandInOutcome.ToPerson, "A devbook change waits for the person: the devbook-changes switch is on.");
+        }
+
+        if (record.Switches.ProtectedAreas)
+        {
+            if (changedPaths is null)
+            {
+                return new(StandInOutcome.ToPerson, "The change set could not be read, so a protected path cannot be ruled out.");
+            }
+
+            var protectedPaths = AlwaysProtected.Concat(record.ProtectedPaths).ToList();
+            var hit = changedPaths.FirstOrDefault(path => protectedPaths.Any(glob => GateConditions.Matches(glob, path)));
+            if (hit is not null)
+            {
+                return new(StandInOutcome.ToPerson, $"The change touches the protected path '{hit}'.");
+            }
+        }
+
+        var failing = FailingChecks(flow, phaseOutcomes);
+        if (failing.Count > 0)
+        {
+            return new(StandInOutcome.Revise, "These merge checks did not pass: " + string.Join("; ", failing) + ".");
+        }
+
+        if (review is null)
+        {
+            return new(StandInOutcome.Wait, "No reviewer on another provider is available, so the run waits for one or for the person.");
+        }
+
+        if (review.ChecksGreen == false)
+        {
+            return new(StandInOutcome.Revise, "The draft pull request's checks failed, or none ran.", review.Provider, review.Model);
+        }
+
+        if (!review.Approved)
+        {
+            return new(StandInOutcome.Revise, review.Note ?? "The reviewer did not approve the change.", review.Provider, review.Model);
+        }
+
+        if (review.ChecksGreen is null)
+        {
+            return new(StandInOutcome.Wait, "The draft pull request's checks have not finished.", review.Provider, review.Model);
+        }
+
+        return new(StandInOutcome.Approve, review.Note ?? "The reviewer approved and every merge check passed.", review.Provider, review.Model);
+    }
+
+    /// <summary>The run's own merge checks that did not pass: Review, Build &amp; Test, Verify,
+    /// Spec Check and the ready check for code; Check Review and the ready check for a
+    /// spec.</summary>
+    private static List<string> FailingChecks(string? flow, IReadOnlyDictionary<string, string> outcomes)
+    {
+        var failing = new List<string>();
+
+        void Require(string phase, string label, params string[] passing)
+        {
+            if (!outcomes.TryGetValue(phase, out var outcome))
+            {
+                failing.Add($"{label} has not reported");
+            }
+            else if (!passing.Contains(outcome, StringComparer.Ordinal))
+            {
+                failing.Add($"{label} reported {outcome}");
+            }
+        }
+
+        if (flow == "flow-spec")
+        {
+            Require("phase-check-review", "Check Review", "passed");
+        }
+        else
+        {
+            Require("phase-review", "Review", "clean");
+            Require("phase-build-test", "Build & Test", "green");
+
+            // Optional blocks: one the lane left out has nothing to fail.
+            if (outcomes.TryGetValue("phase-verify", out var verify) && verify == "failed") failing.Add("Verify reported failed");
+            if (outcomes.TryGetValue("phase-spec-check", out var spec) && spec == "drift") failing.Add("Spec Check reported drift");
+        }
+
+        Require("ready", "The ready check", "ready");
+        return failing;
+    }
+}

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Events' adapters (local ADR 0074 §2): the SQLite repositories behind its knowledge events and event series (local ADR 0050 §2), the events_knowledge_events and events_series tables in backlog.db, and the Azure Maps geocoder and tile source behind its two map ports (AzureMaps/).
+    Events' adapters (local ADR 0074 §2): the SQLite repositories behind its knowledge events and event series (local ADR 0050 §2), the events_knowledge_events and events_series tables in backlog.db, the Azure Maps geocoder and tile source behind its two map ports (AzureMaps/), and its half of the knowledge event exchange, IEventReplication (Sync/, AddEventsSync).
 
     The tables are the context's own (inherited ADR 0014) and keep their names (local
     ADR 0074 §6); the file, the open, the stamp and the change journal they share are
@@ -14,6 +14,9 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Backlog.Modules.Events.Adapters.UnitTests" />
+    <!-- Sync/KnowledgeEventWireMap, so the knowledge event exchange's tests build the documents a
+         desktop sends from Events' own replica shapes (local ADR 0078). -->
+    <InternalsVisibleTo Include="Backlog.Modules.Sync.Adapters.UnitTests" />
   </ItemGroup>
 
   <ItemGroup>
@@ -23,6 +26,10 @@
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
     <!-- Tasks' published port, for the prep task an event files and its task chips (FileSystem/EventsTaskTarget, local ADR 0050 §3). -->
     <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <!-- Sync/: Events' answer to the exchanges' IEventReplication, mapping Events' replica shapes
+         to the wire copies Sync publishes (local ADR 0078). Sync's published surface only; Sync's
+         adapters never see this project. -->
+    <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
   </ItemGroup>
 
   <ItemGroup>

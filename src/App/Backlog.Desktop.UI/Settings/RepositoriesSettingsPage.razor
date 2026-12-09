@@ -588,6 +588,43 @@
                         <Alert Message="@_branchError" TestId="repo-devbook-branches-error" />
                     </div>
 
+                    @* Where this repository's published evidence is read
+                       from: a ref and the folder inside it. Stored on the
+                       registry row beside the devbook branch, so it
+                       travels with the workspace. Saved when a field is
+                       left and only on change, as the label filter is.
+                       An empty ref turns the source off, and the viewers
+                       read the chapters' own runs, as before there was one. *@
+                    <div class="repo-card__section" data-testid="repo-evidence-source">
+                        <h4 class="devbook-folders__title">Evidence source</h4>
+                        <TextField Bare="true"
+                                   LabelCssClass="setting__label"
+                                   InputCssClass="@SettingsScreenContext.SettingInputClass(EvidenceSourceError(activeRepo))"
+                                   Label="Evidence ref"
+                                   Id="@($"evidence-ref-{activeRepo.Alias}")"
+                                   data-testid="repo-evidence-ref-input"
+                                   spellcheck="false"
+                                   autocomplete="off"
+                                   HelpText="@($"The branch {activeRepo.FullName} publishes its test runs and screenshots to. Leave it empty to read only the runs committed beside the chapters.")"
+                                   Value="@EvidenceRefDraft(activeRepo)"
+                                   ValueChanged="value => _draftEvidenceRefs[activeRepo.Alias] = value"
+                                   @onchange="() => ApplyEvidenceSource(activeRepo)" />
+                        <TextField Bare="true"
+                                   LabelCssClass="setting__label"
+                                   InputCssClass="@SettingsScreenContext.SettingInputClass(EvidenceSourceError(activeRepo))"
+                                   Label="Evidence folder"
+                                   Id="@($"evidence-prefix-{activeRepo.Alias}")"
+                                   data-testid="repo-evidence-prefix-input"
+                                   spellcheck="false"
+                                   autocomplete="off"
+                                   Placeholder="main"
+                                   HelpText="The folder inside that branch the runs are read under. Empty reads the whole branch."
+                                   ErrorMessage="@EvidenceSourceError(activeRepo)"
+                                   Value="@EvidencePrefixDraft(activeRepo)"
+                                   ValueChanged="value => _draftEvidencePrefixes[activeRepo.Alias] = value"
+                                   @onchange="() => ApplyEvidenceSource(activeRepo)" />
+                    </div>
+
                     @* The Insights view's pull-request detail is kept on
                        this machine because a merged pull request's
                        reviews, churn and size cannot change again.
@@ -771,6 +808,79 @@
                             </div>
                         }
                     </div>
+
+                @* The repository's review folders (local ADR 0077 §1): folders inside
+                   it, outside its devbook, read in the Devbook area for review. Unlike
+                   the sections above they are shared, on the registry row, because a
+                   path inside the repository means the same folder on every device.
+                   Each row asks the folder source, as a section does, so its status is
+                   what a reader of that tab would get. Nested in the sections' block,
+                   not a sibling of it: a third child of the setting columns would wrap
+                   to the left column, away from the sections it sits beside. *@
+                <div class="devbook-folders" data-testid="review-folder-settings">
+                    <h4 class="devbook-folders__title">Review folders</h4>
+                    <p class="setting__note">
+                        Folders inside the repository, outside its devbook, to read and leave remarks on in the Devbook area.
+                        They are never edited, and they follow the repository to every device; the sections above stay on this one.
+                    </p>
+
+                    <div class="devbook-folder-list">
+                        @foreach (var reviewFolder in activeRepo.ReviewFolders)
+                        {
+                            var location = DevbookFolders.Resolve(DevbookReviewFolders.Key(reviewFolder), activeRepo.Alias);
+
+                            <div class="devbook-folder devbook-folder--review" data-testid="review-folder-row" data-review-folder="@reviewFolder">
+                                <span class="devbook-folder__name">
+                                    <code>@reviewFolder</code>
+                                    @DevbookFolderMarker(location)
+                                </span>
+                                <AppButton Variant="ButtonVariant.Ghost"
+                                           TestId="review-folder-remove"
+                                           aria-label="@($"Remove the review folder {reviewFolder}")"
+                                           OnClick="() => RemoveReviewFolder(activeRepo, reviewFolder)">
+                                    Remove
+                                </AppButton>
+                                <p class="devbook-folder__status"
+                                   data-testid="review-folder-status"
+                                   data-folder-state="@DevbookFolderState(location)">
+                                    @if (location.Available)
+                                    {
+                                        <span>Read from @location.ScopeLabel.</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="@(location.Pending ? "devbook-folder__status--pending" : "devbook-folder__status--error")">@location.Message</span>
+                                    }
+                                </p>
+                            </div>
+                        }
+                    </div>
+
+                    @* Added with the button or Enter, never on change: Enter in a text
+                       field raises change as well, so a field that saved on both would
+                       add the folder twice and then refuse it as already listed. *@
+                    <TextField Bare="true"
+                               LabelCssClass="setting__label"
+                               InputCssClass="@SettingsScreenContext.SettingInputClass(ReviewFolderError(activeRepo))"
+                               Label="Add a review folder"
+                               Id="@($"review-folder-{activeRepo.Alias}")"
+                               data-testid="review-folder-input"
+                               spellcheck="false"
+                               autocomplete="off"
+                               Placeholder="defaults"
+                               HelpText="A path inside the repository, such as defaults or docs/guides."
+                               ErrorMessage="@ReviewFolderError(activeRepo)"
+                               Value="@ReviewFolderDraft(activeRepo)"
+                               ValueChanged="value => _draftReviewFolders[activeRepo.Alias] = value"
+                               @onkeydown="e => OnReviewFolderKeyDown(e, activeRepo)" />
+                    <div class="setting__actions">
+                        <AppButton Variant="ButtonVariant.None"
+                                   TestId="review-folder-add"
+                                   OnClick="() => AddReviewFolder(activeRepo)">
+                            Add review folder
+                        </AppButton>
+                    </div>
+                </div>
                 </div>
             </div>
             </article>
@@ -874,6 +984,11 @@
     private readonly Dictionary<string, string> _draftCloneDirectories = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _draftPullRequestLabels = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _pullRequestLabelsErrors = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _draftReviewFolders = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _draftEvidenceRefs = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _draftEvidencePrefixes = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _evidenceSourceErrors = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _reviewFolderErrors = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _draftDevbookPaths = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>The clones under way, each under the alias its card answers to now:
     /// a rename or relabel while one runs moves it (<see cref="FollowAliases"/>), so
@@ -1632,6 +1747,97 @@
         }
     }
 
+    /// <summary>The evidence ref as the field shows it: what is being typed, else the
+    /// stored ref, else the default it reads as.</summary>
+    private string EvidenceRefDraft(GitHubRepositoryRef repo)
+    {
+        if (!_draftEvidenceRefs.TryGetValue(repo.Alias, out var draft))
+        {
+            draft = repo.EvidenceRef ?? DevbookEvidence.DefaultRef;
+            _draftEvidenceRefs[repo.Alias] = draft;
+        }
+
+        return draft;
+    }
+
+    private string EvidencePrefixDraft(GitHubRepositoryRef repo)
+    {
+        if (!_draftEvidencePrefixes.TryGetValue(repo.Alias, out var draft))
+        {
+            draft = repo.EvidencePrefix ?? string.Empty;
+            _draftEvidencePrefixes[repo.Alias] = draft;
+        }
+
+        return draft;
+    }
+
+    private string? EvidenceSourceError(GitHubRepositoryRef repo) =>
+        _evidenceSourceErrors.TryGetValue(repo.Alias, out var error) ? error : null;
+
+    /// <summary>Saves both evidence fields as they were left. The default ref typed out
+    /// is stored as no choice, so a later change of devbook's default reaches it; an
+    /// empty ref is stored as empty, the source turned off.</summary>
+    private void ApplyEvidenceSource(GitHubRepositoryRef repo)
+    {
+        var evidenceRef = EvidenceRefDraft(repo).Trim();
+        var error = GitHub.Settings.SetEvidenceSource(
+            repo.Alias,
+            string.Equals(evidenceRef, DevbookEvidence.DefaultRef, StringComparison.Ordinal) ? null : evidenceRef,
+            EvidencePrefixDraft(repo));
+
+        if (error is null)
+        {
+            _evidenceSourceErrors.Remove(repo.Alias);
+            _draftEvidenceRefs.Remove(repo.Alias);
+            _draftEvidencePrefixes.Remove(repo.Alias);
+        }
+        else
+        {
+            _evidenceSourceErrors[repo.Alias] = error;
+        }
+    }
+
+    private string ReviewFolderDraft(GitHubRepositoryRef repo) =>
+        _draftReviewFolders.TryGetValue(repo.Alias, out var draft) ? draft : string.Empty;
+
+    private string? ReviewFolderError(GitHubRepositoryRef repo) =>
+        _reviewFolderErrors.TryGetValue(repo.Alias, out var error) ? error : null;
+
+    /// <summary>Adds the typed folder. A refusal is the store's sentence —
+    /// <see cref="ReviewFolderPath"/>'s reason — shown under the field with what was
+    /// typed kept, so it can be corrected rather than typed again.</summary>
+    private void AddReviewFolder(GitHubRepositoryRef repo)
+    {
+        _draftReviewFolders.TryGetValue(repo.Alias, out var value);
+
+        var error = GitHub.Settings.AddReviewFolder(repo.Alias, value);
+        if (error is null)
+        {
+            _reviewFolderErrors.Remove(repo.Alias);
+            _draftReviewFolders.Remove(repo.Alias);
+        }
+        else
+        {
+            _reviewFolderErrors[repo.Alias] = error;
+        }
+    }
+
+    private void RemoveReviewFolder(GitHubRepositoryRef repo, string folder)
+    {
+        _reviewFolderErrors.Remove(repo.Alias);
+        _repoError = GitHub.Settings.RemoveReviewFolder(repo.Alias, folder);
+    }
+
+    private void OnReviewFolderKeyDown(KeyboardEventArgs e, GitHubRepositoryRef repo)
+    {
+        if (e.Key == "Enter") AddReviewFolder(repo);
+        else if (e.Key == "Escape")
+        {
+            _draftReviewFolders.Remove(repo.Alias);
+            _reviewFolderErrors.Remove(repo.Alias);
+        }
+    }
+
     /// <summary>
     /// The devbook-source control is <see cref="DevbookSourceSelection"/>'s,
     /// not this screen's. The pane offers the same choice, and two copies of the
@@ -1911,6 +2117,16 @@
     private void SyncRepositoryDrafts()
     {
         _pullRequestLabelsErrors.Clear();
+
+        // A half-typed review folder goes with the rest, for the reason a label
+        // draft does: the alias it was typed under may now name another repository.
+        _draftReviewFolders.Clear();
+        _reviewFolderErrors.Clear();
+
+        // Evidence drafts go too, for the same reason: they are redrawn from the store.
+        _draftEvidenceRefs.Clear();
+        _draftEvidencePrefixes.Clear();
+        _evidenceSourceErrors.Clear();
 
         foreach (var repo in GitHub.Repositories)
         {

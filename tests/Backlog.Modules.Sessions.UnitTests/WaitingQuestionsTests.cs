@@ -156,36 +156,128 @@ public sealed class WaitingQuestionsTests
         Assert.Equal([RelayAnswer.Open("MySQL"), new RelayAnswer(["ui", "api"])], second.Question.Answers);
     }
 
-    [Fact]
-    public void An_answer_goes_to_the_hook_that_polled_within_two_minutes()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Every_answer_accepted_in_backlog_becomes_a_pending_delivery(bool away)
     {
-        var notified = WaitingQuestions.Polled(Notified(Dialog(away: true)), Noon);
-
-        var answered = WaitingQuestions.Answer(notified, notified.NotificationIds[0], new RelayAnswer(["SQLite"]), Noon.AddMinutes(2));
-
-        Assert.Equal(WaitingQuestionState.Answered, answered.Question!.State);
-        Assert.Null(answered.Question.Delivery);
-    }
-
-    [Fact]
-    public void An_answer_becomes_a_pending_delivery_once_the_hook_stopped_polling()
-    {
-        var notified = WaitingQuestions.Polled(Notified(Dialog(away: true)), Noon);
-
-        var answered = WaitingQuestions.Answer(notified, notified.NotificationIds[0], new RelayAnswer(["SQLite"]), Noon.AddMinutes(2).AddSeconds(1));
-
-        Assert.Equal(AnswerDeliveryState.Pending, answered.Question!.Delivery);
-    }
-
-    [Fact]
-    public void An_answer_to_a_question_held_in_the_session_becomes_a_delivery_even_while_polled()
-    {
-        var notified = WaitingQuestions.Polled(Notified(Dialog(away: false)), Noon);
+        var notified = Notified(Dialog(away));
 
         var answered = WaitingQuestions.Answer(notified, notified.NotificationIds[0], new RelayAnswer(["SQLite"]), Noon);
 
-        Assert.Equal(AnswerDeliveryState.Pending, answered.Question!.Delivery);
+        Assert.Equal(WaitingQuestionState.Answered, answered.Question!.State);
+        Assert.Equal(AnswerDeliveryState.Pending, answered.Question.Delivery);
     }
+
+    [Theory]
+    [InlineData(WaitingQuestionCloseReason.AnsweredInSession)]
+    [InlineData(WaitingQuestionCloseReason.SessionEnded)]
+    public void An_answer_in_the_session_withdraws_a_pending_delivery_and_keeps_backlogs_answers(WaitingQuestionCloseReason reason)
+    {
+        var answered = AnsweredInBacklog();
+
+        var withdrawn = WaitingQuestions.Close(answered, reason, InSessionAnswers(reason), Noon.AddMinutes(5));
+
+        Assert.True(withdrawn.Succeeded);
+        Assert.Equal(WaitingQuestionState.Answered, withdrawn.Question!.State);
+        Assert.Null(withdrawn.Question.Delivery);
+        Assert.Equal(answered.Answers, withdrawn.Question.Answers);
+        Assert.Equal(answered.CloseReason, withdrawn.Question.CloseReason);
+        Assert.Equal(answered.EndedAt, withdrawn.Question.EndedAt);
+    }
+
+    /// <summary>A claimed delivery is being sent, and its own message is a prompt the hooks
+    /// close with: an answer in the session leaves it to be marked delivered.</summary>
+    [Fact]
+    public void An_answer_in_the_session_leaves_a_claimed_delivery_to_its_dispatcher()
+    {
+        var claimed = WaitingQuestions.ClaimDelivery(AnsweredInBacklog(), "manager-1", Noon).Question!;
+
+        var refused = WaitingQuestions.Close(
+            claimed, WaitingQuestionCloseReason.AnsweredInSession, [RelayAnswer.Open("Postgres")], Noon.AddMinutes(1));
+
+        Assert.False(refused.Succeeded);
+        Assert.Equal(AnswerDeliveryState.Claimed, refused.Question!.Delivery);
+        Assert.True(WaitingQuestions.MarkDelivered(refused.Question, "manager-1", Noon.AddMinutes(1)).Succeeded);
+    }
+
+    [Fact]
+    public void An_answer_in_the_session_withdraws_a_claim_whose_lease_ran_out()
+    {
+        var claimed = WaitingQuestions.ClaimDelivery(AnsweredInBacklog(), "manager-1", Noon).Question!;
+
+        var withdrawn = WaitingQuestions.Close(
+            claimed, WaitingQuestionCloseReason.AnsweredInSession, [RelayAnswer.Open("Postgres")], Noon + WaitingQuestions.DeliveryLease + TimeSpan.FromSeconds(1)).Question!;
+
+        Assert.Null(withdrawn.Delivery);
+        Assert.Null(withdrawn.DeliveryClaimedBy);
+    }
+
+    [Fact]
+    public void The_session_ending_withdraws_a_claimed_delivery()
+    {
+        var claimed = WaitingQuestions.ClaimDelivery(AnsweredInBacklog(), "manager-1", Noon).Question!;
+
+        var withdrawn = WaitingQuestions.Close(claimed, WaitingQuestionCloseReason.SessionEnded, null, Noon.AddMinutes(1)).Question!;
+
+        Assert.Equal(WaitingQuestionState.Answered, withdrawn.State);
+        Assert.Null(withdrawn.Delivery);
+        Assert.Null(withdrawn.DeliveryClaimedBy);
+        Assert.Null(withdrawn.DeliveryLeaseEndsAt);
+        Assert.Equal([new RelayAnswer(["SQLite"])], withdrawn.Answers);
+    }
+
+    [Fact]
+    public void A_withdrawn_delivery_is_never_offered_again()
+    {
+        var withdrawn = WaitingQuestions.Close(AnsweredInBacklog(), WaitingQuestionCloseReason.SessionEnded, null, Noon).Question!;
+
+        Assert.Empty(WaitingQuestions.DueDeliveries([withdrawn], Noon.AddHours(1)));
+        Assert.False(WaitingQuestions.ClaimDelivery(withdrawn, "manager-1", Noon.AddHours(1)).Succeeded);
+    }
+
+    [Fact]
+    public void A_delivered_answer_is_not_withdrawn()
+    {
+        var claimed = WaitingQuestions.ClaimDelivery(AnsweredInBacklog(), "manager-1", Noon).Question!;
+        var delivered = WaitingQuestions.MarkDelivered(claimed, "manager-1", Noon).Question!;
+
+        var refused = WaitingQuestions.Close(
+            delivered, WaitingQuestionCloseReason.AnsweredInSession, [RelayAnswer.Open("Postgres")], Noon.AddMinutes(1));
+
+        Assert.False(refused.Succeeded);
+        Assert.Equal(AnswerDeliveryState.Delivered, refused.Question!.Delivery);
+    }
+
+    [Fact]
+    public void A_timed_out_close_does_not_withdraw_a_delivery()
+    {
+        var answered = AnsweredInBacklog();
+
+        var refused = WaitingQuestions.Close(answered, WaitingQuestionCloseReason.TimedOut, null, Noon.AddMinutes(1));
+
+        Assert.False(refused.Succeeded);
+        Assert.Equal(AnswerDeliveryState.Pending, refused.Question!.Delivery);
+    }
+
+    [Fact]
+    public void A_question_answered_in_the_session_cannot_be_closed_again()
+    {
+        var answered = WaitingQuestions.Close(
+            Notified(Dialog()), WaitingQuestionCloseReason.AnsweredInSession, [new RelayAnswer(["SQLite"])], Noon).Question!;
+
+        Assert.False(WaitingQuestions.Close(answered, WaitingQuestionCloseReason.SessionEnded, null, Noon).Succeeded);
+    }
+
+    private static WaitingQuestion AnsweredInBacklog()
+    {
+        var notified = Notified(Dialog(away: true));
+
+        return WaitingQuestions.Answer(notified, notified.NotificationIds[0], new RelayAnswer(["SQLite"]), Noon).Question!;
+    }
+
+    private static IReadOnlyList<RelayAnswer>? InSessionAnswers(WaitingQuestionCloseReason reason) =>
+        reason == WaitingQuestionCloseReason.AnsweredInSession ? [RelayAnswer.Open("Postgres")] : null;
 
     [Fact]
     public void Answered_in_the_session_it_is_answered_with_the_answers_and_gets_no_delivery()

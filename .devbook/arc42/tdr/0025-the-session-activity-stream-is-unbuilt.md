@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-01
-related: [".devbook/domain/sessions/domain.md#session-activity-stream", ".devbook/domain/sessions/domain.md#session-activity-entry", ".devbook/domain/sessions/model.md", ".devbook/arc42/tdr/0024-the-collections-mcp-reporting-path-is-unbuilt.md", ".devbook/arc42/11-risks-and-technical-debt.md#technical-debt"]
+related: [".devbook/domain/sessions/domain.session-log.md#session-activity-stream", ".devbook/domain/sessions/domain.session-log.md#session-activity-entry", ".devbook/domain/sessions/model.md", ".devbook/arc42/tdr/0024-the-collections-mcp-reporting-path-is-unbuilt.md", ".devbook/arc42/11-risks-and-technical-debt.md#technical-debt"]
 severity: low
 ```
 
@@ -23,8 +23,8 @@ not this stream.
 
 The chapters that run ahead of the code, kept in `domain/` as the intended model:
 
-- [Session Activity Stream](../../domain/sessions/domain.md#session-activity-stream) — the value object.
-- [Session Activity Entry](../../domain/sessions/domain.md#session-activity-entry) — the value object.
+- [Session Activity Stream](../../domain/sessions/domain.session-log.md#session-activity-stream) — the value object.
+- [Session Activity Entry](../../domain/sessions/domain.session-log.md#session-activity-entry) — the value object.
 - Their classes and associations in the [Sessions model](../../domain/sessions/model.md).
 
 The stream is only filled by the Collections MCP path, [TDR 0024](0024-the-collections-mcp-reporting-path-is-unbuilt.md).

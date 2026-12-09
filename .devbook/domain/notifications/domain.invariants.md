@@ -67,12 +67,12 @@ Enforced at: constructor
 ```meta
 type: invariant
 rule: notifications.notification.state-moves-once-from-open
-tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_closed_notification_stays_closed, unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_question_is_not_acknowledged, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.An_alert_moves_once_from_open_to_acknowledged, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.Only_an_alert_is_acknowledged, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.Only_a_question_is_answered, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.A_closed_notification_stays_closed]
+tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_closed_notification_stays_closed, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.An_alert_moves_once_from_open_to_acknowledged, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.Only_an_alert_is_acknowledged, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.Only_a_question_is_answered, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.A_closed_notification_stays_closed]
 ```
 
 A notification starts Open and moves once, to Acknowledged, Answered or Closed (`notification.already_settled`). Only an alert is acknowledged, and only a question is answered.
 
-Enforced at: `NotificationRules.StateMovesOnceFromOpen` (`notifications.notification.state-moves-once-from-open`), in `Acknowledge()`, `Accept()`, `Close()` and `CloseForSubject()`
+Enforced at: `NotificationRules.StateMovesOnceFromOpen` (`notifications.notification.state-moves-once-from-open`), in `Accept()`, `Close()` and `CloseForSubject()`; the move to Acknowledged by `NotificationRules.AcknowledgementSettlesOnlyAnOpenAlert`
 
 ### Invariant: A question has at most one answer
 
@@ -193,14 +193,14 @@ Enforced at: `ReplyRules.ChoiceThatTakesTextComesWithText` (`notifications.reply
 
 ```meta
 type: invariant
-related: [.devbook/domain/notifications/domain.md#acknowledgement]
-rule: notifications.notification.state-moves-once-from-open
-tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_question_is_not_acknowledged, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.An_alert_moves_once_from_open_to_acknowledged, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.Only_an_alert_is_acknowledged]
+related: [.devbook/domain/notifications/domain.md#acknowledgement, .devbook/domain/notifications/domain.invariants.md#invariant-state-moves-only-forward-from-open]
+rule: notifications.notification.acknowledgement-settles-only-an-open-alert
+tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_question_is_not_acknowledged, unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_closed_alert_is_not_acknowledged, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.An_alert_moves_once_from_open_to_acknowledged, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.Only_an_alert_is_acknowledged]
 ```
 
 Only an open alert is acknowledged, once, on the owner's own screen: a question is refused (`notification.wrong_kind`) and an alert already settled stays as it is (`notification.already_settled`). A viewer's reply never acknowledges an alert: the owner's exchange hands every reply to `Accept()`, which refuses one addressed to an alert (`notification.wrong_kind`).
 
-Enforced at: `NotificationRules.StateMovesOnceFromOpen` (`notifications.notification.state-moves-once-from-open`), in `Acknowledge()` on the Notification; a viewer's reply to an alert is refused by `Accept()`
+Enforced at: `NotificationRules.AcknowledgementSettlesOnlyAnOpenAlert` (`notifications.notification.acknowledgement-settles-only-an-open-alert`), in `Acknowledge()` on the Notification; a viewer's reply to an alert is refused by `Accept()`
 
 ### Invariant: A reply to a closed question is rejected
 
@@ -231,12 +231,12 @@ Enforced at: `ReplyRules.OwnerOnlyQuestionTakesOwnersReply` (`notifications.repl
 ```meta
 type: invariant
 rule: notifications.reply.comes-from-the-same-owner
-tests: [unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.Rules.NotificationReplyRuleProofs.A_reply_stamped_with_another_owner_is_rejected_and_never_reaches_the_gate, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.NotificationSyncEndpointTests.A_reply_from_a_device_under_another_owner_is_refused, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.NotificationSyncTests.A_reply_stamped_with_another_owner_is_rejected_and_never_reaches_the_gate]
+tests: [unit:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Rules.NotificationReplicationRuleProofs.A_reply_stamped_with_another_owner_is_refused_as_a_foreign_owner, unit:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Sync.NotificationSyncReplicationTests.A_reply_stamped_with_another_owner_is_refused_as_a_foreign_owner, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.NotificationSyncEndpointTests.A_reply_from_a_device_under_another_owner_is_refused, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.NotificationSyncTests.A_reply_stamped_with_another_owner_is_rejected_and_never_reaches_the_gate]
 ```
 
 A reply, an acknowledgement included, is accepted only from a device under the same owner as the notification (`reply.foreign_owner`). The sync service checks it first, and the owner instance checks it again.
 
-Enforced at: the sync reply endpoint, and `NotificationSyncSession.ReplyComesFromTheSameOwner` (`notifications.reply.comes-from-the-same-owner`), in the owner desktop's notification exchange before `Accept()`, which refuses with `reply.foreign_owner`
+Enforced at: the sync reply endpoint, and `NotificationReplication.ReplyComesFromTheSameOwner` (`notifications.reply.comes-from-the-same-owner`), in `NotificationReplication.CheckOwner()`, which the owner desktop's notification exchange asks before `Accept()` and which refuses with `reply.foreign_owner`
 
 The sync service stores a reply only in its poster's own partition, against a notification found there. The owner's exchange rejects a reply whose stamped account differs from its own before `Accept()`, which then checks that the reply is addressed to this owner instance (`reply.wrong_instance`).
 

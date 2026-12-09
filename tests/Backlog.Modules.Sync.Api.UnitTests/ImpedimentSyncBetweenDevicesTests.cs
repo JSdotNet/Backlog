@@ -76,7 +76,7 @@ public sealed class ImpedimentSyncBetweenDevicesTests : IDisposable
             $$"""{"version":2,"id":"{{id}}","title":"Bank sample files missing","reportedTo":"bank support","note":"Asked the bank on Friday","history":[{"state":"New","on":"2026-10-14"},{"state":"Reported","on":"2026-10-15","with":"bank support"}],"holdsBack":["{{task}}"],"heldBack":[{"kind":"Task","taskId":"{{task}}"},{"kind":"PullRequest","repository":"acme/payments","number":412},{"kind":"Plan","plan":"goals-standup"}]}""",
             PairedDesktops.Morning);
         var pushed = await a.Http.PostAsJsonAsync(
-            SyncRoutes.Absolute(SyncRoutes.Tasks), new PushTasksRequest([Backlog.Modules.Sync.Adapters.ImpedimentReplicaDocuments.ToChange(older)]), Cancellation);
+            SyncRoutes.Absolute(SyncRoutes.Tasks), new PushTasksRequest([Backlog.Modules.Work.Adapters.Sync.ImpedimentReplicaDocuments.ToChange(older)]), Cancellation);
         pushed.EnsureSuccessStatusCode();
 
         var pulled = Assert.IsType<Ok<TaskSyncSummary>>((await b.SyncAsync()).Value).Value;
@@ -118,7 +118,7 @@ public sealed class ImpedimentSyncBetweenDevicesTests : IDisposable
             $$"""{"version":1,"id":"{{raised.Id}}","title":"Bank sample files still missing","history":[{"state":"New","on":"2026-10-17"}],"holdsBack":["{{task}}"]}""",
             DateTimeOffset.UtcNow.AddHours(1));
         var pushed = await a.Http.PostAsJsonAsync(
-            SyncRoutes.Absolute(SyncRoutes.Tasks), new PushTasksRequest([Backlog.Modules.Sync.Adapters.ImpedimentReplicaDocuments.ToChange(version1)]), Cancellation);
+            SyncRoutes.Absolute(SyncRoutes.Tasks), new PushTasksRequest([Backlog.Modules.Work.Adapters.Sync.ImpedimentReplicaDocuments.ToChange(version1)]), Cancellation);
         pushed.EnsureSuccessStatusCode();
 
         Assert.IsType<Ok<TaskSyncSummary>>((await b.SyncAsync()).Value);

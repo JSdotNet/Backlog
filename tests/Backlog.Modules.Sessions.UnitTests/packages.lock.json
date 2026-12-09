@@ -653,6 +653,7 @@
           "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sessions": "[1.0.0, )",
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )"
         }
@@ -664,6 +665,12 @@
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.0, )"
+        }
+      },
+      "backlog.modules.sync.abstractions": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.SharedKernel": "[1.0.0, )"
         }
       },
       "backlog.modules.work.abstractions": {
@@ -692,7 +699,7 @@
         "type": "Project",
         "dependencies": {
           "JSdotNet.Domain": "[1.0.0, )",
-          "xunit.v3.extensibility.core": "[4.0.3, )"
+          "xunit.v3.extensibility.core": "[4.0.4, )"
         }
       },
       "Microsoft.AspNetCore.Components.Web": {

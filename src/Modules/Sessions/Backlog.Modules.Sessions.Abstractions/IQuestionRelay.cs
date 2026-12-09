@@ -23,16 +23,18 @@ public interface IQuestionRelay
     Task<WaitingQuestion?> FindAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Records that the dialog's hook asked for the answer now, then holds until the question is
-    /// answered or closed, or <paramref name="wait"/> passes — awaiting a completion source an
-    /// answer or a close completes, never polling. Answers the question as it then stands, or
-    /// null for an unknown id. A zero <paramref name="wait"/> records the poll and answers at once.
+    /// Holds until the question is answered or closed, or <paramref name="wait"/> passes —
+    /// awaiting a completion source an answer or a close completes, never polling. Answers the
+    /// question as it then stands, or null for an unknown id. A zero <paramref name="wait"/>
+    /// answers at once. It only reads: an answer from Backlog becomes a delivery whoever waits.
     /// </summary>
     Task<WaitingQuestion?> WaitAsync(Guid id, TimeSpan wait, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Closes an open question with <paramref name="reason"/> — answered in the session with
-    /// <paramref name="answers"/>, one per question; timed out; or session ended.
+    /// <paramref name="answers"/>, one per question; timed out; or session ended. On a question
+    /// Backlog already answered, answered in the session withdraws a delivery no dispatcher has
+    /// claimed, and session ended any unsent one (local ADR 0041 §3, amended 2026-12-07).
     /// </summary>
     Task<QuestionRelayResult> CloseAsync(
         Guid id,

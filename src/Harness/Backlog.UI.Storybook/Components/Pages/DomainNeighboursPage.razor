@@ -59,7 +59,7 @@
         | Copilot CLI (external) | ACL | Command projection | `.devbook/domain/work/domain.md#projection` | Entries can project to one CLI task per target repo. |
         | [Devbook](../devbook/domain.md#knowledge-note) | Partnership | Id-based cross-link | `.devbook/domain/devbook/domain.md#cross-linking` | Entries embed or deep-link Knowledge Note content for context. |
         | [Repositories](../repositories/domain.md#repository-registry) | Customer/Supplier (Work = customer) | Repo-registry lookup | `.devbook/domain/repositories/domain.md#repository` | `repo_ids` resolve to registered repos and their local clone paths. |
-        | [Sessions](../sessions/domain.md#session-state) | Customer/Supplier (Work = customer) | Port in Work's abstractions | `.devbook/domain/sessions/domain.md#session-state` | A task's work badge colours a linked session by its state. Work keeps only the session id. |
+        | [Sessions](../sessions/domain.session-log.md#session-state) | Customer/Supplier (Work = customer) | Port in Work's abstractions | `.devbook/domain/sessions/domain.session-log.md#session-state` | A task's work badge colours a linked session by its state. Work keeps only the session id. |
 
         ## Inbound dependents (known)
 
@@ -88,7 +88,7 @@
         | Consumer (context/module) | DDD pattern | What it relies on |
         |---|---|---|
         | [Work](../work/domain.task.md#task) | OHS + Published Language | A task document is stored whole and handed back unchanged. |
-        | [Sessions](../sessions/domain.md#session-log) | OHS + Published Language | A record is keyed by the machine that wrote it. |
+        | [Sessions](../sessions/domain.session-log.md#session-log) | OHS + Published Language | A record is keyed by the machine that wrote it. |
         """;
 
     private static readonly DomainNeighbourhood Board = DomainNeighbours.Read(Dependencies, ".devbook/domain/work/dependencies.md");

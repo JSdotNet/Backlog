@@ -340,8 +340,8 @@ public sealed class Arc42DevbookPanelTests : IDisposable
 
         component.WaitForAssertion(() =>
         {
-            Assert.Equal("1", component.Find("[data-testid='arc42-surface-decisions-count']").TextContent.Trim());
-            Assert.Equal("1", component.Find("[data-testid='arc42-surface-debt-count']").TextContent.Trim());
+            Assert.Equal("09 Decisions, 1", component.Find("[data-testid='arc42-surface-decisions']").GetAttribute("aria-label"));
+            Assert.Equal("11 Technical debt, 1", component.Find("[data-testid='arc42-surface-debt']").GetAttribute("aria-label"));
 
             // The two numbered chapters and the building block; no record, no index.
             var chapters = component.FindAll("[data-testid='arc42-surface-chapter']").Select(line => line.TextContent).ToList();
@@ -682,7 +682,7 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         await component.Find("[data-testid='markdown-comment-0']").ClickAsync(new());
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".md-comment__edit textarea")));
         component.Find(".md-comment__edit textarea").Input("Which alternative did we reject?");
-        component.Find(".md-comment__edit-actions [data-testid^='markdown-comment-save-']").Click();
+        await component.KeyDownAsync(".md-comment__edit textarea", "Enter");
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".md-block-row[data-block='0'] .md-comment__body")));
 
         var stored = Assert.Single(store.List(harness.RepositoryAlias, DecisionPath));
@@ -708,7 +708,7 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         await component.Find("[data-testid='markdown-comment-0']").ClickAsync(new());
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".md-comment__edit textarea")));
         component.Find(".md-comment__edit textarea").Input("Same chapter, ordinary folder.");
-        component.Find(".md-comment__edit-actions [data-testid^='markdown-comment-save-']").Click();
+        await component.KeyDownAsync(".md-comment__edit textarea", "Enter");
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".md-block-row[data-block='0'] .md-comment__body")));
 
         var stored = Assert.Single(store.List(harness.RepositoryAlias, DecisionPath));

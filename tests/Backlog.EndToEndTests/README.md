@@ -89,6 +89,18 @@ second failed on step 1 — and removes it again:
 | `A_task_referencing_the_parts_shows_the_acceptance_checklist` | `set_devbook_references` on the parts answers passed and failed with `failedStep` 1; the task's checklist is headed *Acceptance · scenario parts*, counts *1 of 2 passing · not proved*, and each row reads *place-an-order · date*, the failed one ending *· step 1*. |
 | `A_verify_stage_shows_its_scenario_evidence_and_screenshots` | A run whose Verify stage sent `evidence` and `scenarios` counts *1 of 2 passing* on the stage, and its panel lists the parts and, under Screenshots, the scenario as Failed with `cart-filled.png` and `fail.the-order-is-placed.png`, the second marked *Failure screenshot*. |
 
+`Journeys/ReadAJourneysPublishedEvidenceJourney` — the spec of the devbook journey
+`.devbook/domain/devbook/scenarios.md#read-a-journeys-published-evidence`, marked
+`[Journey(address, signature)]` with a `Shot("<label>")` per `shot:` label, so devbook's
+`check.mjs` covers it. One test walks the four parts on the desktop harness at 1440 × 900,
+scoped to `backlog`: the scenarios page shows the run published on `evidence/main`, a shot
+names that evidence commit, a requirement carries a *passed* proof mark from the trace
+table there, and a finished delivery run whose worktree was deleted draws its Verify
+screenshots *From evidence @… on evidence/main*. It reads this journey's own previous run,
+so its first walk in a repository fails parts 1, 2 and 4 until that walk is published
+(`.agents/skills/journey-run.md`, `.agents/skills/publish-evidence.md`). A failed part is
+recorded and the walk goes on; the test fails after the run is written.
+
 `TabsKeyboardTests` — the shared Tabs strip under a real keyboard on the storybook's
 Layout page (`ui-storybook`, `/layout`). It needs only `ui-storybook` and writes nothing:
 
@@ -144,8 +156,11 @@ dotnet test --project tests\Backlog.EndToEndTests -- --filter-class Backlog.EndT
 Each run writes `.qa-workspace/e2e/conference-day/<yyyyMMdd-HHmmss>/`, each Brain test
 `.qa-workspace/e2e/brain-<scenario>/<yyyyMMdd-HHmmss>/` and the Settings test
 `.qa-workspace/e2e/settings/<yyyyMMdd-HHmmss>/` and each scenario-evidence test
-`.qa-workspace/e2e/scenarios-<tree|checklist|run>/<yyyyMMdd-HHmmss>/` with its screenshots;
-git ignores them.
+`.qa-workspace/e2e/scenarios-<tree|checklist|run>/<yyyyMMdd-HHmmss>/` with its screenshots,
+and each journey walk `.qa-workspace/e2e/journeys/<journey>/<yyyyMMdd-HHmmss>/` with its
+shots and `result.json`, which `tools/devbook/journey-run.mjs` turns into the journey's
+`run.json` and PNGs beside its scenarios file (`.devbook/domain/devbook/scenarios/<journey>/`);
+git ignores them all.
 It holds:
 
 - one **viewport** screenshot per checkpoint, numbered in order. There is no full-page
@@ -208,6 +223,13 @@ the declared ones with the reason beside each.
   it under `~/.claude/backlog/<folder>-<hash>/`; the test deletes that folder afterwards,
   pass or fail — its name starts with the copy's own, so no other worktree's runs are
   touched.
+
+- **The journey walk reads GitHub and files a run.** It force-fetches
+  `refs/remotes/origin/evidence/main`, so it needs network access to the repository. Its
+  fourth part turns on *Sessions* (kept per worktree), files a finished `flow-code` run for
+  `JSdotNet/Backlog` through `/mcp` for a folder under `%TEMP%\backlog-e2e-journey-*`,
+  deletes that folder, and afterwards deletes the run folder the surface filed under
+  `~/.claude/backlog/<folder>-<hash>/` and puts Sessions' Show back, pass or fail.
 
 ## Known behaviour it works around
 

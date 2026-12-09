@@ -181,6 +181,7 @@ graph TB
       SessionsUI["Backlog.Modules.Sessions.UI"]
       SyncUI["Backlog.Modules.Sync.UI\n(Devices settings)"]
       EventsUI["Backlog.Modules.Events.UI"]
+      FactoryUI["Backlog.Modules.Factory.UI\n(Factory map and Grid, autonomy,\ntarget preview, ship band,\nfigures)"]
       CalendarUI["Backlog.Modules.Calendar.UI"]
     end
 
@@ -196,10 +197,11 @@ graph TB
       Brain["Backlog.Modules.Brain\n(pickup, To Brain routing)"]
       Sessions["Backlog.Modules.Sessions\n(validation questions, alerts, relay)"]
       DevPc["Backlog.Modules.DevPc\n(tool catalog, refresh policy)"]
+      Factory["Backlog.Modules.Factory\n(factory contract checker,\nversioned configurations, drafts,\nautonomy record, level change,\nsequencer: lanes, gates, stand-in,\nship flow, merge queue)"]
     end
 
     subgraph "Background workers"
-      SyncWorkers["TaskSyncWorker, SessionSyncWorker,\nAnnotationSyncWorker, NotificationSyncWorker,\nDevbookSubjectSyncWorker, KnowledgeEventSyncWorker"]
+      SyncWorkers["TaskSyncWorker, SessionSyncWorker,\nAnnotationSyncWorker, NotificationSyncWorker,\nDevbookSubjectSyncWorker, KnowledgeEventSyncWorker,\nFactoryConfigurationSyncWorker"]
       BackupWorker["BackupWorker"]
       McpWorker["McpServerWorker"]
     end
@@ -209,6 +211,7 @@ graph TB
       DevbookInfra["Modules.Devbook.Adapters\n(devbook database builder,\nfolder readers, Roslyn)"]
       DevbookDb["Modules.Devbook.Contracts.Database\n(devbook database reader)"]
       SyncClient["Modules.Sync.Adapters\n(Sync Client, optional)"]
+      FactoryInfra["Modules.Factory.Adapters\n(factory-configurations and\nfactory-autonomy, factory-runs,\nfactory-ship, factory-merge-queue\nfolders, configuration exchange,\nsequencer MCP tools, ship watch)"]
       CaptureInfra["Modules.Capture.Adapters\n(YouTube, Website / Feeds, Import\n→ InboxCaptureDelivery)"]
     end
 
@@ -229,7 +232,7 @@ graph TB
   Sources["YouTube, websites / feeds,\nimport manifests"]
   FoundryApi["Azure AI Foundry"]
 
-  Shell --> WorkUI & InboxUI & DevbookUI & InsightsUI & CaptureUI & ToolsUI & SessionsUI & SyncUI & EventsUI & CalendarUI
+  Shell --> WorkUI & InboxUI & DevbookUI & InsightsUI & CaptureUI & ToolsUI & SessionsUI & SyncUI & EventsUI & FactoryUI & CalendarUI
   Shell --> Foundry & Claude & GitHubInfra & FileSystem & SyncClient & Mcp
 
   WorkUI -->|Abstractions| Work
@@ -240,6 +243,7 @@ graph TB
   SessionsUI -->|Abstractions| Sessions
   SyncUI -->|pairing, sync loops| SyncClient
   EventsUI -->|Abstractions| Events
+  FactoryUI -->|Abstractions| Factory
   CalendarUI -->|Abstractions| Calendar
   Work -->|"IGoalPullRequestReader, ILinkedPullRequestStates (Work.Adapters)"| RepoMgmt
   Shell -->|IPullRequests| RepoMgmt
@@ -250,6 +254,11 @@ graph TB
   BrainUI -->|IDevbookPaneMode| DevbookContractsUI
   BrainUI & BrainInfra -->|reads the Brain database| DevbookDb
   DevbookInfra -->|builds| DevbookDb
+  FactoryInfra -->|implements store port| Factory
+  FactoryInfra --> FileSystem
+  FactoryInfra -->|"ceiling, checks, protection\n(default branch)"| GitHubInfra
+  FactoryInfra -->|"run record, approval\n(IDeliverySurfaceLifecycle),\nship requests (ISessionRequestStore)"| Sessions
+  FactoryInfra -->|"ship flow, merge queue: IPullRequests,\nIPullRequestReviewActivity,\nIBranchChecks, IPullRequestReverts"| RepoMgmt
 
   Work --> Sqlite
   Work -->|"pace, view choices, project notes\n(Work.Adapters/FileSystem)"| FileSystem
@@ -312,7 +321,7 @@ flowchart LR
   end
 
   subgraph Adapters["Each context's .Adapters/Mcp"]
-    Single["One context each\nWorkTools, RoadmapTools · GoalTools, ImpedimentTools\nInboxTools · DevbookTools · BrainTools · EventTools\nNotificationTools, ChangeTools\nSessionTools, SurfaceTools, UsageTools,\nScheduleTools, LoopTools, SessionRequestTools"]
+    Single["One context each\nWorkTools, RoadmapTools · GoalTools, ImpedimentTools\nInboxTools · DevbookTools · BrainTools · EventTools\nNotificationTools, NeedsYouTools, ClearTools, ChangeTools\nSessionTools, SurfaceTools, UsageTools,\nScheduleTools, LoopTools, SessionRequestTools"]
     Composed["Two contexts each\nTrackerTools (Work + Sessions)\nDecisionTools, SyncDirectionTools (Devbook + Work)"]
   end
 
@@ -328,15 +337,18 @@ flowchart LR
 - **The composing groups** only combine calls. `TrackerTools` writes the entry through Work and tells Sessions' request queue a session picked it up. `DecisionTools` and `SyncDirectionTools` answer Devbook's state, notes and directions for a repository resolved through Work. A rule either context holds stays there.
 - **Work's goal and impediment groups**, both always listed: `GoalTools` (`list_goals`, `read_iterations`, `create_goal`, `update_goal`, `attach_to_goal`, `detach_from_goal`, `delete_goal`) and `ImpedimentTools` (`raise_impediment`, `set_impediment_state`, `link_to_impediment`, `unlink_from_impediment`).
 - **The Brain** is a `#brain` scope on `DevbookTools`, read through Devbook's personal source. Its own two tools, `capture_note` and `list_brain_reviews`, are `BrainTools` in the Brain's adapters, so the Devbook names no Brain concept (local ADR 0040).
-- **The contexts with no group** are Insights, Repositories, Dev PC Management, Capture, Sync and Calendar. Every group that takes a `repository` argument resolves it through Work's `RepositoryScope` over `IRepositoryDirectory` and never registers one.
+- **Repositories' group** is `RepositoryTools` (`list_repositories`) in its adapters: each configured repository's owner/name, alias, local clone folder and archived flag, never a token, for the herdr New session view (local ADR 0058 §4).
+- **The contexts with no group** are Insights, Dev PC Management, Capture, Sync and Calendar. Every group that takes a `repository` argument resolves it through Work's `RepositoryScope` over `IRepositoryDirectory` and never registers one.
 
-**Work** is `Backlog.Modules.Work` and its `.Abstractions` (local ADR 0073 §1): the Task under `Backlog.Modules.Work.Tasks` and the Plan under `Backlog.Modules.Work.Plans`, each with its own slices and port. Where the two meet is the module's own, under `Backlog.Modules.Work.Services` and composed by `AddWorkJoins`: the plan's tags in the task picker, Import's plan entries laid out on the plan, the shelf of imported plans, the finished work a measured pace counts, the task writes the plan hears, and the plan filter chip's queue. Its screens are `Backlog.Modules.Work.UI`: the Tasks pane under `Backlog.Modules.Work.UI.Tasks` and the Roadmap view under `Backlog.Modules.Work.UI.Roadmap`, which also carries the working week's settings page. `Backlog.Modules.Work.Adapters/FileSystem/` keeps the joins with the world outside Work: a plan item's rollup of devbook chapters and Brain notes, a finished plan's project note, the pace file, and the roadmap's view choices. The rollup's and the actual hours' rules, `RoadmapItemRollupBuilder` and `RoadmapActualHours`, are the module's own, under `Backlog.Modules.Work/Plans` (local ADR 0074 §3).
+**Work** is `Backlog.Modules.Work` and its `.Abstractions` (local ADR 0073 §1): the Task under `Backlog.Modules.Work.Tasks` and the Plan under `Backlog.Modules.Work.Plans`, each with its own slices and port. Where the two meet is the module's own, under `Backlog.Modules.Work.Services` and composed by `AddWorkJoins`. It holds the plan's tags in the task picker, Import's plan entries laid out on the plan, the shelf of imported plans, the finished work a measured pace counts, the task writes the plan hears, and the plan filter chip's queue. Its screens are `Backlog.Modules.Work.UI`: the Tasks pane under `Backlog.Modules.Work.UI.Tasks` and the Roadmap view under `Backlog.Modules.Work.UI.Roadmap`, which also carries the working week's settings page. `Backlog.Modules.Work.Adapters/FileSystem/` keeps the joins with the world outside Work: a plan item's rollup of devbook chapters and Brain notes, a finished plan's project note, the pace file, and the roadmap's view choices. The rollup's and the actual hours' rules, `RoadmapItemRollupBuilder` and `RoadmapActualHours`, are the module's own, under `Backlog.Modules.Work/Plans` (local ADR 0074 §3).
 
 Module UI projects reference technology projects directly where a pane needs one: Work.UI and Devbook.UI reference Copilot and GitHub, and Devbook.UI references its own `Backlog.Modules.Devbook.Adapters` (local ADR 0015). `ModuleBoundaryTests` permits a module UI to take an adapter and forbids another module's implementation. `PullRequestStateBoundaryTests` forbids a module UI calling a pull-request member of the GitHub adapter (local ADR 0042 §8).
 
 **Repositories** is `Backlog.Modules.Repositories` and its `.Abstractions`: the pull-request state of the registered repositories, with one status, one readiness verdict and one cache (local ADR 0042). It has no `.UI` project; the pull requests pane and session card stay in the shell and read `IPullRequests`. Its own `Backlog.Modules.Repositories.Adapters` answers its source ports under `GitHub/`, over `Backlog.Infrastructure.GitHub`, and keeps its settled pull requests under `FileSystem/`. Work translates its contract in its own adapters, `Backlog.Modules.Work.Adapters`: `ILinkedPullRequestStates` for its tasks and, under `Goals/`, `IGoalPullRequestReader` for its goals. Work.UI keeps its GitHub reference for issues, settings and the registered repositories only.
 
-**Work's goals** fold into Work's three projects under `Backlog.Modules.Work.Goals`, `Backlog.Modules.Work.Abstractions.Goals` and `Backlog.Modules.Work.UI.Goals` (local ADR 0075 §3): the Goal and Impediment aggregates, the stand-up and the iteration. Their stores are the `work_goal` and `work_impediment` tables in `backlog.db`; a file from before the merge has its `goals_goals` and `goals_impediments` rows, or its older `progress_goals` and `progress_impediments` rows, copied over on first open (local ADRs 0073 §10 and 0075 §5). Work.UI draws the Goals view and the weekly review, and its own screens — the Roadmap item editor, the Tasks pane's side panel and its plan rail — read goals and impediments in process. They read Work's tasks and pace in process too (`GoalTasks`, `StandUpPace`), and pull requests through `RepositoriesGoalPullRequests` in `Backlog.Modules.Work.Adapters/Goals/FileSystem/`, beside the iteration settings store; their SQLite stores and MCP tool groups sit beside them under `Goals/Sqlite/` and `Goals/Mcp/` (local ADR 0074 §2). The screens outside Work — the pull requests pane, the shared plan shelf and work links — reach the goal control through the `GoalControlSlot` the shell cascades.
+**Work's goals** fold into Work's three projects under `Backlog.Modules.Work.Goals`, `Backlog.Modules.Work.Abstractions.Goals` and `Backlog.Modules.Work.UI.Goals` (local ADR 0075 §3): the Goal and Impediment aggregates, the stand-up and the iteration. Their stores are the `work_goal` and `work_impediment` tables in `backlog.db`. A file from before the merge has its `goals_goals` and `goals_impediments` rows, or its older `progress_goals` and `progress_impediments` rows, copied over on first open (local ADRs 0073 §10 and 0075 §5).
+
+Work.UI draws the Goals view and the weekly review, and its own screens read goals and impediments in process: the Roadmap item editor, the Tasks pane's side panel and its plan rail. They read Work's tasks and pace in process too (`GoalTasks`, `StandUpPace`), and pull requests through `RepositoriesGoalPullRequests` in `Backlog.Modules.Work.Adapters/Goals/FileSystem/`, beside the iteration settings store. Their SQLite stores and MCP tool groups sit beside them under `Goals/Sqlite/` and `Goals/Mcp/` (local ADR 0074 §2). The screens outside Work reach the goal control through the `GoalControlSlot` the shell cascades: the pull requests pane, the shared plan shelf and work links.
 
 **Events** is `Backlog.Modules.Events`, with its `.Abstractions` and `.UI` (local ADR 0050). Its stores are the `events_knowledge_events` and `events_series` tables in `backlog.db`. Its pane is a takeover behind the `events` feature, and its `HarvestTaskWorker` runs the harvest task filing after start-up and at each day turn. No other module sees it and it sees none, so three adapters carry its joins:
 
@@ -523,8 +535,8 @@ The feature store, badge sources and the GitHub, Claude and Azure Foundry settin
 
 Two conventions hold for a module's page:
 
-- **Its menu place is a named constant.** A module publishes its `SettingsSection.Order` as a `public const int Order` beside its registration, with a comment naming the page it follows, so the next module places its own without reading the screen. Sections sort by ascending `Order`, ties broken by `Id`.
-- **Its badge source is a singleton.** An `ISettingsBadgeSource` is registered as a singleton and raises `Changed` from any thread whenever its value may have moved, so the menu follows a setting changed on this screen, in another window or by a sync.
+- **Its menu place is a named constant.** A module publishes its `SettingsSection.Order` as a `public const int Order` beside its registration. A comment names the page it follows, so the next module places its own without reading the screen. Sections sort by ascending `Order`, ties broken by `Id`.
+- **Its badge source is a singleton.** An `ISettingsBadgeSource` is registered as a singleton. It raises `Changed` from any thread whenever its value may have moved, so the menu follows a setting changed on this screen, in another window or by a sync.
 
 - **Storage & backup** is two `SettingsCard`s in a wrapping row: *Where the backlog is stored*, with the branch snapshot folder inside it, and *Backup*, with **Back up now** in its header. The headline reads `BackupWorker.Last`, whose `BackupState.DailyCopies` counts the days a copy was committed on.
 - **Features** reads its counts from the feature store on every render. It draws a headline of how many features are on and how many of those are unfinished (Dev or Beta). Below it sit three `MetricTile` figures, an unpersisted `RadioGroup` filter (All, On, Off, Unfinished), and one `SettingsCard` per `AppFeatures.Sections` entry, whose titles are the page's search list.
@@ -558,10 +570,11 @@ related: [".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/
 
 - **One catalog.** `CompositeAgentSessionSource`, in `Backlog.Modules.Sessions.Adapters`, answers `IAgentSessionSource` as one catalog over this machine's readers and the replicated source in `Backlog.Modules.Sync.Adapters`, so the Sessions pane and the dashboard read the same list.
 - **The Claude desktop store.** `ClaudeDesktopSessionReader` reads `%APPDATA%\Claude\claude-code-sessions\<account>\<org>\local_*.json`, the first store this product reads from another application's `%APPDATA%`. It keeps only `cliSessionId`, `sessionId`, `isArchived`, `scheduledTaskId`, `lastActivityAt` and `title`, and never reads `scheduled-tasks.json` or `titleSource`.
+- **herdr's agents.** `HerdrSessionReader` runs beside it in `LocalAgentSessionSource`. It reads `hc ls --json` for the live `claude-code` terminals and maps herdr's `working` to Working, `blocked` to Waiting and `idle` or `done` to Idle. It keys each by transcript id: `hc get` names the terminal's foreground process, and Claude Code's `~/.claude/sessions/<pid>.json` names its session. The session is stamped `AgentSession.Herdr`, reads Running while working and Waiting while blocked, and keeps its own state while idle. Without `hc` it reads no agents and reports nothing unreadable; output that is not hc's JSON names `herdr` unreadable.
 - **Grouping.** `AgentSessionGrouping` in `Backlog.Modules.Sessions.Abstractions` carves the rows. `AgentsFirst` builds the leading section, key `agents`, and `ScheduledApart` the trailing one, key `scheduled`.
 - **Presence.** The context reads it through `IPresence`: `IsAway`, `LastInputAt` and `LastPromptAt(sessionId)`. The Windows desktop head answers from `GetLastInputInfo`, sampled when asked, and from the session-switch events Windows raises on lock and unlock. The last prompt per session comes from the `UserPromptSubmit` events the hook telemetry endpoint receives, kept in memory and forgotten on `SessionEnd` or a restart.
-- **The hook script.** The desktop app ships `ask-backlog.mjs` and writes it to `hooks\ask-backlog.mjs` under its app data folder on every start; the MCP listener also serves it at `GET /hooks/ask-backlog.mjs`. Its first argument names the hook: `pre` and `post` for `AskUserQuestion`, `stop`, `prompt` for `UserPromptSubmit`, `end` for `SessionEnd`. `pre` asks `get_answer` again every 15 seconds and keeps the ids it was given in a file per session beside it.
-- **The hook registration.** Each hook runs `node "$LOCALAPPDATA/Backlog/hooks/ask-backlog.mjs" <mode>`. `PreToolUse` on `AskUserQuestion` runs `pre` with a 28800-second timeout; `PostToolUse` (`post`), `Stop`, `UserPromptSubmit` and `SessionEnd` time out at 10 seconds. The Dev PC catalog's `backlog` row merges them into Claude's user `settings.json` and takes exactly those out again. The path is the release app's folder, so a debug build, which writes under `Backlog.Debug`, leaves its hooks without a script and Claude reports a non-blocking hook error.
+- **The hook script.** The desktop app ships `ask-backlog.mjs` and writes it to `hooks\ask-backlog.mjs` under its app data folder on every start; the MCP listener also serves it at `GET /hooks/ask-backlog.mjs`. Its first argument names the hook: `pre` and `post` for `AskUserQuestion`, `stop`, `prompt` for `UserPromptSubmit`, `end` for `SessionEnd`. `pre` registers the dialog's questions through `ask` and returns at once with no output, so the dialog always opens; it never polls `get_answer`. It keeps the ids it was given in a file per session beside it, which `post`, `prompt` and `end` close from.
+- **The hook registration.** Each hook runs `node "$LOCALAPPDATA/Backlog/hooks/ask-backlog.mjs" <mode>`. `PreToolUse` on `AskUserQuestion` runs `pre`, and `PostToolUse` runs `post`; these, `Stop`, `UserPromptSubmit` and `SessionEnd` all time out at 10 seconds. The Dev PC catalog's `backlog` row merges them into Claude's user `settings.json` and takes exactly those out again. The path is the release app's folder, so a debug build, which writes under `Backlog.Debug`, leaves its hooks without a script and Claude reports a non-blocking hook error.
 - **The relay.** The MCP channel reaches the Question Relay through `IQuestionRelay` in `Backlog.Modules.Sessions.Abstractions`.
 - **The machines.** `SessionMachineRegistry`, in `Backlog.Modules.DevPc.Adapters/FileSystem/`, reads `IAgentSessionSource` back to a horizon for the machines other than this one that the records name.
 
@@ -907,6 +920,8 @@ related: [".devbook/arc42/06-runtime-view.md#mobile-capture-and-sync", ".devbook
 
 The mobile app is an Android-first, offline-first capture app serving Capture, Inbox and lightweight Tasks. It owns mobile UI, push plumbing and sync transport, not domain lifecycle rules.
 
+![Component Diagram — Mobile App](c4:components-mobile)
+
 ```mermaid
 graph TB
   subgraph "UI (.NET MAUI / Blazor Hybrid, Backlog.Mobile.UI)"
@@ -1005,7 +1020,7 @@ The tabs are:
 - **Note editor** (`/notes/new`, `/notes/{id}`) is no tab; an Inbox row or the journal field's expand control opens it. A type switch says what the words become: Journal, Capture, Note or Meeting, each with its own tools, and only Meeting offers Record. `NewEntrySave` writes a Journal line or a capture in one act. A note or meeting has a title, a dictated Markdown body, and attached pictures and files. It saves a second after typing stops and is sent as outbox kind `note`. The type locks once the item exists. A read-only **Attached to** line names the events that list the note, beside the standing of any request still on the phone. `/notes` has no list of its own: it opens the Inbox on the Notes chip.
 - **Stand-up:** shown once a desktop has sent the stand-up. It reads the goals, finished and planned work, and impediments from `goals_view` and `task_view` by the desktop's rules ([Goals on the phone](../domain/work/features.goals.md#goals-on-the-phone)). Its one write is an impediment edit, sent as outbox kind `impediment-edit`.
 - **Events:** shown once the phone holds a knowledge event. It lists the events in `event_view` and opens a detail ([Events on the phone](../domain/events/requirements.md#events-on-the-phone)). The detail lists the phone's notes and meetings not yet on the event, and **Attach** sends one as outbox kind `event-attachment-request`. A Talk note the phone holds opens from it, and a Brain note shows its title only (local ADR 0050).
-- **Today:** My Day from `task_view` as one open list, timed tasks by start and then the untimed, with a quick-add field whose words may name a time. The phone's task writes are what [My Day](../domain/work/requirements.md#my-day) states.
+- **Today:** My Day from `task_view` as one open list, timed tasks by start and then the untimed, with a quick-add field whose words may name a time. The phone's task writes are what [My Day](../domain/work/requirements.task.md#my-day) states.
 
 `JournalRedirect` keeps the old Journal tab's addresses working: `/journal` and `/journal/{day}` open the Inbox, and `journal?compose=true` opens it with the journal field focused.
 
@@ -1022,7 +1037,7 @@ The local SQLite file holds no canonical task data. It holds:
 - `goals_view`, a fold of the goal, impediment and stand-up documents on the same feed;
 - `event_view`, a fold of the `knowledgeEvents` feed, with its cursor in `event_cursor`.
 
-`SqliteDeviceStore` keeps the outbox and the inbox cache. Each view — tasks, notes, goals, notifications and events — is a `<prefix>_view` table and a `<prefix>_cursor`, kept by one generic `SqliteViewStore<TRow>` that a store gives its table prefix and row mapping. The tables are created additively and never migrated, so the names and columns a mapping declares are the layout every phone already has. The phone needs only a durable queue and a cache, so it keeps a schema of its own rather than sharing the desktop's adapter.
+`SqliteDeviceStore` keeps the outbox and the inbox cache. Each view is a `<prefix>_view` table and a `<prefix>_cursor`, kept by one generic `SqliteViewStore<TRow>` that a store gives its table prefix and row mapping. The views hold tasks, notes, goals, notifications and events. The tables are created additively and never migrated, so the names and columns a mapping declares are the layout every phone already has. The phone needs only a durable queue and a cache, so it keeps a schema of its own rather than sharing the desktop's adapter.
 
 Everything the phone sends leaves through the outbox, oldest first, with backoff and a park after five attempts. The entry's kind (`capture`, `capture-edit`, `capture-withdraw`, `note`, `task`, `notification-reply`, `impediment-edit` or `event-attachment-request`) decides how it is sent; `talk-note` only drains an entry an earlier build left queued.
 
@@ -1040,6 +1055,8 @@ through a file-sync product (`.devbook/arc42/02-constraints.md#technical-constra
 ```meta
 related: [".devbook/arc42/06-runtime-view.md#ide-context-aware-capture", ".devbook/arc42/06-runtime-view.md#copilot-app-session-capture", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/tech/ide.md#vs-code-extension-api"]
 ```
+
+![Component Diagram — herdr Plugin](c4:components-herdr)
 
 ```mermaid
 graph LR
@@ -1091,7 +1108,7 @@ Agent sessions reach Backlog the way an IDE does and are not a container of thei
 
 Visual Studio has no extension yet; `.devbook/tech/ide.md` lists Visual Studio extensibility and a VS Code webview UI as candidates.
 
-This capture channel is distinct from the session record Sessions keeps for monitoring (`.devbook/domain/sessions/domain.md#session-log`); capture uses session context to create backlog and knowledge items.
+This capture channel is distinct from the session record Sessions keeps for monitoring (`.devbook/domain/sessions/domain.session-log.md#session-log`); capture uses session context to create backlog and knowledge items.
 
 ## Cloud Service
 
@@ -1138,9 +1155,9 @@ Among the service's projects, each Azure SDK is referenced by one: Cosmos by `Ba
 - `Backlog.Modules.Sync.Api` wires the module to HTTP, JWT-bearer authentication,
   and the owner-scoping filter.
 - `Backlog.Modules.Sync.Api.Adapters` holds Sync's stores on the service (local ADR 0074 §2). Under `Cosmos/` it implements the replica ports against the
-  `tasks`, `sessions`, `annotations`, `devbookSubjects`, `knowledgeEvents`,
+  `tasks`, `sessions`, `annotations`, `devbookSubjects`, `factoryConfigurations`, `knowledgeEvents`,
   `notifications` and `notificationReplies` containers (local ADRs 0005, 0011,
-  0039, 0044 and 0050). It
+  0039, 0044, 0050 and 0081). It
   serves the device registry and pairing-code store from `devices` and `pairingCodes`, so a registration survives a restart. It serves the remote connector's credentials from `connectorCredentials` and the spent-assertion store from `assertionReplays` (local ADR 0058 §2, §8). `AddCosmosReplicas` registers them all.
 - `Backlog.Infrastructure.Cosmos` is the technology and knows no context (local ADR 0074 §1). It holds the account's one client and its registration, `CosmosOptions` with the database and container names, the readiness gate, the container handle and the documents' JSON contract. It is the only project referencing the Cosmos SDK.
 - Under `BlobStorage/`, `Backlog.Modules.Sync.Api.Adapters` implements `IAttachmentStore`
@@ -1152,15 +1169,18 @@ Among the service's projects, each Azure SDK is referenced by one: Cosmos by `Ba
   phone and sends a data-only push to the owner's tag. It sends with the hub's
   `sync-send` rule and keeps installations with `sync-manage`.
 
-The API head serves sessions, annotations, devbook subject state and knowledge
-events as one route each: `/api/sync/sessions`, `/api/sync/annotations`,
-`/api/sync/devbook-subjects` and `/api/sync/knowledge-events`.
+The API head serves sessions, annotations, devbook subject state, knowledge
+events and factory records as one route each: `/api/sync/sessions`, `/api/sync/annotations`,
+`/api/sync/devbook-subjects`, `/api/sync/knowledge-events` and
+`/api/sync/factory-configurations`.
 A device pushes a batch with `POST` and pulls the owner's feed from a cursor with
 `GET`, as it does on `/api/sync/tasks`. The phone only pulls knowledge events
 (local ADR 0050). A desktop that meets a bare 404 on
-`/api/sync/devbook-subjects` or `/api/sync/knowledge-events` takes it for a
-service not yet deployed with the route.
-It asks again on its next cycle (local ADR 0044 §7).
+`/api/sync/devbook-subjects`, `/api/sync/knowledge-events` or
+`/api/sync/factory-configurations` takes it for a service not yet deployed with the route.
+It asks again on its next cycle (local ADR 0044 §7). A service whose factory route predates the
+autonomy record refuses that kind as invalid; the desktop holds its autonomy records back under
+their own watermark and sends them once the service is updated (local ADR 0081 §1).
 
 Captures have no container of their own. A capture is a document kind in the
 `tasks` container, and the module writes it through `ITaskReplica` (local ADR
@@ -1181,7 +1201,7 @@ addressed to it and deletes each once processed. A desktop asks
 hands its FCM token to `PUT /api/sync/notifications/push`, which answers whether
 the service registered it.
 
-The Cosmos database holds eleven containers: `tasks`, `sessions`, `annotations`, `devbookSubjects`, `knowledgeEvents`, `notifications` and `notificationReplies` partitioned on the owner, and `devices`, `pairingCodes`, `connectorCredentials` and `assertionReplays` on their own id.
+The Cosmos database holds twelve containers: `tasks`, `sessions`, `annotations`, `devbookSubjects`, `factoryConfigurations`, `knowledgeEvents`, `notifications` and `notificationReplies` partitioned on the owner, and `devices`, `pairingCodes`, `connectorCredentials` and `assertionReplays` on their own id.
 
 The blob store stages an upload as uncommitted blocks. It commits them only once
 the handler has checked the size and digest, so a refused upload never becomes a

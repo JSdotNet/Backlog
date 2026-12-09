@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-03
-related: [".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/domain/work/domain.goal.md#goal-attachment", ".devbook/domain/work/domain.goal.md#goal-progress", ".devbook/domain/work/domain.md#delivered", ".devbook/domain/work/domain.goal.invariants.md#goal", ".devbook/domain/work/requirements.goals.md#attaching-work-to-a-goal", ".devbook/domain/work/features.goals.md#attaching-work-to-a-goal", ".devbook/domain/work/features.goals.md#goals-on-the-phone", ".devbook/domain/sessions/domain.md#agent-session", ".devbook/domain/sessions/domain.md#session-identity", ".devbook/domain/sessions/domain.md#working-location", ".devbook/domain/work/domain.task.md#projection-ref"]
+related: [".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/domain/work/domain.goal.md#goal-attachment", ".devbook/domain/work/domain.goal.md#goal-progress", ".devbook/domain/work/domain.md#delivered", ".devbook/domain/work/domain.goal.invariants.md#goal", ".devbook/domain/work/requirements.goals.md#attaching-work-to-a-goal", ".devbook/domain/work/features.goals.md#attaching-work-to-a-goal", ".devbook/domain/work/features.goals.md#goals-on-the-phone", ".devbook/domain/sessions/domain.session-log.md#agent-session", ".devbook/domain/sessions/domain.session-log.md#session-identity", ".devbook/domain/sessions/domain.session-log.md#working-location", ".devbook/domain/work/domain.task.md#projection-ref"]
 ```
 
 A goal gains a fourth attachment kind, the **session**: one Claude Code or Copilot
@@ -45,8 +45,8 @@ the three kinds. A session that has no task and no pull request yet cannot be
 attached. Attaching its linked task later loses the time it ran without one.
 
 **The facts already exist, owned elsewhere.** [Sessions](../../domain/sessions/context.md)
-reads every session, its [state](../../domain/sessions/domain.md#session-state) and its
-[branch](../../domain/sessions/domain.md#working-location), and records replicate between
+reads every session, its [state](../../domain/sessions/domain.session-log.md#session-state) and its
+[branch](../../domain/sessions/domain.session-log.md#working-location), and records replicate between
 the person's desktops (ADR 0005). Tasks records a link to a session as a
 [Projection Ref](../../domain/work/domain.task.md#projection-ref) of target type `session`,
 written by `link_session` or the side panel. A pull request's state is read from
@@ -87,7 +87,7 @@ flowchart LR
 The session id is the full id the agent gave the session. The short id the screens
 show, its first eight characters, only finds a session and is never stored. The agent
 is part of the name because a session id is unique only within its agent, as
-[Session Identity](../../domain/sessions/domain.md#session-identity) says.
+[Session Identity](../../domain/sessions/domain.session-log.md#session-identity) says.
 
 An item still belongs to at most one goal. A session counts in the goal that holds
 it, whichever goal holds its tasks.

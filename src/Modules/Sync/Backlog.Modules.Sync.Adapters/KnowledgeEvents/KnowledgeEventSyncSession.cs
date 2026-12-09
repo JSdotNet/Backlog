@@ -1,7 +1,7 @@
-using Backlog.Modules.Events.Abstractions.DataTransferObjects;
-using Backlog.Modules.Events.Abstractions.Services;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
+using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel.Changes;
 
 using Microsoft.Extensions.Logging;
@@ -59,7 +59,7 @@ public sealed partial class KnowledgeEventSyncSession
 
     private readonly KnowledgeEventSyncClient _client;
     private readonly KnowledgeEventReplicaMerge _merge;
-    private readonly IKnowledgeEventReplication _replication;
+    private readonly IEventReplication _replication;
     private readonly IKnowledgeEventSyncStateStore _state;
     private readonly IDeviceCredentialStore _credentials;
     private readonly TimeProvider _time;
@@ -71,7 +71,7 @@ public sealed partial class KnowledgeEventSyncSession
     public KnowledgeEventSyncSession(
         KnowledgeEventSyncClient client,
         KnowledgeEventReplicaMerge merge,
-        IKnowledgeEventReplication replication,
+        IEventReplication replication,
         IKnowledgeEventSyncStateStore state,
         IDeviceCredentialStore credentials,
         TimeProvider time,
@@ -152,12 +152,9 @@ public sealed partial class KnowledgeEventSyncSession
         ReconcileIdentity();
 
         var watermark = _state.Current.PushWatermark;
-        var events = await _replication.ListEventsChangedSinceAsync(watermark, cancellationToken).ConfigureAwait(false);
-        var series = await _replication.ListSeriesChangedSinceAsync(watermark, cancellationToken).ConfigureAwait(false);
+        var changed = await _replication.ListChangedSinceAsync(watermark, cancellationToken).ConfigureAwait(false);
 
-        var pending = events
-            .Select(KnowledgeEventDocuments.ToChange)
-            .Concat(series.Select(KnowledgeEventDocuments.ToChange))
+        var pending = changed
             .OrderBy(change => change.UpdatedAt)
             .ThenBy(change => change.Id)
             .ToList();

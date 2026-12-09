@@ -41,7 +41,7 @@ public sealed record SessionStartTarget(string Repository, string? CloneFolder)
 public sealed record SessionStartOffer(IReadOnlyList<SessionStartTarget> Targets, string? DisabledReason, string? PlanTag = null)
 {
     /// <summary>The reason given when the entry names no repository.</summary>
-    public const string NoRepository = "This prompt names no repository, so there is no clone folder to start a session in.";
+    public const string NoRepository = SessionStartRules.NoRepository;
 
     /// <summary>Whether the action can be taken.</summary>
     public bool IsEnabled => DisabledReason is null;
@@ -67,9 +67,9 @@ public sealed record SessionStartOffer(IReadOnlyList<SessionStartTarget> Targets
     {
         ArgumentNullException.ThrowIfNull(repositories);
 
-        if (type != EntryType.Prompt || !persisted) return null;
+        if (!SessionStartRules.Offers(type, persisted)) return null;
 
-        if (PlanQueueOffer.Bare(planTag) is { Length: > 0 } plan)
+        if (SessionStartRules.Bare(planTag) is { Length: > 0 } plan)
         {
             return new SessionStartOffer([], PlanQueueOffer.QueueThePlanAsAWhole, "+" + plan);
         }
@@ -93,14 +93,5 @@ public sealed record SessionStartOffer(IReadOnlyList<SessionStartTarget> Targets
     }
 
     /// <summary>The sentence that names the repositories with no clone folder.</summary>
-    internal static string NoCloneFolder(IReadOnlyList<string> repositories)
-    {
-        var named = repositories.Count switch
-        {
-            1 => repositories[0],
-            _ => string.Join(", ", repositories.Take(repositories.Count - 1)) + " or " + repositories[^1]
-        };
-
-        return $"No clone folder is set for {named}. Set one in Settings › Repositories to start a session there.";
-    }
+    internal static string NoCloneFolder(IReadOnlyList<string> repositories) => SessionStartRules.NoCloneFolder(repositories);
 }

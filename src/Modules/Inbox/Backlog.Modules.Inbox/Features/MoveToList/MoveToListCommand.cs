@@ -27,11 +27,10 @@ public sealed class MoveToListCommandHandler(IInboxItemRepository items, IInboxO
             if (!ItemsFiledOnlyInExistingLists.Check((lists, listId))) return Result.Failure(InboxErrors.ListNotFound);
         }
 
-        _ = item.MoveToList(command.ListId);
+        var moved = item.MoveToList(command.ListId);
 
-        await items.SaveAsync(item, cancellationToken).ConfigureAwait(false);
-
-        return Result.Success();
+        if (moved is Ok) await items.SaveAsync(item, cancellationToken).ConfigureAwait(false);
+        return moved;
     }
 
     /// <summary>

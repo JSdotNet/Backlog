@@ -343,10 +343,11 @@ public sealed class DecisionTools(
         if (Held(scope, replyTo) is not { } note) return DevbookNoteAnswer.Unknown(replyTo);
 
         var configured = folders.Folders(scope.Alias);
+        var reviewFolders = folders.ReviewFolders(scope.Alias);
 
         if (!string.Equals(
-                DevbookChapterKey.Canonical(note.ChapterPath, configured),
-                DevbookChapterKey.Canonical(path, configured),
+                DevbookChapterKey.Canonical(note.ChapterPath, configured, reviewFolders),
+                DevbookChapterKey.Canonical(path, configured, reviewFolders),
                 StringComparison.OrdinalIgnoreCase))
         {
             return DevbookNoteAnswer.Unknown(replyTo);
@@ -415,7 +416,7 @@ public sealed class DecisionTools(
     private NoteChapter Chapter(string alias, string path)
     {
         var configured = folders.Folders(alias);
-        var key = DevbookChapterKey.Canonical(path, configured);
+        var key = DevbookChapterKey.Canonical(path, configured, folders.ReviewFolders(alias));
 
         foreach (var folder in DevbookFolderSetting.Normalize(configured))
         {
@@ -582,19 +583,32 @@ public sealed class DecisionTools(
             return "A debt record is keyed by its path alone; pullRequest belongs to a decision record.";
         }
 
-        var canonical = DevbookChapterKey.Canonical(argument.Path, folders.Folders(scope.Alias));
+        // One key rule (local ADR 0077 §3): a section's configured folder claims the
+        // file first, then a review folder, then the undotted alias — so review
+        // folder arc42's arc42/adr/0001.md is its own record, not the section's.
+        var reviewFolders = folders.ReviewFolders(scope.Alias);
+        var canonical = DevbookChapterKey.Canonical(argument.Path, folders.Folders(scope.Alias), reviewFolders);
 
-        if (DevbookSubjects.Classify(canonical) != kind)
+        if (DevbookSubjects.Classify(canonical) == kind)
         {
-            return kind == DevbookSubjectKind.Decision
-                ? $"'{argument.Path}' is not a decision record: one is a Markdown file directly in the architecture "
-                    + "folder's adr/, never under adr/guidelines/ and never its README or index."
-                : $"'{argument.Path}' is not a debt record: one is a Markdown file directly in the architecture "
-                    + "folder's tdr/, never its README or index.";
+            key = RecordPath(scope.Alias, argument.Path, canonical, kind);
+            return null;
         }
 
-        key = RecordPath(scope.Alias, argument.Path, canonical, kind);
-        return null;
+        // A record inside a review folder keys by the file's own path in the
+        // repository, since no section reads it.
+        if (DevbookSubjects.Classify(canonical, reviewFolders) == kind)
+        {
+            key = ReviewRecordPath(scope.Alias, reviewFolders, canonical);
+            return null;
+        }
+
+        return kind == DevbookSubjectKind.Decision
+            ? $"'{argument.Path}' is not a decision record: one is a Markdown file directly in the architecture "
+                + "folder's adr/, or in an adr/ folder inside a review folder, never under adr/guidelines/ and never "
+                + "its README or index."
+            : $"'{argument.Path}' is not a debt record: one is a Markdown file directly in the architecture "
+                + "folder's tdr/, or in a tdr/ folder inside a review folder, never its README or index.";
     }
 
     /// <summary>
@@ -637,10 +651,49 @@ public sealed class DecisionTools(
         return folder.Length == 0 ? $"{segment}/{fileName}" : $"{folder}/{segment}/{fileName}";
     }
 
+    /// <summary>
+    /// A review folder's record path as the repository spells it, for the reason
+    /// <see cref="RecordPath"/> gives a section's: the key is compared ordinally, so
+    /// one record sent as <c>Defaults/…</c> and as <c>defaults/…</c> would otherwise be
+    /// two subjects. The folder is the registry's spelling, and each folder and the
+    /// file name under it the one the review folder holds — on disk for a clone, in
+    /// the index for a snapshot — falling back to the spelling sent wherever this
+    /// machine cannot see the folder.
+    /// </summary>
+    private string ReviewRecordPath(string alias, IReadOnlyList<string> reviewFolders, string canonical)
+    {
+        // The innermost listed folder, as the chapter key picks it.
+        var listed = reviewFolders.Where(folder => ReviewFolderPath.Contains(folder, canonical)).MaxBy(folder => folder.Length)!;
+        var segments = ReviewFolderPath.Within(listed, canonical)!.Split('/');
+
+        var location = folders.Resolve(DevbookReviewFolders.Key(listed), alias);
+        if (location.Available && !string.IsNullOrWhiteSpace(location.FullPath))
+        {
+            var tree = folders.FileTree(location);
+            var directory = location.FullPath;
+
+            for (var i = 0; i < segments.Length && tree.DirectoryExists(directory); i++)
+            {
+                var last = i == segments.Length - 1;
+                var held = last ? tree.EnumerateFiles(directory, "*.md") : tree.EnumerateDirectories(directory);
+                var name = held.Select(path => Path.GetFileName(path))
+                    .FirstOrDefault(candidate => string.Equals(candidate, segments[i], StringComparison.OrdinalIgnoreCase));
+
+                // A folder this machine does not hold: the rest keeps the spelling sent.
+                if (name is null) break;
+
+                segments[i] = name;
+                directory = Path.Combine(directory, name);
+            }
+        }
+
+        return $"{listed}/{string.Join('/', segments)}";
+    }
+
     /// <summary>The folder as the arc42 reader spells its documents: relative to
     /// the repository root when the folder is inside it, otherwise its last
     /// segment (<c>Arc42DevbookStore.ResolveRoot</c>'s rule).</summary>
-    private static string RepositoryFolder(string fullPath, string? rootPath)
+    internal static string RepositoryFolder(string fullPath, string? rootPath)
     {
         var folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(fullPath));
 

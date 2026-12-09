@@ -75,7 +75,7 @@ public sealed class ContextMapTests
         | Depends on (context/module) | DDD pattern | Why |
         |---|---|---|
         | [Roadmap Planning](../roadmap/domain.md#roadmap-item) | Customer/Supplier (Tasks = customer) | The tag picker offers every plan's tag. |
-        | [Sessions](../sessions/domain.md#session-state) | Customer/Supplier (Tasks = customer) | A task's work badge colours a linked session by its state. |
+        | [Sessions](../sessions/domain.session-log.md#session-state) | Customer/Supplier (Tasks = customer) | A task's work badge colours a linked session by its state. |
 
         ## Inbound dependents (known)
 

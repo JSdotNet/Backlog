@@ -1,3 +1,6 @@
+using System.Runtime.CompilerServices;
+using JSdotNet.Domain.Rules;
+
 namespace Backlog.Modules.Work.Abstractions.Tasks;
 
 /// <summary>
@@ -25,6 +28,14 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 /// </summary>
 public static class PlanTagMatch
 {
+    /// <summary>
+    /// A task tagged <c>+slug</c> and one tagged with the bare <c>slug</c> are both gathered
+    /// by the item whose tag is <c>slug</c>, and one tagged <c>@slug</c> is not (local ADR
+    /// 0079). The rule lifts one leading <c>+</c> off a stored tag before it is compared.
+    /// </summary>
+    public static readonly Effect APlanTagMatchesWithOrWithoutItsSigil =
+        Rule.Effect("work.roadmap-item-gathering.a-plan-tag-matches-with-or-without-its-sigil");
+
     /// <summary>Whether <paramref name="tag"/>, as an entry stores it, names the item
     /// whose bare slug is <paramref name="slug"/>: <c>+slug</c> or <c>slug</c>, in any
     /// case. Nothing carries a blank slug, and a blank tag carries nothing.</summary>
@@ -32,9 +43,7 @@ public static class PlanTagMatch
     {
         if (string.IsNullOrWhiteSpace(tag) || string.IsNullOrWhiteSpace(slug)) return false;
 
-        var bare = tag.StartsWith('+') ? tag[1..] : tag;
-
-        return string.Equals(bare, slug, StringComparison.OrdinalIgnoreCase);
+        return string.Equals(WithoutSigil(tag), slug, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -59,9 +68,19 @@ public static class PlanTagMatch
         [
             .. tags
                 .Where(tag => !string.IsNullOrWhiteSpace(tag) && !tag.StartsWith('@'))
-                .Select(tag => tag!.StartsWith('+') ? tag[1..] : tag!)
+                .Select(tag => WithoutSigil(tag!))
                 .Where(slug => !string.IsNullOrWhiteSpace(slug))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
         ];
+    }
+
+    private static string WithoutSigil(string tag)
+    {
+        var bare = new StrongBox<string>(tag);
+        APlanTagMatchesWithOrWithoutItsSigil.Apply(bare, 0, static (held, _) =>
+        {
+            if (held.Value!.StartsWith('+')) held.Value = held.Value[1..];
+        });
+        return bare.Value!;
     }
 }

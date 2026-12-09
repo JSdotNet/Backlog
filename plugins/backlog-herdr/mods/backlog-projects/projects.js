@@ -1,0 +1,296 @@
+// The Projects menu's model, free of herdr so `node --test projects.test.mjs` can hold it: which
+// repository a session works in, which sessions are plans and which are a plan's sub-sessions,
+// the order rows take by state, and a plan's progress as the plan-based task list marks it
+// (./progress.js, re-exported here).
+
+export { progressOf, segmentsOf } from "./progress.js";
+
+import { profileArguments } from "./agent-settings.js";
+
+// The label the Agents mod gives a long-running agent's terminal: those rows are part 2's.
+export const AGENT_LABEL = "backlog.agent";
+// The label execute-plan gives each entry session it starts as a child of the plan's terminal.
+export const ENTRY_LABEL = "backlog.entry";
+// A project manager is a long-running agent of one repository (local ADR 0080 §2): its terminal
+// carries `backlog.agent=project-manager` and `backlog.repository=<owner/name>`, and heads its
+// repository's group here rather than standing in the Agents part.
+export const MANAGER_KEY = "project-manager";
+export const REPOSITORY_LABEL = "backlog.repository";
+export const MANAGER_SKILL = "/backlog-herdr:project-manager";
+
+const labelsOf = (t) => (t && typeof t.labels === "object" && t.labels) || {};
+const slashed = (p) => String(p ?? "").replace(/\\/g, "/").replace(/\/+$/, "");
+const last = (p) => slashed(p).split("/").filter(Boolean).pop() ?? null;
+
+// The repository a folder belongs to, by its path alone: a worktree the orchestrator, execute-plan
+// or Claude Desktop made (`…/worktrees/<host>/<repo>/<name>`, `<clone>/.claude/worktrees/<name>`)
+// names its repository; any other folder is taken for a clone and named by its last segment.
+// `common` — `git rev-parse --git-common-dir`, when it has answered — wins: it is the clone's `.git`.
+export function repositoryOf(cwd, common = null) {
+  const git = slashed(common);
+  if (git) {
+    const parts = git.split("/").filter(Boolean);
+    if (parts.at(-1) === ".git" && parts.length > 1) return parts.at(-2);
+    if (parts.at(-1)?.endsWith(".git")) return parts.at(-1).slice(0, -4) || null;
+  }
+  const path = slashed(cwd);
+  if (!path) return null;
+  const parts = path.split("/").filter(Boolean);
+  const claude = parts.lastIndexOf(".claude");
+  if (claude > 0 && parts[claude + 1] === "worktrees") return parts[claude - 1];
+  const worktrees = parts.lastIndexOf("worktrees");
+  if (worktrees >= 0 && parts.length >= worktrees + 4) return parts[worktrees + 2];
+  return last(path);
+}
+
+// The plan tag a plan session runs, with its `+`: execute-plan titles its tab `<tag>:execute-plan`
+// (handoff.md, Names); a session the orchestrator started carries `/backlog-herdr:execute-plan
+// +<tag>` in its launch argv. herdr keeps no first message's text.
+export function planTagOf(terminal, title = null) {
+  const named = /^\+?([A-Za-z0-9][\w.-]*):execute-plan(?![\w-])/.exec(String(title ?? terminal?.name ?? "").trim());
+  if (named) return `+${named[1]}`;
+  const argv = Array.isArray(terminal?.argv) ? terminal.argv.join(" ") : "";
+  const m = /execute-plan\s+(\+[A-Za-z0-9][\w.-]*)/.exec(argv);
+  return m ? m[1] : null;
+}
+
+// Whether a terminal is a repository's project manager.
+export const isManager = (t) => labelsOf(t)[AGENT_LABEL] === MANAGER_KEY;
+
+// The clone folder of a `git rev-parse --path-format=absolute --git-common-dir` answer: the folder
+// holding `.git`, so a worktree's project manager starts in its clone.
+export function cloneFolderOf(common) {
+  const git = slashed(common);
+  return git.endsWith("/.git") ? git.slice(0, -5) : null;
+}
+
+// The repository's owner/name from its `origin` URL — https or ssh, `.git` or not — else null.
+export function ownerNameOf(url) {
+  const m = /github\.com[:/]+([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/i.exec(String(url ?? "").trim());
+  return m ? `${m[1]}/${m[2]}` : null;
+}
+
+// The tab.new arguments that start a repository's project manager: a tab named for it, in the
+// clone folder, running Claude through the start-claude.ps1 launcher on a conversation named up
+// front under the long-running agents' profile (./agent-settings.js; acceptEdits when none is set),
+// with `/loop /backlog-herdr:project-manager <owner/name>` as its first message.
+export function managerStartArguments({ repository, folder, launcher, transcriptId, profile = null, pluginCacheFile = null, shell = "pwsh" }) {
+  const argv = [shell, "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", launcher];
+  if (transcriptId) argv.push("--session-id", transcriptId);
+  argv.push(...profileArguments(profile, { pluginCacheFile }));
+  return { name: managerTabName(repository), folder, argv, task: `/loop ${MANAGER_SKILL} ${repository}`, focus: true };
+}
+
+// The project manager's tab name: `PM <name>`, the repository's name without its owner.
+export const managerTabName = (repository) => `PM ${String(repository ?? "").split("/").pop()}`;
+
+// A random version-4 UUID, the shape Claude's --session-id takes (agents.js has the same; a mod
+// reaches no sibling's files once installed).
+export function newTranscriptId(random = Math.random) {
+  const hex = Array.from({ length: 32 }, () => Math.floor(random() * 16).toString(16));
+  hex[12] = "4";
+  hex[16] = ((parseInt(hex[16], 16) & 0x3) | 0x8).toString(16);
+  const s = hex.join("");
+  return `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-${s.slice(16, 20)}-${s.slice(20)}`;
+}
+
+// The labels a started project manager's terminal gets, so its group finds it again after a restart.
+export const managerLabels = ({ repository, transcriptId }) => [
+  `${AGENT_LABEL}=${MANAGER_KEY}`,
+  `${REPOSITORY_LABEL}=${repository}`,
+  ...(transcriptId ? [`claude.session=${transcriptId}`] : []),
+];
+
+// A group's head row: "manager" while a labelled project manager heads it, running or stopped;
+// else "start" when its repository is a clone with a GitHub origin (`ownerName`, from
+// ownerNameOf), as a project manager needs one (local ADR 0080 §2); else null, no row — a folder
+// that is no clone, has no GitHub origin, or has not been asked yet.
+export function managerRowOf(group, ownerName) {
+  if (group?.manager) return "manager";
+  return ownerName ? "start" : null;
+}
+
+// Rank by state, the Shaping mod's order: needs you, working, idle, done; a finished terminal last.
+export const RANK = { needs: 0, blocked: 0, working: 1, starting: 1, idle: 2, done: 3, ended: 4 };
+
+// A session's state for its row: blocked or asked → needs; herdr's report; a finished terminal
+// ended; a live one that has not reported, starting.
+export function stateOf(terminal, waiting) {
+  if (terminal?.state && terminal.state !== "live") return "ended";
+  const status = terminal?.status ?? null;
+  const session = labelsOf(terminal)["claude.session"];
+  const asked = Boolean(session) && Array.isArray(waiting?.sessions) && waiting.sessions.includes(session);
+  if (status === "blocked" || asked) return "needs";
+  if (["working", "idle", "done"].includes(status)) return status;
+  return "starting";
+}
+
+// Whether a terminal is a session the menu lists: a Claude (or other agent) terminal — one that
+// reports a status, or carries a transcript id — that no long-running agent claims.
+export function isSession(terminal, reporting = new Set()) {
+  const labels = labelsOf(terminal);
+  if (labels[AGENT_LABEL]) return false;
+  return reporting.has(terminal?.address) || Boolean(terminal?.status) || Boolean(labels["claude.session"]);
+}
+
+const PROVIDER = { "claude-code": "Claude", claude: "Claude", codex: "Codex", copilot: "Copilot", pi: "Pi" };
+export const providerOf = (app) => (app ? PROVIDER[app] ?? app : "");
+
+const byState = (a, b) => (RANK[a.state] ?? 9) - (RANK[b.state] ?? 9) || String(a.title).localeCompare(String(b.title));
+
+// The menu's groups: one per repository, in name order, each with its rows ordered by state. A plan
+// is the terminal its entry sessions name as parent (or one running execute-plan); its sub-sessions
+// sit under it, live and finished, and leave the repository's own rows. `info(t)` gives a row's
+// facts herdr knows beyond the terminal: { title, tab, app, reported } (main.js reads them).
+export function groupsOf(terminals, { reporting = new Set(), waiting = null, repoOf = (t) => repositoryOf(t.cwd), info = () => ({}) } = {}) {
+  const all = (terminals ?? []).filter(Boolean);
+  const children = new Map();
+  for (const t of all) {
+    if (!t.parent || !labelsOf(t)[ENTRY_LABEL]) continue;
+    const list = children.get(t.parent) ?? [];
+    list.push(t);
+    children.set(t.parent, list);
+  }
+  const row = (t) => {
+    const facts = info(t) ?? {};
+    return {
+      address: t.address,
+      title: facts.title || t.name || t.title || t.address,
+      tab: facts.tab ?? labelsOf(t)["herdr.tab"] ?? null,
+      reported: Boolean(facts.reported),
+      provider: providerOf(facts.app ?? t.report?.app ?? null),
+      entry: labelsOf(t)[ENTRY_LABEL] ?? null,
+      state: stateOf(t, waiting),
+    };
+  };
+  const childAddresses = new Set([...children.values()].flat().map((t) => t.address));
+  const groups = new Map();
+  // Each repository's project manager heads its group: the first live one in herdr's order that
+  // still runs its agent, else the first whose agent stopped — a tab left at its shell, which no
+  // longer reports and has no status — so the head row offers Start again.
+  for (const t of all) {
+    if (t.state !== "live" || !isManager(t)) continue;
+    const repo = repoOf(t) ?? "Other folders";
+    const group = groups.get(repo) ?? { repository: repo, rows: [] };
+    const m = row(t);
+    m.stopped = !m.reported && !reporting.has(t.address) && !t.status;
+    if (!group.manager || (group.manager.stopped && !m.stopped)) {
+      m.needs = m.state === "needs";
+      m.repository = labelsOf(t)[REPOSITORY_LABEL] ?? null;
+      group.manager = m;
+    }
+    groups.set(repo, group);
+  }
+  for (const t of all) {
+    if (t.state !== "live" || labelsOf(t)[AGENT_LABEL]) continue;
+    // A sub-session shows under its plan while the plan runs; one whose plan is gone stands alone.
+    if (childAddresses.has(t.address) && all.some((p) => p.address === t.parent && p.state === "live")) continue;
+    const subs = (children.get(t.address) ?? []).map(row).sort(byState);
+    const tag = planTagOf(t, info(t)?.title);
+    if (subs.length === 0 && !tag && !isSession(t, reporting)) continue;
+    const repo = repoOf(t) ?? "Other folders";
+    const r = row(t);
+    r.ownNeeds = r.state === "needs";
+    for (const s of subs) s.needs = s.state === "needs";
+    if (subs.length > 0 || tag) {
+      r.plan = { tag, sessions: subs };
+      // A plan row takes its most urgent session's state, so a folded plan still says it needs you.
+      const most = [r.state, ...subs.map((s) => s.state)].sort((a, b) => (RANK[a] ?? 9) - (RANK[b] ?? 9))[0];
+      if (most !== "ended") r.state = most;
+    }
+    r.needs = r.state === "needs";
+    const group = groups.get(repo) ?? { repository: repo, rows: [] };
+    group.rows.push(r);
+    groups.set(repo, group);
+  }
+  return [...groups.values()]
+    .map((g) => {
+      g.rows.sort(byState);
+      g.count = g.rows.reduce((n, r) => n + 1 + (r.plan?.sessions.filter((s) => s.state !== "ended").length ?? 0), 0);
+      g.needs = g.rows.reduce((n, r) => n + (r.ownNeeds ? 1 : 0) + (r.plan?.sessions.filter((s) => s.needs).length ?? 0), 0)
+        + (g.manager?.needs ? 1 : 0);
+      g.manager ??= null;
+      return g;
+    })
+    .sort((a, b) => a.repository.localeCompare(b.repository));
+}
+
+// The fold state, kept as the set of keys folded: `repo:<name>` and `plan:<address>`.
+export function toggled(folded, key) {
+  const next = new Set(folded);
+  if (next.has(key)) next.delete(key);
+  else next.add(key);
+  return next;
+}
+
+// The rows a person marked unread from the session menu (backlog-sessions): terminal addresses,
+// shared as `backlog.unread`. A row draws the unread dot while its address is listed.
+export const UNREAD = "backlog.unread";
+
+export function unreadOf(value) {
+  return new Set((Array.isArray(value) ? value : []).filter((a) => typeof a === "string" && a));
+}
+
+// The marks once the row at `address` is opened, or null when it carried none (nothing to write).
+export function markedRead(value, address) {
+  const marks = unreadOf(value);
+  if (!marks.delete(address)) return null;
+  return [...marks];
+}
+
+// The person's New session starts backlog-sessions' view hands on: { transcriptId, before (the
+// tab ids before its tab.new), folder, name, since }. This mod's pane always runs, so it
+// claims each one as it claims a project manager: labels its terminal `claude.session=<id>` and
+// selects it in the menu, then drops it.
+export const PENDING_STARTS = "backlog.pendingStarts";
+
+export function pendingStarts(value) {
+  return (Array.isArray(value) ? value : []).filter((s) => s && typeof s === "object" && typeof s.transcriptId === "string" && s.transcriptId);
+}
+
+export function withoutStart(value, transcriptId) {
+  return pendingStarts(value).filter((s) => s.transcriptId !== transcriptId);
+}
+
+// The view's error line as render reads it — { tone, text } — from a line or a plain message (in
+// `tone`), else null: a string reaching render as is gave child(undefined), which froze the view.
+export function errorLineOf(value, tone = "error") {
+  if (!value) return null;
+  if (typeof value === "object") return { tone: value.tone ?? tone, text: String(value.text ?? "") };
+  return { tone, text: String(value) };
+}
+
+const folderKey = (p, windows) => (windows ? slashed(p).toLowerCase() : slashed(p));
+
+// The --session-id a terminal's launch argv names, else null.
+export function sessionIdOf(terminal) {
+  const argv = Array.isArray(terminal?.argv) ? terminal.argv.map(String) : [];
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--session-id" && i + 1 < argv.length) return argv[i + 1];
+    if (argv[i].startsWith("--session-id=")) return argv[i].slice("--session-id=".length);
+  }
+  return null;
+}
+
+// A start's terminal: the live one whose launch argv names the start's conversation
+// (`--session-id <id>`), so a project manager starting in the same clone, or a second start in the
+// same folder, is never taken for it. Only when herdr gives no argv, and `fallback` allows it (no
+// project manager is starting), is it the unlabelled live terminal of a tab the snapshot did not
+// hold (named as asked, when it was named) in the start's folder. Else null.
+export function startedTerminal(start, { tabs = [], terminals = [], windows = true, fallback = true } = {}) {
+  const live = (terminals ?? []).filter((t) => t?.state === "live" && !labelsOf(t)[AGENT_LABEL] && !labelsOf(t)["claude.session"]);
+  const named = live.find((t) => sessionIdOf(t) === start?.transcriptId);
+  if (named || !fallback) return named ?? null;
+  const before = new Set(Array.isArray(start?.before) ? start.before : []);
+  const fresh = new Set((tabs ?? []).filter((t) => t && !before.has(t.id) && (!start?.name || t.name === start.name)).map((t) => t.id));
+  const want = folderKey(start?.folder, windows);
+  return live.find((t) => !Array.isArray(t.argv) && fresh.has(labelsOf(t)["herdr.tab"])
+    && (!t.cwd || !want || folderKey(t.cwd, windows) === want)) ?? null;
+}
+
+// Whether a row belongs to a plan — the plan's own row, or one of its entry sessions (a child of
+// its terminal, labelled backlog.entry) — which the session menu offers no Move to Shaping
+// (backlog-sessions' menuFor holds the same rule).
+export function inPlan(row, terminal) {
+  return Boolean(row?.plan) || Boolean(row?.entry) || Boolean(terminal?.parent) || Boolean(labelsOf(terminal)[ENTRY_LABEL]);
+}

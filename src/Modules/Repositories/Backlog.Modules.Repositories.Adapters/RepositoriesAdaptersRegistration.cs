@@ -29,6 +29,23 @@ public static class RepositoriesAdaptersRegistration
             new GitHubPullRequestSource(sp.GetRequiredService<GitHubIntegration>())));
         services.Replace(ServiceDescriptor.Singleton<IRegisteredRepositories>(sp =>
             new GitHubRegisteredRepositories(sp.GetRequiredService<GitHubSettingsStore>())));
+        // Who the repository trusts said something on a pull request, and when: what a ship
+        // flow reads as a review comment (local ADR 0081 §6).
+        services.Replace(ServiceDescriptor.Singleton<IPullRequestReviewActivity>(sp =>
+            new GitHubPullRequestReviewActivity(
+                repository => sp.GetRequiredService<GitHubSettingsStore>().Current.Find(repository),
+                sp.GetRequiredService<IGitHubReviewActivityClient>(),
+                sp.GetService<TimeProvider>())));
+        // A target branch's checks and the revert of a merged pull request: what the
+        // Factory's merge queue reads and does after a merge (local ADR 0081 §7).
+        services.Replace(ServiceDescriptor.Singleton<IBranchChecks>(sp =>
+            new GitHubBranchChecks(
+                repository => sp.GetRequiredService<GitHubSettingsStore>().Current.Find(repository),
+                sp.GetRequiredService<IGitHubMergeQueueClient>())));
+        services.Replace(ServiceDescriptor.Singleton<IPullRequestReverts>(sp =>
+            new GitHubPullRequestReverts(
+                repository => sp.GetRequiredService<GitHubSettingsStore>().Current.Find(repository),
+                sp.GetRequiredService<IGitHubMergeQueueClient>())));
         // The registry's named environments, on this device beside github.json and
         // following its renames (local ADR 0073 §3).
         services.Replace(ServiceDescriptor.Singleton<IEnvironmentStore>(sp =>

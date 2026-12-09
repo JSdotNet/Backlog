@@ -164,7 +164,7 @@ internal sealed class ClaudeDesktopSessionReader
 {
     /// <summary>
     /// A session's archived flag is read from its desktop record and never derived, and a
-    /// record that states no flag has none (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>,
+    /// record that states no flag has none (<c>.devbook/domain/sessions/domain.session-log.invariants.md#session-log</c>,
     /// local ADR 0079); a session with no flag is never open. The effect is an absent or
     /// non-boolean <c>isArchived</c> reading null rather than "not archived", which
     /// <see cref="AgentSessionViews.IsOpen"/> would call open.

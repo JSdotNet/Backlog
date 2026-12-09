@@ -1,0 +1,59 @@
+@*
+    The fold of a side column on the C4 zoom surface, on the edge it shares with the
+    picture. Open, it is a small round handle sitting on that edge, a chevron pointing
+    the way the column goes, so the column keeps all its width. Folded, it is a strip
+    the column's full height — all that is left of it, the way an IDE folds a side
+    bar — with the column's name written down it; a press anywhere on it opens the
+    column again.
+
+    Start is the left-hand column, whose strip is its right edge; End is the right-hand
+    column, whose strip is its left edge. The host keeps whether it is folded.
+*@
+
+<AppButton BaseClass="@Classes"
+           Variant="ButtonVariant.None"
+           aria-expanded="@(Collapsed ? "false" : "true")"
+           aria-controls="@Controls"
+           aria-label="@Action"
+           title="@Action"
+           TestId="@TestId"
+           OnClick="() => OnToggle.InvokeAsync()">
+    <span class="c4-panel-edge__chevron" aria-hidden="true">@Chevron</span>
+    @if (Collapsed)
+    {
+        <span class="c4-panel-edge__label" aria-hidden="true">@Label</span>
+    }
+</AppButton>
+
+@code {
+    /// <summary>Which column the strip folds: the left one (Start) or the right one.</summary>
+    [Parameter]
+    public bool Start { get; set; }
+
+    [Parameter]
+    public bool Collapsed { get; set; }
+
+    /// <summary>The column's name: "Navigation", "Details".</summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    /// <summary>The id of what the strip shows and hides.</summary>
+    [Parameter]
+    public string? Controls { get; set; }
+
+    [Parameter]
+    public EventCallback OnToggle { get; set; }
+
+    [Parameter]
+    public string? TestId { get; set; }
+
+    private string Action => $"{(Collapsed ? "Show" : "Hide")} {Label.ToLowerInvariant()}";
+
+    /// <summary>Open, toward the edge the column folds to; folded, back out of it.</summary>
+    private string Chevron => Start == Collapsed ? "›" : "‹";
+
+    private string Classes =>
+        "c4-panel-edge"
+        + (Start ? " c4-panel-edge--start" : " c4-panel-edge--end")
+        + (Collapsed ? " c4-panel-edge--collapsed" : " c4-panel-edge--handle");
+}

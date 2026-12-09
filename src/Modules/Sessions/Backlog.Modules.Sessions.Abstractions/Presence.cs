@@ -43,17 +43,16 @@ public interface IInputActivity
 }
 
 /// <summary>
-/// The three desktop settings that shape the question relay
+/// The two desktop settings that shape the question relay
 /// (<c>.devbook/domain/sessions/domain.md#presence</c>): how long without input makes the
-/// person away, how long a question asked at the keyboard waits before it is published,
-/// and how long a dialog's hook waits for an answer from Backlog.
+/// person away, and how long a question asked at the keyboard waits before it is published.
 /// </summary>
-public sealed record PresenceSettings(TimeSpan AwayAfter, TimeSpan NotifyAfter, TimeSpan DialogWait)
+public sealed record PresenceSettings(TimeSpan AwayAfter, TimeSpan NotifyAfter)
 {
     /// <summary>The defaults ADR 0041 settles: away after 10 minutes, notify after 15
-    /// minutes, a dialog waits up to 8 hours.</summary>
+    /// minutes.</summary>
     public static PresenceSettings Default { get; } =
-        new(TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(15), TimeSpan.FromHours(8));
+        new(TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(15));
 
     /// <summary>The shortest "away after" and "notify after" accepted.</summary>
     public static readonly TimeSpan ShortestDelay = TimeSpan.FromMinutes(1);
@@ -61,21 +60,13 @@ public sealed record PresenceSettings(TimeSpan AwayAfter, TimeSpan NotifyAfter, 
     /// <summary>The longest "away after" and "notify after" accepted: a working day.</summary>
     public static readonly TimeSpan LongestDelay = TimeSpan.FromHours(8);
 
-    /// <summary>The shortest dialog wait accepted.</summary>
-    public static readonly TimeSpan ShortestDialogWait = TimeSpan.FromHours(1);
-
-    /// <summary>The longest dialog wait accepted: a day, so a hook is never held past it.</summary>
-    public static readonly TimeSpan LongestDialogWait = TimeSpan.FromHours(24);
-
     /// <summary>Why these settings cannot be kept, as one sentence, or null when they can.</summary>
     public string? Problem() =>
         AwayAfter < ShortestDelay || AwayAfter > LongestDelay
             ? $"Away after must be between {ShortestDelay.TotalMinutes:0} and {LongestDelay.TotalMinutes:0} minutes."
             : NotifyAfter < ShortestDelay || NotifyAfter > LongestDelay
                 ? $"Notify after must be between {ShortestDelay.TotalMinutes:0} and {LongestDelay.TotalMinutes:0} minutes."
-                : DialogWait < ShortestDialogWait || DialogWait > LongestDialogWait
-                    ? $"Dialog wait must be between {ShortestDialogWait.TotalHours:0} and {LongestDialogWait.TotalHours:0} hours."
-                    : null;
+                : null;
 }
 
 /// <summary>

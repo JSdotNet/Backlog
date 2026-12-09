@@ -1,4 +1,3 @@
-using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
@@ -158,7 +157,7 @@ public sealed partial class NotificationSyncWorker : IDisposable, INotificationN
 
     private bool ShouldRun =>
         _features.IsEnabled(SyncFeatures.Sync)
-        && _features.IsEnabled(NotificationsFeatures.Notifications)
+        && _features.IsEnabled(NotificationExchange.FeatureKey)
         && _credentials.Current is not null;
 
     private void OnGateChanged() => ApplyGates();

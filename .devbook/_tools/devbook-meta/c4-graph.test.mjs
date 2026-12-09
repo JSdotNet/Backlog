@@ -32,7 +32,7 @@ check(CONTRACT_VERSION >= 33, "the contract is at least 33");
 // ── metadata: the four fields ──────────────────────────────────────────────
 
 const BLOCK = ".devbook/arc42/building-blocks/shop.md";
-const TDR = ".devbook/arc42/tdr/3-no-retry-budget.md";
+const TDR = ".devbook/arc42/tdr/0003-no-retry-budget.md";
 const doc = (meta, body = "") => `# Title\n\n${fence(meta)}\nProse.\n${body}`;
 
 {
@@ -66,7 +66,7 @@ for (const entry of ["/src", "../src", "C:/src", "src#x"]) {
     check(has(errors(validateDocument(BLOCK, doc(`code: [${entry}]\n`))), "is not a repository-relative folder"), `code entry "${entry}" is an error`);
 }
 {
-    const issues = validateDocument(TDR, doc("number: 3\ndate: 2026-10-20\nseverity: high\n"));
+    const issues = validateDocument(TDR, doc("date: 2026-10-20\nseverity: high\n"));
     check(errors(issues).length === 0 && warnings(issues).length === 0, "a debt record with severity is clean", dump(issues));
 }
 {
@@ -80,7 +80,7 @@ for (const entry of ["/src", "../src", "C:/src", "src#x"]) {
 for (const [where, relPath, markdown] of [
     ["the tdr/ index", ".devbook/arc42/tdr/README.md", doc("index: root\nseverity: low\n")],
     ["a debt record's section", TDR, doc("severity: low\n", `\n## Impact\n\n${fence("severity: low\n")}\nProse.\n`)],
-    ["an ADR", ".devbook/arc42/adr/storage.md", doc("severity: low\n")],
+    ["an ADR", ".devbook/arc42/adr/0001-storage.md", doc("severity: low\n")],
 ]) {
     check(has(errors(validateDocument(relPath, markdown)), "has `severity`, which sits on an"), `severity on ${where} is an error`);
 }

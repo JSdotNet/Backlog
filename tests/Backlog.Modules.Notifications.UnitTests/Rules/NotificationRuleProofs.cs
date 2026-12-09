@@ -54,7 +54,7 @@ public sealed class NotificationRuleProofs
         Assert.Equal("notification.unknown_kind", result.Code);
     }
 
-    [ProofFact("notifications.notification.state-moves-once-from-open")]
+    [ProofFact("notifications.notification.acknowledgement-settles-only-an-open-alert")]
     public void A_question_is_not_acknowledged()
     {
         var notification = Published();
@@ -63,6 +63,19 @@ public sealed class NotificationRuleProofs
 
         Assert.Equal("notification.wrong_kind", result.Code);
         Assert.Equal(NotificationState.Open, notification.State);
+    }
+
+    [ProofFact("notifications.notification.acknowledgement-settles-only-an-open-alert")]
+    public void A_closed_alert_is_not_acknowledged()
+    {
+        var alert = Published(Alert());
+        Assert.IsType<Ok>(alert.Close(Owner, "Run finished", Now).Value);
+
+        var result = Assert.IsType<Error>(alert.Acknowledge(Owner, Now.AddMinutes(1)).Value);
+
+        Assert.Equal("notification.already_settled", result.Code);
+        Assert.Equal(NotificationState.Closed, alert.State);
+        Assert.Equal(Now, alert.SettledAt);
     }
 
     [ProofFact("notifications.notification.kind-and-severity-are-known")]

@@ -39,7 +39,7 @@ Three exceptions hold whatever the rank, and every other folder links to them:
 - **How AI is used** stays in `ai/`: the practice, the stage, what a tool is used for, and the
   AI vocabulary. `tech/` keeps only an AI tool's version and rating.
 
-**Why:** devbook's [Folder Priority](https://github.com/JSdotNet/devbook/blob/main/.devbook/arc42/adr/chapter-schema.md#folder-priority)
+**Why:** devbook's [Folder Priority](https://github.com/JSdotNet/devbook/blob/main/.devbook/arc42/adr/0088-chapter-schema.md#folder-priority)
 decision.
 
 ### Loading a folder

@@ -9,6 +9,11 @@ namespace Backlog.Modules.Sessions;
 /// session requests, the sessions with Waiting read in, the week's usage read the way the
 /// Sessions pane reads it, and this machine's load.
 /// <para>
+/// The sessions come with herdr's agents read in (<see cref="AgentSession.Herdr"/>), so a
+/// dispatched herdr agent counts while herdr says it is working, beside the desktop app's
+/// dispatched sessions (<see cref="CapacityReadings"/>).
+/// </para>
+/// <para>
 /// Every store but the session source is optional. A store that is missing or fails leaves
 /// only its own figure unavailable, so the reading never throws but for cancellation.
 /// </para>

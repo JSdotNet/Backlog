@@ -68,7 +68,7 @@ public sealed partial class SessionAlertPublisher(
     IWaitingQuestionStore? questions = null,
     TimeProvider? clock = null,
     ILogger<SessionAlertPublisher>? logger = null,
-    Func<INotificationReplication?>? store = null) : IDisposable
+    Func<INotificationSnapshots?>? store = null) : IDisposable
 {
     /// <summary>How often the causes are read: well under the shortest grace, Stalled's 10 minutes.</summary>
     public static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
@@ -76,7 +76,7 @@ public sealed partial class SessionAlertPublisher(
     private readonly Func<INotifications?> _notifications = notifications ?? throw new ArgumentNullException(nameof(notifications));
     private readonly Func<INotificationCentre?> _centre = centre ?? throw new ArgumentNullException(nameof(centre));
     private readonly Func<bool> _enabled = enabled ?? throw new ArgumentNullException(nameof(enabled));
-    private readonly Func<INotificationReplication?> _store = store ?? (() => null);
+    private readonly Func<INotificationSnapshots?> _store = store ?? (() => null);
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly ILogger _logger = (ILogger?)logger ?? NullLogger.Instance;
     private readonly Lock _gate = new();
@@ -390,7 +390,7 @@ public sealed partial class SessionAlertPublisher(
     private static async Task<Guid?> IdToRaiseAsync(
         string key,
         IReadOnlyDictionary<Guid, NotificationView> listed,
-        INotificationReplication? store,
+        INotificationSnapshots? store,
         CancellationToken cancellationToken)
     {
         for (var generation = 1; ; generation++)

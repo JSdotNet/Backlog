@@ -7,11 +7,13 @@
       document. "Flows", "Deployment" and "Other views" follow it, so every view comes
       before any chapter.
     - "arc42" — a group headed as "C4 views" is, listing the numbered chapters in order,
-      the ones that document the open view marked. A chapter that holds a list carries
-      its count and a chevron on its own line and the list folds under it, with no
-      heading of its own: the building blocks under 05, the decision log under 09, the
-      debt under 11. A list whose chapter the folder does not have takes the chapter's
-      numbered place, under a line that names it.
+      the ones that document the open view marked. A chapter that holds a list opens
+      on a twisty before its number and the list folds under it, with no heading of
+      its own: the building blocks under 05, the decision log under 09, the debt under
+      11. The count is the twisty's name and tooltip, not text on the row, and every
+      chapter line keeps the twisty's slot, so the numbers stand in one column and the
+      C4 badges end on one edge. A list whose chapter the folder does not have takes
+      the chapter's numbered place, under a line that names it.
 
     Opening a fold folds it open in place and leaves the picture up; opening a
     record, or the chapter that holds it, folds its records open. There was a version of this that
@@ -29,7 +31,7 @@
 
     <section class="arc42-surface-nav__group arc42-surface-nav__group--chapters" aria-labelledby="@Id("chapters")" data-testid="arc42-surface-chapters">
         <h2 class="arc42-surface-nav__heading" id="@Id("chapters")">arc42</h2>
-        <div class="arc42-surface-nav__folded" data-testid="arc42-surface-documents">
+        <div class="arc42-surface-nav__folded arc42-surface-nav__folded--chapters" data-testid="arc42-surface-documents">
             @foreach (var chapter in NumberedChapters)
             {
                 @foreach (var owner in MissingOwners.Where(owner => MissingPlace(owner) == chapter.Path))
@@ -273,8 +275,10 @@
         Documenting.FirstOrDefault(citation => Same(path, citation.Path));
 
     /// <summary>A chapter's line: its number, its name, the mark when it documents the
-    /// open view, and how many views it documents.</summary>
-    private RenderFragment ChapterLine(Arc42SurfaceChapter chapter) => @<text>
+    /// open view, and how many views it documents. <paramref name="foldMark"/> names
+    /// the mark of a closed fold under the line, drawn in the same place: the fold's
+    /// own name says it to a screen reader.</summary>
+    private RenderFragment ChapterLine(Arc42SurfaceChapter chapter, string? foldMark = null) => @<text>
         @{
             var open = Same(chapter.Path, OpenPath);
             var citation = CitationOf(chapter.Path);
@@ -293,9 +297,12 @@
                 <span class="arc42-surface-nav__number">@chapter.Number</span>
             }
             <span class="arc42-surface-nav__label">@chapter.Label</span>
+            @if (citation is not null || foldMark is not null)
+            {
+                <span class="arc42-surface-nav__mark" aria-hidden="true" data-testid="@foldMark"></span>
+            }
             @if (citation is not null)
             {
-                <span class="arc42-surface-nav__mark" aria-hidden="true"></span>
                 <span class="sr-only">, documents this view</span>
             }
             @if (chapter.Views > 0)
@@ -326,37 +333,35 @@
         int.TryParse(number, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var value) ? value : null;
 
     /// <summary>One chapter of the list: its line and, where the chapter holds a list —
-    /// 05 the building blocks, 09 the decision log, 11 the debt — a chevron with the
-    /// count at the line's end and the list folded under it. Without a chapter — the
-    /// folder has none by that number — the line is the fold itself, named for the list.
-    /// A chapter whose list is empty is its line alone.</summary>
+    /// 05 the building blocks, 09 the decision log, 11 the debt — a twisty before it,
+    /// named with the count, and the list folded under it. Without a chapter — the
+    /// folder has none by that number — the line is the fold itself, the twisty then
+    /// the number and the list's name. A chapter whose list is empty is its line alone,
+    /// in the twisty's column.</summary>
     private RenderFragment Branch(string? number, Arc42SurfaceChapter? chapter) => number switch
     {
         Arc42Surface.BuildingBlocksChapter when BuildingBlocks.Count > 0 =>
-            Branch(chapter, number, Fold.BuildingBlocks, "Building blocks", $"{BuildingBlocks.Count}", BuildingBlocks.Count, "arc42-surface-building-blocks", BuildingBlockList),
+            Branch(chapter, number, Fold.BuildingBlocks, "Building blocks", $"{BuildingBlocks.Count}", "arc42-surface-building-blocks", BuildingBlockList),
         Arc42Surface.DecisionsChapter when Decisions.Count > 0 =>
-            Branch(chapter, number, Fold.Decisions, "Decisions", DecisionsDetail, Decisions.Count(record => !record.Guideline), "arc42-surface-decisions", DecisionLog),
+            Branch(chapter, number, Fold.Decisions, "Decisions", DecisionsDetail, "arc42-surface-decisions", DecisionLog),
         Arc42Surface.DebtChapter when Debt.Count > 0 =>
-            Branch(chapter, number, Fold.Debt, "Technical debt", $"{Debt.Count}", Debt.Count, "arc42-surface-debt", DebtLog),
+            Branch(chapter, number, Fold.Debt, "Technical debt", $"{Debt.Count}", "arc42-surface-debt", DebtLog),
         _ => chapter is null ? _ => { } : ChapterLine(chapter)
     };
 
-    private RenderFragment Branch(Arc42SurfaceChapter? chapter, string number, Fold fold, string name, string detail, int count, string testId, RenderFragment list) => @<text>
+    private RenderFragment Branch(Arc42SurfaceChapter? chapter, string number, Fold fold, string name, string detail, string testId, RenderFragment list) => @<text>
         @{
             var expanded = IsOpen(fold);
             var regionId = Id($"fold-{number}");
+            var marks = Marks(fold);
+            var label = $"{name}, {detail}{(marks ? ", documents this view" : null)}";
         }
         <div class="arc42-surface-nav__branch">
-            @if (chapter is not null)
-            {
-                @ChapterLine(chapter)
-            }
-            <FoldControl BaseClass="@(chapter is null ? "arc42-surface-nav__fold arc42-surface-nav__fold--orphan" : "arc42-surface-nav__fold")"
-                         ChevronAtEnd="true"
+            <FoldControl BaseClass="@(chapter is null ? "arc42-surface-nav__fold arc42-surface-nav__fold--orphan" : "arc42-surface-nav__fold arc42-surface-nav__fold--twisty")"
                          Controls="@regionId"
                          Expanded="@expanded"
                          ExpandedChanged="@(open => SetOpen(fold, open))"
-                         AriaLabel="@(chapter is null ? null : $"{name}, {detail}{(Marks(fold) ? ", documents this view" : null)}")"
+                         AriaLabel="@(chapter is null ? $"{number} {label}" : label)"
                          title="@($"{name} · {detail}")"
                          TestId="@testId">
                 <LabelContent>
@@ -364,16 +369,19 @@
                     {
                         <span class="arc42-surface-nav__number">@number</span>
                         <span class="arc42-surface-nav__label">@name</span>
+                        @* Folded away, the mark of a block that documents the open view stands here. *@
+                        @if (marks)
+                        {
+                            <span class="arc42-surface-nav__mark" aria-hidden="true" data-testid="@($"{testId}-mark")"></span>
+                        }
                     }
-                    @* Folded away, the mark of a block that documents the open view stands here. *@
-                    @if (Marks(fold))
-                    {
-                        <span class="arc42-surface-nav__mark" aria-hidden="true" data-testid="@($"{testId}-mark")"></span>
-                        <span class="sr-only">, documents this view</span>
-                    }
-                    <span class="@(fold == Fold.Debt ? "arc42-surface-nav__detail arc42-surface-nav__detail--debt" : "arc42-surface-nav__detail")" data-testid="@($"{testId}-count")">@count</span>
                 </LabelContent>
             </FoldControl>
+            @if (chapter is not null)
+            {
+                @* Folded away, the mark of a block that documents the open view stands on the chapter's line. *@
+                @ChapterLine(chapter, marks ? $"{testId}-mark" : null)
+            }
         </div>
         <div class="arc42-surface-nav__region" id="@regionId" role="group" aria-label="@name" hidden="@(!expanded)">
             @list
