@@ -29280,9 +29280,54 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     min-width: 0;
 }
 
+/* With Fit, on Map: the page fills the frame its host bounds, and the height
+   left under its row of chrome passes through the tab strip's wrappers to the map. Each
+   keeps its automatic least height, so a frame shorter than the map at its least
+   scale lets the page run on and the host scrolls, as it did before the fit. The
+   panel rule skips `hidden`, which a display rule would otherwise override. */
+.context-map-page--fit {
+    flex: 1 1 auto;
+    align-self: stretch;
+}
+
+.context-map-page--fit > .context-map-page__tabs,
+.context-map-page--fit .context-map-page__panels,
+.context-map-page--fit .context-map-page__map-panel:not([hidden]) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+}
+
+/* Fitted, the map sits a small step under the row of chrome: every pixel of
+   height the chrome keeps is one the map cannot draw in. */
+.context-map-page--fit .context-map-page__map-panel {
+    padding-top: var(--spacing-sm);
+}
+
+/* One row of chrome: the title and its sentence, then the Map | List tabs, then
+   whatever the host ends the row with, on one rule under them all. A row too
+   narrow wraps, the tabs and the host's control under the title. */
+.context-map-page__strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs) var(--spacing-md);
+    border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.context-map-page__strip > .tabs__list {
+    border-bottom: 0;
+}
+
+.context-map-page__trailing {
+    margin-left: auto;
+}
+
 .context-map-page__header {
-    display: grid;
-    gap: var(--spacing-xs);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--spacing-xs) var(--spacing-md);
     min-width: 0;
 }
 
@@ -29312,8 +29357,11 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     min-width: 0;
 }
 
-/* The map keeps its shape: below its least width it scrolls inside the page,
-   and List is the reading for a narrow pane. */
+/* The map keeps its shape: below its least width — the scale that draws a card
+   44px tall (accessibility.md#target-sizes-and-text) — it scrolls inside the page,
+   and List is the reading for a narrow pane. The scroll box carries the map's size
+   and least scale as custom properties, inline, so both it and the canvas inside
+   it can read them. */
 .context-map__scroll {
     overflow-x: auto;
     min-width: 0;
@@ -29321,8 +29369,47 @@ button.c4-code__record:focus-visible .c4-code__record-title {
 
 .context-map__canvas {
     position: relative;
-    min-width: 52rem;
+    aspect-ratio: var(--context-map-width, 1) / var(--context-map-height, 1);
+    min-width: var(--context-map-least-width, 0);
     width: 100%;
+}
+
+/* Fitted, the map takes the room its frame leaves under the page and the legend,
+   and draws at the scale that fits both its width and that height, centred. The
+   scroll box is a size container, so its content gives it no height: a frame
+   with no definite height leaves it at its least height, and the map draws at its
+   least scale. That least height is the map's at its least scale plus the
+   horizontal scrollbar's, so the box never shrinks below the map: a frame shorter
+   than that lets the page run on and the host scrolls, and a frame narrower than
+   the map at its least scale scrolls it sideways only. A scrollbar takes layout
+   space here (the browser's thin scrollbar the library asks for); without that
+   room a frame both narrow and short would cut the map's foot and show a second,
+   vertical bar. */
+.context-map--fit {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    padding: 0;
+}
+
+.context-map--fit > .context-map__scroll {
+    flex: 1 1 auto;
+    /* 0.625rem matches the browser's thin scrollbar (the library sets scrollbar-width: thin; measured 10px in Edge). */
+    --context-map-scrollbar: 0.625rem;
+    min-height: calc(var(--context-map-least-height, 0rem) + var(--context-map-scrollbar));
+    overflow: auto;
+    container-type: size;
+}
+
+.context-map--fit > .context-map__legend {
+    flex: 0 0 auto;
+}
+
+.context-map--fit .context-map__canvas {
+    width: max(var(--context-map-least-width, 0rem), min(100cqw, 100cqh * var(--context-map-width, 1) / var(--context-map-height, 1)));
+    min-width: 0;
+    margin-inline: auto;
 }
 
 .context-map__lines {

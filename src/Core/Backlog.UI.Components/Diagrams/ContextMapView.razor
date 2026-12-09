@@ -15,33 +15,50 @@
     as a card titled by its first sentence. A chapter List cannot read that way is
     shown as its source writes it. A card on either tab hands its context to
     OnOpen, which opens the context on its neighbours; with a host that opens
-    contexts, List's intro says so.
+    contexts, List's intro says so. The title and its sentence lead the Map | List
+    row and a host's Trailing control ends it. With Fit, while Map is open, the
+    page fills the frame its host bounds and hands the height left under that row
+    to the Map, which fits in it; List reads at its own length either way.
 *@
 
-<section class="context-map-page" data-testid="@TestId" aria-label="Context map">
-    <header class="context-map-page__header">
-        <h2 class="context-map-page__title" data-testid="context-map-page-title">@(Map.Title.Length > 0 ? Map.Title : "Context map")</h2>
-        @if (!Map.IsEmpty)
-        {
-            <p class="context-map-page__intro" data-testid="context-map-page-intro">
-                @if (_tab == "list")
-                {
-                    @($"{Parts(Map.PartCount)} and {Relationships(Map.Lines.Count)}. Each card says why the part exists and how many relationships touch it.{(OnOpen.HasDelegate ? " Pick one to open it on its neighbours." : string.Empty)}")
-                }
-                else
-                {
-                    @($"{Parts(Map.PartCount)} and how they rely on each other. Point at a line to read it{(OnOpen.HasDelegate ? "; pick a part to zoom in" : string.Empty)}.")
-                }
-            </p>
-        }
-    </header>
-
+<section class="@(Fit && _tab == "map" ? "context-map-page context-map-page--fit" : "context-map-page")" data-testid="@TestId" aria-label="Context map">
+    @* The title and its sentence lead the Map | List row, and a host's Trailing
+       control ends it, so the page spends one row on its chrome and the rest on
+       the tab, as the Model page heads its own switch. *@
     <Tabs AriaLabel="Context map views"
           TestId="context-map-page-tabs"
+          CssClass="context-map-page__tabs"
+          StripCssClass="context-map-page__strip"
+          PanelCssClass="tabs__panels context-map-page__panels"
           ActiveId="@_tab"
           ActiveIdChanged="@(id => _tab = id)">
-        <TabPanel Id="map" Title="Map" TabTestId="context-map-page-tab-map" TestId="context-map-page-map-panel">
-            <ContextMapDiagram Map="@Map" Layout="@Layout" OnOpen="OnOpen" />
+        <ListLeading>
+            <header class="context-map-page__header">
+                <h2 class="context-map-page__title" data-testid="context-map-page-title">@(Map.Title.Length > 0 ? Map.Title : "Context map")</h2>
+                @if (!Map.IsEmpty)
+                {
+                    <p class="context-map-page__intro" data-testid="context-map-page-intro">
+                        @if (_tab == "list")
+                        {
+                            @($"{Parts(Map.PartCount)} and {Relationships(Map.Lines.Count)}. Each card says why the part exists and how many relationships touch it.{(OnOpen.HasDelegate ? " Pick one to open it on its neighbours." : string.Empty)}")
+                        }
+                        else
+                        {
+                            @($"{Parts(Map.PartCount)} and how they rely on each other. Point at a line to read it{(OnOpen.HasDelegate ? "; pick a part to zoom in" : string.Empty)}.")
+                        }
+                    </p>
+                }
+            </header>
+        </ListLeading>
+        <ListTrailing>
+            @if (Trailing is not null)
+            {
+                <div class="context-map-page__trailing" data-testid="context-map-page-trailing">@Trailing</div>
+            }
+        </ListTrailing>
+        <ChildContent>
+        <TabPanel Id="map" Title="Map" CssClass="context-map-page__map-panel" TabTestId="context-map-page-tab-map" TestId="context-map-page-map-panel">
+            <ContextMapDiagram Map="@Map" Layout="@Layout" OnOpen="OnOpen" Fit="@Fit" />
         </TabPanel>
         <TabPanel Id="list" Title="List" TabTestId="context-map-page-tab-list" TestId="context-map-page-list-panel">
             <div class="context-map-list">
@@ -231,6 +248,7 @@
                 }
             </div>
         </TabPanel>
+        </ChildContent>
     </Tabs>
 </section>
 
@@ -274,6 +292,18 @@
 
     [Parameter]
     public string? TestId { get; set; } = "context-map-page";
+
+    /// <summary>Fits the Map to the frame the host bounds, as
+    /// <see cref="ContextMapDiagram.Fit"/> does; the host's frame must have a
+    /// height for the page to fill.</summary>
+    [Parameter]
+    public bool Fit { get; set; }
+
+    /// <summary>Drawn at the end of the Map | List row, right of the tabs: a
+    /// control that reads the whole page another way, such as the Devbook's Unit
+    /// view | As written, so it costs the page no row of its own.</summary>
+    [Parameter]
+    public RenderFragment? Trailing { get; set; }
 
     private readonly string _id = $"context-map-page-{Guid.NewGuid():N}";
     private string? _tab;

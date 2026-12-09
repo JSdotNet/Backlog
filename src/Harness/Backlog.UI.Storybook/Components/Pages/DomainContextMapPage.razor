@@ -41,6 +41,21 @@ An Owner in the published languages opens that context's Model on Events, at the
         }
     </Story>
 
+    <Story Name="Fits its frame"
+           Description="In the Devbook the Map fits the section it is given, width and height both, so the whole map shows at once: Fit, with a host frame that has a height. The title and its sentence lead the Map | List row and a host's Trailing control ends it — the Devbook's Unit view | As written, here — so the chrome costs the map one row. The frame here is 46rem tall, room for the whole map; drag its corner to resize it. A short, wide frame is bound by its height and the map centres in it; a tall, narrow one by its width. The map never draws a card under 44px tall, the target size: below that it stops shrinking and scrolls, and List stays the reading for a narrow pane."
+           Code="@FitCode">
+        <div class="sb-context-map-frame" data-testid="story-context-map-fit-frame">
+            <ContextMapView Map="@Sample" Fit="true" OnOpen="@(context => _opened = context.Slug)" TestId="story-context-map-fit">
+                <Trailing>
+                    <ButtonGroup AriaLabel="Reading" TestId="story-context-map-fit-modes">
+                        <ToggleButton Pressed="@(!_fitAsWritten)" PressedChanged="@(_ => _fitAsWritten = false)">Unit view</ToggleButton>
+                        <ToggleButton Pressed="@_fitAsWritten" PressedChanged="@(_ => _fitAsWritten = true)">As written</ToggleButton>
+                    </ButtonGroup>
+                </Trailing>
+            </ContextMapView>
+        </div>
+    </Story>
+
     <Story Name="A context with no folder"
            Description="A card for a context the map names and the domain folder has no folder for is drawn, and opens nothing: there is no context page to open. It can still be focused, to fade the lines that do not touch it."
            Code="@NoFolderCode">
@@ -59,10 +74,12 @@ An Owner in the published languages opens that context's Model on Events, at the
     private static readonly DesignGuideline[] Rules =
     [
         new("color-scheme.md#domain-view-element-tones", "Why a line between two core contexts is amber, and why the card says Core in words beside it."),
-        new("accessibility.md#contrast", "What contrast the amber and the grey lines hold against the surfaces they cross.")
+        new("accessibility.md#contrast", "What contrast the amber and the grey lines hold against the surfaces they cross."),
+        new("accessibility.md#target-sizes-and-text", "Why a card never draws under 44px tall, and the map scrolls instead of shrinking past it.")
     ];
 
     private string? _opened;
+    private bool _fitAsWritten;
     private string? _openedFromList;
     private string? _followed;
 
@@ -198,6 +215,17 @@ An Owner in the published languages opens that context's Model on Events, at the
                         OnOpen="OpenContext"
                         OnNavigate="Follow"
                         EventsOf="@((owner, contract) => EventTheModelDocuments(owner, contract))" />
+        """;
+
+    private const string FitCode = """
+        <ContextMapView Map="@map" Fit="true" OnOpen="OpenContext">
+            <Trailing>
+                <ButtonGroup AriaLabel="Reading">
+                    <ToggleButton Pressed="@(!asWritten)" PressedChanged="@(_ => asWritten = false)">Unit view</ToggleButton>
+                    <ToggleButton Pressed="@asWritten" PressedChanged="@(_ => asWritten = true)">As written</ToggleButton>
+                </ButtonGroup>
+            </Trailing>
+        </ContextMapView>
         """;
 
     private const string NoFolderCode = """
