@@ -136,13 +136,38 @@ jobs:
           global-json-file: global.json
 
       # The generators are app-defaults' JSdotNet.AppDefaults.C4 tool, the one
-      # .agents/skills/c4-components.md and c4-code.md run, pinned here. It reads
-      # `c4` and `code` from each domain/ context.md as well as each building block
-      # (devbook contract 46).
+      # .agents/skills/c4-components.md and c4-code.md run. It reads `c4` and `code`
+      # from each domain/ context.md as well as each building block (devbook
+      # contract 46). Built from source at a pinned commit (release 1.0.18, PR #102)
+      # until nuget.org lists 1.0.18; then this becomes
+      # `dotnet dnx JSdotNet.AppDefaults.C4@1.0.18 --yes -- <level> ...`.
+      - name: Checkout the C4 generators
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: JSdotNet/app-defaults
+          ref: 224b25470ca8dee5bf6057401d259c10188a9a51 # release 1.0.18
+          path: .c4-generators
+          sparse-checkout: |
+            src/JSdotNet.AppDefaults.C4
+            Directory.Build.props
+            Directory.Packages.props
+            global.json
+
+      # Built from a copy outside the checkout: inside it, Backlog's
+      # Directory.Packages.props and Directory.Build.props would apply to the tool.
+      - name: Build the C4 generators
+        shell: pwsh
+        run: |
+          $generator = Join-Path $env:RUNNER_TEMP 'c4-generators'
+          Copy-Item -Recurse .c4-generators $generator
+          Remove-Item -Recurse -Force .c4-generators
+          dotnet build "$generator/src/JSdotNet.AppDefaults.C4" -c Release -o "$generator/out"
+          "C4_TOOL=$generator/out/JSdotNet.AppDefaults.C4.dll" >> $env:GITHUB_ENV
+
       # Level 3: one component per context or building block whose `code` names a
       # project folder, read from the .csproj files with no build.
       - name: Check the component level
-        run: dotnet dnx JSdotNet.AppDefaults.C4@1.0.18 --yes -- components --root . --check
+        run: dotnet "${{ env.C4_TOOL }}" components --root . --check
 
       # Level 4: each component's aggregates as a Mermaid class diagram. The
       # container level (level 2) needs the AppHost running and is the scheduled
@@ -151,4 +176,4 @@ jobs:
         run: dotnet restore Backlog.WithoutAppHeads.slnf
 
       - name: Check the code level
-        run: dotnet dnx JSdotNet.AppDefaults.C4@1.0.18 --yes -- code --solution Backlog.WithoutAppHeads.slnf --root . --check
+        run: dotnet "${{ env.C4_TOOL }}" code --solution Backlog.WithoutAppHeads.slnf --root . --check
