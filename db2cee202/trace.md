@@ -1,0 +1,1259 @@
+# Trace
+
+Commit `db2cee202c9ef309571bfde81cd42ba50e521fb8` on `main`, run 2026-12-09T17:13:06.548Z, depth full; testing level 1.
+
+| Chapter | Kind | Expected | Linked | Result | Proof | Flag |
+| --- | --- | --- | --- | --- | --- | --- |
+| `.devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md#verification` | — | — | unit | passed | — | — |
+| `.devbook/design/accessibility.md#requirement-sync-direction-by-arrow-key` | requirement | e2e | — | — | — | no test linked |
+| `.devbook/design/effort-and-mode-chips.md#requirement-mode-is-told-apart-by-shape` | requirement | e2e | — | — | — | no test linked |
+| `.devbook/design/effort-and-mode-chips.md#requirement-no-chip-without-a-recorded-effort` | requirement | e2e | — | — | — | no test linked |
+| `.devbook/design/interaction-guidelines.md#phone-inbox` | — | — | unit | passed | — | — |
+| `.devbook/design/interaction-guidelines.md#phone-tab-bar` | — | — | unit | passed | — | — |
+| `.devbook/design/settings-pages.md#addresses` | — | — | unit · e2e | skipped | — | skipped |
+| `.devbook/design/settings-pages.md#card-titles-and-search` | — | — | e2e | skipped | — | skipped |
+| `.devbook/design/settings-pages.md#menu-groups` | — | — | e2e | skipped | — | skipped |
+| `.devbook/design/settings-pages.md#phone-width` | — | — | e2e | skipped | — | skipped |
+| `.devbook/domain/brain/context.md#brain-folder` | setting | — | unit | passed | — | — |
+| `.devbook/domain/brain/domain.invariants.md#invariant-a-note-sits-in-one-area` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/brain/domain.invariants.md#invariant-a-notes-life-is-its-field-else-its-folder` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/brain/domain.invariants.md#invariant-a-present-value-is-not-added-again` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/brain/domain.invariants.md#invariant-a-written-link-is-read-back-in-either-list-style` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/brain/domain.invariants.md#invariant-an-area-is-one-plain-folder-declared-once` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/brain/domain.invariants.md#invariant-an-ignored-folder-is-never-an-area` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/brain/domain.invariants.md#invariant-an-unparsable-block-is-not-written` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/brain/domain.invariants.md#invariant-declared-areas-keep-the-order-written` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/brain/domain.invariants.md#invariant-discovered-areas-follow-the-declared-ones` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/brain/domain.invariants.md#invariant-links-change-through-the-note` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/brain/domain.invariants.md#invariant-only-the-two-lists-change` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/brain/domain.invariants.md#invariant-the-change-time-moves-forward` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/brain/features.md#capture-into-the-brain` | feature | — | unit | passed | — | — |
+| `.devbook/domain/brain/features.md#mcp-brain-scope` | feature | — | unit | passed | — | — |
+| `.devbook/domain/brain/requirements.md#requirement-a-backlink-opens-the-note-in-the-brain` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-book-without-a-cover-draws-a-placeholder` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-brain-note-is-always-editable` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-brain-notes-region-comes-from-its-para-area` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-chapter-of-a-devbook-not-indexed-yet-says-the-index-is-missing` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-clarify-journal-outcome-adds-its-entry-once` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-collection-lists-its-notes-by-type` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-conflict-copy-warns-and-changes-nothing` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-dated-area-lists-newest-first` | requirement | seam · integration · e2e | unit · e2e | skipped | — | skipped, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-deeper-ignored-folder-is-in-no-tab` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-devbook-chapters-region-comes-from-its-folder` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-drag-turns-the-brains-like-a-globe-in-the-hand` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-folder-that-cannot-hold-the-brain-is-refused` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-lens-folder-gives-its-notes-its-life` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-lens-folder-is-no-tab` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-lens-folders-note-keeps-its-folder-as-its-para` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-new-layout-eases-the-camera-home` | requirement | seam · integration · e2e | unit | passed | — | wrong level |
+| `.devbook/domain/brain/requirements.md#requirement-a-note-lists-the-tasks-it-names` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-notes-meta-block-is-its-properties-panel` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-notes-review-date-comes-due` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-phone-photo-lands-beside-the-days-file-linked-once` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-refused-link-keeps-the-work` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-region-or-labels-toggle-leaves-the-camera-as-it-was` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/brain/requirements.md#requirement-a-remark-on-a-brain-note-is-the-brains` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-repo-link-opens-the-repository-chapter` | requirement | seam · integration · e2e | unit · e2e | skipped | — | skipped, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-resolved-repo-link-is-an-edge-to-the-repository-chapter` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/brain/requirements.md#requirement-a-scroll-zooms-toward-the-pointer` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-task-line-is-sent-to-the-inbox-once` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-task-link-is-the-tasks-id` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-a-task-row-counts-the-notes-naming-it-for-the-owner-only` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-add-book-writes-from-the-template` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-an-entry-is-a-timed-line-tagged-with-the-lens` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-an-ignored-folder-has-no-tab` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-an-open-journal-turns-the-day-at-midnight` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-an-unknown-alias-is-not-an-error` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-an-unregistered-alias-is-a-ghost-devbook` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-an-unresolved-repo-link-is-drawn-dashed` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/brain/requirements.md#requirement-author-narrows-the-series-chips` | requirement | seam · integration · e2e | unit | passed | — | wrong level |
+| `.devbook/domain/brain/requirements.md#requirement-backlinks-reach-only-the-owner-and-write-nothing` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-brain-alone-narrows-to-the-tasks-with-no-repository` | requirement | seam · integration · e2e | unit · e2e | skipped | — | skipped, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-brain-and-devbook-marks-keep-their-colours-and-bundles-show-the-links` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-capture-writes-a-note-into-the-inbox-area` | requirement | seam · integration · e2e | unit · e2e | skipped | — | skipped, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-continue-a-series-shows-a-book-once` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-create-conventions-scaffolds-without-overwriting` | requirement | seam · integration · e2e | unit · e2e | skipped | — | skipped, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-create-task-links-the-task-from-its-note` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-ctrl-adds-brain-to-the-pressed-repositories` | requirement | seam · integration · e2e | unit · e2e | skipped | — | skipped, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-ctrlj-jots-from-anywhere` | requirement | seam · integration · e2e | unit | passed | — | wrong level |
+| `.devbook/domain/brain/requirements.md#requirement-every-atlas-control-is-a-full-size-button` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-mark-as-read-on-up-next-stays-on-up-next` | requirement | seam · integration · e2e | unit | passed | — | wrong level |
+| `.devbook/domain/brain/requirements.md#requirement-new-in-your-series-holds-the-books-past-the-last-one-read` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-not-started-yet-holds-what-no-read-book-leads-to` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-nothing-derived-lands-in-the-folder` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-one-area-folder-is-one-tab` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-one-atlas-maps-the-brain-and-every-registered-devbook` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-open-in-vs-code-opens-the-whole-brain` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-plan-this-project-names-the-plan-in-its-note` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-pull-requests-read-the-scope-without-the-brain` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-read-and-wishlist-show-covers-or-a-table` | requirement | seam · integration · e2e | unit | passed | — | wrong level |
+| `.devbook/domain/brain/requirements.md#requirement-reduced-motion-holds-the-atlas-still` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/brain/requirements.md#requirement-selecting-a-mark-opens-its-details-and-follows-it-into-the-devbook` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-shelf-changes-land-in-the-books-own-file` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-show-hidden-brings-hidden-folders-back` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-app-never-writes-a-review-date` | requirement | seam · integration · e2e | unit | passed | — | wrong level |
+| `.devbook/domain/brain/requirements.md#requirement-the-areas-are-the-declared-ones-then-the-discovered-ones` | requirement | seam · integration · e2e | unit · e2e | skipped | — | skipped, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-atlas-draws-the-headers-repository-scope` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-books-tab-is-the-shelf` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-brain-carries-no-repository-chrome` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-brain-chip-brings-the-brain-back-after-a-repo-link` | requirement | seam · integration · e2e | unit · e2e | skipped | — | skipped, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-brain-chip-leads-the-scope` | requirement | seam · integration · e2e | unit · e2e | skipped | — | skipped, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-brains-turn-on-their-own-only-while-nobody-uses-them` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-capture-tool-writes-into-the-inbox-area` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-card-says-where-the-database-is` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-chip-asks-for-a-folder-until-one-is-set` | requirement | seam · integration · e2e | unit · e2e | skipped | — | skipped, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-folder-has-no-default` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-foot-shows-the-zoom-and-the-orientation` | requirement | seam · integration · e2e | unit | passed | — | wrong level |
+| `.devbook/domain/brain/requirements.md#requirement-the-header-toggle-names-what-the-pane-shows` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-journal-tab-opens-on-today-with-its-days` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-keyboard-browses-the-list-without-opening-details` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-knowledge-tools-take-the-brain-scope` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-lens-is-kept-per-device` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-lens-names-its-three-choices-in-words` | requirement | seam · integration · e2e | unit | passed | — | wrong level |
+| `.devbook/domain/brain/requirements.md#requirement-the-life-lens-narrows-the-shelf` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-map-fills-the-atlas-and-its-controls-float-over-it` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-no-repo-chip-is-gone` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-open-note-shows-the-link-a-pickup-wrote` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-pane-follows-the-anchor-and-defaults-to-the-brain` | requirement | seam · integration · e2e | unit · e2e | skipped | — | skipped, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-panel-and-its-controls-act-on-the-current-scope` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-panes-atlas-button-follows-the-flag` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-para-default-holds-someday-after-resources` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-path-stays-out-of-the-folder` | requirement | seam · integration · e2e | unit · e2e | skipped | — | skipped, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-scope-card-offers-one-action-for-its-scope` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-scope-comes-back-with-brain-in-its-place` | requirement | seam · integration · e2e | unit · e2e | skipped | — | skipped, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-selected-book-shows-its-cover-and-series-progress` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-switch-leaves-the-task-filter-alone` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-to-brain-writes-a-note-and-nothing-on-the-feed` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-typed-text-never-becomes-structure` | requirement | seam · integration · e2e | unit · e2e | skipped | — | skipped, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-up-next-is-worked-out-from-status-and-series-alone` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-without-a-brain-index-the-atlas-offers-to-build-one` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-work-and-personal-narrow-every-tab-and-the-brains-search` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/calendar/features.md#calendar-view` | feature | — | unit | passed | — | — |
+| `.devbook/domain/calendar/features.md#planned-hours` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/calendar/requirements.md#requirement-a-day-adds-its-hours-up-against-the-working-day` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/calendar/requirements.md#requirement-a-figure-that-cannot-be-planned-is-refused-with-why` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/calendar/requirements.md#requirement-a-layer-that-cannot-be-read-leaves-the-others` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/calendar/requirements.md#requirement-a-plans-window-is-a-bar-across-its-days` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/calendar/requirements.md#requirement-a-shelf-plan-starts-where-it-is-dropped` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/calendar/requirements.md#requirement-a-shift-drag-sets-hours-and-leaves-the-due-date` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/calendar/requirements.md#requirement-a-week-folds-nothing` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/calendar/requirements.md#requirement-back-to-the-month-holding-the-weeks-thursday` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/calendar/requirements.md#requirement-hours-are-set-from-a-days-add-hours` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/calendar/requirements.md#requirement-no-tasks-filter-narrows-the-calendar` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/calendar/requirements.md#requirement-plans-and-events-are-drawn-without-tasks` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/calendar/requirements.md#requirement-plans-are-drawn-only-while-show-plans-is-ticked` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/calendar/requirements.md#requirement-pressing-a-task-opens-it-in-tasks` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/calendar/requirements.md#requirement-tasks-are-drawn-while-show-tasks-is-ticked` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/calendar/requirements.md#requirement-the-calendar-is-a-header-tab-of-its-own` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/calendar/requirements.md#requirement-the-calendar-keeps-only-its-range-and-choices` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/calendar/requirements.md#requirement-the-range-is-a-month-or-a-week-and-is-remembered` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/calendar/requirements.md#requirement-the-week-opens-where-the-month-is` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/capture/context.md#capture-sources` | setting | — | unit | passed | — | — |
+| `.devbook/domain/capture/domain.invariants.md#invariant-a-captures-tombstone-is-final` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/capture/domain.invariants.md#invariant-acknowledging-releases-the-held-attachments` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/capture/domain.invariants.md#invariant-an-edit-changes-only-a-waiting-captures-title-and-body` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/capture/domain.invariants.md#invariant-attachments-named-are-already-stored` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/capture/domain.invariants.md#invariant-metadata-travels-bytes-do-not` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/capture/domain.invariants.md#invariant-stored-bytes-match-their-digest` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/capture/requirements.md#requirement-a-cloud-that-cannot-transcribe-here-hands-the-rest-of-the-app-run-to-the-device` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/capture/requirements.md#requirement-a-cloud-turn-names-the-language-only-when-one-is-chosen` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/capture/requirements.md#requirement-a-cloud-turn-records-for-five-minutes-at-most` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/capture/requirements.md#requirement-a-failed-transcription-is-a-failed-turn-not-a-fallback` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/capture/requirements.md#requirement-a-page-with-no-date-still-arrives` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/capture/requirements.md#requirement-a-past-edition-is-skipped` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/capture/requirements.md#requirement-a-phone-that-cannot-reach-the-cloud-dictates-on-the-device-without-a-word` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/capture/requirements.md#requirement-a-save-leaves-the-sheet-open-for-the-next-thought` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/capture/requirements.md#requirement-an-edition-is-delivered-once` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/capture/requirements.md#requirement-audio-leaves-the-phone-only-on-a-turn-the-person-starts-with-cloud-chosen` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/capture/requirements.md#requirement-dictation-stays-on-the-device-until-the-person-chooses-cloud` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/capture/requirements.md#requirement-dutch-and-english-month-names-are-read-alike` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/capture/requirements.md#requirement-no-event-page-source-while-the-area-is-off` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/capture/requirements.md#requirement-the-capture-sheet-files-the-thought-where-it-was-told` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/capture/requirements.md#requirement-the-monitor-asks-no-ai-model` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/capture/requirements.md#requirement-the-monitor-reads-pages-only-when-asked` | requirement | seam · integration · e2e | unit · integration | passed | — | name drift |
+| `.devbook/domain/capture/requirements.md#requirement-the-monitor-takes-the-first-step-that-gives-an-edition-to-come` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/dev-pc-management/domain.invariants.md#invariant-a-finished-update-moves-to-history` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/dev-pc-management/domain.invariants.md#invariant-a-machine-is-known-by-its-device-identity` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/dev-pc-management/domain.invariants.md#invariant-all-machine-changes-go-through-the-registry` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/dev-pc-management/domain.invariants.md#invariant-coming-online-needs-a-heartbeat` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/dev-pc-management/domain.invariants.md#invariant-connections-go-only-to-registered-machines` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/dev-pc-management/domain.invariants.md#invariant-pending-updates-are-bounded` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/dev-pc-management/domain.invariants.md#invariant-per-pc-choices-follow-the-machine` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/dev-pc-management/domain.invariants.md#invariant-updates-go-only-to-registered-machines` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/dev-pc-management/requirements.md#requirement-a-group-with-nothing-outstanding-starts-folded` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/dev-pc-management/requirements.md#requirement-an-open-group-shows-its-work-before-what-matches` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/dev-pc-management/requirements.md#requirement-each-kind-tab-counts-the-entries-that-need-action` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/dev-pc-management/requirements.md#requirement-entries-confirmed-by-hand-are-the-checklist` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/dev-pc-management/requirements.md#requirement-last-run-shows-the-last-finished-run` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/dev-pc-management/requirements.md#requirement-needs-you-lists-every-action-in-a-fixed-order` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/dev-pc-management/requirements.md#requirement-overview-is-where-a-new-machine-opens` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/dev-pc-management/requirements.md#requirement-the-footer-names-where-the-setup-comes-from` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/dev-pc-management/requirements.md#requirement-the-headline-counts-each-kind-of-outstanding-in-order` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/dev-pc-management/requirements.md#requirement-the-headline-figures-count-the-entries-this-machine-wants` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/dev-pc-management/requirements.md#requirement-the-host-filter-narrows-every-overview-figure` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/dev-pc-management/requirements.md#requirement-the-host-filter-narrows-every-tab-and-every-count` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/dev-pc-management/requirements.md#requirement-the-strips-transcript-link-opens-the-last-run` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/dev-pc-management/requirements.md#requirement-the-tab-and-the-host-filter-are-remembered-on-this-machine` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/dev-pc-management/requirements.md#requirement-the-updates-split-adds-up-to-the-updates-figure` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/context.md#devbook-editing` | feature-flag | — | unit | passed | — | — |
+| `.devbook/domain/devbook/context.md#devbook-status` | feature-flag | — | unit | passed | — | — |
+| `.devbook/domain/devbook/domain.invariants.md#invariant-a-deletion-replicates-without-the-remarks-body` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/devbook/domain.invariants.md#invariant-a-draft-stays-on-this-device` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/devbook/domain.invariants.md#invariant-a-refused-operation-writes-nothing` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/devbook/domain.invariants.md#invariant-a-remark-is-never-written-into-a-repository` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/devbook/domain.invariants.md#invariant-a-remark-the-sync-service-would-refuse-stays-on-this-device` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/devbook/domain.invariants.md#invariant-a-roadmap-contribution-draws-no-graph-edge` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/devbook/domain.invariants.md#invariant-a-state-is-one-of-its-kinds-row` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/devbook/domain.invariants.md#invariant-a-state-the-sync-service-would-refuse-stays-on-this-device` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/devbook/domain.invariants.md#invariant-a-subject-has-one-id-on-every-device` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/devbook/domain.invariants.md#invariant-a-subjects-state-is-never-written-into-a-repository` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/devbook/domain.invariants.md#invariant-an-acceptance-stands-on-an-approval-at-the-same-fingerprint` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/devbook/domain.invariants.md#invariant-an-import-never-overwrites-a-remark-the-store-holds` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/devbook/domain.invariants.md#invariant-an-import-never-overwrites-a-state-the-store-holds` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/devbook/domain.invariants.md#invariant-an-imported-remark-keeps-its-authored-time` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/devbook/domain.invariants.md#invariant-an-imported-state-keeps-its-authored-time` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/devbook/domain.invariants.md#invariant-an-unreadable-effort-is-no-estimate` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/devbook/domain.invariants.md#invariant-approve-and-accept-take-a-proposal-alone` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/devbook/domain.invariants.md#invariant-deleting-a-written-remark-leaves-a-tombstone` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/devbook/domain.invariants.md#invariant-each-change-stamps-the-remark-later-than-the-copy-it-changed` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/devbook/domain.invariants.md#invariant-each-change-stamps-the-state-later-than-the-copy-it-changed` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/devbook/domain.invariants.md#invariant-leaving-a-decision-step-withdraws-the-decisions-above-it` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/devbook/domain.invariants.md#invariant-the-later-version-of-a-subjects-state-wins-whole` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/devbook/domain.invariants.md#invariant-the-newer-version-of-a-remark-wins-whole` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/devbook/requirements.md#requirement-a-chapter-is-compared-section-by-section` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-cluster-keeps-one-tab-stop-across-a-re-read` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-commit-is-compared-with-its-first-parent-the-branch-with-its-merge-base` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-context-is-one-page-however-it-is-reached` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-demo-is-a-button-on-its-page` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-dot-on-all-layers-opens-its-layer-on-its-technology` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-failed-branch-load-leaves-the-known-sources-offered` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-feature-or-requirement-shows-the-tasks-naming-it` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-features-rules-show-under-it` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-journeys-run-is-read-from-the-evidence-branch-first` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-kinds-row-reads-its-heading-and-counts-its-pages` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-lens-shows-only-what-the-chapter-and-the-graph-record` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-a-lifecycle-draws-as-one-row-of-states` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-named-branchs-remarks-show-only-on-that-branch` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-partial-or-refused-answer-is-said` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-records-state-is-shown-from-the-apps-store` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-remark-follows-its-passage` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-remark-whose-passage-has-gone-is-never-dropped` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-result-opens-in-its-own-devbook` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-a-review-folder-is-a-path-inside-the-repository` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-a-review-folder-is-read-only` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-a-review-note-never-travels-as-the-chapters-content` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-rule-chapter-shows-how-far-its-proof-reached` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-rule-is-its-claim-and-its-proof` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-scope-chip-narrows-to-one-source` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-a-screenshot-from-the-evidence-branch-names-its-commit` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-selected-element-opens-its-inspector` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-source-with-no-database-is-named` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-a-split-file-is-a-child-of-its-kinds-row` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-sweep-replaces-only-the-verdicts-of-the-chapters-it-checked` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-technology-from-another-folder-is-measured-not-counted` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-a-technology-naming-itself-is-not-its-own-user` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-a-technology-not-yet-adopted-is-drawn-hollow` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-a-typed-branch-is-checked-before-it-is-refused` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-unit-draws-the-flows-its-chapter-opens-with` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-unit-feature-or-term-shows-the-brain-notes-linking-to-it` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-units-events-say-who-hears-them-and-when-none-is-sent-yet` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-units-rules-show-wherever-they-apply` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-a-verdict-keeps-the-sweeps-word` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-about-links-to-how-the-aggregate-moves-and-is-built` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-an-enum-row-reads-the-words-before-its-values` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-an-open-layer-groups-its-technologies-by-type-family` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-an-overlay-counts-the-records-on-each-card` | requirement | seam · integration · e2e | unit | passed | — | wrong level |
+| `.devbook/domain/devbook/requirements.md#requirement-an-unsplit-domain-picks-its-units-in-the-page` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-another-tools-state-is-carried-as-written` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-any-other-file-opens-as-written` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-at-most-ten-paths-to-a-foundation` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-branches-load-once-per-session-in-the-background` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-breaks-if-it-changes-counts-the-users-transitively` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-changed-chapters-are-listed-and-other-files-counted` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-clusters-opens-on-the-selections-layer` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-code-is-drawn-from-the-source-on-demand` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-colour-follows-the-type-family` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-complexity-is-rests-on-plus-depth-banded` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-decision-state-is-shown-beside-the-status` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-dependencies-are-the-neighbours-atop-the-contexts-page` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-dependencies-groups-by-hop-or-by-layer` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-dependencies-shows-a-technology-at-its-nearest-hop` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-depth-is-the-longest-chain-to-a-foundation` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-each-branch-says-what-it-changes-and-how-far-it-is-from-the-default-branch` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-each-cluster-on-all-layers-is-one-tab-stop` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-events-reads-each-event-as-a-contract` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-every-drawn-technology-is-a-button` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-every-pointer-view-has-a-list-companion` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-features-stand-in-columns-by-what-they-build-on` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-fields-groups-each-classs-attributes-by-kind` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-five-views-replace-the-atlas-and-layers-tabs` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-leaving-a-decision-step-takes-its-record-with-it` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-leaving-the-field-mid-search-switches-nothing` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-model-draws-the-aggregates-boundary` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-no-trace-table-no-mark` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-one-file-keeps-one-key-the-sections-first` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-only-a-branch-can-be-reviewed` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-only-a-record-in-adr-or-tdr-carries-a-state` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-only-branches-that-change-the-devbook-are-suggested` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-open-review-notes-are-imported-once-as-remarks` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-overview-is-the-contexts-boundary` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-picking-a-feature-shows-its-detail` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-planning-fields-are-not-drawn` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-records-and-chapters-show-where-they-land-in-the-model` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-remarks-in-the-margin-never-push-the-chapter-apart` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-requirements-read-as-the-design-lays-them-out` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-requirements-read-per-feature-with-their-proof` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-rests-on-counts-the-depends-on-transitively` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-results-are-grouped-by-source-brain-first` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-review-folders-follow-the-repository-to-every-device` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-status-is-changed-from-the-inspector` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-switching-says-what-is-read` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-technical-detail-is-on-model-only` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-technologies-at-one-place-are-one-point` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-the-architecture-panel-is-always-the-architecture-surface` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-the-clone-says-how-far-it-is-from-its-upstream` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-the-clusters-trail-keeps-the-last-six` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-the-complexity-quadrants-split-at-35-and-45` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-the-context-map-reads-as-a-map-and-as-a-list` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-the-default-branchs-states-are-imported-once` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-the-features-page-opens-on-its-title-lead-and-legend` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-the-flag-off-keeps-todays-domain-view` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-the-glossary-lists-terms-and-model-chapters-a-to-z` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-the-inspector-opens-on-status-sits-on-and-used-by` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-the-members-of-a-cycle-share-one-depth` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-the-menu-lists-the-files-in-reading-order` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-the-review-lists-the-branchs-own-commits` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-the-rules-are-the-always-true-tab` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-the-selection-is-shared-across-the-views` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-the-supplementary-views-move-in-their-own-way` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-the-used-by-axis-is-square-root-scaled` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-the-version-control-is-offered-only-for-the-clone` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-the-zoom-bar-names-each-levels-element` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-type-lenses-shows-one-card-per-type-in-use` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-typing-narrows-the-sources` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-underscore-files-stay-hidden` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-used-by-counts-the-direct-users` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/devbook/requirements.md#requirement-wording-is-the-chapters-own` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-zooming-moves-one-level-and-keeps-the-selection` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/events/domain.invariants.md#invariant-a-changed-address-is-not-looked-up-yet` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-a-cost-is-not-negative-and-names-its-currency` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-a-key-date-has-a-label` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-a-knowledge-event-has-a-title` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-a-lookup-answer-lands-only-on-the-address-it-was-asked-for` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-a-lookup-answer-never-moves-the-lookup-back` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-a-map-point-lies-on-the-globe` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-a-note-or-task-is-linked-once` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-a-place-is-a-venue-or-online` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-a-point-exists-exactly-when-the-address-is-placed` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-a-request-names-one-event-and-one-talk-note` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-a-request-never-changes` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-a-series-has-a-name` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-a-skipped-event-has-a-reason` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-a-talk-note-leaves-the-inbox-only-once-its-brain-link-is-saved` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-a-time-carries-its-utc-offset` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-a-verdict-waits-for-the-event` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-an-address-has-a-part` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-an-event-holds-at-most-one-harvest-task` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-an-event-is-skipped-only-before-it-is-attended` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-an-events-harvest-task-is-filed-under-the-id-derived-from-it` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-an-online-place-has-no-address-and-no-point` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-dates-name-their-source` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-harvested-and-skipped-are-final` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-harvested-completes-only-the-events-own-harvest-task` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-only-a-going-event-past-its-end-day-is-due` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-only-a-linked-note-is-replaced` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-only-an-event-with-no-harvest-task-is-removed` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-the-end-is-not-before-the-start` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/domain.invariants.md#invariant-the-state-moves-only-forward` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/events/features.md#add-an-event-over-mcp` | sub-feature | — | unit · integration | passed | — | — |
+| `.devbook/domain/events/features.md#to-event-route` | feature | — | unit | passed | — | — |
+| `.devbook/domain/events/requirements.md#requirement-a-brain-note-shows-by-its-title` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-a-harvest-task-is-filed-the-day-after` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-a-moved-brain-note-shows-as-missing` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-a-numbered-event-out-of-view-shows-on-the-maps-edge` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-a-prep-task-files-under-the-brain` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-a-routed-item-becomes-a-spotted-event` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/events/requirements.md#requirement-a-talk-note-is-attached-through-a-desktop` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-a-task-does-not-show-its-event` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-an-address-is-geocoded-once-when-it-is-saved` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-an-assistant-adds-an-event-in-one-write` | requirement | seam · integration · e2e | integration · unit | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-an-event-added-by-mistake-can-be-removed` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-an-event-moves-forward-and-may-skip-states` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-an-event-needs-only-a-title` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-an-event-off-the-map-says-why` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-an-existing-task-can-be-linked` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-an-item-without-dates-still-arrives` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/events/requirements.md#requirement-an-open-pane-shows-a-change-made-elsewhere` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-decided-events-span-their-days` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/events/requirements.md#requirement-finishing-the-task-leaves-the-event` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-found-dates-travel-with-the-item` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/events/requirements.md#requirement-harvested-completes-the-harvest-task` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-harvested-files-the-talk-notes-into-the-brain` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-key-dates-mark-their-day` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/events/requirements.md#requirement-look-up-now-says-when-nothing-was-looked-up` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-no-events-layer-while-the-area-is-off` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/events/requirements.md#requirement-no-events-screen-while-the-area-is-off` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-one-harvest-task-per-event` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-picking-a-pin-or-a-row-selects-the-event-in-both` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-skipping-asks-why` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-the-calendar-changes-no-event` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/events/requirements.md#requirement-the-event-lists-its-tasks-with-their-status` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-the-harvest-raises-no-notification` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/events/requirements.md#requirement-the-map-says-when-it-has-no-key` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-the-map-says-when-it-is-offline` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-the-mcp-tool-is-withdrawn-while-the-area-is-off` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/events/requirements.md#requirement-the-pane-is-withdrawn-while-the-area-is-off` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-the-pane-lists-events-by-date-upcoming-then-past` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-the-phone-reads-events` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-the-venue-field-says-where-the-event-is-on-the-map` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/events/requirements.md#requirement-upcoming-events-on-the-map-are-numbered-in-date-order` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/inbox/context.md#inbox-routing-rules` | setting | — | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#classification` | invariants | — | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#inbox-item` | invariants | — | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-a-decided-item-is-offered-nothing` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-a-deferred-item-resurfaces` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-a-deleted-item-still-owes-the-phone-what-it-owed` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-a-file-is-on-this-machine-or-it-is-not-never-both` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-a-file-no-fetch-could-honour-is-refused` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-a-file-with-no-name-or-type-is-still-a-file` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-a-group-is-named` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-a-list-is-named` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-a-merged-item-names-its-task-as-a-task` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-a-person-among-capture-tags-is-refused` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-a-person-is-never-a-tag` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-a-reopened-item-outlasts-its-own-tombstone` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-a-resent-capture-is-the-same-capture` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-a-routed-item-is-never-archived` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-a-source-person-is-an-name-tag` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-a-suggestion-is-turned-down-once-by-its-key` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-a-synced-item-keeps-the-captures-id` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-a-turned-down-suggestion-is-never-offered-again` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-an-archived-item-is-never-routed` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-an-item-holds-each-file-once` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-capture-tags-go-through-settags` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-deferring-again-changes-the-review-date` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-deleting-a-list-unfiles-its-items` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-each-file-has-one-safe-name-in-its-items-folder` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-every-item-has-a-content-kind` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-filing-is-not-triage` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-items-are-filed-only-in-lists-that-exist` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-one-routing-target` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-only-an-open-replica-capture-takes-the-phones-later-wording` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-recording-a-file-again-changes-nothing-about-it` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-removing-a-group-never-removes-a-list` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-reopening-an-item-records-when` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-repositories-are-distinct` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-source-link-and-capture-instant-never-change` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-status-follows-the-lifecycle` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-suggesting-changes-nothing` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-tags-are-bare-and-distinct` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-the-captures-person-travels-as-its-one-name-tag` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-what-the-capture-said-about-a-file-never-changes` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.invariants.md#invariant-what-the-item-carries-is-not-suggested` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.md#attachment` | value-object | — | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.md#classification` | domain-service | — | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.md#event-facts` | value-object | — | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.md#inbox-group` | aggregate | — | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.md#inbox-item` | aggregate | — | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.md#inbox-list` | aggregate | — | unit | passed | — | — |
+| `.devbook/domain/inbox/domain.md#triage` | domain-service | — | unit | passed | — | — |
+| `.devbook/domain/inbox/features.md#act-on-several-at-once` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/inbox/features.md#add-by-hand` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/inbox/features.md#ai-triage-cards` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/inbox/features.md#ai-triage-pass` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/inbox/features.md#archive` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/inbox/features.md#before-you-route` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/inbox/features.md#capture-attachments` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/inbox/features.md#classification-and-enrichment` | feature | — | unit | passed | — | — |
+| `.devbook/domain/inbox/features.md#create-plan-from-an-item` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/inbox/features.md#defer` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/inbox/features.md#delete` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/inbox/features.md#journal-widget` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/inbox/features.md#order-a-batch-with-the-drafter` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/inbox/features.md#organise-into-lists-and-groups` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/inbox/features.md#queue-health-bar` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/inbox/features.md#quick-triage-shortcuts` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/inbox/features.md#related-items-and-tasks` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/inbox/features.md#route-a-batch-to-tasks` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/inbox/features.md#route-to-brain` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/inbox/features.md#route-to-event` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/inbox/features.md#route-to-tasks` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/inbox/features.md#share-to-journal` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/inbox/features.md#triage-mode` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/inbox/features.md#undo-a-decision` | sub-feature | — | unit · integration | passed | — | — |
+| `.devbook/domain/inbox/features.md#work-the-queue-over-mcp` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/inbox/requirements.md#requirement-a-batch-is-one-plan` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-batch-never-registers-a-repository` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-brain-note-never-rides-the-task-feed` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-capture-lands-whatever-happens-to-its-files` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/inbox/requirements.md#requirement-a-days-journal-lines-are-one-journal-item-saved-on-the-phone-first` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/inbox/requirements.md#requirement-a-decided-item-is-left-out-and-named` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-decided-item-keeps-its-tags-and-repositories` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-deleted-capture-does-not-come-back` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-desktop-edit-to-a-note-reaches-the-phone` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/inbox/requirements.md#requirement-a-downloaded-recording-is-transcribed-once-per-file` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-failed-call-hides-the-cards` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-failed-transcription-changes-nothing` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-file-is-kept-only-when-it-matches-what-was-sent` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/inbox/requirements.md#requirement-a-file-no-fetch-could-honour-is-left-off-the-item` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-journal-never-waits-in-the-desktop-inbox` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/inbox/requirements.md#requirement-a-key-does-what-its-button-does` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-key-in-a-field-types` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-long-m4a-recording-is-transcribed-in-five-minute-parts` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-long-recording-rolls-over-to-a-second-part-without-a-gap` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-meeting-is-started-from-the-editor` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-meeting-reaches-the-desktop-as-a-meeting` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/inbox/requirements.md#requirement-a-note-made-on-the-phone-reaches-the-desktop-as-a-note` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/inbox/requirements.md#requirement-a-note-saves-itself-as-it-is-written` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/inbox/requirements.md#requirement-a-note-takes-aac-audio-files` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-note-that-lost-its-transcript-is-repaired` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-partial-failure-names-what-it-did-not-change` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-person-can-retry-a-failed-file` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/inbox/requirements.md#requirement-a-phone-call-pauses-the-recording-until-the-reader-resumes-it` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-phone-delete-archives-the-open-item` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-phone-edit-to-a-capture-reaches-the-open-item` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-recording-cut-off-by-a-killed-app-is-kept` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-recording-that-failed-three-times-waits-for-retry` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-recording-uploads-over-any-connection` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/inbox/requirements.md#requirement-a-recording-whose-note-is-deleted-elsewhere-gets-a-note-of-its-own` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-refused-batch-routes-nothing` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-replayed-sync-page-downloads-nothing-twice` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/inbox/requirements.md#requirement-a-rolled-over-recording-is-written-in-part-order` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-service-without-the-edit-route-sets-the-edit-aside` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-share-through-journal-is-a-line-in-todays-journal` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-shift-press-picks-the-run` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-suggestion-that-cannot-be-taken-says-why` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-turned-down-suggestion-does-not-come-back` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-waiting-for-card-asks-who-before-it-routes` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-a-waiting-for-proposal-applies-with-the-name-the-reader-leaves` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-adding-to-an-existing-plan-files-each-capture-under-the-plans-tag` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-ai-cards-come-first-and-the-suggestions-are-numbered-after-them` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-an-answer-reaching-outside-the-batch-is-refused-whole` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-an-archived-note-leaves-the-phone` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/inbox/requirements.md#requirement-an-assistants-capture-lands-in-the-inbox` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-an-edit-on-the-phone-is-kept-without-a-save-button` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-an-emptied-slice-reports-the-session` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-an-imported-item-arrives-unprocessed` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/inbox/requirements.md#requirement-an-imported-item-is-filed-only-into-a-list-that-exists` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/inbox/requirements.md#requirement-an-item-the-batch-cannot-carry-is-left-out-and-named` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-an-items-kind-follows-its-files` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/inbox/requirements.md#requirement-an-old-journal-address-opens-the-inbox` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-an-undo-that-fails-is-kept-for-the-next-u` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-an-undone-decision-outlasts-its-sync-echo` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-an-unknown-page-starts-a-series-named-after-it` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-apply-takes-each-decision-through-its-own-act` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-ctrlenter-files-the-title-and-the-notes` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-delete-removes-the-item-after-asking` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-done-now-creates-the-task-already-ticked` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-each-applied-decision-can-be-undone` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-each-item-is-decided-by-its-own-act` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-each-item-keeps-its-own-routing` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-each-journal-line-reaches-the-days-file-once-as-the-phones` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-earlier-captures-fold-into-a-tray` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-enter-files-the-capture-fields-title` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-escape-closes-the-notes-editor` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-every-decision-of-the-session-can-be-undone-newest-first` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-inferred-dependencies-are-proposals-a-person-can-turn-off` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-items-the-model-could-not-place-go-back-to-triage` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-kind-chips-narrow-the-phone-inbox` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-kind-pills-are-led-by-all` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-leaving-triage-keeps-the-readers-place` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-low-confidence-proposals-start-unaccepted` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-meetings-have-a-mark-and-a-chip-of-their-own` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/inbox/requirements.md#requirement-merging-comments-on-the-task-and-archives-the-capture` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-move-to-backlog-may-set-a-due-date-or-my-day` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/inbox/requirements.md#requirement-no-brain-folder-no-route` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-no-to-event-route-while-the-area-is-off` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-nothing-changes-until-apply` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-nothing-is-applied-until-the-reader-takes-it` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-one-key-takes-a-suggestion` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-one-route-at-a-time` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-only-the-settled-fields-are-sent` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-routed-tasks-carry-the-items-files` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/inbox/requirements.md#requirement-routing-rules-are-kept-only-when-every-line-reads` | requirement | seam · integration · e2e | unit | passed | — | wrong level |
+| `.devbook/domain/inbox/requirements.md#requirement-rows-are-grouped-by-day` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-s-n-and-w-take-someday-done-now-and-waiting-for` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-several-repositories-are-picked-at-once` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-shiftenter-opens-the-notes-editor` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-sibling-tasks-name-each-other-and-share-a-tag` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-someday-routes-to-brain-into-the-someday-area` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-sources-open-from-the-header` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-t-starts-triage-g-goes-to-the-tags-u-undoes` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-tags-are-added-not-replaced` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-tasks-is-refreshed-once-per-batch` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-the-bar-splits-the-whole-unprocessed-queue-by-age` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-the-brains-inbox-area-is-counted-beside-the-inbox` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-the-decisions-stay-at-the-foot-of-the-detail` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-the-detail-view-shows-every-file-an-item-arrived-with` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/inbox/requirements.md#requirement-the-drafter-is-asked-only-on-the-press` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-the-editors-type-switch-says-what-the-words-become` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-the-event-joins-the-series-of-its-watched-page` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-the-first-refusal-stops-apply-and-is-named` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-the-inbox-is-clear-only-when-the-brains-inbox-area-is-too` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-the-inbox-journal-field-writes-a-stamped-line-into-todays-journal` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-the-item-is-saved-before-any-file-is-downloaded` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/inbox/requirements.md#requirement-the-journal-widget-opens-the-inbox-journal-field` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-the-last-decision-is-shown-with-undo` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-the-model-is-asked-only-when-an-item-is-opened-in-triage` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-the-old-notes-address-opens-the-inbox-on-notes` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/inbox/requirements.md#requirement-the-pass-proposes-a-decision-with-a-reason-for-every-item` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-the-phone-hears-about-a-deleted-capture` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-the-phone-inbox-shows-today-as-one-stream` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-the-phone-offers-no-triage` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/inbox/requirements.md#requirement-the-phone-says-when-the-desktop-already-dealt-with-a-capture` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-the-recording-leaves-the-note-once-its-transcript-is-written` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-the-selection-follows-what-is-shown` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-the-transcript-and-summary-are-appended-to-the-note-as-it-stands` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-to-brain-files-where-the-destination-picker-points` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-to-brain-writes-the-item-as-a-note-in-the-brains-inbox-area` | requirement | seam · integration · e2e | unit · e2e | skipped | — | skipped, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-to-event-routes-once-after-the-event-exists` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-triage-counts-the-session` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-triage-moves-on-after-each-decision` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-triage-shows-the-decisions-as-buttons` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-typing-is-never-taken-as-a-suggestion` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-undoing-a-merge-keeps-the-comment` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-undoing-a-move-to-the-backlog-deletes-only-unstarted-tasks` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-unsent-words-wait-while-another-tab-is-open` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-up-next-shows-what-follows` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-waiting-for-creates-the-task-with-its-waiting-for` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-without-a-drafter-the-ask-says-why-it-cannot-run` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/inbox/requirements.md#requirement-without-foundry-no-ai-surface-is-shown` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/insights/context.md#weekly-usage-reset` | setting | — | unit | passed | — | — |
+| `.devbook/domain/insights/domain.invariants.md#invariant-an-ai-assisted-entry-names-its-tool` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/insights/domain.invariants.md#invariant-an-entry-has-a-time` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/insights/domain.invariants.md#invariant-an-entry-has-an-activity-kind` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/insights/domain.invariants.md#invariant-an-entry-names-its-source` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/insights/domain.invariants.md#invariant-summaries-never-change-entries` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/insights/domain.invariants.md#invariant-the-ledger-is-append-only` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/insights/features.md#ai-providers-overview` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/insights/features.md#asking-ai-about-a-part` | sub-feature | — | integration | passed | — | — |
+| `.devbook/domain/insights/features.md#deltas-against-the-previous-window` | sub-feature | — | integration · unit | passed | — | — |
+| `.devbook/domain/insights/features.md#drift-at-a-glance` | sub-feature | — | unit · integration | passed | — | — |
+| `.devbook/domain/insights/features.md#hours-worked` | sub-feature | — | unit · integration | passed | — | — |
+| `.devbook/domain/insights/features.md#six-tabs-and-what-each-answers` | sub-feature | — | integration | passed | — | — |
+| `.devbook/domain/insights/features.md#spend-against-a-monthly-budget` | sub-feature | — | unit · integration | passed | — | — |
+| `.devbook/domain/insights/features.md#the-header-and-its-controls` | sub-feature | — | integration · unit | passed | — | — |
+| `.devbook/domain/insights/features.md#the-longest-sessions` | sub-feature | — | unit · integration | passed | — | — |
+| `.devbook/domain/insights/features.md#the-weekly-brief` | sub-feature | — | unit · integration | passed | — | — |
+| `.devbook/domain/insights/features.md#what-needs-you` | sub-feature | — | unit · integration | passed | — | — |
+| `.devbook/domain/insights/features.md#what-the-sessions-cost-and-shipped` | sub-feature | — | unit · integration | passed | — | — |
+| `.devbook/domain/insights/features.md#when-each-usage-source-was-last-read` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/insights/features.md#whether-each-plan-will-land-in-its-window` | sub-feature | — | unit · integration | passed | — | — |
+| `.devbook/domain/insights/requirements.md#requirement-a-blocked-date-counts-all-its-work-outside` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/insights/requirements.md#requirement-a-figure-is-compared-with-the-window-just-before-it` | requirement | seam · integration · e2e | integration · unit | passed | — | name drift |
+| `.devbook/domain/insights/requirements.md#requirement-a-parts-ask-ai-begins-a-question-naming-the-part` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/insights/requirements.md#requirement-a-week-sums-its-days` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/insights/requirements.md#requirement-actual-hours-split-at-the-edges-of-office-hours` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/insights/requirements.md#requirement-an-empty-list-says-nothing-needs-you` | requirement | seam · integration · e2e | unit · integration | passed | — | name drift |
+| `.devbook/domain/insights/requirements.md#requirement-an-unblocked-date-has-its-weekdays-office-hours` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/insights/requirements.md#requirement-needs-you-lists-its-items-in-rule-order` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/insights/requirements.md#requirement-no-delta-without-the-whole-previous-window` | requirement | seam · integration · e2e | unit · integration | passed | — | name drift |
+| `.devbook/domain/insights/requirements.md#requirement-no-part-offers-ask-ai-while-the-assistant-is-off` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/insights/requirements.md#requirement-rework-needs-you-above-a-quarter-of-the-reviewed-pull-requests` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/insights/requirements.md#requirement-the-month-end-projection-runs-on-the-last-seven-days` | requirement | seam · integration · e2e | unit · integration | passed | — | name drift |
+| `.devbook/domain/insights/requirements.md#requirement-the-pane-opens-on-the-overview` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/insights/requirements.md#requirement-the-tabs-come-in-a-fixed-order` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/notifications/domain.invariants.md#invariant-a-choice-that-takes-text-comes-with-text` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/notifications/domain.invariants.md#invariant-a-notification-opens-with-at-most-six-screenshots` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/notifications/domain.invariants.md#invariant-a-question-has-an-answer-spec-and-a-subject` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/notifications/domain.invariants.md#invariant-a-question-has-at-most-one-answer` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/notifications/domain.invariants.md#invariant-a-reply-comes-from-a-device-paired-now` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/notifications/domain.invariants.md#invariant-a-reply-comes-from-the-same-owner` | invariant | unit | unit · integration | passed | — | — |
+| `.devbook/domain/notifications/domain.invariants.md#invariant-a-reply-fits-the-answer-spec` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/notifications/domain.invariants.md#invariant-a-reply-to-a-closed-question-is-rejected` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/notifications/domain.invariants.md#invariant-an-acknowledgement-settles-only-an-open-alert` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/notifications/domain.invariants.md#invariant-an-origin-stays-within-its-bounds` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/notifications/domain.invariants.md#invariant-an-owner-only-question-takes-only-the-owners-reply` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/notifications/domain.invariants.md#invariant-kind-and-severity-come-from-their-fixed-sets` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/notifications/domain.invariants.md#invariant-no-deadline-and-no-default-answer` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/notifications/domain.invariants.md#invariant-only-an-alert-carries-actions-each-a-backlog-window-link` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/notifications/domain.invariants.md#invariant-only-the-owner-instance-changes-a-notification` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/notifications/domain.invariants.md#invariant-state-moves-only-forward-from-open` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/notifications/domain.invariants.md#invariant-title-and-summary-stay-within-their-bounds` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/notifications/requirements.md#requirement-a-dictated-answer-is-sent-only-when-the-person-sends-it` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/notifications/requirements.md#requirement-a-jump-to-a-notification-lands-on-it-for-that-visit` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/notifications/requirements.md#requirement-a-notification-closes-when-its-subject-ends` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/notifications/requirements.md#requirement-a-notification-has-no-deadline-and-no-default-answer` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/notifications/requirements.md#requirement-a-question-names-its-subject` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/notifications/requirements.md#requirement-a-question-offers-one-of-four-answer-shapes` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/notifications/requirements.md#requirement-a-redeemed-pairing-code-is-confirmed-on-the-desktop-that-showed-it` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/notifications/requirements.md#requirement-a-remark-left-elsewhere-raises-an-alert` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/notifications/requirements.md#requirement-a-run-at-personal-validation-asks-to-be-approved` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/notifications/requirements.md#requirement-a-schedule-or-loop-session-that-needs-the-person-raises-one-alert` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/notifications/requirements.md#requirement-a-source-publishes-an-alert-or-a-question` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/notifications/requirements.md#requirement-a-viewer-acknowledges-an-alert-through-its-owner` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/notifications/requirements.md#requirement-a-viewers-reply-becomes-the-answer-only-when-the-owner-accepts-it` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/notifications/requirements.md#requirement-an-agent-attaches-images-to-an-alert-or-a-question` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/notifications/requirements.md#requirement-an-alerts-actions-stay-on-its-owner` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/notifications/requirements.md#requirement-an-answer-given-in-the-centre-stays-in-view-until-another-is-picked` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/notifications/requirements.md#requirement-an-invalid-reply-can-be-sent-again` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/notifications/requirements.md#requirement-android-is-the-only-phone-platform` | requirement | seam · integration · e2e | integration · unit | passed | — | name drift |
+| `.devbook/domain/notifications/requirements.md#requirement-any-paired-viewer-may-answer-unless-the-question-says-owner-only` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/notifications/requirements.md#requirement-attaching-images-needs-the-scope-to-report-runs` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/notifications/requirements.md#requirement-each-centre-filter-counts-what-it-would-list` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/notifications/requirements.md#requirement-each-phone-filter-counts-what-it-keeps-and-shows-only-a-real-choice` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/notifications/requirements.md#requirement-kind-narrows-the-centre-to-questions-or-alerts` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/notifications/requirements.md#requirement-one-refused-image-refuses-the-call` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/notifications/requirements.md#requirement-only-a-file-in-a-registered-checkout-is-read` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/notifications/requirements.md#requirement-phone-filters-never-hide-what-waits` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/notifications/requirements.md#requirement-the-centre-follows-the-headers-repository-scope` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/notifications/requirements.md#requirement-the-centre-groups-its-list-with-what-waits-first` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/notifications/requirements.md#requirement-the-centre-lists-open-notifications-until-show-settled-is-pressed` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/notifications/requirements.md#requirement-the-centre-never-hides-what-waits` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/notifications/requirements.md#requirement-the-centre-remembers-its-choices-and-clear-filters-resets-only-the-filters` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/notifications/requirements.md#requirement-the-first-valid-reply-wins` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/notifications/requirements.md#requirement-the-owner-publishes-the-repository-a-notification-is-about` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/notifications/requirements.md#requirement-the-person-clears-older-notifications-through-an-agent` | requirement | seam · integration · e2e | seam · integration | passed | — | name drift |
+| `.devbook/domain/notifications/requirements.md#requirement-the-phone-filters-its-notifications-by-system-and-repository` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/notifications/requirements.md#requirement-the-phone-remembers-its-filters-until-the-person-clears-them` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/notifications/requirements.md#requirement-the-publisher-closes-a-notification` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/repositories/context.md#pull-requests` | feature-flag | — | unit | passed | — | — |
+| `.devbook/domain/repositories/domain.invariants.md#invariant-a-rename-or-merge-keeps-the-repository-archived` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/repositories/domain.invariants.md#invariant-a-rename-relabels-only-an-alias-that-is-still-its-old-name` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/repositories/domain.invariants.md#invariant-a-scan-populates-the-package-manifests` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/repositories/domain.invariants.md#invariant-a-scan-syncs-the-github-metadata` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/repositories/domain.invariants.md#invariant-an-environment-has-one-home` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/repositories/domain.invariants.md#invariant-an-environment-keeps-its-name-and-says-how-to-reach-it` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/repositories/domain.invariants.md#invariant-archiving-keeps-the-repositorys-identity-and-settings` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/repositories/domain.invariants.md#invariant-arranging-an-environment-leaves-its-launch-link-alone` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/repositories/domain.invariants.md#invariant-every-scan-records-a-health-snapshot` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/repositories/domain.invariants.md#invariant-only-a-registered-repository-is-scored` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/repositories/domain.invariants.md#invariant-the-default-repository-is-the-first-active-one` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/repositories/domain.invariants.md#invariant-the-last-active-repository-cannot-be-archived` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/repositories/domain.invariants.md#invariant-the-registry-holds-no-environment-secret` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/repositories/features.md#lanes-that-filter-the-list` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/repositories/features.md#one-verdict-per-pull-request` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/repositories/features.md#pull-request-readiness` | feature | — | unit | passed | — | — |
+| `.devbook/domain/repositories/features.md#re-run-failed` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/repositories/features.md#the-detail-panel-of-a-pull-request` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/repositories/requirements.md#requirement-a-branch-or-folder-git-would-not-take-is-refused` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-a-pull-request-asking-for-your-review-says-so` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-a-pull-request-row-shows-approvals-over-required` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-a-pull-request-row-shows-its-checks-as-passed-over-total` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-a-pull-request-with-published-evidence-wears-the-evidence-chip` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-a-remembered-scope-drops-an-archived-repository` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-an-archived-repositorys-devbook-is-read-only` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-an-archived-repositorys-linked-tasks-stop-syncing` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-an-empty-evidence-branch-turns-the-source-off` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-archive-and-unarchive-are-offered-on-the-repositorys-row` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-archived-travels-to-a-paired-device` | requirement | seam · integration · e2e | unit | — | — | wrong level, linked test missing, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-archiving-is-suggested-and-never-inferred` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-archiving-offers-to-move-or-drop-the-open-tasks` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-checks-and-approvals-are-named-for-screen-readers-only` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-filing-under-an-archived-repository-keeps-it-archived` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-finished-work-of-an-archived-repository-still-counts` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-github-reads-skip-an-archived-repository` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-no-devbook-snapshot-is-fetched-for-an-archived-repository` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-pickers-and-the-scope-hide-an-archived-repository` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-remarks-are-not-written-into-an-archived-devbook` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-show-archived-is-remembered-on-this-device` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-subject-state-is-not-set-on-an-archived-devbook` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-the-evidence-branch-defaults-to-evidencemain` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-the-evidence-source-travels-to-a-paired-device` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-the-roadmap-hides-an-archived-repositorys-open-work` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-the-roadmap-keeps-an-archived-repositorys-past-in-view` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-the-viewers-read-the-named-branch-and-folder` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/repositories/requirements.md#requirement-unarchive-restores-everything` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-a-cost-that-cannot-be-told-apart-is-estimated` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-a-delivery-carries-only-the-stored-question-and-the-accepted-answer` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-a-held-request-is-neither-claimed-nor-handed-out` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-a-lapsed-claim-returns-the-request-to-requested` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-a-paused-queue-hands-out-no-request` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-a-pending-stage-and-the-gate-are-never-compared` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-a-plans-state-is-read-off-the-whole-reading` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-a-recorded-run-is-written-in-one-status-vocabulary` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-a-request-carries-no-entry-text` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-a-request-is-stored-once` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-a-request-never-expires` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-a-request-without-a-request-id-is-not-kept` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-a-rows-day-is-read-against-the-moment-the-list-was-read` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-a-run-is-compared-with-the-latest-thirty-finished-runs-of-its-skill` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-a-run-that-matches-nothing-is-never-dropped` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-a-run-that-names-its-sessions-joins-by-identity` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-a-run-that-names-no-session-joins-by-place-and-time` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-a-session-is-keyed-by-its-transcript-id-and-a-desktop-id-is-its-alias` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-a-session-that-picks-a-run-back-up-is-added-beside-the-others` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-a-stage-claims-only-its-own-requests` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-a-stage-outside-the-runs-list-is-refused` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-a-standing-session-leaves-standing-only-while-it-runs` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-an-answer-in-the-session-closes-the-question-everywhere` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-an-answer-in-the-session-withdraws-a-delivery-not-yet-sent` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-an-environment-is-told-apart-by-its-id` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-an-estimate-with-an-unpriced-part-is-no-figure` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-an-idle-row-still-reads-finished` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-an-inferred-value-says-it-was-inferred` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-an-unknown-figure-stays-unknown` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-an-unknown-trigger-is-refused` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-answered-and-closed-are-final` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-deliveries-come-before-session-requests-and-only-for-a-session-the-desktop-app-holds-open` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-grouping-never-removes-a-row` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-linked-and-cancelled-are-final` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-nothing-reported-inside-the-week-is-no-share` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-one-open-request-per-entry-or-plan` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-one-waiting-question-per-tool-use` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-only-a-paired-devices-answer-reaches-the-session` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-only-a-requested-request-can-be-claimed` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-only-a-requested-request-moves` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-only-one-manager-holds-a-delivery` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-only-the-api_request-event-is-kept` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-only-the-app-creates-a-request` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-open-admits-on-the-desktop-record-never-on-state` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-presence-never-takes-a-question-back` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-presence-picks-the-route-once` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-rows-are-narrowed-before-they-are-grouped` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-starting-a-run-already-under-way-reattaches-to-it` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-the-kill-switch-answers-a-dispatchers-check-in-with-stop-and-delivers-nothing` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-three-failed-sessions-in-a-row-pause-a-repository-until-the-person-resumes-it` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-what-started-a-run-is-never-rewritten` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.invariants.md#invariant-who-made-a-request-is-not-stored` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.md#human-turn` | term | — | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.md#reading-depth` | term | — | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-human-turn-is-kept-as-its-instant-alone` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-merged-run-stays-in-the-worktree-the-flow-named` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-reading-since-a-horizon-is-never-capped-by-the-session-limit` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-resolved-repository-sits-beside-the-recorded-one` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-row-shows-its-title-less-its-prefix` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-run-only-row-is-finished` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-run-only-row-speaks-with-its-runs-facts` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-run-that-names-no-trigger-was-attended` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-runs-status-is-the-word-its-file-wrote` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-scheduled-row-is-scheduled-whatever-its-title-says` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-session-always-has-a-last-activity` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-session-appears-once` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-session-is-identified-by-agent-and-session-id-together` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-session-record-is-added-to-and-never-taken-from` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-session-row-is-called-what-the-desktop-app-calls-it` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-an-open-session-is-never-dropped-by-the-session-limit` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-an-open-waiting-question-makes-a-live-session-waiting` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-completeness-ignores-the-view` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-duplicates-collapse-before-counting` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-live-states-need-evidence-of-life` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-only-the-gathering-environment-writes-a-session-record` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-only-the-published-fields-travel` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-plan-tags-match-ignoring-case-and-the-leading-plus` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-state-is-derived-never-carried` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-the-desktop-records-facts-never-travel` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-the-latest-record-describes-the-session` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-the-log-never-fills-a-gap` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-the-log-says-how-complete-it-is` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-the-preferred-surfaces-file-is-a-merged-runs-record` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-there-is-no-failed-state` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-two-surfaces-reports-of-one-run-are-one-run` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/domain.session-log.invariants.md#invariant-unknown-is-never-open` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sessions/features.md#a-filter-bar-over-the-list` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/sessions/features.md#a-price-table-for-runs-without-telemetry` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/sessions/features.md#cost-as-claude-code-reports-it` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/sessions/features.md#delivery-economics` | feature | — | unit | passed | — | — |
+| `.devbook/domain/sessions/features.md#each-stage-against-its-usual-cost` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/sessions/features.md#from-a-tasks-side-panel` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/sessions/features.md#group-by-plan` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/sessions/features.md#group-by-purpose` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/sessions/features.md#in-progress-by-task` | feature | — | unit | passed | — | — |
+| `.devbook/domain/sessions/features.md#live-and-past-sessions-together` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/sessions/features.md#open-on-the-live-sessions` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/sessions/features.md#say-how-much-was-left-out` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/sessions/features.md#scenario-evidence-from-a-verify-stage` | sub-feature | — | unit · e2e | skipped | — | skipped |
+| `.devbook/domain/sessions/features.md#share-of-the-week-and-the-weekly-limit` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/sessions/features.md#the-cost-of-a-run-and-its-stages` | feature | — | unit | passed | — | — |
+| `.devbook/domain/sessions/features.md#turn-the-area-off` | feature | — | unit | passed | — | — |
+| `.devbook/domain/sessions/features.md#unlink-what-was-linked` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/sessions/features.md#what-a-linked-pull-request-is-read-for` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/sessions/features.md#what-every-run-spent-for-a-report` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/sessions/requirements.md#requirement-a-claim-that-is-not-answered-in-time-lapses` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-a-delegated-agent-with-no-figures-adds-nothing` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-a-dialog-asked-while-the-person-is-away-opens-in-the-session-too` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-a-dispatcher-is-handed-no-entry-text` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-a-dispatcher-lists-the-requests-in-queue-order` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-a-dispatchers-wait-is-recorded-as-contact` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-a-figure-a-run-did-not-measure-is-left-out` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-a-folded-queue-keeps-its-filter-behind-show-all` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-a-loop-sessions-state-is-read-from-its-check-ins` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-a-loop-that-stops-raises-one-alert` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-a-messages-tokens-are-counted-once` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-a-new-request-joins-the-end-of-the-queue` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-a-paused-queue-starts-no-new-session` | requirement | seam · integration · e2e | unit · integration | passed | — | name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-a-plan-entry-cannot-be-queued-on-its-own` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-a-plan-entry-outside-the-run-reads-waiting-ready-or-done` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-a-published-manifest-draws-the-stages-screenshots` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-a-question-asked-at-the-keyboard-waits-before-it-is-notified` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-a-question-asked-while-the-person-is-away-is-notified-at-once` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-a-queued-plan-gives-each-entry-its-run-state` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-a-request-waits-until-it-is-answered-or-cancelled` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-a-run-never-counts-what-came-before-its-session-was-seen` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-a-run-read-again-leaves-the-sessions-unread` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-a-run-read-in-the-background-moves-nothing-the-reader-holds` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-a-run-reads-the-state-its-reports-and-its-session-give-it` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-a-run-recorded-here-shows-in-an-open-list-without-refresh` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-a-schedule-is-known-only-from-its-runs-reports` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-a-schedule-that-does-not-start-in-time-reads-missed` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-a-schedule-that-needs-the-person-raises-one-alert-per-cause` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-a-sessions-telemetry-reaches-only-a-run-it-drives` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-a-share-of-the-weekly-limit-is-labelled-an-estimate` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-a-silent-dispatcher-is-warned-of` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-a-waiting-dispatcher-gets-the-request-at-the-head-of-the-queue` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-a-waiting-row-shows-the-question-its-session-asks` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-a-waiting-session-is-not-working` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-an-answer-given-in-backlog-reaches-the-session-through-the-manager` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-an-answer-in-the-session-closes-the-question` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-coming-back-never-takes-a-question-back` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-every-open-request-is-visible-in-the-session-queue` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-one-unreadable-source-costs-only-its-own-sessions` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-only-a-click-in-the-app-requests-a-session` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-only-a-waiting-request-moves` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-only-one-dispatcher-holds-a-request` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-refresh-hands-an-unpressed-panel-back-to-the-first-row` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-schedules-and-loop-sessions-leave-with-the-sessions-area` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-selecting-a-queue-item-filters-the-list-to-it` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-telemetry-never-fails-the-tool-call-it-reports-on` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-the-app-measures-capacity-for-a-loop` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-the-check-in-answer-carries-the-persons-wish-and-the-work-waiting` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-the-first-plan-entry-state-that-holds-wins` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-the-flag-off-offers-no-session-requests` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-the-person-orders-the-waiting-requests` | requirement | seam · integration · e2e | unit · integration | passed | — | name drift |
+| `.devbook/domain/sessions/requirements.md#requirement-the-queue-docks-beside-a-wide-list` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-the-relay-sits-behind-the-notifications-flag` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-the-started-session-links-the-request` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-the-wait-takes-the-mcp-listeners-token` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/sessions/requirements.md#requirement-without-a-published-manifest-the-stage-names-its-files` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sync/domain.invariants.md#invariant-a-client-generation-outlives-nothing-issued-under-an-earlier-one` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sync/domain.invariants.md#invariant-a-code-works-once-and-its-reuse-revokes-what-it-issued` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sync/domain.invariants.md#invariant-a-cursor-carries-its-owner` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sync/domain.invariants.md#invariant-a-devbook-subject-state-the-service-would-not-store-refuses-its-whole-push` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sync/domain.invariants.md#invariant-a-devbook-subjects-later-stamp-wins-alone` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sync/domain.invariants.md#invariant-a-device-has-a-name` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sync/domain.invariants.md#invariant-a-device-holds-a-key-or-a-credential-never-both` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sync/domain.invariants.md#invariant-a-device-key-is-a-p-256-public-key` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sync/domain.invariants.md#invariant-a-pairing-code-is-burned-before-its-device-is-added` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sync/domain.invariants.md#invariant-a-presented-secret-is-compared-in-constant-time` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sync/domain.invariants.md#invariant-a-push-over-the-cap-is-refused-whole` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sync/domain.invariants.md#invariant-a-spent-refresh-token-presented-again-revokes-its-family` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sync/domain.invariants.md#invariant-an-assertion-is-es256-from-its-device-for-this-service` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sync/domain.invariants.md#invariant-an-assertion-is-taken-once` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sync/domain.invariants.md#invariant-the-later-stamp-wins-and-a-tombstone-wins-a-tie` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/sync/requirements.md#requirement-a-capture-from-claudeai-lands-on-the-replica` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/sync/requirements.md#requirement-a-connector-token-reaches-only-mcp` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/sync/requirements.md#requirement-a-credential-device-moves-onto-its-key-once` | requirement | seam · integration · e2e | integration · unit | passed | — | name drift |
+| `.devbook/domain/sync/requirements.md#requirement-a-device-sends-nothing-to-a-newer-sync-service` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sync/requirements.md#requirement-a-device-token-expires` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/sync/requirements.md#requirement-a-device-whose-key-will-not-open-is-not-paired` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sync/requirements.md#requirement-a-key-bound-device-is-taken-only-on-an-assertion-its-key-signed` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/sync/requirements.md#requirement-a-pairing-code-pairs-one-device` | requirement | seam · integration · e2e | unit · integration | passed | — | name drift |
+| `.devbook/domain/sync/requirements.md#requirement-a-pairing-code-works-for-ten-minutes` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sync/requirements.md#requirement-a-phone-holds-its-outbox-for-a-newer-sync-service` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/sync/requirements.md#requirement-a-refresh-token-works-once` | requirement | seam · integration · e2e | unit · integration | passed | — | name drift |
+| `.devbook/domain/sync/requirements.md#requirement-a-refused-device-is-revoked` | requirement | seam · integration · e2e | integration · unit | passed | — | name drift |
+| `.devbook/domain/sync/requirements.md#requirement-an-unpinned-deployed-service-enrols-no-device-beside-another-owners` | requirement | seam · integration · e2e | unit · integration | passed | — | name drift |
+| `.devbook/domain/sync/requirements.md#requirement-every-sync-call-is-scoped-to-the-tokens-owner` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/sync/requirements.md#requirement-only-the-owner-authorizes-the-connector` | requirement | seam · integration · e2e | integration · unit | passed | — | name drift |
+| `.devbook/domain/sync/requirements.md#requirement-revoking-the-connector-secret-cuts-claudeai-off-at-once` | requirement | seam · integration · e2e | integration · unit | passed | — | name drift |
+| `.devbook/domain/sync/requirements.md#requirement-the-connector-secret-is-shown-once-to-the-owner` | requirement | seam · integration · e2e | unit · integration | passed | — | name drift |
+| `.devbook/domain/sync/requirements.md#requirement-the-registration-credential-is-shown-once` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/context.md#working-week` | setting | — | unit | passed | — | — |
+| `.devbook/domain/work/domain.goal.invariants.md#invariant-a-goal-has-a-title` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.goal.invariants.md#invariant-a-pull-request-attachment-names-its-repository` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.goal.invariants.md#invariant-a-session-attachment-names-its-agent-and-session-id` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/work/domain.goal.invariants.md#invariant-an-item-belongs-to-at-most-one-goal` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.goal.invariants.md#invariant-an-item-is-attached-to-a-goal-once` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.goal.invariants.md#invariant-an-outcome-is-one-line` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.goal.invariants.md#invariant-detaching-an-item-the-goal-does-not-hold-changes-nothing` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.impediment.invariants.md#invariant-a-held-back-item-names-its-whole-identity` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.impediment.invariants.md#invariant-a-resolved-impediment-is-never-ready-to-resolve` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.impediment.invariants.md#invariant-a-resolved-impediment-stays-resolved` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.impediment.invariants.md#invariant-an-impediment-has-a-title` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.impediment.invariants.md#invariant-an-impediment-holds-back-an-item-once` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.impediment.invariants.md#invariant-an-impediment-moves-forward-along-its-states` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.impediment.invariants.md#invariant-an-impediment-starts-new` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.impediment.invariants.md#invariant-an-impediment-that-holds-back-nothing-is-never-ready-to-resolve` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.impediment.invariants.md#invariant-any-open-impediment-may-be-resolved` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.impediment.invariants.md#invariant-every-move-is-recorded` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.impediment.invariants.md#invariant-linking-and-unlinking-leave-the-state-and-history-alone` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.impediment.invariants.md#invariant-reading-ready-to-resolve-moves-nothing` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.impediment.invariants.md#invariant-ready-to-resolve-needs-every-held-back-item-settled` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.impediment.invariants.md#invariant-unlinking-an-item-it-does-not-hold-back-changes-nothing` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.invariants.md#invariant-a-contradiction-is-reported-never-corrected` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.invariants.md#invariant-a-cycle-of-waits-is-released-at-the-earliest-waiter` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.invariants.md#invariant-a-month-is-a-calendar-month` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.invariants.md#invariant-a-plan-tag-matches-with-or-without-its-sigil` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.invariants.md#invariant-a-session-never-ends-open-work` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.invariants.md#invariant-a-task-and-a-plan-are-in-my-day-by-one-rule` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.invariants.md#invariant-a-wait-on-work-the-item-did-not-gather-is-dropped` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.invariants.md#invariant-a-week-runs-monday-to-friday` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.invariants.md#invariant-a-whole-plan-is-gathered-the-way-each-item-is` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.invariants.md#invariant-an-entrys-own-dates-win-over-its-sessions` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.invariants.md#invariant-an-iteration-has-one-of-four-lengths` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.invariants.md#invariant-every-item-carrying-the-tag-takes-the-date` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.invariants.md#invariant-every-item-of-a-plan-is-answered` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.invariants.md#invariant-finished-effort-counts-registered-estimates-only` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.invariants.md#invariant-gathering-never-writes` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.invariants.md#invariant-last-comes-just-before-next` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.invariants.md#invariant-no-estimate-is-invented` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.invariants.md#invariant-nothing-is-placed-before-what-it-waits-on` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.invariants.md#invariant-putting-a-plan-on-my-day-never-moves-its-window` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.invariants.md#invariant-registered-effort-is-summed` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.invariants.md#invariant-something-reached-both-ways-is-counted-once` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.invariants.md#invariant-steps-equally-free-keep-the-order-they-were-gathered-in` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.invariants.md#invariant-two-week-windows-keep-to-their-start` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.invariants.md#invariant-unknown-progress-is-never-finished` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-a-blank-lane-is-the-default-lane` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-a-completion-day-is-not-after-today` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-a-cycle-is-refused` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-a-dependency-declared-twice-is-one-dependency` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-a-dependency-names-a-node-in-the-plan` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-a-devbook-chapter-does-not-carry-an-item` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-a-hand-move-hands-the-window-to-the-person` | invariant | unit | unit · integration | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-a-knowledge-ref-is-never-read-through` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-a-milestone-is-a-day` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-a-reschedule-leaves-the-dependencies-alone` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-a-tag-is-lowercase-kebab-case` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-a-task-link-is-only-an-id` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-a-title-that-slugifies-to-nothing-gets-the-tag-item` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-a-window-counts-both-its-days` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-a-window-does-not-end-before-it-starts` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-all-changes-go-through-the-plan` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-an-empty-plan-is-valid` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-an-empty-scope-is-unfiled` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-an-unresolved-scope-alias-is-kept` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-completing-again-replaces-the-completion-day` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-completing-leaves-the-window-where-it-was-planned` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-every-item-has-a-tag` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-gathered-tasks-outrank-a-completion-by-hand` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-links-are-never-validated-or-repaired` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-moving-or-editing-a-completed-item-keeps-it-completed` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-nothing-waits-for-itself` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-planning-priority-never-touches-the-task` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-renaming-keeps-the-tag` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-reopening-clears-the-completion-day` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-scope-aliases-are-normalized-and-distinct` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-the-importer-never-moves-a-window-a-person-placed` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-the-task-priority-never-overwrites-the-plan` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.plan.invariants.md#invariant-two-items-may-share-a-tag` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-a-blank-area-is-unfiled` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-a-dependency-naming-no-task-still-blocks` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-a-duration-without-a-start-is-no-agenda-time` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-a-new-my-day-date-drops-the-agenda-time` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-a-new-task-starts-in-draft` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-a-plan-id-keeps-its-sigil` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-a-planned-hours-figure-is-kept-in-quarters-of-an-hour` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-a-planned-hours-figure-is-more-than-none-and-at-most-a-day` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-a-restored-task-is-stamped-after-its-tombstone` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-a-start-alone-is-thirty-minutes` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-a-task-holds-one-planned-hours-figure-a-day` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-a-task-outside-my-day-holds-no-agenda-time` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-a-text-save-that-moves-my-day-drops-the-slot-carried-along` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-a-ticked-task-reads-done` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-an-agenda-duration-is-a-positive-whole-number-of-minutes` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-effort-is-never-negative` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-every-edit-restamps-the-task` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-every-task-in-a-dependency-loop-reads-blocked` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-progress-follows-the-sub-items` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-projection-references-change-through-the-task` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-readiness-is-derived-and-never-stored` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-status-changes-follow-the-lifecycle` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-sub-items-change-through-the-task` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-the-ai-work-log-changes-through-the-task` | invariant | unit | — | — | — | no test linked |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-the-first-move-into-progress-stamps-the-start` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-unlinking-leaves-the-tasks-repositories-as-they-are` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-unlinking-removes-every-reference-to-the-named-artifact` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-unlinking-what-the-task-does-not-hold-changes-nothing` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/domain.task.invariants.md#invariant-usage-events-change-through-the-task` | invariant | unit | unit | passed | — | — |
+| `.devbook/domain/work/features.goals.md#goals-for-agents` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/work/features.goals.md#pull-request-status` | feature | — | unit | passed | — | — |
+| `.devbook/domain/work/features.goals.md#the-goals-view` | feature | — | unit | passed | — | — |
+| `.devbook/domain/work/features.goals.md#the-weekly-review` | feature | — | unit | passed | — | — |
+| `.devbook/domain/work/features.goals.md#tracking-an-impediment` | feature | — | unit | passed | — | — |
+| `.devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline` | feature | — | unit | passed | — | — |
+| `.devbook/domain/work/features.plan.md#the-goals-band` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/work/features.task.md#acceptance-from-scenario-parts` | sub-feature | — | unit · e2e | skipped | — | skipped |
+| `.devbook/domain/work/features.task.md#board-view` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/work/features.task.md#next-actions` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/work/features.task.md#search-filter-and-organize` | feature | — | unit | passed | — | — |
+| `.devbook/domain/work/features.task.md#waiting-for-someone` | sub-feature | — | unit | passed | — | — |
+| `.devbook/domain/work/requirements.goals.md#requirement-a-day-window-is-one-working-day` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.goals.md#requirement-a-deferral-with-no-review-date-is-looked-at-every-week` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-a-deletion-travels-like-a-change` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-a-finished-plan-and-a-done-task-are-not-offered` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-a-goal-landing-after-its-due-date-is-at-risk` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-a-goal-lands-from-the-done-rate-of-the-last-four-iterations` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-a-goal-needs-a-title` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-a-goal-with-no-recent-done-rate-and-open-items-is-at-risk` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-a-goal-without-a-due-date-is-at-risk-when-it-lands-after-the-current-iteration` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-a-goals-pull-request-row-shows-the-status-repositories-publishes` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.goals.md#requirement-a-held-back-item-is-settled-by-its-kind` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-a-missing-source-is-said-and-the-rest-is-checked` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-a-month-window-is-a-calendar-month` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.goals.md#requirement-a-no-goal-row-dropped-on-a-goal-is-attached-to-it` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-a-person-links-and-unlinks-what-an-impediment-holds-back` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-a-person-raises-an-impediment-from-the-stand-up` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-a-stage-with-nothing-left-reads-done` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-a-task-in-an-attached-plan-counts-once` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.goals.md#requirement-a-tasks-blocked-mark-changes-no-impediment` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-a-week-window-runs-monday-to-friday` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.goals.md#requirement-an-agent-raises-and-links-impediments-through-mcp` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-an-agent-reads-the-goals-and-iterations-through-mcp` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-an-attached-plan-counts-each-of-its-entries` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.goals.md#requirement-an-attached-pull-request-counts-once` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.goals.md#requirement-an-attached-session-counts-once-with-its-tasks-and-pull-request` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.goals.md#requirement-an-attached-session-is-delivered-by-its-work` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.goals.md#requirement-an-attached-task-counts-once-with-its-pull-requests` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.goals.md#requirement-an-impediment-moves-forward-along-its-states` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.goals.md#requirement-an-impediment-whose-items-are-all-settled-reads-ready-to-resolve` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-an-item-belongs-to-at-most-one-goal` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-an-open-impediment-puts-its-goal-at-risk` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-any-open-impediment-can-be-resolved` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.goals.md#requirement-attaching-changes-nothing-on-the-work` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.goals.md#requirement-copy-for-stand-up-copies-the-four-blocks` | requirement | seam · integration · e2e | unit | passed | — | wrong level |
+| `.devbook/domain/work/requirements.goals.md#requirement-deleting-a-goal-leaves-its-work-unchanged` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.goals.md#requirement-each-line-carries-its-action-in-place` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-every-move-records-its-day-and-who-it-is-with` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.goals.md#requirement-finished-lists-only-what-a-goal-counts` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.goals.md#requirement-goals-and-impediments-travel-as-one-document-each` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-impediments-lists-the-open-ones-and-counts-the-resolved` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-planned-is-derived-from-three-sources` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-quick-add-by-session-number-offers-the-session-and-what-it-has` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.goals.md#requirement-the-iteration-length-is-the-persons-own` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.goals.md#requirement-the-newer-change-wins-per-document` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-the-phone-changes-only-an-impediments-state-check-again-date-and-note` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-the-phone-reads-goals-the-stand-up-and-impediments` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-the-points-tag-compares-planned-effort-with-the-scaled-pace` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-the-review-walks-the-skills-three-stages-one-at-a-time` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-the-stand-up-has-four-blocks` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-the-weekly-review-takes-the-screen-beside-the-inbox` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-two-week-windows-keep-to-the-start-date` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.goals.md#requirement-work-in-progress-that-no-goal-holds-is-listed-under-no-goal` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-bar-whose-window-ended-with-its-work-open-is-drawn-as-an-alert` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-bars-end-carries-one-action` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-begun-head-shows-no-hours-when-actual-hours-cannot-be-read` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-begun-heads-hours-open-the-report-behind-them` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-blocked-date-counts-no-hours` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-date-that-breaks-the-pattern-is-marked` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-date-that-is-not-worked-is-hatched` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-day-head-does-not-look-like-a-button` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-day-head-is-a-toggle` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-detour-under-its-own-row-steps-down-only` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-drop-that-moves-nothing-proposes-nothing` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-due-date-ends-the-plan-whatever-its-effort` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-finished-part-is-drawn-as-done` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-goal-marks-the-plans-it-holds-and-picks-them-out` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-goals-landing-date-is-a-marker-on-its-row-and-no-goal-draws-no-band` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-head-that-has-begun-shows-its-actual-hours` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-measured-pace-counts-the-hours-in-its-stretch` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-pace-that-cannot-be-read-is-seven-points-a-week` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-past-date-can-be-changed` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-pin-is-let-go-when-its-bar-leaves-the-chart` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-plan-an-open-impediment-holds-back-carries-its-warning` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-plan-completed-by-hand-is-drawn-finished-where-it-was-planned` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-plan-is-never-shorter-than-its-start-day` | requirement | seam · integration · e2e | unit | passed | — | wrong level |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-plan-sized-by-its-effort-keeps-up-with-its-work` | requirement | seam · integration · e2e | integration · unit | passed | — | name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-plan-that-finishes-is-offered-the-archive-move-once` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-range-of-days-off-blocks-only-the-worked-dates` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-shared-task-counts-where-own-work-is-still-open` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-single-worked-date-can-be-added` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-typed-pace-the-roadmap-cannot-store-as-typed-is-refused` | requirement | seam · integration · e2e | integration · unit | passed | — | name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-week-head-sums-its-dates` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-a-working-week-without-overrides-has-none` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-actual-hours-count-the-persons-working-stretches` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-an-effort-window-counts-the-overrides` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-an-unblocked-date-counts-its-weekdays-hours` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-arrows-sharing-a-corridor-are-drawn-apart` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-complete-is-offered-only-while-no-task-carries-the-plan` | requirement | seam · integration · e2e | unit · integration | passed | — | name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-day-overrides-travel-inside-the-working-week` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-dismissing-the-offer-changes-nothing` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-each-part-says-which-part-it-is` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-each-repository-draws-its-own-part-at-its-own-pace` | requirement | seam · integration · e2e | integration · unit | passed | — | name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-escape-releases-a-pin-once-nothing-is-grabbed` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-keep-up-leaves-a-plan-completed-by-hand-alone` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-only-the-persons-turns-make-a-stretch` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-pointing-at-one-part-marks-its-siblings` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-pointing-at-something-traces-its-whole-chain` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-removing-an-entry-returns-its-date-to-the-pattern` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-returning-to-the-pattern-removes-the-override` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-t-pins-the-trace-of-what-has-focus` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-the-arrow-count-badge-pins-the-trace` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-the-completed-switch-shows-or-hides-finished-plans` | requirement | seam · integration · e2e | unit · integration | passed | — | name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-the-dashboard-reads-a-plan-completed-by-hand-as-finished` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-the-days-off-button-opens-the-dialog` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-the-dialog-lists-every-day-override` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-the-dialog-writes-the-overrides-a-head-press-writes` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-the-editor-offers-what-fits-the-plan` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-the-hours-switch-shows-or-hides-the-hours-line` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.plan.md#requirement-the-press-moves-the-note-unchanged-and-the-knowledge-ref-follows` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-the-roadmap-draws-a-goals-band-below-its-dates` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-the-weekly-review-lists-finished-plans-project-notes` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.plan.md#requirement-work-waiting-on-a-plan-completed-by-hand-waits-until-its-completion-date` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-a-carried-task-shows-no-agenda-time` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-a-carried-task-ticked-off-today-stays-until-the-day-ends` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-a-change-to-the-switch-reaches-every-paired-device` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-a-copy-pulled-from-another-device-is-not-refused-as-stale` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-a-deleted-linked-task-is-never-made-again` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-a-deleted-successor-is-not-spawned-again` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-a-device-that-never-set-the-switch-reads-it-as-on` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-a-done-the-map-gives-follows-the-source` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-a-dropped-item-is-archived-whatever-the-map-holds` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-a-follow-up-is-filed-once-after-the-gated-entry` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-a-mapped-status-name-gives-its-mapped-status` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-a-move-the-map-tells-apart-moves-the-task` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-a-plan-is-in-my-day-by-the-task-rule` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-a-plan-on-my-day-shows-only-what-is-left-for-the-person` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-a-plan-tag-with-no-roadmap-item-gets-one-on-my-day` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-a-plans-waves-follow-its-dependencies` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-a-repeating-task-ticked-on-the-phone-gets-one-next-occurrence` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-a-row-keeps-its-status-pill-and-ends-in-copy-and-queue` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-a-step-is-written-in-the-tasks-body` | requirement | seam · integration · e2e | integration · e2e | skipped | — | skipped, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-a-step-ticked-on-the-phone-ticks-the-tasks-sub-item` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-a-sync-never-creates-a-roadmap-item` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-a-targets-repository-files-its-unfiled-tasks` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-a-task-already-filed-keeps-its-repository` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-a-task-finished-here-stays-done` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-a-task-picked-for-a-later-day-never-shows-today` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-a-task-row-in-a-plan-is-checked-off-like-any-task` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-a-task-row-in-a-plan-shows-its-latest-pull-request` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-a-task-row-in-a-plan-shows-its-state-as-the-lists-status-pill` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-a-task-that-arrives-ticked-spawns-nothing` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-a-tick-on-the-phone-is-the-desktops-tick` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-a-view-token-on-the-line-survives-a-save` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-a-write-made-on-an-older-version-is-refused` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-an-edit-to-the-status-map-moves-no-task` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-an-entrys-one-plan-tag-is-its-plan-when-the-document-shares-none` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-an-item-that-leaves-the-source-archives-its-task` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-an-occurrence-has-at-most-one-successor` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-an-unfinished-task-carries-over-when-my-day-is-kept` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-an-unmapped-status-name-takes-the-fixed-map` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-completing-a-task-closes-its-artifacts` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-focus-completes-the-task-once-its-steps-are-done` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-focus-counts-down-to-the-end-of-the-block` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-import-is-offered-in-every-rail-view` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-move-to-tomorrow-takes-the-task-out-of-todays-my-day` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-my-day-offers-no-suggestions` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-new-entry-joins-the-selected-plan` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-only-the-first-plan-label-files-the-task` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-pressing-the-selected-rail-item-again-shows-every-entry` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-quick-add-reads-a-time-in-the-words` | requirement | seam · integration · e2e | integration · unit | passed | — | name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-reaching-done-through-the-status-picker-does-not-tick` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-reconnecting-a-target-restores-the-tasks-deleted-with-it` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-restore-deleted-tasks-restores-every-deleted-task-of-the-target` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-select-starts-a-plan-from-any-rail-view` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-starting-work-opens-one-artifact-per-target-repository` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-the-assignee-follows-the-source` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-the-later-edit-wins-whole` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-the-list-controls-stay-above-every-rail-view` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-the-next-occurrence-carries-the-repeat-and-starts-the-occurrence-fresh` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-the-persons-words-stay-body-text` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-the-phone-shows-a-plan-on-today-as-one-line` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-the-plan-rail-lists-each-plan-with-its-progress-and-run-state` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-the-rail-opens-on-now-across-plans` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-the-selected-plan-reads-as-now-next-and-later` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-the-status-follows-the-sources-state-moves` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-the-sync-walks-the-status-along-the-lifecycle` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-the-text-save-refuses-a-plan-entry` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-the-tick-spawns-the-next-occurrence` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-the-title-follows-the-source-until-the-person-renames-it` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-ticking-a-finished-task-keeps-its-status` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-ticking-an-open-task-off-moves-it-to-done` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-today-is-one-open-list` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-two-devices-make-one-task-for-one-item` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-unranked-tasks-fall-back-to-recency` | requirement | seam · integration · e2e | integration | passed | — | name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-unticking-clears-only-the-tick` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-unticking-leaves-the-successor-in-place` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-what-arrives-with-an-item-is-copied-once` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-without-a-repository-the-target-decides` | requirement | seam · integration · e2e | — | — | — | no test linked |
+| `.devbook/domain/work/requirements.task.md#requirement-without-plan-lists-the-unplanned-work` | requirement | seam · integration · e2e | unit | passed | — | wrong level, name drift |

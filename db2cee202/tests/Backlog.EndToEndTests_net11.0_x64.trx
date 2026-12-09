@@ -1,0 +1,282 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="479c5f89-b60b-4928-b6f5-d93fb4980bba" name="runneradmin@runnervmadfh8 2026-12-09 17:01:59.9258026" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-09T17:01:56.9829994Z" queuing="2026-12-09T17:01:56.9829994Z" start="2026-12-09T17:01:56.9829994Z" finish="2026-12-09T17:01:59.9268995Z" />
+  <TestSettings name="default" id="57e4e0a9-a021-4f77-b776-f79f83d2f4d2">
+    <Deployment runDeploymentRoot="runneradmin_runnervmadfh8_2026-12-09_17_01_59.9258026" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="4582212f-78a1-4db1-8101-5833402c4b7a" testId="36b999a6-77b2-f6a1-7477-16e6e26fb9c6" testName="Backlog.EndToEndTests.ConferenceDayTests.A_conference_day_on_the_phone_reaches_the_desktop_and_comes_back" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.0293897+00:00" endTime="2026-12-09T17:01:58.1165880+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="NotExecuted" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="4582212f-78a1-4db1-8101-5833402c4b7a">
+      <Output>
+        <StdOut>Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="8d30336d-8437-4a4c-a23e-ca0671423a9e" testId="8c3fa411-c3d9-6e6f-7144-576d3bb3a8c1" testName="Backlog.EndToEndTests.TabsKeyboardTests.Two_fast_arrows_move_two_tabs" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.0294097+00:00" endTime="2026-12-09T17:01:58.1426813+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="NotExecuted" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="8d30336d-8437-4a4c-a23e-ca0671423a9e">
+      <Output>
+        <StdOut>Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="a5cea781-8090-471a-b701-efd13fc030ff" testId="c94cbc58-9a7e-3954-a559-7d7ba11f6826" testName="Backlog.EndToEndTests.TabsKeyboardTests.A_tab_the_keyboard_moves_to_is_wholly_in_view" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.1436907+00:00" endTime="2026-12-09T17:01:58.1487170+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="NotExecuted" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="a5cea781-8090-471a-b701-efd13fc030ff">
+      <Output>
+        <StdOut>Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="a5a0cd41-db49-4598-bb31-929715fd1816" testId="f53b6d50-532e-90ce-eee2-d4c6669d50a8" testName="Backlog.EndToEndTests.TabsKeyboardTests.A_tab_in_a_row_that_scrolls_around_the_strip_is_wholly_in_view" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.1490984+00:00" endTime="2026-12-09T17:01:58.1810620+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="NotExecuted" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="a5a0cd41-db49-4598-bb31-929715fd1816">
+      <Output>
+        <StdOut>Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="7d029acf-fdb0-48a2-ab1c-4ec40486e485" testId="5e21ff66-7d35-eca5-21ba-62476740c845" testName="Backlog.EndToEndTests.BrowserLogErrorsTests.A_declared_error_of_that_resource_is_expected_and_others_are_not" computerName="runnervmadfh8" duration="00:00:00.1850000" startTime="2026-12-09T17:01:58.0293963+00:00" endTime="2026-12-09T17:01:58.2318873+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="Passed" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="7d029acf-fdb0-48a2-ab1c-4ec40486e485" />
+    <UnitTestResult executionId="825c6b30-e20f-4c73-82a8-b677fca0fd0f" testId="17651fac-dff5-d088-0bfc-34029354ea92" testName="Backlog.EndToEndTests.BrowserLogErrorsTests.A_canceled_request_is_not_an_error" computerName="runnervmadfh8" duration="00:00:00.0040000" startTime="2026-12-09T17:01:58.2326769+00:00" endTime="2026-12-09T17:01:58.2371591+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="Passed" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="825c6b30-e20f-4c73-82a8-b677fca0fd0f" />
+    <UnitTestResult executionId="03cdf257-e175-4267-9338-5a1e8275227a" testId="325787fe-0c02-47ae-cc90-67f1277ae6d1" testName="Backlog.EndToEndTests.BrowserLogErrorsTests.An_empty_stream_has_no_errors" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.2374739+00:00" endTime="2026-12-09T17:01:58.2379762+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="Passed" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="03cdf257-e175-4267-9338-5a1e8275227a" />
+    <UnitTestResult executionId="7dcef4a0-201e-496d-bcfe-8bfdd62f211a" testId="a187cd79-54be-e1ae-94e9-b41c972b0909" testName="Backlog.EndToEndTests.BrowserLogErrorsTests.Lines_up_to_the_baseline_are_not_counted" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.2382411+00:00" endTime="2026-12-09T17:01:58.2391658+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="Passed" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="7dcef4a0-201e-496d-bcfe-8bfdd62f211a" />
+    <UnitTestResult executionId="1ed0b86e-ed97-4b35-a13a-42ce5364651a" testId="789a468e-f0e6-a71d-d439-2ae606630db8" testName="Backlog.EndToEndTests.BrowserLogErrorsTests.A_browser_error_log_entry_is_an_error" computerName="runnervmadfh8" duration="00:00:00.0010000" startTime="2026-12-09T17:01:58.2394449+00:00" endTime="2026-12-09T17:01:58.2406065+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="Passed" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="1ed0b86e-ed97-4b35-a13a-42ce5364651a" />
+    <UnitTestResult executionId="813a1b36-bf24-45f5-9b80-bf47335b3eb1" testId="5db6f6ff-639d-4d54-92c3-dd12ecd3f2ba" testName="Backlog.EndToEndTests.BrowserLogErrorsTests.A_failed_console_assert_is_an_error" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.2408646+00:00" endTime="2026-12-09T17:01:58.2411392+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="Passed" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="813a1b36-bf24-45f5-9b80-bf47335b3eb1" />
+    <UnitTestResult executionId="81fee4ba-0521-4324-b755-2b9d9dcf2dcd" testId="7c6b721f-efe8-131a-762e-574d0aec6ed5" testName="Backlog.EndToEndTests.BrowserLogErrorsTests.A_console_error_is_an_error" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.2414088+00:00" endTime="2026-12-09T17:01:58.2418200+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="Passed" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="81fee4ba-0521-4324-b755-2b9d9dcf2dcd" />
+    <UnitTestResult executionId="ce0f96e5-485a-4173-9f0b-15fa9e63c888" testId="34fb1f91-0f0e-2c06-92ec-deff3a26b35e" testName="Backlog.EndToEndTests.BrowserLogErrorsTests.Each_error_names_its_resource_and_line" computerName="runnervmadfh8" duration="00:00:00.0030000" startTime="2026-12-09T17:01:58.2420803+00:00" endTime="2026-12-09T17:01:58.2460237+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="Passed" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="ce0f96e5-485a-4173-9f0b-15fa9e63c888" />
+    <UnitTestResult executionId="79337b33-5103-46cc-8712-6c3636cbce2e" testId="2df1823f-214a-f1c9-829c-a07334206e03" testName="Backlog.EndToEndTests.BrowserLogErrorsTests.A_line_the_resource_logged_at_error_is_an_error" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.2462917+00:00" endTime="2026-12-09T17:01:58.2465515+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="Passed" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="79337b33-5103-46cc-8712-6c3636cbce2e" />
+    <UnitTestResult executionId="4dac9311-0570-4535-9413-0efd8236e9c7" testId="d6dd24b5-c65c-ef41-5364-22b0d658af11" testName="Backlog.EndToEndTests.BrowserLogErrorsTests.A_failed_request_is_an_error" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.2468530+00:00" endTime="2026-12-09T17:01:58.2471689+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="Passed" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="4dac9311-0570-4535-9413-0efd8236e9c7" />
+    <UnitTestResult executionId="9dfd8167-afbd-421c-8ee7-df4dcbd2873f" testId="d743efad-2b90-68ce-d4cf-21c8d192b33f" testName="Backlog.EndToEndTests.BrowserLogErrorsTests.An_uncaught_exception_is_an_error" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.2474612+00:00" endTime="2026-12-09T17:01:58.2477262+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="Passed" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="9dfd8167-afbd-421c-8ee7-df4dcbd2873f" />
+    <UnitTestResult executionId="c9dec340-ea99-435e-a612-3d7488724861" testId="90c8c15c-1bae-d1bc-b2a8-e60758abd71f" testName="Backlog.EndToEndTests.BrowserLogErrorsTests.Information_warnings_and_completed_requests_are_not_errors" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.2479936+00:00" endTime="2026-12-09T17:01:58.2486297+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="Passed" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="c9dec340-ea99-435e-a612-3d7488724861" />
+    <UnitTestResult executionId="c1c254fb-6cf2-4a02-8aa3-29112c436f5f" testId="6b9f1bd2-318e-9430-7b02-544a93c3d7c3" testName="Backlog.EndToEndTests.SettingsTests.A_page_opens_by_address_and_menu_back_returns_find_reveals_a_card_and_a_phone_gets_the_list" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.2528263+00:00" endTime="2026-12-09T17:01:58.2889095+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="NotExecuted" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="c1c254fb-6cf2-4a02-8aa3-29112c436f5f">
+      <Output>
+        <StdOut>Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="db565305-7405-4929-a025-4141af82bfda" testId="4caf9e13-ec25-b2e8-bdd7-f10b84a1280a" testName="Backlog.EndToEndTests.BrainTests.The_brain_chip_narrows_the_tasks_to_those_filed_against_no_repository" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.2900545+00:00" endTime="2026-12-09T17:01:58.2948528+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="NotExecuted" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="db565305-7405-4929-a025-4141af82bfda">
+      <Output>
+        <StdOut>Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="ece250c1-7b17-4d45-9d13-12a1ca205c07" testId="02ddbed3-8816-cab6-d436-b5db18e823b5" testName="Backlog.EndToEndTests.BrainTests.Capture_writes_a_note_into_the_inbox_area_and_typed_structure_stays_text" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.2951901+00:00" endTime="2026-12-09T17:01:58.2973117+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="NotExecuted" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="ece250c1-7b17-4d45-9d13-12a1ca205c07">
+      <Output>
+        <StdOut>Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="55feb068-b554-4f01-932e-1be09408c540" testId="2af785ce-ef5f-520a-de6d-30f0fa330a3a" testName="Backlog.EndToEndTests.BrainTests.The_scope_survives_a_restart_with_the_brain_as_its_anchor" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.2976422+00:00" endTime="2026-12-09T17:01:58.2997590+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="NotExecuted" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="55feb068-b554-4f01-932e-1be09408c540">
+      <Output>
+        <StdOut>Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="b7517467-f77a-47bb-a314-594026d6058c" testId="d077a8bf-536b-3052-168b-acbd051abbd8" testName="Backlog.EndToEndTests.BrainTests.To_brain_writes_an_inbox_item_as_a_note_in_the_inbox_area" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.3000778+00:00" endTime="2026-12-09T17:01:58.3015692+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="NotExecuted" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="b7517467-f77a-47bb-a314-594026d6058c">
+      <Output>
+        <StdOut>Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="64997875-3fcb-4da2-a037-2dd33c4ec772" testId="59b8af08-21b9-7f82-088f-5f22ce9d9fc9" testName="Backlog.EndToEndTests.BrainTests.The_pane_shows_the_declared_areas_and_the_journal_newest_first" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.3019236+00:00" endTime="2026-12-09T17:01:58.3048836+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="NotExecuted" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="64997875-3fcb-4da2-a037-2dd33c4ec772">
+      <Output>
+        <StdOut>Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="40b40393-c4d1-4938-823d-7091604598cd" testId="b0bdc24f-2bce-890a-23d6-b325b000ffc5" testName="Backlog.EndToEndTests.BrainTests.A_repo_link_opens_the_repository_chapter_and_the_brain_chip_brings_the_brain_back" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.3052443+00:00" endTime="2026-12-09T17:01:58.3072454+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="NotExecuted" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="40b40393-c4d1-4938-823d-7091604598cd">
+      <Output>
+        <StdOut>Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="321bd0d8-59be-4432-8499-1e8b02f9f23a" testId="d5cf69c4-a37c-8181-4942-316a57b286da" testName="Backlog.EndToEndTests.BrainTests.First_use_asks_for_a_folder_and_create_conventions_scaffolds_it" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.3075686+00:00" endTime="2026-12-09T17:01:58.3100872+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="NotExecuted" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="321bd0d8-59be-4432-8499-1e8b02f9f23a">
+      <Output>
+        <StdOut>Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="664f1828-8fb3-48fa-ba5c-65f073ce9fa2" testId="de02d08f-b3fc-ddd9-e3c6-321c18005efc" testName="Backlog.EndToEndTests.DevbookRemarkTests.A_remark_can_be_saved_and_deleted_at_this_window_width(viewportWidth: 900, viewportHeight: 1277)" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.3130173+00:00" endTime="2026-12-09T17:01:58.3310573+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="NotExecuted" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="664f1828-8fb3-48fa-ba5c-65f073ce9fa2">
+      <Output>
+        <StdOut>Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="b3d0125f-c4ab-4c39-995e-0303abedfef6" testId="cf929531-b14c-d9ee-da80-b7cfe24d97ff" testName="Backlog.EndToEndTests.DevbookRemarkTests.A_remark_can_be_saved_and_deleted_at_this_window_width(viewportWidth: 1152, viewportHeight: 1277)" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.3313878+00:00" endTime="2026-12-09T17:01:58.3322855+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="NotExecuted" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="b3d0125f-c4ab-4c39-995e-0303abedfef6">
+      <Output>
+        <StdOut>Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="052b0571-3cc2-459a-baad-5a3c5ffe7a35" testId="b442e70f-ef9f-a9f1-4759-508f567b0b78" testName="Backlog.EndToEndTests.DevbookRemarkTests.A_remark_can_be_saved_and_deleted_at_this_window_width(viewportWidth: 1689, viewportHeight: 1277)" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.3325393+00:00" endTime="2026-12-09T17:01:58.3328108+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="NotExecuted" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="052b0571-3cc2-459a-baad-5a3c5ffe7a35">
+      <Output>
+        <StdOut>Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="5c4045a8-19de-4ed7-86d5-307b29b77ca0" testId="014cdf17-6a24-bf5d-f65a-22a0f914e788" testName="Backlog.EndToEndTests.ScenarioEvidenceTests.A_verify_stage_shows_its_scenario_evidence_and_screenshots" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.3342866+00:00" endTime="2026-12-09T17:01:58.3401241+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="NotExecuted" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="5c4045a8-19de-4ed7-86d5-307b29b77ca0">
+      <Output>
+        <StdOut>Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="45232268-bf0f-4d1e-8474-676313da2fca" testId="50f6ed8b-7906-80cd-fdbb-2fb1dd10fee4" testName="Backlog.EndToEndTests.ScenarioEvidenceTests.A_task_referencing_the_parts_shows_the_acceptance_checklist" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.3405290+00:00" endTime="2026-12-09T17:01:58.3438454+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="NotExecuted" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="45232268-bf0f-4d1e-8474-676313da2fca">
+      <Output>
+        <StdOut>Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="73d88abf-c031-4b78-9f50-7aa453cb6c0b" testId="35f87628-f924-0782-e095-ba337a24d8c0" testName="Backlog.EndToEndTests.ScenarioEvidenceTests.The_tree_marks_the_scenario_page_and_the_legend_names_the_four_states" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.3442080+00:00" endTime="2026-12-09T17:01:58.3463553+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="NotExecuted" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="73d88abf-c031-4b78-9f50-7aa453cb6c0b">
+      <Output>
+        <StdOut>Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="6c85cd11-b0bf-4575-85fa-d146c5f4cd4d" testId="cbfe37cc-f8f8-2a50-0838-6cfb316493fd" testName="Backlog.EndToEndTests.Journeys.ReadAJourneysPublishedEvidenceJourney.Read_a_journeys_published_evidence" computerName="runnervmadfh8" duration="00:00:00.0000000" startTime="2026-12-09T17:01:58.3473269+00:00" endTime="2026-12-09T17:01:58.3496893+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="NotExecuted" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="6c85cd11-b0bf-4575-85fa-d146c5f4cd4d">
+      <Output>
+        <StdOut>Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).</StdOut>
+      </Output>
+    </UnitTestResult>
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Backlog.EndToEndTests.ConferenceDayTests.A_conference_day_on_the_phone_reaches_the_desktop_and_comes_back" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="36b999a6-77b2-f6a1-7477-16e6e26fb9c6">
+      <Execution id="4582212f-78a1-4db1-8101-5833402c4b7a" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.ConferenceDayTests" name="A_conference_day_on_the_phone_reaches_the_desktop_and_comes_back" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.TabsKeyboardTests.Two_fast_arrows_move_two_tabs" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="8c3fa411-c3d9-6e6f-7144-576d3bb3a8c1">
+      <Execution id="8d30336d-8437-4a4c-a23e-ca0671423a9e" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.TabsKeyboardTests" name="Two_fast_arrows_move_two_tabs" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.TabsKeyboardTests.A_tab_the_keyboard_moves_to_is_wholly_in_view" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="c94cbc58-9a7e-3954-a559-7d7ba11f6826">
+      <Execution id="a5cea781-8090-471a-b701-efd13fc030ff" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.TabsKeyboardTests" name="A_tab_the_keyboard_moves_to_is_wholly_in_view" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.TabsKeyboardTests.A_tab_in_a_row_that_scrolls_around_the_strip_is_wholly_in_view" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="f53b6d50-532e-90ce-eee2-d4c6669d50a8">
+      <Execution id="a5a0cd41-db49-4598-bb31-929715fd1816" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.TabsKeyboardTests" name="A_tab_in_a_row_that_scrolls_around_the_strip_is_wholly_in_view" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrowserLogErrorsTests.A_declared_error_of_that_resource_is_expected_and_others_are_not" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="5e21ff66-7d35-eca5-21ba-62476740c845">
+      <Execution id="7d029acf-fdb0-48a2-ab1c-4ec40486e485" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrowserLogErrorsTests" name="A_declared_error_of_that_resource_is_expected_and_others_are_not" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrowserLogErrorsTests.A_canceled_request_is_not_an_error" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="17651fac-dff5-d088-0bfc-34029354ea92">
+      <Execution id="825c6b30-e20f-4c73-82a8-b677fca0fd0f" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrowserLogErrorsTests" name="A_canceled_request_is_not_an_error" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrowserLogErrorsTests.An_empty_stream_has_no_errors" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="325787fe-0c02-47ae-cc90-67f1277ae6d1">
+      <Execution id="03cdf257-e175-4267-9338-5a1e8275227a" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrowserLogErrorsTests" name="An_empty_stream_has_no_errors" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrowserLogErrorsTests.Lines_up_to_the_baseline_are_not_counted" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="a187cd79-54be-e1ae-94e9-b41c972b0909">
+      <Execution id="7dcef4a0-201e-496d-bcfe-8bfdd62f211a" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrowserLogErrorsTests" name="Lines_up_to_the_baseline_are_not_counted" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrowserLogErrorsTests.A_browser_error_log_entry_is_an_error" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="789a468e-f0e6-a71d-d439-2ae606630db8">
+      <Execution id="1ed0b86e-ed97-4b35-a13a-42ce5364651a" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrowserLogErrorsTests" name="A_browser_error_log_entry_is_an_error" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrowserLogErrorsTests.A_failed_console_assert_is_an_error" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="5db6f6ff-639d-4d54-92c3-dd12ecd3f2ba">
+      <Execution id="813a1b36-bf24-45f5-9b80-bf47335b3eb1" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrowserLogErrorsTests" name="A_failed_console_assert_is_an_error" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrowserLogErrorsTests.A_console_error_is_an_error" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="7c6b721f-efe8-131a-762e-574d0aec6ed5">
+      <Execution id="81fee4ba-0521-4324-b755-2b9d9dcf2dcd" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrowserLogErrorsTests" name="A_console_error_is_an_error" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrowserLogErrorsTests.Each_error_names_its_resource_and_line" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="34fb1f91-0f0e-2c06-92ec-deff3a26b35e">
+      <Execution id="ce0f96e5-485a-4173-9f0b-15fa9e63c888" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrowserLogErrorsTests" name="Each_error_names_its_resource_and_line" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrowserLogErrorsTests.A_line_the_resource_logged_at_error_is_an_error" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="2df1823f-214a-f1c9-829c-a07334206e03">
+      <Execution id="79337b33-5103-46cc-8712-6c3636cbce2e" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrowserLogErrorsTests" name="A_line_the_resource_logged_at_error_is_an_error" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrowserLogErrorsTests.A_failed_request_is_an_error" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="d6dd24b5-c65c-ef41-5364-22b0d658af11">
+      <Execution id="4dac9311-0570-4535-9413-0efd8236e9c7" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrowserLogErrorsTests" name="A_failed_request_is_an_error" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrowserLogErrorsTests.An_uncaught_exception_is_an_error" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="d743efad-2b90-68ce-d4cf-21c8d192b33f">
+      <Execution id="9dfd8167-afbd-421c-8ee7-df4dcbd2873f" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrowserLogErrorsTests" name="An_uncaught_exception_is_an_error" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrowserLogErrorsTests.Information_warnings_and_completed_requests_are_not_errors" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="90c8c15c-1bae-d1bc-b2a8-e60758abd71f">
+      <Execution id="c9dec340-ea99-435e-a612-3d7488724861" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrowserLogErrorsTests" name="Information_warnings_and_completed_requests_are_not_errors" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.SettingsTests.A_page_opens_by_address_and_menu_back_returns_find_reveals_a_card_and_a_phone_gets_the_list" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="6b9f1bd2-318e-9430-7b02-544a93c3d7c3">
+      <Execution id="c1c254fb-6cf2-4a02-8aa3-29112c436f5f" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.SettingsTests" name="A_page_opens_by_address_and_menu_back_returns_find_reveals_a_card_and_a_phone_gets_the_list" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrainTests.The_brain_chip_narrows_the_tasks_to_those_filed_against_no_repository" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="4caf9e13-ec25-b2e8-bdd7-f10b84a1280a">
+      <Execution id="db565305-7405-4929-a025-4141af82bfda" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrainTests" name="The_brain_chip_narrows_the_tasks_to_those_filed_against_no_repository" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrainTests.Capture_writes_a_note_into_the_inbox_area_and_typed_structure_stays_text" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="02ddbed3-8816-cab6-d436-b5db18e823b5">
+      <Execution id="ece250c1-7b17-4d45-9d13-12a1ca205c07" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrainTests" name="Capture_writes_a_note_into_the_inbox_area_and_typed_structure_stays_text" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrainTests.The_scope_survives_a_restart_with_the_brain_as_its_anchor" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="2af785ce-ef5f-520a-de6d-30f0fa330a3a">
+      <Execution id="55feb068-b554-4f01-932e-1be09408c540" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrainTests" name="The_scope_survives_a_restart_with_the_brain_as_its_anchor" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrainTests.To_brain_writes_an_inbox_item_as_a_note_in_the_inbox_area" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="d077a8bf-536b-3052-168b-acbd051abbd8">
+      <Execution id="b7517467-f77a-47bb-a314-594026d6058c" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrainTests" name="To_brain_writes_an_inbox_item_as_a_note_in_the_inbox_area" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrainTests.The_pane_shows_the_declared_areas_and_the_journal_newest_first" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="59b8af08-21b9-7f82-088f-5f22ce9d9fc9">
+      <Execution id="64997875-3fcb-4da2-a037-2dd33c4ec772" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrainTests" name="The_pane_shows_the_declared_areas_and_the_journal_newest_first" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrainTests.A_repo_link_opens_the_repository_chapter_and_the_brain_chip_brings_the_brain_back" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="b0bdc24f-2bce-890a-23d6-b325b000ffc5">
+      <Execution id="40b40393-c4d1-4938-823d-7091604598cd" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrainTests" name="A_repo_link_opens_the_repository_chapter_and_the_brain_chip_brings_the_brain_back" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrainTests.First_use_asks_for_a_folder_and_create_conventions_scaffolds_it" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="d5cf69c4-a37c-8181-4942-316a57b286da">
+      <Execution id="321bd0d8-59be-4432-8499-1e8b02f9f23a" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrainTests" name="First_use_asks_for_a_folder_and_create_conventions_scaffolds_it" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.DevbookRemarkTests.A_remark_can_be_saved_and_deleted_at_this_window_width(viewportWidth: 900, viewportHeight: 1277)" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="de02d08f-b3fc-ddd9-e3c6-321c18005efc">
+      <Execution id="664f1828-8fb3-48fa-ba5c-65f073ce9fa2" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.DevbookRemarkTests" name="A_remark_can_be_saved_and_deleted_at_this_window_width" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.DevbookRemarkTests.A_remark_can_be_saved_and_deleted_at_this_window_width(viewportWidth: 1152, viewportHeight: 1277)" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="cf929531-b14c-d9ee-da80-b7cfe24d97ff">
+      <Execution id="b3d0125f-c4ab-4c39-995e-0303abedfef6" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.DevbookRemarkTests" name="A_remark_can_be_saved_and_deleted_at_this_window_width" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.DevbookRemarkTests.A_remark_can_be_saved_and_deleted_at_this_window_width(viewportWidth: 1689, viewportHeight: 1277)" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="b442e70f-ef9f-a9f1-4759-508f567b0b78">
+      <Execution id="052b0571-3cc2-459a-baad-5a3c5ffe7a35" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.DevbookRemarkTests" name="A_remark_can_be_saved_and_deleted_at_this_window_width" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.ScenarioEvidenceTests.A_verify_stage_shows_its_scenario_evidence_and_screenshots" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="014cdf17-6a24-bf5d-f65a-22a0f914e788">
+      <Execution id="5c4045a8-19de-4ed7-86d5-307b29b77ca0" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.ScenarioEvidenceTests" name="A_verify_stage_shows_its_scenario_evidence_and_screenshots" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.ScenarioEvidenceTests.A_task_referencing_the_parts_shows_the_acceptance_checklist" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="50f6ed8b-7906-80cd-fdbb-2fb1dd10fee4">
+      <Execution id="45232268-bf0f-4d1e-8474-676313da2fca" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.ScenarioEvidenceTests" name="A_task_referencing_the_parts_shows_the_acceptance_checklist" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.ScenarioEvidenceTests.The_tree_marks_the_scenario_page_and_the_legend_names_the_four_states" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="35f87628-f924-0782-e095-ba337a24d8c0">
+      <Execution id="73d88abf-c031-4b78-9f50-7aa453cb6c0b" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.ScenarioEvidenceTests" name="The_tree_marks_the_scenario_page_and_the_legend_names_the_four_states" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.Journeys.ReadAJourneysPublishedEvidenceJourney.Read_a_journeys_published_evidence" storage="d:\a\backlog\backlog\tests\backlog.endtoendtests\bin\release\net11.0\backlog.endtoendtests.dll" id="cbfe37cc-f8f8-2a50-0838-6cfb316493fd">
+      <Execution id="6c85cd11-b0bf-4575-85fa-d146c5f4cd4d" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.EndToEndTests\bin\Release\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.Journeys.ReadAJourneysPublishedEvidenceJourney" name="Read_a_journeys_published_evidence" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="36b999a6-77b2-f6a1-7477-16e6e26fb9c6" executionId="4582212f-78a1-4db1-8101-5833402c4b7a" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="8c3fa411-c3d9-6e6f-7144-576d3bb3a8c1" executionId="8d30336d-8437-4a4c-a23e-ca0671423a9e" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="c94cbc58-9a7e-3954-a559-7d7ba11f6826" executionId="a5cea781-8090-471a-b701-efd13fc030ff" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="f53b6d50-532e-90ce-eee2-d4c6669d50a8" executionId="a5a0cd41-db49-4598-bb31-929715fd1816" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="5e21ff66-7d35-eca5-21ba-62476740c845" executionId="7d029acf-fdb0-48a2-ab1c-4ec40486e485" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="17651fac-dff5-d088-0bfc-34029354ea92" executionId="825c6b30-e20f-4c73-82a8-b677fca0fd0f" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="325787fe-0c02-47ae-cc90-67f1277ae6d1" executionId="03cdf257-e175-4267-9338-5a1e8275227a" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="a187cd79-54be-e1ae-94e9-b41c972b0909" executionId="7dcef4a0-201e-496d-bcfe-8bfdd62f211a" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="789a468e-f0e6-a71d-d439-2ae606630db8" executionId="1ed0b86e-ed97-4b35-a13a-42ce5364651a" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="5db6f6ff-639d-4d54-92c3-dd12ecd3f2ba" executionId="813a1b36-bf24-45f5-9b80-bf47335b3eb1" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="7c6b721f-efe8-131a-762e-574d0aec6ed5" executionId="81fee4ba-0521-4324-b755-2b9d9dcf2dcd" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="34fb1f91-0f0e-2c06-92ec-deff3a26b35e" executionId="ce0f96e5-485a-4173-9f0b-15fa9e63c888" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="2df1823f-214a-f1c9-829c-a07334206e03" executionId="79337b33-5103-46cc-8712-6c3636cbce2e" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="d6dd24b5-c65c-ef41-5364-22b0d658af11" executionId="4dac9311-0570-4535-9413-0efd8236e9c7" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="d743efad-2b90-68ce-d4cf-21c8d192b33f" executionId="9dfd8167-afbd-421c-8ee7-df4dcbd2873f" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="90c8c15c-1bae-d1bc-b2a8-e60758abd71f" executionId="c9dec340-ea99-435e-a612-3d7488724861" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="6b9f1bd2-318e-9430-7b02-544a93c3d7c3" executionId="c1c254fb-6cf2-4a02-8aa3-29112c436f5f" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="4caf9e13-ec25-b2e8-bdd7-f10b84a1280a" executionId="db565305-7405-4929-a025-4141af82bfda" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="02ddbed3-8816-cab6-d436-b5db18e823b5" executionId="ece250c1-7b17-4d45-9d13-12a1ca205c07" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="2af785ce-ef5f-520a-de6d-30f0fa330a3a" executionId="55feb068-b554-4f01-932e-1be09408c540" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="d077a8bf-536b-3052-168b-acbd051abbd8" executionId="b7517467-f77a-47bb-a314-594026d6058c" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="59b8af08-21b9-7f82-088f-5f22ce9d9fc9" executionId="64997875-3fcb-4da2-a037-2dd33c4ec772" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="b0bdc24f-2bce-890a-23d6-b325b000ffc5" executionId="40b40393-c4d1-4938-823d-7091604598cd" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="d5cf69c4-a37c-8181-4942-316a57b286da" executionId="321bd0d8-59be-4432-8499-1e8b02f9f23a" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="de02d08f-b3fc-ddd9-e3c6-321c18005efc" executionId="664f1828-8fb3-48fa-ba5c-65f073ce9fa2" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="cf929531-b14c-d9ee-da80-b7cfe24d97ff" executionId="b3d0125f-c4ab-4c39-995e-0303abedfef6" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="b442e70f-ef9f-a9f1-4759-508f567b0b78" executionId="052b0571-3cc2-459a-baad-5a3c5ffe7a35" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="014cdf17-6a24-bf5d-f65a-22a0f914e788" executionId="5c4045a8-19de-4ed7-86d5-307b29b77ca0" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="50f6ed8b-7906-80cd-fdbb-2fb1dd10fee4" executionId="45232268-bf0f-4d1e-8474-676313da2fca" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="35f87628-f924-0782-e095-ba337a24d8c0" executionId="73d88abf-c031-4b78-9f50-7aa453cb6c0b" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="cbfe37cc-f8f8-2a50-0838-6cfb316493fd" executionId="6c85cd11-b0bf-4575-85fa-d146c5f4cd4d" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="31" executed="12" passed="12" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="19" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+  </ResultSummary>
+</TestRun>

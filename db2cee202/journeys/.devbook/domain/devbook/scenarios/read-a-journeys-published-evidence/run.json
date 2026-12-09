@@ -1,0 +1,65 @@
+{
+  "version": 3,
+  "journey": ".devbook/domain/devbook/scenarios.md#read-a-journeys-published-evidence",
+  "signature": "de19f666",
+  "ranAt": "2026-12-08T23:30:35.599Z",
+  "profile": "default",
+  "effectiveConfig": {
+    "tenant": "local",
+    "flags": {},
+    "settings": {},
+    "data": []
+  },
+  "parts": [
+    {
+      "title": "The scenarios page shows the published run",
+      "anchor": "the-scenarios-page-shows-the-published-run",
+      "outcome": "passed",
+      "durationMs": 7764
+    },
+    {
+      "title": "A screenshot names the evidence commit it came from",
+      "anchor": "a-screenshot-names-the-evidence-commit-it-came-from",
+      "outcome": "passed",
+      "durationMs": 128
+    },
+    {
+      "title": "A requirement shows how far its proof reached",
+      "anchor": "a-requirement-shows-how-far-its-proof-reached",
+      "outcome": "passed",
+      "durationMs": 6001
+    },
+    {
+      "title": "A finished run's screenshots outlive its worktree",
+      "anchor": "a-finished-runs-screenshots-outlive-its-worktree",
+      "outcome": "passed",
+      "durationMs": 11505
+    }
+  ],
+  "shots": {
+    "published-run": {
+      "file": "published-run.png",
+      "part": "the-scenarios-page-shows-the-published-run",
+      "ranAt": "2026-12-08T23:30:35.599Z",
+      "signature": "de19f666"
+    },
+    "evidence-commit": {
+      "file": "evidence-commit.png",
+      "part": "a-screenshot-names-the-evidence-commit-it-came-from",
+      "ranAt": "2026-12-08T23:30:35.599Z",
+      "signature": "de19f666"
+    },
+    "proof-mark": {
+      "file": "proof-mark.png",
+      "part": "a-requirement-shows-how-far-its-proof-reached",
+      "ranAt": "2026-12-08T23:30:35.599Z",
+      "signature": "de19f666"
+    },
+    "verify-stage-evidence": {
+      "file": "verify-stage-evidence.png",
+      "part": "a-finished-runs-screenshots-outlive-its-worktree",
+      "ranAt": "2026-12-08T23:30:35.599Z",
+      "signature": "de19f666"
+    }
+  }
+}
