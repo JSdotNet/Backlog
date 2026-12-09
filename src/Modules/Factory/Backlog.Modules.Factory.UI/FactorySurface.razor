@@ -127,17 +127,19 @@
                 @FiguresContent
             </main>
             <aside class="factory-panel" id="factory-panel" aria-label="Settings of the selection" hidden="@_panelCollapsed" data-testid="factory-panel">
-                @* A bordered button with a chevron toward the rail it folds into, so it reads as a
-                   control rather than as a line of text in the panel's corner. *@
+                @* Open, the fold is a small round handle on the panel's edge, its chevron pointing
+                   the way the panel goes, as the C4 view's side columns fold; the name stays for
+                   screen readers and the tooltip. *@
                 <AppButton @ref="_collapseButton"
-                           Variant="ButtonVariant.Secondary"
-                           CssClass="factory-panel__collapse"
-                           Icon="@CollapseGlyph"
+                           BaseClass="factory-panel__collapse"
+                           Variant="ButtonVariant.None"
+                           title="Hide settings panel"
                            aria-expanded="true"
                            aria-controls="factory-panel"
                            OnClick="@CollapsePanel"
                            TestId="factory-panel-collapse">
-                    Hide settings panel
+                    <ChevronUpIcon CssClass="factory-panel__collapse-glyph" />
+                    <span class="sr-only">Hide settings panel</span>
                 </AppButton>
                 @PanelContent
             </aside>
@@ -153,6 +155,7 @@
                            OnClick="@ExpandPanelFromRail"
                            TestId="factory-panel-expand">
                     <ChevronUpIcon CssClass="factory-panel-rail__glyph" />
+                    <span class="factory-panel-rail__label" aria-hidden="true">Settings</span>
                 </AppButton>
             }
         </div>
@@ -543,8 +546,6 @@
     /// <summary>The Autonomy button's panel is open only while Autonomy is selected and the
     /// panel is not collapsed to its rail.</summary>
     private bool AutonomyOpen => _selection.Kind == SelectionKind.Autonomy && !_panelCollapsed;
-
-    private static readonly RenderFragment CollapseGlyph = @<ChevronUpIcon CssClass="factory-panel__collapse-glyph" />;
 
     private void CollapsePanel()
     {

@@ -473,6 +473,7 @@
 /* --- The panel -------------------------------------------------------------- */
 
 .factory-panel {
+    position: relative;
     flex: 1 1 20rem;
     max-width: 26rem;
     min-width: 0;
@@ -485,16 +486,47 @@
     display: none;
 }
 
-/* Hide settings panel: a bordered button at the top of the panel, against its right edge,
-   44 px high (design/accessibility), its chevron pointing right to the rail it folds into. */
+/* Hide settings panel: a 1.5rem round handle sitting on the panel's left edge, as the C4
+   view's side columns fold, its chevron pointing right, the way the panel goes. The press
+   target reaches 44 px (design/accessibility) through the transparent ::before. */
 .factory-panel__collapse {
+    position: absolute;
+    top: var(--spacing-md);
+    left: -0.75rem;
+    z-index: 2;
     display: flex;
     align-items: center;
-    min-height: 2.75rem;
-    margin: 0 0 var(--spacing-sm) auto;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--border-radius-full);
+    color: var(--color-text-secondary);
+    background: var(--color-background-raised);
+    cursor: pointer;
+}
+
+.factory-panel__collapse::before {
+    content: "";
+    position: absolute;
+    inset: -0.625rem;
+}
+
+.factory-panel__collapse:hover {
+    border-color: var(--color-border-focus);
+    color: var(--color-text-primary);
+}
+
+.factory-panel__collapse:focus-visible {
+    /* BaseClass replaces .btn, and with it the library's focus ring: drawn again here. */
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: 2px;
 }
 
 .factory-panel__collapse-glyph {
+    width: 0.875rem;
+    height: 0.875rem;
     transform: rotate(90deg);
 }
 
@@ -505,8 +537,10 @@
     flex: 0 0 2.75rem;
     align-self: stretch;
     display: flex;
-    align-items: flex-start;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--spacing-sm);
     padding: var(--spacing-sm) 0;
     border: 0;
     border-left: var(--border-width) solid var(--color-border);
@@ -527,6 +561,15 @@
 
 .factory-panel-rail__glyph {
     transform: rotate(-90deg);
+}
+
+/* Folded, the strip carries the panel's name down its length, as the C4 view's do. */
+.factory-panel-rail__label {
+    writing-mode: vertical-rl;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
 }
 
 .factory-panel__section {
