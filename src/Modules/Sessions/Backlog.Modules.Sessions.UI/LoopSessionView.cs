@@ -8,7 +8,7 @@ namespace Backlog.Modules.Sessions.UI;
 /// <summary>One line of a dispatcher's work list: a session request or an answer
 /// delivery, as the loop card lists them.</summary>
 /// <param name="What">What it is: the plan's tag, the entry, or the question to deliver.</param>
-/// <param name="Kind"><c>plan</c>, <c>entry</c> or <c>delivery</c>.</param>
+/// <param name="Kind"><c>plan</c>, <c>entry</c>, <c>ship</c> or <c>delivery</c>.</param>
 /// <param name="State">Where it stands, in a word.</param>
 /// <param name="Tone">The dot beside it.</param>
 /// <param name="Title">The full text behind <paramref name="What"/>, for its tooltip.</param>
@@ -29,6 +29,17 @@ public static class LoopSessionView
         LoopState.Holding => "Holding",
         LoopState.Stalled => "Stalled",
         _ => "Not running"
+    };
+
+    /// <summary>A work item kind in words, for the tooltip on its glyph; an unknown kind
+    /// reads as itself.</summary>
+    public static string KindTitle(string kind) => kind switch
+    {
+        "plan" => "Plan request",
+        "entry" => "Entry request",
+        "ship" => "Ship request",
+        "delivery" => "Answer to deliver",
+        _ => kind
     };
 
     /// <summary>The chip's tone slug on the badge tone scale

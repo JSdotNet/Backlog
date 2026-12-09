@@ -665,7 +665,7 @@
 
 .sessions-loop__item {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) 5rem auto;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
     gap: var(--spacing-sm);
     align-items: center;
     padding: var(--spacing-xs) 0;
@@ -681,7 +681,15 @@
     font-weight: var(--font-weight-semibold);
 }
 
-.sessions-loop__kind,
+/* The kind is a glyph drawn in currentColor; its word is sr-only and in the title.
+   position: relative holds that sr-only span inside the row. */
+.sessions-loop__kind {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    color: var(--color-text-secondary);
+}
+
 .sessions-loop__item-state {
     color: var(--color-text-secondary);
     font-size: var(--font-size-xs);
