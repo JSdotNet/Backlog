@@ -190,15 +190,18 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
 
     private IBrainPeople? People => services.GetService<IBrainPeople>();
 
+    private IBrainEvents? Events => services.GetService<IBrainEvents>();
+
     private IBrainInbox? Inbox => services.GetService<IBrainInbox>();
 
     private IBrainJournal? Journal => services.GetService<IBrainJournal>();
 
     /// <summary>
-    /// Five tabs are drawn whole, with no chapter tree beside them: the Books
+    /// Six tabs are drawn whole, with no chapter tree beside them: the Books
     /// collection as the shelf (local ADR 0076 §6), the Meetings collection as the
     /// Meetings view (<c>.devbook/domain/brain/features.md#meetings</c>), the People
-    /// collection as the People view (<c>.devbook/domain/brain/features.md#people</c>), the Journal collection as the
+    /// collection as the People view (<c>.devbook/domain/brain/features.md#people</c>), the
+    /// Events collection as the Events view (<c>.devbook/domain/brain/features.md#events</c>), the Journal collection as the
     /// journal with its days list (local ADR 0076 §7), and the inbox area as a
     /// clarify queue (local ADR 0054, ADR 0076 §5) — the area tab that reads as
     /// the inbox the way <see cref="BrainNoteText.InboxArea"/> picks it: named
@@ -207,7 +210,10 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
     /// port; every other tab is the chapter tree and the note. Asked on every
     /// render: a name compare, no disk walk.
     /// </summary>
-    public bool DrawsWholeTab(DevbookTab tab) => IsShelf(tab) || IsMeetings(tab) || IsPeople(tab) || IsJournal(tab) || IsInboxQueue(tab);
+    public bool DrawsWholeTab(DevbookTab tab) => IsShelf(tab) || IsMeetings(tab) || IsPeople(tab) || IsEvents(tab) || IsJournal(tab) || IsInboxQueue(tab);
+
+    private bool IsEvents(DevbookTab? tab) =>
+        tab is not null && Events is not null && string.Equals(tab.NoteType, BrainEvents.NoteType, StringComparison.OrdinalIgnoreCase);
 
     private bool IsShelf(DevbookTab? tab) =>
         tab is not null && Shelf is not null && string.Equals(tab.NoteType, BrainBooks.NoteType, StringComparison.OrdinalIgnoreCase);
@@ -297,6 +303,19 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
                 builder.AddComponentParameter(3, nameof(BrainPeopleView.LifeLens), LifeLens);
                 builder.AddComponentParameter(4, nameof(BrainPeopleView.ShowHidden), ShowsHidden);
                 builder.AddComponentParameter(5, nameof(BrainPeopleView.OnOpenNote), openNote);
+                builder.CloseComponent();
+            };
+        }
+
+        if (IsEvents(tab.Tab) && Events is { } events)
+        {
+            return builder =>
+            {
+                builder.OpenComponent<BrainEventsView>(0);
+                builder.AddComponentParameter(1, nameof(BrainEventsView.Events), events);
+                builder.AddComponentParameter(2, nameof(BrainEventsView.Source), Source);
+                builder.AddComponentParameter(3, nameof(BrainEventsView.LifeLens), LifeLens);
+                builder.AddComponentParameter(4, nameof(BrainEventsView.ShowHidden), ShowsHidden);
                 builder.CloseComponent();
             };
         }

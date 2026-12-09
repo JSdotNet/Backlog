@@ -118,14 +118,30 @@ internal static class BrainTypedNotes
         CancellationToken cancellationToken)
         where T : class
     {
-        var hiddenFolders = scan.Layout.IgnoredPaths;
-        var candidates = Candidates(scan.Root, scan.Layout, noteType, indexed, [.. writtenInto, .. hiddenFolders], cancellationToken);
+        var candidates = Candidates(scan.Root, scan.Layout, noteType, indexed, [.. writtenInto, .. scan.Layout.IgnoredPaths], cancellationToken);
+        return ReadAt(scan, noteType, candidates, parse, cancellationToken);
+    }
 
+    /// <summary>
+    /// The notes of <paramref name="noteType"/> at <paramref name="paths"/>, from the
+    /// Brain's root with <c>/</c>, that <paramref name="parse"/> reads as one, with
+    /// <see cref="Read{T}"/>'s rules: none from a top folder the Brain ignores or a
+    /// dot-folder, and each under a deeper ignored folder handed in as hidden.
+    /// </summary>
+    public static IReadOnlyList<T> ReadAt<T>(
+        BrainNoteScan scan,
+        string noteType,
+        IEnumerable<string> paths,
+        Func<string, string, bool, T?> parse,
+        CancellationToken cancellationToken)
+        where T : class
+    {
+        var hiddenFolders = scan.Layout.IgnoredPaths;
         var notes = new List<T>();
-        foreach (var path in candidates)
+        foreach (var path in paths)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (scan.IgnoredTop.Contains(path.Split('/')[0], StringComparer.OrdinalIgnoreCase)) continue;
+            if (!Readable(scan, path)) continue;
 
             // A note that never names the type is no note of it: skipped before the
             // parse, which matters in a deep folder such as archive/processed.
@@ -139,6 +155,48 @@ internal static class BrainTypedNotes
         }
 
         return notes;
+    }
+
+    /// <summary>Whether a typed-note view may read <paramref name="path"/>, from the
+    /// Brain's root with <c>/</c>: never under a top folder the Brain ignores, such
+    /// as <c>_templates</c>, nor in a dot-folder.</summary>
+    public static bool Readable(BrainNoteScan scan, string path) => Readable(scan.IgnoredTop, path);
+
+    /// <summary>Whether <paramref name="path"/> is under none of
+    /// <paramref name="ignoredTop"/> and in no dot-folder.</summary>
+    public static bool Readable(IReadOnlyCollection<string> ignoredTop, string path)
+    {
+        var segments = path.Split('/');
+        return !ignoredTop.Contains(segments[0], StringComparer.OrdinalIgnoreCase)
+            && !segments.Any(segment => segment.StartsWith('.'));
+    }
+
+    /// <summary>The <c>.md</c> files directly in each of <paramref name="folders"/>,
+    /// from the Brain's root with <c>/</c> — no subfolder walked. A folder that is
+    /// not there, or is taken away mid-read, adds nothing.</summary>
+    public static IReadOnlyCollection<string> FilesIn(string root, IEnumerable<string> folders, CancellationToken cancellationToken)
+    {
+        var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var folder in folders)
+        {
+            var full = Path.Combine([root, .. folder.Split('/')]);
+            if (!Directory.Exists(full)) continue;
+
+            try
+            {
+                foreach (var file in Directory.EnumerateFiles(full, "*.md", SearchOption.TopDirectoryOnly))
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    files.Add(Path.GetRelativePath(root, file).Replace('\\', '/'));
+                }
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // A folder taken away mid-read is read on the next change.
+            }
+        }
+
+        return files;
     }
 
     /// <summary>The note at <paramref name="path"/> from the Brain's root, or null

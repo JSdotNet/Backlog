@@ -1842,3 +1842,257 @@
     flex-direction: column;
     gap: var(--spacing-md);
 }
+
+/* ---------- Events (.devbook/domain/brain/features.md#events) ---------- */
+
+.brain-events {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    min-width: 0;
+}
+
+.brain-events__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--spacing-lg);
+}
+
+.brain-events__picker {
+    flex: 0 1 22rem;
+}
+
+.brain-events__headline {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+    min-width: 0;
+}
+
+.brain-events__title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+}
+
+.brain-events__where,
+.brain-events__when,
+.brain-events__speaker,
+.brain-events__none {
+    margin: 0;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.brain-events__counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+    margin: 0;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.brain-events__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+}
+
+.brain-events__slot:focus-visible,
+.brain-events__photo:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: calc(-1 * var(--border-width-2));
+}
+
+.brain-events__tally {
+    color: inherit;
+}
+
+.brain-events__body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--spacing-lg);
+}
+
+/* The slots and the session picked, side by side, each a raised surface. */
+.brain-events__panel {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-raised);
+}
+
+.brain-events__list {
+    flex: 999 1 28rem;
+}
+
+.brain-events__detail {
+    flex: 1 1 20rem;
+}
+
+.brain-events__day {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.brain-events__day-name,
+.brain-events__heading {
+    margin: 0;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.brain-events__slots {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.brain-events__slot {
+    display: grid;
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+    align-items: start;
+    gap: var(--spacing-sm);
+    width: 100%;
+    min-height: 2.75rem;
+    padding: var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background);
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.brain-events__slot:hover {
+    background: var(--color-background-alt);
+}
+
+.brain-events__slot--selected {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 14%, var(--color-background-raised));
+}
+
+.brain-events__time {
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.brain-events__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+    min-width: 0;
+}
+
+.brain-events__line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.brain-events__pill {
+    padding: 0 var(--spacing-xs);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-full);
+    font-size: var(--font-size-2xs);
+    white-space: nowrap;
+    color: var(--color-text-secondary);
+}
+
+.brain-events__pill--notes {
+    border-color: var(--color-success-text);
+    color: var(--color-success-text);
+}
+
+.brain-events__pill--later {
+    border-color: var(--color-warning);
+    color: var(--color-text-primary);
+}
+
+.brain-events__detail-title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+}
+
+.brain-events__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.brain-events__photos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.brain-events__photo {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    padding: 0;
+    overflow: hidden;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background);
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: var(--font-size-xs);
+    cursor: pointer;
+}
+
+.brain-events__photo--missing {
+    padding: var(--spacing-xs);
+    text-align: center;
+    cursor: default;
+    overflow-wrap: anywhere;
+}
+
+.brain-events__photo-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.brain-events__notes {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.brain-events__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+}
+
+.brain-events__path {
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+}

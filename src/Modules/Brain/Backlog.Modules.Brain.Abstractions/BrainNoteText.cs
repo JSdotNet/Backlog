@@ -277,6 +277,17 @@ public static partial class BrainNoteText
     [GeneratedRegex(@"^( {0,3})(=+|-+)[ \t]*$")]
     private static partial Regex SetextUnderline();
 
+    /// <summary>Whether <paramref name="uri"/> is a web address a note may link
+    /// outside the app: http or https, with a host. A book's cover and a
+    /// session's Recording and Session page are held to it.</summary>
+    public static bool IsWebLink(Uri uri)
+    {
+        ArgumentNullException.ThrowIfNull(uri);
+        return uri.IsAbsoluteUri
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+            && !string.IsNullOrEmpty(uri.Host);
+    }
+
     /// <summary>CommonMark's closing sequence of an ATX heading: a run of
     /// <c>#</c> at the end, after a space or a tab or as the whole text.</summary>
     [GeneratedRegex(@"(^|[ \t])(#+)[ \t]*$")]

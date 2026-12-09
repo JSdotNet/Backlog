@@ -1,0 +1,434 @@
+@implements IDisposable
+@using global::Backlog.UI.Components.Badges
+@using global::Backlog.UI.Components.Selects
+
+@*
+    The Events collection as a view of its own (.devbook/domain/brain/features.md#events,
+    the design canvas's Events artboard without "Turn notes into tasks"): the Event
+    picker, the header with its counts, All, With notes and Watch later, the slots by
+    day, and the selected session beside them with its slide photos, notes and links.
+    The life lens narrows all of it to that life; Show hidden brings back the notes
+    under a deeper ignored folder. Everything it shows is read through IBrainEvents,
+    and it writes nothing: a slide photo opens outside the app through the same port,
+    and Recording and Session page are links the host hands to the system browser.
+*@
+
+<div class="brain-events" data-testid="brain-events">
+    <Alert Message="@_error" TestId="brain-events-error" Role="alert" />
+
+    @if (!_loaded)
+    {
+        <EmptyState Title="Reading the events" TestId="brain-events-reading" />
+    }
+    else if (View.Events.Count == 0)
+    {
+        <EmptyState Title="No events yet" TestId="brain-events-none" />
+    }
+    else if (View.Event is { } current)
+    {
+        var sessions = View.Sessions;
+        <div class="brain-events__header">
+            <SelectField Form="true"
+                         Label="Event"
+                         Options="@EventOptions"
+                         CurrentValue="@current.Key"
+                         OnChanged="PickEvent"
+                         CssClass="brain-events__picker"
+                         TestId="brain-events-picker" />
+            <div class="brain-events__headline">
+                <h2 class="brain-events__title" data-testid="brain-events-title">@current.Title</h2>
+                @if (BrainEvents.Where(current, sessions) is { } where)
+                {
+                    <p class="brain-events__where" data-testid="brain-events-where">@where</p>
+                }
+                <p class="brain-events__counts">
+                    <span data-testid="brain-events-count-sessions">@Plural(sessions.Count, "session", "sessions")</span>
+                    <span data-testid="brain-events-count-notes">@sessions.Count(session => session.WithNotes) with notes</span>
+                    <span data-testid="brain-events-count-later">@sessions.Count(session => session.WatchLater) watch later</span>
+                </p>
+            </div>
+        </div>
+
+        <RadioGroup TValue="BrainSessionChip"
+                    Options="@Chips"
+                    Value="@_chip"
+                    ValueChanged="PickChip"
+                    AriaLabel="Filter sessions"
+                    CssClass="brain-events__chips"
+                    OptionTestId="@(chip => $"brain-events-chip-{ChipKey(chip)}")"
+                    TestId="brain-events-chips">
+            <OptionContent Context="chip">@BrainEvents.ChipLabel(chip) <Badge BaseClass="brain-events__tally" Kind="" TestId="@($"brain-events-chip-count-{ChipKey(chip)}")">@sessions.Count(session => BrainEvents.Matches(session, chip))</Badge></OptionContent>
+        </RadioGroup>
+
+        <div class="brain-events__body">
+            <section class="brain-events__panel brain-events__list" aria-label="Sessions">
+                @if (View.Slots.Count == 0)
+                {
+                    <EmptyState Title="No sessions match" TestId="brain-events-no-sessions" />
+                }
+                else
+                {
+                    @foreach (var (day, index) in BrainEvents.Days(View.Slots).Select((day, index) => (day, index)))
+                    {
+                        var headingId = $"{ListId}-{index}";
+                        <section class="brain-events__day" aria-labelledby="@headingId" data-testid="brain-events-day">
+                            <h3 class="brain-events__day-name" id="@headingId" data-testid="brain-events-day-name">@day.Name</h3>
+                            <ul class="brain-events__slots" role="list">
+                                @foreach (var session in day.Sessions)
+                                {
+                                    <li>
+                                        <AppButton Variant="ButtonVariant.None"
+                                                   BaseClass="brain-events__slot"
+                                                   CssClass="@(IsSelected(session) ? "brain-events__slot--selected" : null)"
+                                                   aria-pressed="@(IsSelected(session) ? "true" : "false")"
+                                                   data-path="@session.Path"
+                                                   OnClick="@(() => Select(session))"
+                                                   TestId="brain-events-slot">
+                                            <span class="brain-events__time" data-testid="brain-events-slot-time">@session.TimeText</span>
+                                            <span class="brain-events__text">
+                                                <span class="brain-events__slot-title" data-testid="brain-events-slot-title">@session.Title</span>
+                                                <span class="brain-events__line">
+                                                    @if (session.Speaker is { } speaker)
+                                                    {
+                                                        <span class="brain-events__speaker" data-testid="brain-events-slot-speaker">@speaker</span>
+                                                    }
+                                                    <Badge BaseClass="brain-events__pill" Kind="" CssClass="@PillClass(session.Pill)" TestId="brain-events-slot-pill">@BrainEvents.PillLabel(session.Pill)</Badge>
+                                                </span>
+                                            </span>
+                                        </AppButton>
+                                    </li>
+                                }
+                            </ul>
+                        </section>
+                    }
+                }
+            </section>
+
+            @if (Selected is { } selected)
+            {
+                <aside class="brain-events__panel brain-events__detail" aria-label="Selected session" data-testid="brain-events-detail">
+                    <p class="brain-events__when" data-testid="brain-events-detail-when">@BrainEvents.When(selected)</p>
+                    <h3 class="brain-events__detail-title" data-testid="brain-events-detail-title">@selected.Title</h3>
+                    @if (selected.Speaker is { } speaker)
+                    {
+                        <p class="brain-events__speaker" data-testid="brain-events-detail-speaker">@speaker</p>
+                    }
+
+                    <div class="brain-events__section">
+                        <h4 class="brain-events__heading" data-testid="brain-events-photos-heading">Slide photos · @selected.Photos.Count</h4>
+                        @if (selected.Photos.Count > 0)
+                        {
+                            <ul class="brain-events__photos" role="list" data-testid="brain-events-photos">
+                                @foreach (var photo in selected.Photos)
+                                {
+                                    <li>
+                                        @if (PhotoSrc(selected, photo) is { } src)
+                                        {
+                                            <AppButton Variant="ButtonVariant.None"
+                                                       BaseClass="brain-events__photo"
+                                                       aria-label="@($"Open {AltOf(photo)} outside the app")"
+                                                       data-target="@photo.Target"
+                                                       OnClick="@(() => OpenPhotoAsync(selected, photo))"
+                                                       TestId="brain-events-photo">
+                                                <img class="brain-events__photo-image" src="@src" alt="@photo.Alt" loading="lazy" />
+                                            </AppButton>
+                                        }
+                                        else
+                                        {
+                                            <span class="brain-events__photo brain-events__photo--missing"
+                                                  role="img"
+                                                  aria-label="@AltOf(photo)"
+                                                  data-target="@photo.Target"
+                                                  data-testid="brain-events-photo-placeholder">@AltOf(photo)</span>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </div>
+
+                    <div class="brain-events__section">
+                        <h4 class="brain-events__heading">Notes</h4>
+                        @if (selected.WithNotes)
+                        {
+                            <p class="brain-events__notes" data-testid="brain-events-notes">@selected.Notes</p>
+                        }
+                        else
+                        {
+                            <p class="brain-events__none" data-testid="brain-events-no-notes">No notes yet</p>
+                        }
+                    </div>
+
+                    @if (selected.Recording is not null || selected.SessionPage is not null)
+                    {
+                        <ButtonGroup AriaLabel="Session links" CssClass="brain-events__links" TestId="brain-events-links">
+                            @if (selected.Recording is { } recording)
+                            {
+                                <AppButton Href="@recording" TestId="brain-events-recording">Recording</AppButton>
+                            }
+                            @if (selected.SessionPage is { } sessionPage)
+                            {
+                                <AppButton Href="@sessionPage" TestId="brain-events-session-page">Session page</AppButton>
+                            }
+                        </ButtonGroup>
+                    }
+
+                    <code class="brain-events__path" data-testid="brain-events-path">@selected.Path</code>
+                </aside>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private static readonly IReadOnlyList<BrainSessionChip> Chips = [BrainSessionChip.All, BrainSessionChip.WithNotes, BrainSessionChip.WatchLater];
+
+    /// <summary>The conference notes and sessions, read through.</summary>
+    [Parameter, EditorRequired]
+    public IBrainEvents Events { get; set; } = null!;
+
+    /// <summary>The Brain's source, whose change — a write, a sync, a rebuilt
+    /// database — reads the events again.</summary>
+    [Parameter]
+    public IDevbookPersonalSource? Source { get; set; }
+
+    /// <summary>The life lens; null shows every note.</summary>
+    [Parameter]
+    public IBrainLifeLensChoice? LifeLens { get; set; }
+
+    /// <summary>Show hidden: whether the notes under a deeper ignored folder show.</summary>
+    [Parameter]
+    public bool ShowHidden { get; set; }
+
+    private readonly string ListId = $"brain-events-{Guid.NewGuid():n}";
+
+    private BrainEventsRead _read = BrainEventsRead.Empty;
+    private bool _loaded;
+    private bool _isDisposed;
+    private int _reads;
+    private readonly CancellationTokenSource _disposed = new();
+    private string? _eventKey;
+    private BrainSessionChip _chip = BrainSessionChip.All;
+    private string? _selectedPath;
+    private string? _error;
+
+    /// <summary>The photos read for the session on screen, by target: a
+    /// <c>data:</c> URI, or null for the placeholder. Read again with every read
+    /// of the events.</summary>
+    private readonly Dictionary<(string Path, string Target), string?> _photos = [];
+    private readonly HashSet<string> _photosAsked = new(StringComparer.Ordinal);
+
+    private IDevbookPersonalSource? _subscribedSource;
+    private IBrainLifeLensChoice? _subscribedLens;
+
+    private BrainLifeLens Lens => LifeLens?.Lens ?? BrainLifeLens.All;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!ReferenceEquals(_subscribedSource, Source))
+        {
+            if (_subscribedSource is not null) _subscribedSource.Changed -= OnSourceChanged;
+            _subscribedSource = Source;
+            if (_subscribedSource is not null) _subscribedSource.Changed += OnSourceChanged;
+        }
+
+        if (!ReferenceEquals(_subscribedLens, LifeLens))
+        {
+            if (_subscribedLens is not null) _subscribedLens.Changed -= OnLensChanged;
+            _subscribedLens = LifeLens;
+            if (_subscribedLens is not null) _subscribedLens.Changed += OnLensChanged;
+        }
+
+        if (!_loaded) await ReloadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The selected session's photos, once per read: each read through the
+        // port, the placeholder standing in until it answers.
+        if (_isDisposed || Selected is not { } selected || !_photosAsked.Add(selected.Path)) return;
+
+        foreach (var photo in selected.Photos)
+        {
+            string? src;
+            try
+            {
+                src = await Events.ReadPhotoAsync(selected.Path, photo.Target, _disposed.Token);
+            }
+            catch (OperationCanceledException) when (_isDisposed)
+            {
+                return;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                src = null;
+            }
+
+            if (_isDisposed) return;
+            _photos[(selected.Path, photo.Target)] = src;
+        }
+
+        if (selected.Photos.Count > 0) StateHasChanged();
+    }
+
+    private void OnSourceChanged() => _ = InvokeAsync(async () =>
+    {
+        await ReloadAsync();
+        StateHasChanged();
+    });
+
+    private void OnLensChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private async Task ReloadAsync()
+    {
+        if (_isDisposed) return;
+
+        var reading = ++_reads;
+        BrainEventsRead read;
+        try
+        {
+            read = await Events.ReadAsync(_disposed.Token);
+        }
+        catch (OperationCanceledException) when (_isDisposed)
+        {
+            return;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // Read, though it failed: the error says why, and what was read stays.
+            if (reading != _reads || _isDisposed) return;
+            _error = $"The events could not be read: {exception.Message}";
+            _loaded = true;
+            return;
+        }
+
+        if (reading != _reads || _isDisposed) return;
+        _read = read;
+        _error = null;
+        _loaded = true;
+        _photos.Clear();
+        _photosAsked.Clear();
+    }
+
+    /// <summary>What the picker, the header and the slots are drawn from, worked
+    /// out once per read, lens, Show hidden, event and chip rather than per render.</summary>
+    private sealed record EventsView(
+        IReadOnlyList<BrainEvent> Events,
+        BrainEvent? Event,
+        IReadOnlyList<BrainConferenceSession> Sessions,
+        IReadOnlyList<BrainConferenceSession> Slots);
+
+    private EventsView? _view;
+    private (BrainEventsRead Read, BrainLifeLens Lens, bool ShowHidden, string? Event, BrainSessionChip Chip) _viewKey;
+
+    private EventsView View
+    {
+        get
+        {
+            var key = (_read, Lens, ShowHidden, _eventKey, _chip);
+            if (_view is { } held && ReferenceEquals(_viewKey.Read, key._read) && _viewKey.Lens == key.Lens
+                && _viewKey.ShowHidden == key.ShowHidden && _viewKey.Event == key._eventKey && _viewKey.Chip == key._chip)
+            {
+                return held;
+            }
+
+            var lens = Lens;
+            var conferences = _read.Conferences.Where(conference => ShowHidden || !conference.Hidden);
+            var sessions = _read.Sessions.Where(session => ShowHidden || !session.Hidden);
+
+            // An event shows while its conference note or one of its sessions is of
+            // the lens's life; its sessions are those of that life alone.
+            var events = BrainEvents.Events(conferences, sessions)
+                .Where(e => (e.Conference is { } conference && lens.Shows(conference.Life)) || e.Sessions.Any(session => lens.Shows(session.Life)))
+                .ToList();
+
+            var picked = events.FirstOrDefault(e => string.Equals(e.Key, _eventKey, StringComparison.Ordinal)) ?? events.FirstOrDefault();
+            IReadOnlyList<BrainConferenceSession> own = picked is null ? [] : [.. picked.Sessions.Where(session => lens.Shows(session.Life))];
+            IReadOnlyList<BrainConferenceSession> slots = [.. own.Where(session => BrainEvents.Matches(session, _chip))];
+
+            _viewKey = key;
+            return _view = new EventsView(events, picked, own, slots);
+        }
+    }
+
+    private IReadOnlyList<SelectorOption> EventOptions => [.. View.Events.Select(e => new SelectorOption(e.Key, e.Label))];
+
+    /// <summary>The session picked, else the first slot in the order shown — so a
+    /// chip that leaves the picked one out selects the first again.</summary>
+    private BrainConferenceSession? Selected
+    {
+        get
+        {
+            var slots = View.Slots;
+            return slots.FirstOrDefault(session => string.Equals(session.Path, _selectedPath, StringComparison.Ordinal))
+                ?? BrainEvents.Days(slots).FirstOrDefault()?.Sessions.FirstOrDefault();
+        }
+    }
+
+    private bool IsSelected(BrainConferenceSession session) => string.Equals(session.Path, Selected?.Path, StringComparison.Ordinal);
+
+    private void Select(BrainConferenceSession session) => _selectedPath = session.Path;
+
+    private void PickEvent(string? key)
+    {
+        _eventKey = key ?? string.Empty;
+        _selectedPath = null;
+    }
+
+    /// <summary>A chip that leaves the picked session out picks the first slot it
+    /// shows, so going back to All keeps that one rather than the one left out.</summary>
+    private void PickChip(BrainSessionChip chip)
+    {
+        _chip = chip;
+        _selectedPath = Selected?.Path;
+    }
+
+    private string? PhotoSrc(BrainConferenceSession session, BrainSlidePhoto photo) =>
+        _photos.GetValueOrDefault((session.Path, photo.Target));
+
+    private async Task OpenPhotoAsync(BrainConferenceSession session, BrainSlidePhoto photo)
+    {
+        if (_isDisposed) return;
+
+        try
+        {
+            _error = await Events.OpenPhotoAsync(session.Path, photo.Target, _disposed.Token);
+        }
+        catch (OperationCanceledException) when (_isDisposed)
+        {
+        }
+    }
+
+    private static string AltOf(BrainSlidePhoto photo) =>
+        string.IsNullOrWhiteSpace(photo.Alt) ? photo.Target : photo.Alt;
+
+    private static string Plural(int count, string one, string many) => count == 1 ? $"1 {one}" : $"{count} {many}";
+
+    private static string ChipKey(BrainSessionChip chip) => chip switch
+    {
+        BrainSessionChip.WithNotes => "notes",
+        BrainSessionChip.WatchLater => "later",
+        _ => "all",
+    };
+
+    private static string PillClass(BrainSessionPill pill) => pill switch
+    {
+        BrainSessionPill.WatchLater => "brain-events__pill--later",
+        BrainSessionPill.Notes => "brain-events__pill--notes",
+        _ => "brain-events__pill--none",
+    };
+
+    public void Dispose()
+    {
+        if (_isDisposed) return;
+
+        _isDisposed = true;
+        if (_subscribedSource is not null) _subscribedSource.Changed -= OnSourceChanged;
+        if (_subscribedLens is not null) _subscribedLens.Changed -= OnLensChanged;
+        _disposed.Cancel();
+
+        // A read still running resumes on _isDisposed, never on the token, so the
+        // source can go now.
+        _disposed.Dispose();
+    }
+}

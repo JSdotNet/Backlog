@@ -206,33 +206,13 @@ public sealed class BrainBookShelf : IBrainBookShelf
 
         try
         {
-            if (CoverFile(root, bookPath, value) is not { } file || CoverMediaType(file.FullName) is not { } mediaType) return null;
+            if (BrainImageFiles.File(root, bookPath, value) is not { } file || BrainImageFiles.MediaType(file.FullName) is not { } mediaType) return null;
 
             // An unchanged file is not read again: the same path, size and time.
             var stamp = (file.Length, file.LastWriteTimeUtc);
             if (_coverCache.TryGetValue(file.FullName, out var cached) && cached.Stamp == stamp) return cached.Src;
 
-            var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 81920, useAsync: true);
-            byte[] bytes;
-            await using (stream.ConfigureAwait(false))
-            {
-                if (stream.Length > MaxCoverBytes) return null;
-
-                // At most one byte past the cap, so a file that grew since its
-                // length was read is refused rather than read whole.
-                var buffer = new byte[(int)Math.Min(stream.Length, MaxCoverBytes) + 1];
-                var total = 0;
-                int count;
-                while (total < buffer.Length && (count = await stream.ReadAsync(buffer.AsMemory(total), cancellationToken).ConfigureAwait(false)) > 0)
-                {
-                    total += count;
-                }
-
-                if (total > MaxCoverBytes) return null;
-                bytes = buffer[..total];
-            }
-
-            var src = $"data:{mediaType};base64,{Convert.ToBase64String(bytes)}";
+            if (await BrainImageFiles.ReadDataUriAsync(file, mediaType, MaxCoverBytes, cancellationToken).ConfigureAwait(false) is not { } src) return null;
             Remember(file.FullName, stamp, src);
             return src;
         }
@@ -262,49 +242,6 @@ public sealed class BrainBookShelf : IBrainBookShelf
             _cachedCoverCharacters += src.Length;
         }
     }
-
-    /// <summary>The file <paramref name="cover"/> names beside the note at
-    /// <paramref name="bookPath"/>, or null when either leaves the Brain, it is not
-    /// there, or it or any folder between it and the Brain's root is a link — a
-    /// symbolic link, junction or other reparse point is never followed.</summary>
-    private static FileInfo? CoverFile(string root, string bookPath, string cover)
-    {
-        if (Path.IsPathRooted(bookPath) || Path.IsPathRooted(cover)) return null;
-
-        var fullRoot = Path.GetFullPath(root);
-        var trimmedRoot = Path.TrimEndingDirectorySeparator(fullRoot);
-        var inside = trimmedRoot + Path.DirectorySeparatorChar;
-
-        var note = Path.GetFullPath(Path.Combine([fullRoot, .. bookPath.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries)]));
-        if (!note.StartsWith(inside, StringComparison.OrdinalIgnoreCase)) return null;
-
-        var full = Path.GetFullPath(Path.Combine([Path.GetDirectoryName(note)!, .. cover.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries)]));
-        if (!full.StartsWith(inside, StringComparison.OrdinalIgnoreCase)) return null;
-
-        var file = new FileInfo(full);
-        if (!file.Exists || IsLink(file)) return null;
-
-        for (var folder = file.Directory; folder is not null; folder = folder.Parent)
-        {
-            if (string.Equals(Path.TrimEndingDirectorySeparator(folder.FullName), trimmedRoot, StringComparison.OrdinalIgnoreCase)) return file;
-            if (IsLink(folder)) return null;
-        }
-
-        return null;
-    }
-
-    private static bool IsLink(FileSystemInfo entry) =>
-        entry.Attributes.HasFlag(FileAttributes.ReparsePoint) || entry.LinkTarget is not null;
-
-    private static string? CoverMediaType(string path) => Path.GetExtension(path).ToLowerInvariant() switch
-    {
-        ".png" => "image/png",
-        ".jpg" or ".jpeg" => "image/jpeg",
-        ".gif" => "image/gif",
-        ".webp" => "image/webp",
-        ".svg" => "image/svg+xml",
-        _ => null,
-    };
 
     /// <summary>The Resources area's folder on disk — the area named Resources, or
     /// with the folder <c>resources</c> — else <c>resources</c>.</summary>

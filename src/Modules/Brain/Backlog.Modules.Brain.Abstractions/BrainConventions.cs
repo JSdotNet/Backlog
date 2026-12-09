@@ -140,13 +140,14 @@ public static partial class BrainConventions
     public const string CollectionsHeading = "Collections";
 
     /// <summary>The collections a Brain has when its <c>CONVENTIONS.md</c>
-    /// declares none — the four the shipped template declares (local ADR 0076 §3).</summary>
+    /// declares none — the five the shipped template declares (local ADR 0076 §3).</summary>
     public static IReadOnlyList<BrainCollection> DefaultCollections { get; } =
     [
         new("Journal", "journal", true),
         new("People", "person", false),
         new("Meetings", "meeting-note", true),
-        new("Books", "book", false)
+        new("Books", "book", false),
+        new("Events", "conference-session", true)
     ];
 
     /// <summary>The PARA set, in its reading order: the areas a Brain has when it

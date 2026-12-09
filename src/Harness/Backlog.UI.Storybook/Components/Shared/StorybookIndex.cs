@@ -447,6 +447,9 @@ internal static class StorybookIndex
             // introduces, beside the parts the shelf's comment names.
             new("devbook/brain-meetings", "Brain meetings", "The Brain's Meetings tab: To process, Processed and All with their counts, the Customer list, the Last 12 weeks strip, the list by month, the meeting picked with its attendees and action lines, Process meeting, and New meeting."),
             new("devbook/brain-people", "Brain people", "The Brain's People tab: Search, the cards grouped by organisation with their counts, each card's initials, role, life and last met date, the person picked with Met and Mentioned in, and Add person."),
+            // Brain events draws SelectField and RadioGroup from the parts above,
+            // beside the parts the shelf's comment names.
+            new("devbook/brain-events", "Brain events", "The Brain's Events tab: the Event picker, the header with its counts, All, With notes and Watch later, the slots by day, and the session picked with its slide photos, notes, Recording and Session page."),
             new("devbook/brain-journal", "Journal", "The journal on the desktop and the phone: the Journal tab on today, the Ctrl+J quick-jot, and the phone's today and past-days pages."),
 
             // Last in the chapter, after the Brain pages: like Brain in the pane it

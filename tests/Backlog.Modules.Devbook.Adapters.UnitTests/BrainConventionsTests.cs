@@ -486,11 +486,11 @@ public class BrainConventionsTests : IDisposable
     }
 
     [Fact]
-    public void No_collections_declared_is_the_default_four()
+    public void No_collections_declared_is_the_default_five()
     {
         Assert.Same(BrainConventions.DefaultCollections, BrainConventions.Collections("## Areas\n\n- `work`\n"));
-        Assert.Equal(["Journal", "People", "Meetings", "Books"], BrainConventions.DefaultCollections.Select(collection => collection.Name));
-        Assert.Equal(["journal", "person", "meeting-note", "book"], BrainConventions.DefaultCollections.Select(collection => collection.Type));
+        Assert.Equal(["Journal", "People", "Meetings", "Books", "Events"], BrainConventions.DefaultCollections.Select(collection => collection.Name));
+        Assert.Equal(["journal", "person", "meeting-note", "book", "conference-session"], BrainConventions.DefaultCollections.Select(collection => collection.Type));
     }
 
     [Theory]
@@ -574,8 +574,8 @@ public class BrainConventionsTests : IDisposable
 
         Assert.Equal(["Inbox", "Projects", "Areas", "Resources", "Someday", "Archive", "Recipes"], layout.Areas.Select(tab => tab.Area.Name));
         Assert.Equal([1, 2, 3, 4, 5, 6, 7], layout.Areas.Select(tab => tab.Area.Order));
-        Assert.Equal(["Journal", "People", "Meetings", "Books"], layout.Collections.Select(tab => tab.Collection.Name));
-        Assert.Equal(["journal", "people", null, null], layout.Collections.Select(tab => tab.Folder));
+        Assert.Equal(["Journal", "People", "Meetings", "Books", "Events"], layout.Collections.Select(tab => tab.Collection.Name));
+        Assert.Equal(["journal", "people", null, null, null], layout.Collections.Select(tab => tab.Folder));
     }
 
     [Fact]
@@ -600,7 +600,7 @@ public class BrainConventionsTests : IDisposable
         Assert.DoesNotContain(layout.Areas, tab => tab.Area.Folder == "Work");
         Assert.Equal(["Work/projects"], layout.Areas.Single(tab => tab.Area.Folder == "projects").MergedFolders);
         Assert.Equal(["archive/processed"], layout.IgnoredPaths);
-        Assert.Equal(4, layout.Collections.Count);
+        Assert.Equal(5, layout.Collections.Count);
     }
 
     /// <summary>A collection named in two words takes the folder its name reads
