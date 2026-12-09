@@ -150,7 +150,7 @@ related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-jour
 aliases: [collection, Collections]
 ```
 
-A view of every note of one `type`, wherever it is filed: a name, the note `type`, and whether it is dated. `CONVENTIONS.md` declares the collections in a `## Collections` table, in tab order. The shipped default declares Journal (`journal`, dated), People (`person`), Meetings (`meeting-note`, dated) and Books (`book`). A collection is not an area: it owns no folder and moves no file.
+A view of every note of one `type`, wherever it is filed: a name, the note `type`, and whether it is dated. `CONVENTIONS.md` declares the collections in a `## Collections` table, in tab order. The shipped default declares Journal (`journal`, dated), People (`person`), Meetings (`meeting-note`, dated), Books (`book`) and Events (`conference-session`, dated). A collection is not an area: it owns no folder and moves no file.
 
 ## Cross-Linking
 
@@ -224,6 +224,30 @@ related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-jour
 ```
 
 A [Knowledge Note](#knowledge-note) of `type: person`, about one person the work or life involves. Its heading is the person's name, and its `meta` block carries `role`, `organisation` and `life`. Its body holds the Brain owner's own notes on them. A [meeting note](#meeting-note) names the person in its `attendees`; that name is not a person note until one is written.
+
+### Conference note
+
+```meta
+type: term
+aliases: [conference note]
+related: [.devbook/domain/brain/features.md#events, .devbook/domain/brain/domain.md#conference-session, .devbook/domain/events/domain.md#knowledge-event]
+```
+
+A [Knowledge Note](#knowledge-note) of `type: conference`, about one conference the person attended. Its heading is the conference's name, and its `meta` block carries `event`, the slug its sessions name, `location`, `start` and `end`, both dates, and `life`. Its body holds the person's own outline, such as the sessions per day. Without `event`, its slug is its file name without `.md`. It is a file the person writes, not the Events context's [Knowledge Event](../events/domain.md#knowledge-event), and neither names the other.
+
+### Conference session
+
+```meta
+type: term
+aliases: [conference session, conference-session, session note]
+related: [.devbook/domain/brain/features.md#events, .devbook/domain/brain/domain.md#conference-note]
+```
+
+A [Knowledge Note](#knowledge-note) of `type: conference-session`, about one session the person attended or means to watch. Its heading is the session's title, and its `meta` block carries `event`, the slug of its [conference note](#conference-note), `date`, `time` as `HH:MM`, `room`, `speaker`, `status` and `life`. `status: watch-later` marks a session still to watch. Its body holds three sections:
+
+- `## Notes`, the person's notes;
+- `## Slide photos`, images relative to the note, such as `![Slide 1](<slug>/slide-01.jpg)`;
+- `## Slides and links`, a list whose links named *Recording…* and *Session page* the Events view opens.
 
 ### Journal day
 

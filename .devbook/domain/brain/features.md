@@ -107,7 +107,7 @@ Choose where the Brain lives, once, in Settings › Storage. The person picks a 
 
 **Create conventions** writes both files and every area folder they declare, and never overwrites an existing file. The files come from a template the app ships, the PARA set by default. A folder whose own `CONVENTIONS.md` declares areas keeps those, so a person who wrote theirs first gets their areas, not the template's. The folder then carries its own convention, so a second machine reading the synced folder sees the same areas.
 
-The shipped `CONVENTIONS.md` declares its areas as a table under an `## Areas` heading. Each area has one row, in tab order, with its name, folder and what it holds. With no rows, the PARA set applies. Its `## Ignore` section lists `_templates`, where note templates usually live, so templates never become a tab. Its `## Collections` table declares Journal, People, Meetings and Books ([Collections](#collections)), and its `## Lens` table is empty until the person lists a lens folder ([Life lens](#life-lens)).
+The shipped `CONVENTIONS.md` declares its areas as a table under an `## Areas` heading. Each area has one row, in tab order, with its name, folder and what it holds. With no rows, the PARA set applies. Its `## Ignore` section lists `_templates`, where note templates usually live, so templates never become a tab. Its `## Collections` table declares Journal, People, Meetings, Books and Events ([Collections](#collections)), and its `## Lens` table is empty until the person lists a lens folder ([Life lens](#life-lens)).
 
 A Brain with no `CONVENTIONS.md`, or one whose `CONVENTIONS.md` has no `## Ignore` section, [ignores `_templates` and `archive/processed` all the same](requirements.md#requirement-without-an-ignore-section-the-templates-folder-is-ignored), so a filed note's original is never counted beside its copy. A `## Ignore` section the person writes, even an empty one, replaces that default.
 
@@ -183,12 +183,12 @@ Every note in a lens folder takes the folder's life unless its own `life` field 
 ```meta
 type: feature
 depends-on: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
-related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/domain.md#collection, .devbook/domain/brain/features.md#brain-folder-setup, .devbook/domain/brain/features.md#books, .devbook/domain/brain/features.md#journal, .devbook/domain/brain/features.md#people]
+related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/domain.md#collection, .devbook/domain/brain/features.md#brain-folder-setup, .devbook/domain/brain/features.md#books, .devbook/domain/brain/features.md#journal, .devbook/domain/brain/features.md#people, .devbook/domain/brain/features.md#events]
 ```
 
 See every note of one kind together, wherever it is filed. `CONVENTIONS.md` declares [collections](domain.md#collection) in a `## Collections` table: a name, a note `type`, and whether it is dated. Each is a tab after a divider that follows the area tabs, listing every note whose `type` it names. A list-valued `type` (`type: [book, recipe]`) joins every collection one of its values names. A dated collection lists newest first. A collection moves no file.
 
-The shipped `CONVENTIONS.md` declares four: Journal (`journal`, dated), People (`person`), Meetings (`meeting-note`, dated) and Books (`book`). A Brain without a `## Collections` section has those four on the PARA set and none once it declares its own areas. A `## Collections` section with no row declares none, which turns the four off.
+The shipped `CONVENTIONS.md` declares five: Journal (`journal`, dated), People (`person`), Meetings (`meeting-note`, dated), Books (`book`) and Events (`conference-session`, dated). A Brain without a `## Collections` section has those five on the PARA set and none once it declares its own areas. A `## Collections` section with no row declares none, which turns the five off. A Brain whose own `## Collections` table predates Events gets its tab by adding the row ``| Events | `conference-session` | yes |``.
 
 A note under a deeper ignored folder, such as `archive/processed`, stays out of a collection tab as it stays out of its area's tab, and **Show hidden** brings it back in both.
 
@@ -314,6 +314,34 @@ Add person names the file `<slug>.md` after the name, and writes it into the peo
 A person note or a meeting note under a deeper ignored folder, such as `archive/processed`, stays out of the view until **Show hidden** brings it back, as in every collection ([Collections](#collections)). Mentioned in never lists one, whatever Show hidden says: the Brain's database holds links from a deeper ignored folder, and the view leaves them out.
 
 The view reads only: no file changes through it but the one Add person writes.
+
+## Events
+
+```meta
+type: feature
+depends-on: [.devbook/domain/brain/features.md#collections]
+related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/domain.md#conference-note, .devbook/domain/brain/domain.md#conference-session, .devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/requirements.md#events-view]
+```
+
+Look back on a conference, day by day, with the notes and slide photos taken in each session. A [conference session](domain.md#conference-session) is a note of `type: conference-session`, filed anywhere, and the Events collection lists them all. Its `event` field names the [conference note](domain.md#conference-note) it belongs to by that note's `event` slug. The view reads the conference notes for the picker and the header; they are no slots themselves. It reads only the Brain's files, never the [Events](../events/context.md) context's knowledge events.
+
+An **event** in the view is one slug: the conference note that carries it and every session that names it. A conference note without `event` carries its file name without `.md`. Sessions whose slug no conference note carries still form an event, named by the slug, and sessions with no `event` form one named *No event*, listed last.
+
+The Events tab is the view itself, with no chapter tree beside it:
+
+- An **Event** picker lists each event as its title · its date range, such as *Techorama 2026 · 26–28 Oct 2026*, newest first. The range is the conference note's `start` to `end`, else the first to the last session date. The newest is selected when the tab opens. With no event at all the view says *No events yet*.
+- The header shows the conference note's title, as the [clarify queue](#clarify-queue) titles a row, else the slug. Under it come its `location` · the days attended, the dates that hold a session, and the counts *N sessions*, *N with notes* and *N watch later*.
+- **All**, **With notes** and **Watch later** chips narrow the slots, each with its count. A session is *with notes* when its `## Notes` section holds a line with words, and *watch later* when its `status` is `watch-later`. A session can be both.
+- The slots are grouped by `date` under a long day heading, such as *Monday 26 October 2026*, the days in date order. Within a day they list by `time`; a session without a readable time lists last in its day, and one without a readable date under *No date*, last. With no slot it says *No sessions match*.
+- Each slot shows its time, its title as the clarify queue titles a row, its `speaker`, and a pill: *Watch later* when its status says so, else *Notes* or *No notes*.
+- Beside the list, the selected session shows its day · time · `room`, its title and speaker. **Slide photos · N** shows each image of its `## Slide photos` section as a thumbnail, and pressing one opens the image outside the app. Its `## Notes` text follows as written, or *No notes yet*. From its `## Slides and links` list, **Recording** opens the first link whose text starts with *Recording*, and **Session page** the link named *Session page*, each outside the app and shown only when the list holds it. Then its file path. The first slot is selected when the tab opens, and again when a chip leaves the selected one out.
+- The [life lens](#life-lens) narrows the picker, the slots, the days attended and every count to the sessions of that life. An event shows while its conference note or one of its sessions is of that life.
+
+A slide photo's path is read relative to the session note, and a path that leaves the Brain, or names no image there, draws a placeholder with the image's alt text and still counts. A link opens only when it is an http(s) URL.
+
+A session or conference note under a deeper ignored folder, such as `archive/processed`, stays out of the view until **Show hidden** brings it back, as in every collection ([Collections](#collections)).
+
+The view reads only: no file changes through it.
 
 ## Journal
 
