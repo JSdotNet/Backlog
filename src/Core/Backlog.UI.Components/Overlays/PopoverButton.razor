@@ -8,6 +8,14 @@
     The panel is drawn straight after the trigger in the DOM, so Tab walks from
     the trigger into it and out the other side with no focus handling here.
     Escape anywhere inside closes it and puts the focus back on the trigger.
+    While the panel is open, a key pressed in this component ends Blazor's walk
+    here: a host may close on Escape itself — the Devbook takes the screen and
+    does (local ADR 0022) — and one press would close the panel and the host with
+    it. Blazor stops a walk per event, not per key, so the panel's other keys stop
+    here too; they are its controls' own. Shut, the walk goes on, so Escape on the
+    trigger is still the host's. A document listener still hears the key; the
+    trigger keeps the focus, so the shell's Escape for a focus on <body> does not
+    fire.
 
     Outside-click is two things. A transparent full-screen backdrop, as
     ContextMenu does it, covers the trigger too, which is how a second press
@@ -25,7 +33,7 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-<span class="@ClassValue" data-testid="@TestId" @ref="_root" @onkeydown="OnKeyDownAsync" @attributes="AdditionalAttributes">
+<span class="@ClassValue" data-testid="@TestId" @ref="_root" @onkeydown="OnKeyDownAsync" @onkeydown:stopPropagation="_open" @attributes="AdditionalAttributes">
     <button type="button"
             class="@TriggerClassValue"
             @ref="_trigger"

@@ -15,7 +15,7 @@ import { dirname, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
-import { declaredAreas, ignoredFolders, lensFolders, loadBrainGenerator, noteLife, parseConventions, PARA_AREAS, readBrainAreas, repoLinkEdges, resolveAreas } from './brain.mjs';
+import { declaredAreas, ignoredFolders, ignoredOrDefault, lensFolders, loadBrainGenerator, noteLife, parseConventions, PARA_AREAS, readBrainAreas, repoLinkEdges, resolveAreas } from './brain.mjs';
 import { buildDatabase } from './build-database.mjs';
 import { loadGenerator } from './generator.mjs';
 
@@ -168,6 +168,21 @@ test('a top folder is an area once a note sits anywhere below it, outside dot-fo
         { name: 'Inbox', folder: '_inbox', order: 1 },
         { name: 'Meetings', folder: 'Meetings', order: 2 },
     ]);
+});
+
+test('without an Ignore section the templates folder is ignored; a written one, even empty, wins', async () => {
+    assert.deepEqual(ignoredOrDefault(null), ['_templates', 'archive/processed']);
+    assert.deepEqual(ignoredOrDefault('## Areas\n- `work`\n'), ['_templates', 'archive/processed']);
+    assert.deepEqual(ignoredOrDefault('## Ignore\n'), []);
+    assert.deepEqual(ignoredOrDefault('## Ignore\n\n- `scratch`\n'), ['scratch']);
+
+    const bare = await brain({ '_templates/meeting-note.md': '# Meeting\n', 'people/sanne.md': '# Sanne\n' });
+    const folders = (await readBrainAreas(bare)).map((area) => area.folder);
+    assert.ok(!folders.includes('_templates'));
+    assert.ok(folders.includes('people'));
+
+    const written = await brain({ 'CONVENTIONS.md': '## Areas\n\n- `_inbox`\n\n## Ignore\n', '_templates/meeting-note.md': '# Meeting\n' });
+    assert.deepEqual((await readBrainAreas(written)).map((area) => area.folder), ['_inbox', '_templates']);
 });
 
 test('repo: links in prose are edges from the chapter that holds them, once each', () => {

@@ -1173,3 +1173,926 @@
 .brain-books-add__index {
     flex: 0 1 6rem;
 }
+
+/* The Brain setup popover, at the right end of the Brain's tab row
+   (.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane): the trigger
+   wears the strip's quiet pill (devbook-stack__setup-toggle); the panel lists the
+   templates, then the conventions, collections and hidden folders. */
+.brain-setup {
+    flex: 0 0 auto;
+    align-self: center;
+}
+
+.brain-setup__panel {
+    min-width: 18rem;
+    max-width: 26rem;
+}
+
+.brain-setup__title {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-primary);
+}
+
+.brain-setup__group {
+    display: grid;
+    gap: var(--spacing-2xs);
+}
+
+.brain-setup__heading {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+}
+
+.brain-setup__list {
+    display: grid;
+    gap: var(--spacing-2xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* One row per file: its name, what creates notes from it, its file name. */
+.brain-setup__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 var(--spacing-sm);
+    width: 100%;
+    padding: var(--spacing-2xs) var(--spacing-xs);
+    border: 0;
+    border-radius: var(--border-radius-sm);
+    background: transparent;
+    color: var(--color-text-primary);
+    font-size: var(--font-size-sm);
+    text-align: left;
+    cursor: pointer;
+}
+
+.brain-setup__row:hover {
+    background: var(--color-background-alt);
+}
+
+.brain-setup__row:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: calc(-1 * var(--border-width-2));
+}
+
+.brain-setup__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.brain-setup__used-by {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    text-align: right;
+}
+
+.brain-setup__file {
+    grid-column: 1 / -1;
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+}
+
+.brain-setup__line,
+.brain-setup__note {
+    margin: 0;
+    font-size: var(--font-size-sm);
+}
+
+/* The Meetings collection's view (.devbook/domain/brain/features.md#meetings):
+   the state chips and New meeting, the Customer list, the strip and the list by
+   month, and the selected meeting beside it. The pills share one shape; their
+   tone says what they are — to process in the brand, open action lines on the
+   warning surface in primary ink, processed and done in the success ink, a task
+   on the info surface, and N filed as a neutral outline. */
+.brain-meetings {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    min-width: 0;
+}
+
+.brain-meetings__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.brain-meetings__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+}
+
+.brain-meetings__new {
+    margin-left: auto;
+}
+
+.brain-meetings__tally {
+    color: var(--color-text-secondary);
+}
+
+.brain-meetings__body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--spacing-lg);
+}
+
+/* The three boxes side by side: the Customer list, the list and the meeting
+   picked, each a raised surface. */
+.brain-meetings__panel {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-raised);
+}
+
+.brain-meetings__customers {
+    flex: 0 1 14rem;
+}
+
+.brain-meetings__list {
+    flex: 999 1 32rem;
+}
+
+.brain-meetings__detail {
+    flex: 1 1 18rem;
+    gap: var(--spacing-md);
+}
+
+.brain-meetings__heading {
+    margin: 0;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.brain-meetings__customer-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+}
+
+.brain-meetings__customer {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    width: 100%;
+    min-height: 2.5rem;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: var(--border-width) solid transparent;
+    border-radius: var(--border-radius-md);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.brain-meetings__customer--checked {
+    border-color: var(--color-primary);
+    background: var(--color-background-alt);
+    color: var(--color-text-primary);
+}
+
+.brain-meetings__customer:focus-visible,
+.brain-meetings__row:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: calc(-1 * var(--border-width-2));
+}
+
+.brain-meetings__customer-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.brain-meetings__strip {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+}
+
+.brain-meetings__strip-ends {
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--font-size-2xs);
+    color: var(--color-text-secondary);
+}
+
+.brain-meetings__month {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+}
+
+.brain-meetings__month-name {
+    margin: var(--spacing-xs) 0;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.brain-meetings__rows,
+.brain-meetings__actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.brain-meetings__row {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--spacing-sm);
+    width: 100%;
+    min-height: 3.5rem;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: var(--border-width) solid transparent;
+    border-radius: var(--border-radius-md);
+    background: transparent;
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.brain-meetings__row:hover {
+    background: var(--color-background-alt);
+}
+
+.brain-meetings__row--selected {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 14%, var(--color-background-raised));
+}
+
+.brain-meetings__day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: var(--spacing-2xs) 0;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background);
+}
+
+.brain-meetings__day-number {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.1;
+}
+
+.brain-meetings__weekday,
+.brain-meetings__line,
+.brain-meetings__detail-by {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.brain-meetings__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+    min-width: 0;
+}
+
+.brain-meetings__title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.brain-meetings__pills {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.brain-meetings__pill {
+    padding: 0 var(--spacing-xs);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-full);
+    font-size: var(--font-size-2xs);
+    white-space: nowrap;
+    color: var(--color-text-secondary);
+}
+
+.brain-meetings__pill--to-process {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-text-inverse);
+}
+
+.brain-meetings__pill--open {
+    border-color: var(--color-primary);
+    background: var(--color-warning);
+    color: var(--color-text-primary);
+}
+
+.brain-meetings__pill--filed {
+    border-color: var(--color-border-strong);
+    background: transparent;
+    color: var(--color-text-secondary);
+}
+
+.brain-meetings__pill--processed,
+.brain-meetings__pill--done {
+    border-color: var(--color-success-text);
+    color: var(--color-success-text);
+}
+
+.brain-meetings__pill--task {
+    background: var(--color-info);
+    color: var(--color-text-primary);
+}
+
+.brain-meetings__detail-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+}
+
+.brain-meetings__detail-title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+}
+
+.brain-meetings__group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.brain-meetings__people {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.brain-meetings__person {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    padding: var(--spacing-2xs) var(--spacing-sm) var(--spacing-2xs) var(--spacing-2xs);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-full);
+    font-size: var(--font-size-sm);
+}
+
+.brain-meetings__initials {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: var(--border-radius-full);
+    background: var(--color-info);
+    font-size: var(--font-size-2xs);
+    font-weight: var(--font-weight-semibold);
+}
+
+.brain-meetings__action {
+    display: flex;
+    align-items: baseline;
+    gap: var(--spacing-xs);
+    font-size: var(--font-size-sm);
+}
+
+.brain-meetings__process {
+    align-self: flex-start;
+}
+
+.brain-meetings__path {
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.brain-meetings-new__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+/* ---------- People (.devbook/domain/brain/features.md#people) ---------- */
+
+.brain-people {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    min-width: 0;
+}
+
+.brain-people__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.brain-people__title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+}
+
+.brain-people__search {
+    flex: 0 1 18rem;
+}
+
+.brain-people__add {
+    margin-left: auto;
+}
+
+.brain-people__body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--spacing-lg);
+}
+
+/* The cards and the person picked, side by side, each a raised surface. */
+.brain-people__panel {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-raised);
+}
+
+.brain-people__list {
+    flex: 999 1 32rem;
+}
+
+.brain-people__detail {
+    flex: 1 1 18rem;
+}
+
+.brain-people__group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.brain-people__group-name,
+.brain-people__heading {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    margin: 0;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.brain-people__tally {
+    color: var(--color-text-secondary);
+}
+
+.brain-people__cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.brain-people__card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--spacing-sm);
+    width: 100%;
+    min-height: 3.5rem;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background);
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.brain-people__card:hover,
+.brain-people__row:hover:not(:disabled) {
+    background: var(--color-background-alt);
+}
+
+.brain-people__card--selected {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 14%, var(--color-background-raised));
+}
+
+.brain-people__card:focus-visible,
+.brain-people__row:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: calc(-1 * var(--border-width-2));
+}
+
+.brain-people__initials {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--border-radius-full);
+    background: var(--color-info);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+}
+
+.brain-people__initials--large {
+    width: 3rem;
+    height: 3rem;
+    font-size: var(--font-size-base);
+}
+
+.brain-people__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+    min-width: 0;
+}
+
+.brain-people__name,
+.brain-people__row-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.brain-people__role,
+.brain-people__met,
+.brain-people__row-line {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.brain-people__marks {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--spacing-2xs);
+}
+
+.brain-people__pill {
+    padding: 0 var(--spacing-xs);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-full);
+    font-size: var(--font-size-2xs);
+    white-space: nowrap;
+    color: var(--color-text-secondary);
+}
+
+.brain-people__pill--work {
+    border-color: var(--color-primary);
+    color: var(--color-text-primary);
+}
+
+.brain-people__pill--personal {
+    border-color: var(--color-success-text);
+    color: var(--color-success-text);
+}
+
+.brain-people__detail-head {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.brain-people__detail-name {
+    margin: 0;
+    font-size: var(--font-size-lg);
+}
+
+.brain-people__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.brain-people__rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.brain-people__row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+    width: 100%;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: var(--border-width) solid transparent;
+    border-radius: var(--border-radius-md);
+    background: transparent;
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.brain-people__row:disabled {
+    cursor: default;
+}
+
+.brain-people__path {
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.brain-people-add__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+/* ---------- Events (.devbook/domain/brain/features.md#events) ---------- */
+
+.brain-events {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    min-width: 0;
+}
+
+.brain-events__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--spacing-lg);
+}
+
+.brain-events__picker {
+    flex: 0 1 22rem;
+}
+
+.brain-events__headline {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+    min-width: 0;
+}
+
+.brain-events__title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+}
+
+.brain-events__where,
+.brain-events__when,
+.brain-events__speaker,
+.brain-events__none {
+    margin: 0;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.brain-events__counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+    margin: 0;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.brain-events__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+}
+
+.brain-events__slot:focus-visible,
+.brain-events__photo:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: calc(-1 * var(--border-width-2));
+}
+
+.brain-events__tally {
+    color: inherit;
+}
+
+.brain-events__body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--spacing-lg);
+}
+
+/* The slots and the session picked, side by side, each a raised surface. */
+.brain-events__panel {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-raised);
+}
+
+.brain-events__list {
+    flex: 999 1 28rem;
+}
+
+.brain-events__detail {
+    flex: 1 1 20rem;
+}
+
+.brain-events__day {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.brain-events__day-name,
+.brain-events__heading {
+    margin: 0;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.brain-events__slots {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.brain-events__slot {
+    display: grid;
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+    align-items: start;
+    gap: var(--spacing-sm);
+    width: 100%;
+    min-height: 2.75rem;
+    padding: var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background);
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.brain-events__slot:hover {
+    background: var(--color-background-alt);
+}
+
+.brain-events__slot--selected {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 14%, var(--color-background-raised));
+}
+
+.brain-events__time {
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.brain-events__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+    min-width: 0;
+}
+
+.brain-events__line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.brain-events__pill {
+    padding: 0 var(--spacing-xs);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-full);
+    font-size: var(--font-size-2xs);
+    white-space: nowrap;
+    color: var(--color-text-secondary);
+}
+
+.brain-events__pill--notes {
+    border-color: var(--color-success-text);
+    color: var(--color-success-text);
+}
+
+.brain-events__pill--later {
+    border-color: var(--color-warning);
+    color: var(--color-text-primary);
+}
+
+.brain-events__detail-title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+}
+
+.brain-events__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.brain-events__photos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.brain-events__photo {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    padding: 0;
+    overflow: hidden;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background);
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: var(--font-size-xs);
+    cursor: pointer;
+}
+
+.brain-events__photo--missing {
+    padding: var(--spacing-xs);
+    text-align: center;
+    cursor: default;
+    overflow-wrap: anywhere;
+}
+
+.brain-events__photo-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.brain-events__notes {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.brain-events__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+}
+
+.brain-events__path {
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+}

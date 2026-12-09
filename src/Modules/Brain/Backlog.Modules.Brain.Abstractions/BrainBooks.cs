@@ -183,7 +183,7 @@ public static partial class BrainBooks
 
         if (Uri.TryCreate(cover, UriKind.Absolute, out var uri) && !string.IsNullOrEmpty(uri.Scheme) && cover.Contains(':', StringComparison.Ordinal))
         {
-            return (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) && !string.IsNullOrEmpty(uri.Host) ? cover : null;
+            return BrainNoteText.IsWebLink(uri) ? cover : null;
         }
 
         if (cover.Contains(':', StringComparison.Ordinal) || cover.StartsWith('/') || cover.StartsWith('\\')) return null;

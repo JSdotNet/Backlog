@@ -21,7 +21,8 @@
 // path is in, and the projection of the graph described at `brainGraph`. The C#
 // builder's Brain convention (`DevbookBuildLayout` with `DevbookCorpusKind.Brain`)
 // is held to this by `DevbookBuilderParityTests`, and `BrainConventions.cs` is the
-// C# twin of `parseConventions`, `ignoredFolders` and `readBrainAreas` below.
+// C# twin of `parseConventions`, `ignoredFolders`, `ignoredOrDefault` and
+// `readBrainAreas` below.
 
 import { readdir, readFile, readlink, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -34,6 +35,11 @@ const AREAS_HEADING = 'areas';
 
 /** The heading the folders that are never areas are listed under. */
 const IGNORE_HEADING = 'ignore';
+
+/** The folders a Brain ignores while its `CONVENTIONS.md` has no `Ignore`
+ *  section: the note templates' folder, which is the Brain's setup, never a tab,
+ *  and `archive/processed`, where filing moves an original once its copy exists. */
+export const DEFAULT_IGNORED = Object.freeze(['_templates', 'archive/processed']);
 
 /** The heading the lens folders are listed under (local ADR 0076 §2). */
 const LENS_HEADING = 'lens';
@@ -108,11 +114,24 @@ function unquote(cell) {
  * with a `Folder` column and list items, outside code fences.
  */
 function sectionCandidates(markdown, headingName) {
-    if (!markdown) return [];
+    return scanSection(markdown, headingName).candidates;
+}
+
+/**
+ * Whether `markdown` has a section under `headingName` at all, rows or none —
+ * an empty section is the person's word that it holds nothing.
+ */
+function hasSection(markdown, headingName) {
+    return scanSection(markdown, headingName).found;
+}
+
+function scanSection(markdown, headingName) {
+    if (!markdown) return { found: false, candidates: [] };
     // A byte order mark is not text: C#'s File.ReadAllText drops it.
     if (markdown.charCodeAt(0) === 0xfeff) markdown = markdown.slice(1);
 
     const candidates = [];
+    let found = false;
     let fence = null;
     let sectionLevel = null;
     let header = null;
@@ -137,6 +156,7 @@ function sectionCandidates(markdown, headingName) {
             if (sectionLevel === null && text.toLowerCase() === headingName) {
                 sectionLevel = level;
                 header = null;
+                found = true;
             }
             continue;
         }
@@ -182,7 +202,7 @@ function sectionCandidates(markdown, headingName) {
         }
     }
 
-    return candidates;
+    return { found, candidates };
 }
 
 /**
@@ -226,6 +246,14 @@ export function ignoredFolders(markdown) {
         folders.push(folder);
     }
     return folders;
+}
+
+/**
+ * The folders the Brain ignores: what `markdown`'s `Ignore` section lists, even
+ * nothing, or `DEFAULT_IGNORED` when it has no such section — no file included.
+ */
+export function ignoredOrDefault(markdown) {
+    return hasSection(markdown, IGNORE_HEADING) ? ignoredFolders(markdown) : [...DEFAULT_IGNORED];
 }
 
 /**
@@ -404,10 +432,10 @@ async function readConventions(brainRoot) {
 }
 
 /** The areas of the Brain at `brainRoot`: its `CONVENTIONS.md`'s, or PARA, then
- *  the top folders holding a note, minus the ignored ones. */
+ *  the top folders holding a note, minus the ignored ones (`ignoredOrDefault`). */
 export async function readBrainAreas(brainRoot) {
     const markdown = await readConventions(brainRoot);
-    return resolveAreas(declaredAreas(markdown), ignoredFolders(markdown), await topFolders(brainRoot), (folder) =>
+    return resolveAreas(declaredAreas(markdown), ignoredOrDefault(markdown), await topFolders(brainRoot), (folder) =>
         holdsNote(path.join(brainRoot, folder)));
 }
 

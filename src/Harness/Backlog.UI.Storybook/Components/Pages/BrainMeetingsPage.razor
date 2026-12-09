@@ -1,0 +1,240 @@
+@page "/devbook/brain-meetings"
+
+<PageTitle>Brain meetings — Backlog UI Storybook</PageTitle>
+
+<StoryPage Title="Brain meetings"
+           Summary="The library parts BrainMeetingsView draws on the Brain's Meetings tab (.devbook/domain/brain/features.md#meetings): To process, Processed and All with their counts, the Customer list, the Last 12 weeks strip, the list by month, the meeting picked beside it, and New meeting. The view itself lives in the Brain module and reads meeting notes; it is not rendered here, and every value below is handed in, from the design's Meetings artboard."
+           Guidelines="@Rules">
+
+    <Story Name="To process"
+           Description="The tab as it opens. A RadioGroup of the three states, each count in a Badge, and New meeting as the primary AppButton. Beside the list a RadioGroup of customers, each with its count under the state picked. Over the list the strip is a WeekSpark of the meetings per week, the current week last and marked, its numbers in its label. Each row is an AppButton reading the day, the title, the customer · the number of attendees, and two pill Badges: the actions, then the state. Beside it the meeting picked: its attendees by initials, its action lines each tagged by a Badge, Process meeting, and its file's path. The chips, the customers and the rows below all work."
+           Code="@ViewCode">
+        @View
+    </Story>
+
+    <Story Name="New meeting"
+           Description="New meeting opens a Modal: TextFields for the title, the date — today by default — and the customer, a RadioGroup choosing Work or Personal, and a ButtonGroup of Add meeting, disabled until there is a title, and Cancel."
+           Code="@NewCode">
+        <AppButton Variant="ButtonVariant.Primary" OnClick="() => _adding = true" TestId="brain-meetings-new">New meeting</AppButton>
+        <p class="sb-state" data-testid="brain-meetings-new-state">Last added: @(_added ?? "(nothing yet)")</p>
+
+        <Modal Open="@_adding"
+               OpenChanged="open => _adding = open"
+               Title="New meeting"
+               TestId="brain-meetings-new-dialog">
+            <ChildContent>
+                <div class="sb-stack">
+                    <TextField Label="Title" @bind-Value="_newTitle" TestId="brain-meetings-new-title" />
+                    <TextField Label="Date" Type="date" @bind-Value="_newDate" TestId="brain-meetings-new-date" />
+                    <TextField Label="Customer" @bind-Value="_newCustomer" HelpText="Empty for none: it lands in the inbox itself." TestId="brain-meetings-new-customer" />
+                    <RadioGroup TValue="string"
+                                Options="@Lives"
+                                @bind-Value="_newLife"
+                                OptionLabel="@(life => life == "personal" ? "Personal" : "Work")"
+                                AriaLabel="Life"
+                                OptionTestId="@(life => $"brain-meetings-new-{life}")"
+                                TestId="brain-meetings-new-life" />
+                    <ButtonGroup AriaLabel="New meeting actions" TestId="brain-meetings-new-actions">
+                        <AppButton Variant="ButtonVariant.Primary"
+                                   OnClick="Add"
+                                   Disabled="@string.IsNullOrWhiteSpace(_newTitle)"
+                                   TestId="brain-meetings-new-save">Add meeting</AppButton>
+                        <AppButton Variant="ButtonVariant.Ghost"
+                                   OnClick="() => _adding = false"
+                                   TestId="brain-meetings-new-cancel">Cancel</AppButton>
+                    </ButtonGroup>
+                </div>
+            </ChildContent>
+        </Modal>
+    </Story>
+</StoryPage>
+
+@code {
+    private static readonly DesignGuideline[] Rules =
+    [
+        new("interaction-guidelines.md#group-shape-says-cardinality", "Why the state and the customer are each one choice of several."),
+        new("color-scheme.md#badge-and-chip-tones", "What the count badges and the action and state pills say by their tone."),
+        new("accessibility.md#target-sizes-and-text", "How large a chip and a row have to be, and why the strip's numbers are also said in words.")
+    ];
+
+    private static readonly IReadOnlyList<string> States = ["to-process", "processed", "all"];
+    private static readonly IReadOnlyList<string> Lives = ["work", "personal"];
+
+    private sealed record Meeting(string Path, string Title, DateOnly Date, string Customer, string[] People, bool ToProcess, (string Tag, string Text)[] Actions)
+    {
+        public string? Pill =>
+            Actions.Any(a => a.Tag == "task") ? $"{Actions.Count(a => a.Tag == "task")} filed"
+            : Actions.Any(a => a.Tag == "open") ? $"{Actions.Count(a => a.Tag == "open")} open"
+            : null;
+    }
+
+    private static readonly Meeting[] Meetings =
+    [
+        new("_inbox/amsterdam/meeting 2026-12-01.md", "Grootboek", new(2026, 12, 1), "Amsterdam", ["Sanne Visser", "Rob Kok", "Mila Lam"], true,
+            [("open", "Investigate payments feature"), ("open", "Record money destination on close"), ("done", "Agree on the scope")]),
+        new("_inbox/amsterdam/meeting 2026-12-03.md", "Follow-up", new(2026, 12, 3), "Amsterdam", ["Sanne Visser", "Rob Kok"], true,
+            [("open", "Send recap of the SEPA totals")]),
+        new("Work/projects/rotterdam/sprint review.md", "Sprint review", new(2026, 11, 19), "Rotterdam", ["Jan Bos", "Eva Hart"], false,
+            [("task", "Export to camt.053"), ("done", "Demo signed off")]),
+        new("Work/projects/utrecht/kick-off.md", "Kick-off", new(2026, 11, 5), "Utrecht", ["Daan Mol"], false,
+            [("task", "Set up test tenant"), ("task", "Plan data migration")]),
+    ];
+
+    /// <summary>Meetings per week over the last twelve, the current week last.</summary>
+    private static readonly IReadOnlyList<int> Weeks = [1, 0, 0, 1, 3, 1, 0, 0, 1, 2, 1, 2];
+
+    private string _state = "to-process";
+    private string _customer = string.Empty;
+    private string? _selected;
+
+    private bool _adding;
+    private string? _added;
+    private string? _newTitle;
+    private string? _newDate = "2026-12-08";
+    private string? _newCustomer;
+    private string _newLife = "work";
+
+    private static string StateLabel(string state) => state switch
+    {
+        "to-process" => "To process",
+        "processed" => "Processed",
+        _ => "All",
+    };
+
+    private static bool InState(Meeting meeting, string state) =>
+        state == "all" || meeting.ToProcess == (state == "to-process");
+
+    private IReadOnlyList<Meeting> InCurrentState => [.. Meetings.Where(m => InState(m, _state))];
+
+    private IReadOnlyList<string> CustomerOptions => ["", .. InCurrentState.Select(m => m.Customer).Distinct().Order()];
+
+    private IReadOnlyList<Meeting> Rows => [.. InCurrentState.Where(m => _customer.Length == 0 || m.Customer == _customer).OrderByDescending(m => m.Date)];
+
+    private Meeting? Selected => Rows.FirstOrDefault(m => m.Path == _selected) ?? Rows.FirstOrDefault();
+
+    private static string Initials(string name)
+    {
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return words.Length == 1 ? words[0][..1] : $"{words[0][0]}{words[^1][0]}";
+    }
+
+    private void Add()
+    {
+        _added = $"{_newTitle} ({(_newCustomer is { Length: > 0 } customer ? customer : "no customer")}, {_newDate})";
+        _adding = false;
+        _newTitle = _newCustomer = null;
+    }
+
+    private RenderFragment View => __builder =>
+    {
+        <div class="sb-stack" data-testid="brain-meetings-view">
+            <div class="sb-row">
+                <RadioGroup TValue="string"
+                            Options="@States"
+                            Value="@_state"
+                            ValueChanged="@(state => { _state = state; _customer = string.Empty; _selected = null; })"
+                            AriaLabel="State"
+                            OptionTestId="@(state => $"brain-meetings-chip-{state}")"
+                            TestId="brain-meetings-chips">
+                    <OptionContent Context="state">@StateLabel(state) <Badge BaseClass="brain-meetings__tally" Kind="" TestId="@($"brain-meetings-count-{state}")">· @Meetings.Count(m => InState(m, state))</Badge></OptionContent>
+                </RadioGroup>
+                <AppButton Variant="ButtonVariant.Primary" OnClick="() => _adding = true" TestId="brain-meetings-new-from-view">New meeting</AppButton>
+            </div>
+
+            <div class="sb-row">
+                <div role="group" aria-labelledby="brain-meetings-customer-heading">
+                    <span id="brain-meetings-customer-heading">Customer</span>
+                    <RadioGroup TValue="string"
+                                Options="@CustomerOptions"
+                                Value="@_customer"
+                                ValueChanged="@(customer => { _customer = customer; _selected = null; })"
+                                AriaLabel="Filter by customer"
+                                TestId="brain-meetings-customers">
+                        <OptionContent Context="customer">@(customer.Length == 0 ? "All customers" : customer) <Badge BaseClass="brain-meetings__tally" Kind="">@(customer.Length == 0 ? InCurrentState.Count : InCurrentState.Count(m => m.Customer == customer))</Badge></OptionContent>
+                    </RadioGroup>
+                </div>
+
+                <section class="sb-stack" aria-label="Meetings">
+                    <WeekSpark Counts="@Weeks" AriaLabel="Meetings per week over the last 12 weeks" TestId="brain-meetings-weeks" />
+                    @if (Rows.Count == 0)
+                    {
+                        <EmptyState Title="No meetings match" TestId="brain-meetings-none" />
+                    }
+                    @foreach (var month in Rows.GroupBy(m => m.Date.ToString("MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture)))
+                    {
+                        <h3>@month.Key</h3>
+                        @foreach (var meeting in month)
+                        {
+                            <AppButton Variant="ButtonVariant.None"
+                                       aria-current="@(meeting == Selected ? "true" : "false")"
+                                       OnClick="@(() => _selected = meeting.Path)"
+                                       TestId="brain-meetings-row">
+                                <span>@meeting.Date.Day @meeting.Date.ToString("ddd", System.Globalization.CultureInfo.InvariantCulture)</span>
+                                <span>@meeting.Title</span>
+                                <span>@meeting.Customer · @meeting.People.Length</span>
+                                @if (meeting.Pill is { } pill)
+                                {
+                                    <Badge BaseClass="brain-meetings__pill" Kind="">@pill</Badge>
+                                }
+                                <Badge BaseClass="brain-meetings__pill" Kind="">@(meeting.ToProcess ? "To process" : "Processed")</Badge>
+                            </AppButton>
+                        }
+                    }
+                </section>
+
+                @if (Selected is { } selected)
+                {
+                    <aside class="sb-stack" aria-label="Selected meeting" data-testid="brain-meetings-detail">
+                        <h2>@selected.Title</h2>
+                        <span>@selected.Date.ToString("dddd d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture) · @selected.Customer</span>
+                        <h3>Attendees</h3>
+                        <ul>
+                            @foreach (var person in selected.People)
+                            {
+                                <li><span aria-hidden="true">@Initials(person)</span> @person</li>
+                            }
+                        </ul>
+                        <h3>Action lines · @selected.Actions.Length</h3>
+                        <ul>
+                            @foreach (var (tag, text) in selected.Actions)
+                            {
+                                <li><Badge BaseClass="brain-meetings__pill" Kind="">@tag</Badge> @text</li>
+                            }
+                        </ul>
+                        @if (selected.ToProcess)
+                        {
+                            <AppButton Variant="ButtonVariant.Primary" TestId="brain-meetings-process">Process meeting</AppButton>
+                        }
+                        <code>@selected.Path</code>
+                    </aside>
+                }
+            </div>
+        </div>
+    };
+
+    private const string ViewCode = """
+        <RadioGroup TValue="BrainMeetingsChip" Options="@Chips" Value="@_chip" ValueChanged="PickChip" AriaLabel="State">
+            <OptionContent Context="chip">@ChipLabel(chip) <Badge BaseClass="brain-meetings__tally" Kind="">· @Count(chip)</Badge></OptionContent>
+        </RadioGroup>
+        <RadioGroup TValue="string" Options="@CustomerOptions" Value="@(_customer ?? string.Empty)" ValueChanged="PickCustomer" AriaLabel="Customer" />
+        <WeekSpark Counts="@WeekCounts" AriaLabel="Meetings per week over the last 12 weeks" />
+        <AppButton Variant="ButtonVariant.None" BaseClass="brain-meetings__row" OnClick="@(() => Select(meeting))">…</AppButton>
+        <Badge BaseClass="brain-meetings__pill" Kind="">@meeting.ActionsPill</Badge>
+        <AppButton Variant="ButtonVariant.Primary" OnClick="@(() => ProcessAsync(selected))">Process meeting</AppButton>
+        """;
+
+    private const string NewCode = """
+        <Modal Open="@_adding" OpenChanged="OnNewOpenChanged" Title="New meeting">
+            <ChildContent>
+                <TextField Label="Title" @bind-Value="_newTitle" />
+                <TextField Label="Date" Type="date" @bind-Value="_newDate" />
+                <TextField Label="Customer" @bind-Value="_newCustomer" />
+                <RadioGroup TValue="string" Options="@Lives" @bind-Value="_newLife" AriaLabel="Life" />
+                <ButtonGroup AriaLabel="New meeting actions">
+                    <AppButton Variant="ButtonVariant.Primary" OnClick="AddAsync">Add meeting</AppButton>
+                    <AppButton Variant="ButtonVariant.Ghost" OnClick="CloseNew">Cancel</AppButton>
+                </ButtonGroup>
+            </ChildContent>
+        </Modal>
+        """;
+}

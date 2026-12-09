@@ -232,8 +232,9 @@ public sealed class BrainInbox : IBrainInbox
         Path.GetFullPath(Path.Combine([root, .. relative.Split('/')]));
 
     /// <summary><paramref name="relative"/>, or the first <c>name-N.md</c> beside
-    /// it that no file takes.</summary>
-    private static string FreeName(string root, string relative)
+    /// it that no file takes — the rule filing names by, which <b>New meeting</b>
+    /// names by too (<see cref="BrainMeetingStore"/>).</summary>
+    internal static string FreeName(string root, string relative)
     {
         if (!File.Exists(FullPath(root, relative))) return relative;
 
