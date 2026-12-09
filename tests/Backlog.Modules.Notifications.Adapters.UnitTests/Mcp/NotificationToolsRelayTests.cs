@@ -516,7 +516,8 @@ public sealed class NotificationToolsRelayTests
         var answer = JsonSerializer.Serialize(new NotificationAnswerPayload(id, "pending", [], null, null, null), McpJsonUtilities.DefaultOptions);
 
         Assert.Equal($"{{\"id\":\"{id:D}\"}}", published);
-        Assert.Equal($"{{\"id\":\"{id:D}\",\"status\":\"pending\",\"choices\":[]}}", answer);
+        // ModelContextProtocol 2.4.1 writes null members (csharp-sdk #2067); only the relay's own fields stay omitted.
+        Assert.Equal($"{{\"id\":\"{id:D}\",\"status\":\"pending\",\"choices\":[],\"text\":null,\"answeredAt\":null,\"reason\":null,\"note\":null}}", answer);
     }
 
     [Fact]
