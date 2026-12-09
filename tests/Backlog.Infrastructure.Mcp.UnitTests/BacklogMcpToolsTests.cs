@@ -63,12 +63,14 @@ public class BacklogMcpToolsTests
 
                 // devbook.decision@1's operations bar approve and accept, which
                 // are the person's in the app (local ADR 0058 §7) — two on state,
-                // three on notes — beside the devbook tools and behind the same key.
+                // three on notes — and Backlog's own bulk removal of resolved notes,
+                // beside the devbook tools and behind the same key.
                 "devbook_get_state",
                 "devbook_set_state",
                 "devbook_list_notes",
                 "devbook_post_note",
                 "devbook_resolve_note",
+                "devbook_remove_resolved_notes",
 
                 // The sync direction map the sweeps read, behind the same key.
                 "list_sync_directions",
@@ -344,7 +346,9 @@ public class BacklogMcpToolsTests
     /// <para>
     /// One tool declares itself destructive, and it is the one delete here:
     /// <c>delete_goal</c> removes a goal and what it holds, which no later call brings
-    /// back. Every other writer adds or replaces. The description is the other half: a
+    /// back. <c>devbook_remove_resolved_notes</c> declares it too: it takes notes off every
+    /// panel, though each is a tombstone a change-set restore brings back. Every other
+    /// writer adds or replaces. The description is the other half: a
     /// model reads it to decide whether to call the tool at all, and a tool with no
     /// description is one that gets called for the wrong reason.
     /// </para>
@@ -372,6 +376,7 @@ public class BacklogMcpToolsTests
             DecisionTools.SetState,
             DecisionTools.PostNote,
             DecisionTools.ResolveNote,
+            DecisionTools.RemoveResolvedNotes,
             TrackerTools.Transition,
             TrackerTools.SetBlocked,
             TrackerTools.Comment,
@@ -418,7 +423,13 @@ public class BacklogMcpToolsTests
             AgentLimitTools.ResumeRepository
         ];
 
-        string[] destructive = [GoalTools.DeleteGoal, GrantTools.RevokeAgent, ClearTools.ClearNotifications];
+        string[] destructive =
+        [
+            GoalTools.DeleteGoal,
+            GrantTools.RevokeAgent,
+            ClearTools.ClearNotifications,
+            DecisionTools.RemoveResolvedNotes
+        ];
 
         // The writes a client may safely repeat, and which ones is not guessable
         // from the verb. On the surface: showing a pane that is already showing
@@ -436,6 +447,8 @@ public class BacklogMcpToolsTests
             DevbookTools.ResolveAnnotation,
             DecisionTools.SetState,
             DecisionTools.ResolveNote,
+            // A second removal finds nothing resolved left and answers no ids.
+            DecisionTools.RemoveResolvedNotes,
             TrackerTools.Transition,
             TrackerTools.SetBlocked,
             TrackerTools.LinkSession,
@@ -738,13 +751,17 @@ public class BacklogMcpToolsTests
     /// anywhere still fails here and has to be argued for in this list.
     /// <c>archive_inbox_item</c> is the other name excepted: it archives an Inbox capture, which stays
     /// restorable, and is never a backlog entry's archive.
+    /// <c>devbook_remove_resolved_notes</c> is the third, and it is no entry's either: it removes
+    /// only review notes already marked resolved, each a tombstone, and the removal joins the
+    /// caller's change set, so a restore brings every one back (local ADR 0071).
     /// </para>
     /// </summary>
     [Fact]
     public void No_tool_in_the_catalog_is_a_delete()
     {
         Assert.DoesNotContain(
-            BacklogMcpTools.ToolNames.Where(name => name != GoalTools.DeleteGoal && name != InboxTools.ArchiveInboxItem),
+            BacklogMcpTools.ToolNames.Where(name =>
+                name != GoalTools.DeleteGoal && name != InboxTools.ArchiveInboxItem && name != DecisionTools.RemoveResolvedNotes),
             name => name.Contains("delete", StringComparison.OrdinalIgnoreCase)
                 || name.Contains("remove", StringComparison.OrdinalIgnoreCase)
                 || name.Contains("archive", StringComparison.OrdinalIgnoreCase));

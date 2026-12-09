@@ -761,6 +761,92 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         Assert.Single(component.FindAll("[data-testid^='markdown-comment-body-']"));
     }
 
+    /// <summary>An archived repository's resolved remarks are counted and stay:
+    /// removing them writes to the replicated store, so no Remove resolved is
+    /// offered.</summary>
+    [Fact]
+    public async Task An_archived_repositorys_resolved_remarks_offer_no_remove_resolved()
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, withAnnotations: true, archived: true);
+        var store = harness.Annotations!;
+        var kept = store.Add(harness.RepositoryAlias, DecisionPath, 0, "someone");
+        store.Edit(kept.Id, "Resolved before the archive.");
+        store.SetResolved(kept.Id, true);
+
+        var component = harness.Render(DecisionPath);
+
+        component.WaitForAssertion(() => Assert.Equal("1 remark · 1 resolved", component.Find("[data-testid='markdown-remarks-count']").TextContent));
+        Assert.Empty(component.FindAll("[data-testid='markdown-remove-resolved']"));
+    }
+
+    // --- A remark's thread and Remove resolved ---------------------------------
+
+    /// <summary>
+    /// A remark whose body holds folded replies shows the note in its card and the
+    /// replies as a thread; editing the note re-folds the replies under the new
+    /// text, so the edit never drops them.
+    /// </summary>
+    [Fact]
+    public async Task Editing_a_threaded_remark_keeps_its_replies()
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, withAnnotations: true);
+        var store = harness.Annotations!;
+        var remark = store.Add(harness.RepositoryAlias, DecisionPath, 0, "someone");
+        var stored = DevbookNoteReplies.Fold(
+            DevbookNoteReplies.Fold("Which alternative did we reject?", "claude/handle-remarks", "2026-12-05T09:15:00Z", "The queue.\nSee §3."),
+            "someone", "2026-12-06", "Thanks.");
+        store.Edit(remark.Id, stored);
+
+        var component = harness.Render(DecisionPath);
+        component.WaitForAssertion(() => Assert.Equal(2, component.FindAll("ol[aria-label='Replies'] > li").Count));
+        Assert.Equal("Which alternative did we reject?", component.Find(".md-comment__body").TextContent);
+
+        component.Find($"[data-testid='markdown-comment-edit-{remark.Id:D}']").Click();
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".md-comment__edit textarea")));
+        component.Find(".md-comment__edit textarea").Input("Which alternatives did we reject?");
+        await component.KeyDownAsync(".md-comment__edit textarea", "Enter");
+
+        component.WaitForAssertion(() => Assert.Equal(
+            "Which alternatives did we reject?",
+            DevbookNoteReplies.Split(store.Find(remark.Id)!.Body).Body));
+        Assert.Equal(DevbookNoteReplies.Split(stored).Replies, DevbookNoteReplies.Split(store.Find(remark.Id)!.Body).Replies);
+    }
+
+    /// <summary>
+    /// Remove resolved, confirmed, takes every resolved remark on the open chapter
+    /// and nothing else: an open remark and another chapter's resolved one stay,
+    /// and each removed remark is a tombstone.
+    /// </summary>
+    [Fact]
+    public async Task Remove_resolved_removes_only_the_open_chapters_resolved_remarks()
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, withAnnotations: true);
+        var store = harness.Annotations!;
+        var resolved = Said(store, harness.RepositoryAlias, DecisionPath, "Settled.", resolved: true);
+        var open = Said(store, harness.RepositoryAlias, DecisionPath, "Still open.", resolved: false);
+        var elsewhere = Said(store, harness.RepositoryAlias, ".devbook/arc42/01-introduction.md", "Other chapter.", resolved: true);
+
+        var component = harness.Render(DecisionPath);
+        component.WaitForAssertion(() => Assert.Equal("2 remarks · 1 resolved", component.Find("[data-testid='markdown-remarks-count']").TextContent));
+
+        component.Find("[data-testid='markdown-remove-resolved']").Click();
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='markdown-remove-resolved-confirm']")));
+        component.Find("[data-testid='markdown-remove-resolved-confirm']").Click();
+
+        component.WaitForAssertion(() => Assert.Equal("1 remark · 0 resolved", component.Find("[data-testid='markdown-remarks-count']").TextContent));
+        Assert.NotNull(store.Find(resolved.Id)?.DeletedAt);
+        Assert.Null(store.Find(open.Id)?.DeletedAt);
+        Assert.Null(store.Find(elsewhere.Id)?.DeletedAt);
+    }
+
+    private static DevbookAnnotation Said(SessionDevbookAnnotationStore store, string alias, string path, string body, bool resolved)
+    {
+        var remark = store.Add(alias, path, 0, "someone");
+        store.Edit(remark.Id, body);
+        if (resolved) store.SetResolved(remark.Id, true);
+        return remark;
+    }
+
     /// <summary>"Unarchived again": the same clone is editable again, and takes
     /// remarks again, with nothing re-entered.</summary>
     [Fact]

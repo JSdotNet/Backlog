@@ -844,6 +844,101 @@ public sealed class DecisionToolsTests
         Assert.Empty(notes.All);
     }
 
+    /// <summary>
+    /// A chapter address removes every resolved note the default branch keeps on
+    /// it, each a tombstone, and answers their ids. An open note, a draft, one on
+    /// a named branch, one on another chapter and another repository's are
+    /// untouched.
+    /// </summary>
+    [Fact]
+    public void Removing_resolved_notes_takes_the_chapters_resolved_default_branch_notes_and_answers_their_ids()
+    {
+        var open = Notes.Note("backlog", ChangeProposal, 0, body: "Still open.");
+        var done = Notes.Note("backlog", ChangeProposal, 0, body: "Dealt with.", resolved: true, createdAt: Now.AddMinutes(1));
+        var alsoDone = Notes.Note("backlog", ChangeProposal, 3, body: "Also dealt with.", resolved: true, createdAt: Now.AddMinutes(2));
+        var draft = Notes.Note("backlog", ChangeProposal, 0, body: string.Empty, resolved: true);
+        var onBranch = Notes.Note("backlog", ChangeProposal, 0, resolved: true) with { Branch = "feature/cards" };
+        var otherChapter = Notes.Note("backlog", ".devbook/arc42/06-runtime-view.md", 0, resolved: true);
+        var otherRepository = Notes.Note("other", ChangeProposal, 0, resolved: true);
+        var tools = Tools(out _, out var notes, seeded: [open, done, alsoDone, draft, onBranch, otherChapter, otherRepository]);
+
+        var answer = tools.RemoveResolvedNotesOn(Repository, ChangeProposal);
+
+        Assert.Equal([done.Id.ToString(), alsoDone.Id.ToString()], answer.Removed);
+        Assert.All([done.Id, alsoDone.Id], id => Assert.Equal(Now, notes.Find(id)!.DeletedAt));
+        Assert.All(
+            [open, draft, onBranch, otherChapter, otherRepository],
+            kept => Assert.Equal(kept, notes.Find(kept.Id)));
+
+        using var document = JsonDocument.Parse(JsonSerializer.Serialize(answer, McpJsonUtilities.DefaultOptions));
+        Assert.Equal(["removed"], [.. document.RootElement.EnumerateObject().Select(property => property.Name)]);
+    }
+
+    /// <summary>A <c>#slug</c> address removes only the resolved notes in that
+    /// section — the same filter <c>devbook_list_notes</c> answers a section
+    /// with.</summary>
+    [Fact]
+    public void Removing_resolved_notes_at_a_section_leaves_the_rest_of_the_chapter()
+    {
+        using var temp = new TemporaryDirectory("decision-notes-remove");
+        var root = temp.Path;
+        const string Chapter = ".devbook/arc42/06-runtime-view.md";
+        Directory.CreateDirectory(Path.Combine(root, ".devbook", "arc42"));
+        File.WriteAllText(
+            Path.Combine(root, ".devbook", "arc42", "06-runtime-view.md"),
+            "# Runtime view\n\nIntro.\n\n## Import on start\n\nThe worker runs once.\n\n## Sync\n\nLater.\n");
+        var folders = new FakeDevbookFolderSource(root, new DevbookFolderSetting(".arc42", "Architecture", ".devbook/arc42"));
+        var inSection = Notes.Note("backlog", Chapter, 3, resolved: true);
+        var inOtherSection = Notes.Note("backlog", Chapter, 5, resolved: true);
+        var onChapter = Notes.Note("backlog", Chapter, 0, resolved: true);
+        var tools = Tools(out _, out var notes, folders: folders, seeded: [inSection, inOtherSection, onChapter]);
+
+        var answer = tools.RemoveResolvedNotesOn(Repository, Chapter + "#import-on-start");
+
+        Assert.Equal([inSection.Id.ToString()], answer.Removed);
+        Assert.NotNull(notes.Find(inSection.Id)!.DeletedAt);
+        Assert.True(notes.Find(inOtherSection.Id)!.IsLive);
+        Assert.True(notes.Find(onChapter.Id)!.IsLive);
+    }
+
+    [Fact]
+    public void Removing_resolved_notes_where_none_are_resolved_answers_none_and_writes_nothing()
+    {
+        var open = Notes.Note("backlog", ChangeProposal, 0);
+        var tools = Tools(out _, out var notes, seeded: [open]);
+
+        Assert.Empty(tools.RemoveResolvedNotesOn(Repository, ChangeProposal).Removed);
+        Assert.Equal(open, Assert.Single(notes.All));
+    }
+
+    /// <summary>The Brain, a repository this host does not know, an archived one
+    /// and an address that names no chapter are refused, and nothing is
+    /// removed.</summary>
+    [Fact]
+    public void Removing_resolved_notes_is_refused_where_notes_are_not_written()
+    {
+        var resolved = Notes.Note("backlog", ChangeProposal, 0, resolved: true);
+        var tools = Tools(out _, out var notes, seeded: [resolved]);
+        var archived = Tools(out _, out var archivedNotes, Backlog with { IsArchived = true }, seeded: [resolved]);
+
+        Assert.Contains(
+            DecisionTools.BrainCode,
+            Assert.Throws<McpException>(() => tools.RemoveResolvedNotesOn("#brain", "projects/plan.md")).Message,
+            StringComparison.Ordinal);
+        Assert.Throws<McpException>(() => tools.RemoveResolvedNotesOn("JSdotNet/Unknown", ChangeProposal));
+        Assert.Contains(
+            "note.address_required",
+            Assert.Throws<McpException>(() => tools.RemoveResolvedNotesOn(Repository, "  ")).Message,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            DevbookTools.ArchivedCode,
+            Assert.Throws<McpException>(() => archived.RemoveResolvedNotesOn(Repository, ChangeProposal)).Message,
+            StringComparison.Ordinal);
+
+        Assert.Equal(resolved, Assert.Single(notes.All));
+        Assert.Equal(resolved, Assert.Single(archivedNotes.All));
+    }
+
     /// <summary>A state the app set for <paramref name="subject"/>, as the store
     /// keeps it.</summary>
     private static DevbookSubjectState Kept(DevbookSubject subject, string state) => new(

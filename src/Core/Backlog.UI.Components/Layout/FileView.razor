@@ -168,6 +168,7 @@
                                                 OnResolveComment="@OnResolveComment"
                                                 OnEditComment="@BodyEditComment"
                                                 OnDeleteComment="@OnDeleteComment"
+                                                OnRemoveResolvedComments="@OnRemoveResolvedComments"
                                                 Fill="@Fill"
                                                 MaxHeight="@MaxHeight" />
 </article>
@@ -513,6 +514,12 @@
     /// outright. Without it a remark can be resolved but never taken away.</summary>
     [Parameter]
     public EventCallback<string> OnDeleteComment { get; set; }
+
+    /// <summary>Raised once when a reader confirms "Remove resolved" in the
+    /// remarks header — see <c>MarkdownView.OnRemoveResolvedComments</c>. Without
+    /// it the header only counts.</summary>
+    [Parameter]
+    public EventCallback OnRemoveResolvedComments { get; set; }
 
     /// <summary>What the body is written in. Null — the default — reads it from
     /// <see cref="Name"/>, which is what a reader goes on too.

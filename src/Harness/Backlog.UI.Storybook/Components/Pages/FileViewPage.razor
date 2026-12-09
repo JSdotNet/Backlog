@@ -222,6 +222,27 @@ The remarks themselves take four callbacks: `OnAddComment` for the affordance on
         </div>
     </Story>
 
+    <Story Name="A remark thread, resolved and open"
+           Description="A remark is a thread: the note, then each reply under it, oldest first, every reply with who said it and a `<time>` whose stored instant is on `datetime` and whose readable one is the text. The host hands the replies over already read — `MarkdownComment.Replies` — so the view never parses how they are stored, and Edit changes the note alone.
+
+Resolve is one toggle on `aria-pressed`: “○ Resolve” while open, “✓ Resolved” in the success tint once dealt with, and a resolved card dims until pointed at or focused. The header counts the remarks and, with `OnRemoveResolvedComments` bound, offers Remove resolved behind a confirm drawn in its place — Cancel puts the button back, Remove raises the callback once."
+           Code="@ThreadCode"
+           Source="@ThreadChapter">
+        <div class="sb-stack" data-testid="file-view-remark-thread">
+            <FileView Name="Domain: Work"
+                      Kind="Domain model narrative"
+                      Path=".devbook/domain/work/glossary.md"
+                      Body="@ThreadChapter"
+                      MaxHeight="32rem"
+                      TestId="file-view-thread"
+                      Comments="@_thread"
+                      OnResolveComment="ResolveThread"
+                      OnEditComment="EditThread"
+                      OnDeleteComment="DeleteThread"
+                      OnRemoveResolvedComments="RemoveResolvedThread" />
+        </div>
+    </Story>
+
     <Story Name="A control nobody would gain anything by pressing"
            Description="The same arbitration, from the other side. Compare is absent here, and that is the story: the only baseline says exactly what the file says, so pressing it would show the reader the file they are already looking at. The pane knows because the pane holds the baselines and does the aligning; the header is simply told there is nothing to offer.
 
@@ -447,6 +468,63 @@ Tab through this one and then the arbitration story above. A supplied body gives
     /// cleared and kept, or a fresh draft closed empty or by Escape.</summary>
     private void DeleteRemark(string id) =>
         _remarks = [.. _remarks.Where(remark => remark.Id != id)];
+
+    // The thread story's state: a question an agent answered and the person then
+    // resolved, and a remark still open. Restored by the page's own reload only.
+    private const string ThreadChapter = """
+        # Glossary
+
+        A **task** is one unit of work a person can finish in a sitting.
+
+        A **plan** orders tasks toward one outcome.
+        """;
+
+    private IReadOnlyList<MarkdownComment> _thread =
+    [
+        new("t1", 1, "Is \"sitting\" the measure we agreed on, or was it a day?", "You", "3 days ago", Resolved: true,
+            Replies:
+            [
+                new("claude/handle-remarks", "A sitting — see `domain.md#task`, which [the work domain](#) settled in March.\nA day was the old wording.",
+                    "2026-12-05T09:15:00Z", "5 Dec 2026, 10:15", "5 December 2026, 10:15:00 UTC+01:00"),
+                new("You", "Agreed, resolving.", "2026-12-05", "5 Dec 2026", "5 December 2026")
+            ]),
+        new("t2", 2, "Does a plan order tasks, or goals?", "Reviewer", "yesterday")
+    ];
+
+    private void ResolveThread(string id) =>
+        _thread = [.. _thread.Select(remark => remark.Id == id ? remark with { Resolved = !remark.Resolved } : remark)];
+
+    /// <summary>The note's text changes and its replies stay, which is what a
+    /// host's re-fold does with the stored body.</summary>
+    private void EditThread(MarkdownComment edited) =>
+        _thread = [.. _thread.Select(remark => remark.Id == edited.Id ? edited : remark)];
+
+    private void DeleteThread(string id) =>
+        _thread = [.. _thread.Where(remark => remark.Id != id)];
+
+    private void RemoveResolvedThread() =>
+        _thread = [.. _thread.Where(remark => !remark.Resolved)];
+
+    private const string ThreadCode = """
+        @* Replies arrive structured; the host split them out of its store. *@
+        <FileView Name="Domain: Work"
+                  Path=".devbook/domain/work/glossary.md"
+                  Body="@markdown"
+                  Comments="@remarks"
+                  OnResolveComment="Resolve"
+                  OnEditComment="Edit"
+                  OnDeleteComment="Delete"
+                  OnRemoveResolvedComments="RemoveResolved" />
+
+        @code {
+            private IReadOnlyList<MarkdownComment> remarks =
+            [
+                new("t1", 1, "Is \"sitting\" the measure we agreed on?", "You", "3 days ago", Resolved: true,
+                    Replies: [new("claude/handle-remarks", "A sitting.", "2026-12-05T09:15:00Z", "5 Dec 2026, 10:15", "5 December 2026, 10:15:00 UTC+01:00")]),
+                new("t2", 2, "Does a plan order tasks, or goals?", "Reviewer", "yesterday")
+            ];
+        }
+        """;
 
     // Read off the text rather than written down, so the header keeps telling the
     // truth while the story is being edited. A host that owns the body owns

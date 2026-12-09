@@ -69,8 +69,15 @@ public class McpToolCreationTests
 
     /// <summary>The writers that destroy: <c>delete_goal</c> removes a goal and what it holds,
     /// <c>revoke_agent</c> cuts an agent off for good, and <c>clear_notifications</c> settles
-    /// notifications no later call reopens. Every other writer adds or replaces.</summary>
-    private static readonly string[] Destructive = [GoalTools.DeleteGoal, GrantTools.RevokeAgent, ClearTools.ClearNotifications];
+    /// notifications no later call reopens, and <c>devbook_remove_resolved_notes</c> takes resolved
+    /// notes off every panel. Every other writer adds or replaces.</summary>
+    private static readonly string[] Destructive =
+    [
+        GoalTools.DeleteGoal,
+        GrantTools.RevokeAgent,
+        ClearTools.ClearNotifications,
+        DecisionTools.RemoveResolvedNotes
+    ];
 
     /// <summary>
     /// Every tool builds, under the name the catalog claims, and reaches the wire
@@ -162,6 +169,7 @@ public class McpToolCreationTests
                 GoalTools.DeleteGoal,
                 GoalTools.DetachFromGoal,
                 DecisionTools.PostNote,
+                DecisionTools.RemoveResolvedNotes,
                 DecisionTools.ResolveNote,
                 DecisionTools.SetState,
                 GrantTools.EditAgentScopes,
@@ -332,6 +340,7 @@ public class McpToolCreationTests
         Assert.Equal(["repository", "address", "body", "kind", "replyTo", "sessionId"], schemas["devbook_post_note"]);
         Assert.Equal(["repository", "address", "body"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "devbook_post_note")));
         Assert.Equal(["repository", "id", "sessionId"], schemas["devbook_resolve_note"]);
+        Assert.Equal(["repository", "address", "sessionId"], schemas["devbook_remove_resolved_notes"]);
         Assert.All(
             [DecisionTools.GetState, DecisionTools.SetState],
             name =>

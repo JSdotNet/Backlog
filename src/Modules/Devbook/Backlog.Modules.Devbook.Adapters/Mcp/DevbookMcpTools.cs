@@ -61,6 +61,10 @@ public static class DevbookMcpTools
             [DevbookTools.ResolveAnnotation] = McpScopes.DevbookWrite,
             [DecisionTools.PostNote] = McpScopes.DevbookWrite,
             [DecisionTools.ResolveNote] = McpScopes.DevbookWrite,
+
+            // Destructive, yet devbook:write like its siblings: it removes only resolved notes,
+            // each a tombstone, and the removal is restorable through the change set (ADR 0071).
+            [DecisionTools.RemoveResolvedNotes] = McpScopes.DevbookWrite,
             [DecisionTools.SetState] = McpScopes.DevbookWrite,
         },
         new Dictionary<string, string>(StringComparer.Ordinal)
@@ -70,5 +74,6 @@ public static class DevbookMcpTools
             [DecisionTools.SetState] = SubjectStateChanges,
             [DecisionTools.PostNote] = AnnotationChanges,
             [DecisionTools.ResolveNote] = AnnotationChanges,
+            [DecisionTools.RemoveResolvedNotes] = AnnotationChanges,
         });
 }

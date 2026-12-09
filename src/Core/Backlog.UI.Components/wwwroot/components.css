@@ -5203,6 +5203,12 @@ button.brain-note-chip__label:focus-visible {
     padding-inline-end: var(--md-status-column);
 }
 
+/* The remark header's row is a margin row: the reservation is the prose's, and
+   paid here it would pull the remark column in off its rule. */
+.md-view--status-column > .md-remarks-row {
+    padding-inline-end: 0;
+}
+
 /* And the status reaches back into the column it is the reason for. Without
    this the pill would be pushed in by the strip reserved *for* it, ending a
    column's width short of the edge with nothing but air beside it. Both shapes
@@ -5361,9 +5367,15 @@ button.brain-note-chip__label:focus-visible {
 }
 
 /* Resolved is quieter and still legible. The reason a paragraph reads the way it
-   does is usually in the comment that got it there. */
+   does is usually in the comment that got it there. It comes back whole under the
+   pointer or the keyboard, so nothing on it is ever acted on at the dimmed
+   contrast. */
 .md-comment--resolved {
-    opacity: 0.6;
+    opacity: 0.72;
+}
+
+.md-comment--resolved:is(:hover, :focus-within) {
+    opacity: 1;
 }
 
 .md-comment__who {
@@ -5379,8 +5391,7 @@ button.brain-note-chip__label:focus-visible {
     color: var(--color-text-primary);
 }
 
-.md-comment__when,
-.md-comment__resolved {
+.md-comment__when {
     color: var(--color-text-disabled);
 }
 
@@ -5524,9 +5535,185 @@ button.brain-note-chip__label:focus-visible {
     gap: var(--spacing-sm);
 }
 
+/* The toggle's 2.75rem press square (.md-comment__toggle::before) has to land
+   inside this row, not on the text above or below it. */
+.md-comment__actions:has(> .md-comment__toggle) {
+    min-height: 2.75rem;
+}
+
 .md-comment__edit {
     display: grid;
     gap: var(--spacing-2xs);
+}
+
+/* --- A remark's thread, its toggle, and the remarks header ----------------- */
+/*
+   Replies sit under the note they answer, indented past the author line and each
+   on a raised tile, so the thread reads as answers to the note rather than as more
+   of it. The time is the host's readable one; the stored instant is on datetime.
+*/
+.md-comment__replies {
+    display: grid;
+    gap: var(--spacing-2xs);
+    margin: var(--spacing-xs) 0 0 var(--spacing-lg);
+    padding: 0;
+    list-style: none;
+}
+
+.md-comment__reply {
+    padding: var(--spacing-2xs) var(--spacing-xs);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-raised);
+}
+
+.md-comment__reply-head {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-2xs);
+    margin: 0;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.md-comment__reply-icon {
+    flex: none;
+    color: var(--color-text-disabled);
+}
+
+/* One toggle, its state on aria-pressed. A pill at least 1.75rem tall, with a
+   transparent 2.75rem square centred on it taking the press — the 44 px target
+   floor (design accessibility, target sizes). The row holding a toggle is that
+   tall itself (.md-comment__actions:has(...) below), so the square stays inside
+   the row's own box and never takes a press meant for the note, the last reply
+   above it, or the block below. */
+.md-comment__toggle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-2xs);
+    min-height: 1.75rem;
+    padding: 0 var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-full);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: var(--font-size-xs);
+    cursor: pointer;
+}
+
+.md-comment__toggle::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 2.75rem);
+    height: 2.75rem;
+    transform: translate(-50%, -50%);
+}
+
+.md-comment__toggle:hover,
+.md-comment__toggle:focus-visible {
+    border-color: var(--color-border-strong);
+    color: var(--color-text-primary);
+}
+
+/* The pressed toggle always sits on a resolved card, dimmed to 0.72 at rest, so
+   its word is drawn in text-primary on color-success (11.9:1, about 7.2:1
+   dimmed): success-text there would fall to 3.8:1 dimmed, under the 4.5:1 a word
+   needs (design color-scheme, contrast). The green stays in the border and the
+   glyph, which is aria-hidden and only needs the 3:1 a graphic does. Hover and
+   focus keep the same ink and fill, so no state changes the pairing. */
+.md-comment__toggle[aria-pressed="true"],
+.md-comment__toggle[aria-pressed="true"]:hover,
+.md-comment__toggle[aria-pressed="true"]:focus-visible {
+    border-color: var(--color-success-text);
+    background: var(--color-success);
+    color: var(--color-text-primary);
+}
+
+.md-comment__toggle[aria-pressed="true"] .md-comment__toggle-glyph {
+    color: var(--color-success-text);
+}
+
+/* How many remarks the view shows, how many are resolved, and the way to remove
+   those. The confirm is drawn in the button's place, never as a dialog. Its
+   buttons are 2.75rem boxes themselves — the 44 px target floor (design
+   accessibility, target sizes) — not small pills with a press square hanging
+   over the count or the question beside them. */
+.md-remarks-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+    margin: 0 0 var(--spacing-sm);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.md-remarks-header__count {
+    margin: 0;
+}
+
+.md-remarks-header__question {
+    margin: 0;
+    color: var(--color-text-primary);
+}
+
+.md-remarks-header__confirm {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.md-remarks-header__remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-2xs);
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0 var(--spacing-xs);
+    border: var(--border-width) solid transparent;
+    border-radius: var(--border-radius-sm);
+    background: transparent;
+    color: var(--color-error-text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.md-remarks-header__remove:hover,
+.md-remarks-header__remove:focus-visible {
+    background: var(--color-background-alt);
+    color: var(--color-error-text);
+}
+
+.md-remarks-header__remove--confirm {
+    border-color: var(--color-error-text);
+}
+
+.md-remarks-header__cancel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0 var(--spacing-xs);
+    border: var(--border-width) solid transparent;
+    border-radius: var(--border-radius-sm);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.md-remarks-header__cancel:hover,
+.md-remarks-header__cancel:focus-visible {
+    background: var(--color-background-alt);
+    color: var(--color-text-primary);
 }
 
 /* --- Comments in the margin ---------------------------------------------- */
@@ -5562,7 +5749,8 @@ button.brain-note-chip__label:focus-visible {
     container: md-margin / inline-size;
 }
 
-.md-view--margin .md-block-row {
+.md-view--margin .md-block-row,
+.md-view--margin .md-remarks-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 18rem;
     gap: 0;
@@ -5601,6 +5789,24 @@ button.brain-note-chip__label:focus-visible {
     z-index: 1;
     padding-inline: var(--spacing-md);
     border-inline-start: var(--border-width) solid var(--color-border);
+}
+
+/* The remark header's row: the view's first, with nothing in the document's
+   track and the header at the top of the remark column's, on the same rule and
+   padding as every notes cell below it. The count, Remove resolved and the
+   confirm wrap within the column's width, the confirm on a line of its own, so
+   none of it runs across the prose. In flow, not measured: the stacks below
+   start under it. */
+.md-view--margin .md-remarks-row__notes {
+    grid-column: 2;
+    position: relative;
+    z-index: 1;
+    padding-inline: var(--spacing-md);
+    border-inline-start: var(--border-width) solid var(--color-border);
+}
+
+.md-view--margin .md-remarks-row__notes .md-remarks-header__confirm {
+    flex-basis: 100%;
 }
 
 /*
@@ -5760,6 +5966,7 @@ button.brain-note-chip__label:focus-visible {
    leading body padding and no status column: 27rem of prose at its 48rem.
 */
 @container md-margin (max-width: 48rem) {
+    .md-view--margin .md-remarks-row,
     .md-view--margin .md-block-row {
         display: block;
     }
@@ -5768,7 +5975,8 @@ button.brain-note-chip__label:focus-visible {
        block here, and the inline layout's own rule down the left of a remark is
        restored below — a leftover border would draw a second one outside it, on
        the side the prose is on. */
-    .md-view--margin .md-block-row__notes {
+    .md-view--margin .md-block-row__notes,
+    .md-view--margin .md-remarks-row__notes {
         padding-inline: 0;
         border-inline-start: none;
     }
@@ -12108,7 +12316,8 @@ select.field__input {
    drawn in that exact place and two lines a pixel apart is a seam. Only inside a
    file pane: MarkdownDocument draws the same margin with no card to take the
    edge from, and keeps its rule. */
-.file-view__body--notes .md-view--margin .md-block-row__notes {
+.file-view__body--notes .md-view--margin .md-block-row__notes,
+.file-view__body--notes .md-view--margin .md-remarks-row__notes {
     border-inline-start: none;
 }
 

@@ -641,7 +641,8 @@
                       OnAddComment="AddNoteComment"
                       OnResolveComment="ResolveNoteComment"
                       OnEditComment="EditNoteComment"
-                      OnDeleteComment="DeleteNoteComment" />
+                      OnDeleteComment="DeleteNoteComment"
+                      OnRemoveResolvedComments="RemoveResolvedNoteComments" />
     };
 
     /// <summary>The open note's remarks, read back from the store under the
@@ -698,11 +699,23 @@
         RefreshNoteComments();
     }
 
+    /// <summary>The note's own text replaced, its replies re-folded below it.</summary>
     private void EditNoteComment(MarkdownComment edited)
     {
         if (DevbookAnnotationComments.AnnotationId(edited.Id) is not { } annotationId) return;
+        if (_annotations.Find(annotationId) is not { } annotation) return;
 
-        _annotations.Edit(annotationId, edited.Body);
+        _annotations.Edit(annotationId, DevbookNoteReplies.WithNote(annotation.Body, edited.Body));
+        RefreshNoteComments();
+    }
+
+    /// <summary>Every resolved remark on the open note. The Brain is a folder,
+    /// never a branch, so these are its default-branch remarks.</summary>
+    private void RemoveResolvedNoteComments()
+    {
+        if (NotePath is not { } path) return;
+
+        DevbookResolvedRemarks.Remove(_annotations, _annotations.List(BrainScope.Value, path, branch: null));
         RefreshNoteComments();
     }
 
