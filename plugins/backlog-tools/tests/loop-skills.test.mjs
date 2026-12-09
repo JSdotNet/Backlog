@@ -54,6 +54,30 @@ test("standing-session.md says what each check_in command makes a loop do", () =
   assert.match(bullet("resume"), /carry on/);
 });
 
+// How much a loop says on a tick that did nothing is stated once, in standing-session.md: the
+// person picks the level on the /loop line, and the host folds the quiet ticks the noop flag marks.
+const LEVELS = ["silent", "brief", "full"];
+
+test("standing-session.md defines the quiet tick, the report levels, their default and the noop fold", () => {
+  const report = section(standing, "Report");
+  assert.ok(report, "standing-session.md has no ## Report section");
+  assert.match(report, /\*\*quiet tick\*\*/);
+  // A tick that holds something for the person is never quiet, so it reports at every level.
+  for (const loud of ["pause", "stop", "first-turn", "*needs you*", "kill switch"]) {
+    assert.ok(report.includes(loud), `the Report section never says a ${loud} tick is not quiet`);
+  }
+  for (const level of LEVELS) {
+    assert.match(report, new RegExp("`" + level + "`"), `the Report section never names ${level}`);
+  }
+  assert.match(report, /else `brief`/, "the Report section names no default level");
+  assert.match(report, /`report:<level>`/);
+  assert.match(report, /`noop: true`/);
+  assert.match(report, /`noop: false`/);
+  // The orchestrator owes one report per tick (local ADR 0080 §1).
+  assert.match(report, /orchestrator reads `silent` as `brief`/);
+  assert.match(standing.match(/^description:.*$/m)?.[0] ?? "", /report:<level>/);
+});
+
 test("standing-session.md stays within the 60-line contract body budget", () => {
   const lines = standing.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "").trim().split(/\r?\n/).length;
   assert.ok(lines <= 60, `standing-session.md body is ${lines} lines`);
@@ -94,6 +118,15 @@ for (const { name, text } of loopStarted) {
     assert.match(steps, new RegExp(STANDING + "#check-in"));
     // The host substitutes the session's own id, the one check_in keys a loop by.
     assert.match(steps, /\$\{CLAUDE_SESSION_ID\}/);
+  });
+
+  // The report level lives in standing-session.md alone; a skill points at it and copies none of it
+  // (one backticked word may be a field of its own, as dispatch-sessions' `brief`).
+  test(`${name} reports a quiet tick per standing-session.md#report and restates no level`, () => {
+    assert.match(body, new RegExp(STANDING + "#report"));
+    const named = LEVELS.filter((level) => new RegExp("`" + level + "`").test(body));
+    assert.ok(named.length < 2, `${name} restates the report levels: ${named}`);
+    assert.doesNotMatch(body, /report:<|noop/, `${name} restates the report rule`);
   });
 
   // A Manager's wait reaches Backlog far more often than a tick, so it is a check-in too.
