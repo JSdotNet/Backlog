@@ -126,7 +126,12 @@ public sealed partial class C4DevbookCode(CSharpCodeReader reader, IFolderEditor
 
             foreach (var use in model.Uses)
             {
-                var drawn = new C4CodeUse(use.From, use.To, use.Kind == CodeUseKind.Inherits);
+                var drawn = new C4CodeUse(use.From, use.To, use.Kind switch
+                {
+                    CodeUseKind.Inherits => C4CodeUseKind.Inherits,
+                    CodeUseKind.Holds => C4CodeUseKind.Holds,
+                    _ => C4CodeUseKind.References
+                });
                 if (seenUses.Add(drawn)) uses.Add(drawn);
             }
         }
@@ -145,7 +150,52 @@ public sealed partial class C4DevbookCode(CSharpCodeReader reader, IFolderEditor
             Stereotype(type),
             type.FilePaths,
             [.. type.PublicMembers.Select(Line)],
-            [.. type.Members.Select(Line)]);
+            [.. type.Members.Select(Line)])
+        {
+            Namespace = type.Namespace,
+            IsPublic = type.Accessibility == CodeAccessibility.Public,
+            IsNested = type.ContainingType is not null,
+            IsEnum = type.Kind == CodeTypeKind.Enum,
+            Role = RoleOf(type.BaseList)
+        };
+    }
+
+    /// <summary>
+    /// The part a base list names a type for, read from the markers' names alone —
+    /// <c>IAggregateRoot</c> or <c>AggregateRoot&lt;TId&gt;</c> a root, <c>IEntity</c>
+    /// or <c>Entity&lt;TId&gt;</c> an entity, <c>IValueObject</c> or
+    /// <c>ValueObject</c> a value object — with type arguments, a namespace and
+    /// <c>global::</c> taken off, since syntax cannot say which marker type is meant.
+    /// A root marker wins over the others.
+    /// </summary>
+    public static C4CodeRole RoleOf(IEnumerable<string> baseList)
+    {
+        ArgumentNullException.ThrowIfNull(baseList);
+
+        var role = C4CodeRole.None;
+        foreach (var name in baseList.Select(MarkerName))
+        {
+            var named = name switch
+            {
+                "IAggregateRoot" or "AggregateRoot" => C4CodeRole.Root,
+                "IEntity" or "Entity" => C4CodeRole.Entity,
+                "IValueObject" or "ValueObject" => C4CodeRole.ValueObject,
+                _ => C4CodeRole.None
+            };
+
+            if (named != C4CodeRole.None && (role == C4CodeRole.None || named < role)) role = named;
+        }
+
+        return role;
+    }
+
+    /// <summary><c>global::Shop.Kernel.Entity&lt;Guid&gt;</c> as <c>Entity</c>.</summary>
+    private static string MarkerName(string written)
+    {
+        var generic = written.IndexOf('<', StringComparison.Ordinal);
+        var name = (generic < 0 ? written : written[..generic]).Trim();
+        var qualifier = Math.Max(name.LastIndexOf('.'), name.LastIndexOf(':'));
+        return qualifier < 0 ? name : name[(qualifier + 1)..];
     }
 
     /// <summary>The type as a reader says it, with its modifiers: "static class",

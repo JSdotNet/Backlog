@@ -20895,6 +20895,7 @@ body.is-resizing-pane .split-pane--vertical > .split-pane__separator > .pane-res
 
 .c4-code__body {
     display: grid;
+    min-width: 0;
     grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
     align-items: start;
     gap: var(--spacing-md);
@@ -21003,6 +21004,69 @@ body.is-resizing-pane .split-pane--vertical > .split-pane__separator > .pane-res
 
 .c4-code__type--selected {
     border: 2px solid var(--color-primary);
+}
+
+/* A type another tab owns, drawn by its name alone: dashed and quiet, so it reads as
+   a pointer to that tab rather than a type of this one. */
+.c4-code__type--stub {
+    border-style: dashed;
+    background: var(--color-background);
+    color: var(--color-text-secondary);
+}
+
+.c4-code__type--stub.c4-code__type--selected {
+    border-style: dashed;
+}
+
+/* The count of the types a box uses without an arrow, in the box's top corner. Only
+   placed here; the badge keeps its own look. */
+.c4-code__badge {
+    position: absolute;
+    top: var(--spacing-xs);
+    right: var(--spacing-xs);
+}
+
+/* A badged box keeps its stereotype and name clear of the badge: they ellipsize
+   short of the corner rather than under it. */
+.c4-code__type--badged > .c4-code__stereotype,
+.c4-code__type--badged > .c4-code__name {
+    box-sizing: border-box;
+    padding-right: 2.75rem;
+}
+
+/* The open aggregate's or namespace's panel: the frame under the tab strip. */
+.c4-code__tab {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin-top: var(--spacing-sm);
+}
+
+/* The aggregate or namespace tabs, scrolled inside their own row: however many
+   there are, the strip never widens the stage. Past eight the view draws a picker
+   instead. */
+.c4-code__tab-list {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+/* Each tab keeps its title on one line, so the row scrolls rather than growing taller. */
+.c4-code__tab-list > * {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+/* The picker that stands in for more than eight tabs, over the frame. */
+.c4-code__picker {
+    align-self: flex-start;
+    max-width: 100%;
+    margin-bottom: var(--spacing-sm);
+}
+
+/* The display above would otherwise show every closed tab's empty panel. */
+.c4-code__tab[hidden] {
+    display: none;
 }
 
 .c4-code__stereotype,
@@ -21124,7 +21188,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     line-height: 1.4;
 }
 
-/* The members toggle and the − / Fit / + side by side over the picture. */
+/* The lens, the detail and the − / Fit / + side by side over the picture. */
 .c4-code__tools {
     display: flex;
     flex-wrap: wrap;
@@ -33350,6 +33414,13 @@ g.c4-diagram__edge-label.c4-diagram__edge--related text {
 }
 
 .c4-zoom-explorer--surface .c4-code__stage {
+    min-height: 0;
+}
+
+/* The open tab's panel sits between the stage and the frame: it takes the stage's
+   height so the frame fills it as it does without tabs. */
+.c4-zoom-explorer--surface .c4-code__tab {
+    flex: 1 1 auto;
     min-height: 0;
 }
 
