@@ -1,6 +1,7 @@
 @implements IDisposable
 @inject IServiceProvider Services
 @using Backlog.UI.Components.Brain
+@using Microsoft.JSInterop
 
 @*
     The Domain area read by unit (local ADR 0047). It names the page the selected
@@ -30,14 +31,11 @@
 @* Above every page, once: a page's demo is the same Demo button wherever it is
    drawn, and it draws nothing on a page that owns none. *@
 <DomainViewDemos RepositoryAlias="@RepositoryAlias" SelectedPath="@SelectedPath" />
-@if (Page != DomainViewPage.None)
+@* The Context map page, read by unit, ends its own Map | List row with the
+   group instead, so its map keeps the height a row of its own would take. *@
+@if (ModesOnTop)
 {
-    @* One of two readings, so a fused group with one pressed
-       (interaction-guidelines.md#group-shape-says-cardinality). *@
-    <ButtonGroup CssClass="domain-view__modes" AriaLabel="Reading" TestId="domain-view-modes">
-        <ToggleButton Pressed="@(!_asWritten)" PressedChanged="_ => ShowAsWritten(false)" TestId="domain-view-mode-units">Unit view</ToggleButton>
-        <ToggleButton Pressed="@_asWritten" PressedChanged="_ => ShowAsWritten(true)" TestId="domain-view-mode-written">As written</ToggleButton>
-    </ButtonGroup>
+    @Modes("domain-view__modes")
 }
 @if (_asWritten && Page != DomainViewPage.None)
 {
@@ -50,7 +48,7 @@ else
     @if (Page == DomainViewPage.ContextMap)
     {
         @* Through OpenAsync, so an owner's model.md#events opens Model on Events. *@
-        <DomainViewContextMapPage @key="PageInstance" RepositoryAlias="@RepositoryAlias" SelectedPath="@SelectedPath" OnNavigateToChapter="OpenAsync" />
+        <DomainViewContextMapPage @key="PageInstance" RepositoryAlias="@RepositoryAlias" SelectedPath="@SelectedPath" OnNavigateToChapter="OpenAsync" Modes="@Modes(null)" ModesDrawn="ModesDrawnAsync" />
     }
     else if (Page == DomainViewPage.Domain)
     {
@@ -186,10 +184,75 @@ else
 
     private DevbookFocus? WrittenFocus => Focus is { } focus && focus.Sequence > _writtenSince ? focus : null;
 
+    /// <summary>Unit view | As written: one of two readings, so a fused group with
+    /// one pressed (interaction-guidelines.md#group-shape-says-cardinality).</summary>
+    private RenderFragment Modes(string? cssClass) =>
+        @<ButtonGroup CssClass="@cssClass" AriaLabel="Reading" TestId="domain-view-modes">
+            <ToggleButton @ref="_unitsMode" Pressed="@(!_asWritten)" PressedChanged="_ => ShowAsWritten(false)" TestId="domain-view-mode-units">Unit view</ToggleButton>
+            <ToggleButton @ref="_writtenMode" Pressed="@_asWritten" PressedChanged="_ => ShowAsWritten(true)" TestId="domain-view-mode-written">As written</ToggleButton>
+        </ButtonGroup>;
+
+    /// <summary>Whether the group heads the page on a row of its own: on every page
+    /// but Context map read by unit, whose page ends its Map | List row with it.</summary>
+    private bool ModesOnTop => Page != DomainViewPage.None && !(Page == DomainViewPage.ContextMap && !_asWritten);
+
+    private ToggleButton? _unitsMode;
+    private ToggleButton? _writtenMode;
+
+    /// <summary>The reading the reader last pressed, until its button has the focus
+    /// where the group settles: true for As written. On Context map the press moves
+    /// the group between the row above the page and the page's own Map | List row,
+    /// so the pressed button is removed and drawn again elsewhere, and without this
+    /// focus falls to the document (interaction-guidelines.md#focus-and-selection,
+    /// as Tabs.FocusTab does for a tab).</summary>
+    private bool? _modeToFocus;
+
     private void ShowAsWritten(bool asWritten)
     {
-        if (asWritten && !_asWritten) _writtenSince = Focus?.Sequence ?? 0;
+        if (asWritten == _asWritten) return;
+
+        // Owed only when the reading changes: the button already pressed moves
+        // nothing, and a focus left pending would be taken by a later redraw.
+        if (asWritten) _writtenSince = Focus?.Sequence ?? 0;
         _asWritten = asWritten;
+        _modeToFocus = asWritten;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Where the Context map page draws the group, it says when it has (ModesDrawnAsync).
+        if (_modeToFocus is not { } mode || !ModesOnTop) return;
+
+        _modeToFocus = null;
+        await FocusModeAsync(mode);
+    }
+
+    /// <summary>The Context map page drew the group: in a row of its own while the
+    /// map loads, and where it stays once the map is read or failed
+    /// (<paramref name="settled"/>). Focus follows it to each, so it is never left
+    /// on the document while the map loads.</summary>
+    private async Task ModesDrawnAsync(bool settled)
+    {
+        if (_modeToFocus is not { } mode) return;
+
+        if (settled) _modeToFocus = null;
+        await FocusModeAsync(mode);
+    }
+
+    private async Task FocusModeAsync(bool asWritten)
+    {
+        if ((asWritten ? _writtenMode : _unitsMode) is not { } button) return;
+
+        try
+        {
+            await button.FocusAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (InvalidOperationException)
+        {
+        }
     }
 
     protected override void OnInitialized()
@@ -336,6 +399,8 @@ else
 
         // The reader moved somewhere other than where the link asked to go.
         if (!string.Equals(_shownPath, SelectedPath, StringComparison.OrdinalIgnoreCase) && Asked is null) _asked = null;
+        // Another row took the reader on: a focus owed to the group is no longer theirs.
+        if (!string.Equals(_shownPath, SelectedPath, StringComparison.OrdinalIgnoreCase)) _modeToFocus = null;
         _shownPath = SelectedPath;
 
         // A reference followed from outside the view — a search hit, an atlas

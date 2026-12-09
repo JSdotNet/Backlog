@@ -58,6 +58,28 @@
     gap: var(--spacing-sm);
 }
 
+/* The Context map page fits its map to the section (ContextMapView's Fit): the
+   section hands its height to the view, and the view, under its demos, to the
+   page, whose Map | List row also carries the Unit view | As written group.
+   Each keeps its automatic least height, so a map that cannot shrink to the
+   room left runs on and the section scrolls as before. Only while Map is open: List reads at its own length. The
+   section rule skips `hidden`, which a display rule would otherwise override. */
+.devbook-stack__section:not([hidden]):has(> .domain-view .context-map-page--fit) {
+    display: flex;
+    flex-direction: column;
+}
+
+.domain-view:has(.context-map-page--fit) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.domain-view:has(.context-map-page--fit) > .domain-view__demos {
+    align-self: stretch;
+}
+
 /*
     The Technology pane clips instead of scrolling: the header keeps its own
     height, and the tab strip takes everything that is left. Which view scrolls

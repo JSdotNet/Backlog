@@ -48,6 +48,7 @@ else
             aria-disabled="@(Busy && !Disabled ? "true" : null)"
             title="@Title"
             aria-label="@AriaLabel"
+            @ref="_element"
             @onclick="TogglePressed"
             @onclick:stopPropagation="StopPropagation"
             @attributes="AdditionalAttributes">
@@ -60,6 +61,11 @@ else
 @code {
     private ElementReference _element;
     private bool _focusPending;
+
+    /// <summary>Moves the keyboard focus to the button, for a host whose press of it
+    /// draws the control somewhere else: the button the reader pressed is gone, and
+    /// without this focus falls to the document (AppButton.FocusAsync).</summary>
+    public ValueTask FocusAsync() => _element.FocusAsync();
 
     /// <summary>The group around this button, when there is one. Only a group in
     /// <see cref="ButtonGroup.Radio"/> mode changes anything here.</summary>
