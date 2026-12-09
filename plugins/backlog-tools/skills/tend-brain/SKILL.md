@@ -25,7 +25,7 @@ file this skill did not write or step 3 put in the inbox area: never change its 
    two → report, it waits. Then, as for a reference or capture, one file per id where the rules file it, else `_inbox/`: its
    words verbatim, source URL, tags, attachments by path, `source: backlog-inbox <id>`, any task id in `tasks:`. Unclear, or an
    attachment not downloaded → it waits in the app inbox, why reported. `archive_inbox_item` once its file exists; never delete.
-4. **Decide** — nothing new in steps 2–3 → one line, stop — from the input and the rules alone: each fact a filing needs,
+4. **Decide** — nothing new in steps 2–3 → under `/loop` a quiet tick: step 8, else one line, stop — from the input and the rules alone: each fact a filing needs,
    `life` included, is in the input or its path, never guessed. Unclear → it waits; a choice of home → `suggested:`, per `assets/filing.md`.
 5. **Act.** Write the copy where the rules file it, shaped per `assets/filing.md`: a `meta` block, a relative link to the input,
    the person's words verbatim. Stamp the input — the date in the field or filename form the rules name, else
@@ -35,7 +35,7 @@ file this skill did not write or step 3 put in the inbox area: never change its 
    arrow — as title; none → `create_item` `task` with that title and a link to the line's file; two → report.
 7. **Improve.** A need the rules miss — a decision undecided twice, a rule conflict, a field every note repeats — becomes up to
    three `- [ ]` suggestions a tick in the rules' file, else `AGENTS.suggestions.md`: rule, why, inputs; ticked or struck → never again.
-8. **Report**, opened with the `show-me` skill's orientation card when it has one and *needs you* holds anything, what is new since the last tick: input, copy, where; each Backlog inbox item, where its file went, the task id if one was created, and archived or waiting; then *needs you* — undecided and waiting items and why, new task ids for the person to fill in, conflicts, duplicates, suggestions. Keep the report's prose to `../../resources/chat-reports.md`.
+8. **Report**, opened with the `show-me` skill's orientation card when it has one and *needs you* holds anything, what is new since the last tick: input, copy, where; each Backlog inbox item, where its file went, the task id if one was created, and archived or waiting; then *needs you* — undecided and waiting items and why, new task ids for the person to fill in, conflicts, duplicates, suggestions. Keep the report's prose to `../../resources/chat-reports.md`; under `/loop`, a quiet tick reports per `../../resources/standing-session.md#report`.
 
 ## Never
 
