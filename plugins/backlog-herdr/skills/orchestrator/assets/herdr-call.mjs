@@ -38,7 +38,7 @@ import { fileURLToPath } from "node:url";
 
 import { launchFrom, repositoryOfOrigin } from "./agent-settings.mjs";
 import { countSessions, deliverAnswers, releaseHeld } from "./dispatcher-logic.mjs";
-import { deliveryTarget, herdrHost } from "./herdr-host.mjs";
+import { deliveryTarget, herdrHost, launcherMarks } from "./herdr-host.mjs";
 import { dispatchedSessions, dispatchWithinLimits, limitsFrom, mayDeliver, routeInbox, startFixerWithinLimits, tickReport, withStartAccount } from "./orchestrator-logic.mjs";
 import { dispatcherName } from "./wait-logic.mjs";
 
@@ -132,7 +132,16 @@ const repositoryOf = (cwd) => {
 const launch = ({ cwd } = {}) => launchFrom("entries", { env: process.env, homeDir: os.homedir(), fs, warn: (m) => console.error(m), repository: cwd ? repositoryOf(cwd) : null });
 
 const records = fileRecords(RECORD);
-const host = herdrHost({ run, records, newId: randomUUID, launcher: LAUNCHER, root: ROOT, launch, sleep: (ms) => new Promise((r) => setTimeout(r, ms)) });
+// Whether the installed launcher takes --backlog-unattended: an older copy, until the mods update
+// replaces it, is passed none.
+const marks = (() => {
+    try {
+        return launcherMarks(fs.readFileSync(LAUNCHER, "utf8"));
+    } catch {
+        return false;
+    }
+})();
+const host = herdrHost({ run, records, newId: randomUUID, launcher: LAUNCHER, root: ROOT, launch, marks, sleep: (ms) => new Promise((r) => setTimeout(r, ms)) });
 const dispatcher = dispatcherName(os.hostname());
 // The sessions this orchestrator counts against its limit: the ones it started.
 const own = (row) => row.requestId !== null || records.all().some((r) => r.transcriptId === row.id);
