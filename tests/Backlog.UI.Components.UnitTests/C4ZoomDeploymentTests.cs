@@ -408,7 +408,7 @@ public sealed class C4ZoomDeploymentTests : IDisposable
     /// <summary>On the surface the environments are a switch in the view heading, not
     /// a tab strip over the picture, so the picture keeps that strip's height.</summary>
     [Fact]
-    public void On_the_surface_the_environments_are_a_switch_in_the_view_heading()
+    public void On_the_surface_the_environments_are_a_switch_on_the_zoom_bar()
     {
         var explorer = _context.Render<C4ZoomExplorer>(parameters => parameters
             .Add(c => c.Workspace, Workspace)
@@ -420,7 +420,7 @@ public sealed class C4ZoomDeploymentTests : IDisposable
         Assert.Empty(explorer.FindAll("[role='tabpanel']"));
         Assert.Single(explorer.FindAll("[data-testid='c4-zoom-frame']"));
 
-        var choices = explorer.FindAll("[data-testid='c4-zoom-tools'] [data-testid='c4-zoom-environment-choice']");
+        var choices = explorer.FindAll("[data-testid='c4-zoom-bar-tools'] [data-testid='c4-zoom-environment-choice']");
         Assert.Equal(["Local machine", "Azure"], choices.Select(choice => choice.TextContent.Trim()));
         Assert.Equal("true", choices[0].GetAttribute("aria-checked"));
 
