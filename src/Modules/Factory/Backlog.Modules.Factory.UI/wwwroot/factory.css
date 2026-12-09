@@ -391,6 +391,14 @@
     border-radius: var(--border-radius-md);
 }
 
+/* A horizontal scroller clips vertically too, so an agent or model list opened in the last
+   rows would be cut off at the table's edge. The clip is lifted while a list is open, as the
+   Calendar grid does: the table may spill sideways for as long as the list is up, the cheaper
+   loss than suggestions that cannot be seen or clicked (design: Combobox, never clipped). */
+.factory-grid__scroll:has(.combobox--open) {
+    overflow: visible;
+}
+
 .factory-grid__table {
     width: 100%;
     min-width: 51rem;
@@ -417,6 +425,11 @@
 
 .factory-grid__row--fact {
     background: color-mix(in srgb, var(--color-info) 12%, var(--color-background));
+}
+
+/* The agent and model cells: the combobox fills its cell as the other cells' fields do. */
+.factory-grid__table .factory-grid__field {
+    display: grid;
 }
 
 .factory-grid__step {
@@ -520,6 +533,12 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--spacing-sm);
+}
+
+/* A labelled combobox, spaced as the panel's labelled text fields are. */
+.factory-panel__section .factory-panel__field {
+    display: grid;
+    gap: var(--spacing-xs);
 }
 
 .factory-panel__gates {

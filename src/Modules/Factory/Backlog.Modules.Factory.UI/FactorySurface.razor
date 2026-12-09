@@ -1046,6 +1046,10 @@
                             </tr>
                         </thead>
                         <tbody>
+                            @{
+                                var agents = AgentOptions;
+                                var models = ModelOptions;
+                            }
                             @foreach (var step in lane.Steps)
                             {
                                 var row = step;
@@ -1054,16 +1058,20 @@
                                         <AppButton BaseClass="factory-grid__step" OnClick="@(() => SelectStep(lane.Id, row.Id))" TestId="@($"factory-row-pick-{lane.Id}-{row.Id}")">@row.Name</AppButton>
                                     </th>
                                     <td>
-                                        <TextField Bare="true" Compact="true" AriaLabel="@($"Agent for {row.Name}")" Value="@(row.Agent ?? string.Empty)"
-                                                   Disabled="@(!row.TakesWho)" Placeholder="@(row.TakesWho ? "default" : null)"
-                                                   ValueChanged="@(value => EditValue(lane, row, "agent", value))"
-                                                   @onfocusout="FlushAsync" TestId="@($"factory-cell-agent-{lane.Id}-{row.Id}")" />
+                                        <Combobox Compact="true" CssClass="factory-grid__field" AriaLabel="@($"Agent for {row.Name}")" ListAriaLabel="Agents"
+                                                  Options="@agents" Value="@(row.Agent ?? string.Empty)"
+                                                  Disabled="@(!row.TakesWho)" Placeholder="@(row.TakesWho ? "default" : null)"
+                                                  ValueChanged="@(value => EditValue(lane, row, "agent", value))"
+                                                  OnCommit="@(_ => FlushAsync())"
+                                                  @onfocusout="FlushAsync" TestId="@($"factory-cell-agent-{lane.Id}-{row.Id}")" />
                                     </td>
                                     <td>
-                                        <TextField Bare="true" Compact="true" AriaLabel="@($"Model for {row.Name}")" Value="@(row.Model ?? string.Empty)"
-                                                   Disabled="@(!row.TakesWho)" Placeholder="@(row.TakesWho ? "session" : null)"
-                                                   ValueChanged="@(value => EditValue(lane, row, "model", value))"
-                                                   @onfocusout="FlushAsync" TestId="@($"factory-cell-model-{lane.Id}-{row.Id}")" />
+                                        <Combobox Compact="true" CssClass="factory-grid__field" AriaLabel="@($"Model for {row.Name}")" ListAriaLabel="Models"
+                                                  Options="@models" Value="@(row.Model ?? string.Empty)"
+                                                  Disabled="@(!row.TakesWho)" Placeholder="@(row.TakesWho ? "session" : null)"
+                                                  ValueChanged="@(value => EditValue(lane, row, "model", value))"
+                                                  OnCommit="@(_ => FlushAsync())"
+                                                  @onfocusout="FlushAsync" TestId="@($"factory-cell-model-{lane.Id}-{row.Id}")" />
                                     </td>
                                     <td>
                                         <SelectField Label="@($"Effort for {row.Name}")" CurrentValue="@row.Effort" Options="@EffortOptions"
@@ -1097,6 +1105,16 @@
 
     private static IReadOnlyList<SelectorOption> EffortOptions { get; } =
         [.. FactoryMap.Efforts.Select(effort => new SelectorOption(effort, effort))];
+
+    /// <summary>The agents the agent field suggests: the known ones and any the map already names.
+    /// A suggestion only — the field takes any text.</summary>
+    private IReadOnlyList<SelectorOption> AgentOptions => Suggestions(_map?.AgentSuggestions ?? FactoryMap.Agents);
+
+    /// <summary>The models the model field suggests: the aliases and any the map already names.</summary>
+    private IReadOnlyList<SelectorOption> ModelOptions => Suggestions(_map?.ModelSuggestions ?? FactoryMap.Models);
+
+    private static SelectorOption[] Suggestions(IReadOnlyList<string> values) =>
+        [.. values.Select(value => new SelectorOption(value, value))];
 
     private RenderFragment PanelContent => __builder =>
     {
@@ -1144,13 +1162,17 @@
 
             @if (step.TakesWho)
             {
-                <TextField Label="Agent or skill" Value="@(step.Agent ?? string.Empty)" Placeholder="delivery's default"
-                           ValueChanged="@(value => EditValue(lane, step, "agent", value))"
-                           @onfocusout="FlushAsync" TestId="factory-field-agent" />
+                <Combobox Label="Agent or skill" CssClass="factory-panel__field" ListAriaLabel="Agents" Options="@AgentOptions"
+                          Value="@(step.Agent ?? string.Empty)" Placeholder="delivery's default"
+                          ValueChanged="@(value => EditValue(lane, step, "agent", value))"
+                          OnCommit="@(_ => FlushAsync())"
+                          @onfocusout="FlushAsync" TestId="factory-field-agent" />
                 <div class="factory-panel__pair">
-                    <TextField Label="Model" Value="@(step.Model ?? string.Empty)" Placeholder="session"
-                               ValueChanged="@(value => EditValue(lane, step, "model", value))"
-                               @onfocusout="FlushAsync" TestId="factory-field-model" />
+                    <Combobox Label="Model" CssClass="factory-panel__field" ListAriaLabel="Models" Options="@ModelOptions"
+                              Value="@(step.Model ?? string.Empty)" Placeholder="session"
+                              ValueChanged="@(value => EditValue(lane, step, "model", value))"
+                              OnCommit="@(_ => FlushAsync())"
+                              @onfocusout="FlushAsync" TestId="factory-field-model" />
                     <SelectField Form="true" Label="Effort" CurrentValue="@step.Effort" Options="@EffortOptions"
                                  IncludeEmptyOption="true" EmptyLabel="session"
                                  OnChanged="@(value => EditEffortAsync(lane, step, value))" TestId="factory-field-effort" />

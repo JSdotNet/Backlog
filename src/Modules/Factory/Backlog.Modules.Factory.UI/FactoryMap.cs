@@ -157,6 +157,25 @@ public sealed partial class FactoryMap
     /// <summary>The efforts a phase may run at.</summary>
     public static IReadOnlyList<string> Efforts { get; } = ["low", "medium", "high", "xhigh", "max", "inherit"];
 
+    /// <summary>The model aliases a phase may name, as delivery's engine contract lists them.
+    /// A full model id is allowed too; the field suggests these and takes any text.</summary>
+    public static IReadOnlyList<string> Models { get; } = ["opus", "sonnet", "haiku", "fable", "inherit"];
+
+    /// <summary>
+    /// The delivery agents the field suggests before any is configured. No catalogue of the
+    /// agents installed on the machine reaches the Factory tab, so this is the set delivery's
+    /// phase map binds; anything else is typed, and once configured it is suggested too.
+    /// </summary>
+    public static IReadOnlyList<string> Agents { get; } =
+    [
+        "architecture:architect",
+        "csharp-coding:coding",
+        "qa:qa",
+        "domain-design:domain-architect",
+        "ux-design:ux-designer",
+        "documentation:documentation",
+    ];
+
     /// <summary>The value of an <c>appliesWhen.target</c> that means the default branch.</summary>
     public const string DefaultBranch = "default-branch";
 
@@ -178,6 +197,29 @@ public sealed partial class FactoryMap
     public IReadOnlyList<FactoryLane> Lanes { get; }
 
     public FactoryLane? Lane(string id) => Lanes.FirstOrDefault(lane => lane.Id == id);
+
+    /// <summary>What the agent field suggests: <see cref="Agents"/>, then every other agent
+    /// the lanes already name, in lane and step order, each once.</summary>
+    public IReadOnlyList<string> AgentSuggestions => Suggest(Agents, step => step.Agent);
+
+    /// <summary>What the model field suggests: <see cref="Models"/>, then every other model
+    /// the lanes already name — a full model id, say — in lane and step order, each once.</summary>
+    public IReadOnlyList<string> ModelSuggestions => Suggest(Models, step => step.Model);
+
+    private List<string> Suggest(IReadOnlyList<string> known, Func<FactoryStep, string?> value)
+    {
+        // Case-blind, so a hand-typed "Opus" does not sit beside the alias as a second choice.
+        var seen = new HashSet<string>(known, StringComparer.OrdinalIgnoreCase);
+        var suggestions = new List<string>(known);
+        foreach (var named in Lanes.SelectMany(lane => lane.Steps).Select(value))
+        {
+            if (string.IsNullOrWhiteSpace(named)) continue;
+            var trimmed = named.Trim();
+            if (seen.Add(trimmed)) suggestions.Add(trimmed);
+        }
+
+        return suggestions;
+    }
 
     /// <summary>Reads a configuration; null when the text is not a JSON object holding lanes.</summary>
     public static FactoryMap? TryParse(string? configuration)

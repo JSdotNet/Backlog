@@ -214,7 +214,54 @@ public sealed class FactorySurfaceTests : IDisposable
 
         cut.WaitForAssertion(() => Assert.Equal("high", Live.Lane("bug")!.Step("implement")!.Effort));
         // A block that takes no agent offers no cell to type one in.
-        Assert.True(cut.WaitForElement("input[data-testid='factory-cell-agent-bug-personal-validation']").HasAttribute("disabled"));
+        Assert.True(cut.WaitForElement("[data-testid='factory-cell-agent-bug-personal-validation'] input").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void A_model_picked_from_the_panel_s_suggestions_is_saved_at_once()
+    {
+        var cut = RenderTab();
+
+        Pick(cut, "bug-implement");
+        cut.WaitForElement("[data-testid='factory-field-model'] input").Click();
+        var options = cut.WaitForElements("[data-testid^='factory-field-model-option-']");
+        Assert.Equal(FactoryMap.Models, options.Select(option => option.TextContent.Trim()));
+
+        // No focusout: the pick alone saves, and the focus stays in the field.
+        options.Single(option => option.TextContent.Trim() == "sonnet").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("sonnet", Live.Lane("bug")!.Step("implement")!.Model));
+    }
+
+    [Fact]
+    public void An_agent_picked_in_a_Grid_cell_is_saved_at_once()
+    {
+        var cut = RenderTab();
+
+        cut.WaitForElement("[data-testid='factory-view-grid']").Click();
+        cut.WaitForElement("[data-testid='factory-grid-lane-bug']").Click();
+        var cell = "factory-cell-agent-bug-implement";
+        cut.WaitForElement($"[data-testid='{cell}'] input").KeyDown(new KeyboardEventArgs { Key = "ArrowDown" });
+        var options = cut.WaitForElements($"[data-testid^='{cell}-option-']");
+        Assert.Equal(FactoryMap.Agents, options.Select(option => option.TextContent.Trim()));
+
+        options.Single(option => option.TextContent.Trim() == "csharp-coding:coding").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("csharp-coding:coding", Live.Lane("bug")!.Step("implement")!.Agent));
+        Assert.Equal("session", cut.WaitForElement("[data-testid='factory-cell-model-bug-implement'] input").GetAttribute("placeholder"));
+    }
+
+    [Fact]
+    public void A_block_that_takes_no_agent_opens_no_suggestions()
+    {
+        var cut = RenderTab();
+
+        cut.WaitForElement("[data-testid='factory-view-grid']").Click();
+        cut.WaitForElement("[data-testid='factory-grid-lane-bug']").Click();
+        cut.WaitForElement("[data-testid='factory-cell-agent-bug-personal-validation'] input").Click();
+
+        Assert.Empty(cut.FindAll("[data-testid='factory-cell-agent-bug-personal-validation-list']"));
+        Assert.False(cut.Find("[data-testid='factory-cell-agent-bug-personal-validation'] input").HasAttribute("placeholder"));
     }
 
     [Fact]
