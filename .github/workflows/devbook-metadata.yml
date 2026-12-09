@@ -130,31 +130,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # The generators are devbook's own and are not vendored into .devbook/_tools/,
-      # so the job reads them from the devbook release the stamp names (1.38.1).
-      # Move the ref with components.devbook.pluginVersion in .devbook/config.json.
-      - name: Checkout the devbook generators
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: JSdotNet/devbook
-          ref: ad2d4946ced4a33964b32a0cf6dd2a5e24b2050e # release 1.38.1
-          path: .devbook-generators
-          sparse-checkout: plugins/devbook/tools
-
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24.x'
-
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
 
-      # Level 3: one component per building block whose `code` names a project
-      # folder, read from the .csproj files with no build.
+      # The generators are app-defaults' JSdotNet.AppDefaults.C4 tool, the one
+      # .agents/skills/c4-components.md and c4-code.md run, pinned here. It reads
+      # `c4` and `code` from each domain/ context.md as well as each building block
+      # (devbook contract 46).
+      # Level 3: one component per context or building block whose `code` names a
+      # project folder, read from the .csproj files with no build.
       - name: Check the component level
-        run: node .devbook-generators/plugins/devbook/tools/devbook-c4/components.mjs --root . --check
+        run: dotnet dnx JSdotNet.AppDefaults.C4@1.0.18 --yes -- components --root . --check
 
       # Level 4: each component's aggregates as a Mermaid class diagram. The
       # container level (level 2) needs the AppHost running and is the scheduled
@@ -162,12 +150,5 @@ jobs:
       - name: Restore the solution the code level reads
         run: dotnet restore Backlog.WithoutAppHeads.slnf
 
-      # The generator is built from a copy outside the checkout: inside it, Backlog's
-      # Directory.Packages.props turns on central package versions and rejects the
-      # versions the generator's own project file pins (NU1008).
       - name: Check the code level
-        shell: pwsh
-        run: |
-          $generator = Join-Path $env:RUNNER_TEMP 'devbook-c4-code-model'
-          Copy-Item -Recurse .devbook-generators/plugins/devbook/tools/devbook-c4/code-model $generator
-          dotnet run --project $generator -- --solution Backlog.WithoutAppHeads.slnf --root . --check
+        run: dotnet dnx JSdotNet.AppDefaults.C4@1.0.18 --yes -- code --solution Backlog.WithoutAppHeads.slnf --root . --check
