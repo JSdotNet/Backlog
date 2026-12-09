@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-10-03
-related: [".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/work/context.md#story-points-a-week", ".devbook/domain/work/features.md#placing-a-plan-in-time", ".devbook/domain/work/features.md#carrying-the-pace-with-the-person", ".devbook/domain/work/features.md#reading-the-near-term-closely", ".devbook/domain/work/domain.md#working-week", ".devbook/domain/work/dependencies.md", ".devbook/domain/work/context.md#working-week", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/domain/sessions/domain.md", ".devbook/domain/sessions/domain.md#activity-window", ".devbook/domain/work/domain.md#day-override", ".devbook/domain/work/domain.md#working-stretch", ".devbook/domain/work/domain.md#actual-hours", ".devbook/domain/work/features.md#blocking-and-unblocking-a-day", ".devbook/domain/work/features.md#setting-days-off-in-a-list", ".devbook/domain/insights/features.md#hours-worked", ".devbook/domain/insights/domain.md#office-hours"]
+related: [".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/work/context.md#story-points-a-week", ".devbook/domain/work/features.plan.md#placing-a-plan-in-time", ".devbook/domain/work/features.plan.md#carrying-the-pace-with-the-person", ".devbook/domain/work/features.plan.md#reading-the-near-term-closely", ".devbook/domain/work/domain.md#working-week", ".devbook/domain/work/dependencies.md", ".devbook/domain/work/context.md#working-week", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/domain/sessions/domain.md", ".devbook/domain/sessions/domain.md#activity-window", ".devbook/domain/work/domain.md#day-override", ".devbook/domain/work/domain.md#working-stretch", ".devbook/domain/work/domain.md#actual-hours", ".devbook/domain/work/features.plan.md#blocking-and-unblocking-a-day", ".devbook/domain/work/features.plan.md#setting-days-off-in-a-list", ".devbook/domain/insights/features.md#hours-worked", ".devbook/domain/insights/domain.md#office-hours"]
 c4: [backlog.desktop.work]
 c4-touches: [backlog.desktop.insights, backlog.desktop.sessions, backlog.cloud]
 ```
@@ -163,9 +163,9 @@ A window sized by effort counts the person's working hours forward from its
 start, date by date, skipping what is not worked; the hours needed are effort ×
 H ÷ pace, H being the weekly pattern's total. The counting rule, its default span
 and its edge cases are Work's:
-[Placing a plan in time](../../domain/work/features.md#placing-a-plan-in-time),
+[Placing a plan in time](../../domain/work/features.plan.md#placing-a-plan-in-time),
 [Working Week](../../domain/work/domain.md#working-week) and the requirements it links,
-[An effort window counts the overrides](../../domain/work/requirements.md#requirement-an-effort-window-counts-the-overrides)
+[An effort window counts the overrides](../../domain/work/requirements.plan.md#requirement-an-effort-window-counts-the-overrides)
 among them. What this record fixes is that placement reads the working week at
 all, which is what makes §3 necessary.
 
@@ -178,7 +178,7 @@ The stored pace keeps its value and its unit, points a week, so no synced or
 typed value migrates; a week now means the hours of the working week. How a
 measured pace counts the hours in its stretch is
 [Story points a week](../../domain/work/context.md#story-points-a-week) and
-[A measured pace counts the hours in its stretch](../../domain/work/requirements.md#requirement-a-measured-pace-counts-the-hours-in-its-stretch).
+[A measured pace counts the hours in its stretch](../../domain/work/requirements.plan.md#requirement-a-measured-pace-counts-the-hours-in-its-stretch).
 
 ### 3. The working week travels inside the `planning-pace` document
 
@@ -236,9 +236,9 @@ measured pace reads.
 
 The axis heads, the Hours switch, the day-head toggle and the Days off dialog are
 Work's screen rules:
-[Reading the near term closely](../../domain/work/features.md#reading-the-near-term-closely),
-[Blocking and unblocking a day](../../domain/work/features.md#blocking-and-unblocking-a-day) and
-[Setting days off in a list](../../domain/work/features.md#setting-days-off-in-a-list). The
+[Reading the near term closely](../../domain/work/features.plan.md#reading-the-near-term-closely),
+[Blocking and unblocking a day](../../domain/work/features.plan.md#blocking-and-unblocking-a-day) and
+[Setting days off in a list](../../domain/work/features.plan.md#setting-days-off-in-a-list). The
 architectural part: the "Hours" choice is a per-device preference sync does not
 carry, and the dialog writes the overrides through the same port as the head
 toggle, so both travel by §3.
@@ -262,7 +262,7 @@ A begun head shows the person's actual hours. What counts is Work's
 [Actual Hours](../../domain/work/domain.md#actual-hours), built from Sessions'
 [human turns](../../domain/sessions/domain.md#human-turn); the head and the
 hours report are
-[A head that has begun shows its actual hours](../../domain/work/requirements.md#requirement-a-head-that-has-begun-shows-its-actual-hours)
+[A head that has begun shows its actual hours](../../domain/work/requirements.plan.md#requirement-a-head-that-has-begun-shows-its-actual-hours)
 and the requirements after it. The actual hours are presentation only: they move
 no bar and change no pace.
 
@@ -464,7 +464,7 @@ Neutral:
 
 The cases the implementing run tested are now Work's and Insights' requirements:
 the working-week and placement ones in
-[Work's requirements](../../domain/work/requirements.md), and
+[Work's plan requirements](../../domain/work/requirements.plan.md), and
 [Hours worked](../../domain/insights/requirements.md#hours-worked). The sync
 cases stay here:
 

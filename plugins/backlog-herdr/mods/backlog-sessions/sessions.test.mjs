@@ -3,9 +3,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   DEFAULT_PERMISSION_MODE, DEFAULT_ROOT, PENDING_STARTS, PERMISSION_MODES, RECENT_LIMIT, SHAPING_PREFIXES, UNREAD, addPendingStart,
-  branchFrom, branchProblem, defaultFolder, effortLabel, folderChoices, modeDescription, modeLabel, projectChoices, usableRepositories, modelLabel, sessionNameFrom, menuFor, newTranscriptId, rememberFolder, repositoryOf,
-  shapingName, slugOf, startArguments, unreadList, withUnread, worktreePlan, worktreeRoot,
+  attachmentFolders, branchFrom, branchProblem, defaultFolder, effortLabel, folderChoices, modeDescription, modeLabel, projectChoices, usableRepositories, modelLabel, sessionNameFrom, menuFor, newTranscriptId, rememberFolder, repositoryOf,
+  shapingName, slugOf, spaceAfter, startArguments, unreadList, withUnread, worktreePlan, worktreeRoot,
 } from "./sessions.js";
+import { attachmentsFrom, composeMessage } from "./attachments.js";
+import { insertAt } from "./composer.js";
 
 test("a folder's repository: git's common dir first, else the worktree layouts, else the folder", () => {
   assert.equal(repositoryOf("D:/x/y", "D:/Repos/Backlog/.git"), "Backlog");
@@ -115,6 +117,29 @@ test("start: an unknown value is refused, never passed on", () => {
   assert.throws(() => startArguments({ ...BASE, folder: "" }), /folder/i);
   assert.throws(() => startArguments({ ...BASE, launcher: null }), /launcher/i);
   assert.throws(() => startArguments({ ...BASE, transcriptId: "not-a-uuid" }), /transcript/i);
+});
+
+test("start: each added folder becomes one --add-dir after the settings, in order, normalised like the folder", () => {
+  const args = startArguments({ ...BASE, model: "opus", addDirs: ["D:\\Repos\\Brain\\", "C:/My Files/notes", "//server/share/x"] });
+  assert.deepEqual(args.argv, [
+    ...LAUNCH, "--permission-mode", "acceptEdits", "--model", "opus",
+    "--add-dir", "D:/Repos/Brain", "--add-dir", "C:/My Files/notes", "--add-dir", "//server/share/x",
+  ]);
+  assert.deepEqual(startArguments({ ...BASE, addDirs: ["D:\\"] }).argv.slice(-2), ["--add-dir", "D:/"]);
+});
+
+test("start: no --add-dir when no folder is added", () => {
+  const plain = [...LAUNCH, "--permission-mode", "acceptEdits"];
+  assert.deepEqual(startArguments({ ...BASE, addDirs: [] }).argv, plain);
+  assert.deepEqual(startArguments({ ...BASE, addDirs: undefined }).argv, plain);
+  assert.deepEqual(startArguments({ ...BASE, addDirs: null }).argv, plain);
+});
+
+test("start: an added folder that is not an absolute path is refused", () => {
+  for (const bad of ["notes", "./notes", "..\\up", "D:notes", "", "   ", "--print"]) {
+    assert.throws(() => startArguments({ ...BASE, addDirs: [bad] }), /added folder/i, bad);
+  }
+  assert.throws(() => startArguments({ ...BASE, addDirs: ["D:/ok", null] }), /added folder/i);
 });
 
 test("a transcript id is a version-4 UUID", () => {
@@ -310,4 +335,36 @@ test("the default is the last folder used while it is offered, else the first re
   assert.equal(defaultFolder([{ folder: "E:/notes", kind: "recent" }], null), "E:/notes", "no repository: the first offered");
   assert.equal(defaultFolder([], "E:/notes"), null);
   assert.equal(defaultFolder(choices, "E:/NOTES", false), "D:/Repos/Backlog", "case counts off Windows");
+});
+
+test("start with attachments: the task carries their lines; the name and branch come from the text alone", () => {
+  const text = "Fix the header";
+  const task = composeMessage(text, attachmentsFrom(["C:\\T\\backlog-herdr\\x\\paste-1.png", "D:/specs/a.md"]));
+  const args = startArguments({ ...BASE, name: sessionNameFrom(text), task });
+  assert.equal(args.task, "Fix the header\n[Image: C:\\T\\backlog-herdr\\x\\paste-1.png]\n[File: D:/specs/a.md]");
+  assert.equal(args.name, "Fix the header");
+  assert.equal(branchFrom(text), "claude/fix-the-header");
+  // Attachments alone: no name, a spare branch, the lines the whole first message.
+  const bare = startArguments({ ...BASE, name: sessionNameFrom(""), task: composeMessage("", attachmentsFrom(["D:/specs/a.md"])) });
+  assert.equal(bare.name, undefined);
+  assert.equal(bare.task, "[File: D:/specs/a.md]");
+});
+
+test("attachment folders kept: every tab, every labelled conversation, the pending starts and the one being drafted", () => {
+  const keep = attachmentFolders({
+    spaces: [{ tabs: [{ id: "t1" }, { id: "t:2" }] }, { tabs: null }],
+    terminals: [{ labels: { "claude.session": ID } }, { labels: null }, null],
+    pending: [{ transcriptId: "22222222-2222-4333-8444-555555555555" }, "junk"],
+    drafting: "33333333-2222-4333-8444-555555555555",
+  });
+  assert.deepEqual([...keep].sort(), ["22222222-2222-4333-8444-555555555555", "33333333-2222-4333-8444-555555555555", ID, "t1", "t_2"].sort());
+  assert.equal(attachmentFolders({}).size, 0);
+});
+
+test("an insert leaves a space after it on its own line: steps over a space, else puts one in", () => {
+  // The caret at the end of "fix this", a line break after it: the reference keeps the caret on that line.
+  assert.deepEqual(spaceAfter(insertAt("fix this\nthen that", 8, "@a.png")), { text: "fix this @a.png \nthen that", caret: 16 });
+  assert.deepEqual(spaceAfter(insertAt("fix this", 8, "@a.png")), { text: "fix this @a.png ", caret: 16 });
+  assert.deepEqual(spaceAfter(insertAt("fix  this", 4, "@a.png")), { text: "fix @a.png this", caret: 11 });
+  assert.deepEqual(spaceAfter(insertAt("", 0, "/plugin:skill")), { text: "/plugin:skill ", caret: 14 });
 });

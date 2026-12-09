@@ -69,6 +69,35 @@ public sealed class SqliteClaudeApiRequestStoreTests : IDisposable
         Assert.Equal([request], await store.ListAsync(cancellationToken: Ct));
     }
 
+    /// <summary>Claude Code attaches the account, the organization and the e-mail address
+    /// to every event it exports. Neither the request nor the table it is stored in has a
+    /// place for any of them, so nothing that arrives can keep them.</summary>
+    [Fact]
+    public async Task Who_made_a_request_is_neither_a_field_of_the_request_nor_a_column_of_its_table()
+    {
+        string[] identity = ["account", "organization", "email", "user"];
+        var store = new SqliteClaudeApiRequestStore(_root);
+        await store.AddAsync([Request("req_1")], Ct);
+
+        var fields = typeof(ClaudeApiRequest).GetProperties().Select(property => property.Name);
+        var columns = new List<string>();
+        await using (var connection = new SqliteConnection($"Data Source={store.DatabasePath}"))
+        {
+            await connection.OpenAsync(Ct);
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT name FROM pragma_table_info('claude_api_requests');";
+            await using var reader = await command.ExecuteReaderAsync(Ct);
+            while (await reader.ReadAsync(Ct))
+            {
+                columns.Add(reader.GetString(0));
+            }
+        }
+
+        Assert.NotEmpty(columns);
+        Assert.DoesNotContain(fields.Concat(columns), name =>
+            identity.Any(word => name.Contains(word, StringComparison.OrdinalIgnoreCase)));
+    }
+
     [Fact]
     public async Task The_same_request_twice_is_stored_once_and_the_first_copy_wins()
     {

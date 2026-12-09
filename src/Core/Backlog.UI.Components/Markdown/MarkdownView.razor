@@ -36,7 +36,9 @@
     @RenderRemarksHeader()
 }
 
-<div class="@ViewClass" data-md-margin="@(DrawsMargin ? _marginNotesId : null)">
+<div class="@ViewClass"
+     data-md-margin="@(DrawsMargin ? _marginNotesId : null)"
+     data-md-select="@(CanComment ? _selectionCommentId : null)">
 @* In the margin the header is the remark column's: the view's first row, with
    the header in the column's track and nothing in the document's, so the count,
    Remove resolved and its confirm wrap within the column's width and never run
@@ -458,8 +460,88 @@
     private static bool IsInteropFailure(Exception ex) =>
         ex is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException;
 
+    /// <summary>The view's id for <c>backlogSelectionComment</c>, worn as
+    /// <c>data-md-select</c> only while the view takes remarks.</summary>
+    private readonly string _selectionCommentId = $"md-select-{Guid.NewGuid():N}";
+
+    private bool _selectionCommentAttached;
+
+    /// <summary>Set once the selection script has failed to attach, so it is not
+    /// asked again on every render. The corner button is then the only way to
+    /// start a remark, which is how it always was.</summary>
+    private bool _selectionCommentUnavailable;
+
+    private DotNetObjectReference<MarkdownView>? _selfReference;
+
+    /// <summary>
+    /// Hands the view to <c>backlogSelectionComment</c> while it takes remarks,
+    /// and takes it back when it does not. The script floats a comment button
+    /// beside text the reader selects in a block, and pressing it comes back
+    /// through <see cref="CommentOnSelectionAsync"/>. The corner button stays:
+    /// it is the keyboard's way in, and the one a host without the script has.
+    /// </summary>
+    private async Task SyncSelectionCommentAsync()
+    {
+        if (_selectionCommentUnavailable || CanComment == _selectionCommentAttached) return;
+
+        // Recorded before the call, as the margin's is, so a render landing while
+        // it is in flight does not ask a second time.
+        _selectionCommentAttached = CanComment;
+
+        try
+        {
+            if (_selectionCommentAttached)
+            {
+                _selfReference ??= DotNetObjectReference.Create(this);
+                await Js.InvokeVoidAsync("backlogSelectionComment.attach", _selectionCommentId, _selfReference);
+            }
+            else
+            {
+                await Js.InvokeVoidAsync("backlogSelectionComment.detach", _selectionCommentId);
+            }
+        }
+        catch (Exception ex) when (IsInteropFailure(ex))
+        {
+            _selectionCommentAttached = false;
+            _selectionCommentUnavailable = true;
+        }
+    }
+
+    /// <summary>
+    /// The floating button beside a selection was pressed: a remark on the block
+    /// the selection starts in, exactly as that block's corner button would ask
+    /// for. The anchor stays the block (ADR 0011): the selected words are where
+    /// the reader pointed, not something the remark stores.
+    /// </summary>
+    [JSInvokable]
+    public Task CommentOnSelectionAsync(int blockIndex)
+    {
+        if (!CanComment || blockIndex < 0 || blockIndex >= Blocks.Count || IsReviewNote(blockIndex))
+        {
+            return Task.CompletedTask;
+        }
+
+        return InvokeAsync(() => OnAddComment.InvokeAsync(blockIndex));
+    }
+
     public async ValueTask DisposeAsync()
     {
+        if (_selectionCommentAttached)
+        {
+            _selectionCommentAttached = false;
+
+            try
+            {
+                await Js.InvokeVoidAsync("backlogSelectionComment.detach", _selectionCommentId);
+            }
+            catch (Exception ex) when (IsInteropFailure(ex))
+            {
+            }
+        }
+
+        _selfReference?.Dispose();
+        _selfReference = null;
+
         if (!_marginNotesAttached) return;
 
         _marginNotesAttached = false;
@@ -501,10 +583,6 @@
         _ => "md-block--affordance"
     };
 
-    /// <summary>The draft is held here and the comment is only told about it
-    /// when it is saved. An edit that reported every keystroke would make Cancel
-    /// mean nothing — the change it was meant to abandon would already have
-    /// landed.</summary>
     private void StartEdit(MarkdownComment comment)
     {
         _editingId = comment.Id;
@@ -513,50 +591,80 @@
     }
 
     /// <summary>
-    /// Out of the box, and — for a draft nobody has said anything into yet — out
-    /// of the document too.
+    /// The box's own keys. Enter (without Shift) and Tab keep what it holds and
+    /// close it; Shift+Enter is the newline. Escape closes it and keeps nothing —
+    /// see <see cref="RevertEditAsync"/>. Every other key is the textarea's.
     /// <para>
-    /// A comment with a body already has one: cancelling puts the reader back at
-    /// the wording it had before, exactly as it always did. A fresh draft has
-    /// none, only the affordance's promise that one is coming, and abandoning
-    /// that promise should not leave a blank note sitting in the margin — see
-    /// <see cref="BeginEditingNewDraft"/> for how it got there. So this asks the
-    /// host to take it back rather than leaving an empty <see cref="MarkdownComment"/>
-    /// for the next render to trip over.
+    /// A key pressed while an IME is composing is the IME's — the Enter that
+    /// confirms a conversion arrives before the text it confirms, and Escape there
+    /// cancels the conversion, not the remark — so none of the three closes the
+    /// box then, as the mobile Inbox's composer does for Enter.
+    /// </para>
+    /// <para>
+    /// Enter's newline is cancelled before it reaches the box by components.js's
+    /// remark-box Enter guard, a page-wide keydown listener of its own: a Blazor
+    /// <c>preventDefault</c> cannot be asked per key, and Shift+Enter still has to
+    /// type one.
     /// </para>
     /// </summary>
-    private async Task CancelEditAsync(MarkdownComment comment)
+    private Task OnEditorKeyDownAsync(KeyboardEventArgs e, MarkdownComment comment) => e switch
     {
-        var isUnsavedDraft = comment.Body.Length == 0;
+        { Key: "Escape", IsComposing: false } => RevertEditAsync(comment),
+        { Key: "Enter", ShiftKey: false, IsComposing: false } => CommitEditAsync(comment),
+        { Key: "Tab", IsComposing: false } => CommitEditAsync(comment),
+        _ => Task.CompletedTask
+    };
+
+    /// <summary>
+    /// Out of the box, keeping what it holds — by Enter, by Tab, or by focus
+    /// leaving it. Changed text is raised through <see cref="OnEditComment"/>;
+    /// unchanged text raises nothing. An empty box is a remark taken back: it is
+    /// raised through <see cref="OnDeleteComment"/>, whether it is an existing
+    /// remark the reader cleared or a fresh draft nobody typed into — an empty
+    /// remark is never stored, and a fresh draft left blank would otherwise sit in
+    /// the margin as a blank note (see <see cref="BeginEditingNewDraft"/> for how
+    /// it got there).
+    /// <para>
+    /// Asked twice when a key closes the box — the textarea it removes then loses
+    /// the focus — so a close for a box no longer open does nothing.
+    /// </para>
+    /// </summary>
+    private async Task CommitEditAsync(MarkdownComment comment)
+    {
+        if (!string.Equals(_editingId, comment.Id, StringComparison.Ordinal)) return;
+
+        var body = _draft.Trim();
         ResetEditState();
 
-        if (isUnsavedDraft && OnDeleteComment.HasDelegate)
+        if (body.Length == 0)
         {
-            await OnDeleteComment.InvokeAsync(comment.Id);
-        }
-    }
-
-    private async Task SaveEditAsync(MarkdownComment comment)
-    {
-        var body = _draft.Trim();
-
-        // An empty comment is a delete asked for the wrong way, and an unchanged
-        // one is not an edit. Neither is raised. An existing remark's box closes
-        // on either all the same, reverting to what it already said. A fresh
-        // draft's box does not: there is nothing to revert to, and closing it
-        // would leave exactly the blank note in the margin this mechanism exists
-        // to avoid, with no affordance left to reopen it — BeginEditingNewDraft
-        // only opens a draft once.
-        if (body.Length == 0 || string.Equals(body, comment.Body, StringComparison.Ordinal))
-        {
-            if (comment.Body.Length == 0) return;
-
-            ResetEditState();
+            if (OnDeleteComment.HasDelegate) await OnDeleteComment.InvokeAsync(comment.Id);
             return;
         }
 
+        if (!string.Equals(body, comment.Body, StringComparison.Ordinal))
+        {
+            await OnEditComment.InvokeAsync(comment with { Body = body });
+        }
+    }
+
+    /// <summary>
+    /// Out of the box by Escape, keeping nothing typed into it: an existing remark
+    /// reads as it did before, cleared or not, and nothing is raised. A fresh
+    /// draft has no wording to go back to — only the affordance's promise that one
+    /// was coming — so it is handed back to the host through
+    /// <see cref="OnDeleteComment"/> rather than left as a blank note.
+    /// </summary>
+    private async Task RevertEditAsync(MarkdownComment comment)
+    {
+        if (!string.Equals(_editingId, comment.Id, StringComparison.Ordinal)) return;
+
         ResetEditState();
-        await OnEditComment.InvokeAsync(comment with { Body = body });
+
+        if (comment.Body.Length == 0 && OnDeleteComment.HasDelegate)
+        {
+            await OnDeleteComment.InvokeAsync(comment.Id);
+        }
     }
 
     private void ResetEditState()
@@ -921,17 +1029,21 @@
 
                             @if (string.Equals(_editingId, comment.Id, StringComparison.Ordinal))
                             {
-                                @* A comment is prose that may run to a paragraph,
-                                   so it gets a box and two buttons rather than
-                                   the commit-on-Enter a one-line rename uses:
-                                   Enter has to stay a newline here.
+                                @* No Save and no Cancel: Enter, Tab or focus
+                                   leaving the box keeps what it holds, Escape
+                                   keeps nothing, and Shift+Enter is the newline
+                                   a remark of more than one line needs — see
+                                   OnEditorKeyDownAsync.
 
                                    Its keys are the draft's: a host that closes
                                    on Escape — the Devbook, which takes the screen
-                                   — must not throw the draft away with a key
-                                   pressed in it. Blazor's walk ends here; a
-                                   document listener still hears the key. *@
-                                <div class="md-comment__edit" @onkeydown:stopPropagation="true">
+                                   — must not close with the same press that closes
+                                   the box. Blazor's walk ends here; a document
+                                   listener still hears the key. *@
+                                <div class="md-comment__edit"
+                                     @onkeydown="e => OnEditorKeyDownAsync(e, comment)"
+                                     @onkeydown:stopPropagation="true"
+                                     @onfocusout="() => CommitEditAsync(comment)">
                                     <TextArea Value="@_draft"
                                               ValueChanged="v => _draft = v"
                                               AriaLabel="Edit comment"
@@ -939,16 +1051,6 @@
                                               Bare="true"
                                               Id="@EditorElementId(comment.Id)"
                                               TestId="@EditorElementId(comment.Id)" />
-                                    <div class="md-comment__edit-actions">
-                                        <button type="button"
-                                                class="md-comment__action"
-                                                data-testid="@($"markdown-comment-save-{comment.Id}")"
-                                                @onclick="() => SaveEditAsync(comment)">Save</button>
-                                        <button type="button"
-                                                class="md-comment__action"
-                                                data-testid="@($"markdown-comment-cancel-{comment.Id}")"
-                                                @onclick="() => CancelEditAsync(comment)">Cancel</button>
-                                    </div>
                                 </div>
                             }
                             else
@@ -1296,8 +1398,9 @@
     /// outright. Without it a comment can be resolved but never removed — see
     /// <see cref="OnResolveComment"/> for why staying visible and quiet is usually
     /// the better answer, and this one for the remark that should not stick
-    /// around at all: a stray double-press, or a fresh draft abandoned through
-    /// Cancel rather than saved — see <see cref="CancelEditAsync"/>.</summary>
+    /// around at all: a stray double-press, a remark whose text was cleared, or a
+    /// fresh draft closed with nothing typed into it — see
+    /// <see cref="CommitEditAsync"/> and <see cref="RevertEditAsync"/>.</summary>
     [Parameter]
     public EventCallback<string> OnDeleteComment { get; set; }
 
@@ -1538,9 +1641,8 @@
     /// Only when nothing else is already open. A reader mid-edit on one remark
     /// should not have that draft silently swapped out from under them because a
     /// press landed on a different block — and a comment is never both an
-    /// existing draft, since <see cref="SaveEditAsync"/> and
-    /// <see cref="CancelEditAsync"/> both clear <see cref="_editingId"/> before an
-    /// empty body could be saved as one.
+    /// existing draft, since no empty body is ever raised as an edit:
+    /// <see cref="CommitEditAsync"/> raises an empty box as a delete.
     /// </para>
     /// </summary>
     private void BeginEditingNewDraft()
@@ -1576,6 +1678,7 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await SyncMarginNotesAsync();
+        await SyncSelectionCommentAsync();
 
         if (_focusRemoveResolvedCancel || _focusRemoveResolved || _focusRemarksCount)
         {

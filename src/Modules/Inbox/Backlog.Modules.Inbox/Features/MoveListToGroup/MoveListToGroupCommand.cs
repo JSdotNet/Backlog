@@ -31,11 +31,13 @@ public sealed class MoveListToGroupCommandHandler(IInboxOrganizerRepository orga
         if (siblings.Any(sibling => string.Equals(sibling.Name, list.Name, StringComparison.OrdinalIgnoreCase)))
             return Result.Failure(InboxErrors.ListDuplicateName);
 
-        list.MoveToGroup(command.GroupId);
-        list.SetOrder(siblings.Count == 0 ? 0 : siblings.Max(sibling => sibling.Order) + 1);
+        var moved = list.MoveToGroup(command.GroupId) switch
+        {
+            Ok => list.SetOrder(siblings.Count == 0 ? 0 : siblings.Max(sibling => sibling.Order) + 1),
+            Error refused => refused,
+        };
 
-        await organizer.SaveListAsync(list, cancellationToken).ConfigureAwait(false);
-
-        return Result.Success();
+        if (moved is Ok) await organizer.SaveListAsync(list, cancellationToken).ConfigureAwait(false);
+        return moved;
     }
 }

@@ -920,6 +920,8 @@ related: [".devbook/arc42/06-runtime-view.md#mobile-capture-and-sync", ".devbook
 
 The mobile app is an Android-first, offline-first capture app serving Capture, Inbox and lightweight Tasks. It owns mobile UI, push plumbing and sync transport, not domain lifecycle rules.
 
+![Component Diagram — Mobile App](c4:components-mobile)
+
 ```mermaid
 graph TB
   subgraph "UI (.NET MAUI / Blazor Hybrid, Backlog.Mobile.UI)"
@@ -1018,7 +1020,7 @@ The tabs are:
 - **Note editor** (`/notes/new`, `/notes/{id}`) is no tab; an Inbox row or the journal field's expand control opens it. A type switch says what the words become: Journal, Capture, Note or Meeting, each with its own tools, and only Meeting offers Record. `NewEntrySave` writes a Journal line or a capture in one act. A note or meeting has a title, a dictated Markdown body, and attached pictures and files. It saves a second after typing stops and is sent as outbox kind `note`. The type locks once the item exists. A read-only **Attached to** line names the events that list the note, beside the standing of any request still on the phone. `/notes` has no list of its own: it opens the Inbox on the Notes chip.
 - **Stand-up:** shown once a desktop has sent the stand-up. It reads the goals, finished and planned work, and impediments from `goals_view` and `task_view` by the desktop's rules ([Goals on the phone](../domain/work/features.goals.md#goals-on-the-phone)). Its one write is an impediment edit, sent as outbox kind `impediment-edit`.
 - **Events:** shown once the phone holds a knowledge event. It lists the events in `event_view` and opens a detail ([Events on the phone](../domain/events/requirements.md#events-on-the-phone)). The detail lists the phone's notes and meetings not yet on the event, and **Attach** sends one as outbox kind `event-attachment-request`. A Talk note the phone holds opens from it, and a Brain note shows its title only (local ADR 0050).
-- **Today:** My Day from `task_view` as one open list, timed tasks by start and then the untimed, with a quick-add field whose words may name a time. The phone's task writes are what [My Day](../domain/work/requirements.md#my-day) states.
+- **Today:** My Day from `task_view` as one open list, timed tasks by start and then the untimed, with a quick-add field whose words may name a time. The phone's task writes are what [My Day](../domain/work/requirements.task.md#my-day) states.
 
 `JournalRedirect` keeps the old Journal tab's addresses working: `/journal` and `/journal/{day}` open the Inbox, and `journal?compose=true` opens it with the journal field focused.
 
@@ -1053,6 +1055,8 @@ through a file-sync product (`.devbook/arc42/02-constraints.md#technical-constra
 ```meta
 related: [".devbook/arc42/06-runtime-view.md#ide-context-aware-capture", ".devbook/arc42/06-runtime-view.md#copilot-app-session-capture", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/tech/ide.md#vs-code-extension-api"]
 ```
+
+![Component Diagram — herdr Plugin](c4:components-herdr)
 
 ```mermaid
 graph LR

@@ -65,8 +65,13 @@ public sealed class DevbookPaneChapterNavigationTests : IDisposable
         await using var harness = CreateHarness();
 
         var component = harness.Render(new DevbookOpenRequest(NotesPath, 1));
-        component.WaitForAssertion(() => Assert.Equal(NotesPath, ChapterPath(component)));
-        Assert.Equal("true", component.Find("#tab-domain").GetAttribute("aria-selected"));
+        // The pane opens on Architecture and the request moves it to Domain; the
+        // Domain view, drawn hidden beside it, takes the path before the strip turns.
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal(NotesPath, ChapterPath(component));
+            Assert.Equal("true", component.Find("#tab-domain").GetAttribute("aria-selected"));
+        });
 
         await ClickReferenceAsync(component, ".arc42/03-context-and-scope.md");
 
@@ -88,8 +93,11 @@ public sealed class DevbookPaneChapterNavigationTests : IDisposable
         await using var harness = CreateHarness();
 
         var component = harness.Render(new DevbookOpenRequest(NotesPath, 1));
-        component.WaitForAssertion(() => Assert.Equal(NotesPath, ChapterPath(component)));
-        Assert.Single(component.FindAll(".devbook-stack__menu-column"));
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal(NotesPath, ChapterPath(component));
+            Assert.Single(component.FindAll(".devbook-stack__menu-column"));
+        });
 
         await ClickReferenceAsync(component, ".arc42/03-context-and-scope.md");
 
@@ -603,9 +611,9 @@ public sealed class DevbookPaneChapterNavigationTests : IDisposable
         var (repositories, errors) = GitHubSettings.ParseText(withFork ? "JSdotNet/Backlog\nfork = someone/Backlog" : "JSdotNet/Backlog");
         Assert.Empty(errors);
 
-        // Two sections and no more, so the pane opens on Domain and the test is not
-        // also a test of the folders this machine happens to have. A fork, where
-        // asked for, is a second clone with the same chapters at the same paths.
+        // Two sections and no more, so the test is not also a test of the folders
+        // this machine happens to have. A fork, where asked for, is a second clone
+        // with the same chapters at the same paths.
         List<DevbookFolderSetting> folders = [.. DevbookFolderSetting.Defaults().Select(folder => folder with { Enabled = folder.Key is ".domain" or ".arc42" })];
         var configured = repositories
             .Select((entry, index) => entry with { CloneDirectory = index == 0 ? root : NewRoot(notes), DevbookFolders = folders })
@@ -666,14 +674,19 @@ public sealed class DevbookPaneChapterNavigationTests : IDisposable
 
     private sealed record Harness(BunitContext Context, string RepositoryAlias, string? ForkAlias = null) : IAsyncDisposable
     {
-        public IRenderedComponent<DevbookPane> Render(DevbookOpenRequest? open = null, Action<long>? followed = null) =>
-            Context.Render<DevbookPane>(parameters =>
+        /// <summary>The pane, on the chapter <paramref name="open"/> names, or on
+        /// Domain — the section these tests read — when it names none.</summary>
+        public IRenderedComponent<DevbookPane> Render(DevbookOpenRequest? open = null, Action<long>? followed = null)
+        {
+            var pane = Context.Render<DevbookPane>(parameters =>
             {
                 parameters
                     .Add(pane => pane.RepositoryAlias, RepositoryAlias)
                     .Add(pane => pane.OpenReference, open);
                 if (followed is not null) parameters.Add(pane => pane.OnOpenReferenceFollowed, followed);
             });
+            return open is null ? pane.OpenSection("domain") : pane;
+        }
 
         /// <summary>Awaited disposal, because the pane renders the editing surface
         /// and that writes its last pending save on the way out — see the same note

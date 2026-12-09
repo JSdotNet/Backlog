@@ -175,6 +175,7 @@ public partial class AgentContextPointerTests
     [Theory]
     [InlineData("skills/aspire")]
     [InlineData("multi-account-settings")]
+    [InlineData("mcp__playwright")]
     public void No_context_file_or_devbook_chapter_names_a_retired_pointer(string pointer)
     {
         var offenders = AgentContextFiles()
@@ -233,6 +234,20 @@ public partial class AgentContextPointerTests
         var defaults = servers.GetProperty("jsdotnet-app-defaults");
         Assert.Equal("dnx", defaults.GetProperty("command").GetString());
         Assert.Equal(["JSdotNet.AppDefaults.Mcp", "--yes"], defaults.GetProperty("args").EnumerateArray().Select(arg => arg.GetString()));
+    }
+
+    /// <summary>
+    /// The <c>capture</c> procedure drives the browser through the Playwright CLI, so
+    /// <c>.mcp.json</c> registers no Playwright MCP server and the MCP rule says so.
+    /// </summary>
+    [Fact]
+    public void Capture_uses_the_playwright_cli_and_no_playwright_mcp_server()
+    {
+        using var mcp = System.Text.Json.JsonDocument.Parse(Read(".mcp.json"));
+        Assert.False(mcp.RootElement.GetProperty("mcpServers").TryGetProperty("playwright", out _), ".mcp.json still configures the playwright MCP server.");
+
+        Assert.Contains("playwright-cli", Read(".agents/skills/capture.md"), StringComparison.Ordinal);
+        Assert.Contains("configures no `playwright` server", Read(".agents/rules/mcp-usage.md"), StringComparison.Ordinal);
     }
 
     private static IEnumerable<FileInfo> MarkdownUnder(string folder)

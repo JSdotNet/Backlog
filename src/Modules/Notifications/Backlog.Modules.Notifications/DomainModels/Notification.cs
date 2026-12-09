@@ -320,12 +320,20 @@ public sealed class Notification : AggregateRoot<Guid>
             AnswerDeliveredAt = answerDeliveredAt
         };
 
-    /// <summary>Acknowledges an open alert. Refused for a question
-    /// (<c>notification.wrong_kind</c>) and for one already settled.</summary>
+    /// <summary>Acknowledges an open alert. Refused, by
+    /// <see cref="NotificationRules.AcknowledgementSettlesOnlyAnOpenAlert"/>, for a question
+    /// (<c>notification.wrong_kind</c>) and for an alert already settled
+    /// (<c>notification.already_settled</c>).</summary>
     public Result Acknowledge(Guid actingInstanceId, DateTimeOffset at)
     {
         if (!NotificationRules.OnlyTheOwnerChangesIt.Check((actingInstanceId, OwnerInstanceId))) return Result.Failure(NotificationsErrors.NotOwner());
-        if (RefusedMove(NotificationState.Acknowledged) is { } refused) return Result.Failure(refused);
+
+        if (!NotificationRules.AcknowledgementSettlesOnlyAnOpenAlert.Check((Kind, State)))
+        {
+            return Result.Failure(Kind == NotificationKind.Alert
+                ? NotificationsErrors.AlreadySettled(State)
+                : NotificationsErrors.WrongKind(Kind));
+        }
 
         State = NotificationState.Acknowledged;
         SettledAt = at;
@@ -421,16 +429,15 @@ public sealed class Notification : AggregateRoot<Guid>
         return Result.Success();
     }
 
-    /// <summary>Why moving to <paramref name="target"/> is refused by
+    /// <summary>Why answering or closing is refused by
     /// <see cref="NotificationRules.StateMovesOnceFromOpen"/>, or null: the wrong kind for that
     /// move (<c>notification.wrong_kind</c>), or a notification already settled
-    /// (<c>notification.already_settled</c>).</summary>
+    /// (<c>notification.already_settled</c>). Acknowledging has its own rule.</summary>
     private Error? RefusedMove(NotificationState target)
     {
         if (NotificationRules.StateMovesOnceFromOpen.Check((Kind, State, target))) return null;
 
-        var wrongKind = (target == NotificationState.Acknowledged && Kind != NotificationKind.Alert)
-            || (target == NotificationState.Answered && Kind != NotificationKind.Question);
+        var wrongKind = target == NotificationState.Answered && Kind != NotificationKind.Question;
 
         return wrongKind ? NotificationsErrors.WrongKind(Kind) : NotificationsErrors.AlreadySettled(State);
     }

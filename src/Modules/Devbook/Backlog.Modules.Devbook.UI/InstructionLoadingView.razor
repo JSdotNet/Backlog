@@ -404,8 +404,13 @@
     /// looked exactly like an unpicked one while the row under the pointer looked
     /// picked, which is worse than no highlight at all.</para>
     /// </summary>
-    private string PickedClass(TreeNode node) =>
-        IsPathPicked(node) ? "devbook-menu__item devbook-menu__item--active" : "devbook-menu__item";
+    private string PickedClass(TreeNode node) => string.Join(' ', new[]
+    {
+        "devbook-menu__item",
+        // A folder row reads as a folder, as it does in the Devbook menu itself.
+        node.HasChildren ? "devbook-menu__item--folder" : null,
+        IsPathPicked(node) ? "devbook-menu__item--active" : null
+    }.Where(part => part is not null));
 
     private static readonly IReadOnlyList<DataTableColumn> MachineColumns =
     [

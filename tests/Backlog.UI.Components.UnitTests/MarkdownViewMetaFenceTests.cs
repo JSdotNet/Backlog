@@ -185,6 +185,7 @@ public sealed class MarkdownViewMetaFenceTests
         // document whose currency a reader most needs to see, was the only one
         // showing its status as a raw code fence.
         using var context = new BunitContext();
+        context.JSInterop.SetupVoid("backlogSelectionComment.attach", _ => true).SetVoidResult();
 
         var view = Render(context, Document, parameters => parameters
             .Add(v => v.RenderDevbookMetadata, true)

@@ -38,6 +38,21 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog = softwareSystem "Prompt Backlog" "Local-first personal productivity system: capture, triage, tasks, roadmap, devbook and monitoring." {
 
             taskStore = container "Local Task Store" "Canonical desktop store for tasks, inbox and roadmap; a task's content is markdown text inside the database." "SQLite (backlog.db)" "Database"
+
+            herdrPlugin = container "herdr Plugin" "plugins/backlog-herdr: the Backlog window's mods, layout and Claude launcher that herdr loads, and the dispatcher, project manager and plan skills its sessions run (local ADR 0080)." "JavaScript (herdr mods), PowerShell, Claude Code skills" {
+                topBar = component "Top Bar" "backlog-topbar: Claude's weekly limit, today's token budget, the bell and Stop all agents." "herdr mod"
+                needsYou = component "Needs You" "backlog-notify: every question Backlog holds open for the person, raised as a herdr notification and answered in its dialog." "herdr mod"
+                menu = component "Menu" "backlog-shaping, backlog-agents and backlog-projects: the shaping sessions, the long-running agents, and each repository's project manager and sessions with its plans' progress." "herdr mods"
+                sessionViews = component "Session Views" "backlog-chat, backlog-session and backlog-sessions: the selected session's chat and Activity pane, New session and the session menu." "herdr mods"
+                toolPanes = component "Tool Panes" "backlog-changes, backlog-devbook, backlog-artifacts and backlog-delivery: the session's diff and change notes, its repository's devbook, its artifacts and its delivery run." "herdr mods"
+                queue = component "Queue" "backlog-queue: the session requests on their way, the answers not yet delivered, the Dispatch switch and the repositories paused after failures." "herdr mod"
+                usage = component "Agent Usage" "backlog-usage: token use, cost and pace against Claude's limits, per project." "herdr mod"
+                layout = component "Layout and Settings" "backlog-area, layouts/backlog.json and mods.lock.json: the window's areas and headers, the Backlog settings dialog, and the pinned mods install-mods.mjs copies into herdr." "herdr mod, JSON, Node.js"
+                launcher = component "Claude Launcher" "start-claude.ps1: starts Claude Code under a new session id, announces its resume command, and refuses bypassPermissions." "PowerShell"
+                orchestrator = component "Orchestrator" "The herdr dispatcher: turns each queued session request into a tab in its own worktree and delivers accepted answers, inside Backlog's limits (local ADRs 0038, 0041, 0080)." "Claude Code skill, Node.js"
+                projectManager = component "Project Manager" "One per repository: queues its next ready entry and answers its sessions' questions from the plan and arc42 chapters 1, 2 and 10 (local ADR 0080 §2)." "Claude Code skill, Node.js"
+                executePlan = component "Execute Plan" "Runs a plan's prompt entries as child sessions of the plan's tab, one worktree each." "Claude Code skill, Node.js"
+            }
         }
 
         # --- generated from the AppHost: the containers the AppHost runs ---------
@@ -53,6 +68,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
             devPc = component "Dev PC Management" "The tools installed on this PC and their configuration." "Razor Class Library" "Supporting"
             sessions = component "Sessions" "The record of Claude and Copilot sessions on this PC." "Razor Class Library" "Supporting"
             repositories = component "Repositories" "Pull-request state of the registered repositories: status, readiness verdict, stacks, merge commands and one cache." "Class Library" "Supporting"
+            factory = component "Factory" "Each repository's factory configuration and autonomy record: the lanes a delivery run follows, checked on every save and versioned when valid, and the delivery sequencer's answers, gates, ship flow and merge queue (local ADR 0081)." "Class Library, Razor Class Library"
             sync = component "Sync Client" "Device pairing and the push and pull loops against the cloud service." "Class Library, Razor Class Library" "Generic"
             mcp = component "MCP Server" "The agents' channel, loopback only: one tool group per context's Abstractions, and the agent grants, scopes and change journal tools that are its own (local ADR 0073 §6)." "ASP.NET Core, Kestrel"
             components = component "UI Components" "The shared control library every screen renders through." "Razor Class Library"
@@ -66,6 +82,22 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
             transcription = component "Dictation Transcription" "Relays dictation audio to Foundry and keeps none of it." "ASP.NET Core"
             webhookReceiver = component "GitHub Webhook Receiver" "Validates and forwards GitHub webhook events; not built." "ASP.NET Core"
             notificationService = component "Notification Service" "Tells a device to pull notifications, and carries no document itself." "Web PubSub, Notification Hubs"
+        }
+
+        !element backlog.mobile {
+            shell = component "Mobile Shell" "The app bar, the bottom tabs, the pairing gate, the sync status, the settings and the Capture sheet." "Razor Class Library"
+            tasks = component "Tasks" "The Today tab: My Day from task_view, a fold of the task feed, with quick add and task edits." "Class Library"
+            notes = component "Notes" "The note editor and today's journal: note_view, journal drafts and lines." "Class Library"
+            talkNotes = component "Talk Notes" "A note's pictures and files: attachment rules, downscaling, orientation and the talk-notes/outbox upload queue." "Class Library"
+            recordings = component "Recordings" "Meeting recordings in parts, with recovery, free-space and silence checks." "Class Library"
+            events = component "Events" "event_view, a fold of the knowledgeEvents feed, and the attachment requests." "Class Library"
+            goals = component "Goals" "goals_view and the stand-up, from the goal, impediment and stand-up documents." "Class Library"
+            notifications = component "Notifications" "The notifications the desktops publish: the view, the filters, push registration, the tray and answer picks." "Class Library"
+            outbox = component "Outbox" "Everything the phone sends, oldest first with backoff, by kind; keeps the outbox and the inbox cache." "Class Library"
+            storage = component "Device Storage" "The generic view store: a <prefix>_view table and cursor per view, created additively." "SQLite"
+            appUpdate = component "App Update" "Checks GitHub Releases for a newer APK and installs it on the person's tap." "Class Library"
+            services = component "Device Services" "The sync and transcription clients, dictation, the share target, and the launch and capture requests." "Class Library"
+            platform = component "Android Head" "The Keystore device key, speech, the recorder, the attachment picker, the share target and the APK installer." ".NET MAUI"
         }
 
         !element backlog.cloudDb {
@@ -95,6 +127,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
             azureFoundry = softwareSystem "Azure AI Foundry" "Chat, plan drafting, triage advice and dictation transcription." "External"
             claude = softwareSystem "Claude" "Usage and cost reporting." "External"
             codingAgents = softwareSystem "Coding Agents" "Claude Code and Copilot sessions on this PC." "External"
+            herdr = softwareSystem "herdr" "The terminal workspace on this PC that runs Claude Code sessions in tabs and hosts the Backlog plugin's mods and layout." "External"
         }
 
         group "Maps" {
@@ -128,6 +161,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.desktop.shell -> backlog.desktop.sync "Offers the Devices settings"
         backlog.desktop.shell -> backlog.desktop.components "Renders through"
         backlog.desktop.shell -> backlog.desktop.repositories "Reads pull-request status and verdict; runs the merge commands"
+        backlog.desktop.shell -> backlog.desktop.factory "Offers the Factory surface, behind the factory flag"
 
         backlog.desktop.work -> backlog.desktop.persistence "Reads and writes entries, planned work, goals and impediments"
         backlog.desktop.inbox -> backlog.desktop.persistence "Reads and writes items"
@@ -160,6 +194,8 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.desktop.mcp -> backlog.desktop.events "Adds knowledge events"
         backlog.desktop.mcp -> backlog.desktop.notifications "Tells and asks the person"
         backlog.desktop.mcp -> backlog.desktop.shell "Opens a window"
+        backlog.desktop.mcp -> backlog.desktop.factory "Answers the delivery sequencer: configuration, next step, step completion and gates, under factory:sequence"
+        backlog.desktop.factory -> backlog.desktop.persistence "Keeps configurations, autonomy records, runs and the merge queue as JSON files" "file system"
 
         backlog.desktop.capture -> youtube "Polls the subscription feed" "HTTPS"
         backlog.desktop.capture -> websites "Monitors by RSS and DOM diff" "HTTPS"
@@ -176,12 +212,65 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.desktop.work -> codingAgents "Starts a Copilot session" "CLI"
         backlog.desktop.devPc -> codingAgents "Writes tool configuration and hooks" "file system"
         codingAgents -> backlog.desktop.mcp "Calls tools" "HTTP on loopback"
+        backlog.desktop.factory -> github "Reads the default branch's autonomy ceiling and safeguards" "HTTPS"
+        backlog.desktop.sessions -> herdr "Reads the live agent terminals and their states" "hc CLI"
+        herdr -> codingAgents "Runs Claude Code sessions in its terminals" "terminal"
+
+        # --- the herdr plugin ----------------------------------------------------
+
+        herdr -> backlog.herdrPlugin.layout "Loads the Backlog layout and its mods"
+        backlog.herdrPlugin.layout -> herdr "Installs the pinned mods and layout, and checks each mod" "file system, herdr-app check"
+        backlog.herdrPlugin.topBar -> backlog.desktop.mcp "Reads the limits and the open questions; Stop all agents" "HTTP on loopback, Herdr mods grant"
+        backlog.herdrPlugin.needsYou -> backlog.desktop.mcp "Reads and answers the open questions" "HTTP on loopback, Herdr mods grant"
+        backlog.herdrPlugin.menu -> backlog.desktop.mcp "Reads plan progress" "HTTP on loopback, Herdr mods grant"
+        backlog.herdrPlugin.menu -> backlog.herdrPlugin.launcher "Opens the long-running agents and the project managers in pinned tabs"
+        backlog.herdrPlugin.sessionViews -> backlog.desktop.mcp "Reads the session's entry, questions and the repositories; answers a question" "HTTP on loopback, Herdr mods grant"
+        backlog.herdrPlugin.sessionViews -> backlog.herdrPlugin.launcher "Starts a new session"
+        backlog.herdrPlugin.sessionViews -> herdr "Reads and writes to the session's terminal" "hc read, hc send"
+        backlog.herdrPlugin.toolPanes -> backlog.desktop.mcp "Reads chapters and delivery runs; posts Devbook notes and change notes" "HTTP on loopback, Herdr mods grant"
+        backlog.herdrPlugin.queue -> backlog.desktop.mcp "Reads the queue and the undelivered answers; pauses dispatch and resumes a repository" "HTTP on loopback, Herdr mods grant"
+        backlog.herdrPlugin.usage -> codingAgents "Reads the Claude Code transcripts" "file system"
+        backlog.herdrPlugin.launcher -> codingAgents "Starts Claude Code under a new session id" "CLI"
+        backlog.herdrPlugin.launcher -> herdr "Announces the resume command" "OSC 7577"
+        backlog.herdrPlugin.orchestrator -> backlog.desktop.mcp "Claims and reports session requests; reads Backlog's limits" "HTTP on loopback, Manager grant"
+        backlog.herdrPlugin.orchestrator -> herdr "Opens a tab per session in its own worktree; delivers answers" "herdr-app do tab.new, hc send"
+        backlog.herdrPlugin.orchestrator -> backlog.herdrPlugin.launcher "Starts each session"
+        backlog.herdrPlugin.projectManager -> backlog.desktop.mcp "Reads entries and plans, queues the next entry, answers its sessions' questions" "HTTP on loopback, Manager grant"
+        backlog.herdrPlugin.projectManager -> backlog.herdrPlugin.orchestrator "Passes a question that crosses projects up" "orchestrator-inbox file"
+        backlog.herdrPlugin.executePlan -> backlog.desktop.mcp "Reads the plan's items" "HTTP on loopback"
+        backlog.herdrPlugin.executePlan -> herdr "Starts each entry as a child terminal and waits on it" "hc run --bg, hc wait"
+        backlog.herdrPlugin.executePlan -> backlog.herdrPlugin.launcher "Starts each entry session"
         backlog.desktop.sync -> backlog.cloud.gateway "Pairs, pushes and pulls state" "HTTPS"
 
         # --- the other channels --------------------------------------------------
 
         backlog.mobile -> backlog.cloud.gateway "Syncs captures, notes and state" "HTTPS"
         backlog.ide -> backlog.cloud.gateway "Pairs and posts inbox items as a device" "HTTPS /api/sync/inbox, Bearer"
+
+        backlog.mobile.shell -> backlog.mobile.tasks "Offers the tab"
+        backlog.mobile.shell -> backlog.mobile.notes "Offers the tab"
+        backlog.mobile.shell -> backlog.mobile.events "Offers the tab"
+        backlog.mobile.shell -> backlog.mobile.goals "Offers the tab"
+        backlog.mobile.shell -> backlog.mobile.notifications "Offers the tab"
+        backlog.mobile.shell -> backlog.mobile.appUpdate "Offers the version control"
+        backlog.mobile.shell -> backlog.mobile.services "Shows the sync status; follows the launch and capture requests"
+        backlog.mobile.platform -> backlog.mobile.shell "Hands over shared content and the Capture shortcut"
+        backlog.mobile.notes -> backlog.mobile.talkNotes "Attaches pictures and files"
+        backlog.mobile.notes -> backlog.mobile.recordings "Records a meeting"
+        backlog.mobile.tasks -> backlog.mobile.storage "Keeps its view"
+        backlog.mobile.notes -> backlog.mobile.storage "Keeps its view"
+        backlog.mobile.events -> backlog.mobile.storage "Keeps its view"
+        backlog.mobile.goals -> backlog.mobile.storage "Keeps its view"
+        backlog.mobile.notifications -> backlog.mobile.storage "Keeps its view"
+        backlog.mobile.tasks -> backlog.mobile.outbox "Queues task writes"
+        backlog.mobile.notes -> backlog.mobile.outbox "Queues note documents"
+        backlog.mobile.events -> backlog.mobile.outbox "Queues attachment requests"
+        backlog.mobile.goals -> backlog.mobile.outbox "Queues impediment edits"
+        backlog.mobile.notifications -> backlog.mobile.outbox "Queues replies"
+        backlog.mobile.outbox -> backlog.cloud.gateway "Sends, oldest first" "HTTPS"
+        backlog.mobile.talkNotes -> backlog.cloud.gateway "Uploads attachments" "HTTPS"
+        backlog.mobile.services -> backlog.cloud.gateway "Pulls the inbox, task and event feeds; sends dictation (Cloud engine)" "HTTPS, device JWT"
+        backlog.mobile.appUpdate -> github "Lists releases, downloads the APK" "HTTPS"
 
         # --- cloud ---------------------------------------------------------------
 
@@ -194,7 +283,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.cloud.webhookReceiver -> backlog.cloud.syncService "Forwards the event"
         backlog.cloud.syncService -> backlog.cloud.notificationService "Asks for a nudge"
         backlog.cloud.notificationService -> pushProvider "Sends push notifications" "HTTPS"
-        backlog.cloud.notificationService -> backlog.mobile "Pull now" "Notification Hubs to FCM"
+        backlog.cloud.notificationService -> backlog.mobile.notifications "Pull now" "Notification Hubs to FCM"
         backlog.cloud.notificationService -> backlog.desktop "Pull now" "Web PubSub"
         backlog.cloud -> backlog.desktop "Forwards webhook events; not built" "SSE / WebSocket, optional"
 
@@ -209,6 +298,11 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
                 userRoot = deploymentNode "User-owned root" "The storage root, %LOCALAPPDATA%\Backlog by default, holding backlog.db and the per-device settings." "File system" {
                     containerInstance backlog.taskStore
                     clones = infrastructureNode "Repository working copies" "The devbook folders are read in place, wherever the repository was cloned." "Git"
+                }
+
+                herdrHost = deploymentNode "herdr" "The terminal workspace the agents' sessions run in, beside the desktop app." "herdr-app" {
+                    softwareSystemInstance herdr
+                    containerInstance backlog.herdrPlugin
                 }
 
                 vscode = deploymentNode "VS Code" "The IDE extension host on the same machine; the extension talks to the sync service, not the desktop store." "Extension host" {
@@ -269,6 +363,11 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.desktop.devbook -> backlog.desktop.notifications "OHS + Published Language: INotifications"
         backlog.desktop.work -> backlog.desktop.notifications "OHS + Published Language: INotifications, close by subject"
         backlog.desktop.capture -> backlog.desktop.events "OHS + Published Language: event facts on the capture, through the Inbox; watched pages stay Capture's targets"
+        backlog.desktop.factory -> backlog.desktop.work "Customer/Supplier: moves a run's entry along its lifecycle, and reads the fact gates' dependencies, impediments and goals, through Work.Abstractions"
+        backlog.desktop.factory -> backlog.desktop.sessions "Customer/Supplier: a run's record and Personal Validation answer; queues the resume and ship session requests (local ADR 0081 §6, amends local ADR 0038)"
+        backlog.desktop.factory -> backlog.desktop.repositories "Customer/Supplier: registry lookup, open pull-request count, ship pull-request facts, merge-queue merges and reverts (local ADR 0042)"
+        backlog.desktop.factory -> backlog.desktop.notifications "OHS + Published Language: INotifications, for gate, ship-stop and merge-queue notices"
+        backlog.desktop.sync -> backlog.desktop.factory "OHS + Published Language: factory configuration and autonomy record replica"
         backlog.desktop.events -> backlog.desktop.inbox "Triage only: a Talk note leaves the Inbox for the Brain on harvest and is archived; the Inbox knows no event"
     }
 
@@ -285,6 +384,17 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         }
 
         component backlog.desktop "components-desktop" "Component Diagram — Desktop App" {
+            include *
+            exclude backlog.herdrPlugin.topBar backlog.herdrPlugin.needsYou backlog.herdrPlugin.menu backlog.herdrPlugin.sessionViews backlog.herdrPlugin.toolPanes backlog.herdrPlugin.queue backlog.herdrPlugin.orchestrator backlog.herdrPlugin.projectManager backlog.herdrPlugin.executePlan
+            autolayout tb
+        }
+
+        component backlog.mobile "components-mobile" "Component Diagram — Mobile App" {
+            include *
+            autolayout tb
+        }
+
+        component backlog.herdrPlugin "components-herdr" "Component Diagram — herdr Plugin" {
             include *
             autolayout tb
         }

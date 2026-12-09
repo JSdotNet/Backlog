@@ -91,10 +91,10 @@ public sealed class TreeViewTests
     }
 
     [Fact]
-    public void Only_a_row_with_children_carries_a_twisty()
+    public void Only_a_row_with_children_carries_a_chevron_but_every_row_keeps_the_twisty_column()
     {
-        // A leaf that reserved the twisty column would sit indented behind an
-        // empty gutter, so a flat chapter list would read as a nested one.
+        // A leaf keeps the column, empty, so a folder's files line their icons
+        // and labels up with the folder's own; only the chevron is the folder's.
         using var context = new BunitContext();
 
         var tree = Render(context, expanded: _ => true);
@@ -102,8 +102,118 @@ public sealed class TreeViewTests
         var folder = tree.FindAll("[role='treeitem']").Single(item => item.TextContent.Contains("Intake", StringComparison.Ordinal));
         var leaf = tree.FindAll("[role='treeitem']").Single(item => item.TextContent.Contains("Domain", StringComparison.Ordinal));
 
-        Assert.Single(folder.QuerySelectorAll(".devbook-menu__twisty"));
-        Assert.Empty(leaf.QuerySelectorAll(".devbook-menu__twisty"));
+        Assert.Single(folder.QuerySelectorAll(".devbook-menu__twisty svg.devbook-menu__chevron"));
+
+        var empty = Assert.Single(leaf.QuerySelectorAll(".devbook-menu__twisty"));
+        Assert.Empty(empty.Children);
+        Assert.True(string.IsNullOrWhiteSpace(empty.TextContent));
+        Assert.Equal("true", empty.GetAttribute("aria-hidden"));
+        Assert.Equal("devbook-menu__twisty", leaf.FirstElementChild?.ClassName);
+    }
+
+    [Fact]
+    public void A_folder_row_leads_with_the_folder_icon_and_a_file_row_with_its_type()
+    {
+        // The type comes from FileName, never the label: "Domain" says nothing
+        // about the file, its name does.
+        using var context = new BunitContext();
+        var file = TreeNode.Leaf("intake/settings", "Settings") with { FileName = "intake/appsettings.JSON" };
+        var folder = new TreeNode("intake", "Intake", TreeNodeKind.Folder, true, null, [file, TreeNode.Leaf("intake/plain", "Plain")]);
+
+        var tree = context.Render<TreeView>(parameters => parameters
+            .Add(v => v.Nodes, new[] { folder })
+            .Add(v => v.IsNodeExpanded, _ => true));
+
+        var rows = tree.FindAll("[role='treeitem']");
+        var folderIcon = Assert.Single(rows[0].QuerySelectorAll(".devbook-menu__icon svg"));
+        var fileIcon = Assert.Single(rows[1].QuerySelectorAll(".devbook-menu__icon svg"));
+        var plainIcon = Assert.Single(rows[2].QuerySelectorAll(".devbook-menu__icon svg"));
+
+        Assert.Contains("folder-icon", folderIcon.ClassList);
+        Assert.Contains("file-type-icon", fileIcon.ClassList);
+        Assert.Equal("json", fileIcon.GetAttribute("data-file-type"));
+        Assert.Equal("file", plainIcon.GetAttribute("data-file-type"));
+
+        foreach (var row in rows)
+        {
+            var icon = row.QuerySelector(".devbook-menu__icon")!;
+            Assert.Equal("true", icon.GetAttribute("aria-hidden"));
+            Assert.Equal("false", icon.QuerySelector("svg")!.GetAttribute("focusable"));
+            Assert.True(string.IsNullOrWhiteSpace(icon.TextContent));
+            // The icon sits between the twisty column and the label.
+            Assert.Equal("devbook-menu__twisty", icon.PreviousElementSibling?.ClassName);
+            Assert.Equal("devbook-menu__label", icon.NextElementSibling?.ClassName);
+        }
+
+        // Exactly the labels: the icon and the empty twisty add no text, not even whitespace.
+        Assert.Equal(["Intake", "Settings", "Plain"], rows.Select(row => row.TextContent));
+    }
+
+    [Fact]
+    public void A_mark_takes_the_icon_column_in_place_of_the_type_icon()
+    {
+        // A scenario's glyph already says what the file is; a page icon beside it
+        // would say it twice.
+        using var context = new BunitContext();
+        var marked = TreeNode.Leaf("intake/flow.md", "Flow") with { FileName = "intake/flow.md" };
+        var plain = TreeNode.Leaf("intake/notes.md", "Notes") with { FileName = "intake/notes.md" };
+
+        var tree = context.Render<TreeView>(parameters => parameters
+            .Add(v => v.Nodes, new[] { marked, plain })
+            .Add(v => v.NodeMark, node => node.Id == marked.Id
+                ? builder => builder.AddMarkupContent(0, "<span data-testid=\"mark\"></span>")
+                : null));
+
+        var rows = tree.FindAll("[role='treeitem']");
+
+        Assert.Single(rows[0].QuerySelectorAll(".devbook-menu__mark [data-testid='mark']"));
+        Assert.Empty(rows[0].QuerySelectorAll(".devbook-menu__icon"));
+        Assert.Empty(rows[0].QuerySelectorAll(".file-type-icon"));
+
+        Assert.Empty(rows[1].QuerySelectorAll(".devbook-menu__mark"));
+        Assert.Equal("text", rows[1].QuerySelector(".devbook-menu__icon svg")!.GetAttribute("data-file-type"));
+    }
+
+    [Fact]
+    public void A_message_row_draws_no_icon()
+    {
+        using var context = new BunitContext();
+
+        var tree = context.Render<TreeView>(parameters => parameters
+            .Add(v => v.Nodes, new[] { new TreeNode("empty", string.Empty, TreeNodeKind.Message, true, "Nothing here yet") }));
+
+        Assert.Empty(tree.FindAll("svg"));
+    }
+
+    [Fact]
+    public void A_twisty_draws_a_chevron_and_adds_no_text_to_its_row()
+    {
+        // The row's text is what a host finds it by and what a screen reader
+        // reads, so a "+" or "-" would have joined the label in both. The glyph
+        // is turned by the stylesheet off aria-expanded, not by a second drawing.
+        using var context = new BunitContext();
+
+        foreach (var open in new[] { false, true })
+        {
+            var tree = Render(context, expanded: _ => open);
+
+            var twisty = tree.Find(".devbook-menu__twisty");
+            Assert.Single(twisty.QuerySelectorAll("svg.devbook-menu__chevron"));
+            Assert.True(string.IsNullOrWhiteSpace(twisty.TextContent));
+            Assert.Equal("true", twisty.GetAttribute("aria-hidden"));
+        }
+    }
+
+    [Fact]
+    public void A_nested_group_carries_its_parents_depth_for_the_indent_guide()
+    {
+        // The guide is drawn under the parent's twisty, so the group needs the
+        // depth its parent row was indented by.
+        using var context = new BunitContext();
+
+        var tree = Render(context, expanded: _ => true);
+
+        Assert.Equal("--devbook-menu-depth: 0", tree.Find("[role='group']").GetAttribute("style"));
     }
 
     [Fact]

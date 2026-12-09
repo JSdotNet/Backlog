@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-11-11
-related: [".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md", ".devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md", ".devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md", ".devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md", ".devbook/domain/work/domain.plan.md#knowledge-ref", ".devbook/domain/work/domain.md#roadmap-item-gathering", ".devbook/domain/work/features.md#acceptance-from-scenario-parts", ".devbook/domain/brain/features.md#mcp-brain-scope"]
+related: [".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md", ".devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md", ".devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md", ".devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md", ".devbook/domain/work/domain.plan.md#knowledge-ref", ".devbook/domain/work/domain.md#roadmap-item-gathering", ".devbook/domain/work/features.task.md#acceptance-from-scenario-parts", ".devbook/domain/brain/features.md#mcp-brain-scope"]
 ```
 
 A Roadmap Item's Knowledge Ref and a task's Devbook references may name a Brain

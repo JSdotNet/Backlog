@@ -159,6 +159,30 @@ public sealed class DevbookMenuTreeViewTests
         Assert.Equal("Context Map", rows[0].TextContent);
     }
 
+    [Fact]
+    public void A_row_takes_its_icon_from_its_path_and_never_from_its_label()
+    {
+        // A chapter shows a humanized title, so only its path can say it is
+        // Markdown. A folder's path may be its index.md, and it is still a folder.
+        using var context = new BunitContext();
+        var chapter = new DevbookMenuNode("05", "Building block view", ".arc42/05-building-block-view.md", DevbookMenuNodeKind.File, "arc42", [], true);
+        var config = new DevbookMenuNode("cfg", "Configuration", ".devbook/config.json", DevbookMenuNodeKind.File, "arc42", [], true);
+        var folder = new DevbookMenuNode("adr", "Decisions", ".arc42/adr/index.md", DevbookMenuNodeKind.Folder, "arc42", [chapter, config], true);
+
+        var component = context.Render<DevbookMenuTreeView>(parameters => parameters
+            .Add(view => view.HeadingLabel, "Architecture")
+            .Add(view => view.Nodes, new[] { folder })
+            .Add(view => view.IsNodeExpanded, _ => true));
+
+        var rows = component.FindAll(".devbook-menu__row button");
+        Assert.Equal(3, rows.Count);
+        Assert.NotNull(rows[0].QuerySelector(".devbook-menu__icon svg.folder-icon"));
+        Assert.Empty(rows[0].QuerySelectorAll(".file-type-icon"));
+        Assert.Equal("text", rows[1].QuerySelector(".devbook-menu__icon svg.file-type-icon")!.GetAttribute("data-file-type"));
+        Assert.Equal("json", rows[2].QuerySelector(".devbook-menu__icon svg.file-type-icon")!.GetAttribute("data-file-type"));
+        Assert.Equal("Building block view", rows[1].TextContent);
+    }
+
     /// <summary>A `.domain` folder as the Devbook menu builds one: the context
     /// map at the root and one bounded context's six files under it, each of a
     /// kind the type marker has a glyph for.</summary>

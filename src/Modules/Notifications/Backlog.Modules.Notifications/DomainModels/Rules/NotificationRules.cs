@@ -49,6 +49,19 @@ public static class NotificationRules
             move => move.From == NotificationState.Open && SettlesThisWay(move.Kind, move.To),
             move => $"A {move.Kind.ToString().ToLowerInvariant()} that is {move.From.ToString().ToLowerInvariant()} does not move to {move.To.ToString().ToLowerInvariant()}.");
 
+    /// <summary>
+    /// Only an open alert is acknowledged: a question is answered instead, and an alert already
+    /// settled stays as it is. <see cref="Notification.Acknowledge"/> asks this rule alone, so its
+    /// knockout is not masked by <see cref="StateMovesOnceFromOpen"/>.
+    /// </summary>
+    public static readonly Guard<(NotificationKind Kind, NotificationState State)> AcknowledgementSettlesOnlyAnOpenAlert =
+        Rule.Guard<(NotificationKind Kind, NotificationState State)>(
+            "notifications.notification.acknowledgement-settles-only-an-open-alert",
+            target => target.Kind == NotificationKind.Alert && target.State == NotificationState.Open,
+            target => target.Kind == NotificationKind.Alert
+                ? $"The alert is already {target.State.ToString().ToLowerInvariant()}."
+                : "Only an alert is acknowledged.");
+
     /// <summary>The first valid reply becomes the answer; a question already answered takes no other.</summary>
     public static readonly Guard<NotificationState> QuestionHasAtMostOneAnswer = Rule.Guard<NotificationState>(
         "notifications.notification.question-has-at-most-one-answer",

@@ -208,6 +208,7 @@ public sealed class FileContentTests
         // up its width to hold nothing.
         using var context = new BunitContext();
         context.JSInterop.SetupVoid("backlogMarginNotes.attach", _ => true).SetVoidResult();
+        context.JSInterop.SetupVoid("backlogSelectionComment.attach", _ => true).SetVoidResult();
 
         var empty = Render(context, parameters => parameters
             .Add(content => content.RendersMarkdown, true)

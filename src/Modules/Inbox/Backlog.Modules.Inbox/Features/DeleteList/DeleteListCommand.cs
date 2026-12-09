@@ -28,6 +28,8 @@ public sealed class DeleteListCommandHandler(IInboxOrganizerRepository organizer
         foreach (var item in (await items.ListAsync(cancellationToken).ConfigureAwait(false))
                      .Where(item => item.ListId == command.ListId))
         {
+            // Effect.Apply takes an Action, so the change cannot hand a Result
+            // back; unfiling refuses nothing, so there is none to lose.
             DeletingUnfilesItsItems.Apply(item, 0, static (held, unused) => held.MoveToList(null));
             await items.SaveAsync(item, cancellationToken).ConfigureAwait(false);
         }

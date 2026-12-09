@@ -5,7 +5,7 @@ namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>
 /// The controls above the Tasks list beside the plan rail, whatever rail item is selected
-/// (local ADR 0072 §2; <c>.devbook/domain/work/features.md#plans-view</c>): a quiet bar of
+/// (local ADR 0072 §2; <c>.devbook/domain/work/features.task.md#plans-view</c>): a quiet bar of
 /// text tabs — the quick views, the Type, Source and #tag menus, the status tabs and the
 /// sort — and Select → new plan, which turns selection on with one line of text actions
 /// in place of the bulk bar's groups.

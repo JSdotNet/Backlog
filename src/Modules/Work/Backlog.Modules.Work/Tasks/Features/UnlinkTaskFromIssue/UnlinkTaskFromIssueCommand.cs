@@ -39,10 +39,14 @@ public sealed class UnlinkTaskFromIssueCommandHandler(ITaskRepository entries)
         // to it goes, and none is left behind to keep the card on screen.
         var anyRepository = string.Equals(command.TargetType, EntryProjectionDto.SessionTargetType, StringComparison.OrdinalIgnoreCase);
 
-        if (entry.RemoveProjectionRef(new ProjectionRef(command.RepoId, command.ExternalId, command.TargetType), anyRepository))
+        var saving = entry.RemoveProjectionRef(new ProjectionRef(command.RepoId, command.ExternalId, command.TargetType), anyRepository) switch
         {
-            await entries.SaveAsync(entry, cancellationToken);
-        }
+            Ok => entries.SaveAsync(entry, cancellationToken),
+            // Nothing was linked (work.task.unlink-of-nothing-changes-nothing): the entry is
+            // as it was, so there is nothing to save and the unlink still succeeds.
+            Error => Task.CompletedTask,
+        };
+        await saving;
 
         return entry.ToDto();
     }

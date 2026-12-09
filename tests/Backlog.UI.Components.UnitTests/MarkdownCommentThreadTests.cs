@@ -98,7 +98,7 @@ public sealed class MarkdownCommentThreadTests
     }
 
     [Fact]
-    public void Editing_a_threaded_remark_edits_the_note_alone_and_hands_its_replies_back()
+    public async Task Editing_a_threaded_remark_edits_the_note_alone_and_hands_its_replies_back()
     {
         using var context = new BunitContext();
         MarkdownComment? edited = null;
@@ -112,7 +112,7 @@ public sealed class MarkdownCommentThreadTests
         Assert.Equal("Is this the word?", view.Find("textarea").GetAttribute("value") ?? view.Find("textarea").TextContent);
 
         view.Find("textarea").Input("Is this the right word?");
-        view.Find("[data-testid='markdown-comment-save-c1']").Click();
+        await view.Find("textarea").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
 
         Assert.Equal("Is this the right word?", edited?.Body);
         Assert.Equal(new[] { AgentReply, OwnReply }, edited!.Replies!);

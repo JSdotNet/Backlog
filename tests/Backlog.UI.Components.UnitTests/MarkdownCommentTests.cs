@@ -1,3 +1,7 @@
+using AngleSharp.Dom;
+
+using Microsoft.JSInterop;
+
 namespace Backlog.UI.Components.UnitTests;
 
 public sealed class MarkdownCommentTests
@@ -26,8 +30,53 @@ public sealed class MarkdownCommentTests
         Assert.Empty(view.FindAll(".md-block__comment"));
     }
 
+    // --- The remark box ---------------------------------------------------
+    //
+    // No Save and no Cancel: Enter, Tab or focus leaving the box keeps what it
+    // holds, Escape keeps nothing, and Shift+Enter is the newline.
+
+    private static readonly KeyboardEventArgs Enter = new() { Key = "Enter" };
+    private static readonly KeyboardEventArgs ShiftEnter = new() { Key = "Enter", ShiftKey = true };
+    private static readonly KeyboardEventArgs Tab = new() { Key = "Tab" };
+    private static readonly KeyboardEventArgs Escape = new() { Key = "Escape" };
+
+    /// <summary>Closes the open box the way <paramref name="how"/> names.</summary>
+    private static void Close(IRenderedComponent<MarkdownView> view, string how)
+    {
+        var box = view.Find("textarea");
+        switch (how)
+        {
+            case "enter": box.KeyDown(Enter); break;
+            case "tab": box.KeyDown(Tab); break;
+            case "blur": view.Find(".md-comment__edit").FocusOut(); break;
+            case "escape": box.KeyDown(Escape); break;
+            default: throw new ArgumentOutOfRangeException(nameof(how), how, null);
+        }
+    }
+
     [Fact]
-    public void Editing_reports_the_whole_comment_with_its_body_replaced()
+    public void The_remark_box_has_no_save_and_no_cancel_button()
+    {
+        using var context = new BunitContext();
+
+        var view = Render(context, p => p
+            .Add(v => v.Blocks, Blocks)
+            .Add(v => v.Comments, new MarkdownComment[] { new("c1", 1, "Before") })
+            .Add(v => v.OnEditComment, _ => { }));
+
+        view.Find("[data-testid='markdown-comment-edit-c1']").Click();
+
+        Assert.Single(view.FindAll("textarea"));
+        Assert.Empty(view.FindAll("[data-testid='markdown-comment-save-c1']"));
+        Assert.Empty(view.FindAll("[data-testid='markdown-comment-cancel-c1']"));
+        Assert.Empty(view.FindAll(".md-comment__edit button"));
+    }
+
+    [Theory]
+    [InlineData("enter")]
+    [InlineData("tab")]
+    [InlineData("blur")]
+    public void Enter_tab_or_leaving_the_box_reports_the_whole_comment_with_its_body_replaced(string how)
     {
         using var context = new BunitContext();
         MarkdownComment? edited = null;
@@ -38,10 +87,11 @@ public sealed class MarkdownCommentTests
             .Add(v => v.OnEditComment, c => edited = c));
 
         view.Find("[data-testid='markdown-comment-edit-c1']").Click();
-        view.Find("textarea").Input("After");
-        view.Find("[data-testid='markdown-comment-save-c1']").Click();
+        view.Find("textarea").Input("  After  ");
+        Close(view, how);
 
         Assert.Equal("After", edited?.Body);
+        Assert.Empty(view.FindAll("textarea"));
 
         // The rest of the record comes back untouched, so a host storing more
         // than the view shows can match it up.
@@ -51,10 +101,8 @@ public sealed class MarkdownCommentTests
     }
 
     [Fact]
-    public void Cancelling_an_edit_reports_nothing_and_puts_the_body_back()
+    public void Shift_enter_is_a_newline_and_keeps_the_box_open()
     {
-        // The draft lives in the view until it is saved, which is the only
-        // reason Cancel can mean anything.
         using var context = new BunitContext();
         var edits = 0;
 
@@ -64,18 +112,185 @@ public sealed class MarkdownCommentTests
             .Add(v => v.OnEditComment, _ => edits++));
 
         view.Find("[data-testid='markdown-comment-edit-c1']").Click();
-        view.Find("textarea").Input("After");
-        view.Find("[data-testid='markdown-comment-cancel-c1']").Click();
+        view.Find("textarea").Input("First line");
+        view.Find("textarea").KeyDown(ShiftEnter);
 
         Assert.Equal(0, edits);
+        Assert.Single(view.FindAll("textarea"));
+    }
+
+    [Theory]
+    [InlineData("Enter")]
+    [InlineData("Tab")]
+    public void A_key_that_confirms_an_ime_composition_keeps_the_box_open(string key)
+    {
+        // The Enter that confirms a conversion is the IME's, not the box's: the
+        // text it confirms has not reached the draft yet, so closing here would
+        // keep a remark cut short — or delete a fresh draft that looks empty.
+        using var context = new BunitContext();
+        var edits = 0;
+        var deletes = 0;
+
+        var view = Render(context, p => p
+            .Add(v => v.Blocks, Blocks)
+            .Add(v => v.Comments, new MarkdownComment[] { new("c1", 1, "Before") })
+            .Add(v => v.OnEditComment, _ => edits++)
+            .Add(v => v.OnDeleteComment, _ => deletes++));
+
+        view.Find("[data-testid='markdown-comment-edit-c1']").Click();
+        view.Find("textarea").Input("Half");
+        view.Find("textarea").KeyDown(new KeyboardEventArgs { Key = key, IsComposing = true });
+
+        Assert.Equal(0, edits);
+        Assert.Equal(0, deletes);
+        Assert.Single(view.FindAll("textarea"));
+
+        // Once the composition is over, the same key keeps the text as ever.
+        view.Find("textarea").Input("Half-width");
+        view.Find("textarea").KeyDown(new KeyboardEventArgs { Key = key });
+
+        Assert.Equal(1, edits);
+        Assert.Empty(view.FindAll("textarea"));
+    }
+
+    [Fact]
+    public void Escape_reports_nothing_and_puts_the_body_back()
+    {
+        // The draft lives in the view until it is kept, which is the only reason
+        // Escape can mean anything.
+        using var context = new BunitContext();
+        var edits = 0;
+        var deletes = 0;
+
+        var view = Render(context, p => p
+            .Add(v => v.Blocks, Blocks)
+            .Add(v => v.Comments, new MarkdownComment[] { new("c1", 1, "Before") })
+            .Add(v => v.OnEditComment, _ => edits++)
+            .Add(v => v.OnDeleteComment, _ => deletes++));
+
+        view.Find("[data-testid='markdown-comment-edit-c1']").Click();
+        view.Find("textarea").Input("After");
+        Close(view, "escape");
+
+        Assert.Equal(0, edits);
+        Assert.Equal(0, deletes);
+        Assert.Empty(view.FindAll("textarea"));
         Assert.Equal("Before", view.Find(".md-comment__body").TextContent);
+    }
+
+    [Fact]
+    public void Escape_on_a_cleared_remark_keeps_its_previous_text()
+    {
+        using var context = new BunitContext();
+        var edits = 0;
+        var deletes = 0;
+
+        var view = Render(context, p => p
+            .Add(v => v.Blocks, Blocks)
+            .Add(v => v.Comments, new MarkdownComment[] { new("c1", 1, "Before") })
+            .Add(v => v.OnEditComment, _ => edits++)
+            .Add(v => v.OnDeleteComment, _ => deletes++));
+
+        view.Find("[data-testid='markdown-comment-edit-c1']").Click();
+        view.Find("textarea").Input("   ");
+        Close(view, "escape");
+
+        Assert.Equal(0, edits);
+        Assert.Equal(0, deletes);
+        Assert.Equal("Before", view.Find(".md-comment__body").TextContent);
+    }
+
+    [Theory]
+    [InlineData("enter", "")]
+    [InlineData("tab", "")]
+    [InlineData("blur", "   ")]
+    [InlineData("enter", "  \n ")]
+    public void Keeping_a_cleared_remark_removes_it(string how, string typed)
+    {
+        // An empty remark is never stored: clearing one and keeping it is taking
+        // it back, not an edit to nothing.
+        using var context = new BunitContext();
+        var edits = 0;
+        string? deleted = null;
+
+        var view = Render(context, p => p
+            .Add(v => v.Blocks, Blocks)
+            .Add(v => v.Comments, new MarkdownComment[] { new("c1", 1, "Before") })
+            .Add(v => v.OnEditComment, _ => edits++)
+            .Add(v => v.OnDeleteComment, id => deleted = id));
+
+        view.Find("[data-testid='markdown-comment-edit-c1']").Click();
+        view.Find("textarea").Input(typed);
+        Close(view, how);
+
+        Assert.Equal(0, edits);
+        Assert.Equal("c1", deleted);
+    }
+
+    [Theory]
+    [InlineData("enter")]
+    [InlineData("tab")]
+    [InlineData("blur")]
+    public void Keeping_an_unchanged_body_is_not_an_edit(string how)
+    {
+        using var context = new BunitContext();
+        var edits = 0;
+        var deletes = 0;
+
+        var view = Render(context, p => p
+            .Add(v => v.Blocks, Blocks)
+            .Add(v => v.Comments, new MarkdownComment[] { new("c1", 1, "Before") })
+            .Add(v => v.OnEditComment, _ => edits++)
+            .Add(v => v.OnDeleteComment, _ => deletes++));
+
+        view.Find("[data-testid='markdown-comment-edit-c1']").Click();
+        view.Find("textarea").Input(" Before ");
+        Close(view, how);
+
+        Assert.Equal(0, edits);
+        Assert.Equal(0, deletes);
+        Assert.Empty(view.FindAll("textarea"));
+    }
+
+    [Fact]
+    public void A_box_already_closed_by_a_key_ignores_the_focus_it_then_loses()
+    {
+        // Enter closes the box, and the browser then reports the focus leaving
+        // the textarea it removes — to the handler of the render it has, which
+        // the renderer still holds until the new one lands. That second close
+        // must raise nothing. It is fired here at that same moment: from inside
+        // the first close's own callback, before the view has re-rendered, so it
+        // reaches the open box's live focus-out handler and only the guard stops it.
+        using var context = new BunitContext();
+        var edits = 0;
+        var deletes = 0;
+        IElement? box = null;
+
+        var view = Render(context, p => p
+            .Add(v => v.Blocks, Blocks)
+            .Add(v => v.Comments, new MarkdownComment[] { new("c1", 1, "Before") })
+            .Add(v => v.OnEditComment, _ =>
+            {
+                edits++;
+                box!.FocusOut();
+            })
+            .Add(v => v.OnDeleteComment, _ => deletes++));
+
+        view.Find("[data-testid='markdown-comment-edit-c1']").Click();
+        box = view.Find(".md-comment__edit");
+        view.Find("textarea").Input("After");
+        view.Find("textarea").KeyDown(Enter);
+
+        Assert.Equal(1, edits);
+        Assert.Equal(0, deletes);
+        Assert.Empty(view.FindAll("textarea"));
     }
 
     /// <summary>
     /// A key pressed in a comment's draft is the draft's. The Devbook takes the
-    /// screen and closes on Escape from its surface's <c>&lt;main&gt;</c>; an Escape in
-    /// the draft must not reach it and throw the draft away with the surface. A key
-    /// pressed elsewhere in the view still reaches the host.
+    /// screen and closes on Escape from its surface's <c>&lt;main&gt;</c>; the
+    /// Escape that closes the box must not reach it and close the surface with
+    /// the same press. A key pressed elsewhere in the view still reaches the host.
     /// </summary>
     [Fact]
     public void A_key_pressed_in_a_comment_draft_does_not_reach_the_host()
@@ -97,40 +312,14 @@ public sealed class MarkdownCommentTests
         });
 
         host.Find("[data-testid='markdown-comment-edit-c1']").Click();
-
-        // The draft handles no key itself, so with the walk ended at its box no
-        // handler hears the key at all — which bUnit reports as having none to call.
-        Assert.Throws<MissingEventHandlerException>(() =>
-            host.Find("textarea").KeyDown(new KeyboardEventArgs { Key = "Escape" }));
-        Assert.Throws<MissingEventHandlerException>(() =>
-            host.Find("[data-testid='markdown-comment-save-c1']").KeyDown(new KeyboardEventArgs { Key = "Escape" }));
+        host.Find("textarea").KeyDown(new KeyboardEventArgs { Key = "a" });
+        host.Find("textarea").KeyDown(Escape);
 
         Assert.Equal(0, hostHeard);
-        Assert.NotEmpty(host.FindAll("textarea"));
+        Assert.Empty(host.FindAll("textarea"));
 
-        host.Find("li").KeyDown(new KeyboardEventArgs { Key = "Escape" });
+        host.Find("li").KeyDown(Escape);
         Assert.Equal(1, hostHeard);
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
-    [InlineData("Before")]
-    public void An_empty_or_unchanged_body_is_not_an_edit(string typed)
-    {
-        using var context = new BunitContext();
-        var edits = 0;
-
-        var view = Render(context, p => p
-            .Add(v => v.Blocks, Blocks)
-            .Add(v => v.Comments, new MarkdownComment[] { new("c1", 1, "Before") })
-            .Add(v => v.OnEditComment, _ => edits++));
-
-        view.Find("[data-testid='markdown-comment-edit-c1']").Click();
-        view.Find("textarea").Input(typed);
-        view.Find("[data-testid='markdown-comment-save-c1']").Click();
-
-        Assert.Equal(0, edits);
     }
 
     [Fact]
@@ -278,52 +467,152 @@ public sealed class MarkdownCommentTests
         Assert.Empty(view.FindAll("[data-testid='markdown-comment-edit-draft']"));
 
         view.Find("[data-testid='markdown-comment-editor-draft']").Input("Worth flagging.");
-        view.Find("[data-testid='markdown-comment-save-draft']").Click();
+        view.Find("[data-testid='markdown-comment-editor-draft']").KeyDown(Enter);
         view.Render(p => p.Add(v => v.Comments, comments));
 
         Assert.Equal("Worth flagging.", view.Find(".md-comment__body").TextContent);
     }
 
-    [Fact]
-    public void Cancelling_a_fresh_draft_asks_the_host_to_delete_it()
+    [Theory]
+    [InlineData("enter", "")]
+    [InlineData("tab", "  ")]
+    [InlineData("blur", "")]
+    [InlineData("escape", "")]
+    [InlineData("escape", "Typed, then abandoned")]
+    public void A_fresh_draft_closed_empty_or_by_escape_is_handed_back_to_the_host(string how, string typed)
     {
+        // No blank remark is left in the margin, and Escape keeps nothing typed.
         using var context = new BunitContext();
         var comments = new List<MarkdownComment>();
         string? deleted = null;
+        var edits = 0;
 
         var view = Render(context, p => p
             .Add(v => v.Blocks, Blocks)
             .Add(v => v.Comments, comments)
             .Add(v => v.OnAddComment, index => comments.Add(new MarkdownComment("draft", index, string.Empty, "You", "just now")))
+            .Add(v => v.OnEditComment, _ => edits++)
             .Add(v => v.OnDeleteComment, id => deleted = id));
 
         view.Find("[data-testid='markdown-comment-1']").Click();
         view.Render(p => p.Add(v => v.Comments, comments));
-        view.Find("[data-testid='markdown-comment-cancel-draft']").Click();
+        if (typed.Length > 0) view.Find("textarea").Input(typed);
+        Close(view, how);
 
         Assert.Equal("draft", deleted);
+        Assert.Equal(0, edits);
+        Assert.Empty(view.FindAll("textarea"));
+    }
+
+    // --- The comment button beside a selection ------------------------------
+
+    private const string SelectionAttach = "backlogSelectionComment.attach";
+    private const string SelectionDetach = "backlogSelectionComment.detach";
+
+    [Fact]
+    public void A_view_that_takes_remarks_hands_itself_to_the_selection_script_by_the_id_it_wears()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.SetupVoid(SelectionAttach, _ => true).SetVoidResult();
+
+        var view = context.Render<MarkdownView>(p => p
+            .Add(v => v.Blocks, Blocks)
+            .Add(v => v.OnAddComment, _ => { }));
+
+        var id = view.Find(".md-view").GetAttribute("data-md-select");
+        var invocation = Assert.Single(context.JSInterop.Invocations[SelectionAttach]);
+
+        Assert.False(string.IsNullOrEmpty(id));
+        Assert.Equal(id, invocation.Arguments[0]);
+        Assert.IsType<DotNetObjectReference<MarkdownView>>(invocation.Arguments[1]);
+
+        // Attached once, not told about every render.
+        view.Render(p => p.Add(v => v.Blocks, Blocks));
+        Assert.Single(context.JSInterop.Invocations[SelectionAttach]);
     }
 
     [Fact]
-    public void Cancelling_an_existing_comments_edit_does_not_delete_it()
+    public void A_view_nobody_can_remark_on_wears_no_selection_id_and_never_calls_the_script()
     {
-        // Only a draft with nothing said yet is abandoned on Cancel — an existing
-        // remark just gets its wording put back, exactly as before.
+        // Strict, with nothing set up: any call at all would fail the render.
         using var context = new BunitContext();
-        var deletes = 0;
 
-        var view = Render(context, p => p
+        var view = context.Render<MarkdownView>(p => p
             .Add(v => v.Blocks, Blocks)
-            .Add(v => v.Comments, new MarkdownComment[] { new("c1", 1, "Before") })
-            .Add(v => v.OnEditComment, _ => { })
-            .Add(v => v.OnDeleteComment, _ => deletes++));
+            .Add(v => v.Comments, new MarkdownComment[] { new("c1", 1, "A remark") }));
 
-        view.Find("[data-testid='markdown-comment-edit-c1']").Click();
-        view.Find("textarea").Input("After");
-        view.Find("[data-testid='markdown-comment-cancel-c1']").Click();
+        Assert.Null(view.Find(".md-view").GetAttribute("data-md-select"));
+        Assert.Empty(context.JSInterop.Invocations);
+    }
 
-        Assert.Equal(0, deletes);
-        Assert.Equal("Before", view.Find(".md-comment__body").TextContent);
+    [Fact]
+    public async Task A_view_lets_the_selection_script_go_when_it_is_disposed()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.SetupVoid(SelectionAttach, _ => true).SetVoidResult();
+        context.JSInterop.SetupVoid(SelectionDetach, _ => true).SetVoidResult();
+
+        var view = context.Render<MarkdownView>(p => p
+            .Add(v => v.Blocks, Blocks)
+            .Add(v => v.OnAddComment, _ => { }));
+        var id = view.Find(".md-view").GetAttribute("data-md-select");
+
+        await context.DisposeComponentsAsync();
+
+        Assert.Equal(id, Assert.Single(context.JSInterop.Invocations[SelectionDetach]).Arguments[0]);
+    }
+
+    [Fact]
+    public void Without_the_selection_script_the_corner_button_still_starts_a_remark()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.SetupVoid(SelectionAttach, _ => true).SetException(new JSException("backlogSelectionComment is not defined"));
+        var added = new List<int>();
+
+        var view = context.Render<MarkdownView>(p => p
+            .Add(v => v.Blocks, Blocks)
+            .Add(v => v.OnAddComment, added.Add));
+
+        view.Find("[data-testid='markdown-comment-2']").Click();
+        view.Render(p => p.Add(v => v.Blocks, Blocks));
+
+        Assert.Equal([2], added);
+        Assert.Single(context.JSInterop.Invocations[SelectionAttach]);
+    }
+
+    [Fact]
+    public async Task The_selection_button_asks_for_a_remark_on_the_block_the_selection_starts_in()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.SetupVoid(SelectionAttach, _ => true).SetVoidResult();
+        var added = new List<int>();
+
+        var view = context.Render<MarkdownView>(p => p
+            .Add(v => v.Blocks, Blocks)
+            .Add(v => v.OnAddComment, added.Add));
+
+        await view.InvokeAsync(() => view.Instance.CommentOnSelectionAsync(1));
+
+        Assert.Equal([1], added);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(3)]
+    [InlineData(99)]
+    public async Task A_selection_on_no_block_of_the_view_asks_for_nothing(int index)
+    {
+        using var context = new BunitContext();
+        context.JSInterop.SetupVoid(SelectionAttach, _ => true).SetVoidResult();
+        var added = new List<int>();
+
+        var view = context.Render<MarkdownView>(p => p
+            .Add(v => v.Blocks, Blocks)
+            .Add(v => v.OnAddComment, added.Add));
+
+        await view.InvokeAsync(() => view.Instance.CommentOnSelectionAsync(index));
+
+        Assert.Empty(added);
     }
 
     // --- The orphan group -------------------------------------------------
@@ -574,7 +863,7 @@ public sealed class MarkdownCommentTests
     }
 
     [Fact]
-    public void Editing_a_markdown_body_edits_and_saves_its_source()
+    public void Editing_a_markdown_body_edits_and_keeps_its_source()
     {
         using var context = new BunitContext();
         MarkdownComment? edited = null;
@@ -592,7 +881,7 @@ public sealed class MarkdownCommentTests
 
         const string Revised = "See [the docs](https://example.test), `code` and *more*.";
         view.Find("textarea").Input(Revised);
-        view.Find("[data-testid='markdown-comment-save-c1']").Click();
+        view.Find("textarea").KeyDown(Enter);
 
         Assert.Equal(Revised, edited?.Body);
     }

@@ -86,6 +86,54 @@ public sealed class RoadmapGatheringRuleProofs
         Assert.Equal(1, rollup.UnestimatedCount);
     }
 
+    [ProofFact("work.roadmap-item-gathering.registered-effort-is-summed")]
+    public void The_total_is_the_sum_of_every_registered_estimate()
+    {
+        var rollup = new RoadmapItemRollupDto([Link("draft", effort: 3), Link("review", effort: 2)], [Link("docs/a.md#b", effort: 5, RollupOrigin.Direct, progress: null)]);
+
+        Assert.Equal(10, rollup.TotalEffort);
+    }
+
+    [ProofFact("work.roadmap-item-gathering.finished-effort-counts-registered-estimates-only")]
+    public void Finished_effort_sums_only_the_estimates_of_finished_work()
+    {
+        var rollup = new RoadmapItemRollupDto(
+            [Link("shipped", effort: 3, progress: RoadmapProgress.Done), Link("open", effort: 5, progress: RoadmapProgress.InProgress)],
+            []);
+
+        Assert.Equal(3, rollup.DoneEffort);
+        Assert.Equal(8, rollup.TotalEffort);
+    }
+
+    [ProofFact("work.roadmap-item-gathering.a-plan-tag-matches-with-or-without-its-sigil")]
+    public void An_entry_wearing_the_plan_sigil_is_gathered_by_the_bare_slug()
+    {
+        var rollup = RoadmapItemRollupBuilder.Build(
+            Item(),
+            [Entry(Guid.NewGuid(), "Sigilled", ["+sync"]), Entry(Guid.NewGuid(), "Bare", ["sync"]), Entry(Guid.NewGuid(), "A person", ["@sync"])],
+            []);
+
+        Assert.Equal(new[] { "Sigilled", "Bare" }, rollup.BacklogEntries.Select(link => link.Title));
+    }
+
+    [ProofFact("work.roadmap-item-gathering.steps-equally-free-keep-the-order-they-were-gathered-in")]
+    public void Steps_free_at_once_come_out_in_the_order_they_were_gathered()
+    {
+        var ordered = RoadmapRollup.InDependencyOrder([Link("first"), Link("second"), Link("third")]);
+
+        Assert.Equal(new[] { "first", "second", "third" }, ordered.Select(link => link.Key));
+    }
+
+    // With the rule off the latest waiter is released instead, so the knocked-out run
+    // still ends: it fails on the order, never by hanging or throwing.
+    [ProofFact("work.roadmap-item-gathering.a-cycle-of-waits-is-released-at-the-earliest-waiter")]
+    public void A_cycle_is_broken_at_the_step_gathered_first()
+    {
+        var ordered = RoadmapRollup.InDependencyOrder([Link("a", waits: "c"), Link("b", waits: "a"), Link("c", waits: "b")]);
+
+        Assert.Equal(new[] { "a", "b", "c" }, ordered.Select(link => link.Key));
+    }
+
     [ProofFact("work.roadmap-item-gathering.something-reached-both-ways-is-counted-once")]
     public void Something_reached_by_name_and_by_tag_is_gathered_once_and_wears_both()
     {

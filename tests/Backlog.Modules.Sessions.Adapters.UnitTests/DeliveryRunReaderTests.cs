@@ -306,6 +306,31 @@ public sealed class DeliveryRunReaderTests : IDisposable
     }
 
     /// <summary>
+    /// A run's status is the word its file wrote, in the file's own spelling and case:
+    /// the dashboards wrote several spellings across two generations, and a mapping onto
+    /// a smaller set would decide what a writer meant rather than report what it wrote.
+    /// </summary>
+    [Fact]
+    public async Task A_run_s_status_is_read_verbatim_however_unusual_the_word()
+    {
+        GivenRun("backlog", "Backlog-43b9057e", "run-awaiting.json", """
+            { "id": "run-awaiting", "skillId": "flow-code", "status": "Awaiting_Approval", "stages": [] }
+            """);
+        GivenRun("backlog", "Backlog-43b9057e", "run-completed.json", """
+            { "id": "run-completed", "skillId": "flow-code", "status": "COMPLETED", "stages": [] }
+            """);
+        GivenRun("orch-dashboard", "tasks-bulk-select-daa039-9e68802b", "run-parked.json", """
+            { "id": "run-parked", "skillId": "orch-feature", "status": "parked by hand", "stages": [] }
+            """);
+
+        var runs = (await ReadAsync()).Runs.ToDictionary(run => run.Id, run => run.Status);
+
+        Assert.Equal("Awaiting_Approval", runs["run-awaiting"]);
+        Assert.Equal("COMPLETED", runs["run-completed"]);
+        Assert.Equal("parked by hand", runs["run-parked"]);
+    }
+
+    /// <summary>
     /// The thousand-record list becomes two short ones. By category every insight
     /// counts — a delegated agent, which the dashboard files without a category, is
     /// its own — and by server only the MCP calls do, because a built-in tool has no

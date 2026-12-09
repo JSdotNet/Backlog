@@ -1927,8 +1927,19 @@ button.badge:hover {
 /* --- Rendered markdown --------------------------------------------------- */
 
 .md-p {
-    margin: 0 0 var(--spacing-sm);
+    margin: 0 0 var(--spacing-md);
     color: var(--color-text-secondary);
+}
+
+/* The gap between blocks — paragraph, list, quote, code, table — is spacing-md
+   on every one of them. At spacing-sm it was a third of a 24px line, so two
+   paragraphs read as one with a slightly tall line between them; spacing-md is
+   the space a reader takes for "new paragraph" without the page going loose.
+
+   The view's last block gives its margin back to whatever holds the view, so a
+   card or a pane does not gain the larger gap under its text. */
+.md-view > :last-child {
+    margin-bottom: 0;
 }
 
 /* The weight is stated rather than inherited because MarkdownView renders every
@@ -1942,8 +1953,45 @@ button.badge:hover {
     font-family: var(--font-family-heading);
     font-weight: 700;
     color: var(--color-text-primary);
-    margin: var(--spacing-sm) 0 var(--spacing-xs);
+    margin: var(--spacing-lg) 0 var(--spacing-xs);
     line-height: var(--line-height-tight);
+}
+
+/* The space above a heading is what tells a reader a new section starts. At
+   spacing-sm it was the same gap a paragraph leaves under itself, so a heading
+   read as one more line of the section before it. spacing-lg sets it apart, and
+   the small bottom margin keeps it with the text it heads.
+
+   Not above the first block of a view, though: there the heading is the top of
+   the document and the gap would only push it down from its own container. The
+   heading is the view's child or the first thing in its chapter head; the
+   annotated and record shapes are handled below, where the space moves. */
+.md-view > .md-heading:first-child,
+.md-view > .md-chapter-head:first-child > .md-heading {
+    margin-top: 0;
+}
+
+/* Annotated, the row carries the space rather than the heading. In the margin
+   view the row is a grid, so the heading's margin would stay inside its block:
+   the hover highlight would reach up over the gap and the remarks beside it
+   would sit level with the empty space instead of the heading. Moved onto the
+   row, both start where the heading does. */
+.md-block > .md-heading,
+.md-block > .md-chapter-head > .md-heading {
+    margin-top: 0;
+}
+
+.md-block-row:not(:first-child):has(> .md-block > .md-heading, > .md-block > .md-chapter-head, > .md-block > .devbook-record .md-heading) {
+    margin-top: var(--spacing-lg);
+}
+
+/* A devbook chapter's heading is the headline of its record, which flattens the
+   heading's margin to keep the status pill on its line (see
+   `.devbook-record__headline .md-heading`). The record then carries the space
+   instead — only a record that heads a section, so a metadata block standing on
+   its own keeps the paragraph rhythm. */
+.md-view > .devbook-record:not(:first-child):has(.md-heading) {
+    margin-top: var(--spacing-lg);
 }
 
 /* Levels 2 and 3 were unstyled and unreachable while the only caller read every
@@ -2012,9 +2060,22 @@ button.md-check {
 }
 
 .md-list {
-    margin: 0 0 var(--spacing-sm);
+    margin: 0 0 var(--spacing-md);
     padding-left: var(--spacing-lg);
     color: var(--color-text-secondary);
+}
+
+/* Items get a little air between them, so an item that wraps onto two lines
+   reads as one item and not as two: with no gap the space between items was the
+   same as the space between the lines of one. */
+.md-list > li + li {
+    margin-top: var(--spacing-xs);
+}
+
+/* A nested list belongs to its item. Its own bottom margin opened a block gap
+   inside the parent list after the last nested item, which no sibling item had. */
+.md-list .md-list {
+    margin-bottom: 0;
 }
 
 /* Only the checklist items lose their marker — a plain bullet in the same list
@@ -2028,7 +2089,7 @@ button.md-check {
 }
 
 .md-quote {
-    margin: 0 0 var(--spacing-sm);
+    margin: 0 0 var(--spacing-md);
     padding-left: var(--spacing-md);
     border-left: var(--border-width-2) solid var(--color-border);
     color: var(--color-text-secondary);
@@ -2039,7 +2100,7 @@ button.md-check {
    own, which is what the code tokens are measured against, so on a page of that
    colour the border is the only thing that says where the listing starts. */
 .md-code {
-    margin: 0 0 var(--spacing-sm);
+    margin: 0 0 var(--spacing-md);
     padding: var(--spacing-sm) var(--spacing-md);
     background: var(--color-background);
     border: var(--border-width) solid var(--color-border);
@@ -2096,7 +2157,7 @@ button.md-check {
    thing they were made to let you do — compare down a column — stops working.
 */
 .md-table-scroll {
-    margin: 0 0 var(--spacing-sm);
+    margin: 0 0 var(--spacing-md);
     overflow-x: auto;
     scrollbar-width: thin;
     scrollbar-color: var(--color-border) transparent;
@@ -2120,7 +2181,9 @@ button.md-check {
 
 .md-table th,
 .md-table td {
-    padding: var(--spacing-xs) var(--spacing-sm);
+    /* spacing-sm above and below, the vertical padding the design gives a list
+       row: at spacing-xs a row of small text sat on the rule under it. */
+    padding: var(--spacing-sm);
     text-align: left;
     vertical-align: top;
     /* Rules between rows only. Boxing every cell draws more lines than data on a
@@ -2373,8 +2436,15 @@ button.md-check {
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--border-radius-md);
     background: var(--color-background);
-    margin: 0 0 var(--spacing-sm);
+    margin: 0 0 var(--spacing-md);
     overflow-x: auto;
+}
+
+/* The view's last block gives its margin back (`.md-view > :last-child`); this
+   rule ties that one on specificity and comes later, so a highlighted listing
+   ending a card has to be told again. */
+.md-view > .code-view--bare.md-code:last-child {
+    margin-bottom: 0;
 }
 
 /* The numbers are a counter rather than markup so that selecting the block and
@@ -3247,6 +3317,23 @@ button.brain-note-chip__label:focus-visible {
     font-size: var(--font-size-sm);
 }
 
+/* The tree's own heading, when the host passes no class of its own: a quiet
+   caps label in supporting ink that names the tree rather than competing with
+   its rows, with any trailing control (the open button, a switch) at its end.
+   The Devbook pane's .devbook-stack__menu-heading is the same look. */
+.devbook-menu__heading,
+.folder-tree__heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-xs);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: var(--letter-spacing-widest);
+    text-transform: uppercase;
+}
+
 .devbook-menu__row,
 .folder-tree__row {
     display: grid;
@@ -3262,9 +3349,12 @@ button.brain-note-chip__label:focus-visible {
     min-width: 2rem;
     min-height: 2rem;
     padding: 0 var(--spacing-xs);
-    border: var(--border-width) solid var(--color-border);
+    /* Ghost at rest: the heading is a quiet label, and a filled button beside it
+       outweighed the tree it names. The border and fill arrive on hover and
+       focus, where the button is the thing being reached for. */
+    border: var(--border-width) solid transparent;
     border-radius: var(--border-radius-md);
-    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    background: transparent;
     color: var(--color-text-primary);
     font: inherit;
     font-size: var(--font-size-xs);
@@ -3380,12 +3470,16 @@ button.brain-note-chip__label:focus-visible {
     padding: var(--spacing-xs) var(--spacing-sm);
 }
 
+/* No gap between rows: each row's own padding is what separates it, so a column
+   reads as one list rather than a stack of buttons. Positioned so a nested
+   group can draw its indent guide down its own height. */
 .devbook-menu,
 .folder-tree,
 .folder-tree__children,
 .devbook-menu__children {
+    position: relative;
     display: grid;
-    gap: var(--spacing-2xs);
+    gap: 0;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -3404,6 +3498,8 @@ button.brain-note-chip__label:focus-visible {
     color: var(--color-text-secondary);
     font: inherit;
     font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-normal);
+    line-height: var(--line-height-tight);
     text-align: left;
     cursor: pointer;
 }
@@ -3418,36 +3514,35 @@ button.brain-note-chip__label:focus-visible {
     padding-left: calc(var(--spacing-sm) + (var(--folder-tree-depth, 0) * var(--spacing-md)));
 }
 
+/* Hover, selection and focus are three paints, never one
+   (.devbook/design/interaction-guidelines.md#focus-and-selection). They once
+   shared a primary fill and a primary border, so with the pointer anywhere in
+   the list the row under it looked as chosen as the row actually picked.
+
+   Hover is a neutral fill — a different hue from selection, not a lighter one —
+   and draws no border. */
 .devbook-menu__item:hover,
-.devbook-menu__item:focus-visible,
-.devbook-menu__item--active,
-.folder-tree__item:hover,
-.folder-tree__item:focus-visible,
-.folder-tree__item--active {
-    border-color: var(--color-primary);
-    background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+.folder-tree__item:hover {
+    background: color-mix(in srgb, var(--color-background-raised) 72%, transparent);
     color: var(--color-text-primary);
 }
 
-/* Nor are the active row and the hovered row, and until this rule they were
-   drawn identically — the same fill, the same border colour, the same ink. In a
-   tree that stands still that is survivable, because only one row is ever
-   chosen. In one being clicked through it is not: while the pointer sits
-   anywhere in the list, the row under it is indistinguishable from the row you
-   actually picked, and a multi-select tree becomes a list where the only record
-   of your choices is somewhere else on the page.
-
-   Twice the fill and a solid bar down the edge. The bar is an inset shadow
-   rather than a wider border because a border would move the label a pixel every
-   time a row was chosen. */
+/* Selection: the focus-colour border the chapter asks of a selected list item
+   over a light primary fill — light enough that the row's label and icon still
+   read as the row, not as a filled control. Named with :hover as well, because
+   the hover rule outranks the bare modifier and would otherwise repaint a
+   chosen row as merely pointed at. */
 .devbook-menu__item--active,
-.folder-tree__item--active {
-    background: color-mix(in srgb, var(--color-primary) 28%, transparent);
-    box-shadow: inset 3px 0 0 var(--color-primary);
+.devbook-menu__item--active:hover,
+.folder-tree__item--active,
+.folder-tree__item--active:hover {
+    border-color: var(--color-border-focus);
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    color: var(--color-text-primary);
 }
 
-/* The active row and the focused row are not the same row, so the fill cannot
-   speak for both. */
+/* Focus is the outline alone, with no fill of its own: a focused row that is
+   also chosen keeps the chosen paint through its class. */
 .devbook-menu__item:focus-visible,
 .folder-tree__item:focus-visible {
     outline: var(--border-width-2) solid var(--color-border-focus);
@@ -3463,15 +3558,56 @@ button.brain-note-chip__label:focus-visible {
     opacity: 0.72;
 }
 
-/* A row without children draws no twisty at all, so its label starts at the
-   row's padding edge rather than behind an empty gutter. The width keeps the
-   glyph a fixed column on the rows that do have one. */
+/* Every row keeps the twisty column — empty on a row without children — so a
+   folder's files line their icons and labels up with the folder's own, and the
+   icon column, not an indent, is what sets a leaf apart. */
 .devbook-menu__twisty,
 .folder-tree__twisty {
     display: inline-flex;
     flex: 0 0 1rem;
     justify-content: center;
     color: var(--color-text-secondary);
+}
+
+/* The chevron is drawn pointing up; the tree reads it as a disclosure, so it
+   turns a quarter right while folded and half round, down, while open. Keyed
+   off the row's own aria-expanded, so the glyph holds no state. */
+.devbook-menu__chevron,
+.folder-tree__chevron {
+    flex: none;
+    transform: rotate(90deg);
+    transition: transform var(--transition-fast);
+}
+
+.devbook-menu__item[aria-expanded="true"] .devbook-menu__chevron,
+.folder-tree__item[aria-expanded="true"] .folder-tree__chevron {
+    transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .devbook-menu__chevron,
+    .folder-tree__chevron {
+        transition: none;
+    }
+}
+
+/* The indent guide: one faint line down a nested group, under the centre of its
+   parent row's twisty column — the row's border, its padding, its indent, and
+   half the 1rem column. TreeView writes the parent's depth on the group under
+   its own prefix's name, and a group only ever carries one of the two, so one
+   rule reads whichever is there. It takes no space, so no row moves for it; it
+   paints over the child rows' fills, mixed from the text ink so it stays a
+   guide rather than a border. */
+.devbook-menu__children::before,
+.folder-tree__children::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--border-width) + var(--spacing-sm) + (var(--devbook-menu-depth, var(--folder-tree-depth, 0)) * var(--spacing-md)) + 0.5rem);
+    width: var(--border-width);
+    background: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+    pointer-events: none;
 }
 
 .devbook-menu__label,
@@ -3482,15 +3618,36 @@ button.brain-note-chip__label:focus-visible {
     white-space: nowrap;
 }
 
-/* A row's leading mark. A fixed column like the twisty rather than a shrinking
-   one, so the labels of a folder's files start on the same vertical line whether
-   or not the row above drew a mark. */
+/* A folder reads as a folder at rest in primary ink, where a chapter or file
+   stays secondary until it is pointed at or chosen. Its icon says it too, by
+   shape, so ink is never the only signal (.devbook/design/accessibility.md).
+   Not on a folder that cannot be opened: its secondary ink is half of saying so. */
+.devbook-menu__item--folder:not(:disabled):not(.devbook-menu__item--unavailable) .devbook-menu__label,
+.folder-tree__item--folder:not(:disabled):not(.folder-tree__item--unavailable) .folder-tree__label {
+    color: var(--color-text-primary);
+}
+
+/* A row's leading icon — the folder, or the file's type — and the host's mark
+   that takes its place. A fixed column like the twisty rather than a shrinking
+   one, so the labels of a folder's files start on the same vertical line. The
+   icon stays in supporting ink, and turns primary with the chosen row. */
+.devbook-menu__icon,
+.folder-tree__icon,
 .devbook-menu__mark,
 .folder-tree__mark {
     display: inline-flex;
     flex: none;
     align-items: center;
+    /* Room between the glyph and the label on top of the row's narrow gap, so
+       the icon reads as the row's lead rather than stuck to its text; the
+       twisty-to-icon step keeps the row gap alone. */
+    margin-inline-end: var(--spacing-xs);
     color: var(--color-text-secondary);
+}
+
+.devbook-menu__item--active .devbook-menu__icon,
+.folder-tree__item--active .folder-tree__icon {
+    color: var(--color-primary);
 }
 
 /* What a row shows after its label — a kind row's count in the Domain view —
@@ -4644,6 +4801,12 @@ button.brain-note-chip__label:focus-visible {
     margin-bottom: 0;
 }
 
+/* And a heading that opens the body keeps the section gap off the card's top:
+   there is no section above it to be set apart from. */
+.devbook-note__body > .md-heading:first-child {
+    margin-top: 0;
+}
+
 .devbook-note__none {
     margin: 0;
     color: var(--color-text-disabled);
@@ -4945,6 +5108,12 @@ button.brain-note-chip__label:focus-visible {
    never reaches a control it cannot see. */
 .md-chapter-head__copy {
     flex: 0 0 auto;
+    /* The button is taller than the heading's line, and baseline-aligned it
+       pushed the heading down inside its own head: 8px more above every chapter
+       heading than above a plain one. Pulled in by that much at both ends, it sits
+       on the heading's line without making the line taller; its target is the
+       same size, only allowed to overhang the gap. */
+    margin-block: calc(-1 * var(--spacing-sm));
     opacity: 0;
     transition: opacity var(--transition-fast);
 }
@@ -5143,6 +5312,46 @@ button.brain-note-chip__label:focus-visible {
     font-variant-numeric: tabular-nums;
 }
 
+/* The comment button floated beside a selection (backlogSelectionComment in
+   components.js). Fixed to the viewport and placed by the script at the end of
+   the selection; a manual popover where the browser has them, so the UA's
+   popover box rules are undone here: it is placed, not centred. Drawn as the
+   corner button looks once reached, and raised off the page so it reads as
+   floating over the text rather than part of it. */
+.md-selection-comment {
+    position: fixed;
+    inset: auto;
+    z-index: 30;
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.75rem;
+    margin: 0;
+    padding: 0 var(--spacing-xs);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-sm);
+    background: var(--color-background);
+    box-shadow: var(--shadow-md);
+    color: var(--color-text-primary);
+    font: inherit;
+    font-size: var(--font-size-xs);
+    overflow: visible;
+    cursor: pointer;
+}
+
+.md-selection-comment[hidden] {
+    display: none;
+}
+
+.md-selection-comment:hover {
+    background: var(--color-background-alt);
+}
+
+.md-selection-comment:focus-visible {
+    background: var(--color-background-alt);
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: 2px;
+}
+
 /* Indented and ruled on the left: a comment is about the block above it, and the
    rule is what says so without a label. */
 .md-comments {
@@ -5319,8 +5528,7 @@ button.brain-note-chip__label:focus-visible {
 }
 
 /* Full width so Delete's own auto margin has a row to push against — see
-   .md-comment__action--delete. The edit box's Save/Cancel stay content-width:
-   nothing in that pair asks to be at the far end. */
+   .md-comment__action--delete. */
 .md-comment__actions {
     display: flex;
     align-items: center;
@@ -5331,11 +5539,6 @@ button.brain-note-chip__label:focus-visible {
    inside this row, not on the text above or below it. */
 .md-comment__actions:has(> .md-comment__toggle) {
     min-height: 2.75rem;
-}
-
-.md-comment__edit-actions {
-    display: inline-flex;
-    gap: var(--spacing-sm);
 }
 
 .md-comment__edit {
@@ -5607,6 +5810,50 @@ button.brain-note-chip__label:focus-visible {
 }
 
 /*
+   The gap between blocks, in the margin view.
+
+   Elsewhere it is the blocks' own margins, collapsing between rows. Here the row
+   is a grid and its block an independent box, so a block's margin stayed inside
+   the block — the hover highlight ran on under the text — and a heading row's
+   margin would open a hole in the rule down the column, which needs the rows to
+   meet. So the block gives its margin up and the row spends the gap as padding
+   above both cells: the block and its remarks still start level with each other.
+   The rule is drawn over that padding by the row itself, at the column's edge,
+   so it stays one line.
+*/
+/* The content's last block, which is not always the block's last child: a block
+   that can be commented on ends with its corner controls, positioned out of flow. */
+.md-view--margin .md-block-row > .md-block > :last-child,
+.md-view--margin .md-block-row > .md-block > :has(+ .md-block__affordances) {
+    margin-bottom: 0;
+}
+
+.md-view--margin .md-block-row:not(:first-child) {
+    --md-row-gap: var(--spacing-md);
+
+    margin-top: 0;
+    padding-block-start: var(--md-row-gap);
+    background: linear-gradient(var(--color-border), var(--color-border)) no-repeat
+        right calc(18rem - var(--border-width)) top 0 / var(--border-width) var(--md-row-gap);
+}
+
+/* The row under a heading keeps to the heading: the small space the heading's own
+   bottom margin gives its text in every other view, not the gap between blocks.
+   Stated before the heading row's rule, which it ties, so a heading straight
+   under a heading still takes the section gap. */
+.md-view--margin .md-block-row:has(> .md-block > .md-heading, > .md-block > .md-chapter-head, > .md-block > .devbook-record .md-heading) + .md-block-row {
+    --md-row-gap: var(--spacing-xs);
+}
+
+/* A heading's row: the section gap, and not the margin the other views give it,
+   which this selector has to out-rank to withdraw. */
+.md-view--margin .md-block-row:not(:first-child):has(> .md-block > .md-heading, > .md-block > .md-chapter-head, > .md-block > .devbook-record .md-heading) {
+    --md-row-gap: var(--spacing-lg);
+
+    margin-top: 0;
+}
+
+/*
    Rows that do not stretch. A row was as tall as its tallest cell, so a short
    block with three remarks beside it pushed the next block a screen down. With
    the margin script attached (backlogMarginNotes in components.js, which sets
@@ -5732,6 +5979,10 @@ button.brain-note-chip__label:focus-visible {
     .md-view--margin .md-remarks-row__notes {
         padding-inline: 0;
         border-inline-start: none;
+    }
+
+    .md-view--margin .md-block-row:not(:first-child) {
+        background: none;
     }
 
     .md-view--margin .md-block-row__notes .md-comments {
@@ -12068,6 +12319,11 @@ select.field__input {
 .file-view__body--notes .md-view--margin .md-block-row__notes,
 .file-view__body--notes .md-view--margin .md-remarks-row__notes {
     border-inline-start: none;
+}
+
+/* And the line a row draws over its gap to continue that rule goes with it. */
+.file-view__body--notes .md-view--margin .md-block-row:not(:first-child) {
+    background: none;
 }
 
 /* Withdrawn where the gutter is, at the same breakpoint and for the same reason.

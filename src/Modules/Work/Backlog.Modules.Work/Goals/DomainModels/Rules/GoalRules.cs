@@ -9,8 +9,9 @@ namespace Backlog.Modules.Work.Goals.DomainModels.Rules;
 /// <see cref="GoalAttachment"/> holds is declared on that type, and the rule across goals on
 /// <see cref="Services.GoalAssignment"/>.
 /// <para>
-/// A refusal keeps the error code the module has always published (<see cref="Abstractions.Goals.GoalsErrors"/>):
-/// the MCP tools and the skills that call them match on it.
+/// A refusal answers through <see cref="Abstractions.Goals.GoalsErrors"/> with the rule's id as
+/// its code, and the error type and message the module has always published: the MCP tools and
+/// the skills that call them match on the id.
 /// </para>
 /// </summary>
 public static class GoalRules

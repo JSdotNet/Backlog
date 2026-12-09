@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
@@ -209,6 +210,23 @@ public sealed record RoadmapItemRollupDto(
         effort => effort is not null,
         "Nothing was estimated here, so it adds nothing to the total.");
 
+    /// <summary>
+    /// An item's total registered effort is the sum of the story points registered on what
+    /// it gathers (local ADR 0079): the rule adds each registered estimate to the total.
+    /// </summary>
+    public static readonly Effect RegisteredEffortIsSummed =
+        Rule.Effect("work.roadmap-item-gathering.registered-effort-is-summed");
+
+    /// <summary>
+    /// The finished effort sums the estimates registered on finished work only (local ADR
+    /// 0079). The rule allows an estimate into the finished effort only from work that is
+    /// done; finished work with no estimate is counted by <see cref="DoneCount"/> instead.
+    /// </summary>
+    public static readonly Guard<bool> FinishedEffortCountsRegisteredEstimatesOnly = Rule.Guard<bool>(
+        "work.roadmap-item-gathering.finished-effort-counts-registered-estimates-only",
+        done => done,
+        "This work is not finished, so its estimate is not finished effort.");
+
     /// <summary>The Brain notes gathered, never null. Each one's
     /// <see cref="RoadmapGatheredLink.Progress"/> is null: a note has no status.</summary>
     public IReadOnlyList<RoadmapGatheredLink> BrainNotes => BrainNoteLinks ?? [];
@@ -222,7 +240,19 @@ public sealed record RoadmapItemRollupDto(
     /// <summary>The sum of the story points every gathered thing registered.
     /// Things that registered none contribute nothing; <c>0</c> contributes
     /// zero.</summary>
-    public int TotalEffort => All.Where(link => NoEstimateIsInvented.Check(link.Effort)).Sum(link => link.Effort ?? 0);
+    public int TotalEffort
+    {
+        get
+        {
+            var total = new StrongBox<int>(0);
+            foreach (var link in All.Where(link => NoEstimateIsInvented.Check(link.Effort)))
+            {
+                RegisteredEffortIsSummed.Apply(total, link.Effort ?? 0, static (sum, effort) => sum.Value += effort);
+            }
+
+            return total.Value;
+        }
+    }
 
     /// <summary>How many gathered things registered an estimate at all —
     /// <c>0</c> counts, absence does not.</summary>
@@ -238,8 +268,8 @@ public sealed record RoadmapItemRollupDto(
     /// nothing here, because there is nothing to add; it shows up in
     /// <see cref="DoneCount"/> instead.</summary>
     public int DoneEffort => All
-        .Where(link => link.IsDone && link.Effort is not null)
-        .Sum(link => link.Effort!.Value);
+        .Where(link => FinishedEffortCountsRegisteredEstimatesOnly.Check(link.IsDone))
+        .Sum(link => link.Effort ?? 0);
 
     /// <summary>How many gathered things have finished, estimated or not. The
     /// figure the fill is not allowed to hide, the way
@@ -308,6 +338,22 @@ public static class RoadmapRollup
         "work.roadmap-item-gathering.nothing-is-placed-before-what-it-waits-on",
         stillWaitingOn => stillWaitingOn <= 0,
         stillWaitingOn => $"This step still waits on {stillWaitingOn} other.");
+
+    /// <summary>
+    /// Of two steps equally free to go next, the one gathered first comes first (local ADR
+    /// 0079): the order invents no ranking of its own. The rule picks the earliest of the
+    /// free steps over the latest.
+    /// </summary>
+    public static readonly Effect StepsEquallyFreeKeepTheOrderTheyWereGatheredIn =
+        Rule.Effect("work.roadmap-item-gathering.steps-equally-free-keep-the-order-they-were-gathered-in");
+
+    /// <summary>
+    /// When every remaining step waits on another, the earliest gathered of them is
+    /// released and the ordering goes on (local ADR 0079). The rule picks the earliest
+    /// waiter over the latest; either way one is released, so the order always ends.
+    /// </summary>
+    public static readonly Effect ACycleOfWaitsIsReleasedAtTheEarliestWaiter =
+        Rule.Effect("work.roadmap-item-gathering.a-cycle-of-waits-is-released-at-the-earliest-waiter");
 
     /// <summary>
     /// De-duplicates gathered candidates on <see cref="RoadmapGatheredLink.Key"/>,
@@ -457,24 +503,30 @@ public static class RoadmapRollup
 
     /// <summary>The earliest link that has nothing left to wait for, or
     /// <c>-1</c>.</summary>
-    private static int FirstFree(bool[] emitted, int[] remaining)
+    private static int FirstFree(bool[] emitted, int[] remaining) =>
+        Earliest(emitted, index => NothingIsPlacedBeforeWhatItWaitsOn.Check(remaining[index]), StepsEquallyFreeKeepTheOrderTheyWereGatheredIn);
+
+    /// <summary>The earliest link not yet placed — the waiter a cycle is broken at — or
+    /// <c>-1</c>.</summary>
+    private static int FirstUnemitted(bool[] emitted) =>
+        Earliest(emitted, static _ => true, ACycleOfWaitsIsReleasedAtTheEarliestWaiter);
+
+    /// <summary>Of the links not yet placed that <paramref name="qualifies"/> allows, the
+    /// earliest — the choice <paramref name="earliestWins"/> makes; without it, the latest.
+    /// <c>-1</c> when none qualifies.</summary>
+    private static int Earliest(bool[] emitted, Func<int, bool> qualifies, Effect earliestWins)
     {
+        var earliest = -1;
+        var picked = new StrongBox<int>(-1);
         for (var index = 0; index < emitted.Length; index++)
         {
-            if (!emitted[index] && NothingIsPlacedBeforeWhatItWaitsOn.Check(remaining[index])) return index;
+            if (emitted[index] || !qualifies(index)) continue;
+            if (earliest < 0) earliest = index;
+            picked.Value = index;
         }
 
-        return -1;
-    }
-
-    private static int FirstUnemitted(bool[] emitted)
-    {
-        for (var index = 0; index < emitted.Length; index++)
-        {
-            if (!emitted[index]) return index;
-        }
-
-        return -1;
+        if (earliest >= 0) earliestWins.Apply(picked, earliest, static (pick, first) => pick.Value = first);
+        return picked.Value;
     }
 
     private static RollupOrigin Combine(RollupOrigin first, RollupOrigin second) =>

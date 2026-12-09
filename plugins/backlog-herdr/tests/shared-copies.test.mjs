@@ -49,9 +49,10 @@ for (const mod of ["backlog-notify", "backlog-chat", "backlog-session", "backlog
 }
 
 // Every launch site reads the person's agent settings by the same rules: the Agents mod's
-// agent-settings.js, copied into the Projects mod and beside the orchestrator's and execute-plan's
-// node steps (as .mjs, so node loads it as a module there).
-for (const copy of ["mods/backlog-projects/agent-settings.js", `${ADAPTER}/agent-settings.mjs`, "skills/execute-plan/assets/agent-settings.mjs"]) {
+// agent-settings.js, copied into the Projects mod, into backlog-area for the settings dialog's Agents
+// tab, and beside the orchestrator's and execute-plan's node steps (as .mjs, so node loads it as a
+// module there).
+for (const copy of ["mods/backlog-projects/agent-settings.js", "mods/backlog-area/agent-settings.js", `${ADAPTER}/agent-settings.mjs`, "skills/execute-plan/assets/agent-settings.mjs"]) {
   test(`${copy} is mods/backlog-agents/agent-settings.js, unchanged`, () => {
     const read = (file) => fs.readFileSync(path.join(ROOT, file), "utf8").replace(/\r\n/g, "\n");
     assert.equal(read(copy), read("mods/backlog-agents/agent-settings.js"), `edit mods/backlog-agents/agent-settings.js and copy it to ${copy}`);
@@ -70,6 +71,23 @@ for (const mod of ["backlog-chat", "backlog-topbar"]) {
   test(`mods/${mod}/needs-you.js is mods/backlog-notify/needs-you.js, unchanged`, () => {
     const read = (m) => fs.readFileSync(path.join(ROOT, "mods", m, "needs-you.js"), "utf8").replace(/\r\n/g, "\n");
     assert.equal(read(mod), read("backlog-notify"), `edit mods/backlog-notify/needs-you.js and copy it to mods/${mod}/needs-you.js`);
+  });
+}
+
+// The chat's composer attaches files as New session does, from its own copy of the logic
+// (held by mods/backlog-sessions/attachments.test.mjs).
+test("mods/backlog-chat/attachments.js is mods/backlog-sessions/attachments.js, unchanged", () => {
+  const read = (m) => fs.readFileSync(path.join(ROOT, "mods", m, "attachments.js"), "utf8").replace(/\r\n/g, "\n");
+  assert.equal(read("backlog-chat"), read("backlog-sessions"), "edit mods/backlog-sessions/attachments.js and copy it to mods/backlog-chat/attachments.js");
+});
+
+// The New session box offers the chat's / and "+" menus from its own copies of the chat's
+// composer helpers, skill discovery and Claude's command list, and so carries Herdr Zoo's licence
+// and notice as the chat does.
+for (const file of ["composer.js", "skills.js", "commands.js", "LICENSE", "NOTICE"]) {
+  test(`mods/backlog-sessions/${file} is mods/backlog-chat/${file}, unchanged`, () => {
+    const read = (m) => fs.readFileSync(path.join(ROOT, "mods", m, file), "utf8").replace(/\r\n/g, "\n");
+    assert.equal(read("backlog-sessions"), read("backlog-chat"), `edit mods/backlog-chat/${file} and copy it to mods/backlog-sessions/${file}`);
   });
 }
 

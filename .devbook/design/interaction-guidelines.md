@@ -42,6 +42,7 @@ the product has no save affordance.
 ### Save Timing and Debounce
 
 ```meta
+related: [".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md"]
 ```
 
 | Rule | Requirement |
@@ -51,8 +52,24 @@ the product has no save affordance.
 | Discrete actions | Discrete changes (reorder, toggle, checkbox, metadata edit, drop) MUST save **immediately** (no debounce). |
 | Max in-flight latency | If a save has no acknowledgement within ~5 s, the indicator MUST move from `Saving` toward `Offline`/retry. |
 | Local-first ordering | Update UI (optimistic) → write local canonical Markdown → background sync; editing MUST NOT wait on sync. |
+| Commit-on-leave text | A short entry that can be taken back — a rename, a margin remark — has no debounce. Enter, Tab or blur commits it; Shift+Enter adds a newline where the entry takes several lines; Escape reverts to the last committed text. A debounced save would leave Escape nothing to revert. |
 
 The indicator must never look stuck while a save is in flight.
+
+#### Margin remarks
+
+A margin remark (local ADR 0011) follows the commit-on-leave row: no Save, no
+Cancel.
+
+| Act | Result |
+|---|---|
+| Enter, Tab, or focus leaves the box | Commits; unchanged text writes nothing |
+| Shift+Enter | Newline in the box |
+| Escape | Reverts the box; the hosting pane stays open |
+| Fresh draft closed empty or with Escape | Discarded |
+| Existing remark cleared and committed | Deleted, never stored blank |
+| Text selected in a block that takes remarks | A floating comment button beside the selection opens a draft on the block where the selection starts |
+| Ctrl+Alt+M with such a selection | The floating button's press, shown or not |
 
 ### Optimistic UI
 
@@ -121,7 +138,7 @@ are last-write-wins** (`.devbook/arc42/08-crosscutting-concepts.md#storage-and-s
 |---|---|
 | New items | Concurrent creation MUST NOT conflict — both items are created (always-create). |
 | Edits | Concurrent edits to the same item resolve by **last-write-wins**; the most recent write is canonical. |
-| Saves on one device | A save made on a version another writer on the same device has since replaced is refused, not written over it (`.devbook/domain/work/requirements.md#requirement-a-write-made-on-an-older-version-is-refused`). The editor MUST reload the item with the unsaved edit merged onto it and say so beside the editor; it MUST NOT read Saved. |
+| Saves on one device | A save made on a version another writer on the same device has since replaced is refused, not written over it (`.devbook/domain/work/requirements.task.md#requirement-a-write-made-on-an-older-version-is-refused`). The editor MUST reload the item with the unsaved edit merged onto it and say so beside the editor; it MUST NOT read Saved. |
 | Non-destructive surfacing | When last-write-wins discards a local change, the UI MUST surface the `Conflict` state, never silently losing edits. |
 | Superseded version | The UI SHOULD offer access to the superseded version where available. |
 | No blocking merge UI | Conflict handling MUST NOT block editing with a mandatory merge dialog; resolution is automatic, notification is passive. |
@@ -409,7 +426,7 @@ related: [".devbook/design/typography-and-layout.md#z-index-scale"]
 - **One action:** an offer the person can safely miss, because another screen
   lists the same thing, is the only kind. It keeps the longer dwell an error
   takes. The example is the roadmap's archive offer for a finished plan's project
-  note (`.devbook/domain/work/features.md#archiving-a-finished-plans-project-note`),
+  note (`.devbook/domain/work/features.plan.md#archiving-a-finished-plans-project-note`),
   which the weekly review lists again.
 
 - **Inline confirmation:** an example is a brief saved-confirmation flash on a
@@ -1433,7 +1450,7 @@ Review surface: storybook → *Integrations* → **Density and overflow**.
 ## Timelines and Roadmaps
 
 ```meta
-related: [".devbook/design/color-scheme.md#chart-roles", ".devbook/design/interaction-guidelines.md#keyboard-accessible-reordering", ".devbook/design/accessibility.md#keyboard-navigation", ".devbook/domain/work/requirements.md#reading-and-rescheduling-on-a-timeline"]
+related: [".devbook/design/color-scheme.md#chart-roles", ".devbook/design/interaction-guidelines.md#keyboard-accessible-reordering", ".devbook/design/accessibility.md#keyboard-navigation", ".devbook/domain/work/requirements.plan.md#reading-and-rescheduling-on-a-timeline"]
 ```
 
 A roadmap is a plan drawn against a time axis. It is the one surface in the
