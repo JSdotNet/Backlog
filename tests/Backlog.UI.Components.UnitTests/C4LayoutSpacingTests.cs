@@ -16,15 +16,20 @@ public sealed class C4LayoutSpacingTests
     private static C4PlacedNode Card(C4Diagram diagram, string name) =>
         Assert.Single(diagram.Nodes, node => node.Node.Name == name);
 
-    /// <summary>Two cards in one frame sit a column gap apart.</summary>
+    /// <summary>
+    /// Two cards in one frame sit far enough apart for the label of the line between
+    /// them to leave the line showing each side: "Pushes state snapshots", 22 characters
+    /// at about 6px and a 2px halo each side, plus 28px of line each side. The plain
+    /// 80px gap was narrower than the label, which covered the whole line.
+    /// </summary>
     [Fact]
-    public void Cards_in_a_frame_sit_a_column_gap_apart()
+    public void Cards_in_a_frame_sit_far_enough_apart_for_the_label_between_them()
     {
         var diagram = Layout("containers-backlog");
 
         var gap = Card(diagram, "Cloud Service").X - (Card(diagram, "Desktop App").X + Card(diagram, "Desktop App").Width);
 
-        Assert.Equal(80, gap, 3);
+        Assert.Equal(22 * 6 + 4 + 2 * 28, gap, 3);
     }
 
     /// <summary>Each row sits at least a row gap below the one above it.</summary>

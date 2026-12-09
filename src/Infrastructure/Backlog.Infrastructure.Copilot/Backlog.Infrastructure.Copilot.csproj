@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!-- Reaches no JSdotNet.Domain, so it takes no global using of its Result namespace. -->
+  <PropertyGroup>
+    <UseJSdotNetDomainResults>false</UseJSdotNetDomainResults>
+  </PropertyGroup>
+
   <!--
     Cross-cutting GitHub Copilot CLI adapter. Keeps process launching and local
     executable configuration out of UI code while callers own their prompt shape.

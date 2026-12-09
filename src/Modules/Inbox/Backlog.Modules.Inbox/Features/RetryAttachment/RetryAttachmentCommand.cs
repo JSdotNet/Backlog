@@ -2,7 +2,6 @@ using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Inbox.Services;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;

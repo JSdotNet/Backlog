@@ -2,7 +2,6 @@ using Backlog.Modules.Notifications.Adapters.Sqlite;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Notifications.DomainModels;
 
-using Backlog.SharedKernel.Results;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
 
@@ -207,7 +206,7 @@ public sealed class SqliteNotificationRepositoryTests : IDisposable
         Assert.Equal(["yes"], waiting.Answer!.ChoiceIds);
         Assert.Equal(question.Answer!.ReplyId, waiting.Answer.ReplyId);
 
-        waiting.MarkAnswerDelivered(Now);
+        Assert.IsType<Ok>(waiting.MarkAnswerDelivered(Now).Value);
         await _repository.SaveAsync(waiting, Cancellation);
 
         Assert.Empty(await _repository.ListAwaitingDeliveryAsync(Cancellation));

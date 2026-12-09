@@ -27,7 +27,6 @@ using ITaskLookupCandidates = Backlog.Modules.Work.Abstractions.Tasks.Services.I
 using PullRequestTaskQuestion = Backlog.Modules.Work.Abstractions.Tasks.Services.PullRequestTaskQuestion;
 using Backlog.SharedKernel.Ai;
 using Backlog.SharedKernel.Changes;
-using Backlog.SharedKernel.Results;
 using Bunit;
 using Microsoft.AspNetCore.Components.Sections;
 using Microsoft.AspNetCore.Components.Web;
@@ -1207,7 +1206,7 @@ public sealed class HomeWorkspaceSurfaceTests
     /// The Tasks list always opens on the plan rail with Now, across plans selected and no
     /// Plans / Flat switch, and a shell navigation file that stored Flat before the switch
     /// was retired opens the same way, without an error (local ADR 0072 §1;
-    /// <c>.devbook/domain/work/requirements.md#requirement-the-rail-opens-on-now-across-plans</c>).
+    /// <c>.devbook/domain/work/requirements.task.md#requirement-the-rail-opens-on-now-across-plans</c>).
     /// </summary>
     [Theory]
     [InlineData(null)]

@@ -10,8 +10,8 @@ namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
 /// Retires the shared MCP token (local ADR 0058, Phase 1), once, on the first start after the
-/// upgrade. It makes the four grants the app's own installs use in its place — "Backlog
-/// delivery", "Question hook", "Telemetry" and the dispatch-sessions "Manager" — records their ids in <c>settings.json</c>, and
+/// upgrade. It makes the grants the app's own installs use in its place — "Backlog
+/// delivery", "Question hook", "Telemetry", the dispatch-sessions "Manager" and "Herdr mods" — records their ids in <c>settings.json</c>, and
 /// rewrites what still names a retired token in Claude Code's own files: the <c>backlog</c>
 /// server the Dev PC row registered, and the telemetry block the Settings page had a person
 /// paste. Then it drops the retired tokens from <c>settings.json</c>.
@@ -42,6 +42,9 @@ public static class McpTokenRetirement
     /// <summary>The dispatch-sessions Manager's grant's name.</summary>
     public const string ManagerGrantName = "Manager";
 
+    /// <summary>The herdr mods' grant's name.</summary>
+    public const string HerdrModsGrantName = "Herdr mods";
+
     /// <summary>What the migration's grants record as their creator.</summary>
     public const string CreatedBy = "Backlog, in place of the shared token";
 
@@ -54,10 +57,17 @@ public static class McpTokenRetirement
     /// <summary>What the delivery grant holds beyond the Delivery flow preset, because the one
     /// registration it serves — a repository's <c>.mcp.json</c> with no <c>--grant</c>, and the
     /// user-scope one the Dev PC row installs — is what the delivery flows call through:
-    /// <c>devbook:write</c> for their review notes and <c>ui:open</c> for the windows they open.
-    /// <c>sessions:dispatch</c> is not among them: it is the <see cref="ManagerGrantName"/>
-    /// grant's alone (local ADR 0058 §4).</summary>
+    /// <c>devbook:write</c> for their review notes, <c>ui:open</c> for the windows they open, and
+    /// <c>factory:sequence</c> for the sequencer tools the <c>delivery-backlog</c> proxy calls
+    /// (local ADR 0081 §4). <c>sessions:dispatch</c> is not among them: it is the
+    /// <see cref="ManagerGrantName"/> grant's alone (local ADR 0058 §4).</summary>
     public static IReadOnlyList<string> DeliveryAdditions { get; } =
+        [McpScopes.DevbookWrite, McpScopes.UiOpen, McpScopes.FactorySequence];
+
+    /// <summary>What the delivery grant held beyond its preset before <c>factory:sequence</c>
+    /// joined <see cref="DeliveryAdditions"/>: a grant still holding exactly these with the preset
+    /// is topped up once more.</summary>
+    private static IReadOnlyList<string> EarlierDeliveryAdditions { get; } =
         [McpScopes.DevbookWrite, McpScopes.UiOpen];
 
     /// <summary>The delivery grant's scopes: the Delivery flow role's preset and
@@ -69,6 +79,10 @@ public static class McpTokenRetirement
     /// start: switching it on asks for Windows Hello (local ADR 0058 §5).</summary>
     public static IReadOnlyList<string> ManagerScopes { get; } = McpAgents.PresetOf("Manager")
         ?? throw new InvalidOperationException("McpAgents has no Manager role.");
+
+    /// <summary>The herdr mods grant's scopes: <c>herdr:mods</c> alone, which admits the fixed
+    /// tool list <see cref="McpModAccess"/> names and nothing wider.</summary>
+    public static IReadOnlyList<string> HerdrModsScopes { get; } = [McpScopes.HerdrMods];
 
     /// <summary>The two environment keys a pasted telemetry block carried the token in.</summary>
     private static readonly string[] OtelHeaderKeys = ["OTEL_EXPORTER_OTLP_LOGS_HEADERS", "OTEL_EXPORTER_OTLP_HEADERS"];
@@ -85,10 +99,10 @@ public static class McpTokenRetirement
     private const string DevPcServerName = "backlog";
 
     /// <summary>
-    /// The four grants, made and recorded when <paramref name="settings"/> has none recorded,
+    /// The five grants, made and recorded when <paramref name="settings"/> has none recorded,
     /// else the recorded ones — revoked or not, they are the person's to keep or revoke. An
-    /// install migrated before the Manager grant existed gets it once, recorded beside the
-    /// others; a recorded delivery grant made before <see cref="DeliveryAdditions"/> existed is
+    /// install migrated before the Manager or the Herdr mods grant existed gets each missing one
+    /// once, recorded beside the others; a recorded delivery grant made before <see cref="DeliveryAdditions"/> existed is
     /// given them once, by <see cref="TopUpDelivery"/>.
     /// </summary>
     public static McpInstalledGrants EnsureGrants(WorkspaceSettingsStore settings, IMcpGrantStore grants)
@@ -99,20 +113,25 @@ public static class McpTokenRetirement
         if (settings.McpServerGrants is { } recorded)
         {
             _ = TopUpDelivery(grants, recorded.Delivery);
-            if (recorded.Manager is not null) return recorded;
+            if (recorded.Manager is not null && recorded.HerdrMods is not null) return recorded;
 
-            // Recorded once, like the other three: a Manager grant the person revokes later is
-            // never made again.
-            var withManager = recorded with { Manager = CreateManager(grants) };
-            _ = settings.SetMcpServerGrants(withManager);
-            return withManager;
+            // Recorded once, like the other three: a Manager or Herdr mods grant the person
+            // revokes later is never made again.
+            var completed = recorded with
+            {
+                Manager = recorded.Manager ?? CreateManager(grants),
+                HerdrMods = recorded.HerdrMods ?? CreateHerdrMods(grants),
+            };
+            _ = settings.SetMcpServerGrants(completed);
+            return completed;
         }
 
         var made = new McpInstalledGrants(
             grants.Create(DeliveryGrantName, DeliveryScopes, CreatedBy).Id,
             grants.Create(QuestionHookGrantName, [McpScopes.NotifyAsk], CreatedBy).Id,
             grants.Create(TelemetryGrantName, [McpScopes.TelemetryWrite], CreatedBy).Id,
-            CreateManager(grants));
+            CreateManager(grants),
+            CreateHerdrMods(grants));
 
         _ = settings.SetMcpServerGrants(made);
         return made;
@@ -121,10 +140,14 @@ public static class McpTokenRetirement
     private static string CreateManager(IMcpGrantStore grants) =>
         grants.Create(ManagerGrantName, ManagerScopes, CreatedBy).Id;
 
+    private static string CreateHerdrMods(IMcpGrantStore grants) =>
+        grants.Create(HerdrModsGrantName, HerdrModsScopes, CreatedBy).Id;
+
     /// <summary>
     /// Gives an already-migrated delivery grant <see cref="DeliveryAdditions"/>, when it still
-    /// holds exactly the Delivery flow preset it was made with — so the change reaches it once,
-    /// on the first start after this upgrade, and never again. A revoked grant stays revoked, a
+    /// holds exactly the Delivery flow preset it was made with, or that preset with
+    /// <see cref="EarlierDeliveryAdditions"/> — so each change reaches it once, on the first start
+    /// after its upgrade, and never again. A revoked grant stays revoked, a
     /// grant made by someone else is not this migration's, and one whose scopes the person
     /// already changed on the Agents card keeps their choice. Answers whether it changed the grant.
     /// </summary>
@@ -132,7 +155,8 @@ public static class McpTokenRetirement
     {
         if (grants.Find(deliveryId) is not { Revoked: false } grant) return false;
         if (!string.Equals(grant.CreatedBy, CreatedBy, StringComparison.Ordinal)) return false;
-        if (!grant.Scopes.ToHashSet(StringComparer.Ordinal).SetEquals(DeliveryPreset)) return false;
+        var held = grant.Scopes.ToHashSet(StringComparer.Ordinal);
+        if (!held.SetEquals(DeliveryPreset) && !held.SetEquals(DeliveryPreset.Union(EarlierDeliveryAdditions, StringComparer.Ordinal))) return false;
 
         return grants.SetScopes(deliveryId, [.. grant.Scopes.Union(DeliveryAdditions, StringComparer.Ordinal)]) is not null;
     }
@@ -340,7 +364,7 @@ public sealed record ClaudeConfigFiles(string UserConfigPath, string UserSetting
 }
 
 /// <summary>What one run of <see cref="McpTokenRetirement.Run"/> did.</summary>
-/// <param name="Grants">The four grants, made now or recorded before.</param>
+/// <param name="Grants">The five grants, made now or recorded before.</param>
 /// <param name="RegistrationsRewritten">How many <c>backlog</c> registrations now run the headers helper.</param>
 /// <param name="TelemetryRewritten">Whether the telemetry block now runs it.</param>
 /// <param name="Problems">Every file left as it was, and why; the retired tokens stay recorded while there is one.</param>

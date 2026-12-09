@@ -6,7 +6,7 @@
 ## Storage and Sync
 
 ```meta
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/06-runtime-view.md#state-sync-and-webhook-forwarding", ".devbook/arc42/06-runtime-view.md#copilot-app-session-capture", ".devbook/arc42/08-crosscutting-concepts.md#session-record-sync", ".devbook/arc42/08-crosscutting-concepts.md#task-sync", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0019-roadmap-counts-the-working-week.md", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md", ".devbook/arc42/adr/0032-my-day-preferences-ride-the-task-feed.md", ".devbook/domain/capture/domain.md#source-adapter", ".devbook/domain/sessions/domain.md#session-log", ".devbook/domain/work/features.goals.md#syncing-goals-and-impediments", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/06-runtime-view.md#talk-note-attach"]
+related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/06-runtime-view.md#state-sync-and-webhook-forwarding", ".devbook/arc42/06-runtime-view.md#copilot-app-session-capture", ".devbook/arc42/08-crosscutting-concepts.md#session-record-sync", ".devbook/arc42/08-crosscutting-concepts.md#task-sync", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0019-roadmap-counts-the-working-week.md", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md", ".devbook/arc42/adr/0032-my-day-preferences-ride-the-task-feed.md", ".devbook/domain/capture/domain.md#source-adapter", ".devbook/domain/sessions/domain.session-log.md#session-log", ".devbook/domain/work/features.goals.md#syncing-goals-and-impediments", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/06-runtime-view.md#talk-note-attach"]
 ```
 
 - **Local-first, one canonical local store.** The desktop's own store is the single
@@ -38,6 +38,7 @@ Optional cloud sync carries this state between a person's devices. Every kind ri
 | Session records | a record in the `sessions` container | not reconciled: one machine writes each ([Session Record Sync](#session-record-sync)) | local ADR 0005 |
 | Remarks on devbook chapters | a remark in the `annotations` container | the task container's last-write-wins and tombstone terms | local ADR 0011 |
 | Devbook subject state | one document per subject in the `devbookSubjects` container, under an id every device derives alike | the later `updatedAt` wins whole, a tie changes nothing, and nothing is deleted | local ADR 0044 |
+| Factory configuration and autonomy record | one document per repository and kind in the `factoryConfigurations` container, under an id every device derives alike: kind `configuration` its valid versions, never a draft; kind `autonomy` one version, the record as JSON | the later `updatedAt` wins whole, a tie changes nothing, and nothing is deleted; the desktop applies a pulled autonomy level only when it is lower and a person set it later, and shows a higher one as another device's | local ADR 0081 |
 | Knowledge event, event series and the `events` switch | a document in the `knowledgeEvents` container, kind `knowledge-event`, `event-series` or `events-area` (one per owner) | the later `updatedAt` wins whole, a tie changes nothing, and nothing is deleted | local ADR 0050 |
 | Event attachment request | kind `event-attachment-request` in `tasks`, written by the phone | a desktop with Events on applies it, then tombstones it; others hold it | local ADR 0050, on ADR 0035 §8's terms |
 | Notifications and replies | a notification in the `notifications` container, a reply in `notificationReplies` | not reconciled; see [Notifications](#notifications) | local ADR 0039 |
@@ -99,11 +100,12 @@ never reads the first's. None may sit under the workspace root: a per-machine ca
 
 The per-device JSON files sit in one of two folders under `%LOCALAPPDATA%`, which `AppDataPaths` in `Backlog.SharedKernel` names. `Backlog` is shared by every build, so a Debug head reads the same settings as the installed app. `Backlog.Debug` in a Debug build, and `Backlog` in a Release one, holds the files a Debug head must never share, such as the workspace pointer, the device identity, the feature flags and the logs. A store whose file sits at one fixed path and is written synchronously reads and writes it through `JsonFileStore<T>`. A missing, locked or corrupt file reads as the store's default. A refused write keeps the change for the session and returns the store's own message. An empty document deletes the file. `ShellNavigationStore` and `ShellWindowStore` read through it and write through their queue. Other stores keep their own code, with the reason in a comment beside the class. The reasons include a write through a temporary file and a move, a value sealed with DPAPI, a root that can move, a copy kept as raw text (`StampedJsonFile`), and a project without a shared-kernel reference.
 
-- **Eleven containers in the cloud.** Seven are replicas, all partitioned on `/ownerId`:
+- **Twelve containers in the cloud.** Eight are replicas, all partitioned on `/ownerId`:
   - `tasks`
   - `sessions`
   - `annotations`
   - `devbookSubjects`
+  - `factoryConfigurations`
   - `knowledgeEvents`
   - `notifications`
   - `notificationReplies`
@@ -117,8 +119,9 @@ The per-device JSON files sit in one of two folders under `%LOCALAPPDATA%`, whic
   whole session records after 12 months, set on the `sessions` container. It
   expires a notification 30 days after it settled, and an unprocessed reply after
   30 days, both stamped per document. The `devbookSubjects` container has no TTL,
-  because a subject's state is never deleted. Nor has `knowledgeEvents`, because
-  an event is never deleted on the feed. Nothing reaps, so no scheduled job can fail silently.
+  because a subject's state is never deleted. Nor has `factoryConfigurations`, because
+  a factory record is never deleted, nor `knowledgeEvents`, because an event is never
+  deleted on the feed. Nothing reaps, so no scheduled job can fail silently.
 - **The sync service, not the store, keeps a device inside its own data.** The
   service holds an account-scoped managed identity and can see every partition of
   every container. Service code confines a device: it reads the `ownerId` out of
@@ -131,12 +134,12 @@ The per-device JSON files sit in one of two folders under `%LOCALAPPDATA%`, whic
   GitHub Copilot App session adapters both run on the same machine. They pass local
   context (`session_id`, `worktree_path`, `branch`) without routing credentials
   through the optional Cloud Service.
-- **Copilot capture vs. the session record** — capture creates Inbox, Tasks or Devbook items from session context; the session record (`.devbook/domain/sessions/domain.md#session-log`) is a separate monitoring concern.
+- **Copilot capture vs. the session record** — capture creates Inbox, Tasks or Devbook items from session context; the session record (`.devbook/domain/sessions/domain.session-log.md#session-log`) is a separate monitoring concern.
 
 ## Task Sync
 
 ```meta
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/domain/capture/domain.md#capture", ".devbook/domain/sessions/domain.md#session-log", ".devbook/domain/sync/domain.md#device-assertion", ".devbook/domain/sync/domain.md#ownerid", ".devbook/domain/work/domain.task.md#task"]
+related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/domain/capture/domain.md#capture", ".devbook/domain/sessions/domain.session-log.md#session-log", ".devbook/domain/sync/domain.md#device-assertion", ".devbook/domain/sync/domain.md#ownerid", ".devbook/domain/work/domain.task.md#task"]
 ```
 
 Local ADR 0005 settles the direction for the Task aggregate. All of it is built, including the identity model (pairing, tokens and the query-scoping check) and the Cosmos replica with its change feed and reconciliation.
@@ -217,7 +220,7 @@ sequenceDiagram
 ## Session Record Sync
 
 ```meta
-related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/08-crosscutting-concepts.md#task-sync", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/domain/sessions/domain.md#session-log", ".devbook/domain/sessions/features.md#sessions-from-another-machine"]
+related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/08-crosscutting-concepts.md#task-sync", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/domain/sessions/domain.session-log.md#session-log", ".devbook/domain/sessions/features.md#sessions-from-another-machine"]
 ```
 
 Session records replicate through the same service and the same pairing identity
@@ -450,6 +453,12 @@ These parts are built:
   The context applies that change itself. Its `INotificationSubjectProbe` answers
   at startup and after a sync, to catch an end the owner missed. Sessions also asks its
   own probe every five minutes about the runs that open Personal Validation questions are about.
+- **Clearing:** On the person's request, an agent calls `clear_notifications` on the owner
+  desktop. It is a `work:admin` tool, so Windows Hello confirms every call (local ADR 0058 §4
+  and §6). It acknowledges the alerts older than a cutoff, 7 days by default, through the
+  centre, and, only when asked, closes the old questions through `CloseAsync`, never one a
+  live session or a run's gate waits on. Each write is the owner's own, so the exchange
+  pushes it like any other settle.
 - **Storage:** The owner keeps SQLite as its local store, and notifications replicate
   through the `notifications` container, which expires them 30 days after they close.
   Replies wait in `notificationReplies` until the owner deletes them.
@@ -771,11 +780,12 @@ private static partial void LogGrantRefused(ILogger logger, Guid grantId, McpGra
 ## Results and Errors
 
 ```meta
-related: [".devbook/arc42/adr/guidelines/0004-result-objects-for-expected-failures.md", ".devbook/arc42/adr/guidelines/0017-http-error-contract-and-problem-details.md"]
+related: [".devbook/arc42/adr/guidelines/0004-result-objects-for-expected-failures.md", ".devbook/arc42/adr/guidelines/0017-http-error-contract-and-problem-details.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md"]
 ```
 
 An operation that can fail for a reason its caller must handle returns a `Result`, a
-C# 15 union in `Backlog.SharedKernel.Results`. A fault nobody can anticipate stays an
+C# 15 union in `JSdotNet.Domain.Results`, from `src/Libraries/JSdotNet.Domain`
+([local ADR 0079](adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md)). A fault nobody can anticipate stays an
 exception.
 
 ```csharp
@@ -856,7 +866,7 @@ client branches on.
 ## Shared Data Types
 
 ```meta
-related: [".devbook/arc42/12-glossary.md", ".devbook/domain/inbox/domain.md#inbox-item", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/brain/domain.md#knowledge-note", ".devbook/domain/dev-pc-management/domain.md#machine-registry", ".devbook/domain/sessions/domain.md#session-log", ".devbook/domain/repositories/domain.md#repository-registry", ".devbook/domain/work/domain.md#roadmap-item-gathering"]
+related: [".devbook/arc42/12-glossary.md", ".devbook/domain/inbox/domain.md#inbox-item", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/brain/domain.md#knowledge-note", ".devbook/domain/dev-pc-management/domain.md#machine-registry", ".devbook/domain/sessions/domain.session-log.md#session-log", ".devbook/domain/repositories/domain.md#repository-registry", ".devbook/domain/work/domain.md#roadmap-item-gathering"]
 ```
 
 Each bounded context in `.devbook/domain` owns the shape, invariants, and lifecycle
@@ -870,7 +880,7 @@ boundaries, which makes them an architectural concern:
 | **KnowledgeNote** | `.devbook/domain/brain/domain.md#knowledge-note` |
 | **RoutingRule** | Not yet modeled in `.devbook/domain` — tracked in `.devbook/arc42/11-risks-and-technical-debt.md` |
 | **MachineRegistration** | `.devbook/domain/dev-pc-management/domain.md#machine-registry` |
-| **SessionLog** | `.devbook/domain/sessions/domain.md#session-log` |
+| **SessionLog** | `.devbook/domain/sessions/domain.session-log.md#session-log` |
 | **RepositoryRegistration** | `.devbook/domain/repositories/domain.md#repository-registry` |
 
 **Effort** (`.devbook/domain/work/domain.md#effort`) is the one shared *scalar*
@@ -972,8 +982,8 @@ related: [.devbook/arc42/05-building-block-view.md]
   Dev PC Management and stalled-alert edges stay dashed. Two infrastructure adapters read it directly, as Customer/Supplier
   reads rather than published contracts:
   - for `Insights`, the
-    [Session Log](../domain/sessions/domain.md#session-log);
-  - for `Work`, the [session state](../domain/sessions/domain.md#session-state) a task's
+    [Session Log](../domain/sessions/domain.session-log.md#session-log);
+  - for `Work`, the [session state](../domain/sessions/domain.session-log.md#session-state) a task's
     work badge shows.
 
   That is why those two edges draw solid without a table row. When the stalled alert
@@ -1051,7 +1061,7 @@ related: [.devbook/arc42/05-building-block-view.md]
 - `Sessions` and `Work` supply each other through different parts, so the two
   edges make no cycle of modules. Sessions supplies the session
   state a task's work badge shows. Work supplies
-  [filing a follow-up after an entry](../domain/work/features.md#filing-a-follow-up-after-an-entry),
+  [filing a follow-up after an entry](../domain/work/features.task.md#filing-a-follow-up-after-an-entry),
   which the Sessions answer handler calls when the person approves a run with a
   follow-up.
 

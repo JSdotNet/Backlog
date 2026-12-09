@@ -1,8 +1,7 @@
 using System.Text.Json;
 
-using Backlog.Modules.Sync.Adapters;
 using Backlog.Mobile.UI.Outbox;
-using Backlog.Modules.Events.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
 
 namespace Backlog.Mobile.UI.Events;
 

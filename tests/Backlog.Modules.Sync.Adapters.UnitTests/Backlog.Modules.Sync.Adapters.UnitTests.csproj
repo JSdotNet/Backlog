@@ -3,6 +3,19 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Adapters\Backlog.Modules.Work.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sync\Backlog.Modules.Sync.Adapters\Backlog.Modules.Sync.Adapters.csproj" />
+    <!-- NoteReplication: the Inbox's answer the task exchange hands captures and notes to,
+         composed over the recording Inbox doubles as Work's TaskReplication is over its store. -->
+    <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.Adapters\Backlog.Modules.Inbox.Adapters.csproj" />
+    <!-- EventReplication: Events' answer the knowledge event exchange and the task exchange's
+         attachment requests are handed to, composed over the in-memory Events doubles. -->
+    <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.Adapters\Backlog.Modules.Events.Adapters.csproj" />
+    <!-- SessionReplication: the Sessions answer the session exchange lists what it pushes from
+         and keeps what it pulls in, composed over the shared session doubles. -->
+    <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
+    <!-- NotificationReplication and PairingNotices: the Notifications answers the notification
+         exchange reads the owner's notifications through and the pairings ask and close through,
+         composed over the scripted owner doubles and the recording notifications. -->
+    <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications.Adapters\Backlog.Modules.Notifications.Adapters.csproj" />
     <!-- DevbookAnnotationReplication: Devbook's rule the annotation exchange hands a copy to. -->
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook\Backlog.Modules.Devbook.csproj" />
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
@@ -10,6 +23,9 @@
          ended on another device closes its notifications because the merge writes
          through this store, and only the real one shows that. -->
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
+    <!-- The proof kit (local ADR 0079 §4): the Devbook rules the sync sessions keep are proved
+         here (Rules/), and the coverage gates fail a rule of this assembly without a proof. -->
+    <ProjectReference Include="..\..\src\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Testing\JSdotNet.Domain.Testing.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -19,11 +35,21 @@
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
   </ItemGroup>
 
+  <!-- Wire/Fixtures: the payloads each exchange put on the wire before its types moved to the
+       owner or to Sync's published language (local ADR 0078), read from disk so a reader can
+       compare them with the contract without reading C#. -->
+  <ItemGroup>
+    <None Update="Wire\Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <Compile Include="..\Shared\TestDoubles\RecordingNotifications.cs" Link="Shared\TestDoubles\RecordingNotifications.cs" />
     <Compile Include="..\Shared\TestDoubles\StubSessionSource.cs" Link="Shared\TestDoubles\StubSessionSource.cs" />
     <Compile Include="..\Shared\TestDoubles\StubDeviceIdentity.cs" Link="Shared\TestDoubles\StubDeviceIdentity.cs" />
     <Compile Include="..\Shared\PathSpellings.cs" Link="Shared\PathSpellings.cs" />
+    <Compile Include="..\Shared\WireFixture.cs" Link="Shared\WireFixture.cs" />
+    <Compile Include="..\Shared\SessionReplicationDoubles.cs" Link="Shared\SessionReplicationDoubles.cs" />
+    <Compile Include="..\Shared\StubFeatureSettings.cs" Link="Shared\StubFeatureSettings.cs" />
   </ItemGroup>
 
 </Project>

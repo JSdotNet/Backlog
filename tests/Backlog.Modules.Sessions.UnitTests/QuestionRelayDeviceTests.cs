@@ -1,14 +1,13 @@
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
-using Backlog.SharedKernel.Results;
 using Backlog.Tests;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
-/// The question relay hands an answer to the hook or the Manager only when the device it came
+/// The question relay turns an answer into the Manager's delivery only when the device it came
 /// from is paired now (local ADR 0041, ADR 0058 Phase 2): a paired device's answer is recorded
 /// with its device id, and a revoked or unknown device's is dropped and audited.
 /// </summary>
@@ -45,23 +44,23 @@ public sealed class QuestionRelayDeviceTests
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task An_answer_from_a_paired_device_reaches_the_hook_and_records_its_device()
+    public async Task An_answer_from_a_paired_device_becomes_a_delivery_and_records_its_device()
     {
         _devices.Standing = DeviceStanding.Paired;
-        var asked = await AskWithHookPollingAsync();
+        var asked = await AskDialogAsync();
 
         Assert.True(await _relay.HandleAnswerAsync(Answer(asked, Phone), Ct));
         var answered = (await _relay.GetAsync(asked.Id, Ct))!;
 
         Assert.Equal(WaitingQuestionState.Answered, answered.State);
-        Assert.Null(answered.Delivery);
+        Assert.Equal(AnswerDeliveryState.Pending, answered.Delivery);
         Assert.Equal(Phone, answered.Answers[0]!.FromDeviceId);
         Assert.Equal([Phone], _devices.Asked);
         Assert.Empty(_audit.Records);
     }
 
     [Fact]
-    public async Task An_answer_from_a_paired_device_nobody_polls_for_becomes_the_managers_delivery()
+    public async Task A_prose_answer_from_a_paired_device_becomes_the_managers_delivery()
     {
         _devices.Standing = DeviceStanding.Paired;
         var asked = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", null, [RelayQuestion.Prose("Ship it?")], Ct)).Value).Value;
@@ -79,7 +78,7 @@ public sealed class QuestionRelayDeviceTests
     public async Task An_answer_from_a_device_not_paired_now_is_dropped_and_audited(DeviceStanding standing, string caller)
     {
         _devices.Standing = standing;
-        var asked = await AskWithHookPollingAsync();
+        var asked = await AskDialogAsync();
 
         Assert.True(await _relay.HandleAnswerAsync(Answer(asked, Phone), Ct));
         var held = (await _relay.GetAsync(asked.Id, Ct))!;
@@ -96,10 +95,10 @@ public sealed class QuestionRelayDeviceTests
     }
 
     [Fact]
-    public async Task A_dropped_answer_leaves_the_held_hook_waiting()
+    public async Task A_dropped_answer_leaves_a_held_wait_waiting()
     {
         _devices.Standing = DeviceStanding.Revoked;
-        var asked = await AskWithHookPollingAsync();
+        var asked = await AskDialogAsync();
 
         var waiting = _relay.WaitAsync(asked.Id, TimeSpan.FromSeconds(55), Ct);
         await _relay.HandleAnswerAsync(Answer(asked, Phone), Ct);
@@ -113,7 +112,7 @@ public sealed class QuestionRelayDeviceTests
     public async Task A_device_that_cannot_be_checked_throws_so_the_answer_is_replayed()
     {
         _devices.Failure = new InvalidOperationException("The owner's devices could not be read.");
-        var asked = await AskWithHookPollingAsync();
+        var asked = await AskDialogAsync();
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => _relay.HandleAnswerAsync(Answer(asked, Phone), Ct));
 
@@ -125,7 +124,7 @@ public sealed class QuestionRelayDeviceTests
     public async Task An_answer_to_a_question_already_ended_checks_no_device()
     {
         _devices.Standing = DeviceStanding.Paired;
-        var asked = await AskWithHookPollingAsync();
+        var asked = await AskDialogAsync();
         await _relay.HandleAnswerAsync(Answer(asked, Phone), Ct);
         _devices.Standing = DeviceStanding.Revoked;
 
@@ -135,12 +134,8 @@ public sealed class QuestionRelayDeviceTests
         Assert.Empty(_audit.Records);
     }
 
-    private async Task<WaitingQuestion> AskWithHookPollingAsync()
-    {
-        var asked = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", "toolu_1", [Pick], Ct)).Value).Value;
-        await _relay.RecordPollAsync(asked.Id, Ct);
-        return asked;
-    }
+    private async Task<WaitingQuestion> AskDialogAsync() =>
+        Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", "toolu_1", [Pick], Ct)).Value).Value;
 
     private NotificationAnswer Answer(WaitingQuestion question, Guid fromDevice, IReadOnlyList<string>? choices = null, string? text = null) =>
         new(

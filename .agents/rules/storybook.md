@@ -24,7 +24,6 @@ the `ui-storybook` Aspire resource.
   the app shows.
 - A page states no design or UX rule. It says how a component is used and links the
   `.devbook/design` chapter that governs it.
-- Every component page links back into `.devbook/design` at least once.
 - A page shows the one subject it is named for; a sample about another page's subject
   is linked, not drawn again. Where the reading order forces a borrow,
   `StorybookIndex` records it against the page.
@@ -98,13 +97,13 @@ repository holds, with no copy in between. A component page with an empty
 | Parameter | Pass it when |
 |---|---|
 | `Name` | Always. It is the heading, the `#anchor` and the `data-testid` — `Story.Slug` derives all three, so renaming a story moves its permalink. |
-| `Description` | Always. Blank lines split paragraphs; `Story` folds it on its own once it passes the threshold, so never pre-fold it by hand. |
+| `Description` | Always. Blank lines split paragraphs; pass it whole, and `Story` folds it once it passes the threshold. |
 | `Code` | The usage that produced the sample. `Language` defaults to `razor`; set it only for C# or CSS. |
 | `Source` | The content the sample was handed, when it draws content — the markdown a read view rendered, the fence a diagram came from. `SourceLanguage` defaults to `markdown`, `SourceLabel` to `Source`; name the content, not the act. |
 | `SourceContent` | Instead of `Source`, when the content is more than one string — two versions of a file being compared. |
 
 `Code` and `Source` land in one disclosure, two columns when both are present and
-one when only one is. Do not add a second `FoldControl` around either.
+one when only one is. That disclosure is their only fold: pass both bare.
 
 For a markdown sample, hand the same string to both `MarkdownStory.Source` and
 `Story.Source`: the view and the text a reader checks it against then cannot

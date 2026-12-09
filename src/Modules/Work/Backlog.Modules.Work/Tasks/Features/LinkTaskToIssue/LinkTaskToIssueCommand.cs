@@ -2,7 +2,6 @@ using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks.DomainModels;
 using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Work.Tasks.Features.LinkTaskToIssue;
 
@@ -40,7 +39,11 @@ public sealed class LinkTaskToIssueCommandHandler(ITaskRepository entries)
         var entry = await entries.GetAsync(command.Id, cancellationToken);
         if (entry is null) return NotFound;
 
-        entry.RequireLoadedAt(command.ExpectedUpdatedAt);
+        _ = entry.RequireLoadedAt(command.ExpectedUpdatedAt) switch
+        {
+            Ok => true,
+            Error => throw new StaleTaskWriteException(entry.Id),
+        };
 
         entry.SetRepoIds(MergedRepoIds(entry, command.RepoId));
         entry.AddProjectionRef(new ProjectionRef(command.RepoId, command.ExternalId, command.TargetType));
@@ -53,7 +56,7 @@ public sealed class LinkTaskToIssueCommandHandler(ITaskRepository entries)
     /// The entry's existing targets, plus the one just pushed to.
     /// <para>
     /// A merge rather than a replacement. An entry may name several repositories
-    /// (<c>.devbook/domain/work/features.md#multi-repo-targeting</c>), and this used to
+    /// (<c>.devbook/domain/work/features.task.md#multi-repo-targeting</c>), and this used to
     /// set the whole list to the one repository the push went to — so pushing a
     /// two-target entry silently dropped the other target, and the person's next
     /// look at the row showed one repository where they had typed two. It is the

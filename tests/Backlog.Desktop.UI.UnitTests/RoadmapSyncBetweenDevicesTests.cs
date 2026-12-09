@@ -22,7 +22,6 @@ using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.SharedKernel;
-using Backlog.SharedKernel.Results;
 using Backlog.UI.Components.Roadmap;
 
 using Bunit;
@@ -383,12 +382,11 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
             _http = new HttpClient(replica.For(deviceId)) { BaseAddress = new Uri("https://sync.test") };
             _session = new TaskSyncSession(
                 new TaskSyncClient(_http),
-                new TaskFeedMerge(new TaskReplication(tasks), roadmap: roadmap),
-                new TaskReplication(tasks),
+                new TaskFeedMerge(new TaskReplication(tasks, roadmap: roadmap)),
+                new TaskReplication(tasks, roadmap: roadmap),
                 new FileTaskSyncStateStore(Path.Combine(root, "sync", "task-sync-state.json")),
                 new InMemoryDeviceCredentialStore(new DeviceCredential(Owner, deviceId, $"PC {deviceId:N}", "credential")),
-                new FakeTimeProvider(DateTimeOffset.UtcNow),
-                roadmap: roadmap);
+                new FakeTimeProvider(DateTimeOffset.UtcNow));
         }
 
         public Guid DeviceId { get; }

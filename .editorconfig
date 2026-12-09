@@ -158,6 +158,13 @@ dotnet_diagnostic.CA2007.severity = suggestion
 # that is not a constant. LoggerMessageRuleTests checks the same over the MAUI
 # heads' sources, which the pull request build does not compile. The tests keep
 # the extension methods: a test double logging a line is no product message.
+#
+# Every context has moved to the JSdotNet.Domain rules (local ADR 0079): a state
+# change of an entity or aggregate that returns void (JSDOM002), or a throw in one
+# of anything but an ArgumentException (JSDOM003), is an error in any product
+# source. No WarningsNotAsErrors holds them back (root Directory.Build.props).
 [src/**.cs]
 dotnet_diagnostic.CA1848.severity = warning
 dotnet_diagnostic.CA2254.severity = warning
+dotnet_diagnostic.JSDOM002.severity = error
+dotnet_diagnostic.JSDOM003.severity = error

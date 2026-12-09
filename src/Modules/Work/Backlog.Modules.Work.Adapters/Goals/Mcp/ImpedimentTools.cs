@@ -116,7 +116,7 @@ public sealed class ImpedimentTools(IImpediments impediments, IRepositoryDirecto
     {
         if (string.IsNullOrWhiteSpace(state) || !States.TryGetValue(state.Trim(), out var target))
         {
-            throw McpFailure.From(SharedKernel.Results.Error.Validation(
+            throw McpFailure.From(JSdotNet.Domain.Results.Error.Validation(
                 "work.impediment_state_unknown",
                 $"'{state}' is not an impediment state. Use reported, escalated, being-handled or resolved."));
         }
@@ -157,8 +157,8 @@ public sealed class ImpedimentTools(IImpediments impediments, IRepositoryDirecto
     [McpServerTool(Name = UnlinkFromImpediment, Title = "Unlink work from an impediment", ReadOnly = false, Idempotent = true, Destructive = false, OpenWorld = false)]
     [Description(
         "Unlinks one task, pull request or plan from an impediment. Name exactly one: taskId, or planTag, or "
-        + "repository and number together. Unlinking what it does not hold back changes nothing, and neither the "
-        + "state nor the history moves. The task, plan or pull request itself is never changed.")]
+        + "repository and number together. Unlinking what it does not hold back changes nothing and is answered "
+        + "as the error work.impediment.release-of-nothing-changes-nothing; neither the state nor the history moves. The task, plan or pull request itself is never changed.")]
     public async Task<ImpedimentPayload> UnlinkAsync(
         [Description("The impediment's id, as a GUID.")]
         Guid id,

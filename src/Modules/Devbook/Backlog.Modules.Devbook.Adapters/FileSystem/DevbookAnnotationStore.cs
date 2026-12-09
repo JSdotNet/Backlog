@@ -1,6 +1,8 @@
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 
 using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Abstractions.Rules;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
 using Backlog.Infrastructure.FileSystem;
@@ -228,8 +230,12 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
     /// </summary>
     private DateTimeOffset Stamp(DevbookAnnotation annotation)
     {
-        var now = _time.GetUtcNow();
-        return now > annotation.UpdatedAt ? now : annotation.UpdatedAt.AddTicks(1);
+        var stamp = new StrongBox<DateTimeOffset>(_time.GetUtcNow());
+        DevbookAnnotationRules.ChangeStampsLater.Apply(stamp, annotation.UpdatedAt, static (now, held) =>
+        {
+            if (now.Value <= held) now.Value = held.AddTicks(1);
+        });
+        return stamp.Value;
     }
 
     public void Delete(Guid id)
@@ -240,7 +246,7 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
 
             if (FindLoaded(id) is not { IsLive: true } annotation) return;
 
-            if (annotation.IsDraft)
+            if (DevbookAnnotationRules.DeletionLeavesTombstone.Check(annotation))
             {
                 // Nothing to replicate, so nothing to leave behind: a draft
                 // never made it past ListChangedSince.
@@ -291,6 +297,7 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
 
         var touched = new HashSet<RepositoryFile>();
         var written = 0;
+        var importedAt = _time.GetUtcNow();
 
         // One change set for the whole import (local ADR 0071 §2), rather than an
         // unknown writer's per document, unless the caller already named one.
@@ -304,10 +311,15 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
 
             foreach (var annotation in imported)
             {
-                if (annotation is null || FindLoaded(annotation.Id) is not null) continue;
+                if (annotation is null || !DevbookAnnotationRules.ImportNeverOverwrites.Check(FindLoaded(annotation.Id))) continue;
 
-                var revision = Record(annotation.Id, null, annotation);
-                var file = Place(annotation).File;
+                // Every other write lands on this store's clock; an import keeps the stamps
+                // the remark was authored with, so it is not pushed as a new change.
+                var stamped = new StrongBox<DevbookAnnotation>(annotation with { CreatedAt = importedAt, UpdatedAt = importedAt });
+                DevbookAnnotationRules.ImportKeepsAuthoredTime.Apply(stamped, annotation, static (write, authored) => write.Value = authored);
+
+                var revision = Record(annotation.Id, null, stamped.Value);
+                var file = Place(stamped.Value!).File;
                 touched.Add(file);
                 if (revision is not null) recorded.Add((file, revision));
                 written++;
@@ -340,7 +352,7 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
             [
                 .. _files.Values
                     .SelectMany(file => file.Annotations.Values)
-                    .Where(annotation => !annotation.IsDraft)
+                    .Where(DevbookAnnotationRules.DraftStaysOnDevice.Check)
                     .Where(annotation => annotation.UpdatedAt > watermark)
                     .OrderBy(annotation => annotation.UpdatedAt)
                     .ThenBy(annotation => annotation.Id),
@@ -743,7 +755,9 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
     /// </summary>
     private string Canonical(string alias, string? chapterPath)
     {
-        var canonical = DevbookChapterKey.Canonical(chapterPath, _folders?.Folders(alias));
+        // The review folders too (local ADR 0077 §3): a remark on review folder
+        // design's brief.md is not one on the section's .design/brief.md.
+        var canonical = DevbookChapterKey.Canonical(chapterPath, _folders?.Folders(alias), _folders?.ReviewFolders(alias));
 
         // Only an empty path canonicalizes to nothing, and a remark that somehow
         // carries one keeps whatever it had: losing the address is worse than
@@ -774,7 +788,12 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
     private static string? NullIfBlank(string? blockHash) =>
         string.IsNullOrWhiteSpace(blockHash) ? null : blockHash.Trim();
 
-    private string PathFor(string key) => Path.Combine(Directory, CachePaths.Safe(key) + ".json");
+    private string PathFor(string key)
+    {
+        var name = new StrongBox<string>(key);
+        DevbookAnnotationRules.NeverWrittenIntoARepository.Apply(name, key, static (file, alias) => file.Value = CachePaths.Safe(alias));
+        return Path.Combine(Directory, name.Value + ".json");
+    }
 
     /// <summary>Reads every repository file under the current root, once, and
     /// again whenever the root has moved since. Must be called under the lock.

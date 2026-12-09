@@ -752,12 +752,22 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
         InboxItem written;
         if (current is not null && current.IsRouted && !prior.IsRouted)
         {
-            current.ReturnFromBacklog(stamp);
+            // Routed is checked just above, so a refusal is a defect in that check.
+            _ = current.ReturnFromBacklog(stamp) switch
+            {
+                Ok => true,
+                Error refused => throw new InvalidOperationException($"Writing back item {current.Id} refused its return from the backlog: {refused}"),
+            };
             written = current;
         }
         else if (current is not null && current.Status is InboxStatus.Archived && prior.Status is not InboxStatus.Archived && !current.IsRouted)
         {
-            current.Restore(stamp);
+            // Archived and not routed is checked just above, as for the return.
+            _ = current.Restore(stamp) switch
+            {
+                Ok => true,
+                Error refused => throw new InvalidOperationException($"Writing back item {current.Id} refused its restore: {refused}"),
+            };
             written = current;
         }
         else

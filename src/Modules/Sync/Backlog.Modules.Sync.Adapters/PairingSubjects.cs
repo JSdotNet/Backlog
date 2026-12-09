@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
-using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.SharedKernel.Results;
+using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.SharedKernel;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -28,12 +28,17 @@ namespace Backlog.Modules.Sync.Adapters;
 /// Kept in memory, as the code itself is: the desktop never stores a pairing code. A
 /// question about a redeemed pairing must not vanish with the process, though — the device
 /// is paired, and closing the question unanswered would keep it without the person saying
-/// so. So the probe (<see cref="PairingSubjectProbe"/>) calls a pairing ended only when this
-/// process saw it end, and the question from an earlier run stays open until it is
-/// answered; <see cref="PairingAnswers"/> reads the device from its source key.
+/// so. So the probe calls a pairing ended only when this process saw it end, and the question
+/// from an earlier run stays open until it is answered; the answer handler reads the device from
+/// its source key.
+/// </para>
+/// <para>
+/// What is asked, and the close, are the Notifications context's: they go through
+/// <see cref="IPairingNotices"/>, which its adapters answer, and its probe and answer handler ask
+/// back through <see cref="IPairings"/>, which this answers (local ADR 0078, Q2).
 /// </para>
 /// </summary>
-public sealed partial class PairingSubjects : IDisposable
+public sealed partial class PairingSubjects : IPairings, IDisposable
 {
     /// <summary>How often the device list is read while a code waits to be redeemed.</summary>
     public static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(5);
@@ -47,7 +52,7 @@ public sealed partial class PairingSubjects : IDisposable
     /// taken as its redemption, for the same disagreement between clocks.</summary>
     private static readonly TimeSpan ClockAllowance = TimeSpan.FromMinutes(1);
 
-    private readonly Func<INotifications?> _notifications;
+    private readonly Func<IPairingNotices?> _notices;
     private readonly Func<IDeviceRoster?> _roster;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
@@ -59,14 +64,14 @@ public sealed partial class PairingSubjects : IDisposable
     private readonly ITimer _poll;
 
     public PairingSubjects(
-        Func<INotifications?> notifications,
+        Func<IPairingNotices?> notices,
         TimeProvider? time = null,
         ILogger<PairingSubjects>? logger = null,
         Func<IDeviceRoster?>? roster = null)
     {
-        ArgumentNullException.ThrowIfNull(notifications);
+        ArgumentNullException.ThrowIfNull(notices);
 
-        _notifications = notifications;
+        _notices = notices;
         _roster = roster ?? (() => null);
         _time = time ?? TimeProvider.System;
         _logger = (ILogger?)logger ?? NullLogger.Instance;
@@ -158,19 +163,45 @@ public sealed partial class PairingSubjects : IDisposable
     {
         try
         {
-            if (_notifications() is not { } notifications) return;
+            if (_notices() is not { } notices) return;
 
             var name = _open.TryGetValue(pairingId, out var pairing) ? pairing.DeviceName : null;
             name ??= await NameFromRosterAsync(deviceId).ConfigureAwait(false);
 
-            var alerted = await notifications.PublishAsync(PairingQuestion.NotRefused(pairingId, deviceId, name, code, reason)).ConfigureAwait(false);
-            if (alerted is Error unpublished) LogNotRefusedAlertNotPublished(_logger, pairingId, unpublished.Message);
+            var alerted = await notices.NotRefusedAsync(pairingId, deviceId, name, code, reason).ConfigureAwait(false);
+            if (alerted.Outcome == PairingNoticeOutcome.Refused) LogNotRefusedAlertNotPublished(_logger, pairingId, alerted.Message ?? string.Empty);
         }
         catch (Exception exception)
         {
             LogNotRefusedAlertFailed(_logger, exception, pairingId);
         }
     }
+
+    /// <summary>
+    /// Revokes <paramref name="deviceId"/> through the device list's client, which asks for
+    /// Windows Hello where the host composed it (local ADR 0058 §6). A device already gone counts
+    /// as revoked; a refusal the person did not confirm keeps the device, under the step-up's code.
+    /// </summary>
+    public async Task<PairingRefusal> RefuseDeviceAsync(Guid deviceId, CancellationToken cancellationToken = default)
+    {
+        if (_roster() is not { } roster) return new PairingRefusal(PairingRefusalOutcome.NoClient);
+
+        var revoked = await roster.RefuseDeviceAsync(deviceId, cancellationToken).ConfigureAwait(false);
+
+        return revoked switch
+        {
+            Error unconfirmed when IsUnconfirmed(unconfirmed.Code) =>
+                new PairingRefusal(PairingRefusalOutcome.NotConfirmed, unconfirmed.Code, unconfirmed.Message),
+            Error error when error.Code != SyncErrorCodes.DeviceNotFound =>
+                new PairingRefusal(PairingRefusalOutcome.Failed, error.Code, error.Message),
+            _ => PairingRefusal.Refused,
+        };
+    }
+
+    /// <summary>Whether a refusal failed because the person did not confirm it — the step-up's
+    /// codes — rather than because the service did not take it.</summary>
+    private static bool IsUnconfirmed(string code) =>
+        code is DeviceStepUp.DeclinedCode or DeviceStepUp.UnavailableCode or DeviceStepUp.ExpiredCode;
 
     private async Task<string?> NameFromRosterAsync(Guid deviceId)
     {
@@ -307,10 +338,10 @@ public sealed partial class PairingSubjects : IDisposable
     {
         try
         {
-            if (_notifications() is not { } notifications) return;
+            if (_notices() is not { } notices) return;
 
-            var asked = await notifications.PublishAsync(PairingQuestion.Draft(pairing.Id, deviceId, deviceName)).ConfigureAwait(false);
-            if (asked is Error error) LogQuestionNotPublished(_logger, pairing.Id, error.Message);
+            var asked = await notices.AskAsync(pairing.Id, deviceId, deviceName).ConfigureAwait(false);
+            if (asked.Outcome == PairingNoticeOutcome.Refused) LogQuestionNotPublished(_logger, pairing.Id, asked.Message ?? string.Empty);
         }
         catch (Exception exception)
         {
@@ -322,10 +353,10 @@ public sealed partial class PairingSubjects : IDisposable
     {
         try
         {
-            if (_notifications() is not { } notifications) return;
+            if (_notices() is not { } notices) return;
 
-            var closed = await notifications.CloseForSubjectAsync(PairingQuestion.Subject(id), SyncNotificationSubjects.EndedReason).ConfigureAwait(false);
-            if (closed is Error error) LogNotificationsNotClosed(_logger, id, error.Message);
+            var closed = await notices.CloseAsync(id).ConfigureAwait(false);
+            if (closed.Outcome == PairingNoticeOutcome.Refused) LogNotificationsNotClosed(_logger, id, closed.Message ?? string.Empty);
         }
         catch (Exception exception)
         {

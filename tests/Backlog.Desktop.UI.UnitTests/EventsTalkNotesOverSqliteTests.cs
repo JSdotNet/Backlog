@@ -9,7 +9,6 @@ using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Inbox.Extensions;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;

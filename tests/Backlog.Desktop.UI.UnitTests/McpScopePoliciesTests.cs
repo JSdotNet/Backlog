@@ -160,6 +160,7 @@ public sealed class McpScopePoliciesTests
     [InlineData("/telemetry", "mcp:" + McpScopes.RunsWrite)]
     [InlineData("/session-requests/wait", "mcp:" + McpScopes.SessionsDispatch)]
     [InlineData("/hooks/ask-backlog.mjs", "mcp:" + McpScopes.NotifyAsk)]
+    [InlineData("/change-notes", "mcp:" + McpScopes.HerdrMods)]
     [InlineData("/mcp/other", McpScopePolicies.Fallback)]
     [InlineData("/anything", McpScopePolicies.Fallback)]
     [InlineData(null, McpScopePolicies.Fallback)]
@@ -181,6 +182,17 @@ public sealed class McpScopePoliciesTests
         Assert.False(await McpScopePolicies.AuthorizeRouteAsync(Authorization, Holding(McpScopes.WorkRead), "/session-requests/wait"));
     }
 
+    /// <summary>The Changes mod's note route is the Herdr mods grant's alone: not the shared
+    /// token's, not a grant holding every other scope.</summary>
+    [Fact]
+    public async Task The_change_notes_route_admits_herdr_mods_and_refuses_the_rest()
+    {
+        Assert.True(await McpScopePolicies.AuthorizeRouteAsync(Authorization, Holding(McpScopes.HerdrMods), "/change-notes"));
+        Assert.False(await McpScopePolicies.AuthorizeRouteAsync(
+            Authorization, Holding([.. McpScopes.Grantable.Where(scope => scope != McpScopes.HerdrMods)]), "/change-notes"));
+        Assert.False(await McpScopePolicies.AuthorizeRouteAsync(Authorization, McpScopePolicies.SharedTokenCaller, "/change-notes"));
+    }
+
     [Fact]
     public async Task Mcp_itself_admits_any_caller_and_refuses_no_identity()
     {
@@ -197,17 +209,18 @@ public sealed class McpScopePoliciesTests
 
     /// <summary>The <c>BACKLOG_MCP_TOKEN</c> escape hatch stands in for no particular agent
     /// (local ADR 0058, Phase 1), yet it is a static secret: it holds every grantable scope but
-    /// the telemetry route's and granting, so a leaked one neither feeds the logs route nor
-    /// makes grants.</summary>
+    /// the telemetry route's, granting and the herdr mods', so a leaked one neither feeds the
+    /// logs route, makes grants nor answers the person's questions.</summary>
     [Fact]
-    public async Task The_escape_hatch_holds_every_grantable_scope_but_telemetry_and_granting()
+    public async Task The_escape_hatch_holds_every_grantable_scope_but_telemetry_granting_and_herdr_mods()
     {
         var held = McpScopePolicies.ScopesOf(McpScopePolicies.SharedTokenCaller);
 
         Assert.DoesNotContain(McpScopes.TelemetryWrite, held);
         Assert.DoesNotContain(McpScopes.AgentsGrant, held);
+        Assert.DoesNotContain(McpScopes.HerdrMods, held);
         Assert.All(held, scope => Assert.True(McpScopes.IsGrantable(scope), scope));
-        Assert.Equal(McpScopes.Grantable.Count - 2, held.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(McpScopes.Grantable.Count - 3, held.Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(McpAudit.SharedTokenCaller, McpScopePolicies.CallerOf(McpScopePolicies.SharedTokenCaller));
 
         Assert.False(await McpScopePolicies.AuthorizeRouteAsync(Authorization, McpScopePolicies.SharedTokenCaller, "/v1/logs"));
@@ -246,13 +259,13 @@ public sealed class McpScopePoliciesTests
     }
 
     /// <summary>The Unauthenticated row's offer (local ADR 0059 §2): every grantable scope but
-    /// the six it draws locked. <c>inbox:capture</c> is offered: <c>capture_to_inbox</c> is
+    /// the eight it draws locked. <c>inbox:capture</c> is offered: <c>capture_to_inbox</c> is
     /// served on the desktop listener.</summary>
     [Fact]
-    public void The_unauthenticated_row_offers_every_grantable_scope_but_the_six_locked()
+    public void The_unauthenticated_row_offers_every_grantable_scope_but_the_eight_locked()
     {
         Assert.Equal(
-            [McpScopes.WorkAdmin, McpScopes.DevbookDecide, McpScopes.UiOpen, McpScopes.SessionsDispatch, McpScopes.TelemetryWrite, McpScopes.AgentsGrant],
+            [McpScopes.WorkAdmin, McpScopes.DevbookDecide, McpScopes.FactorySequence, McpScopes.UiOpen, McpScopes.SessionsDispatch, McpScopes.TelemetryWrite, McpScopes.AgentsGrant, McpScopes.HerdrMods],
             McpScopes.NeverUnauthenticated);
 
         Assert.Equal(

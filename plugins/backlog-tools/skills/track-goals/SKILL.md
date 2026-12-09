@@ -6,7 +6,7 @@ argument-hint: "[weekly] [blocked=2] [failing=1]"
 
 # Track the goals
 
-Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled.
+Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled: read by its absolute path with the file-read tool, not a shell command.
 
 Goals and impediments are Work's (local ADR 0075): a refusal names a `work.*` code. A goal **holds** a plan (and each entry with its `+tag`), a task (and its linked pull requests) or a pull request. Backlog's store is the
 only state: a tick over unchanged work changes nothing. Arguments [defaults]: `weekly` (a week, worded for a stakeholder), `blocked` [2]
@@ -25,7 +25,7 @@ worked days, `failing` [1] day of failed checks. **Attended** is a run the perso
    work, never attached: propose `link_change` (`id` the entry, `repository`, `externalId`); a tag alone → *needs you*.
 3. **Attach** a task or plan with `dependsOn` items, one goal holding them all: `attach_to_goal` (`taskId` or `planTag`). Weak: no
    `dependsOn`; title words; an unlinked pull request naming nothing held (`repository`, `number`). No goal, several, or
-   `work.item_in_other_goal` refused → *needs you*.
+   `work.goal.item-belongs-to-one-goal` refused → *needs you*.
 4. **Propose** each weak one with its evidence; `raise_impediment` (naming what it holds back) for a held task `blockedSince` ≥ `blocked`
    worked days or a held open pull request with checks failing ≥ `failing` days that no open impediment holds back; `set_impediment_state`
    `resolved` for one reading `readyToResolve`. Attended → ask in chat. A `/loop` tick → one `ask` (`Yes`, `No`) per proposal not yet asked

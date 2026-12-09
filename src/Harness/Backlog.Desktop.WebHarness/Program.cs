@@ -318,6 +318,9 @@ _ = app.Services.GetRequiredService<AnnotationSyncWorker>();
 // And devbook subject state's loop, the annotations' sibling, on the same terms.
 _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.DevbookSubjects.DevbookSubjectSyncWorker>();
 
+// And factory configuration replication's loop (local ADR 0081 §1), on the same terms.
+_ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.FactoryConfigurations.FactoryConfigurationSyncWorker>();
+
 // And knowledge event replication's loop (local ADR 0050 §2), on the same terms.
 _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.KnowledgeEvents.KnowledgeEventSyncWorker>();
 
@@ -367,6 +370,12 @@ app.Services.GetRequiredService<Backlog.Modules.Sessions.SessionAlertPublisher>(
 
 // And the run subject watch, as the desktop head starts it.
 _ = app.Services.GetRequiredService<Backlog.Modules.Sessions.Adapters.RunSubjectWatch>();
+
+// And the ship flow's watch (local ADR 0081 §6), as the desktop head starts it.
+_ = app.Services.GetRequiredService<Backlog.Modules.Factory.Adapters.ShipWatchTimer>();
+
+// And the parked-run watch, as the desktop head starts it.
+_ = app.Services.GetRequiredService<Backlog.Modules.Factory.Adapters.Gates.ParkedRunWatch>();
 
 // And the notifications startup pass, on the same terms and for the same reason the desktop
 // head starts it.
@@ -419,6 +428,8 @@ app.UseWhen(
         || context.Request.Path.StartsWithSegments(SessionRequestWaitEndpoint.RoutePath)
         // And the report a scheduled run's hook posts (local ADR 0051).
         || context.Request.Path.StartsWithSegments(ScheduleRunReportEndpoint.RoutePath)
+        // And the note the herdr Changes mod leaves on a changed line (local ADR 0058 §4).
+        || context.Request.Path.StartsWithSegments(ChangeNoteEndpoint.RoutePath)
         // And the question relay's hook script (local ADR 0041).
         || context.Request.Path.StartsWithSegments(AskBacklogHook.RoutePath),
     branch => branch.Use(async (context, next) =>
@@ -514,7 +525,8 @@ app.MapGet(SessionRequestWaitEndpoint.RoutePath, async context =>
             sessions: context.RequestServices.GetService<IAgentSessionSource>(),
             sessionId: context.Request.Query["sessionId"].ToString(),
             loops: context.RequestServices.GetService<ILoopRegister>(),
-            contact: context.RequestServices.GetService<DispatcherContact>());
+            contact: context.RequestServices.GetService<DispatcherContact>(),
+            limits: context.RequestServices.GetService<IAgentLimitsReader>());
     }
     catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
     {
@@ -551,6 +563,23 @@ app.MapPost(ScheduleRunReportEndpoint.RoutePath, async context =>
     if (reply.Body.Length == 0) return;
 
     context.Response.ContentType = ScheduleRunReportEndpoint.Reply.ContentType;
+    await context.Response.Body.WriteAsync(reply.Body, context.RequestAborted);
+});
+
+// And the note the herdr Changes mod leaves on a changed line, into this harness's own note
+// store. No token here, for the reason the MCP endpoint has none.
+app.MapPost(ChangeNoteEndpoint.RoutePath, async context =>
+{
+    var reply = await ChangeNoteEndpoint.AcceptAsync(
+        context.Request.Body,
+        context.Request.ContentLength,
+        context.RequestServices.GetRequiredService<IDevbookAnnotationStore>(),
+        context.RequestServices.GetRequiredService<IDevbookFolderSource>(),
+        context.RequestServices.GetRequiredService<IRepositoryDirectory>(),
+        context.RequestAborted);
+
+    context.Response.StatusCode = reply.StatusCode;
+    context.Response.ContentType = ChangeNoteEndpoint.Reply.ContentType;
     await context.Response.Body.WriteAsync(reply.Body, context.RequestAborted);
 });
 

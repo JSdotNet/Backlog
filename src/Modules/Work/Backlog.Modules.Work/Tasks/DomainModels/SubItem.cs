@@ -1,5 +1,5 @@
 using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.SharedKernel.Domain;
+using JSdotNet.Domain.Entities;
 
 namespace Backlog.Modules.Work.Tasks.DomainModels;
 
@@ -8,21 +8,19 @@ namespace Backlog.Modules.Work.Tasks.DomainModels;
 /// identity within the aggregate only. All mutations go through the aggregate
 /// root — setters are internal so callers cannot bypass the root's invariants.
 /// </summary>
-public sealed class SubItem : IEntity
+public sealed class SubItem : Entity<Guid>
 {
     internal SubItem(Guid id, string title, int order, string? notes = null, SubItemStatus status = SubItemStatus.Pending)
+        : base(id)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new ArgumentException("Sub-item title is required.", nameof(title));
 
-        Id = id;
         Title = title;
         Order = order;
         Notes = notes;
         Status = status;
     }
-
-    public Guid Id { get; }
 
     public string Title { get; internal set; }
 

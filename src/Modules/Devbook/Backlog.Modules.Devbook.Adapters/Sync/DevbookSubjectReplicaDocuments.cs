@@ -1,4 +1,5 @@
 using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Abstractions.Rules;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 namespace Backlog.Modules.Devbook.Adapters.Sync;
@@ -60,7 +61,7 @@ public static class DevbookSubjectReplicaDocuments
             return null;
         }
 
-        if (change.Id != DevbookSubject.IdFor(payload.RepositoryAlias, subject)) return null;
+        if (!DevbookSubjectStateRules.OneIdOnEveryDevice.Check((change.Id, payload.RepositoryAlias, subject))) return null;
 
         return new DevbookSubjectState(
             change.Id,

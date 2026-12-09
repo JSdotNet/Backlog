@@ -1,6 +1,5 @@
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Notifications.DomainModels;
-using Backlog.SharedKernel.Results;
 
 using static Backlog.Modules.Notifications.UnitTests.Drafts;
 

@@ -3,7 +3,6 @@ classDiagram
     direction TB
     class Notification {
         <<aggregate root>>
-        +Guid Id
         +Guid OwnerInstanceId
         +NotificationSource Source
         +NotificationSubject? Subject
@@ -31,7 +30,7 @@ classDiagram
         +Close(Guid actingInstanceId, string? reason, DateTimeOffset at) Result
         +IsAbout(NotificationSubject subject) bool
         +CloseForSubject(NotificationSubject subject, string reason, Guid actingInstanceId, DateTimeOffset at) Result
-        +MarkAnswerDelivered(DateTimeOffset at) void
+        +MarkAnswerDelivered(DateTimeOffset at) Result
     }
     class NotificationSource {
         <<value object>>

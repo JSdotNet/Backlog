@@ -1,7 +1,6 @@
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Notifications.DomainModels;
 using Backlog.SharedKernel;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Notifications.Services;
 
@@ -84,10 +83,13 @@ internal sealed class OwnerNotifications(
             foreach (var notification in await repository.ListOpenAsync(cancellationToken).ConfigureAwait(false))
             {
                 if (notification.OwnerInstanceId != Me || !notification.IsAbout(subject)) continue;
-                if (notification.CloseForSubject(subject, reason, Me, time.GetUtcNow()) is Error) continue;
 
-                await repository.SaveAsync(notification, cancellationToken).ConfigureAwait(false);
-                closed++;
+                // One that is not closed this time stays as it was and is not counted.
+                closed += notification.CloseForSubject(subject, reason, Me, time.GetUtcNow()) switch
+                {
+                    Ok => await SavedAsync(notification, 1, cancellationToken).ConfigureAwait(false),
+                    Error => 0,
+                };
             }
 
             return closed;
@@ -111,30 +113,46 @@ internal sealed class OwnerNotifications(
     {
         ArgumentNullException.ThrowIfNull(reply);
 
-        Result<NotificationAnswer> accepted;
+        var accepted = await StoredAsync(reply, cancellationToken).ConfigureAwait(false);
 
+        return accepted switch
+        {
+            Ok<NotificationAnswer> => await HandedOverAsync(reply.NotificationId, accepted, cancellationToken).ConfigureAwait(false),
+            Error => accepted,
+        };
+    }
+
+    /// <summary>Accepts <paramref name="reply"/> under the gate and stores the answer, or the
+    /// refusal with nothing stored.</summary>
+    private async Task<Result<NotificationAnswer>> StoredAsync(NotificationReply reply, CancellationToken cancellationToken)
+    {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             var notification = await repository.GetAsync(reply.NotificationId, cancellationToken).ConfigureAwait(false);
             if (notification is null) return NotificationsErrors.NotFound(reply.NotificationId);
 
-            accepted = notification.Accept(reply, Me, time.GetUtcNow());
-            if (accepted is Error) return accepted;
-
-            await repository.SaveAsync(notification, cancellationToken).ConfigureAwait(false);
+            var accepted = notification.Accept(reply, Me, time.GetUtcNow());
+            return accepted switch
+            {
+                Ok<NotificationAnswer> => await SavedAsync(notification, accepted, cancellationToken).ConfigureAwait(false),
+                Error => accepted,
+            };
         }
         finally
         {
             _gate.Release();
         }
+    }
 
+    private async Task<Result<NotificationAnswer>> HandedOverAsync(Guid notificationId, Result<NotificationAnswer> accepted, CancellationToken cancellationToken)
+    {
         // The answer is stored and settled: a delivery that fails past the handler — the store
         // refusing the delivered mark — leaves it waiting for the next start's replay, and the
         // reply is still the accepted one.
         try
         {
-            await delivery.DeliverAsync(reply.NotificationId, cancellationToken).ConfigureAwait(false);
+            await delivery.DeliverAsync(notificationId, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -158,14 +176,23 @@ internal sealed class OwnerNotifications(
             if (notification is null) return Result.Failure(NotificationsErrors.NotFound(notificationId));
 
             var changed = change(notification);
-            if (changed is Error) return changed;
-
-            await repository.SaveAsync(notification, cancellationToken).ConfigureAwait(false);
-            return changed;
+            return changed switch
+            {
+                Ok => await SavedAsync(notification, changed, cancellationToken).ConfigureAwait(false),
+                Error => changed,
+            };
         }
         finally
         {
             _gate.Release();
         }
+    }
+
+    /// <summary>Stores <paramref name="notification"/> after a change it accepted, and answers
+    /// <paramref name="outcome"/>.</summary>
+    private async Task<TOutcome> SavedAsync<TOutcome>(Notification notification, TOutcome outcome, CancellationToken cancellationToken)
+    {
+        await repository.SaveAsync(notification, cancellationToken).ConfigureAwait(false);
+        return outcome;
     }
 }

@@ -1,5 +1,4 @@
 using Backlog.Modules.Events.Abstractions;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Events.Adapters.FileSystem;
 

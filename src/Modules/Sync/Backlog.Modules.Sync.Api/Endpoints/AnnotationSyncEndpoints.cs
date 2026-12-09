@@ -4,7 +4,6 @@ using Backlog.Modules.Sync.Api.Security;
 using Backlog.Modules.Sync.Features.PullAnnotations;
 using Backlog.Modules.Sync.Features.PushAnnotations;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;
 
@@ -55,17 +54,17 @@ internal static class AnnotationSyncEndpoints
     {
         var changes = request.Annotations ?? [];
 
-        if (changes.Count > SyncRequestLimits.MaximumPushAnnotations)
+        if (!SyncRequestLimits.PushOverTheCapRefusedWhole.Check((changes.Count, SyncRequestLimits.MaximumPushAnnotations)))
         {
             // Refused whole rather than trimmed to the cap, for the reason the
             // task push refuses: a device told 200 for a trimmed batch would move
             // its watermark past remarks nobody stored.
-            return SyncResults.From(
+            return SyncResults.ValidationProblem(
                 context,
-                Result.Failure<PushAnnotationsResponse>(Error.Validation(
+                Error.Validation(
                     SyncErrorCodes.AnnotationBatchTooLarge,
-                    $"A push may carry at most {SyncRequestLimits.MaximumPushAnnotations} annotation changes; this one carried {changes.Count}.")),
-                Results.Ok);
+                    $"A push may carry at most {SyncRequestLimits.MaximumPushAnnotations} annotation changes; this one carried {changes.Count}."),
+                "annotations");
         }
 
         if (OutOfBounds(changes) is { } refusal)

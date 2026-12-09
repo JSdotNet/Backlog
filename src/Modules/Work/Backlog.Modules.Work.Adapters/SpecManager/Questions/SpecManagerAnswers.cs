@@ -4,7 +4,6 @@ using System.Net;
 using Backlog.Modules.Work.Adapters.SpecManager.Api;
 using Backlog.Modules.Work.Adapters.SpecManager.OAuth;
 using Backlog.Modules.Notifications.Abstractions;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -48,7 +47,7 @@ internal sealed partial class SpecManagerAnswers :INotificationAnswerHandler
     private readonly SpecManagerClient _client;
     private readonly SpecManagerSignIn _signIn;
     private readonly Func<INotifications?> _notifications;
-    private readonly Func<INotificationReplication?> _held;
+    private readonly Func<INotificationSnapshots?> _held;
     private readonly bool _defaultInstallation;
     private readonly ILogger _log;
     private readonly Lock _alertsGate = new();
@@ -58,7 +57,7 @@ internal sealed partial class SpecManagerAnswers :INotificationAnswerHandler
         SpecManagerClient client,
         SpecManagerSignIn signIn,
         Func<INotifications?> notifications,
-        Func<INotificationReplication?> held,
+        Func<INotificationSnapshots?> held,
         bool defaultInstallation,
         ILogger? log = null)
     {

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Work.Abstractions.Tasks;
 
@@ -51,6 +52,17 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 /// </summary>
 public static class EntryTextParser
 {
+    /// <summary>
+    /// A duration without a start is no agenda time: a <c>for:</c> on a line with no
+    /// <c>at:</c> is refused as unreadable, because the start is what places the task in
+    /// its day (local ADR 0079).
+    /// </summary>
+    public static readonly Guard<(TimeOnly? Start, string? Duration)> DurationNeedsAStart =
+        Rule.Guard<(TimeOnly? Start, string? Duration)>(
+            "work.task.duration-needs-a-start",
+            slot => slot.Start is not null || slot.Duration is null,
+            slot => $"for:{slot.Duration} has no at: to start from.");
+
     private static readonly Regex MetaLineRegex = new(@"^(\s*`[^`\n]+`\s*)+$", RegexOptions.Compiled);
     private static readonly Regex TokenRegex = new(@"`([^`]+)`", RegexOptions.Compiled);
     /// <summary>A general tag in the body's prose, or a context: <c>#@pc</c> is the
@@ -811,11 +823,11 @@ public static class EntryTextParser
         AgendaTime? agendaTime = null;
         if (agendaStart is { } agendaAt)
         {
-            agendaTime = new AgendaTime(agendaAt, agendaMinutes ?? AgendaTime.DefaultDurationMinutes);
+            agendaTime = new AgendaTime(agendaAt, agendaMinutes);
         }
-        else if (agendaMinutesText is not null)
+        else if (!DurationNeedsAStart.Check((agendaStart, agendaMinutesText)))
         {
-            unreadable.Add(new UnreadableToken("for", agendaMinutesText));
+            unreadable.Add(new UnreadableToken("for", agendaMinutesText!));
         }
 
         // A follow-up date with nobody to follow up with is not a waiting-for: it
@@ -2026,7 +2038,7 @@ public static class EntryTextParser
 
     /// <summary>Rewrites the whole set of <c>repo:</c> tokens. A set rather than a
     /// value because an entry may target several repositories at once
-    /// (<c>.devbook/domain/work/features.md#multi-repo-targeting</c>), and an empty list
+    /// (<c>.devbook/domain/work/features.task.md#multi-repo-targeting</c>), and an empty list
     /// clears them: an entry that targets nothing carries no token rather than an
     /// empty one, the rule every other named field here follows. Deliberately
     /// unrelated to <c>@area</c> — the area is the person's own pile and says

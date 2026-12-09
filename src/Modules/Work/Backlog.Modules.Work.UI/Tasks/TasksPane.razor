@@ -4900,7 +4900,7 @@
     /// <summary>
     /// When the entry is due, when to be reminded of it, whether it comes back,
     /// whether it is in today's My Day, and what it waits on — the five facts
-    /// <c>.devbook/domain/work/features.md#feature-scheduling-and-recurrence</c>,
+    /// <c>.devbook/domain/work/features.task.md#scheduling-and-recurrence</c>,
     /// <c>#feature-my-day</c> and <c>#feature-entry-dependencies</c> add.
     ///
     /// <para>All five are still written by rewriting the metadata line, so typing
@@ -5348,12 +5348,12 @@
                        Calendar's blocks, edited here too. The entry's own field, so it
                        waits for the first save as the Devbook references do. *@
                     <TaskActionGroup Label="Planned hours" TestId="entry-planned-hours">
-                        <PlannedHoursEditor @key="row.Key"
-                                            Blocks="@PlannedHoursOf(row)"
-                                            DefaultDay="@Today"
-                                            Error="@row.PlannedHoursError"
-                                            OnChanged="change => State.SetPlannedHoursAsync(row, change.On, change.Hours)"
-                                            TestId="entry-planned-hours-editor" />
+                        <PlannedHoursField @key="row.Key"
+                                           Blocks="@PlannedHoursOf(row)"
+                                           DefaultDay="@Today"
+                                           RowError="@row.PlannedHoursError"
+                                           Save="(on, hours) => State.SetPlannedHoursAsync(row, on, hours)"
+                                           TestId="entry-planned-hours-editor" />
                     </TaskActionGroup>
                 }
             </Trailing>
@@ -7216,7 +7216,7 @@
                             <h3 class="plan-sections__group-title">Now · in a session</h3>
                             @foreach (var entry in view.Now)
                             {
-                                @RenderPlanSectionRow(entry, PlanSection.Now)
+                                @RenderPlanSectionRow(entry, PlanSection.Now, repository: view.RepositoryOf(entry.Row))
                             }
                         </div>
                     }
@@ -7227,7 +7227,7 @@
                             <h3 class="plan-sections__group-title">@(view.RunState == PlanRunState.Queued || view.RunState == PlanRunState.Running ? "Next · ready, queued with the plan" : "Next · ready")</h3>
                             @foreach (var entry in view.Next)
                             {
-                                @RenderPlanSectionRow(entry, PlanSection.Next)
+                                @RenderPlanSectionRow(entry, PlanSection.Next, repository: view.RepositoryOf(entry.Row))
                             }
                         </div>
                     }
@@ -7250,7 +7250,7 @@
                                     <h4 class="plan-sections__wave-title" data-testid="plan-later-wave-heading">@wave.Heading</h4>
                                     @foreach (var card in wave.Entries)
                                     {
-                                        @RenderPlanSectionRow(card.Entry, PlanSection.Waiting, card.TypeAndDetail)
+                                        @RenderPlanSectionRow(card.Entry, PlanSection.Waiting, card.TypeAndDetail, view.RepositoryOf(card.Entry.Row))
                                     }
                                 </div>
                             }
@@ -7267,7 +7267,7 @@
                         {
                             @foreach (var entry in view.Done)
                             {
-                                @RenderPlanSectionRow(entry, PlanSection.Done)
+                                @RenderPlanSectionRow(entry, PlanSection.Done, repository: view.RepositoryOf(entry.Row))
                             }
                         }
                     </div>
@@ -7354,9 +7354,21 @@
                                         <span class="plan-waves__text">
                                             <span class="plan-waves__card-title" data-testid="plan-wave-card-title">@card.Title</span>
                                             <span class="plan-waves__meta" data-testid="plan-wave-card-meta">@card.MetaLine</span>
-                                            @if (card.StateText.Length > 0)
+                                            @* The list row's two pills, under the meta line
+                                               since a wave column is too narrow to hold them
+                                               on the title's line. *@
+                                            @if (view.RepositoryOf(card.Entry.Row) is not null || card.StateText.Length > 0)
                                             {
-                                                <Badge BaseClass="plan-waves__state" Kind="" Slug="@card.StateSlug" TestId="plan-wave-card-state">@card.StateText</Badge>
+                                                <span class="plan-waves__pills">
+                                                    @if (view.RepositoryOf(card.Entry.Row) is { } named)
+                                                    {
+                                                        <Badge Kind="area" CssClass="plan-waves__repo" TestId="plan-wave-card-repo" Title="@($"Repository: {named}")">@named</Badge>
+                                                    }
+                                                    @if (card.StateText.Length > 0)
+                                                    {
+                                                        <Badge Kind="status" Slug="@card.Entry.State.StatusSlug" CssClass="plan-waves__state" TestId="plan-wave-card-state">@card.StateText</Badge>
+                                                    }
+                                                </span>
                                             }
                                         </span>
                                     </AppButton>
@@ -7465,13 +7477,15 @@
         </section>;
     }
 
-    /// <summary>One entry's line under its group: its number and title, then what the
-    /// group says of it — the session and its stage under Now, the type, points and
-    /// queue state under Next, the state under Later's lists — Done filled in the settled
-    /// tone. Pressed, it opens the entry. Left to right (local ADR 0072 §5): the check-off
-    /// box every task row has, the row, then its latest pull request beside the row and
-    /// never inside it, since a link nested in a button has no keyboard path of its own.</summary>
-    private RenderFragment RenderPlanSectionRow(PlanSectionEntry entry, PlanSection section, string? meta = null) =>
+    /// <summary>One entry's card under its group, drawn as the plain list's row: its number
+    /// and title with what the group says of it on the sub-line — the session's stage
+    /// under Now, the type, points and what it comes after under Next and Later. Pressed,
+    /// it opens the entry. Left to right (local ADR 0072 §5): the check-off circle every
+    /// task row has, the row, the session link, its latest pull request in a column of
+    /// one width — both beside the row and never inside it, since a link nested in a
+    /// button has no keyboard path of its own — then the list's repository pill and its
+    /// status pill in the queue state's colour.</summary>
+    private RenderFragment RenderPlanSectionRow(PlanSectionEntry entry, PlanSection section, string? meta = null, string? repository = null) =>
         @<div @key="entry.Row.Key" class="plan-sections__row-wrap" data-testid="plan-section-row" data-section="@section.ToString()">
             @* The list row's circle, named for the act as TaskItem names it, so the box
                that finishes the entry and the row that opens it never share a name.
@@ -7491,6 +7505,8 @@
                     <span class="task-item__tick" aria-hidden="true">✓</span>
                 }
             </AppButton>
+            @* The title, and under it the sub-line the list row keeps its facts on:
+               the type, points and what it comes after, or the session's stage. *@
             <AppButton BaseClass="plan-sections__row"
                        Variant="ButtonVariant.None"
                        TestId="plan-section-row-open"
@@ -7505,24 +7521,10 @@
                 {
                     <span class="plan-sections__row-meta" data-testid="plan-section-row-stage">@stage</span>
                 }
-                @if (section != PlanSection.Now)
-                {
-                    <Badge BaseClass="plan-sections__row-state"
-                           Kind=""
-                           Slug="@(entry.State.State == PlanEntryQueueState.Done ? "done" : null)"
-                           TestId="plan-section-row-state">@entry.State.Label</Badge>
-                }
+                @* The state the pill beside the button shows, in the button's own
+                   name, so a keyboard reaching the row hears it. *@
+                <span class="sr-only">@($", {entry.State.Label}")</span>
             </AppButton>
-            @if (entry.Row.PullRequestLinks.Count > 0)
-            {
-                @RenderPlanRowPullRequests(entry.Row)
-            }
-            else
-            {
-                @* The pull request column's room, kept on a row without one, so every
-                   row's Done badge stands at the same place. *@
-                <span class="plan-sections__work" aria-hidden="true"></span>
-            }
             @if (section == PlanSection.Now && entry.Row.SessionLinks.Count > 0 && OnOpenSession.HasDelegate)
             {
                 var link = entry.Row.SessionLinks[^1];
@@ -7536,6 +7538,30 @@
                     Session ↗
                 </AppButton>
             }
+            @if (entry.Row.PullRequestLinks.Count > 0)
+            {
+                @RenderPlanRowPullRequests(entry.Row)
+            }
+            else
+            {
+                @* The pull request column's room, kept on a row without one, so every
+                   row's pills stand at the same place. *@
+                <span class="plan-sections__work" aria-hidden="true"></span>
+            }
+            @if (repository is not null)
+            {
+                @* Which repository the entry is for, named only in a plan that spans
+                   more than one (PlanSections.RepositoryLabels), in the list row's own
+                   repository pill. *@
+                <Badge Kind="area" CssClass="plan-sections__row-repo" TestId="plan-section-row-repo" Title="@($"Repository: {repository}")">@repository</Badge>
+            }
+            @* The list row's status pill, last on the row as it is there, in the
+               status palette its queue state maps to. *@
+            <Badge Kind="status"
+                   Slug="@entry.State.StatusSlug"
+                   CssClass="plan-sections__row-state"
+                   TestId="plan-section-row-state"
+                   aria-hidden="true">@entry.State.Label</Badge>
         </div>;
 
     /// <summary>

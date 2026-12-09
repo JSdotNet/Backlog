@@ -4,7 +4,6 @@ using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel.Markdown;
-using Backlog.SharedKernel.Results;
 using Backlog.Tests;
 using Microsoft.Extensions.Time.Testing;
 
@@ -519,6 +518,124 @@ public sealed class ValidationQuestionTests : IDisposable
         Assert.StartsWith("## Review links\n", draft.BodyMarkdown, StringComparison.Ordinal);
     }
 
+    private static readonly string[] FullStages = ["Scope", "Review", "Verify", "Build & Test", "Ready", "Personal Validation", "Create Pull Request"];
+    private const int FullGate = 5;
+
+    [Fact]
+    public async Task The_body_carries_the_ready_output_and_a_line_per_earlier_reported_stage_before_the_handoff()
+    {
+        var surface = Surface();
+        var run = await Start(surface, stages: FullStages);
+        await surface.UpdateStageAsync(Worktree, run, 0, "done", output: "Two defects,\none change.", cancellationToken: Cancellation);
+        await surface.UpdateStageAsync(Worktree, run, 1, "done", output: "No findings.", cancellationToken: Cancellation);
+        await surface.UpdateStageAsync(Worktree, run, 2, "skipped", output: "No runtime change.", cancellationToken: Cancellation);
+        // Build & Test is never reported: a pending stage takes no line.
+        await surface.UpdateStageAsync(Worktree, run, 4, "done", output: "Open items for the gate: AC 6 not demonstrated.", cancellationToken: Cancellation);
+
+        await surface.UpdateStageAsync(Worktree, run, FullGate, "in_progress", output: "Held at the gate.", cancellationToken: Cancellation);
+
+        Assert.Equal(
+            "## Ready\n\n"
+            + "Open items for the gate: AC 6 not demonstrated.\n\n"
+            + "## Stages\n\n"
+            + "- **Scope** · done: Two defects, one change.\n"
+            + "- **Review** · done: No findings.\n"
+            + "- **Verify** · skipped: No runtime change.\n\n"
+            + "## Handoff\n\n"
+            + "Held at the gate.\n",
+            Assert.Single(_notifications.Published).Draft.BodyMarkdown);
+    }
+
+    [Fact]
+    public async Task A_stage_after_the_gate_or_one_reported_without_output_takes_no_line()
+    {
+        var surface = Surface();
+        var run = await Start(surface, stages: FullStages);
+        await surface.UpdateStageAsync(Worktree, run, 0, "done", cancellationToken: Cancellation);
+        await surface.UpdateStageAsync(Worktree, run, 1, "blocked", output: "Waiting on the coordinator.", cancellationToken: Cancellation);
+        await surface.UpdateStageAsync(Worktree, run, 6, "skipped", output: "Not yet.", cancellationToken: Cancellation);
+
+        await surface.UpdateStageAsync(Worktree, run, FullGate, "in_progress", output: "Held at the gate.", cancellationToken: Cancellation);
+
+        var body = Assert.Single(_notifications.Published).Draft.BodyMarkdown!;
+        Assert.StartsWith("## Stages\n\n- **Review** · blocked: Waiting on the coordinator.\n\n## Handoff\n", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("Scope", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("Not yet.", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("## Ready", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_web_link_an_earlier_stage_recorded_is_listed_after_the_gates_own_once_and_a_desktop_only_one_is_not()
+    {
+        var surface = Surface();
+        var run = await Start(surface, stages: FullStages);
+        await surface.UpdateStageAsync(
+            Worktree, run, 3, "done",
+            output: "Green.",
+            links:
+            [
+                new("Report", "https://ci.example.com/run/7", "The test report"),
+                new("App", "http://localhost:5000", null),
+                new("Docs", "https://learn.microsoft.com/dotnet", null)
+            ],
+            cancellationToken: Cancellation);
+
+        await surface.UpdateStageAsync(
+            Worktree, run, FullGate, "in_progress",
+            output: "Held at the gate.",
+            links: [new("Docs", "https://learn.microsoft.com/dotnet", null)],
+            cancellationToken: Cancellation);
+
+        var body = Assert.Single(_notifications.Published).Draft.BodyMarkdown!;
+        Assert.StartsWith(
+            "## Review links\n\n"
+            + "- [Docs](https://learn.microsoft.com/dotnet)\n"
+            + "- [Report](https://ci.example.com/run/7) — The test report\n\n"
+            + "## Stages\n",
+            body,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("localhost", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_stages_line_is_capped_and_ends_with_an_ellipsis()
+    {
+        var surface = Surface();
+        var run = await Start(surface, stages: FullStages);
+        await surface.UpdateStageAsync(Worktree, run, 2, "done", output: new string('€', 1_000), cancellationToken: Cancellation);
+
+        await surface.UpdateStageAsync(Worktree, run, FullGate, "in_progress", output: "Held at the gate.", cancellationToken: Cancellation);
+
+        var body = Assert.Single(_notifications.Published).Draft.BodyMarkdown!;
+        var line = body.Split('\n').Single(part => part.StartsWith("- **Verify** · done: ", StringComparison.Ordinal));
+        Assert.EndsWith("€…", line, StringComparison.Ordinal);
+        Assert.InRange(Encoding.UTF8.GetByteCount(line), 500, 700);
+        Assert.EndsWith("## Handoff\n\nHeld at the gate.\n", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task With_the_ready_output_and_the_stages_the_body_still_fits_and_ends_with_the_truncation_line()
+    {
+        var surface = Surface();
+        var run = await Start(surface, stages: FullStages);
+        for (var stage = 0; stage < 4; stage++)
+        {
+            await surface.UpdateStageAsync(Worktree, run, stage, "done", output: new string('x', 2_000), cancellationToken: Cancellation);
+        }
+
+        await surface.UpdateStageAsync(Worktree, run, 4, "done", output: new string('r', 20_000), cancellationToken: Cancellation);
+
+        await surface.UpdateStageAsync(Worktree, run, FullGate, "in_progress", output: new string('€', 20_000), cancellationToken: Cancellation);
+
+        var body = Assert.Single(_notifications.Published).Draft.BodyMarkdown!;
+        Assert.InRange(Encoding.UTF8.GetByteCount(body), 30 * 1024, 32 * 1024);
+        Assert.StartsWith("## Ready\n\n", body, StringComparison.Ordinal);
+        Assert.Contains("\n## Stages\n", body, StringComparison.Ordinal);
+        // The Ready section is capped too, so the handoff still shows.
+        Assert.Contains("## Handoff\n\n€€€", body, StringComparison.Ordinal);
+        Assert.Contains("truncated", body.Split('\n')[^1], StringComparison.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public async Task Dismiss_records_nothing_on_the_runs_approval_and_marks_the_question_dismissed()
     {
@@ -990,9 +1107,9 @@ public sealed class ValidationQuestionTests : IDisposable
     private SessionValidationAnswers Answers(LocalDeliverySurfaceLifecycle surface) =>
         new(surface, followUps: _followUps);
 
-    private static async Task<string> Start(LocalDeliverySurfaceLifecycle surface, string? repository = null, string skill = "flow-code", string? prompt = null, string title = "notifications:11 - Raise notifications")
+    private static async Task<string> Start(LocalDeliverySurfaceLifecycle surface, string? repository = null, string skill = "flow-code", string? prompt = null, string title = "notifications:11 - Raise notifications", string[]? stages = null)
     {
-        var run = (await surface.StartRunAsync(Worktree, skill, title, Stages, repository: repository, cancellationToken: Cancellation)).RunId;
+        var run = (await surface.StartRunAsync(Worktree, skill, title, stages ?? Stages, repository: repository, cancellationToken: Cancellation)).RunId;
 
         if (prompt is not null) await surface.RecordPromptAsync(Worktree, run, prompt, cancellationToken: Cancellation);
 

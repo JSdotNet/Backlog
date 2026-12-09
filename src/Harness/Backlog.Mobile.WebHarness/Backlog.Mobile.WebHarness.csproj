@@ -17,6 +17,8 @@
     <!-- The device half of cloud sync. This harness keeps its credential under
          its own content root, so it and the desktop harness are two devices. -->
     <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.Adapters\Backlog.Modules.Sync.Adapters.csproj" />
+    <!-- Work's published surface, for the stand-up seed (local ADR 0078, decision Q1). -->
+    <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
   </ItemGroup>
 
   <ItemGroup>

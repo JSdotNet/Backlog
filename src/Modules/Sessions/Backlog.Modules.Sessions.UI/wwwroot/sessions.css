@@ -1408,6 +1408,24 @@
     min-width: 0;
 }
 
+/* A frame read from the published evidence: on a line of its own above its file
+   name, as wide as the panel allows and no taller than a glance needs. */
+.sessions-stage__frame {
+    display: block;
+    flex-basis: 100%;
+    max-width: 100%;
+    max-height: 18rem;
+    object-fit: contain;
+    object-position: left top;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-sm);
+}
+
+.sessions-stage__frames-source {
+    margin: 0 0 var(--spacing-2xs);
+    color: var(--color-text-secondary);
+}
+
 /* The run details, folded under the footnote: the run's identity and context, its
    tokens, its tool calls and its servers side by side on a wide pane, stacked on a
    narrow one. */

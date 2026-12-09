@@ -36,6 +36,9 @@ node .devbook/_tools/devbook-meta/build.mjs --write
 # One scope only
 node .devbook/_tools/devbook-meta/build.mjs --write --scope tech
 
+# Also join every chapter's tests with one run's evidence manifest: trace.md and trace.json beside it
+node .devbook/_tools/devbook-meta/build.mjs --check --results .wip/evidence/manifest.json
+
 # Point at a repository other than the working directory
 node .devbook/_tools/devbook-meta/build.mjs --root ../other-repo
 
@@ -105,6 +108,7 @@ followed, so a scoped graph stays about its own folder.
 | `naming.mjs` | Derives `naming.json` from the graph `buildGraph` already holds — its nodes and the chapter ledes it keeps beside them — so the register costs no second read of the corpus. |
 | `scenarios-index.mjs` | Derives `scenarios.json` from the register `buildGraph` keeps beside its nodes, which `scenario.mjs`'s pass builds while it checks the pages — so the register costs no second read of the corpus, and `graph.json` keeps its shape. |
 | `build.mjs` | CLI wrapper: writes all four artifacts per scope, deletes the retired `annotations.json` where an earlier release left one, runs `demo-template.mjs`'s check, prints stats, exits non-zero on errors. |
+| `trace.mjs` | The trace table behind `build.mjs --results <manifest>`: validates the manifest with `evidence-manifest.mjs`, joins it with every chapter's `tests`, and writes `trace.md` and `trace.json` beside the manifest. See [The trace table](#the-trace-table). |
 | `delta.mjs` | The change folder's merge. `--check <change>` resolves every delta under `openspec/changes/<change>/devbook-delta/` to its target file and heading and lints each merged result; `--apply <change>` does the same, then, given `--accepted-hash <fingerprint>` equal to the change's current hash, writes the merges and moves the folder to `archive/<date>-<name>/`. A `*.demo.html` directly in a `devbook-delta/domain/<context>/` folder is the one other file allowed there: `--check` runs `demo.mjs`'s `demoFileIssues` over it and `--apply` replaces its target whole. Once every delta merges, `--check` lays the change's merges over the corpus in memory and runs `scenario.mjs`'s pass over the result, reporting each journey problem the change introduces — a `Proved by:` naming no part, an `actor`, `flags`, or `settings` entry that does not resolve — against the delta that causes it, so it surfaces before the change is decided rather than at archive. The graph build imports `checkDelta`, so every open delta is checked exactly as a merge would check it. `gateCheck`, before the merge, refuses unless `--accepted-hash` — the fingerprint a host recorded the acceptance at, through `devbook.decision@1` — equals the change's current hash; the host refuses the acceptance itself while a `question` note is open anywhere in the change. The merge stamps nothing on the chapters it lands in. |
 | `chapter-hash.mjs` | CLI over `metadata.mjs`'s `chapterFingerprint`: prints the content fingerprint of an addressed chapter, or of a change over its proposal and every delta, with every demo the block belongs to folded in — `<page>.demo.html` into `<page>.md`'s file block, the context's `demo.html` into `context.md`'s, and any demo a block's `demo` field names into that block — each without its managed region, so `demo-template.mjs --refresh` moves no fingerprint. A host records a decision against it, so the value recorded and the value checked come from one function. Run it from the repository root. The value is `devbook.chapter.fingerprint@1`, stated in `../../resources/chapter-fingerprint.md` for a host to recompute; `metadata.mjs` exports the text each value digests — `chapterText`, `chapterFingerprintText`, `changeText` — beside the value. |
 | `chapter-fingerprint.vector.json` | The shared vector every implementation of the fingerprint is tested against: block and change cases, each with its canonical text and value. `chapter-fingerprint.test.mjs` runs it in-process and through `chapter-hash.mjs`, with `node --test chapter-fingerprint.test.mjs`. |
@@ -114,11 +118,55 @@ followed, so a scoped graph stays about its own folder.
 | `paths.mjs` | `resolveInside(root, given)`: resolves a path against the repository root and throws, with code `EOUTSIDE`, when it lands outside it. Every read of a path from an argument, a chapter, a spec header, or a scanned tree goes through it. `../scenarios/parse.mjs` carries the same function. |
 | `c4.mjs` | Reads the arc42 folder's Structurizr DSL workspace — the subset the C4 model decision supports, `!include` of a relative file under the workspace's `c4/` folder, `!element` reopening a system or container declared before it at the top of the model, and an `image` view on a component whose `mermaid` source is a relative `.mmd` file under `c4/generated/` included — into elements with hierarchical identifiers — an unnamed element gets `~<slug>`, which no reference can name — relationships, views, deployment environments, and problems. A dynamic step must rest on a relationship, implied from the elements inside its ends or run in reverse as a response. Anything outside the subset is a problem with its file and line, never dropped. `parseWorkspace(text, { include, source })` reads text, checking an image view's source path by its shape alone without a `source` resolver; `readWorkspace(path, { root })` reads a file, its includes, and each image view's generated source from disk, attaching the source's text to the view; `node c4.mjs <workspace.dsl>` prints the reading as JSON. A workspace that does not start with `!identifiers hierarchical` is a problem, though a later one is still honoured. |
 | `c4-graph.mjs` | Puts the C4 model into the graph. When `.devbook/arc42/workspace.dsl` exists it reads it with `c4.mjs`, adds an `element` node per element and a `view` node per view, and `contains` and `relationship` edges between elements. Every `![…](c4:<key>)` outside a fence or code span is an `embeds` edge from its section to the view, and every `c4` and `c4-touches` entry an edge of that name to the element. Errors: every problem the reader reports — an unknown or duplicate identifier, an unresolved include, a dynamic step no relationship backs among them — an element without a one-line description, an embed or field naming nothing the workspace defines, a view embedded more than once, a view embedded in a chapter its kind does not belong to — an `image` view only in a building block's `## Structure` — and a `code` entry that is a file. Warnings: a view no chapter embeds, a `code` folder that does not exist. The graph build calls `c4Graph` once the corpus is read. |
+| `c4-fitness.mjs` | C4 relation fitness, called by `c4Graph`. A relationship in a file under `c4/generated/` is a code reference, one in a hand-written file a drawn relation. A code reference between two different hand-written elements with no drawn relation from an element holding its source to one holding its destination, a drawn relation between two code-covered elements with no code reference at or below it, and an entry of `.devbook/arc42/c4/relation-exceptions.json` that excuses nothing are findings: warnings below `policy.testing.level` 3 in `.devbook/config.json` (default 1), errors from 3. A malformed exceptions file, or an exception naming no element, is always an error. |
 | `units.mjs` | Lists the sync units — an aggregate with what it owns and the rules that name it, a domain service, a feature, a switch, a `user` or `technical` actor, a building block, a design component, one shared-types unit per context — each with its chapters. `--groups` joins units a requirement naming two aggregates and no feature ties together, and sets aside a group past `--max-group-chapters` (default 40); `--json` prints it for a sweep. Which units a sweep levels, and which way, is Backlog's; the tool carries no direction. Orphans — an event naming no raiser, a term with two homes, a requirement naming nothing — are listed beside. The rules are "Sync units" in `devbook-chapter-metadata.md`. Reads the graph and writes nothing. |
-| `*.test.mjs` | Self-contained checks, one per rule that was worth pinning: run one with `node <file>`, all of them with `node --test "*.test.mjs"`. Each prints `PASS`/`FAIL` per case and exits non-zero on the first failure, so no framework is installed to read them. `behaviour-files.test.mjs` covers the `requirements.md` and invariants-subpage types, the subpage naming and placement checks, the three coverage warnings, and the typed `related` pairing; `design-requirements.test.mjs` covers `design/`'s `requirement` type and its `e2e` level; `change-folder.test.mjs` runs a fixture change through the index, `--check`, and `--apply`; `naming.test.mjs` pins the term register's shape and what it counts as a term; `scenarios-index.test.mjs` pins the scenario register's shape over the graph output; `prose-links.test.mjs` covers the prose-link warnings; `demo.test.mjs` covers every demo rule and the fingerprint that folds a demo into its page; `demo-delta.test.mjs` covers a demo delta through `--check`, the fingerprint, and `--apply`, and the `demo-meta` rule. `change-scenarios.test.mjs` covers the corpus-wide scenario rules `--check` runs over the corpus as a change would leave it. `c4-graph.test.mjs` covers the C4 fields, the debt ladder, and every error and warning the graph build reports about the workspace and its embeds. |
+| `*.test.mjs` | Self-contained checks, one per rule that was worth pinning: run one with `node <file>`, all of them with `node --test "*.test.mjs"`. Each prints `PASS`/`FAIL` per case and exits non-zero on the first failure, so no framework is installed to read them. `behaviour-files.test.mjs` covers the `requirements.md` and invariants-subpage types, the subpage naming and placement checks, the coverage warnings, and the typed `related` pairing; `design-requirements.test.mjs` covers `design/`'s `requirement` type and its `e2e` level; `proof-level.test.mjs` covers the level of proof the graph build holds each rule chapter to and the severity `policy["testing.level"]` gives it; `scenario-name.test.mjs` covers which `tests` entries carry a test title and the name drift reported when it names no case; `trace.test.mjs` covers the trace's rows, columns, and flags, the level each flag blocks from, and the files `--results` writes; `rule-and-quality.test.mjs` covers a `rule` id's uniqueness and a quality scenario's `count`, `bench`, and `slo`; `change-folder.test.mjs` runs a fixture change through the index, `--check`, and `--apply`; `naming.test.mjs` pins the term register's shape and what it counts as a term; `scenarios-index.test.mjs` pins the scenario register's shape over the graph output; `prose-links.test.mjs` covers the prose-link warnings; `demo.test.mjs` covers every demo rule and the fingerprint that folds a demo into its page; `demo-delta.test.mjs` covers a demo delta through `--check`, the fingerprint, and `--apply`, and the `demo-meta` rule. `change-scenarios.test.mjs` covers the corpus-wide scenario rules `--check` runs over the corpus as a change would leave it. `c4-fitness.test.mjs` covers relation fitness both ways, its exceptions, and its severity by level. `c4-graph.test.mjs` covers the C4 fields, the debt ladder, and every error and warning the graph build reports about the workspace and its embeds. |
 
 This folder is self-contained — copy it into a repository as
 `.devbook/_tools/devbook-meta/` and it runs with no other files installed.
+
+## The trace table
+
+`--results <manifest>` joins every chapter's `tests` with one run's evidence manifest — the
+`manifest.json` `evidence-manifest.schema.json` fixes — and writes the result beside it, as
+`trace.md` and `trace.json`. It reads the manifest only, never a runner's own format, and the
+whole graph whatever `--scope` says. An unreadable or invalid manifest is an error and writes
+nothing.
+
+One row per rule chapter, per chapter that links a test, and per chapter an item claims. A
+journey has no row of its own: a `journey` item carries one outcome for the whole walk, and it
+lands on every requirement whose `Proved by:` names one of its parts.
+
+| Column | Holds |
+| --- | --- |
+| Chapter | The chapter's address, `<path>#<slug>` |
+| Kind | Its `type`; `quality` for a chapter 10 scenario with a `count` or `bench` link or a `perf` item |
+| Expected | The levels its file implies — a requirement `seam`, `integration`, `e2e`; an invariant `unit`; a design requirement `e2e`; a quality scenario `count`, `bench` |
+| Linked | The levels its `tests` reach, derived `e2e` entries included |
+| Result | `failed` when any `test`, `perf`, or journey item failed, else `skipped` when one skipped, else `passed`; empty with no item. A requirement reads the `journey` items of the journeys its `Proved by:` cases name; a `red-run` counts for nothing |
+| Proof | The weakest `verdict` of its `proof` items — a `rule:<id>` claim lands on the invariant whose `rule` names it — or `not run` for an invariant with a `rule` when other proof items exist; empty when the manifest has none |
+| Flag | Every flag below that applies |
+
+Each flag fails the check from the `policy["testing.level"]` the test-evidence decision gives
+it and warns below; the trace prints a blocking one in bold.
+
+| Flag | Raised when | Blocks from |
+| --- | --- | --- |
+| no test linked | A rule chapter has no `tests` and no `Proved by:` case | 2 |
+| wrong level | Its links reach none of the expected levels, or a `Proved by:` requirement has no `e2e` | 2 |
+| linked test missing | It links a test and no item of the kind that answers it claims it, while the manifest holds that kind — `test` for an authored link, `perf` for a quality scenario's, `journey` for a derived `e2e` | 2 |
+| skipped, failed | The result | 2 |
+| name drift | An authored link's test title names none of its `#### Scenario:` cases | 3 |
+| no run | A journey its `Proved by:` cases name has no `journey` item in the manifest and no `run.json` committed in its run folder; left to linked test missing when that already covers it | 3 |
+| stale run | That run's `signature` — the `run.json` the `journey` item names, else the committed one — is missing or differs from the journey's signature today | 3 |
+| vacuous, miswired, inconclusive | The proof | 4 |
+
+The check already reports no test linked, wrong level, and name drift from the chapter alone,
+so the trace counts only the rest. A kind of item the manifest holds none of leaves its column
+empty and flags nothing missing: a procedure the repository has not adopted is reported once, at
+`info`, and never fails. An item claiming no chapter, journey, or `rule` is a warning. A run
+whose `run.json` cannot be read, or a journey signed without `../scenarios/` beside this
+folder, is never called stale.
 
 ## Output shape: `graph.json`
 
@@ -302,7 +350,11 @@ each expects, without building a command.
 | `index` or `number` on a chapter block rather than the file-level block | error |
 | A `number` field disagreeing with the number in its own filename | warning |
 | A `tests` entry not in `<level>:<runner>:<selector>` form | error |
-| A `tests` entry whose level is outside `unit`, `integration`, `e2e` | error |
+| A `tests` entry whose level is outside `unit`, `seam`, `integration`, `e2e`, or `count` or `bench` outside a quality scenario of arc42 chapter 10 | error |
+| An `slo` outside a quality scenario, or one that is a list or empty | error |
+| A `rule` id two invariants name | error |
+| A rule chapter with no `tests`, with `tests` at no level its file implies, or a `Proved by:` requirement with no derived `e2e` entry | warning; error from `policy["testing.level"]` 2 |
+| A requirement's `tests` entry ending in a test title — a spec's `#<title>`, a snake_case `dotnet` method, a pytest function — that names none of its `#### Scenario:` cases, as written or in snake_case | warning; error from `policy["testing.level"]` 3 |
 | A `tests` entry that is a `<path>#<slug>` chapter reference rather than a test identifier | error |
 | A `tests` entry naming a runner the tooling has no command for | warning |
 | A folder-specific field (`depends-on`, `aliases`, `feature-flag`, `role`, `version`, `alternatives`) on the file-level block | error |
@@ -410,12 +462,12 @@ A numbered area carries `number` on every entry it could resolve one for, and
 "entries": [
   { "type": "file", "name": "README.md", "path": ".devbook/arc42/adr/README.md",
     "title": "Architecture Decisions", "root": true },
-  { "type": "file", "name": "2-record-decisions.md", "path": ".devbook/arc42/adr/2-record-decisions.md",
-    "title": "Record Decisions", "number": 2, "date": "2025-11-02" },
-  { "type": "file", "name": "7-use-postgres.md", "path": ".devbook/arc42/adr/7-use-postgres.md",
-    "title": "Use PostgreSQL", "number": 7, "date": "2026-03-04" },
-  { "type": "file", "name": "10-adopt-aspire.md", "path": ".devbook/arc42/adr/10-adopt-aspire.md",
-    "title": "Adopt .NET Aspire", "number": 10, "date": "2026-07-19" }
+  { "type": "file", "name": "0002-api.md", "path": ".devbook/arc42/adr/0002-api.md",
+    "title": "API", "number": 2, "date": "2025-11-02" },
+  { "type": "file", "name": "0007-storage.md", "path": ".devbook/arc42/adr/0007-storage.md",
+    "title": "Storage", "number": 7, "date": "2026-03-04" },
+  { "type": "file", "name": "0010-hosting.md", "path": ".devbook/arc42/adr/0010-hosting.md",
+    "title": "Hosting", "number": 10, "date": "2026-07-19" }
 ]
 ```
 
@@ -482,7 +534,7 @@ Ordering never comes from one document listing its siblings. Per directory:
    `DIRECTORY_CONVENTION` table). A convention-covered directory missing its root
    document is a warning; two `index: root` in one directory is an error.
 2. If anything left carries a **number** — from the `number` field, or parsed
-   from a numbered filename such as `09-…`, `7-…`, or `ADR-0007-…` — the
+   from a numbered filename such as `09-…`, `0007-…`, or `ADR-0007-…` — the
    directory sorts by that number ascending, so 10 follows 7. Unnumbered entries
    are filename-sorted after the numbered run.
 3. Otherwise the folder convention's prescribed sequence applies, with anything

@@ -1,7 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Work.Goals;
 using Backlog.Modules.Work.Goals.DomainModels;
-using Backlog.SharedKernel.Results;
 
 using static Backlog.Modules.Work.UnitTests.Goals.MakeImpediment;
 
@@ -20,10 +19,10 @@ public sealed class ImpedimentInvariantTests
     [InlineData("   ")]
     public void An_impediment_has_a_title(string? title)
     {
-        Assert.Equal("work.impediment_without_title", Assert.IsType<Error>(Impediment.Raise(Guid.NewGuid(), title, Wed14).Value).Code);
+        Assert.Equal("work.impediment.has-a-title", Assert.IsType<Error>(Impediment.Raise(Guid.NewGuid(), title, Wed14).Value).Code);
 
         var impediment = Raised();
-        Assert.Equal("work.impediment_without_title", Assert.IsType<Error>(impediment.Rename(title).Value).Code);
+        Assert.Equal("work.impediment.has-a-title", Assert.IsType<Error>(impediment.Rename(title).Value).Code);
         Assert.Equal("Bank sample files missing", impediment.Title);
     }
 
@@ -75,7 +74,9 @@ public sealed class ImpedimentInvariantTests
 
         var moved = impediment.MoveTo(to, Fri16.AddDays(3));
 
-        Assert.Equal("work.impediment_move_not_allowed", Assert.IsType<Error>(moved.Value).Code);
+        var refused = Assert.IsType<Error>(moved.Value);
+        Assert.Equal("work.impediment.moves-forward", refused.Code);
+        Assert.Equal(ErrorType.Conflict, refused.Type);
         Assert.Equal(before, impediment.History);
     }
 
@@ -117,7 +118,9 @@ public sealed class ImpedimentInvariantTests
         var impediment = Raised();
         Assert.IsType<Ok>(impediment.MoveTo(ImpedimentState.Resolved, Thu15).Value);
 
-        Assert.Equal("work.impediment_resolved", Assert.IsType<Error>(impediment.MoveTo(to, Fri16).Value).Code);
+        var refused = Assert.IsType<Error>(impediment.MoveTo(to, Fri16).Value);
+        Assert.Equal("work.impediment.resolved-stays-resolved", refused.Code);
+        Assert.Equal(ErrorType.Conflict, refused.Type);
         Assert.Equal(2, impediment.History.Count);
     }
 
@@ -164,7 +167,7 @@ public sealed class ImpedimentInvariantTests
 
         var moved = impediment.MoveTo(ImpedimentState.Reported, Wed14);
 
-        Assert.Equal("work.impediment_move_before_last_step", Assert.IsType<Error>(moved.Value).Code);
+        Assert.Equal("work.impediment.every-move-is-recorded", Assert.IsType<Error>(moved.Value).Code);
         Assert.Single(impediment.History);
         Assert.IsType<Ok>(impediment.MoveTo(ImpedimentState.Reported, Thu15).Value);
     }
@@ -203,7 +206,7 @@ public sealed class ImpedimentInvariantTests
     [InlineData("acme/payments", 0)]
     [InlineData("acme/payments", -3)]
     public void A_held_back_pull_request_names_its_repository_and_a_positive_number(string? repository, int? number) =>
-        Assert.Equal("work.held_back_item_without_identity", Assert.IsType<Error>(HeldBackItem.ForPullRequest(repository, number).Value).Code);
+        Assert.Equal("work.impediment.held-back-item-names-its-identity", Assert.IsType<Error>(HeldBackItem.ForPullRequest(repository, number).Value).Code);
 
     [Theory]
     [InlineData(null)]
@@ -212,12 +215,12 @@ public sealed class ImpedimentInvariantTests
     [InlineData("+")]
     [InlineData(" + ")]
     public void A_held_back_plan_names_a_non_blank_tag(string? tag) =>
-        Assert.Equal("work.held_back_item_without_identity", Assert.IsType<Error>(HeldBackItem.ForPlan(tag).Value).Code);
+        Assert.Equal("work.impediment.held-back-item-names-its-identity", Assert.IsType<Error>(HeldBackItem.ForPlan(tag).Value).Code);
 
     [Fact]
     public void A_held_back_task_names_its_id_and_a_plan_is_kept_without_its_sigil()
     {
-        Assert.Equal("work.held_back_item_without_identity", Assert.IsType<Error>(HeldBackItem.ForTask(Guid.Empty).Value).Code);
+        Assert.Equal("work.impediment.held-back-item-names-its-identity", Assert.IsType<Error>(HeldBackItem.ForTask(Guid.Empty).Value).Code);
 
         var plan = HeldPlan(" +goals-standup ");
         Assert.Equal(HeldBackKind.Plan, plan.Kind);
@@ -237,14 +240,14 @@ public sealed class ImpedimentInvariantTests
         impediment.HoldBack(HeldPullRequest("acme/payments", 412));
         var history = impediment.History.ToList();
 
-        Assert.False(impediment.Release(HeldTask(Guid.NewGuid())));
-        Assert.False(impediment.Release(HeldPullRequest("acme/payments", 413)));
-        Assert.False(impediment.Release(HeldPlan("goals-standup")));
+        Assert.IsType<Error>(impediment.Release(HeldTask(Guid.NewGuid())).Value);
+        Assert.IsType<Error>(impediment.Release(HeldPullRequest("acme/payments", 413)).Value);
+        Assert.IsType<Error>(impediment.Release(HeldPlan("goals-standup")).Value);
 
         Assert.Equal([HeldTask(task), HeldPullRequest("acme/payments", 412)], impediment.HoldsBack);
         Assert.Equal(history, impediment.History);
 
-        Assert.True(impediment.Release(HeldPullRequest("ACME/payments", 412)));
+        Assert.IsType<Ok>(impediment.Release(HeldPullRequest("ACME/payments", 412)).Value);
         Assert.Equal([HeldTask(task)], impediment.HoldsBack);
     }
 

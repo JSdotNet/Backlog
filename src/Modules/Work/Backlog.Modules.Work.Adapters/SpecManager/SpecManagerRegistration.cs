@@ -104,7 +104,7 @@ public static class SpecManagerRegistration
             sp.GetRequiredService<SpecManagerSignIn>(),
             sp.GetService<IConnectedTargets>(),
             sp.GetRequiredService<INotifications>(),
-            sp.GetService<INotificationReplication>(),
+            sp.GetService<INotificationSnapshots>(),
             sp.GetRequiredService<ISpecManagerLinkedWorkLookup>(),
             sp.GetRequiredService<TimeProvider>(),
             IsDefaultInstallation(sp),
@@ -114,7 +114,7 @@ public static class SpecManagerRegistration
             sp.GetRequiredService<SpecManagerClient>(),
             sp.GetRequiredService<SpecManagerSignIn>(),
             sp.GetRequiredService<INotifications>(),
-            sp.GetService<INotificationReplication>(),
+            sp.GetService<INotificationSnapshots>(),
             IsDefaultInstallation(sp),
             sp.GetService<ILogger<SpecManagerNotificationSync>>()));
 
@@ -141,7 +141,7 @@ public static class SpecManagerRegistration
             sp.GetRequiredService<SpecManagerClient>(),
             sp.GetRequiredService<SpecManagerSignIn>(),
             sp.GetService<INotifications>,
-            sp.GetService<INotificationReplication>,
+            sp.GetService<INotificationSnapshots>,
             IsDefaultInstallation(sp),
             sp.GetService<ILogger<SpecManagerAnswers>>())));
 

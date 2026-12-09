@@ -1,6 +1,5 @@
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Events.Services;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Events.UnitTests;
 
@@ -29,7 +28,7 @@ public sealed class EventsPaneDecideTests : EventsPaneFixture
         var back = await Pane.MoveToAsync(id, KnowledgeEventState.Considering, Token);
 
         Assert.Equal([KnowledgeEventState.Attended, KnowledgeEventState.Harvested], going.Moves.Forward);
-        Assert.Equal("knowledge_event.state_backward", Assert.IsType<Error>(back.Value).Code);
+        Assert.Equal("events.knowledge-event.state-moves-only-forward", Assert.IsType<Error>(back.Value).Code);
         Assert.Equal(KnowledgeEventState.Going, Assert.IsType<Ok<KnowledgeEventDto>>((await Pane.GetAsync(id, Token)).Value).Value.State);
     }
 
@@ -41,7 +40,7 @@ public sealed class EventsPaneDecideTests : EventsPaneFixture
 
         var moved = await Pane.MoveToAsync(id, KnowledgeEventState.Harvested, Token);
 
-        Assert.Equal("knowledge_event.state_final", Assert.IsType<Error>(moved.Value).Code);
+        Assert.Equal("events.knowledge-event.harvested-and-skipped-are-final", Assert.IsType<Error>(moved.Value).Code);
     }
 
     // --- AC-4, AC-5 Skipping ------------------------------------------------------------
@@ -65,7 +64,7 @@ public sealed class EventsPaneDecideTests : EventsPaneFixture
 
         var skipped = await Pane.SkipAsync(id, " ", Token);
 
-        Assert.Equal("knowledge_event.skip_reason_missing", Assert.IsType<Error>(skipped.Value).Code);
+        Assert.Equal("events.knowledge-event.skipped-has-a-reason", Assert.IsType<Error>(skipped.Value).Code);
         Assert.Equal(KnowledgeEventState.Spotted, Assert.IsType<Ok<KnowledgeEventDto>>((await Pane.GetAsync(id, Token)).Value).Value.State);
     }
 
@@ -93,7 +92,7 @@ public sealed class EventsPaneDecideTests : EventsPaneFixture
         var skipped = await Pane.SkipAsync(id, "Too busy", Token);
 
         Assert.False(attended.Moves.CanSkip);
-        Assert.Equal("knowledge_event.cannot_skip", Assert.IsType<Error>(skipped.Value).Code);
+        Assert.Equal("events.knowledge-event.skipped-only-before-attended", Assert.IsType<Error>(skipped.Value).Code);
         Assert.Equal(KnowledgeEventState.Attended, Assert.IsType<Ok<KnowledgeEventDto>>((await Pane.GetAsync(id, Token)).Value).Value.State);
     }
 
@@ -129,7 +128,7 @@ public sealed class EventsPaneDecideTests : EventsPaneFixture
 
         var dated = await Pane.SetDatesAsync(id, new EventDateDto(new DateOnly(2026, 10, 28)), new EventDateDto(new DateOnly(2026, 10, 26)), Token);
 
-        Assert.Equal("knowledge_event.dates_out_of_order", Assert.IsType<Error>(dated.Value).Code);
+        Assert.Equal("events.knowledge-event.end-not-before-start", Assert.IsType<Error>(dated.Value).Code);
         Assert.Null(Assert.IsType<Ok<KnowledgeEventDto>>((await Pane.GetAsync(id, Token)).Value).Value.Start);
     }
 
@@ -140,7 +139,7 @@ public sealed class EventsPaneDecideTests : EventsPaneFixture
 
         var dated = await Pane.SetDatesAsync(id, new EventDateDto(new DateOnly(2026, 11, 27), new TimeOnly(16, 30)), null, Token);
 
-        Assert.Equal("event_date.offset_missing", Assert.IsType<Error>(dated.Value).Code);
+        Assert.Equal("events.knowledge-event.time-carries-its-offset", Assert.IsType<Error>(dated.Value).Code);
     }
 
     [Fact]
@@ -182,7 +181,7 @@ public sealed class EventsPaneDecideTests : EventsPaneFixture
 
         var read = await Pane.SetPlaceAsync(id, new PlaceDto(venue, online), Token);
 
-        Assert.Equal("place.invalid", Assert.IsType<Error>(read.Value).Code);
+        Assert.Equal("events.knowledge-event.place-is-venue-or-online", Assert.IsType<Error>(read.Value).Code);
     }
 
     [Fact]
@@ -193,7 +192,7 @@ public sealed class EventsPaneDecideTests : EventsPaneFixture
 
         var read = await Pane.SetKeyDatesAsync(id, [new KeyDateDto(new DateOnly(2026, 4, 1), " ")], Token);
 
-        Assert.Equal("key_date.label_missing", Assert.IsType<Error>(read.Value).Code);
+        Assert.Equal("events.knowledge-event.key-date-has-a-label", Assert.IsType<Error>(read.Value).Code);
         Assert.Equal("Early bird ends", Assert.Single(Assert.IsType<Ok<KnowledgeEventDto>>((await Pane.GetAsync(id, Token)).Value).Value.KeyDates).Label);
     }
 
@@ -204,7 +203,7 @@ public sealed class EventsPaneDecideTests : EventsPaneFixture
 
         var read = await Pane.SetCostAsync(id, new CostDto(-1m, "EUR"), Token);
 
-        Assert.Equal("cost.invalid", Assert.IsType<Error>(read.Value).Code);
+        Assert.Equal("events.knowledge-event.cost-not-negative-with-currency", Assert.IsType<Error>(read.Value).Code);
     }
 
     // --- AC-14 The verdict --------------------------------------------------------------
@@ -220,7 +219,7 @@ public sealed class EventsPaneDecideTests : EventsPaneFixture
         var attended = await Pane.SetVerdictAsync(id, "Worth it", Token);
 
         Assert.False(going.VerdictOffered);
-        Assert.Equal("knowledge_event.verdict_too_early", Assert.IsType<Error>(early.Value).Code);
+        Assert.Equal("events.knowledge-event.verdict-waits-for-the-event", Assert.IsType<Error>(early.Value).Code);
         Assert.True(Assert.IsType<Ok<KnowledgeEventDto>>(attended.Value).Value.VerdictOffered);
         Assert.Equal("Worth it", Assert.IsType<Ok<KnowledgeEventDto>>(attended.Value).Value.Verdict);
     }
@@ -232,7 +231,7 @@ public sealed class EventsPaneDecideTests : EventsPaneFixture
     {
         var started = await Pane.StartSeriesAsync(" ", cancellationToken: Token);
 
-        Assert.Equal("event_series.name_missing", Assert.IsType<Error>(started.Value).Code);
+        Assert.Equal("events.event-series.has-a-name", Assert.IsType<Error>(started.Value).Code);
         Assert.Empty(await Pane.ListSeriesAsync(Token));
     }
 

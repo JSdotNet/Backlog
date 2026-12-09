@@ -39,8 +39,8 @@ when a chapter has real content — do not scaffold empty placeholders):
   workspace.dsl                  (the C4 model — the one non-Markdown file here)
   c4/                            (files workspace.dsl includes, when it splits)
     generated/                   (what a script writes from the code; no person edits it)
-  adr/                           (decision records — one per technical concern)
-  tdr/                           (technical debt records — one per item)
+  adr/                           (decision records — NNNN-<concern>.md, one per technical concern)
+  tdr/                           (technical debt records — NNNN-<slug>.md, one per item)
   building-blocks/               (one whitebox per building block that outgrows chapter 5)
 ```
 
@@ -74,12 +74,23 @@ instructions.
   `<NN>-` prefix supplies it, so `10-quality-requirements.md` sorts after
   `09-architecture-decisions.md` rather than after `01-…`. Only add an explicit
   `number` field when a file's name cannot carry the number.
-- **Debt records are numbered with a date.** Number them in the filename
-  (`7-no-retry-budget.md`) or, where the filename is a plain slug, in a
-  `number` field — either way the number is what orders the folder, so an
-  unpadded 10 still follows 7. Give each one a `date` for the day the debt was
-  logged; it is content, not a modification timestamp. Decision records are not
-  numbered; "Decision records" says why.
+- **Decision and debt records are numbered.** Every file in `adr/` and `tdr/`
+  but the index is `NNNN-<slug>.md` — `adr/0007-storage.md`,
+  `tdr/0003-no-retry-budget.md`: four digits, then a kebab-case slug. The
+  number is how a record is cited, "ADR 0007", and what orders the folder. It
+  is unique within its folder, never changes, and is never reused; the
+  filename is the only place it lives, so a record carries no `number` field.
+  A new record takes the next free number, or the number it already carries in
+  a set the repository adopted. The check reports a record named otherwise,
+  the field, and a number two records share as errors.
+- **Give each debt record a `date`** for the day the debt was logged; it is
+  content, not a modification timestamp.
+- **A quality scenario names its proof, when it has one.** Each `##` or deeper
+  chapter of `10-quality-requirements.md` is a quality scenario. Its `tests` may
+  name a `count` test, which pins what one operation costs, or a `bench` test,
+  which times it — levels no other chapter may use — and its `slo` names the
+  production alert that watches it. Both are optional, per
+  `devbook-chapter-metadata.md`; a scenario without them reports nothing.
 - **Give `adr/`, `tdr/`, and `building-blocks/` an index document.** None of
   the three has a root document by convention, so mark the one that introduces
   the set — usually `README.md` — with `index: root` and it sorts first. Without
@@ -152,6 +163,17 @@ component, or an element holding it, in `c4`.
 
 Any other chapter links to that section. An embed names the key, never a file.
 
+A relationship in a file under `c4/generated/` is a code reference; one in a
+hand-written file is a drawn relation, and the two must agree. A code reference
+between two different hand-written elements needs a drawn relation from its source,
+or an element holding it, to its destination, or an element holding it. A drawn
+relation between two elements the code covers — each generated, or holding a
+generated element — needs a code reference at or below it. Draw or remove the
+relation, or list the pair in `c4/relation-exceptions.json` as
+`{ "exceptions": [{ "source", "destination", "reason" }] }`; an exception that
+excuses nothing is reported. Each finding warns below `policy.testing.level` 3 and
+fails the check from 3.
+
 A chapter in `arc42/` or `domain/` names workspace elements in `c4` and
 `c4-touches`, and a building block names its code folders in `code`, as
 `devbook-chapter-metadata.md` defines them.
@@ -188,15 +210,21 @@ it. A package whose reason outgrows a sentence usually hides an architecture cho
 which then gets its record.
 
 **One record per concern, not per decision.** The file is the concern —
-`adr/storage.md`, `adr/api.md`, `adr/package-management.md` — a kebab-case slug
-with no number, and it always describes the standing choice. A new decision on
-a concern that already has a record changes that record: the choice is
+`adr/0001-storage.md`, `adr/0002-api.md`, `adr/0003-package-management.md` —
+numbered per "Folder rules", and it always describes the standing choice. The
+number belongs to the concern: a new decision on it keeps the number. A new
+decision on a concern that already has a record changes that record: the choice is
 rewritten, the reasons and rejected alternatives are brought in line, and a row
-is added to its history. Open a new file only for a concern no record covers.
+is added to its history. Open a new file, with the next free number, only for a concern no record covers.
 Two concerns that are always decided together are one record; a record that
 keeps growing a second subject is two. A record for a concern the system no
 longer has says so in its standing choice and a history row; it is never
 deleted, because the history is the part a reader most needs.
+
+A repository that starts from a set of default records — its organization's,
+a template's — copies each with its number, changes the standing choice in
+place where its own differs, with a history row saying why, and numbers its
+own concerns after them.
 
 Each record, in this order:
 
@@ -291,7 +319,7 @@ folder's index (`README.md`, `index: root`) lists every block with its
 responsibility in one line.
 
 ## Debt records (`tdr/`)
-A debt record carries one field beyond `number` and `date`, in its top-level
+A debt record carries one field beyond `date`, in its top-level
 block:
 
 - `severity` — always stated, per `devbook-chapter-metadata.md`; a record

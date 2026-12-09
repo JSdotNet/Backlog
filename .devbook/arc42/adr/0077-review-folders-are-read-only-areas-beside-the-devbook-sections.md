@@ -1,7 +1,7 @@
 # ADR 0077: Review folders are read-only areas beside the devbook sections
 
 ```meta
-date: 2026-12-03
+date: 2026-12-07
 related: [".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md", ".devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/arc42/adr/0074-infrastructure-is-organised-by-technology-never-by-context.md", ".devbook/arc42/08-crosscutting-concepts.md#devbook-database", ".devbook/arc42/09-architecture-decisions.md", ".devbook/domain/devbook/features.md#repository-devbook-areas", ".devbook/domain/devbook/features.md#remarks-on-a-chapter", ".devbook/domain/devbook/features.md#review-folders", ".devbook/domain/devbook/requirements.md#requirement-a-review-folder-is-a-path-inside-the-repository", ".devbook/domain/devbook/domain.md#subject-kind", ".devbook/domain/devbook/domain.md#review-folder", ".devbook/domain/devbook/requirements.md#repository-devbook-areas", ".devbook/domain/repositories/features.md#repository-devbook-folder-settings", ".devbook/domain/repositories/requirements.md#requirement-remarks-are-not-written-into-an-archived-devbook", ".devbook/domain/repositories/requirements.md#requirement-subject-state-is-not-set-on-an-archived-devbook"]
 c4: [backlog.desktop.devbook]
 c4-touches: [backlog.desktop.repositories, backlog.desktop.shell, backlog.desktop.mcp, backlog.desktop.sync]
@@ -19,8 +19,10 @@ does not index review folders, and `read_knowledge_chapter` reads them.
 ```meta
 ```
 
-Proposed, 2026-12-01, by the flow-spec run `run-mx4o0pvx-stjor0` that drafts it. Not
-yet built.
+Accepted, 2026-12-07, by the repository owner, once pull request #2317 built it.
+Proposed 2026-12-01 by the flow-spec run `run-mx4o0pvx-stjor0`. Where the build's spec
+check found it ahead of this record, the person kept the code and the record follows
+it (§2 Resolve, §3 State).
 
 A **local** decision. Every bare ADR number below means the local one. It builds on
 ADRs 0008, 0011, 0015, 0021 and 0029, and amends ADR 0044 §1 (§3 below): `Classify`
@@ -100,9 +102,12 @@ such a file gets.
 the folder with no conventions: no outline, and no arc42, domain unit or instructions
 special case.
 
-- **Resolve.** `IDevbookFolderSource` gains a resolve by repository-relative path. It
-  makes the clone-or-snapshot choice a section makes (ADR 0008), on the repository's
-  devbook branch, and reads the archived flag (ADR 0029 §4).
+- **Resolve.** A review folder resolves through the existing `Resolve`, keyed by its
+  tab key `review/<path>`, as a section resolves by its own key. `IDevbookFolderSource`
+  gains one default member, `ReviewFolders(alias)`, which lists the repository's review
+  folders and answers none for a source that predates them. `Resolve` makes the
+  clone-or-snapshot choice a section makes (ADR 0008), on the repository's devbook
+  branch, reads the archived flag (ADR 0029 §4), and marks the location read-only.
 - **Panel.** A thin `ReviewFolderDevbookPanel` in `Backlog.Modules.Devbook.UI` draws a
   file through the shared file view, `DevbookMarkdownView` and the remark gutter: the
   shape `InstructionsDevbookPanel` uses, without its Loading and Proposals tabs.
@@ -118,21 +123,24 @@ special case.
 
 ```mermaid
 flowchart TD
-    P[Repository-relative path] --> C["DevbookChapterKey.Canonical(path, section folders)"]
+    P[Repository-relative path] --> C["DevbookChapterKey.Canonical(path, sections, reviewFolders)"]
     C -->|a section claims it| S[Key under the section's conventional prefix]
-    C -->|no section claims it| R[Key is the path as spelled]
-    S --> K{"DevbookSubjects.Classify(key, review folders)"}
+    C -->|a review folder holds it| R[Key is the path as spelled]
+    S --> M[Remarks under the key]
+    R --> M
+    S --> K{"DevbookSubjects.Classify(key, reviewFolders)"}
     R --> K
-    K -->|directly in adr/ or tdr/| D[Remarks and decision or debt state]
-    K -->|any other file| N[Remarks only]
+    K -->|directly in adr/ or tdr/| D["State keyed by the repository path (ADR 0044 §1)"]
+    K -->|any other file| N[No state]
 ```
 
-**The key.** A review-folder file is keyed by `DevbookChapterKey.Canonical` with the
-repository's section folders always passed. A file a section also claims keys under that
-section's prefix, so `defaults/arc42/adr/0001.md` with `.arc42` overridden to
-`defaults/arc42` keys as `.arc42/adr/0001.md` from either tab. Any other file keys as its
-repository-relative path, which `Canonical` already returns unchanged. There is no new
-key form and no migration.
+**The key.** A review-folder file is keyed by
+`DevbookChapterKey.Canonical(path, sections, reviewFolders)`, an overload that takes the
+review folders beside the section folders. A file a section's configured folder also
+holds keys under that section's prefix, so `defaults/arc42/adr/0001.md` with `.arc42`
+overridden to `defaults/arc42` keys as `.arc42/adr/0001.md` from either tab. A file only
+a review folder holds keys as its repository-relative path, even when the folder's name
+is also a section's undotted alias. There is no new key form and no migration.
 
 **Remarks** follow ADR 0011 unchanged: alias, key and the branch `RemarkBranchOf`
 gives. An archived repository's remarks are read-only (ADR 0029 §4).
@@ -141,9 +149,12 @@ gives. An archived repository's remarks are read-only (ADR 0029 §4).
 review folders. A Markdown file directly in a folder named `adr` inside a review folder
 is a decision record, and one directly in `tdr` is a debt record. The index files are
 excluded and `adr/guidelines/` is not a record, as they are today. The subject's key is
-the file's key from above. The panel shows the state and offers a pick by ADR 0044 §5:
-a debt record's state is picked in the panel, and a decision record's is read-only
-there. ADR 0029 §4 refuses both on an archived repository. Every other file gets
+its repository path, the key ADR 0044 §1 gives every record and the one the
+Architecture panel keys a section's record by, so the state is the same from either
+tab. `Classify` reads the file's key from above, so a file a section also holds
+classifies as that section's record. The panel shows the state and offers a pick by
+ADR 0044 §5: a debt record's state is picked in the panel, and a decision record's is
+read-only there. ADR 0029 §4 refuses both on an archived repository. Every other file gets
 remarks only, and no new subject kind is added.
 
 ### 4. The database skips review folders, and MCP reads them
@@ -177,15 +188,14 @@ review-folder path and canonicalise with the folders, so they do not change. Wit
 - **A repository's published Markdown is reviewed without becoming its devbook.**
   Sections keep their conventions, and review folders carry none.
 - **One file has one key.** A folder both a section and a review folder show collects
-  its remarks and state in one place, from either tab.
+  its remarks under one key and its state under one repository path, from either tab.
 - **Search, the Domain view and the C4 view do not reach review folders.** They read
   the database, and §4 leaves review folders out of it.
 - **A new stored value.** `reviewFolders` on the registry row and the `review/` tab key
   prefix are literal strings, and a later rename has to migrate them.
 - **An older build narrows the list.** Its next registry write drops `reviewFolders`,
   as ADR 0029 §6 accepts for `archived`.
-- **ADR 0044 gains a dated note on §1** when this record is accepted. Until then this
-  record carries the amendment.
+- **ADR 0044 carries a dated note on §1**, added when this record was accepted.
 - **Edit-in-clone is a later decision.** Making a review folder editable in a clone
   would amend §2 and ADR 0008, and needs its own record.
 
@@ -226,5 +236,6 @@ review-folder path and canonicalise with the folders, so they do not change. Wit
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-07 | Accepted. §2: a review folder resolves through `Resolve` keyed `review/<path>`, and `IDevbookFolderSource` gains the default member `ReviewFolders(alias)` rather than a resolve by path. §3: remarks key by `Canonical(path, sections, reviewFolders)`, and a record's state keys by its repository path per ADR 0044 §1. ADR 0044 §1 gained its dated note. | Pull request #2317 built it; its spec check found the build ahead of this record, and on 2026-12-06 the person kept the code and had the record corrected. |
 | 2026-12-03 | §1: the path checks and where the list is edited moved to the devbook requirements and the repositories feature, which already stated them. | A record keeps the architecture only; the rules are the domain's. |
 | 2026-12-01 | Proposed: review folders as a shared registry field, read-only tabs with remarks, decision and debt state for records inside them, keys through `Canonical` with the section winning, not indexed, read over MCP. | The person keeps a repository's devbook its own and needs to review the Markdown it publishes for others. |

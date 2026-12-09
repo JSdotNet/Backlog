@@ -13,7 +13,7 @@ namespace Backlog.Modules.Work.UI.Roadmap;
 /// </summary>
 /// <param name="PlanTag">The plan tag with its <c>+</c>, the way a task carries it. The
 /// roadmap holds the bare slug and lifts the <c>+</c> here, at its own boundary
-/// (<c>.devbook/domain/work/features.md#tagging-planned-work</c>).</param>
+/// (<c>.devbook/domain/work/features.plan.md#tagging-planned-work</c>).</param>
 /// <param name="RepositoryAliases">The configured aliases behind the bar the request was
 /// raised from, the first the anchor; empty for every repository. Not what the list is
 /// scoped to: the roadmap gathers an item's work wherever it is filed, so the shell shows

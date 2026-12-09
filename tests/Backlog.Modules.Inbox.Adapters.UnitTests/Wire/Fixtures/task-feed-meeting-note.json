@@ -1,0 +1,56 @@
+{
+  "id": "0b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c04",
+  "updatedAt": "2026-12-06T09:30:15+01:00",
+  "deletedAt": null,
+  "task": {
+    "title": "Planning",
+    "contentMd": "Decided: ship Friday.",
+    "type": "note",
+    "status": "draft",
+    "priority": "medium",
+    "order": 0,
+    "area": null,
+    "createdAt": "2026-12-06T07:30:15+01:00",
+    "sourceInboxId": "desktop",
+    "recurrenceSourceId": null,
+    "dueOn": null,
+    "remindAt": null,
+    "recurrence": null,
+    "inMyDayOn": null,
+    "view": null,
+    "effort": null,
+    "importPlanId": null,
+    "importItemId": null,
+    "attachmentPath": null,
+    "tags": [
+      "team",
+      "planning"
+    ],
+    "repoIds": [],
+    "dependsOn": [],
+    "subItems": [],
+    "usageEvents": [],
+    "projectionRefs": [],
+    "completedOn": null,
+    "attachments": [
+      {
+        "id": "0b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c07",
+        "name": "whiteboard.png",
+        "contentType": "image/png",
+        "sizeBytes": 48213,
+        "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      }
+    ],
+    "startedOn": null,
+    "devbookReferences": null,
+    "blockedSince": null,
+    "sourceRef": null,
+    "agendaAt": null,
+    "agendaMinutes": null,
+    "plannedHours": null,
+    "sourceNotificationId": null,
+    "waitingFor": null,
+    "followUpOn": null,
+    "noteKind": "meeting"
+  }
+}

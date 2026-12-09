@@ -85,13 +85,179 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
         {
             _autoFetch = new DevbookSnapshotAutoFetch(snapshots, NotifyContentChanged, time, recheckInterval);
 
+            // The evidence ref is rationed the same way and never waited on: a reader
+            // is served what is on disk, and a fetch that moved the ref announces it
+            // so open panels read the new runs.
+            _evidenceFetch = new DevbookSnapshotAutoFetch(snapshots, NotifyContentChanged, time, recheckInterval);
+
+            // A feature branch's evidence ref is rationed the same way but announces
+            // nothing: its one reader waits on the first fetch and draws the answer,
+            // and a pull request list probing N branches must not reload every open
+            // Devbook panel N times.
+            _branchEvidenceFetch = new DevbookSnapshotAutoFetch(snapshots, static () => { }, time, recheckInterval);
+
             // A settings change may be the very thing a remembered failure was
             // about — a token added, a branch re-pointed — so the memory goes
             // with it and the next resolve asks again rather than waiting out
             // the interval to notice.
             _settings.Changed += _autoFetch.Forget;
+            _settings.Changed += _evidenceFetch.Forget;
+            _settings.Changed += _branchEvidenceFetch.Forget;
         }
     }
+
+    /// <summary>What keeps each repository's evidence ref (<see cref="DevbookEvidence"/>)
+    /// present and current; present exactly when <see cref="_snapshots"/> is.</summary>
+    private readonly DevbookSnapshotAutoFetch? _evidenceFetch;
+
+    /// <summary>What keeps each feature branch's evidence ref present and current,
+    /// silently; present exactly when <see cref="_snapshots"/> is.</summary>
+    private readonly DevbookSnapshotAutoFetch? _branchEvidenceFetch;
+
+    /// <summary>The background fetch running for this repository's evidence ref, or
+    /// null. Exposed for tests.</summary>
+    public Task? PendingEvidenceFetch(GitHubRepositoryRef repository) =>
+        EvidenceRefOf(repository) is { } evidenceRef ? _evidenceFetch?.InFlight(repository, evidenceRef) : null;
+
+    /// <summary>The ref a repository's evidence is read from: the one its settings
+    /// name, <see cref="DevbookEvidence.DefaultRef"/> when they name none, and null
+    /// when they name an empty one — the evidence source turned off.</summary>
+    internal static string? EvidenceRefOf(GitHubRepositoryRef repository)
+    {
+        ArgumentNullException.ThrowIfNull(repository);
+        return repository.EvidenceRef switch
+        {
+            null => DevbookEvidence.DefaultRef,
+            { Length: 0 } => null,
+            var chosen => chosen
+        };
+    }
+
+    /// <summary>
+    /// The evidence on disk, after making sure its ref is being looked after.
+    /// <para>
+    /// Never waits on the network, for the reason <see cref="ResolveBranch"/> gives:
+    /// the first ask of a ref nobody has fetched starts its index download and
+    /// answers none, so the chapter's own runs are read; when the download lands
+    /// with a commit, <see cref="Changed"/> is raised and the readers ask again. The
+    /// fetch is told a snapshot exists whatever the disk holds, so a ref that is not
+    /// there — the repository never published — announces nothing: its panels are not
+    /// reloaded once per interval to read what they already read.
+    /// </para>
+    /// </summary>
+    public Task<DevbookEvidence?> PrepareEvidenceAsync(string? repositoryAlias, CancellationToken cancellationToken = default)
+    {
+        if (_snapshots is null || _evidenceFetch is null) return Task.FromResult<DevbookEvidence?>(null);
+
+        var alias = string.IsNullOrWhiteSpace(repositoryAlias) ? FallbackAlias() : repositoryAlias;
+        if (alias is null || _settings.Current.Find(alias) is not { } repository) return Task.FromResult<DevbookEvidence?>(null);
+
+        // A repository that turned its evidence source off reads as it did before
+        // there was one: no evidence, and GitHub is never asked for it.
+        if (EvidenceRefOf(repository) is not { } evidenceRef) return Task.FromResult<DevbookEvidence?>(null);
+
+        // An archived repository is not read from GitHub (local ADR 0029 §4): the
+        // evidence it fetched before is served as it is, and none is none.
+        if (!repository.Archived) _evidenceFetch.Ensure(repository, evidenceRef, hasSnapshot: true);
+
+        return Task.FromResult(EvidenceOnDisk(repository, evidenceRef, repository.EvidencePrefix ?? string.Empty));
+    }
+
+    public async Task<DevbookEvidence?> PrepareBranchEvidenceAsync(string? repositoryAlias, string evidenceRef, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(evidenceRef);
+
+        if (_snapshots is null || _branchEvidenceFetch is null) return null;
+
+        var alias = string.IsNullOrWhiteSpace(repositoryAlias) ? FallbackAlias() : repositoryAlias;
+        if (alias is null || _settings.Current.Find(alias) is not { } repository) return null;
+
+        // One spelling of the ref for the comparison, the fetch and the cache alike.
+        var branchRef = evidenceRef.Trim();
+
+        // The source turned off is off for every branch; the configured ref is the
+        // default branch's evidence, never a feature branch's.
+        if (EvidenceRefOf(repository) is not { } configured
+            || string.Equals(configured, branchRef, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        if (!repository.Archived)
+        {
+            // With nothing on disk the caller — a list asking off its render — waits
+            // on the one index download instead of answering none until somebody
+            // refreshes; a miss is remembered by the fetch for its interval, so the
+            // next ask waits on nothing.
+            var hasSnapshot = _snapshots.TryRead(repository, branchRef) is not null;
+            _branchEvidenceFetch.Ensure(repository, branchRef, hasSnapshot: true);
+            if (!hasSnapshot && _branchEvidenceFetch.InFlight(repository, branchRef) is { } pending)
+            {
+                await pending.WaitAsync(cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        // Read whole: the configured evidence folder is the default branch's.
+        return EvidenceOnDisk(repository, branchRef, string.Empty);
+    }
+
+    private DevbookEvidence? EvidenceOnDisk(GitHubRepositoryRef repository, string evidenceRef, string prefix)
+    {
+        if (_snapshots!.TryRead(repository, evidenceRef) is not { } snapshot) return null;
+
+        var root = _snapshots.SnapshotPath(repository, evidenceRef);
+        var key = $"{repository.Alias}\n{evidenceRef}\n{root}";
+        if (_lastEvidence.TryGetValue(key, out var cached)
+            && string.Equals(cached.Prefix, prefix, StringComparison.Ordinal)
+            && string.Equals(cached.Commit, snapshot.Sha, StringComparison.OrdinalIgnoreCase))
+        {
+            return cached;
+        }
+
+        if (_snapshots.TryReadIndex(repository, evidenceRef) is not { } index) return null;
+
+        var evidence = new DevbookEvidence(
+            repository.Alias,
+            evidenceRef,
+            index.Snapshot.Sha,
+            root,
+            [.. index.Entries.Where(entry => !entry.IsDirectory && Under(entry.Path, prefix)).Select(entry => entry.Path)],
+            prefix);
+        _lastEvidence[key] = evidence;
+        return evidence;
+    }
+
+    public async Task PrepareEvidenceFilesAsync(
+        DevbookEvidence evidence,
+        IReadOnlyCollection<string> fullPaths,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(evidence);
+        ArgumentNullException.ThrowIfNull(fullPaths);
+
+        if (_snapshots is null || _settings.Current.Find(evidence.RepositoryAlias) is not { } repository || repository.Archived) return;
+
+        var selection = fullPaths
+            .Where(path => !File.Exists(path))
+            .Select(evidence.Relative)
+            .OfType<string>()
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (selection.Length == 0) return;
+
+        await _snapshots.EnsureAsync(repository, evidence.Ref, selection, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Whether a ref-relative path is inside the evidence prefix; every path
+    /// is inside an empty one.</summary>
+    private static bool Under(string path, string prefix) =>
+        prefix.Length == 0
+        || path.Replace('\\', '/').TrimStart('/').StartsWith(prefix + "/", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The last evidence index read per ref — the configured one and each
+    /// branch's — so every journey of a load, every reference of a resolve and every
+    /// render of a pull request list parse it once per commit.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, DevbookEvidence> _lastEvidence = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The background fetch running for this repository's branch, or
     /// null. Exposed for tests, which otherwise have nothing to await.</summary>
@@ -135,6 +301,16 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
         if (alias is null) return [];
 
         return _settings.Current.Find(alias)?.DevbookFolders ?? [];
+    }
+
+    /// <summary>The registry's review folders for the repository, read as
+    /// <see cref="Folders"/> reads its sections.</summary>
+    public IReadOnlyList<string> ReviewFolders(string? repositoryAlias)
+    {
+        var alias = string.IsNullOrWhiteSpace(repositoryAlias) ? FallbackAlias() : repositoryAlias;
+        if (alias is null) return [];
+
+        return _settings.Current.Find(alias)?.ReviewFolders ?? [];
     }
 
     public DevbookFolderLocation Resolve(string key, string? repositoryAlias = null)
@@ -215,6 +391,8 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
 
     private DevbookFolderLocation ResolveConfigured(string key, GitHubRepositoryRef repository)
     {
+        if (DevbookReviewFolders.TryParseKey(key, out var reviewPath)) return ResolveReviewFolder(key, reviewPath, repository);
+
         var folder = repository.DevbookFolders.FirstOrDefault(f => string.Equals(f.Key, key, StringComparison.OrdinalIgnoreCase));
         if (folder is null)
         {
@@ -239,6 +417,34 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
         if (repository.DevbookSource is DevbookSourceKind.Branch) return ResolveBranch(key, folder, repository);
 
         return ResolvePath(key, folder, repository.CloneDirectory!, repository, repository.FullName, repository.CloneDirectory);
+    }
+
+    /// <summary>
+    /// A review folder (local ADR 0077 §2), resolved as a section is: the clone or
+    /// the snapshot of the repository's devbook branch, by the same choice (ADR
+    /// 0008). Only a folder the registry lists resolves, so a key kept in navigation
+    /// state after the folder was removed reads as gone rather than as whatever is
+    /// at that path.
+    /// </summary>
+    private DevbookFolderLocation ResolveReviewFolder(string key, string path, GitHubRepositoryRef repository)
+    {
+        var listed = repository.ReviewFolders.FirstOrDefault(folder => ReviewFolderPath.Same(folder, path));
+        if (listed is null)
+        {
+            return DevbookFolderLocation.Unavailable(
+                key,
+                $"{repository.FullName} lists no review folder {path}.",
+                repository.FullName,
+                rootPath: repository.CloneDirectory,
+                repositoryAlias: repository.Alias);
+        }
+
+        var folder = DevbookReviewFolders.Setting(listed);
+        var location = repository.DevbookSource is DevbookSourceKind.Branch
+            ? ResolveBranch(key, folder, repository)
+            : ResolvePath(key, folder, repository.CloneDirectory!, repository, repository.FullName, repository.CloneDirectory);
+
+        return location with { ReadOnly = true };
     }
 
     /// <summary>

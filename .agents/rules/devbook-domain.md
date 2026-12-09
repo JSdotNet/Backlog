@@ -191,15 +191,18 @@ asked and the aggregate is the thing that answers it. The distinction is not
 about importance: it is about who is held to the rule, and it decides where the
 rule sits and what proves it.
 
-**The level of proof follows the file.** A requirement's `tests` are `e2e` —
-it is a promise to someone outside, so what proves it is the product driven the
-way that someone drives it; `integration` where the requirement is a policy no
-user triggers, reached by a scheduler, a callback, or another context. An
+**The level of proof follows the file.** A requirement's `tests` are `seam`,
+`integration`, or `e2e` — it is a promise to someone outside, so what proves it
+reaches the product through a surface that someone uses: `seam` drives the use
+case through its public surface with its ports faked, `integration` crosses real
+infrastructure, as a policy reached by a scheduler, a callback, or another
+context does, and `e2e` drives the product the way that someone drives it. A
+requirement with a `Proved by:` case also owes its journey's `e2e` entry. An
 invariant's `tests` are `unit`: it is what the type guarantees, and a test that
-has to start the product to reach it is not asserting the guarantee. A chapter
-whose links disagree with its file is reported as a coverage warning, never an
-error — the link may be right and the level mislabelled, and a check that
-refused the chapter would only teach people to leave `tests` empty.
+has to start the product to reach it is not asserting the guarantee. A rule
+chapter with no `tests` link, or whose links disagree with its file, is reported
+as a warning while `policy["testing.level"]` is below 2 and as an error from 2,
+so a repository tightens the rule when it is ready to keep it.
 
 **A domain service's rules split by who is held to them.** A service that
 reacts — a policy, a process manager — makes a promise about what happens when
@@ -457,8 +460,9 @@ Adding a context or a file needs no declaration anywhere; just regenerate
     requirement with no journey yet; in a context that already has a journey,
     the check lists each inline case at `info` as a candidate to move into a
     part, never as a warning.
-  - `tests` on a requirement chapter are `e2e`, or `integration` for a policy
-    no user triggers.
+  - `tests` on a requirement chapter are `seam`, `integration`, or `e2e`; one
+    with a `Proved by:` case also carries the derived `e2e` entry, so a missing
+    spec for its journey is reported against the requirement.
 - **scenarios.md**, **scenarios.<name>.md**, **scenarios.<name>.<page>.md** — The journeys that prove the
   context's requirements, one `##` chapter each, typed `scenario` and carrying
   the setup fields, per `devbook-chapter-metadata.md` under "Journeys". A
@@ -743,12 +747,14 @@ instructions.
   warning on it. An invariant with no
   scenarios is complete: its claim and its rejection code are the check.
 - `tests` entries are checked against the file they sit in: `unit` for an
-  invariant, `e2e` — or `integration` for a policy no user triggers — for a
-  requirement. A requirement backed only by unit tests, or an invariant backed
-  only by end-to-end tests, is reported as a coverage warning. A chapter with no
-  `tests` at all is reported for neither, because the absence of the field
-  carries no claim; that rule is `devbook-chapter-metadata.md`'s and is not
-  changed here.
+  invariant, `seam`, `integration`, or `e2e` for a requirement, and the derived
+  `e2e` for a requirement with a `Proved by:` case. A rule chapter with no
+  `tests`, a requirement backed only by unit tests, or an invariant backed only
+  by seam or end-to-end tests is reported — a warning below testing level 2, an
+  error from 2, per `devbook-chapter-metadata.md`.
+- A requirement's test that ends in a title is named after one of its
+  `#### Scenario:` cases, as written or in snake_case; name drift warns below
+  testing level 3 and fails from 3, per `devbook-chapter-metadata.md`.
 - In Domain Service chapters, state invocation semantics when it clarifies
   behavior boundaries: whether logic is command-invoked, scheduled,
   query/composition-oriented, or event-triggered policy/process-manager

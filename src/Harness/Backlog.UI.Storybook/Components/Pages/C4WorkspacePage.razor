@@ -122,11 +122,26 @@ Pick a box and the panel beside it names the files it is declared in and offers 
     </Story>
 
     <Story Name="Sizing a picture"
-           Description="`C4ZoomScale`, the **− / Fit / +** over every level's picture: one step per press from 50% to 200%, Fit back to the picture's own size. It holds no state — the host binds `Index` and draws its own canvas at `Percent(Index)`, an SVG scaled to its frame on a view, the class boxes on the Code level. − is disabled at the smallest step and + at the largest."
+           Description="`C4ZoomScale`, the **− / Fit / +** over every level's picture, with the size it is drawn at: one step per press from 10% to 400%, Fit to the host's own measure (the picture's own size without one). It holds no state — the host binds `Zoom` and draws its own canvas at it, an SVG scaled to its frame on a view, the class boxes on the Code level; the wheel over the picture sets any size between, and a press then goes to the nearest step. − is disabled at the smallest step and + at the largest."
            Code="@ScaleUsage">
         <div class="sb-row">
-            <C4ZoomScale @bind-Index="_scaleIndex" TestId="sb-c4-zoom-scale" />
-            <p class="sb-state" data-testid="sb-c4-zoom-scale-state">@C4ZoomScale.Percent(_scaleIndex)%</p>
+            <C4ZoomScale @bind-Zoom="_zoom" TestId="sb-c4-zoom-scale" />
+            <p class="sb-state" data-testid="sb-c4-zoom-scale-state">@C4ZoomScale.Percent(_zoom)%</p>
+        </div>
+    </Story>
+
+    <Story Name="Folding a side column"
+           Description="`C4PanelEdge`, the fold of the zoom surface's navigation (`Start`) and its right-hand column. Folded, it is a strip the column's full height with the column's name down it, and a press anywhere on it opens the column; open, it is a round handle on the column's edge, over the gap to the picture, so the column keeps its width. The host keeps `Collapsed` and binds `OnToggle`."
+           Code="@PanelEdgeUsage">
+        <div class="sb-c4-panel-edges">
+            <div class="sb-c4-panel-edges__column">
+                <C4PanelEdge Start="true" Collapsed="@_navFolded" Label="Navigation" OnToggle="() => _navFolded = !_navFolded" TestId="sb-c4-panel-edge-nav" />
+                <p class="sb-state" data-testid="sb-c4-panel-edge-nav-state">@(_navFolded ? "Navigation folded" : "Navigation open")</p>
+            </div>
+            <div class="sb-c4-panel-edges__column">
+                <C4PanelEdge Collapsed="@_detailsFolded" Label="Details" OnToggle="() => _detailsFolded = !_detailsFolded" TestId="sb-c4-panel-edge-details" />
+                <p class="sb-state" data-testid="sb-c4-panel-edge-details-state">@(_detailsFolded ? "Details folded" : "Details open")</p>
+            </div>
         </div>
     </Story>
 
@@ -343,7 +358,10 @@ That behaviour is the whole safeguard. This reader is a second implementation of
     private C4ZoomOpen? _codeSurfaceOpen = new("components-desktop", DevbookComponent, OpenCode: true);
     private C4ZoomLocation? _codeSurfaceLocation;
 
-    private int _scaleIndex = C4ZoomScale.FitIndex;
+    private double _zoom = 1;
+
+    private bool _navFolded;
+    private bool _detailsFolded = true;
 
     private RenderFragment SurfaceNavigation => Navigation(_surfaceLocation, open => _surfaceOpen = open);
 
@@ -372,10 +390,21 @@ That behaviour is the whole safeguard. This reader is a second implementation of
                         OnLocationChanged="location => _location = location" />
         """;
 
-    private const string ScaleUsage = """
-        <C4ZoomScale @bind-Index="_scale" />
+    private const string PanelEdgeUsage = """
+        <div class="nav">
+            <div hidden="@_navFolded">…</div>
+            <C4PanelEdge Start="true" Collapsed="@_navFolded" Label="Navigation" OnToggle="() => _navFolded = !_navFolded" />
+        </div>
+        <div class="details">
+            <C4PanelEdge Collapsed="@_detailsFolded" Label="Details" OnToggle="() => _detailsFolded = !_detailsFolded" />
+            <div hidden="@_detailsFolded">…</div>
+        </div>
+        """;
 
-        <div class="canvas" style="@($"zoom: {C4ZoomScale.Factor(_scale)}")">…</div>
+    private const string ScaleUsage = """
+        <C4ZoomScale @bind-Zoom="_zoom" OnFit="FitAsync" />
+
+        <div class="canvas" style="@($"zoom: {C4ZoomScale.Factor(_zoom)}")">…</div>
         """;
 
     private static readonly RenderFragment<C4View> SurfaceCaption = view => @<span> · documented by 03, 05</span>;

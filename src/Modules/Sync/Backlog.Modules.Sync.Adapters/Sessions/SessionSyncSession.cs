@@ -1,7 +1,6 @@
-using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.SharedKernel.Results;
+using Backlog.Modules.Sync.Abstractions.Services;
 
 namespace Backlog.Modules.Sync.Adapters.Sessions;
 
@@ -29,15 +28,11 @@ public sealed record SessionSyncSummary(int Pushed, int Pulled, int Applied, Dat
 /// reissued, and pulling works on a machine that has run no agent today.
 /// </para>
 /// <para>
-/// <strong>Only local records are pushed, and that is a rule about who may write
-/// rather than a tidiness.</strong> .devbook/arc42/adr/0005 §Session records makes session
-/// records single-writer: a session ran on one machine, only that machine holds
-/// the evidence, and the service accepts a record only from the machine it names.
-/// This device reads its sessions through the same merged port every screen does,
-/// so the filter on <see cref="AgentSessionOrigin.Local"/> is what stops it
-/// re-publishing another machine's records under its own id — which would attach
-/// somebody else's work to this box and, because the watermark would then advance
-/// on the replicated stamps, do it again on every cycle for ever.
+/// <strong>Which sessions go, and what of each, is the Sessions context's.</strong> The
+/// exchange asks <see cref="ISessionReplication"/> for this machine's sessions that moved and
+/// hands it the records it pulled (local ADR 0078): only the machine that gathered a session
+/// pushes it, and the record is built and kept in the Sessions adapters. Here are the batching,
+/// the watermark, the cursor and the activity log.
 /// </para>
 /// </summary>
 public sealed class SessionSyncSession
@@ -81,61 +76,39 @@ public sealed class SessionSyncSession
     private const int PushBatchIntervals = 4_000;
 
     private readonly SessionSyncClient _client;
-    private readonly IAgentSessionSource _sessions;
-    private readonly ISessionRepositoryAliases _aliases;
+    private readonly ISessionReplication _sessions;
     private readonly ISessionSyncStateStore _state;
-    private readonly IReplicatedSessionStore _replica;
     private readonly IDeviceCredentialStore _credentials;
     private readonly TimeProvider _time;
     private readonly SyncActivityLog? _activity;
-    private readonly IAgentActivitySource? _agentActivity;
 
+    /// <param name="sessions">The Sessions context's answer: this machine's sessions as
+    /// records, and where the pulled records are kept.</param>
     /// <param name="activity">Where each record that moves is written down by
     /// name, or null on a head with nothing to show one in. A sent record is
     /// named by the local session's title, and a received one by the title it
     /// carries or, from a device that predates the field, by the machine it came
     /// from.</param>
-    /// <param name="agentActivity">
-    /// Where the runs and waits a record carries come from, or null on a head that
-    /// composed no activity source — which then pushes null in both lists, the
-    /// record every push carried before the two fields existed.
-    /// <para>
-    /// This is the merged port every screen reads, not the local reader alone, and
-    /// that is acceptable only because the push filters what it answers on
-    /// <see cref="AgentSessionActivity.Origin"/>: the merged port includes what
-    /// other machines reported, and a record that arrived over the wire must not
-    /// go back out under this machine's id. The filter is the same rule the
-    /// session filter below enforces, applied to the second list.
-    /// </para>
-    /// </param>
     public SessionSyncSession(
         SessionSyncClient client,
-        IAgentSessionSource sessions,
-        ISessionRepositoryAliases aliases,
+        ISessionReplication sessions,
         ISessionSyncStateStore state,
-        IReplicatedSessionStore replica,
         IDeviceCredentialStore credentials,
         TimeProvider time,
-        SyncActivityLog? activity = null,
-        IAgentActivitySource? agentActivity = null)
+        SyncActivityLog? activity = null)
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(sessions);
-        ArgumentNullException.ThrowIfNull(aliases);
         ArgumentNullException.ThrowIfNull(state);
-        ArgumentNullException.ThrowIfNull(replica);
         ArgumentNullException.ThrowIfNull(credentials);
         ArgumentNullException.ThrowIfNull(time);
 
         _client = client;
         _sessions = sessions;
-        _aliases = aliases;
         _state = state;
-        _replica = replica;
         _credentials = credentials;
         _time = time;
         _activity = activity;
-        _agentActivity = agentActivity;
     }
 
     /// <summary>
@@ -164,18 +137,8 @@ public sealed class SessionSyncSession
     /// session still carrying that stamp is excluded from every future run.
     /// </para>
     /// <para>
-    /// The catalog is read <see cref="AgentSessionQuery.Since"/> the watermark rather
-    /// than in the inventory's newest-per-agent shape. That shape is a cap, and a
-    /// push selecting from a capped list ships at most a hundred sessions per agent
-    /// however many moved — the hundred-and-first this machine ran since the last
-    /// cycle would never leave it, and no other machine's count would be right. The
-    /// horizon reading is everything past the watermark, and the strict filter below
-    /// still decides the edge; the source's inclusive one is a superset of it.
-    /// </para>
-    /// <para>
-    /// The activity read happens once per push, when something is pending, from a
-    /// horizon that never clips a pending session — see <see cref="ActivityFor"/>
-    /// for why the horizon has to be that early and what each cycle then costs.
+    /// Which sessions are pending, and the record each goes as, are the Sessions
+    /// context's answer — see <see cref="ISessionReplication.ListChangedSinceAsync"/>.
     /// </para>
     /// </summary>
     public async Task<Result<SessionSyncSummary>> PushAsync(CancellationToken cancellationToken = default)
@@ -184,32 +147,13 @@ public sealed class SessionSyncSession
 
         var watermark = _state.Current.PushWatermark;
 
-        var catalog = await _sessions
-            .GetSessionsAsync(AgentSessionQuery.Since(watermark), cancellationToken)
+        var outgoing = await _sessions
+            .ListChangedSinceAsync(watermark, cancellationToken)
             .ConfigureAwait(false);
-
-        var pending = catalog.Sessions
-            .Where(session => IsOwn(session.Origin))
-            .Where(session => session.LastActivityAt > watermark)
-            .OrderBy(session => session.LastActivityAt)
-            .ToList();
 
         var pushed = 0;
 
-        if (pending.Count == 0) return Result.Success(new SessionSyncSummary(pushed, 0, 0, _time.GetUtcNow()));
-
-        var activity = await ActivityFor(pending, cancellationToken).ConfigureAwait(false);
-
-        // The one place a record is built, so "what leaves this machine" has one
-        // place to be audited. See SessionRecordMapping.
-        var outgoing = pending
-            .Select(session => new Outgoing(
-                session,
-                SessionRecordMapping.ToRecord(
-                    session,
-                    _aliases,
-                    activity.TryGetValue((session.Kind, session.Id), out var found) ? found : null)))
-            .ToList();
+        if (outgoing.Count == 0) return Result.Success(new SessionSyncSummary(pushed, 0, 0, _time.GetUtcNow()));
 
         var sent = 0;
 
@@ -236,10 +180,10 @@ public sealed class SessionSyncSession
                 if (_activity is { } syncLog)
                 {
                     syncLog.RecordRange(batch.Select(item => syncLog.Entry(
-                        SyncDirection.Sent, SyncItemKind.Session, item.Session.Id, item.Session.Title)));
+                        SyncDirection.Sent, SyncItemKind.Session, item.SessionId, item.Title)));
                 }
 
-                if (ReplicaRoutes.WatermarkAfter([.. batch.Select(item => item.Session)], final: sent >= outgoing.Count, session => session.LastActivityAt) is { } advanced)
+                if (ReplicaRoutes.WatermarkAfter(batch, final: sent >= outgoing.Count, item => item.LastActivityAt) is { } advanced)
                 {
                     _state.Save(_state.Current with { PushWatermark = advanced });
                 }
@@ -248,81 +192,6 @@ public sealed class SessionSyncSession
         }
 
         return Result.Success(new SessionSyncSummary(pushed, 0, 0, _time.GetUtcNow()));
-    }
-
-    /// <summary>
-    /// Whether this machine may push a session: one it read from its own files, or its
-    /// own record of one whose files are gone. Never one that arrived over sync — that
-    /// would go out again under this machine's token, attributed to this box.
-    /// </summary>
-    private static bool IsOwn(AgentSessionOrigin origin) =>
-        origin is AgentSessionOrigin.Local or AgentSessionOrigin.Recorded;
-
-    /// <summary>A session about to go and the record built for it, kept together
-    /// so the log entry and the watermark read the session while the wire reads
-    /// the record.</summary>
-    private sealed record Outgoing(AgentSession Session, SessionRecord Record);
-
-    /// <summary>
-    /// This machine's own activity for the sessions about to go, keyed the way a
-    /// session is identified — the agent and the id together, never the id alone
-    /// (<c>.devbook/domain/sessions/domain.md#session-identity</c>). Empty on a head with
-    /// no activity source.
-    /// <para>
-    /// <strong>Only local records, and this is where that is enforced for the
-    /// second list.</strong> The port is the merged one, so it answers with what
-    /// other machines reported as well; a replicated record matched to a local
-    /// session by id would go out again under this machine's token, attributed to
-    /// this box. The session filter above stops that for rows; this stops it for
-    /// the intervals on them.
-    /// </para>
-    /// <para>
-    /// <strong>The horizon must never clip a pending session, because a record
-    /// carries the session's whole activity every time it goes.</strong> The
-    /// replica keeps one record per session — a later push replaces the earlier
-    /// one whole — and the reading device clips to its own window on arrival, so
-    /// a record that went out with less than everything would overwrite one that
-    /// had more. The failure is the quiet kind: a session with no recorded start
-    /// pending alone in a cycle, measured from its own last activity, has every
-    /// run ending before that instant clipped away and its transcript skipped on
-    /// mtime, so it goes out with null in both lists and downgrades a record that
-    /// carried intervals to "no record". So the horizon is the earliest recorded
-    /// start among the pending sessions, and the beginning of time where any of
-    /// them recorded none — the sources compare against the horizon and never do
-    /// arithmetic on it, so <see cref="DateTimeOffset.MinValue"/> is a safe
-    /// floor rather than an overflow waiting to happen.
-    /// </para>
-    /// <para>
-    /// What that costs, honestly: a long-lived or start-less session pins the
-    /// horizon far back for every cycle it stays pending, and the local source
-    /// then probes every transcript whose mtime is inside that window — a
-    /// <c>File.Exists</c> and a JSON read of the cache entry per unchanged file,
-    /// a parse only for one that moved. That is the same cost Insights already
-    /// pays per refresh over its twenty-six-week horizon, and the alternative — a
-    /// horizon that occasionally sends less than the whole record — is a wrong
-    /// number on another machine's screen rather than a slower cycle on this one.
-    /// </para>
-    /// </summary>
-    private async Task<Dictionary<(AgentSessionKind Kind, string Id), AgentSessionActivity>> ActivityFor(
-        IReadOnlyList<AgentSession> pending,
-        CancellationToken cancellationToken)
-    {
-        var index = new Dictionary<(AgentSessionKind, string), AgentSessionActivity>();
-
-        if (_agentActivity is null) return index;
-
-        var since = pending.Min(session => session.StartedAt ?? DateTimeOffset.MinValue);
-
-        var log = await _agentActivity.GetActivityAsync(since, cancellationToken).ConfigureAwait(false);
-
-        foreach (var record in log.Sessions)
-        {
-            if (!IsOwn(record.Origin)) continue;
-
-            index.TryAdd((record.Kind, record.Id), record);
-        }
-
-        return index;
     }
 
     /// <summary>
@@ -336,9 +205,9 @@ public sealed class SessionSyncSession
     /// keeps a single heavy record from being unsendable.
     /// </para>
     /// </summary>
-    private static IEnumerable<IReadOnlyList<Outgoing>> Batches(IReadOnlyList<Outgoing> outgoing)
+    private static IEnumerable<IReadOnlyList<OutgoingSessionRecord>> Batches(IReadOnlyList<OutgoingSessionRecord> outgoing)
     {
-        var batch = new List<Outgoing>();
+        var batch = new List<OutgoingSessionRecord>();
         var weight = 0;
 
         foreach (var item in outgoing)
@@ -399,7 +268,7 @@ public sealed class SessionSyncSession
     /// like every other machine's, and keeping them would put a second copy of
     /// every local session in the pane — one read off disk and one that had been
     /// round trip, differing in exactly the field that says which
-    /// (<see cref="AgentSessionOrigin"/>). They are dropped on the machine id the
+    /// (<c>AgentSessionOrigin</c>). They are dropped on the machine id the
     /// service stamped rather than on anything this build could have set, which is
     /// what makes the test unfakeable.
     /// </para>
@@ -516,7 +385,7 @@ public sealed class SessionSyncSession
             // the end of the feed, a failed page, an exception, a cancellation. The
             // records first, so a save that throws leaves the cursor where it was
             // and the next pull reads them again rather than skipping them.
-            if (kept.Count > 0) _replica.Save(kept);
+            if (kept.Count > 0) _sessions.Keep(kept);
             if (moved) _state.Save(_state.Current with { PullCursor = cursor });
 
             // And only then the log, in the order the pages brought them: a session

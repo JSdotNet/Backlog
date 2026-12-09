@@ -253,6 +253,12 @@
           "Backlog.SharedKernel": "[1.0.0, )"
         }
       },
+      "backlog.modules.sync.abstractions": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
       "backlog.modules.work.abstractions": {
         "type": "Project",
         "dependencies": {
@@ -260,6 +266,12 @@
         }
       },
       "backlog.sharedkernel": {
+        "type": "Project",
+        "dependencies": {
+          "JSdotNet.Domain": "[1.0.0, )"
+        }
+      },
+      "jsdotnet.domain": {
         "type": "Project"
       },
       "Microsoft.Data.Sqlite": {

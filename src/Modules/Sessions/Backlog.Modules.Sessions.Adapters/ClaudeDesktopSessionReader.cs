@@ -1,7 +1,10 @@
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Backlog.Infrastructure.Claude.Transcripts;
 using Backlog.Modules.Sessions.Abstractions;
+
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Adapters;
 
@@ -159,6 +162,16 @@ internal sealed class ClaudeDesktopSessions
 /// </summary>
 internal sealed class ClaudeDesktopSessionReader
 {
+    /// <summary>
+    /// A session's archived flag is read from its desktop record and never derived, and a
+    /// record that states no flag has none (<c>.devbook/domain/sessions/domain.session-log.invariants.md#session-log</c>,
+    /// local ADR 0079); a session with no flag is never open. The effect is an absent or
+    /// non-boolean <c>isArchived</c> reading null rather than "not archived", which
+    /// <see cref="AgentSessionViews.IsOpen"/> would call open.
+    /// </summary>
+    internal static readonly Effect UnknownIsNeverOpen =
+        Rule.Effect("sessions.session-log.unknown-is-never-open");
+
     private readonly string _root;
     private readonly TimeProvider _clock;
     private readonly Func<string, Stream> _open;
@@ -360,9 +373,12 @@ internal sealed class ClaudeDesktopSessionReader
             return null;
         }
 
+        var flag = new StrongBox<bool?>(archived ?? false);
+        UnknownIsNeverOpen.Apply(flag, archived, static (read, stated) => read.Value = stated);
+
         return string.IsNullOrWhiteSpace(desktopId) && string.IsNullOrWhiteSpace(cliSessionId)
             ? null
-            : new ClaudeDesktopSession(desktopId, cliSessionId, archived, scheduledTask, lastActivityAt, title, spawnedFrom);
+            : new ClaudeDesktopSession(desktopId, cliSessionId, flag.Value, scheduledTask, lastActivityAt, title, spawnedFrom);
     }
 
     /// <summary>

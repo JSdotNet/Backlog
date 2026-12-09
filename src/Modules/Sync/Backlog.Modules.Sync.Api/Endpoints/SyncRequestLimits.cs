@@ -1,4 +1,5 @@
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using JSdotNet.Domain.Rules;
 using Microsoft.AspNetCore.Http.Metadata;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;
@@ -17,6 +18,18 @@ namespace Backlog.Modules.Sync.Api.Endpoints;
 /// </summary>
 internal static class SyncRequestLimits
 {
+    /// <summary>
+    /// A push over the cap is refused whole (local ADR 0079;
+    /// <c>.devbook/domain/sync/domain.invariants.md</c>): a push carrying more documents than its
+    /// feed's cap stores none of them. Each push endpoint answers a violation with its feed's own
+    /// <c>sync.*_batch_too_large</c> code, the one the clients already read, as a 400.
+    /// </summary>
+    internal static readonly Guard<(int Carried, int Cap)> PushOverTheCapRefusedWhole =
+        Rule.Guard<(int Carried, int Cap)>(
+            "sync.change-precedence.push-over-the-cap-refused-whole",
+            push => push.Carried <= push.Cap,
+            push => $"A push may carry at most {push.Cap} changes; this one carried {push.Carried}.");
+
     /// <summary>
     /// The most task changes one push may carry.
     /// <para>
@@ -247,6 +260,23 @@ internal static class SyncRequestLimits
     /// reaches the store and this bounds what reaches the parser.
     /// </summary>
     internal const long DevbookSubjectPushBodyBytes = 4L * 1024 * 1024;
+
+    /// <summary>
+    /// The most factory configuration changes one push may carry: 10, far below the subject
+    /// cap, because one record may carry <see cref="FactoryConfigurationRecordLimits.MaxVersions"/>
+    /// versions of <see cref="FactoryConfigurationRecordLimits.ConfigurationLength"/> characters
+    /// each — about 1.3 million characters at its bound. The desktop batches at 5.
+    /// </summary>
+    internal const int MaximumPushFactoryConfigurations = 10;
+
+    /// <summary>
+    /// The most a factory configuration push body may weigh: 32 MB. Ten records at their bound
+    /// are about 13 million characters of configuration; each one is JSON nested in a JSON
+    /// string, so every quote in it doubles, and this leaves room for that and the envelopes.
+    /// A person's configuration is a few kilobytes, so no batch of ours comes near it; it is the
+    /// bound on the callers that are not ours.
+    /// </summary>
+    internal const long FactoryConfigurationPushBodyBytes = 32L * 1024 * 1024;
 
     /// <summary>
     /// The most knowledge event changes one push may carry. Lower than the subject cap

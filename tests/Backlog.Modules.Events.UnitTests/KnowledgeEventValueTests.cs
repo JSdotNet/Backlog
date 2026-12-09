@@ -1,6 +1,5 @@
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Events.DomainModels;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Events.UnitTests;
 
@@ -21,7 +20,7 @@ public sealed class KnowledgeEventValueTests
     {
         var result = EventDate.Create(MeetupDay, new TimeOnly(16, 30), utcOffset: null);
 
-        Assert.Equal("event_date.offset_missing", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("events.knowledge-event.time-carries-its-offset", Assert.IsType<Error>(result.Value).Code);
     }
 
     [Fact]
@@ -68,7 +67,7 @@ public sealed class KnowledgeEventValueTests
     [Fact]
     public void A_place_that_is_both_a_venue_and_online_is_refused()
     {
-        Assert.Equal("place.invalid", Assert.IsType<Error>(Place.Create("Kinepolis Antwerp", online: true).Value).Code);
+        Assert.Equal("events.knowledge-event.place-is-venue-or-online", Assert.IsType<Error>(Place.Create("Kinepolis Antwerp", online: true).Value).Code);
     }
 
     [Theory]
@@ -77,13 +76,13 @@ public sealed class KnowledgeEventValueTests
     [InlineData("  ")]
     public void A_place_that_is_neither_a_venue_nor_online_is_refused(string? venue)
     {
-        Assert.Equal("place.invalid", Assert.IsType<Error>(Place.Create(venue, online: false).Value).Code);
+        Assert.Equal("events.knowledge-event.place-is-venue-or-online", Assert.IsType<Error>(Place.Create(venue, online: false).Value).Code);
     }
 
     [Fact]
     public void A_blank_venue_is_refused()
     {
-        Assert.Equal("place.invalid", Assert.IsType<Error>(Place.AtVenue(" ").Value).Code);
+        Assert.Equal("events.knowledge-event.place-is-venue-or-online", Assert.IsType<Error>(Place.AtVenue(" ").Value).Code);
     }
 
     [Fact]
@@ -111,7 +110,7 @@ public sealed class KnowledgeEventValueTests
     [InlineData("", " ", "\t", "  ")]
     public void An_address_with_no_part_is_refused(string? street, string? postcode, string? town, string? country)
     {
-        Assert.Equal("address.empty", Assert.IsType<Error>(Address.Create(street, postcode, town, country).Value).Code);
+        Assert.Equal("events.knowledge-event.address-has-a-part", Assert.IsType<Error>(Address.Create(street, postcode, town, country).Value).Code);
     }
 
     [Fact]
@@ -164,7 +163,7 @@ public sealed class KnowledgeEventValueTests
     [InlineData(0, double.NaN)]
     public void A_point_off_the_globe_is_refused(double latitude, double longitude)
     {
-        Assert.Equal("map_point.out_of_range", Assert.IsType<Error>(MapPoint.Create(latitude, longitude).Value).Code);
+        Assert.Equal("events.knowledge-event.map-point-lies-on-the-globe", Assert.IsType<Error>(MapPoint.Create(latitude, longitude).Value).Code);
     }
 
     [Fact]
@@ -211,38 +210,38 @@ public sealed class KnowledgeEventValueTests
     [Fact]
     public void A_place_with_neither_a_venue_name_nor_an_address_is_refused()
     {
-        Assert.Equal("place.invalid", Assert.IsType<Error>(Place.Create(" ", online: false, address: null, lookup: null, point: null).Value).Code);
+        Assert.Equal("events.knowledge-event.place-is-venue-or-online", Assert.IsType<Error>(Place.Create(" ", online: false, address: null, lookup: null, point: null).Value).Code);
     }
 
     [Fact]
     public void An_online_place_with_an_address_is_refused()
     {
-        Assert.Equal("place.invalid", Assert.IsType<Error>(Place.Create(venue: null, online: true, AddressIn("Utrecht"), AddressLookup.NotLookedUpYet, point: null).Value).Code);
+        Assert.Equal("events.knowledge-event.online-place-has-no-address", Assert.IsType<Error>(Place.Create(venue: null, online: true, AddressIn("Utrecht"), AddressLookup.NotLookedUpYet, point: null).Value).Code);
     }
 
     [Fact]
     public void An_online_place_with_a_lookup_or_a_point_is_refused()
     {
-        Assert.Equal("place.invalid", Assert.IsType<Error>(Place.Create(venue: null, online: true, address: null, AddressLookup.NotFound, point: null).Value).Code);
-        Assert.Equal("place.invalid", Assert.IsType<Error>(Place.Create(venue: null, online: true, address: null, lookup: null, PointAt(52.0302, 5.0880)).Value).Code);
+        Assert.Equal("events.knowledge-event.online-place-has-no-address", Assert.IsType<Error>(Place.Create(venue: null, online: true, address: null, AddressLookup.NotFound, point: null).Value).Code);
+        Assert.Equal("events.knowledge-event.online-place-has-no-address", Assert.IsType<Error>(Place.Create(venue: null, online: true, address: null, lookup: null, PointAt(52.0302, 5.0880)).Value).Code);
     }
 
     [Fact]
     public void An_address_without_its_lookup_is_refused()
     {
-        Assert.Equal("place.lookup_mismatch", Assert.IsType<Error>(Place.Create("4Dotnet", online: false, AddressIn("Nieuwegein"), lookup: null, point: null).Value).Code);
+        Assert.Equal("events.knowledge-event.point-when-placed", Assert.IsType<Error>(Place.Create("4Dotnet", online: false, AddressIn("Nieuwegein"), lookup: null, point: null).Value).Code);
     }
 
     [Fact]
     public void A_lookup_without_an_address_is_refused()
     {
-        Assert.Equal("place.lookup_mismatch", Assert.IsType<Error>(Place.Create("4Dotnet", online: false, address: null, AddressLookup.NotLookedUpYet, point: null).Value).Code);
+        Assert.Equal("events.knowledge-event.point-when-placed", Assert.IsType<Error>(Place.Create("4Dotnet", online: false, address: null, AddressLookup.NotLookedUpYet, point: null).Value).Code);
     }
 
     [Fact]
     public void A_placed_address_without_a_point_is_refused()
     {
-        Assert.Equal("place.lookup_mismatch", Assert.IsType<Error>(Place.Create("4Dotnet", online: false, AddressIn("Nieuwegein"), AddressLookup.Placed, point: null).Value).Code);
+        Assert.Equal("events.knowledge-event.point-when-placed", Assert.IsType<Error>(Place.Create("4Dotnet", online: false, AddressIn("Nieuwegein"), AddressLookup.Placed, point: null).Value).Code);
     }
 
     [Theory]
@@ -250,13 +249,13 @@ public sealed class KnowledgeEventValueTests
     [InlineData(AddressLookup.NotLookedUpYet)]
     public void A_point_on_an_address_that_is_not_placed_is_refused(AddressLookup lookup)
     {
-        Assert.Equal("place.lookup_mismatch", Assert.IsType<Error>(Place.Create("4Dotnet", online: false, AddressIn("Nieuwegein"), lookup, PointAt(52.0302, 5.0880)).Value).Code);
+        Assert.Equal("events.knowledge-event.point-when-placed", Assert.IsType<Error>(Place.Create("4Dotnet", online: false, AddressIn("Nieuwegein"), lookup, PointAt(52.0302, 5.0880)).Value).Code);
     }
 
     [Fact]
     public void A_point_without_an_address_is_refused()
     {
-        Assert.Equal("place.lookup_mismatch", Assert.IsType<Error>(Place.Create("4Dotnet", online: false, address: null, lookup: null, PointAt(52.0302, 5.0880)).Value).Code);
+        Assert.Equal("events.knowledge-event.point-when-placed", Assert.IsType<Error>(Place.Create("4Dotnet", online: false, address: null, lookup: null, PointAt(52.0302, 5.0880)).Value).Code);
     }
 
     [Fact]
@@ -283,7 +282,7 @@ public sealed class KnowledgeEventValueTests
     [InlineData("   ")]
     public void A_key_date_without_a_label_is_refused(string label)
     {
-        Assert.Equal("key_date.label_missing", Assert.IsType<Error>(KeyDate.Create(new DateOnly(2026, 9, 1), label).Value).Code);
+        Assert.Equal("events.knowledge-event.key-date-has-a-label", Assert.IsType<Error>(KeyDate.Create(new DateOnly(2026, 9, 1), label).Value).Code);
     }
 
     [Fact]
@@ -301,7 +300,7 @@ public sealed class KnowledgeEventValueTests
     [Fact]
     public void A_negative_cost_is_refused()
     {
-        Assert.Equal("cost.invalid", Assert.IsType<Error>(Cost.Create(-0.01m, "EUR").Value).Code);
+        Assert.Equal("events.knowledge-event.cost-not-negative-with-currency", Assert.IsType<Error>(Cost.Create(-0.01m, "EUR").Value).Code);
     }
 
     [Theory]
@@ -309,7 +308,7 @@ public sealed class KnowledgeEventValueTests
     [InlineData("  ")]
     public void A_cost_without_a_currency_is_refused(string currency)
     {
-        Assert.Equal("cost.invalid", Assert.IsType<Error>(Cost.Create(150m, currency).Value).Code);
+        Assert.Equal("events.knowledge-event.cost-not-negative-with-currency", Assert.IsType<Error>(Cost.Create(150m, currency).Value).Code);
     }
 
     [Fact]

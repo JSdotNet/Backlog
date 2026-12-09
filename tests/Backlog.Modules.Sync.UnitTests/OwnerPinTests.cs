@@ -5,7 +5,6 @@ using Backlog.Modules.Sync.DomainModels;
 using Backlog.Modules.Sync.Features.Enrolment;
 using Backlog.Modules.Sync.Features.RegisterFirstDevice;
 using Backlog.Modules.Sync.Services;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.Logging;
 
 namespace Backlog.Modules.Sync.UnitTests;

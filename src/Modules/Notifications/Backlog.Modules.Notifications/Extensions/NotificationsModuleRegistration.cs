@@ -90,7 +90,7 @@ public static class NotificationsModuleRegistration
 
         // What the sync exchange carries to the other devices: read-only, over the same
         // store. Owner only — a viewer has nothing of its own to carry.
-        services.TryAddSingleton<INotificationReplication>(sp => new NotificationReplication(
+        services.TryAddSingleton<INotificationSnapshots>(sp => new NotificationSnapshots(
             sp.GetRequiredService<INotificationRepository>()));
 
         services.TryAddSingleton(sp => new NotificationsStartup(

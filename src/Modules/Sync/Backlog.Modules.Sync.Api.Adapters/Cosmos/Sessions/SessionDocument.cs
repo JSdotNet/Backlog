@@ -62,7 +62,7 @@ internal sealed class SessionDocument
     /// <para>
     /// The composition is argued where the key is built, and both halves of the
     /// argument matter: the agent because
-    /// .devbook/domain/sessions/domain.md#session-identity puts a session's identity at
+    /// .devbook/domain/sessions/domain.session-log.md#session-identity puts a session's identity at
     /// the agent plus the id that agent issued, and the machine id first because
     /// that makes the single-writer rule structural rather than checked.
     /// </para>

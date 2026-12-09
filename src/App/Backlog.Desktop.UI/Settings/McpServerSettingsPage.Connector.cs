@@ -1,6 +1,5 @@
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.DependencyInjection;
 

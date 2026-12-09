@@ -3,7 +3,6 @@ using Backlog.Modules.Capture.Abstractions.DataTransferObjects;
 using Backlog.Modules.Capture.Abstractions.Services;
 using Backlog.Modules.Capture.Ports;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Capture.Features.RunCapture;
 

@@ -1,3 +1,7 @@
+using System.Runtime.CompilerServices;
+
+using JSdotNet.Domain.Rules;
+
 namespace Backlog.Modules.Brain.Abstractions;
 
 /// <summary>
@@ -29,7 +33,7 @@ public static class BrainLife
     /// folder still decides. Null when neither says.
     /// </summary>
     public static string? Of(string? field, string? notePath) =>
-        Parse(field) ?? FromPath(notePath);
+        FromField(field) ?? FromPath(notePath);
 
     /// <summary>
     /// The life of the note at <paramref name="notePath"/> in a Brain whose
@@ -37,7 +41,24 @@ public static class BrainLife
     /// lens folder's, else its folders' (<see cref="FromPath(string, IReadOnlyList{BrainLensFolder})"/>).
     /// </summary>
     public static string? Of(string? field, string? notePath, IReadOnlyList<BrainLensFolder>? lens) =>
-        Parse(field) ?? FromPath(notePath, lens);
+        FromField(field) ?? FromPath(notePath, lens);
+
+    /// <summary>
+    /// A note's life is its top block's <c>life</c> field when that reads <c>work</c> or
+    /// <c>personal</c> in any case, else what its folders give it
+    /// (<c>.devbook/domain/brain/domain.invariants.md</c>, local ADR 0079). The effect is
+    /// the field winning over the folder, in both <see cref="Of(string, string)"/> overloads.
+    /// </summary>
+    public static readonly Effect LifeIsItsFieldElseItsFolder =
+        Rule.Effect("brain.knowledge-note.life-is-its-field-else-its-folder");
+
+    /// <summary>The life the field names, while the rule lets the field win; null leaves it to the folders.</summary>
+    private static string? FromField(string? field)
+    {
+        var life = new StrongBox<string?>();
+        LifeIsItsFieldElseItsFolder.Apply(life, field, static (chosen, named) => chosen.Value = Parse(named));
+        return life.Value;
+    }
 
     /// <summary><paramref name="value"/> as a life, trimmed and in any case; null
     /// for anything else.</summary>

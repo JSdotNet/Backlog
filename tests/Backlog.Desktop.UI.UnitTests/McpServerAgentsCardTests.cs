@@ -172,7 +172,9 @@ public sealed class McpServerAgentsCardTests
     public void The_switches_are_McpScopes_in_its_order_and_every_role_holds_only_grantable_unlocked_scopes()
     {
         Assert.Equal(McpScopes.All, McpAgents.Scopes.Select(option => option.Name));
-        Assert.Equal([McpScopes.DevbookDecide], McpAgents.Scopes.Where(option => option.Locked).Select(option => option.Name));
+        // devbook:decide, which no grant holds, and herdr:mods, which only the app's Herdr mods
+        // grant holds (McpScopes.AppOnly).
+        Assert.Equal([McpScopes.DevbookDecide, McpScopes.HerdrMods], McpAgents.Scopes.Where(option => option.Locked).Select(option => option.Name));
         Assert.All(McpAgents.Scopes, option => Assert.False(string.IsNullOrWhiteSpace(option.Description)));
         Assert.All(McpAgents.Roles.SelectMany(role => role.Scopes), scope =>
         {

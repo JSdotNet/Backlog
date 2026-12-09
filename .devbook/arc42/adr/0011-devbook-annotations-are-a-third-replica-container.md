@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-09-16
-related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/08-crosscutting-concepts.md#task-sync", ".devbook/arc42/08-crosscutting-concepts.md#devbook-database", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/domain/devbook/features.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md"]
+related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/08-crosscutting-concepts.md#task-sync", ".devbook/arc42/08-crosscutting-concepts.md#devbook-database", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/domain/devbook/features.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce"]
 c4: [backlog.desktop.devbook, backlog.cloud, backlog.cloudDb]
 ```
 
@@ -114,6 +114,15 @@ endpoints and the desktop exchange landed together on 2026-09-16.
 > names none. Drawn inline, both still gather at the end of the chapter.
 > Placement is presentation only: no verb was added to the port and no anchor is
 > written back. Nothing about the record, the port or the replica changed.
+>
+> **Amended, 2026-12-08 — a draft has no Cancel to remove it.** The remark box
+> has no Save and no Cancel. Enter, Tab or focus leaving the box commits it;
+> Escape reverts it and leaves the pane open. A fresh draft is removed outright
+> when its box is closed empty or with Escape, and an existing remark whose text
+> is cleared and committed is deleted through `Delete`, not stored blank. A
+> selection's floating button and Ctrl+Alt+M open a draft on the block the
+> selection starts in; the anchor is still that block. No verb was added to the
+> port and the record is unchanged.
 
 A **local** decision, numbered in the local sequence. It **extends** local ADR
 0005 — a third replica container beside `tasks` and `sessions`, on that
@@ -206,7 +215,8 @@ clock; `Apply` writes a replicated document stamps and all; `ListChangedSince`
 is what a push selects. A live remark with an empty body is a **draft** — kept so
 closing the pane does not lose it, opened straight into its textarea when the
 chapter is shown again, never pushed, and removed outright rather than
-tombstoned when cancelled. The panels resolve the port optionally and fall back
+tombstoned when its box is closed empty or with Escape *(amended
+2026-12-08)*. The panels resolve the port optionally and fall back
 to a session-scoped store when a host composed none, so the storybook and every
 existing panel test render unchanged.
 

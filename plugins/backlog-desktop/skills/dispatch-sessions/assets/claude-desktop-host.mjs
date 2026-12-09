@@ -10,7 +10,11 @@
 //   Report id   the session id start_session answered
 //   List        Claude Desktop's list_sessions (include_archived, limit 100)
 //   Read state  `backlog`'s list_sessions: Waiting is waiting; Claude Desktop's isRunning: working, else idle
-//   Deliver     send_message, which wakes an idle session; "delivered" and "queued" are accepted
+//   Deliver     send_message, which wakes an idle session; "delivered" and "queued" are accepted.
+//               A dialog's answer that comes back "queued" waits behind the dialog it asked, which no
+//               message reaches: stop_session interrupts that turn, as the person's own interrupt
+//               does, so the dialog ends and the queued message runs next (local ADR 0041 §3,
+//               amended 2026-12-07)
 
 import { portSession, sessionHost } from "./session-host-port.mjs";
 
@@ -29,6 +33,17 @@ export function sendMessageArguments(sessionId, message) {
 export function sendAccepted(answer) {
     const text = typeof answer === "string" ? answer : JSON.stringify(answer ?? "");
     return /delivery:\s*(delivered|queued)/i.test(text) || /^\s*"?(delivered|queued)\b/i.test(text);
+}
+
+// Whether send_message's answer says the message waits behind the session's current turn.
+export function sendQueued(answer) {
+    const text = typeof answer === "string" ? answer : JSON.stringify(answer ?? "");
+    return /delivery:\s*queued/i.test(text) || /^\s*"?queued\b/i.test(text);
+}
+
+// The stop_session arguments that end the turn a queued delivery waits behind.
+export function stopSessionArguments(sessionId) {
+    return { session_id: sessionId };
 }
 
 // The id a start_session answer carries, by whichever name it uses.
@@ -62,14 +77,25 @@ export function claudeDesktopHost(invoke) {
             const rows = await invoke("list_sessions", { linked: true, limit: 100 });
             return (rows ?? []).some((row) => (row?.sessionId ?? row?.id) === id && row?.isRunning === true) ? "working" : "idle";
         },
-        async deliver(id, message) {
+        async deliver(id, message, { dialog = false } = {}) {
             let answer;
             try {
                 answer = await invoke("send_message", sendMessageArguments(id, message));
             } catch (failure) {
                 return { delivered: false, reason: failure?.message ?? String(failure) };
             }
-            return sendAccepted(answer) ? { delivered: true } : { delivered: false, reason: String(answer) };
+            if (!sendAccepted(answer)) return { delivered: false, reason: String(answer) };
+            // Only a dialog's answer interrupts: a prose question's session that is busy is the
+            // person's own work, and the message runs once it ends.
+            if (dialog && sendQueued(answer)) {
+                try {
+                    await invoke("stop_session", stopSessionArguments(id));
+                } catch {
+                    // Not interrupted - refused or not approved: the message stays queued and runs
+                    // once the dialog ends, so it is still delivered.
+                }
+            }
+            return { delivered: true };
         },
     });
 }

@@ -2,10 +2,13 @@
 // check.mjs — the coverage check: do the specs still match the journeys?
 //
 // Each finding names what drifted, where, and how to fix it:
-//   journey-without-spec   a journey no spec header names: it is never run
-//   spec-without-journey   a spec header names an address that is no journey
+//   journey-without-spec   a journey no spec header or [Journey] attribute names: it is never run
+//   spec-without-journey   a spec header or attribute names an address that is no journey
 //   signature-mismatch     the journey changed since its spec was derived
-//   label-drift            the spec's shot() labels and the journey's shot: labels differ
+//   label-drift            the spec's shot()/Shot() labels and the journey's shot: labels differ
+//
+// A spec is a Playwright spec with a `// scenario:` header, or a class of an
+// xUnit suite on Microsoft.Playwright marked `[Journey("<address>", "<signature>")]`.
 //   image-in-steps         a shot: image sits inside a step list
 //   bad-label              a label that is not [a-z0-9-]+, or used twice in a file
 //   shot-outside-journey   a shot: image above a file's first journey
@@ -79,7 +82,7 @@ export async function coverage({ repoRoot, scenarioFolder = SCENARIO_FOLDER, spe
     for (const spec of specs) {
         const journey = byId.get(spec.page);
         if (!journey) {
-            add("spec-without-journey", spec.path, `names ${spec.page}, which is no journey`, "point the header at `<scenarios file>#<journey>`, or remove the spec");
+            add("spec-without-journey", spec.path, `names ${spec.page}, which is no journey`, "point the header or attribute at `<scenarios file>#<journey>`, or remove the spec");
             continue;
         }
         specsOf.set(journey.id, [...(specsOf.get(journey.id) ?? []), spec]);
@@ -88,7 +91,7 @@ export async function coverage({ repoRoot, scenarioFolder = SCENARIO_FOLDER, spe
     for (const journey of journeys) {
         const own = specsOf.get(journey.id) ?? [];
         if (!own.length) {
-            add("journey-without-spec", `${journey.path}:${journey.line}`, `no spec names ${journey.id} in its \`// scenario:\` header`, "derive the spec from the journey with devbook:scenario-derive");
+            add("journey-without-spec", `${journey.path}:${journey.line}`, `no spec names ${journey.id} in a \`// scenario:\` header or a \`[Journey]\` attribute`, "derive the spec from the journey with devbook:scenario-derive");
             continue;
         }
         const expected = await journeySignature(journey, repoRoot, scenarioFolder);
@@ -102,12 +105,13 @@ export async function coverage({ repoRoot, scenarioFolder = SCENARIO_FOLDER, spe
                     "re-derive the spec from the journey with devbook:scenario-derive"
                 );
             }
-            const captured = specLabels(spec.source);
+            const captured = spec.labels ?? specLabels(spec.source);
+            const call = (label) => (spec.labels ? `Shot("${label}")` : `shot(page, '${label}')`);
             for (const label of labels.filter((label) => !captured.includes(label))) {
-                add("label-drift", spec.path, `never calls shot(page, '${label}'), a screenshot point of ${journey.id}`, "add the shot() call where the journey puts the point");
+                add("label-drift", spec.path, `never calls ${call(label)}, a screenshot point of ${journey.id}`, "add the shot call where the journey puts the point");
             }
             for (const label of [...new Set(captured)].filter((label) => !labels.includes(label))) {
-                add("label-drift", spec.path, `calls shot(page, '${label}'), which ${journey.id} has no shot:${label} for`, "rename or remove the call, or add the point to the journey");
+                add("label-drift", spec.path, `calls ${call(label)}, which ${journey.id} has no shot:${label} for`, "rename or remove the call, or add the point to the journey");
             }
         }
     }

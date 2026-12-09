@@ -1,4 +1,5 @@
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sync.DomainModels;
 
@@ -31,6 +32,17 @@ public static class DevbookSubjectChangePrecedence
         ArgumentNullException.ThrowIfNull(inbound);
         ArgumentNullException.ThrowIfNull(stored);
 
-        return inbound.UpdatedAt > stored.UpdatedAt;
+        return LaterStampWinsAlone.Check((inbound.UpdatedAt, stored.UpdatedAt));
     }
+
+    /// <summary>
+    /// A devbook subject's later stamp wins alone (local ADR 0079;
+    /// <c>.devbook/domain/sync/domain.invariants.md</c>): a pushed copy replaces the stored one only
+    /// when its device stamp is later, and a tie writes nothing. No tombstone takes part.
+    /// </summary>
+    public static readonly Guard<(DateTimeOffset Inbound, DateTimeOffset Stored)> LaterStampWinsAlone =
+        Rule.Guard<(DateTimeOffset Inbound, DateTimeOffset Stored)>(
+            "sync.change-precedence.devbook-subject-later-stamp-wins-alone",
+            stamps => stamps.Inbound > stamps.Stored,
+            "The pushed subject state is not later than the one stored.");
 }

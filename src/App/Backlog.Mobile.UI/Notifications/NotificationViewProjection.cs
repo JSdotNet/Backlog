@@ -5,6 +5,7 @@ using Backlog.Mobile.UI.Services;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications;
 
 namespace Backlog.Mobile.UI.Notifications;
 
@@ -88,7 +89,7 @@ public sealed class NotificationViewProjection : IDisposable
         var deviceId = _credentials.Current?.DeviceId;
 
         var read = rows
-            .Select(row => (Row: row, Payload: NotificationPayloads.Read(row.Change)))
+            .Select(row => (Row: row, Payload: PhoneNotificationPayloads.Read(row.Change)))
             .Where(item => item.Payload is not null)
             .Select(item => (item.Row, Payload: item.Payload!))
             .Where(item => item.Payload.Notification.State == NotificationState.Open || item.Row.Change.UpdatedAt >= now - SettledRetention)
@@ -227,7 +228,7 @@ public sealed class NotificationViewProjection : IDisposable
 
     private static PhoneNotification View(
         NotificationChangeRecord row,
-        NotificationPayload payload,
+        NotificationPayload<NotificationSnapshot> payload,
         IReadOnlyList<NotificationReplyPost> sent,
         IReadOnlyDictionary<Guid, OutboxEntry> queued,
         Guid? deviceId,

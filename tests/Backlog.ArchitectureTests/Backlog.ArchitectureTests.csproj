@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!-- Reaches no JSdotNet.Domain, so it takes no global using of its Result namespace. -->
+  <PropertyGroup>
+    <UseJSdotNetDomainResults>false</UseJSdotNetDomainResults>
+  </PropertyGroup>
+
   <!-- No project references on purpose: these tests read the repository layout
        itself, so adding a reference would defeat what they are checking. -->
 

@@ -25,9 +25,12 @@
          noticed, so it closes the notifications about that task and answers the startup
          probe. The published surface only, never the module. -->
     <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
-    <!-- Sync/: the task exchange's port, ITaskReplication, and the wire records a task is
-         written as on the feed. Work answers the port here, mapping a task to and from its
-         document (local ADR 0074 §2); the exchange never sees the aggregate. -->
+    <!-- Sync/: the task exchange's port, ITaskReplication, and the wire records a task and
+         Work's whole documents (plan, pace, goals, impediments, My Day preferences, iteration
+         settings, stand-up context, the phone's impediment edits) are written as on the feed.
+         Work answers the port here, mapping each to and from its document (local ADR 0074 §2,
+         ADR 0078), and answers IRoadmapCatchUp over the loop's ITaskFeedTrigger; the exchange
+         never sees the aggregate. -->
     <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
     <!-- The joins under FileSystem/: the rollup's sessions, devbook chapters and pace file, the linked sessions, pull requests and session queue, over Sessions', Devbook's and Repositories' published surfaces and the workspace's settings stores. The rollup reads the devbook database's nodes through Devbook's published read surface, Contracts.Database. -->
     <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />

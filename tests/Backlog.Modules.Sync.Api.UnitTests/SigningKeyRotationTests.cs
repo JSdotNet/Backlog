@@ -1,7 +1,6 @@
 using System.Net;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Api.Security;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;

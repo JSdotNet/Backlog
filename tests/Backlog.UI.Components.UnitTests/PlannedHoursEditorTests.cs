@@ -47,35 +47,71 @@ public sealed class PlannedHoursEditorTests : IDisposable
     }
 
     [Fact]
-    public void A_figure_that_is_no_number_of_hours_is_said_and_not_reported()
+    public void A_figure_that_is_no_number_is_said_and_not_reported()
     {
         using var context = new BunitContext();
         var changes = new List<PlannedHoursDayChange>();
         var editor = Render(context, [new(Monday, 3m)], changes);
 
-        editor.Find("[data-testid='ph-hours-2026-10-12'] input").Change("0");
-
-        Assert.Empty(changes);
-        Assert.Contains("more than 0", editor.Find("[data-testid='ph-error']").TextContent, StringComparison.Ordinal);
-    }
-
-    /// <summary>Entry 22's finding: a refused figure used to stay in the field as typed,
-    /// reading as kept while the sentence under it said it was not.</summary>
-    [Fact]
-    public void A_refused_figure_goes_back_to_the_stored_one_and_the_refusal_still_shows()
-    {
-        using var context = new BunitContext();
-        var changes = new List<PlannedHoursDayChange>();
-        var editor = Render(context, [new(Monday, 3m)], changes);
-
-        editor.Find("[data-testid='ph-hours-2026-10-12'] input").Input("30");
-        Assert.Equal("30", editor.Find("[data-testid='ph-hours-2026-10-12'] input").GetAttribute("value"));
-
-        editor.Find("[data-testid='ph-hours-2026-10-12'] input").Change("30");
+        editor.Find("[data-testid='ph-hours-2026-10-12'] input").Input("lots");
+        editor.Find("[data-testid='ph-hours-2026-10-12'] input").Change("lots");
 
         Assert.Empty(changes);
         Assert.Equal("3", editor.Find("[data-testid='ph-hours-2026-10-12'] input").GetAttribute("value"));
-        Assert.Contains("at most 24", editor.Find("[data-testid='ph-error']").TextContent, StringComparison.Ordinal);
+        Assert.Equal("Give the hours as a number.", editor.Find("[data-testid='ph-error']").TextContent);
+    }
+
+    /// <summary>A number out of range is the host's to judge in its own words (the Tasks
+    /// editor's form asks the task's rule, local ADR 0079): it is handed on and the editor
+    /// says nothing of its own. Entry 22's finding still holds — the field goes back to
+    /// the stored figure rather than reading as kept.</summary>
+    [Theory]
+    [InlineData("30", 30)]
+    [InlineData("0", 0)]
+    [InlineData("0.1", 0)]
+    public void A_figure_out_of_range_is_handed_on_and_the_field_goes_back(string typed, double hours)
+    {
+        using var context = new BunitContext();
+        var changes = new List<PlannedHoursDayChange>();
+        var editor = Render(context, [new(Monday, 3m)], changes);
+
+        editor.Find("[data-testid='ph-hours-2026-10-12'] input").Input(typed);
+        Assert.Equal(typed, editor.Find("[data-testid='ph-hours-2026-10-12'] input").GetAttribute("value"));
+
+        editor.Find("[data-testid='ph-hours-2026-10-12'] input").Change(typed);
+
+        Assert.Equal([new PlannedHoursDayChange(Monday, (decimal)hours)], changes);
+        Assert.Equal("3", editor.Find("[data-testid='ph-hours-2026-10-12'] input").GetAttribute("value"));
+        Assert.Empty(editor.FindAll("[data-testid='ph-error']"));
+    }
+
+    /// <summary>The host's refusal is what is said under the lines.</summary>
+    [Fact]
+    public void The_hosts_refusal_is_said_under_the_lines()
+    {
+        using var context = new BunitContext();
+
+        var editor = context.Render<PlannedHoursEditor>(parameters => parameters
+            .Add(c => c.Blocks, [new PlannedHoursDay(Monday, 3m)])
+            .Add(c => c.TestId, "ph")
+            .Add(c => c.Error, "Planned hours of 30 are not more than 0 and at most 24."));
+
+        Assert.Equal("Planned hours of 30 are not more than 0 and at most 24.", editor.Find("[data-testid='ph-error']").TextContent);
+    }
+
+    [Fact]
+    public void An_added_figure_out_of_range_is_handed_on_and_stays_typed()
+    {
+        using var context = new BunitContext();
+        var changes = new List<PlannedHoursDayChange>();
+        var editor = Render(context, [], changes);
+
+        editor.Find("[data-testid='ph-add-hours'] input").Input("25");
+        editor.Find("[data-testid='ph-add']").Click();
+
+        Assert.Equal([new PlannedHoursDayChange(Monday, 25m)], changes);
+        Assert.Equal("25", editor.Find("[data-testid='ph-add-hours'] input").GetAttribute("value"));
+        Assert.Empty(editor.FindAll("[data-testid='ph-error']"));
     }
 
     [Fact]
@@ -207,6 +243,39 @@ public sealed class CalendarHoursTests : IDisposable
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
 
         Assert.Null(CalendarHours.Parse(typed));
+    }
+
+    /// <summary>Read keeps any number, in range or not, rounded as Parse rounds it, for a
+    /// host that judges the range in its own words.</summary>
+    [Theory]
+    [InlineData("30", 30)]
+    [InlineData("0.1", 0)]
+    [InlineData("-2", -2)]
+    [InlineData("24.3h", 24.25)]
+    public void Read_keeps_any_number_rounded_to_quarters(string typed, double hours)
+    {
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+
+        Assert.Equal((decimal)hours, CalendarHours.Read(typed));
+        Assert.False(CalendarHours.InRange((decimal)hours));
+    }
+
+    [Fact]
+    public void The_largest_number_is_read_without_overflowing()
+    {
+        Assert.Equal(decimal.MaxValue, CalendarHours.Read(decimal.MaxValue.ToString(CultureInfo.InvariantCulture)));
+        Assert.Null(CalendarHours.Parse(decimal.MaxValue.ToString(CultureInfo.InvariantCulture)));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("lots")]
+    [InlineData("1,000")]
+    public void Read_refuses_what_is_no_number(string typed)
+    {
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+
+        Assert.Null(CalendarHours.Read(typed));
     }
 
     [Fact]

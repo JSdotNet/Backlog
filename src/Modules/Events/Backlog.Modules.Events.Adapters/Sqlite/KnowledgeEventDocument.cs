@@ -3,7 +3,6 @@ using System.Text.Json.Serialization;
 
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Events.DomainModels;
-using Backlog.SharedKernel.Results;
 
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Infrastructure.Sqlite.Changes;

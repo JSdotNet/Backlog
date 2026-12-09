@@ -105,7 +105,8 @@ public sealed class DevbookFolderOpenService(IDevbookFolderSource source, IFolde
 
     private static bool IsAreaRoot(string areaKey, string nodePath) =>
         IsLegacyAreaRoot(areaKey, nodePath)
-        || string.Equals(nodePath.Replace('\\', '/').Trim('/'), DevbookLayoutFolder(areaKey), StringComparison.OrdinalIgnoreCase);
+        || string.Equals(NormalizeSlashes(nodePath), DevbookLayoutFolder(areaKey), StringComparison.OrdinalIgnoreCase)
+        || string.Equals(NormalizeSlashes(nodePath), AreaFolderName(areaKey), StringComparison.OrdinalIgnoreCase);
 
     private static bool IsLegacyAreaRoot(string areaKey, string nodePath) => areaKey.ToLowerInvariant() switch
     {
@@ -120,7 +121,7 @@ public sealed class DevbookFolderOpenService(IDevbookFolderSource source, IFolde
 
     private static string NormalizeNodePath(string areaKey, string nodePath)
     {
-        var normalized = nodePath.Replace('\\', '/').Trim('/');
+        var normalized = NormalizeSlashes(nodePath);
         if (string.Equals(areaKey, "instructions", StringComparison.OrdinalIgnoreCase))
         {
             return normalized;
@@ -133,7 +134,7 @@ public sealed class DevbookFolderOpenService(IDevbookFolderSource source, IFolde
             return normalized[devbookPrefix.Length..];
         }
 
-        var folderPrefix = FolderKey(areaKey).TrimStart('.') + "/";
+        var folderPrefix = AreaFolderName(areaKey) + "/";
         return normalized.StartsWith(folderPrefix, StringComparison.OrdinalIgnoreCase)
             ? normalized[folderPrefix.Length..]
             : normalized;
@@ -144,6 +145,20 @@ public sealed class DevbookFolderOpenService(IDevbookFolderSource source, IFolde
         $"{DevbookFolderSetting.DevbookRoot}/{FolderKey(areaKey).TrimStart('.')}";
 
     private static string FolderKey(string areaKey) => DevbookAreaCatalog.FolderKey(areaKey);
+
+    /// <summary>
+    /// The area's own folder name as a menu node spells it: <c>arc42</c> for a section,
+    /// and the review path (<c>defaults</c>) for a review folder. A review folder's key
+    /// (<c>review/defaults</c>) is no section the catalog knows, so <see cref="FolderKey"/>
+    /// returns it unchanged — yet its root node carries the bare path, which must name
+    /// the root the key already resolved to rather than a folder beneath it.
+    /// </summary>
+    private static string AreaFolderName(string areaKey) =>
+        DevbookReviewFolders.TryParseKey(areaKey, out var reviewPath)
+            ? NormalizeSlashes(reviewPath)
+            : FolderKey(areaKey).TrimStart('.');
+
+    private static string NormalizeSlashes(string path) => path.Replace('\\', '/').Trim('/');
 
     private static string AreaLabel(string areaKey) => areaKey.ToLowerInvariant() switch
     {

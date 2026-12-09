@@ -1387,13 +1387,9 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
                 credentials,
                 state,
                 clock,
-                changes: Changes,
-                roadmap: roadmap,
-                github: github,
-                myDay: myDay,
-                goals: goals,
-                impediments: impediments,
-                iteration: iteration);
+                tasks: new TaskReplication(
+                    repository, changes: Changes, roadmap: roadmap, goals: goals, impediments: impediments, myDay: myDay, iteration: iteration),
+                github: github);
         }
 
         public TaskSyncWorker Worker { get; }
@@ -1621,17 +1617,12 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
 
             return new TaskSyncSession(
                 new TaskSyncClient(_http),
-                new TaskFeedMerge(new TaskReplication(_repository, changes: Changes), roadmap: Roadmap, github: GitHub, myDay: MyDay, goals: Goals, impediments: Impediments, iteration: Iteration),
-                new TaskReplication(_repository),
+                new TaskFeedMerge(new TaskReplication(_repository, changes: Changes, roadmap: Roadmap, myDay: MyDay, goals: Goals, impediments: Impediments, iteration: Iteration), github: GitHub),
+                new TaskReplication(_repository, roadmap: Roadmap, myDay: MyDay, goals: Goals, impediments: Impediments, iteration: Iteration),
                 State,
                 Credentials,
                 Clock,
-                roadmap: Roadmap,
-                github: GitHub,
-                myDay: MyDay,
-                goals: Goals,
-                impediments: Impediments,
-                iteration: Iteration);
+                github: GitHub);
         }
     }
 

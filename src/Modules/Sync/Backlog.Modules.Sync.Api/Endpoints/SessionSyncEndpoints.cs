@@ -4,7 +4,6 @@ using Backlog.Modules.Sync.Api.Security;
 using Backlog.Modules.Sync.Features.PullSessions;
 using Backlog.Modules.Sync.Features.PushSessions;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;
 
@@ -68,17 +67,17 @@ internal static class SessionSyncEndpoints
     {
         var records = request.Sessions ?? [];
 
-        if (records.Count > SyncRequestLimits.MaximumPushSessions)
+        if (!SyncRequestLimits.PushOverTheCapRefusedWhole.Check((records.Count, SyncRequestLimits.MaximumPushSessions)))
         {
             // Refused whole rather than trimmed to the cap: storing the first 500
             // of 600 and answering 200 would leave the machine believing the other
             // hundred were stored, and its watermark would move past them.
-            return SyncResults.From(
+            return SyncResults.ValidationProblem(
                 context,
-                Result.Failure<PushSessionsResponse>(Error.Validation(
+                Error.Validation(
                     SyncErrorCodes.SessionBatchTooLarge,
-                    $"A push may carry at most {SyncRequestLimits.MaximumPushSessions} session records; this one carried {records.Count}.")),
-                Results.Ok);
+                    $"A push may carry at most {SyncRequestLimits.MaximumPushSessions} session records; this one carried {records.Count}."),
+                "sessions");
         }
 
         if (OutOfBounds(records) is { } refusal)
@@ -128,7 +127,7 @@ internal static class SessionSyncEndpoints
     /// </para>
     /// <para>
     /// Three kinds of check, and they fail differently. An empty session id or
-    /// agent kind is a record with no identity — .devbook/domain/sessions/domain.md#session-identity
+    /// agent kind is a record with no identity — .devbook/domain/sessions/domain.session-log.md#session-identity
     /// needs both halves, so a record missing either could not be addressed and
     /// would collide with every other record missing the same one. A field longer
     /// than its bound is the second kind: nothing a device of ours sends, and the

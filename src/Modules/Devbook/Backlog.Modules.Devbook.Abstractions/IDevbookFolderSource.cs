@@ -43,6 +43,18 @@ public interface IDevbookFolderSource
     /// named, none otherwise.</summary>
     IReadOnlyList<DevbookFolderSetting> Folders(string? repositoryAlias);
 
+    /// <summary>
+    /// The repository's review folders (local ADR 0077): repository-relative paths
+    /// outside its devbook, in the order the registry lists them. Each one resolves,
+    /// lists and prepares through this port by its <see cref="DevbookReviewFolders.Key"/>,
+    /// as a section does by its own key.
+    /// <para>
+    /// A default rather than abstract, because none is what every fake predating
+    /// review folders should keep answering.
+    /// </para>
+    /// </summary>
+    IReadOnlyList<string> ReviewFolders(string? repositoryAlias) => [];
+
     /// <summary>Where one area's folder is, or why it is not available.
     /// Synchronous and offline: it runs on every panel load, and one that
     /// reached the network would put GitHub in front of opening a tab.</summary>
@@ -106,6 +118,48 @@ public interface IDevbookFolderSource
     /// </summary>
     string? RemarkBranch(string? repositoryAlias) => null;
 
+    /// <summary>
+    /// The repository's evidence source with its index current, or null when it has
+    /// none: a ref the repository never published, a composition that reads no branch,
+    /// a repository that is not configured.
+    /// <para>
+    /// Fetched on demand like a branch snapshot — the index only, its head re-read at
+    /// most once per recheck interval, a failure remembered as long — and never for an
+    /// archived repository, whose snapshot on disk is served as it is. A default rather
+    /// than abstract, because "no evidence" is what every fake predating evidence
+    /// branches should keep answering, and it is exactly today's behaviour.
+    /// </para>
+    /// </summary>
+    Task<DevbookEvidence?> PrepareEvidenceAsync(string? repositoryAlias, CancellationToken cancellationToken = default) =>
+        Task.FromResult<DevbookEvidence?>(null);
+
+    /// <summary>
+    /// A feature branch's evidence ref — devbook's <c>evidence/&lt;branch-slug&gt;</c>, one
+    /// <c>&lt;short-sha&gt;/</c> folder per published run — with its index current, or null
+    /// when the ref does not exist, the repository's evidence source is off, the repository
+    /// is not configured, or <paramref name="evidenceRef"/> is the repository's own evidence
+    /// ref, which is the default branch's.
+    /// <para>
+    /// Read whole: the evidence ref and folder a repository configures are the default
+    /// branch's alone. Fetched and rationed per ref like <see cref="PrepareEvidenceAsync"/>,
+    /// a missing ref remembered for the recheck interval, so a list that asks for every
+    /// row's branch costs GitHub one request per branch per interval. The first ask of a
+    /// ref with nothing on disk waits on that one index download — the caller asks off its
+    /// render — and every later ask answers from disk. A default rather than abstract, for
+    /// the reason <see cref="PrepareEvidenceAsync"/> gives.
+    /// </para>
+    /// </summary>
+    Task<DevbookEvidence?> PrepareBranchEvidenceAsync(string? repositoryAlias, string evidenceRef, CancellationToken cancellationToken = default) =>
+        Task.FromResult<DevbookEvidence?>(null);
+
+    /// <summary>
+    /// Puts the named files of an evidence source on disk at its commit's version —
+    /// a run's <c>run.json</c> before it is read, a screenshot before it is drawn.
+    /// Full paths outside the evidence are ignored; a failure leaves what was on disk.
+    /// </summary>
+    Task PrepareEvidenceFilesAsync(DevbookEvidence evidence, IReadOnlyCollection<string> fullPaths, CancellationToken cancellationToken = default) =>
+        Task.CompletedTask;
+
     /// <summary>What a resolved folder contains, from whoever knows — the disk
     /// for a local folder, the branch's index for a snapshot, which lists every
     /// file whether or not it has been fetched.</summary>
@@ -141,6 +195,11 @@ public interface IDevbookFolderSource
 /// clone or the default branch's snapshot. Null is the default branch for the
 /// annotation store, so every fake predating it keeps meaning what it meant.
 /// </para>
+/// <para>
+/// <see cref="ReadOnly"/> is true when what resolved is never written, wherever it
+/// is read from: a review folder (local ADR 0077 §2), the repository's published
+/// Markdown read for review.
+/// </para>
 /// </summary>
 public sealed record DevbookFolderLocation(
     string Key,
@@ -155,7 +214,8 @@ public sealed record DevbookFolderLocation(
     DevbookSourceKind Source = DevbookSourceKind.LocalFolder,
     bool Pending = false,
     bool RepositoryArchived = false,
-    string? Branch = null)
+    string? Branch = null,
+    bool ReadOnly = false)
 {
     /// <summary>
     /// Whether a caller may write to what it just resolved.
@@ -171,8 +231,12 @@ public sealed record DevbookFolderLocation(
     /// Only a clone of an active repository is editable (local ADR 0029 §4): an
     /// archived repository's clone reads as before, with every edit refused.
     /// </para>
+    /// <para>
+    /// A review folder is never editable, in a clone or on a snapshot (local ADR
+    /// 0077 §2): it is the repository's published Markdown, read for review.
+    /// </para>
     /// </summary>
-    public bool CanEdit => Source is DevbookSourceKind.LocalFolder && !RepositoryArchived;
+    public bool CanEdit => Source is DevbookSourceKind.LocalFolder && !RepositoryArchived && !ReadOnly;
 
     public static DevbookFolderLocation Unavailable(
         string key,

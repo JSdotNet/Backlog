@@ -4,7 +4,6 @@ using Backlog.Modules.Work.Adapters.SpecManager.Api;
 using Backlog.Modules.Work.Adapters.SpecManager.OAuth;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -48,7 +47,7 @@ internal sealed partial class SpecManagerQuestionSync
     private readonly SpecManagerSignIn _signIn;
     private readonly IConnectedTargets? _targets;
     private readonly INotifications _notifications;
-    private readonly INotificationReplication? _held;
+    private readonly INotificationSnapshots? _held;
     private readonly ISpecManagerLinkedWorkLookup _linked;
     private readonly TimeProvider _time;
     private readonly bool _defaultInstallation;
@@ -62,7 +61,7 @@ internal sealed partial class SpecManagerQuestionSync
         SpecManagerSignIn signIn,
         IConnectedTargets? targets,
         INotifications notifications,
-        INotificationReplication? held,
+        INotificationSnapshots? held,
         ISpecManagerLinkedWorkLookup linked,
         TimeProvider time,
         bool defaultInstallation,

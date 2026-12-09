@@ -3,18 +3,16 @@ classDiagram
     direction TB
     class InboxGroup {
         <<aggregate root>>
-        +Guid Id
         +string Name
         +int Order
         +DateTimeOffset CreatedAt
         +DateTimeOffset UpdatedAt
-        +Rename(string name) void
-        +SetOrder(int order) void
-        +LoadStamps(DateTimeOffset updatedAt) void
+        +Rename(string name) Result
+        +SetOrder(int order) Result
+        +LoadStamps(DateTimeOffset updatedAt) Result
     }
     class InboxItem {
         <<aggregate root>>
-        +Guid Id
         +string Title
         +string BodyMd
         +string? SourceUrl
@@ -44,57 +42,57 @@ classDiagram
         +bool NotePushPending
         +bool IsRouted
         +bool IsOpen
-        +SetKind(ContentKind kind, string slug) void
-        +SetTags(IEnumerable~InboxTag~ tags) void
-        +SetRepoIds(IEnumerable~string~ repoIds) void
+        +SetKind(ContentKind kind, string slug) Result
+        +SetTags(IEnumerable~InboxTag~ tags) Result
+        +SetRepoIds(IEnumerable~string~ repoIds) Result
         +RenameRepository(string oldId, string newId) bool
-        +MoveToList(Guid? listId) void
+        +MoveToList(Guid? listId) Result
         +DismissSuggestion(string key) bool
         +IsSuggestionDismissed(string key) bool
-        +LoadDismissedSuggestions(IEnumerable~string~ keys) void
+        +LoadDismissedSuggestions(IEnumerable~string~ keys) Result
         +RecordAttachments(IEnumerable~InboxAttachment~ named) int
-        +MarkAttachmentDownloaded(Guid attachmentId, string localPath, DateTimeOffset at) void
-        +MarkAttachmentFailed(Guid attachmentId, string error, DateTimeOffset at) void
+        +MarkAttachmentDownloaded(Guid attachmentId, string localPath, DateTimeOffset at) Result
+        +MarkAttachmentFailed(Guid attachmentId, string error, DateTimeOffset at) Result
         +AttachmentFileName(Guid attachmentId) string
-        +LoadAttachments(IEnumerable~InboxAttachment~ attachments) void
-        +Defer(DateOnly? until, DateTimeOffset now) void
+        +LoadAttachments(IEnumerable~InboxAttachment~ attachments) Result
+        +Defer(DateOnly? until, DateTimeOffset now) Result
         +IsDue(DateOnly today) bool
         +ResurfaceIfDue(DateOnly today, DateTimeOffset now) bool
-        +Resurface(DateTimeOffset now) void
-        +Archive(DateTimeOffset now, Guid? duplicateOf, bool task) void
-        +RouteToBacklog(IReadOnlyList~Guid~ taskIds, IReadOnlyList~string~ repoIds, DateTimeOffset now) void
-        +RouteToBrain(DateTimeOffset now) void
-        +RouteToEvent(Guid eventId, DateTimeOffset now) void
-        +LinkToTask(Guid taskId, IReadOnlyList~string~ repoIds, DateTimeOffset now) void
-        +Restore(DateTimeOffset now) void
-        +ReturnFromBacklog(DateTimeOffset now) void
+        +Resurface(DateTimeOffset now) Result
+        +Archive(DateTimeOffset now, Guid? duplicateOf, bool task) Result
+        +RouteToBacklog(IReadOnlyList~Guid~ taskIds, IReadOnlyList~string~ repoIds, DateTimeOffset now) Result
+        +CanRoute() Result
+        +RouteToBrain(DateTimeOffset now) Result
+        +RouteToEvent(Guid eventId, DateTimeOffset now) Result
+        +LinkToTask(Guid taskId, IReadOnlyList~string~ repoIds, DateTimeOffset now) Result
+        +Restore(DateTimeOffset now) Result
+        +ReturnFromBacklog(DateTimeOffset now) Result
         +IsRestoredSince(DateTimeOffset withdrawnAt) bool
-        +EditNote(string title, string? bodyMd, DateTimeOffset now) void
-        +AppendTranscript(Guid attachmentId, string sectionsMd, DateTimeOffset now) bool
-        +ApplyNote(string title, string? bodyMd, DateTimeOffset editedAt) bool
-        +ApplyCaptureEdit(string title, string? bodyMd, DateTimeOffset editedAt) bool
-        +RestateArchive(DateTimeOffset now) void
-        +MarkNotePushed(DateTimeOffset pushedAt) void
-        +StampEdited(DateTimeOffset editedAt) void
-        +MarkReplicaAcknowledged() void
-        +Delete(DateTimeOffset now) void
+        +EditNote(string title, string? bodyMd, DateTimeOffset now) Result
+        +AppendTranscript(Guid attachmentId, string sectionsMd, DateTimeOffset now) Result~bool~
+        +ApplyNote(string title, string? bodyMd, DateTimeOffset editedAt) Result~bool~
+        +ApplyCaptureEdit(string title, string? bodyMd, DateTimeOffset editedAt) Result~bool~
+        +RestateArchive(DateTimeOffset now) Result
+        +MarkNotePushed(DateTimeOffset pushedAt) Result
+        +StampEdited(DateTimeOffset editedAt) Result
+        +MarkReplicaAcknowledged() Result
+        +Delete(DateTimeOffset now) Result
         +bool Deleted
-        +LoadEventFacts(InboxEventFacts? facts) void
-        +LoadTags(IEnumerable~InboxTag~ tags) void
-        +LoadState(InboxStatus status, DateOnly? deferredUntil, RoutingTarget? routing, bool replicaAckPending, DateTimeOffset updatedAt, Guid? duplicateOf, bool duplicateOfTask, DateTimeOffset? editedAt, bool notePushPending, DateTimeOffset? restoredAt) void
+        +LoadEventFacts(InboxEventFacts? facts) Result
+        +LoadTags(IEnumerable~InboxTag~ tags) Result
+        +LoadState(InboxStatus status, DateOnly? deferredUntil, RoutingTarget? routing, bool replicaAckPending, DateTimeOffset updatedAt, Guid? duplicateOf, bool duplicateOfTask, DateTimeOffset? editedAt, bool notePushPending, DateTimeOffset? restoredAt) Result
     }
     class InboxList {
         <<aggregate root>>
-        +Guid Id
         +string Name
         +Guid? GroupId
         +int Order
         +DateTimeOffset CreatedAt
         +DateTimeOffset UpdatedAt
-        +Rename(string name) void
-        +MoveToGroup(Guid? groupId) void
-        +SetOrder(int order) void
-        +LoadStamps(DateTimeOffset updatedAt) void
+        +Rename(string name) Result
+        +MoveToGroup(Guid? groupId) Result
+        +SetOrder(int order) Result
+        +LoadStamps(DateTimeOffset updatedAt) Result
     }
     class InboxSource {
         <<value object>>

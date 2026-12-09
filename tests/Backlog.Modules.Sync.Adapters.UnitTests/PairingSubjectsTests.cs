@@ -1,9 +1,9 @@
 using System.Net;
 
 using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Adapters.Sync;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.SharedKernel.Results;
 using Backlog.Tests;
 
 using Microsoft.Extensions.Time.Testing;
@@ -216,7 +216,7 @@ public sealed class PairingSubjectsTests
         using var pairings = Pairings();
         var id = pairings.Issued(new PairingCodeResponse("K7MN9PQR", Nine.AddMinutes(10)));
         await pairings.RedeemedAsync(id, Phone, "Pixel 8");
-        var answers = new PairingAnswers(pairings, () => _roster);
+        var answers = new PairingAnswers(pairings);
 
         await answers.HandleAnswerAsync(Answer(id, Phone, "refuse"), TestContext.Current.CancellationToken);
 
@@ -232,7 +232,7 @@ public sealed class PairingSubjectsTests
         using var pairings = Pairings();
         var id = pairings.Issued(new PairingCodeResponse("K7MN9PQR", Nine.AddMinutes(10)));
         await pairings.RedeemedAsync(id, Phone, "Pixel 8");
-        var answers = new PairingAnswers(pairings, () => _roster);
+        var answers = new PairingAnswers(pairings);
 
         await answers.HandleAnswerAsync(Answer(id, Phone, "allow"), TestContext.Current.CancellationToken);
 
@@ -245,7 +245,7 @@ public sealed class PairingSubjectsTests
     {
         // A fresh process: nothing in memory remembers the pairing.
         using var pairings = Pairings();
-        var answers = new PairingAnswers(pairings, () => _roster);
+        var answers = new PairingAnswers(pairings);
         var pairing = Guid.NewGuid();
         _roster.RevokeResult = Result.Failure(Error.NotFound(SyncErrorCodes.DeviceNotFound, "gone"));
 
@@ -261,7 +261,7 @@ public sealed class PairingSubjectsTests
         using var pairings = Pairings();
         var id = pairings.Issued(new PairingCodeResponse("K7MN9PQR", Nine.AddMinutes(10)));
         await pairings.RedeemedAsync(id, Phone, "Pixel 8");
-        var answers = new PairingAnswers(pairings, () => _roster);
+        var answers = new PairingAnswers(pairings);
         _roster.RevokeResult = Result.Failure(Error.Unexpected(DevicePairingClient.UnreachableCode, "offline"));
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -286,7 +286,7 @@ public sealed class PairingSubjectsTests
         using var pairings = Pairings();
         var id = pairings.Issued(new PairingCodeResponse("K7MN9PQR", Nine.AddMinutes(10)));
         await pairings.RedeemedAsync(id, Phone, "Pixel 8");
-        var answers = new PairingAnswers(pairings, () => _roster);
+        var answers = new PairingAnswers(pairings);
         _roster.RefuseResult = Result.Failure(Error.Validation(code, reason));
 
         await answers.HandleAnswerAsync(Answer(id, Phone, "refuse"), TestContext.Current.CancellationToken);
@@ -320,7 +320,7 @@ public sealed class PairingSubjectsTests
         using var pairings = Pairings();
         var id = pairings.Issued(new PairingCodeResponse("K7MN9PQR", Nine.AddMinutes(10)));
         await pairings.RedeemedAsync(id, Phone, "Pixel 8");
-        var answers = new PairingAnswers(pairings, () => _roster);
+        var answers = new PairingAnswers(pairings);
         _roster.RefuseResult = Result.Failure(Error.Validation(code, "The device was not refused."));
 
         await answers.HandleAnswerAsync(Answer(id, Phone, "refuse"), TestContext.Current.CancellationToken);
@@ -344,7 +344,7 @@ public sealed class PairingSubjectsTests
     public async Task A_refusal_not_confirmed_after_a_restart_names_the_device_from_the_list()
     {
         using var pairings = Pairings();
-        var answers = new PairingAnswers(pairings, () => _roster);
+        var answers = new PairingAnswers(pairings);
         _roster.Devices.Add(new DeviceSummary(Phone, "Pixel 8", Nine.AddMinutes(1), ThisDesktop));
         _roster.RefuseResult = Result.Failure(Error.Validation(DeviceStepUp.DeclinedCode, "The device was not refused: Windows Hello was cancelled."));
 
@@ -377,7 +377,7 @@ public sealed class PairingSubjectsTests
         Assert.Equal(["GET /api/sync/devices", $"DELETE /api/sync/devices/{Phone:D}"], calls);
     }
 
-    private PairingSubjects Pairings() => new(() => _notifications, _clock, roster: () => _roster);
+    private PairingSubjects Pairings() => new(() => new PairingNotices(_notifications), _clock, roster: () => _roster);
 
     private static NotificationSubject Subject(Guid id) => new("sync", "pairing", id.ToString("D"));
 

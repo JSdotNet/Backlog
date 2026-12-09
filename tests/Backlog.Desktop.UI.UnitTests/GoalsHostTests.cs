@@ -4,7 +4,6 @@ using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.UI.Goals;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
-using Backlog.SharedKernel.Results;
 using Backlog.UI.Components.Goals;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
@@ -234,7 +233,7 @@ public sealed class GoalsHostTests : IDisposable
         host.Find("[data-testid='goals-board-new-goal']").Click();
         host.WaitForAssertion(() => host.Find("[data-testid='goal-create-dialog-title'] input"));
         host.Find("[data-testid='goal-create-dialog-title'] input").Input("Phone capture in daily use");
-        _goals.CreateFailure = Error.Validation("work.goal_without_title", "A goal needs a title.");
+        _goals.CreateFailure = Error.Validation("work.goal.has-a-title", "A goal needs a title.");
         host.Find("[data-testid='goal-create-dialog-save']").Click();
 
         host.WaitForAssertion(() =>
@@ -394,7 +393,7 @@ public sealed class GoalsHostTests : IDisposable
     [Fact]
     public void A_refused_move_shows_why_and_the_picker_goes_back_to_the_stored_state()
     {
-        _impediments.Failure = Error.Validation("work.impediment_move_not_allowed", "Escalated cannot move to New.");
+        _impediments.Failure = Error.Validation("work.impediment.moves-forward", "Escalated cannot move to New.");
         var host = Render();
         var picker = $"[data-testid='goals-board-stand-up-impediment-{BankId}-state'] select";
         host.WaitForAssertion(() => host.Find(picker));

@@ -9,13 +9,13 @@ using Backlog.Mobile.UI.TalkNotes;
 using Backlog.Modules.Inbox;
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Adapters.Sync;
 using Backlog.Modules.Inbox.DomainModels;
 using Backlog.Modules.Inbox.Extensions;
 using Backlog.Modules.Inbox.Features.ArchiveItem;
 using Backlog.Modules.Inbox.Features.DeleteItem;
 using Backlog.Modules.Inbox.Features.EditNote;
 using Backlog.Modules.Work.Tasks;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
@@ -268,19 +268,23 @@ public sealed class NoteSyncBetweenPhoneAndDesktopTests : IDisposable
             _provider = services.BuildServiceProvider();
 
             var tasks = new RootedSqliteTaskRepository(() => root);
-            var notes = _provider.GetRequiredService<IInboxNoteReplication>();
+            // The Inbox's answer to the exchange, over the module's own three ports, as
+            // AddInboxSync composes it (local ADR 0078).
+            var notes = new NoteReplication(
+                _provider.GetRequiredService<IInboxIntake>(),
+                _provider.GetRequiredService<IInboxNoteReplication>(),
+                _provider.GetRequiredService<IInboxCaptureOutbox>());
             var deviceId = Guid.NewGuid();
 
             _http = new HttpClient(replica.For(deviceId)) { BaseAddress = new Uri("https://sync.test") };
             _session = new TaskSyncSession(
                 new TaskSyncClient(_http),
-                new TaskFeedMerge(new TaskReplication(tasks), _provider.GetRequiredService<IInboxIntake>(), notes: notes),
+                new TaskFeedMerge(new TaskReplication(tasks), notes),
                 new TaskReplication(tasks),
                 new FileTaskSyncStateStore(Path.Combine(root, "sync", "task-sync-state.json")),
                 new InMemoryDeviceCredentialStore(new DeviceCredential(Owner, deviceId, $"PC {deviceId:N}", "credential")),
                 clock,
-                _provider.GetRequiredService<IInboxCaptureOutbox>(),
-                notes: notes);
+                notes);
         }
 
         public Task<InboxItem?> ItemAsync(Guid id) => _inbox.GetAsync(id, Cancellation);

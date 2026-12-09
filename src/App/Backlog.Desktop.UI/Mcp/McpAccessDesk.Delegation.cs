@@ -4,7 +4,6 @@ using System.Security.Claims;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.SharedKernel.Mcp;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Logging;
 
@@ -287,6 +286,11 @@ public sealed partial class McpAccessDesk : IAgentGrants
     /// does not hold itself.</summary>
     private static DelegationRefusal? Delegable(McpGrant granter, IReadOnlyList<string> scopes)
     {
+        if (scopes.FirstOrDefault(McpScopes.IsAppOnly) is { } appOnly)
+        {
+            return new(McpAccessRefusals.BadScope, $"No agent may hold '{appOnly}': only the grant the app makes for it on start holds it.");
+        }
+
         if (scopes.FirstOrDefault(scope => McpScopes.NonDelegable.Contains(scope, StringComparer.Ordinal)) is { } powerful)
         {
             return new(McpAccessRefusals.NotDelegable, $"{powerful} is never granted by an agent: {string.Join(", ", McpScopes.NonDelegable)} stay the person's to give.");

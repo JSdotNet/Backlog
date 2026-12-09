@@ -1,7 +1,6 @@
 using Backlog.Modules.Work.Goals;
 using Backlog.Modules.Work.Goals.DomainModels;
 using Backlog.Modules.Work.Goals.Services;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Work.UnitTests.Goals;
 
@@ -20,10 +19,10 @@ public sealed class GoalInvariantTests
     [InlineData("   ")]
     public void A_goal_without_a_title_is_refused(string? title)
     {
-        Assert.Equal("work.goal_without_title", Assert.IsType<Error>(Goal.Create(Guid.NewGuid(), title, null, MakeGoal.Due).Value).Code);
+        Assert.Equal("work.goal.has-a-title", Assert.IsType<Error>(Goal.Create(Guid.NewGuid(), title, null, MakeGoal.Due).Value).Code);
 
         var goal = MakeGoal.Named();
-        Assert.Equal("work.goal_without_title", Assert.IsType<Error>(goal.Rename(title).Value).Code);
+        Assert.Equal("work.goal.has-a-title", Assert.IsType<Error>(goal.Rename(title).Value).Code);
         Assert.Equal("Customers get paid faster", goal.Title);
     }
 
@@ -62,8 +61,8 @@ public sealed class GoalInvariantTests
     [InlineData("Invoices settle\r\nin a day")]
     public void An_outcome_of_more_than_one_line_is_refused(string outcome)
     {
-        Assert.Equal("work.outcome_not_one_line", Assert.IsType<Error>(Goal.Create(Guid.NewGuid(), "T", outcome, MakeGoal.Due).Value).Code);
-        Assert.Equal("work.outcome_not_one_line", Assert.IsType<Error>(MakeGoal.Named().ChangeOutcome(outcome).Value).Code);
+        Assert.Equal("work.goal.outcome-is-one-line", Assert.IsType<Error>(Goal.Create(Guid.NewGuid(), "T", outcome, MakeGoal.Due).Value).Code);
+        Assert.Equal("work.goal.outcome-is-one-line", Assert.IsType<Error>(MakeGoal.Named().ChangeOutcome(outcome).Value).Code);
     }
 
     [Fact]
@@ -103,15 +102,22 @@ public sealed class GoalInvariantTests
             Assert.IsType<Ok<GoalAttachment>>(GoalAttachment.ForPullRequest("JSdotNet/Backlog", 1340, MakeGoal.Today).Value).Value);
     }
 
+    // --- Invariant: Detaching an item the goal does not hold changes nothing -------
+
     [Fact]
-    public void Detaching_answers_whether_it_was_held()
+    public void Detaching_an_item_the_goal_does_not_hold_changes_nothing()
     {
         var task = Guid.NewGuid();
-        var goal = MakeGoal.Named("G", MakeGoal.Task(task));
+        var plan = MakeGoal.Plan("bank-integration");
+        var goal = MakeGoal.Named("G", MakeGoal.Task(task), plan);
 
-        Assert.True(goal.Detach(MakeGoal.Task(task)));
-        Assert.False(goal.Detach(MakeGoal.Task(task)));
-        Assert.Empty(goal.Attachments);
+        Assert.IsType<Error>(goal.Detach(MakeGoal.Task(Guid.NewGuid())).Value);
+        Assert.IsType<Error>(goal.Detach(MakeGoal.Plan("goals-standup")).Value);
+        Assert.Equal([MakeGoal.Task(task), plan], goal.Attachments);
+
+        Assert.IsType<Ok>(goal.Detach(MakeGoal.Task(task)).Value);
+        Assert.IsType<Error>(goal.Detach(MakeGoal.Task(task)).Value);
+        Assert.Equal([plan], goal.Attachments);
     }
 
     // --- Invariant: A pull request attachment names its repository ---------------
@@ -125,7 +131,7 @@ public sealed class GoalInvariantTests
     public void A_pull_request_without_a_repository_or_a_number_is_refused(string? repository, int? number)
     {
         Assert.Equal(
-            "work.pull_request_without_repository",
+            "work.goal.pull-request-names-its-repository",
             Assert.IsType<Error>(GoalAttachment.ForPullRequest(repository, number, MakeGoal.Today).Value).Code);
     }
 
@@ -151,7 +157,8 @@ public sealed class GoalInvariantTests
         var assigned = GoalAssignment.Assign([search, paid], paid, MakeGoal.Task(task));
 
         var error = Assert.IsType<Error>(assigned.Value);
-        Assert.Equal("work.item_in_other_goal", error.Code);
+        Assert.Equal("work.goal.item-belongs-to-one-goal", error.Code);
+        Assert.Equal(ErrorType.Conflict, error.Type);
         Assert.Equal("Already in Devbook search ships", error.Message);
         Assert.True(search.Holds(MakeGoal.Task(task)));
         Assert.Empty(paid.Attachments);

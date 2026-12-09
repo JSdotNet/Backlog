@@ -3,7 +3,6 @@ classDiagram
     direction TB
     class Goal {
         <<aggregate root>>
-        +Guid Id
         +string Title
         +string? Outcome
         +DateOnly? DueDate
@@ -15,11 +14,10 @@ classDiagram
         +ChangeOutcome(string? outcome) Result
         +ChangeDueDate(DateOnly? dueDate) Result
         +Holds(GoalAttachment item) bool
-        +Detach(GoalAttachment item) bool
+        +Detach(GoalAttachment item) Result
     }
     class Impediment {
         <<aggregate root>>
-        +Guid Id
         +string Title
         +ImpedimentState State
         +string? ReportedTo
@@ -34,10 +32,10 @@ classDiagram
         +DateOnly? ResolvedOn
         +Rename(string? title) Result
         +MoveTo(ImpedimentState state, DateOnly on, string? with) Result
-        +SetCheckAgain(DateOnly? checkAgain) void
-        +EditNote(string? note) void
-        +HoldBack(HeldBackItem item) void
-        +Release(HeldBackItem item) bool
+        +SetCheckAgain(DateOnly? checkAgain) Result
+        +EditNote(string? note) Result
+        +HoldBack(HeldBackItem item) Result
+        +Release(HeldBackItem item) Result
         +Holds(HeldBackItem item) bool
     }
     class RoadmapPlan {
@@ -76,7 +74,6 @@ classDiagram
     }
     class TaskItem {
         <<aggregate root>>
-        +Guid Id
         +string Title
         +string ContentMd
         +EntryType Type
@@ -112,60 +109,60 @@ classDiagram
         +IReadOnlyList~UsageEvent~ UsageEvents
         +IReadOnlyList~ProjectionRef~ ProjectionRefs
         +SourceRef? SourceRef
-        +Rename(string title) void
-        +UpdateContent(string contentMd) void
-        +ChangeType(EntryType type) void
-        +ChangePriority(Priority priority) void
-        +SetOrder(int order) void
-        +SetArea(string? area) void
-        +SetEffort(int? effort) void
-        +SetRepoIds(IEnumerable~string~ repoIds) void
+        +Rename(string title) Result
+        +UpdateContent(string contentMd) Result
+        +ChangeType(EntryType type) Result
+        +ChangePriority(Priority priority) Result
+        +SetOrder(int order) Result
+        +SetArea(string? area) Result
+        +SetEffort(int? effort) Result
+        +SetRepoIds(IEnumerable~string~ repoIds) Result
         +RenameRepository(string oldId, string newId) bool
         +string? ImportPlanId
         +string? ImportItemId
-        +SetImportPlanId(string? importPlanId) void
-        +SetImportItemId(string? importItemId) void
-        +SetTags(IEnumerable~string~ tags) void
-        +SetDueOn(DateOnly? dueOn) void
-        +SetReminder(DateTime? remindAt) void
-        +SetRecurrence(Recurrence? recurrence) void
-        +SetInMyDayOn(DateOnly? inMyDayOn) void
-        +SetAgendaTime(AgendaTime? agendaTime) void
-        +SetCompletedOn(DateOnly? completedOn) void
+        +SetImportPlanId(string? importPlanId) Result
+        +SetImportItemId(string? importItemId) Result
+        +SetTags(IEnumerable~string~ tags) Result
+        +SetDueOn(DateOnly? dueOn) Result
+        +SetReminder(DateTime? remindAt) Result
+        +SetRecurrence(Recurrence? recurrence) Result
+        +SetInMyDayOn(DateOnly? inMyDayOn) Result
+        +SetAgendaTime(AgendaTime? agendaTime) Result
+        +SetCompletedOn(DateOnly? completedOn) Result
         +bool IsCompleted
-        +SetStartedOn(DateOnly? startedOn) void
-        +SetBlockedSince(DateOnly? blockedSince) void
+        +SetStartedOn(DateOnly? startedOn) Result
+        +SetBlockedSince(DateOnly? blockedSince) Result
         +bool IsBlocked
-        +SetWaitingFor(WaitingFor? waitingFor) void
-        +SetAttachment(Attachment? attachment) void
-        +SetView(EntryView? view) void
-        +SetDependsOn(IEnumerable~string~? dependsOn) void
-        +SetDevbookReferences(IEnumerable~string~? references) void
-        +SetPlannedHours(IEnumerable~PlannedHoursBlock~? blocks) void
+        +SetWaitingFor(WaitingFor? waitingFor) Result
+        +SetAttachment(Attachment? attachment) Result
+        +SetView(EntryView? view) Result
+        +SetDependsOn(IEnumerable~string~? dependsOn) Result
+        +SetDevbookReferences(IEnumerable~string~? references) Result
+        +SetPlannedHours(IEnumerable~PlannedHoursBlock~? blocks) Result
         +CanChangeStatusTo(EntryStatus target) bool
-        +SetStatus(EntryStatus target, DateOnly today) void
-        +ChangeStatus(EntryStatus target, DateOnly today) void
-        +MarkDeleted() void
-        +Restore() void
-        +Supersede(DateTimeOffset heldUpdatedAt, DateTimeOffset? heldDeletedAt) void
+        +SetStatus(EntryStatus target, DateOnly today) Result
+        +ChangeStatus(EntryStatus target, DateOnly today) Result
+        +MarkDeleted() Result
+        +Restore() Result
+        +Supersede(DateTimeOffset heldUpdatedAt, DateTimeOffset? heldDeletedAt) Result
         +AddSubItem(string title, string? notes) SubItem
-        +RemoveSubItem(Guid subItemId) void
-        +ToggleSubItem(Guid subItemId) void
-        +SetSubItemStatus(Guid subItemId, SubItemStatus status) void
-        +UpdateSubItem(Guid subItemId, string title, string? notes) void
+        +RemoveSubItem(Guid subItemId) Result
+        +ToggleSubItem(Guid subItemId) Result
+        +SetSubItemStatus(Guid subItemId, SubItemStatus status) Result
+        +UpdateSubItem(Guid subItemId, string title, string? notes) Result
         +int CompletedSubItemCount
         +int TotalSubItemCount
         +double Progress
         +RecordUsage(string action) UsageEvent
-        +AddProjectionRef(ProjectionRef projectionRef) void
-        +RemoveProjectionRef(ProjectionRef projectionRef, bool anyRepository) bool
-        +SetSourceRef(SourceRef? sourceRef) void
-        +LoadSubItem(SubItem subItem) void
+        +AddProjectionRef(ProjectionRef projectionRef) Result
+        +RemoveProjectionRef(ProjectionRef projectionRef, bool anyRepository) Result
+        +SetSourceRef(SourceRef? sourceRef) Result
+        +LoadSubItem(SubItem subItem) Result
         +CreateSubItemForLoad(Guid id, string title, SubItemStatus status, string? notes, int order) SubItem
-        +LoadUsageEvent(UsageEvent usageEvent) void
-        +LoadStamps(DateTimeOffset updatedAt, DateTimeOffset? deletedAt) void
-        +MarkPersisted() void
-        +RequireLoadedAt(DateTimeOffset? expected) void
+        +LoadUsageEvent(UsageEvent usageEvent) Result
+        +LoadStamps(DateTimeOffset updatedAt, DateTimeOffset? deletedAt) Result
+        +MarkPersisted() Result
+        +RequireLoadedAt(DateTimeOffset? expected) Result
     }
     class GoalAttachment {
         <<value object>>
@@ -182,7 +179,6 @@ classDiagram
     }
     class RoadmapItem {
         <<entity>>
-        +Guid Id
         +string Title
         +PlannedWindow Window
         +PlanningPriority Priority
@@ -200,7 +196,6 @@ classDiagram
     }
     class Milestone {
         <<entity>>
-        +Guid Id
         +string Title
         +DateOnly On
         +MilestoneKind Kind
@@ -232,7 +227,6 @@ classDiagram
     }
     class SubItem {
         <<entity>>
-        +Guid Id
         +string Title
         +SubItemStatus Status
         +string? Notes

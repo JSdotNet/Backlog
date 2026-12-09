@@ -8,7 +8,6 @@ using Backlog.Modules.Repositories.Features.ReadPullRequests;
 using Backlog.Modules.Repositories.Features.RerunFailed;
 using Backlog.Modules.Repositories.Features.SetAutoMerge;
 using Backlog.Modules.Repositories.Features.UpdateBranch;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 

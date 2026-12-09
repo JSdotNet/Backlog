@@ -1,6 +1,5 @@
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sessions.Adapters;
-using Backlog.SharedKernel.Results;
 using Backlog.Tests;
 using Microsoft.Extensions.Time.Testing;
 
@@ -8,8 +7,9 @@ namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
 /// The question relay (local ADR 0041): routing by presence, publishing one Question per
-/// question, escalation once the notify delay passes, answers routed to the hook or into a
-/// delivery through the Sessions answer handler, and every close reason.
+/// question, escalation once the notify delay passes, every answer accepted in Backlog a
+/// delivery through the Sessions answer handler, every close reason, and the withdrawal of a
+/// delivery not yet sent.
 /// </summary>
 public sealed class QuestionRelayTests : IDisposable
 {
@@ -438,33 +438,83 @@ public sealed class QuestionRelayTests : IDisposable
     }
 
     [Fact]
-    public async Task An_answer_goes_to_the_hook_that_is_still_polling()
+    public async Task An_answer_accepted_for_a_dialog_is_a_pending_delivery_even_right_after_a_get_answer()
     {
         _presence.IsAway = true;
         var asked = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", "toolu_1", [Pick], Ct)).Value).Value;
 
-        _clock.Advance(TimeSpan.FromMinutes(30));
-        await _relay.RecordPollAsync(asked.Id, Ct);
-        _clock.Advance(TimeSpan.FromSeconds(55));
-
+        await _relay.WaitAsync(asked.Id, TimeSpan.Zero, Ct);
         await _relay.HandleAnswerAsync(Answer(asked, 0, ["option-1"]), Ct);
-        var answered = (await _relay.GetAsync(asked.Id, Ct))!;
 
+        var answered = (await _relay.GetAsync(asked.Id, Ct))!;
         Assert.Equal(WaitingQuestionState.Answered, answered.State);
-        Assert.Null(answered.Delivery);
+        Assert.Equal(AnswerDeliveryState.Pending, answered.Delivery);
     }
 
     [Fact]
-    public async Task An_answer_nobody_polls_for_becomes_a_pending_delivery()
+    public async Task An_answer_in_the_session_after_backlog_answered_withdraws_the_delivery_quietly()
     {
         _presence.IsAway = true;
         var asked = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", "toolu_1", [Pick], Ct)).Value).Value;
-        await _relay.RecordPollAsync(asked.Id, Ct);
-
-        _clock.Advance(TimeSpan.FromMinutes(3));
         await _relay.HandleAnswerAsync(Answer(asked, 0, ["option-1"]), Ct);
 
-        Assert.Equal(AnswerDeliveryState.Pending, (await _relay.GetAsync(asked.Id, Ct))!.Delivery);
+        var closed = await _relay.CloseAsync(asked.Id, WaitingQuestionCloseReason.AnsweredInSession, [new RelayAnswer(["Postgres"])], Ct);
+
+        var ok = Assert.IsType<Ok<WaitingQuestion>>(closed.Value);
+        Assert.Equal(WaitingQuestionState.Answered, ok.Value.State);
+        Assert.Null(ok.Value.Delivery);
+        Assert.Equal([new RelayAnswer(["SQLite"])], ok.Value.Answers);
+        Assert.Empty(_notifications.ClosedById);
+        Assert.Empty(WaitingQuestions.DueDeliveries(await _store.ListAsync(cancellationToken: Ct), _clock.GetUtcNow()));
+    }
+
+    [Fact]
+    public async Task A_delivered_answer_is_not_withdrawn_by_an_answer_in_the_session()
+    {
+        _presence.IsAway = true;
+        var asked = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", "toolu_1", [Pick], Ct)).Value).Value;
+        await _relay.HandleAnswerAsync(Answer(asked, 0, ["option-1"]), Ct);
+        await _store.ChangeAsync(asked.Id, held => WaitingQuestions.ClaimDelivery(held, "manager-1", Noon), Ct);
+        await _store.ChangeAsync(asked.Id, held => WaitingQuestions.MarkDelivered(held, "manager-1", Noon), Ct);
+
+        var refused = await _relay.CloseAsync(asked.Id, WaitingQuestionCloseReason.AnsweredInSession, [new RelayAnswer(["Postgres"])], Ct);
+
+        Assert.Equal("relay.already_ended", Assert.IsType<Error>(refused.Value).Code);
+        Assert.Equal(AnswerDeliveryState.Delivered, (await _relay.GetAsync(asked.Id, Ct))!.Delivery);
+    }
+
+    [Fact]
+    public async Task The_session_ending_withdraws_the_undelivered_answers_of_its_questions()
+    {
+        _presence.IsAway = true;
+        var answered = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", "toolu_1", [Pick], Ct)).Value).Value;
+        await _relay.HandleAnswerAsync(Answer(answered, 0, ["option-1"]), Ct);
+        var open = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", "toolu_2", [Pick], Ct)).Value).Value;
+        var other = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-2", "toolu_3", [Pick], Ct)).Value).Value;
+        await _relay.HandleAnswerAsync(Answer(other, 0, ["option-1"]), Ct);
+
+        Assert.Equal(1, await _relay.CloseForSessionAsync("session-1", Ct));
+
+        var withdrawn = (await _relay.GetAsync(answered.Id, Ct))!;
+        Assert.Equal(WaitingQuestionState.Answered, withdrawn.State);
+        Assert.Null(withdrawn.Delivery);
+        Assert.Equal(WaitingQuestionState.Closed, (await _relay.GetAsync(open.Id, Ct))!.State);
+        Assert.Equal(AnswerDeliveryState.Pending, (await _relay.GetAsync(other.Id, Ct))!.Delivery);
+        Assert.Equal([(open.NotificationIds[0], "Session archived")], _notifications.ClosedById);
+    }
+
+    [Fact]
+    public async Task A_held_wait_is_not_released_by_a_withdrawal_it_does_not_wait_on()
+    {
+        _presence.IsAway = true;
+        var asked = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", "toolu_1", [Pick], Ct)).Value).Value;
+        await _relay.HandleAnswerAsync(Answer(asked, 0, ["option-1"]), Ct);
+        await _relay.CloseAsync(asked.Id, WaitingQuestionCloseReason.SessionEnded, null, Ct);
+
+        var held = await _relay.WaitAsync(asked.Id, TimeSpan.FromSeconds(55), Ct);
+
+        Assert.Equal(WaitingQuestionState.Answered, held!.State);
+        Assert.Null(held.Delivery);
     }
 
     [Fact]
@@ -627,7 +677,7 @@ public sealed class QuestionRelayTests : IDisposable
         var released = await held;
 
         Assert.Equal(WaitingQuestionState.Answered, released!.State);
-        Assert.Null(released.Delivery);
+        Assert.Equal(AnswerDeliveryState.Pending, released.Delivery);
     }
 
     [Fact]
@@ -644,7 +694,7 @@ public sealed class QuestionRelayTests : IDisposable
     }
 
     [Fact]
-    public async Task A_held_wait_answers_the_open_question_once_it_runs_out_and_records_the_poll()
+    public async Task A_held_wait_answers_the_open_question_once_it_runs_out()
     {
         var asked = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", "toolu_1", [Pick], Ct)).Value).Value;
 
@@ -657,7 +707,7 @@ public sealed class QuestionRelayTests : IDisposable
         var open = await held;
 
         Assert.True(open!.IsOpen);
-        Assert.Equal(Noon, open.HookPolledAt);
+        Assert.Equal(asked, open);
     }
 
     [Fact]
@@ -758,22 +808,22 @@ public sealed class QuestionRelayTests : IDisposable
 
         public void Release() => _gate.TrySetResult();
 
-        public async Task<Backlog.SharedKernel.Results.Result<Guid>> PublishAsync(NotificationDraft draft, CancellationToken cancellationToken = default)
+        public async Task<JSdotNet.Domain.Results.Result<Guid>> PublishAsync(NotificationDraft draft, CancellationToken cancellationToken = default)
         {
             Interlocked.Increment(ref _attempts);
             _entered.TrySetResult();
             await _gate.Task.WaitAsync(cancellationToken);
-            return Backlog.SharedKernel.Results.Result.Success(Guid.NewGuid());
+            return JSdotNet.Domain.Results.Result.Success(Guid.NewGuid());
         }
 
-        public Task<Backlog.SharedKernel.Results.Result> CloseAsync(Guid notificationId, string? reason = null, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Backlog.SharedKernel.Results.Result.Success());
+        public Task<JSdotNet.Domain.Results.Result> CloseAsync(Guid notificationId, string? reason = null, CancellationToken cancellationToken = default) =>
+            Task.FromResult(JSdotNet.Domain.Results.Result.Success());
 
-        public Task<Backlog.SharedKernel.Results.Result<int>> CloseForSubjectAsync(NotificationSubject subject, string reason, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Backlog.SharedKernel.Results.Result.Success(0));
+        public Task<JSdotNet.Domain.Results.Result<int>> CloseForSubjectAsync(NotificationSubject subject, string reason, CancellationToken cancellationToken = default) =>
+            Task.FromResult(JSdotNet.Domain.Results.Result.Success(0));
 
-        public Task<Backlog.SharedKernel.Results.Result<NotificationAnswer?>> GetAnswerAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Backlog.SharedKernel.Results.Result.Success<NotificationAnswer?>(null));
+        public Task<JSdotNet.Domain.Results.Result<NotificationAnswer?>> GetAnswerAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(JSdotNet.Domain.Results.Result.Success<NotificationAnswer?>(null));
     }
 
     // Differs from RecordingNotifications: refuses every publish and counts the attempts.
@@ -781,20 +831,20 @@ public sealed class QuestionRelayTests : IDisposable
     {
         public int Attempts { get; private set; }
 
-        public Task<Backlog.SharedKernel.Results.Result<Guid>> PublishAsync(NotificationDraft draft, CancellationToken cancellationToken = default)
+        public Task<JSdotNet.Domain.Results.Result<Guid>> PublishAsync(NotificationDraft draft, CancellationToken cancellationToken = default)
         {
             Attempts++;
-            return Task.FromResult(Backlog.SharedKernel.Results.Result.Failure<Guid>(
-                Backlog.SharedKernel.Results.Error.Unexpected("notifications.not_available", "off")));
+            return Task.FromResult(JSdotNet.Domain.Results.Result.Failure<Guid>(
+                JSdotNet.Domain.Results.Error.Unexpected("notifications.not_available", "off")));
         }
 
-        public Task<Backlog.SharedKernel.Results.Result> CloseAsync(Guid notificationId, string? reason = null, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Backlog.SharedKernel.Results.Result.Success());
+        public Task<JSdotNet.Domain.Results.Result> CloseAsync(Guid notificationId, string? reason = null, CancellationToken cancellationToken = default) =>
+            Task.FromResult(JSdotNet.Domain.Results.Result.Success());
 
-        public Task<Backlog.SharedKernel.Results.Result<int>> CloseForSubjectAsync(NotificationSubject subject, string reason, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Backlog.SharedKernel.Results.Result.Success(0));
+        public Task<JSdotNet.Domain.Results.Result<int>> CloseForSubjectAsync(NotificationSubject subject, string reason, CancellationToken cancellationToken = default) =>
+            Task.FromResult(JSdotNet.Domain.Results.Result.Success(0));
 
-        public Task<Backlog.SharedKernel.Results.Result<NotificationAnswer?>> GetAnswerAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Backlog.SharedKernel.Results.Result.Success<NotificationAnswer?>(null));
+        public Task<JSdotNet.Domain.Results.Result<NotificationAnswer?>> GetAnswerAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(JSdotNet.Domain.Results.Result.Success<NotificationAnswer?>(null));
     }
 }

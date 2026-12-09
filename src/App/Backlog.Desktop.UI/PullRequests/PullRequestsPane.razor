@@ -14,7 +14,6 @@
 @using PullRequestTaskQuestion = Backlog.Modules.Work.Abstractions.Tasks.Services.PullRequestTaskQuestion
 @using TaskIssueReference = Backlog.Modules.Work.Abstractions.Tasks.Services.TaskIssueReference
 @using Backlog.SharedKernel
-@using Backlog.SharedKernel.Results
 @inject IServiceProvider Services
 @inject IJSRuntime JS
 @implements IDisposable
@@ -710,6 +709,8 @@
     /// than it now and is read again when next shown.</summary>
     private Task RefreshViewAsync()
     {
+        ForgetEvidence();
+
         if (Merged) return _mergedRead = ReadMergedAsync(PullRequestReadOptions.Fresh);
 
         InvalidateMerged();
@@ -884,7 +885,7 @@
             Publish(result switch
             {
                 // Qualified: this component's own Ok is a check-state constant.
-                global::Backlog.SharedKernel.Results.Ok => ToastMessage.Info(done, "pull-requests-act-done"),
+                global::JSdotNet.Domain.Results.Ok => ToastMessage.Info(done, "pull-requests-act-done"),
                 Error error => ToastMessage.Error(error.Message, "pull-requests-act-failed"),
             });
 
@@ -1628,6 +1629,16 @@
                        Title="@(row.Open is { IsOpen: false } closed ? ClosedTitle(closed) : null)"
                        CssClass="pull-requests-row__verdict"
                        TestId="pull-request-verdict">@VerdictLabel(row)</Badge>
+                @if (HasEvidence(row))
+                {
+                    @* A mark, not a control — the row is the button: picking the row
+                       opens the published run's frames in the detail. *@
+                    <Badge Kind="tone"
+                           Slug="quiet"
+                           Title="This branch has published evidence. Pick the row to see its frames."
+                           CssClass="pull-requests-row__evidence"
+                           TestId="pull-request-evidence-chip">Evidence</Badge>
+                }
             </span>
             <span class="pull-requests-row__title">@row.Title</span>
             <span class="pull-requests-row__meta">
@@ -1772,6 +1783,11 @@
                 }
             }
 
+            @if (HasEvidence(row))
+            {
+                @EvidenceSection(row)
+            }
+
             @* The way back to the work: the task the pull request belongs to and the
                session that made it, each said in a sentence when nothing matched
                rather than left as a blank card. *@
@@ -1804,6 +1820,147 @@
                 </Card>
             </div>
         </aside>;
+
+    // --- Published evidence ------------------------------------------------------------
+
+    /// <summary>
+    /// The frames of the branch's latest published run, read through the Sessions
+    /// pane's manifest reader (<see cref="IDeliveryRunEvidence"/>) when the row is
+    /// picked: failures first, at most six, each with what it proves.
+    /// </summary>
+    private RenderFragment EvidenceSection(BoardRow row) => __builder =>
+    {
+        var frames = FramesFor(row);
+
+        <section class="pull-request-detail__section" aria-label="Evidence" data-testid="pull-request-evidence">
+            <h4 class="pull-request-detail__heading">Evidence</h4>
+            @if (frames is not null)
+            {
+                <p class="pull-request-evidence__source" data-testid="pull-request-evidence-source">@($"From evidence @{frames.ShortCommit} on {frames.Ref}")</p>
+                @if (frames.Frames.Count == 0)
+                {
+                    <p class="pull-request-detail__unmatched">The published run lists no pictures.</p>
+                }
+                else
+                {
+                    <ul class="pull-request-evidence">
+                        @foreach (var frame in frames.Frames)
+                        {
+                            <li class="@(frame.Failed ? "pull-request-evidence__item pull-request-evidence__item--failed" : "pull-request-evidence__item")">
+                                <img class="pull-request-evidence__frame" src="@frame.Image" alt="@FrameCaption(frame)" loading="lazy" data-testid="pull-request-evidence-frame" />
+                                <span class="pull-request-evidence__caption">@FrameCaption(frame)</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            }
+            else
+            {
+                <p class="pull-request-detail__unmatched" data-testid="pull-request-evidence-reading">
+                    @(_framesReading.Contains(EvidenceKey(row)) ? "Reading the published run…" : "The published run could not be read.")
+                </p>
+            }
+        </section>
+    };
+
+    private IDeliveryRunEvidence? _evidencePort;
+
+    /// <summary>Whether a branch has a published manifest, by repository and branch.</summary>
+    private readonly Dictionary<string, bool> _hasEvidence = new(StringComparer.OrdinalIgnoreCase);
+
+    private readonly HashSet<string> _evidenceProbing = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The frames read for a picked row's branch; only the picked one is held,
+    /// because each picture is a data: URI of up to megabytes.</summary>
+    private (string Key, DeliveryBranchFrames? Frames)? _frames;
+
+    private readonly HashSet<string> _framesReading = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The manifest reader, where the host registered one; a host without it
+    /// shows no chip.</summary>
+    private IDeliveryRunEvidence? EvidencePort => _evidencePort ??= Services.GetService(typeof(IDeliveryRunEvidence)) as IDeliveryRunEvidence;
+
+    private static string EvidenceKey(BoardRow row) => $"{row.RepositoryFullName}\n{row.HeadRefName}";
+
+    /// <summary>
+    /// Whether the row's branch has a published manifest — asked once per branch from
+    /// the index of its own evidence ref, <c>evidence/&lt;branch-slug&gt;</c>, nothing
+    /// downloaded, and drawn when the answer lands. No
+    /// chip until then, and none without one.
+    /// </summary>
+    private bool HasEvidence(BoardRow row)
+    {
+        if (EvidencePort is null || string.IsNullOrWhiteSpace(row.HeadRefName)) return false;
+
+        var key = EvidenceKey(row);
+        if (_hasEvidence.TryGetValue(key, out var has)) return has;
+
+        if (_evidenceProbing.Add(key)) _ = ProbeEvidenceAsync(row.RepositoryFullName, row.HeadRefName, key);
+        return false;
+    }
+
+    private async Task ProbeEvidenceAsync(string repository, string branch, string key)
+    {
+        // Off the render that asked: the answer is drawn by a render of its own.
+        await Task.Yield();
+
+        DeliveryBranchEvidence? found;
+        try
+        {
+            found = await EvidencePort!.BranchEvidenceAsync(repository, branch);
+        }
+        catch (Exception)
+        {
+            // An evidence ref that could not be read is a row without a chip.
+            found = null;
+        }
+
+        _evidenceProbing.Remove(key);
+        _hasEvidence[key] = found is not null;
+        if (found is not null) await InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>The picked row's frames, read once it is picked.</summary>
+    private DeliveryBranchFrames? FramesFor(BoardRow row)
+    {
+        var key = EvidenceKey(row);
+        if (_frames is { } held && string.Equals(held.Key, key, StringComparison.OrdinalIgnoreCase)) return held.Frames;
+
+        if (_framesReading.Add(key)) _ = ReadFramesAsync(row.RepositoryFullName, row.HeadRefName, key);
+        return null;
+    }
+
+    private async Task ReadFramesAsync(string repository, string branch, string key)
+    {
+        await Task.Yield();
+
+        DeliveryBranchFrames? frames;
+        try
+        {
+            frames = await EvidencePort!.BranchFramesAsync(repository, branch);
+        }
+        catch (Exception)
+        {
+            frames = null;
+        }
+
+        // Held even when none came back, so a run that could not be read is not asked
+        // for again on every render; Refresh asks again.
+        _frames = (key, frames);
+        _framesReading.Remove(key);
+        await InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>Refresh asks every branch again: a run published since shows its chip,
+    /// and the first ask of an evidence ref not yet fetched answered none.</summary>
+    private void ForgetEvidence()
+    {
+        _hasEvidence.Clear();
+        _frames = null;
+    }
+
+    private static string FrameCaption(DeliveryEvidenceFrame frame) =>
+        string.Join(" · ", new[] { frame.Claim, frame.Role, frame.Failed ? "failed" : null, Path.GetFileName(frame.Path) }.Where(part => !string.IsNullOrWhiteSpace(part)));
 
     /// <summary>A stack member's verdict, read the way its own row reads it.</summary>
     private PullRequestVerdict? MemberVerdict(PullRequestStatus member) =>

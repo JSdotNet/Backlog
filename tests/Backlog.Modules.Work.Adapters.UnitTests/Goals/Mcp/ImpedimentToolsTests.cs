@@ -2,7 +2,6 @@ using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.SharedKernel.Results;
 
 using ModelContextProtocol;
 
@@ -131,6 +130,21 @@ public sealed class ImpedimentToolsTests
         Assert.Empty(port.Released);
     }
 
+    /// <summary>An unlink of what the impediment does not hold back reaches the session as the
+    /// rule's own refusal, not as the impediment a real unlink answers.</summary>
+    [Fact]
+    public async Task Unlinking_what_it_does_not_hold_back_answers_the_rule()
+    {
+        var port = new FakeImpediments
+        {
+            ItemAnswer = Error.Validation("work.impediment.release-of-nothing-changes-nothing", "The impediment does not hold that item back, so nothing changed."),
+        };
+
+        var unlinked = await Assert.ThrowsAsync<McpException>(() => Tools(port).UnlinkAsync(Guid.NewGuid(), planTag: "goals-standup", cancellationToken: Cancellation));
+
+        Assert.StartsWith("work.impediment.release-of-nothing-changes-nothing", unlinked.Message, StringComparison.Ordinal);
+    }
+
     /// <summary>Scenario "Unlinking": an unlink passes a repository the registry no longer
     /// knows on as given, so a pull request held back in it can still be let go.</summary>
     [Fact]
@@ -198,7 +212,7 @@ public sealed class ImpedimentToolsTests
 
         var failure = await Assert.ThrowsAsync<McpException>(() => Tools(port).SetStateAsync(Guid.NewGuid(), "reported", null, cancellationToken: Cancellation));
 
-        Assert.StartsWith("work.impediment_move_not_allowed", failure.Message, StringComparison.Ordinal);
+        Assert.StartsWith("work.impediment.moves-forward", failure.Message, StringComparison.Ordinal);
     }
 }
 

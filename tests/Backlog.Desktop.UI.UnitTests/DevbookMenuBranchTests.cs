@@ -75,7 +75,7 @@ public sealed class DevbookMenuBranchTests : IDisposable
 
         await new DevbookMenu(source).LoadAsync(["arc42", "domain"], "backlog", TestContext.Current.CancellationToken);
 
-        Assert.Equal([".domain", ".arc42"], source.ListingsPrepared);
+        Assert.Equal([".arc42", ".domain"], source.ListingsPrepared);
         Assert.Empty(source.ContentPrepared);
     }
 

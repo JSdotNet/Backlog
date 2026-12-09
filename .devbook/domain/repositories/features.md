@@ -24,7 +24,7 @@ Register the repositories the product works with:
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/features.md#multi-repo-targeting, .devbook/domain/devbook/features.md#repository-devbook-areas]
+related: [.devbook/domain/work/features.task.md#multi-repo-targeting, .devbook/domain/devbook/features.md#repository-devbook-areas]
 ```
 
 Maintain the [registry](domain.md#repository-registry) of repositories the app acts on. Each registered repository carries a short [alias](domain.md#repository-alias), its owner and name, and an optional local clone directory. The alias is the name the rest of the product uses: a task files itself against a repository by naming that alias.
@@ -43,7 +43,7 @@ Everything decided about one repository is edited under its own row, one at a ti
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/repositories/domain.md#repository, .devbook/domain/repositories/domain.md#repository-alias, .devbook/domain/work/features.md#multi-repo-targeting, .devbook/domain/inbox/features.md#per-item-triage-actions, .devbook/arc42/adr/0060-a-renamed-repository-takes-its-new-name-as-its-alias-and-its-data-follows.md]
+related: [.devbook/domain/repositories/domain.md#repository, .devbook/domain/repositories/domain.md#repository-alias, .devbook/domain/work/features.task.md#multi-repo-targeting, .devbook/domain/inbox/features.md#per-item-triage-actions, .devbook/arc42/adr/0060-a-renamed-repository-takes-its-new-name-as-its-alias-and-its-data-follows.md]
 ```
 
 A registered repository is identified by its owner and name, and every entry and inbox item filed against it records that coordinate too. Without a rename, a change of name on GitHub would read as a second repository. Everything filed against the old name would then point at a coordinate nobody is configured for.
@@ -119,7 +119,7 @@ A person [archives a repository from its row](requirements.md#requirement-archiv
 
 ```meta
 type: sub-feature
-related: [.devbook/design/color-scheme.md#band-identity-tokens, .devbook/domain/work/features.md#telling-one-project-from-another-at-a-glance]
+related: [.devbook/design/color-scheme.md#band-identity-tokens, .devbook/domain/work/features.plan.md#telling-one-project-from-another-at-a-glance]
 ```
 
 Give each registered repository one colour, so a workspace holding several can be read one project at a time. The colour belongs to the repository, not to any screen showing it, so the same project is the same colour:
@@ -139,12 +139,14 @@ The choice can be given back, which returns the repository to its automatic plac
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/devbook/features.md#review-folders, .devbook/domain/devbook/requirements.md#repository-devbook-areas, .devbook/arc42/adr/0077-review-folders-are-read-only-areas-beside-the-devbook-sections.md]
+related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/devbook/features.md#review-folders, .devbook/domain/devbook/requirements.md#repository-devbook-areas, .devbook/arc42/adr/0077-review-folders-are-read-only-areas-beside-the-devbook-sections.md, .devbook/domain/repositories/requirements.md#evidence-source]
 ```
 
 Decide, per repository, which devbook folders the product may read and where they live. Each folder can be switched off, and most can point at a non-standard location. A folder is readable when it is switched on and its location exists in the source the devbook is read from: the local clone, or a branch read from GitHub when there is no clone (local ADR 0008). Otherwise the product explains which condition is missing rather than silently showing nothing.
 
-Separately from these sections, in a **Review folders** block after them with one row and the same status line per folder, the person lists the repository's [review folders](../devbook/domain.md#review-folder): folders inside the repository that are read for review and are not part of its devbook. The sections stay on this device, because a section may point at an absolute path. The review folders follow the repository to every device, because each is a path inside the repository and means the same everywhere (local ADR 0021). A review folder is refused when it leaves the repository, is the repository itself, or lies inside the devbook or the backlog folder.
+In a **Review folders** block after these sections, the person lists the repository's [review folders](../devbook/domain.md#review-folder), one row and status line each. A review folder is read for review and is not part of the repository's devbook. The sections stay on this device, because a section may point at an absolute path. The review folders follow the repository to every device, because each is a path inside the repository and means the same everywhere (local ADR 0021). A review folder is refused when it leaves the repository, is the repository itself, or lies inside the devbook or the backlog folder.
+
+An **Evidence source** block names where the repository publishes its test runs and screenshots: a branch, `evidence/main` unless the person names another, and optionally the folder inside it the runs are read under. The Devbook viewer's journey runs and proof marks and the Sessions pane's stage screenshots read from it. That branch and folder are the default branch's: a pull request's Evidence chip reads its feature branch's own `evidence/<branch-slug>` branch, as `publish-evidence` writes it. An empty branch turns the source off for every branch, and those viewers read only the runs committed beside the chapters. Like the review folders, the source follows the repository to every device. [The requirements](requirements.md#evidence-source) say what is saved and what is refused.
 
 ## Package and dependency tracking
 
@@ -199,7 +201,7 @@ The open pull requests counted here for health are those whose [status](#pull-re
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/features.md#projection]
+related: [.devbook/domain/work/features.task.md#projection]
 ```
 
 Reach GitHub through whichever credential the machine already has. A signed-in GitHub CLI is preferred, so no credential has to be stored in the product. A per-repository personal access token is the fallback for machines without it. Access can be checked on demand, and the check says in plain language which route is in use and whether it works. Tokens are kept outside the backlog folder, so the backlog stays safe to sync or commit.
@@ -327,6 +329,7 @@ Picking a pull request opens a detail panel. The first row the list shows is pic
 - a banner with the verdict and the act that fits it, such as Update branch for Behind, with the verdict's second act beside it where it has one;
 - a merge-readiness list of four lines: checks, review, up to date and mergeable;
 - the checks, failures first, then the ones still running; six are shown and the rest are counted;
+- the frames of the branch's latest published run, failures first and at most six, where its row wears the Evidence chip;
 - the stack the pull request is part of, bottom first;
 - the task card and the session card for the work behind it.
 
@@ -453,7 +456,7 @@ An environment shows non-secret reminders of how to reach it, such as a tenant, 
 ```meta
 type: feature
 depends-on: [.devbook/domain/repositories/features.md#repository-health-scoring]
-related: [.devbook/domain/work/features.md#task-creation]
+related: [.devbook/domain/work/features.task.md#task-creation]
 ```
 
 Act on many repositories at once:

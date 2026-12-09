@@ -3,7 +3,6 @@ using Backlog.Modules.Calendar.Abstractions.Services;
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Calendar.Adapters.FileSystem;
 

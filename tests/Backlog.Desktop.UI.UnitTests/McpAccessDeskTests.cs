@@ -103,6 +103,28 @@ public sealed class McpAccessDeskTests : IDisposable
         Assert.Empty(_requests.List());
     }
 
+    /// <summary>herdr:mods is the app's own grant's alone (McpScopes.AppOnly): an agent's
+    /// register, its request for more and an Allow naming it are refused, and nothing is made.</summary>
+    [Fact]
+    public async Task An_app_only_scope_is_refused_to_a_register_a_request_and_an_allow()
+    {
+        var register = await _desk.RegisterAsync("A", ["work:read", McpScopes.HerdrMods], null, null, Cancel);
+        Assert.Equal(McpAccessRefusals.BadScope, register.Refusal);
+        Assert.Contains(McpScopes.HerdrMods, register.Message, StringComparison.Ordinal);
+        Assert.Empty(_grants.List());
+        Assert.Empty(_requests.List());
+
+        var held = _grants.Create("Backlog delivery", ["work:read"], "Settings");
+        Assert.Equal(McpAccessRefusals.BadScope, (await _desk.RequestMoreAsync(await PrincipalOf(held), [McpScopes.HerdrMods], null, Cancel)).Refusal);
+        Assert.Empty(_requests.List());
+
+        var registered = await _desk.RegisterAsync("Claude Code", ["work:read"], null, null, Cancel);
+        var allow = await _desk.AllowAsync(registered.Request!.Id, ["work:read", McpScopes.HerdrMods], Cancel);
+        Assert.Equal(McpAccessRefusals.BadScope, allow.Refusal);
+        Assert.Empty(_grants.Find(registered.Grant!.Id)!.Scopes);
+        Assert.Equal(0, _consent.Asked);
+    }
+
     [Fact]
     public async Task One_request_per_name_waits_at_a_time()
     {

@@ -232,6 +232,25 @@ public sealed class PlanWavesTests
     }
 
     [Fact]
+    public async Task A_card_names_its_repository_only_in_a_plan_across_repositories()
+    {
+        using var host = await HostAsync();
+        var pane = OpenPlan(host);
+        Assert.Empty(pane.FindAll("[data-testid='plan-wave-card-repo']"));
+
+        var claim = host.State.Rows.Single(row => row.PreviewTitle.StartsWith("9 - ", StringComparison.Ordinal));
+        var tokens = host.State.Rows.Single(row => row.PreviewTitle.StartsWith("14 - ", StringComparison.Ordinal));
+        claim.RawText = claim.RawText.TrimEnd() + " `repo:acme/app`\n";
+        tokens.RawText = tokens.RawText.TrimEnd() + " `repo:acme/site`\n";
+        pane.Render();
+
+        pane.WaitForAssertion(() => Assert.Equal(
+            ["app", "site"],
+            pane.FindAll("[data-testid='plan-wave-card-repo']").Select(Text)));
+        Assert.All(pane.FindAll("[data-testid='plan-wave-card-repo']"), badge => Assert.Contains("badge--area", badge.ClassList));
+    }
+
+    [Fact]
     public async Task A_card_with_a_pull_request_shows_it_with_its_state_beside_the_card_button()
     {
         using var host = await HostAsync();

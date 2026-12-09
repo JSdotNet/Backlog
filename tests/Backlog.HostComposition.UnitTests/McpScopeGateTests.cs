@@ -85,8 +85,10 @@ public sealed class McpScopeGateTests
         await using var harness = new Harness(audit);
         using var client = harness.CreateClient();
 
-        // Every other grantable scope: only the one the tool needs is missing.
-        var body = await CallToolAsync(client, tool, [.. McpScopes.Grantable.Where(other => other != scope)]);
+        // Every other grantable scope: only the one the tool needs is missing. herdr:mods is left
+        // out as well: it admits a fixed list of other scopes' tools on its own (McpModAccess),
+        // which McpModAccessTests holds.
+        var body = await CallToolAsync(client, tool, [.. McpScopes.Grantable.Where(other => other != scope && other != McpScopes.HerdrMods)]);
 
         // The message as the JSON body carries it, apostrophes escaped.
         Assert.Contains("needs the scope " + Escaped(scope), body, StringComparison.Ordinal);
@@ -145,6 +147,7 @@ public sealed class McpScopeGateTests
 
         Assert.Contains("find_item", names);
         Assert.Contains("list_entries", names);
+        Assert.Contains("list_repositories", names);
         Assert.DoesNotContain("comment", names);
         Assert.DoesNotContain("delete_goal", names);
         Assert.DoesNotContain("devbook_get_state", names);
@@ -256,6 +259,26 @@ public sealed class McpScopeGateTests
 
         Assert.DoesNotContain("needs the scope", body, StringComparison.Ordinal);
         Assert.Equal("propose_restore", Assert.Single(audit.Records).Tool);
+    }
+
+    /// <summary><c>clear_notifications</c> settles the person's notifications in bulk, so it needs
+    /// <c>work:admin</c> (local ADR 0058 §4): a grant that publishes and closes its own
+    /// notifications through <c>notify:ask</c>, even beside <c>work:write</c>, is refused it before
+    /// anything is read or settled.</summary>
+    [Fact]
+    public async Task A_grant_without_work_admin_is_refused_clear_notifications()
+    {
+        var audit = new RecordingAuditLog();
+        await using var harness = new Harness(audit);
+        using var client = harness.CreateClient();
+
+        var body = await CallToolAsync(client, "clear_notifications", [McpScopes.NotifyAsk, McpScopes.WorkWrite], new { });
+
+        Assert.Contains("needs the scope " + Escaped(McpScopes.WorkAdmin), body, StringComparison.Ordinal);
+        var call = Assert.Single(audit.Records);
+        Assert.Equal("clear_notifications", call.Tool);
+        Assert.Equal(McpCallOutcome.Refused, call.Outcome);
+        Assert.Equal(TestGrant, call.Caller);
     }
 
     /// <summary>A grant holding only a single-purpose scope - the Question hook's

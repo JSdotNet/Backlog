@@ -1,3 +1,7 @@
+using System.Runtime.CompilerServices;
+
+using JSdotNet.Domain.Rules;
+
 namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
@@ -21,7 +25,7 @@ public sealed record SessionTarget(string SessionId, string? DesktopSessionId);
 /// Reads the session list once and keeps what it found for this instance's life — one wait
 /// call, or one tool call — reading it again only for an id not looked up before. A session
 /// the desktop app holds no record of, or archived, has no desktop target: a CLI session
-/// gets its answer only through the hook or in the session (local ADR 0041 §3), and an
+/// gets its answer only in the session (local ADR 0041 §3), and an
 /// ended one has nobody to send it to.
 /// </para>
 /// </summary>
@@ -29,6 +33,16 @@ public sealed record SessionTarget(string SessionId, string? DesktopSessionId);
 /// every id is its own canonical id and no session has a desktop id.</param>
 public sealed class DesktopSessionIds(IAgentSessionSource? sessions)
 {
+    /// <summary>
+    /// A Claude desktop app id is stored as the transcript id its desktop record names, and
+    /// one no record names yet is kept as given
+    /// (<c>.devbook/domain/sessions/domain.invariants.md#session-request-queue</c>, local ADR
+    /// 0079). The effect is that resolving, in <see cref="ResolveAsync"/>, which the link,
+    /// request and delivery tools and the wait route resolve through.
+    /// </summary>
+    public static readonly Effect ASessionIsKeyedByItsTranscriptId =
+        Rule.Effect("sessions.session-request-queue.a-session-is-keyed-by-its-transcript-id");
+
     private readonly Dictionary<string, SessionTarget> _found = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _aliasByCanonical = new(StringComparer.OrdinalIgnoreCase);
 
@@ -64,8 +78,13 @@ public sealed class DesktopSessionIds(IAgentSessionSource? sessions)
 
             foreach (var id in unknown)
             {
-                var canonical = cliByDesktop.GetValueOrDefault(id) ?? id;
-                _found[id] = new SessionTarget(canonical, openDesktopByCli.GetValueOrDefault(canonical));
+                var canonical = new StrongBox<string>(id);
+                ASessionIsKeyedByItsTranscriptId.Apply(canonical, cliByDesktop, static (key, transcripts) =>
+                {
+                    if (key.Value is { } asked && transcripts.GetValueOrDefault(asked) is { } transcript) key.Value = transcript;
+                });
+
+                _found[id] = new SessionTarget(canonical.Value ?? id, openDesktopByCli.GetValueOrDefault(canonical.Value ?? id));
             }
         }
 

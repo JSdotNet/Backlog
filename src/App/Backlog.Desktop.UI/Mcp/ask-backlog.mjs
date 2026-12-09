@@ -6,12 +6,10 @@
 //
 // One script, five hook events, chosen by the first argument:
 //
-//   pre     PreToolUse / AskUserQuestion  ask (kind dialog). Route session: exit, the dialog opens.
-//                                         Route backlog: hold on get_answer until answered, closed
-//                                         or the dialog wait runs out; answered prints allow with
-//                                         updatedInput {questions, answers}, a multi-select as an
-//                                         array of its labels; out of time closes the question as
-//                                         timed-out.
+//   pre     PreToolUse / AskUserQuestion  ask (kind dialog), keep its id, exit with no output: the
+//                                         dialog always opens. The route only decides when Backlog
+//                                         publishes it; an answer given there comes back as a
+//                                         delivery, never through this hook (ADR 0041, 2026-12-07).
 //   post    PostToolUse / AskUserQuestion close answered-in-session, with the dialog's answers as
 //                                         the dialog gave them, strings or arrays.
 //   stop    Stop                          the last assistant message, when it ends in a question:
@@ -27,7 +25,7 @@
 // this script's own folder first, then %LOCALAPPDATA%\Backlog's — and the token comes from the
 // app's token broker, the named pipe of that folder's installation and this Windows user, the
 // way tools/mcp/backlog-mcp-headers.mjs --grant asks it; a token is asked for per call, since one
-// lives 15 minutes and a question can be held for hours. With no grant recorded, BACKLOG_MCP_TOKEN,
+// lives 15 minutes. With no grant recorded, BACKLOG_MCP_TOKEN,
 // the dev or CI escape hatch, is sent instead; BACKLOG_MCP_BROKER_PIPE names another pipe. The
 // port is BACKLOG_MCP_PORT, else mcpServer.port.
 //
@@ -36,8 +34,8 @@
 // session that crashed or was killed never runs its own end, so every end also deletes state files
 // untouched for STATE_MAX_AGE_MS and temporary files a cut-off write left (prune).
 //
-// Must never hold a session up on Backlog: every error exits 0 with no output, so the dialog
-// opens and the turn goes on.
+// Must never hold a session up on Backlog: no mode waits on an answer, and every error exits 0
+// with no output, so the dialog opens and the turn goes on.
 
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import http from "node:http";
@@ -48,15 +46,10 @@ import { fileURLToPath } from "node:url";
 
 const DEFAULT_PORT = 5757;
 const STDIN_TIMEOUT_MS = 2000;
-// One call that is not held: ask, close.
+// One call: ask, close.
 const CALL_TIMEOUT_MS = 5000;
-// get_answer holds up to this long, under the server's 55-second cap.
-const ANSWER_WAIT_SECONDS = 50;
-// How long to wait before asking again while Backlog does not answer. Overridable only so the
-// tests need not sit through it.
-const RETRY_MS = Number(process.env.ASK_BACKLOG_RETRY_MS) || 15_000;
-// A state file untouched this long belongs to a session that ended without its own end hook: far
-// past the eight-hour dialog wait, so no question still held is swept.
+// A state file untouched this long belongs to a session that ended without its own end hook: a
+// question that old is not one its session is still asking.
 const STATE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 // A temporary file this old is a write that never reached its rename; a younger one may be a
 // write in flight in another hook, and is left to finish.
@@ -79,8 +72,6 @@ function readStdin() {
         setTimeout(done, STDIN_TIMEOUT_MS).unref();
     });
 }
-
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // .NET's LocalApplicationData, then the Backlog folder: where the installed app keeps settings.json.
 function installedSettingsPath() {
@@ -162,7 +153,7 @@ function brokerToken(grant, pipe) {
 }
 
 // What callTool answers when Backlog did answer, and said no: a tool error, a JSON-RPC error, a
-// 4xx. Waiting on it changes nothing, unlike Backlog not answering at all (null).
+// 4xx; null is Backlog not answering at all.
 const REFUSED = Object.freeze({ refused: true });
 
 // One tools/call. The tool's payload; REFUSED when Backlog refused it; null when Backlog did not
@@ -306,10 +297,6 @@ async function forget(sessionId, ids) {
     await writeState(sessionId, (await readState(sessionId)).filter((held) => !gone.has(held.id)));
 }
 
-function print(output) {
-    process.stdout.write(JSON.stringify(output));
-}
-
 // PreToolUse on AskUserQuestion.
 async function pre(input) {
     const sessionId = input.session_id;
@@ -320,67 +307,9 @@ async function pre(input) {
     const asked = await callTool("ask", { sessionId, toolUseId, questions, kind: "dialog" });
     if (!asked?.id || asked === REFUSED) return;
 
+    // The dialog opens either way: post closes the question with what was picked there, and an
+    // answer given in Backlog first reaches the session as a delivery.
     await remember(sessionId, { id: asked.id, kind: "dialog", toolUseId });
-    // At the keyboard: the dialog opens, and PostToolUse closes the question with what was picked.
-    if (asked.route !== "backlog") return;
-
-    const deadline = Date.now() + (Number(asked.waitSeconds) || 0) * 1000;
-    while (Date.now() < deadline) {
-        const remaining = Math.ceil((deadline - Date.now()) / 1000);
-        const waitSeconds = Math.max(1, Math.min(ANSWER_WAIT_SECONDS, remaining));
-        const answer = await callTool(
-            "get_answer",
-            { id: asked.id, sessionId, waitSeconds },
-            (waitSeconds + 10) * 1000,
-        );
-
-        // Refused - the relay switched off, the question gone: waiting would only hold the
-        // dialog shut, so it opens.
-        if (answer === REFUSED) {
-            await forget(sessionId, [asked.id]);
-            return;
-        }
-
-        if (!answer) {
-            // Backlog is closed or restarting: keep waiting for it, inside the same deadline.
-            await sleep(Math.min(RETRY_MS, Math.max(0, deadline - Date.now())));
-            continue;
-        }
-
-        if (answer.status === "answered") {
-            await forget(sessionId, [asked.id]);
-            print({
-                hookSpecificOutput: {
-                    hookEventName: "PreToolUse",
-                    permissionDecision: "allow",
-                    updatedInput: { questions, answers: dialogInput(answer) },
-                },
-            });
-            return;
-        }
-
-        // Closed elsewhere: nothing to wait for, so the dialog opens.
-        if (answer.status !== "open") {
-            await forget(sessionId, [asked.id]);
-            return;
-        }
-    }
-
-    await callTool("close", { id: asked.id, sessionId, reason: "timed-out" });
-    await forget(sessionId, [asked.id]);
-}
-
-// The answers Backlog accepted as the dialog takes them, keyed by question text: a multi-select as
-// the array of its labels from selections - Claude reads a multi-select as an array of labels or
-// ", "-joined, and only the array keeps a label holding a comma whole - and every other answer as
-// the string answers holds. An app that sends no selections gets its joined strings through.
-function dialogInput(answer) {
-    const answers = { ...(answer.answers && typeof answer.answers === "object" ? answer.answers : {}) };
-    const selections = answer.selections && typeof answer.selections === "object" ? answer.selections : {};
-    for (const [question, labels] of Object.entries(selections)) {
-        if (Array.isArray(labels) && labels.length > 0) answers[question] = labels;
-    }
-    return answers;
 }
 
 // The answers the dialog returned, keyed by question text, out of whatever shape the tool result

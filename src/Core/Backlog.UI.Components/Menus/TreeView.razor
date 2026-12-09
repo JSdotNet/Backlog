@@ -101,13 +101,12 @@
     public Func<TreeNode, string>? NodeClass { get; set; }
 
     /// <summary>
-    /// A mark drawn at the head of a row, before its label.
+    /// A mark drawn at the head of a row, before its label, in the icon column:
+    /// a row the host marks shows the mark in place of its folder or file icon.
     /// <para>
     /// A function returning a fragment rather than a <c>RenderFragment&lt;TreeNode&gt;</c>,
-    /// so a host can answer "nothing for this row" and have nothing rendered — not
-    /// even the wrapper. Half the rows in a Devbook menu are folders with no mark
-    /// to draw, and an empty span on each of them would be a column of nothing that
-    /// every existing markup expectation would have to grow to accommodate.
+    /// so a host can answer "nothing for this row" and have the row keep its own
+    /// icon. Half the rows in a Devbook menu are folders with no mark to draw.
     /// </para>
     /// <para>
     /// It takes the library's own <see cref="TreeNode"/> and gives back markup the
@@ -199,13 +198,36 @@
                         title="@node.Message"
                         style="@DepthVariable: @depth"
                         @onclick="() => OnNodeSelected.InvokeAsync(node)">
+                    @* Every row keeps the twisty column, empty on a row with nothing
+                       under it, so a file's label starts where its folder's does.
+                       A drawn chevron rather than a "+" or "-": text in here would
+                       join the row's label for every host that finds a row by it.
+                       One drawing, turned by the stylesheet off the row's
+                       aria-expanded, so no state rides on the glyph itself. *@
                     @if (node.HasChildren)
                     {
-                        <span class="@(ClassPrefix)__twisty" aria-hidden="true">@(IsNodeExpanded(node) ? "-" : "+")</span>
+                        <span class="@(ClassPrefix)__twisty" aria-hidden="true"><ChevronUpIcon Size="16" CssClass="@(ClassPrefix + "__chevron")" /></span>
                     }
+                    else
+                    {
+                        <span class="@(ClassPrefix)__twisty" aria-hidden="true"></span>
+                    }
+                    @* The icon column: the host's mark when it has one for this row
+                       — a scenario's glyph already says what the file is, and two
+                       type glyphs on one row would say it twice — else the folder
+                       or the file's type, told by shape so weight and ink are never
+                       the only signal. *@
                     @if (NodeMark?.Invoke(node) is { } mark)
                     {
                         <span class="@(ClassPrefix)__mark">@mark</span>
+                    }
+                    else if (node.Kind == TreeNodeKind.Folder)
+                    {
+                        <span class="@(ClassPrefix)__icon" aria-hidden="true"><FolderIcon /></span>
+                    }
+                    else
+                    {
+                        <span class="@(ClassPrefix)__icon" aria-hidden="true"><FileTypeIcon FileName="@node.FileName" /></span>
                     }
                     <span class="@(ClassPrefix)__label">@node.Label</span>
                     @if (NodeTrail?.Invoke(node) is { } trail)
@@ -216,7 +238,9 @@
             </div>
             @if (node.HasChildren && IsNodeExpanded(node))
             {
-                <ul class="@(ClassPrefix)__children" role="group">
+                @* The parent's depth, so the indent guide can be drawn under the
+                   parent row's twisty. *@
+                <ul class="@(ClassPrefix)__children" role="group" style="@DepthVariable: @depth">
                     @foreach (var child in node.Children)
                     {
                         @RenderTreeNode(child, depth + 1)

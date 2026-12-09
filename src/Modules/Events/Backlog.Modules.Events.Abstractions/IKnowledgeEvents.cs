@@ -1,4 +1,3 @@
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Events.Abstractions;
 
@@ -21,7 +20,7 @@ public interface IKnowledgeEvents
     /// series is started, named after the page's title and linked to the page. With no page the
     /// event joins no series. Dates that break a rule are not a reason to refuse: an end before
     /// the start is dropped, a time with no offset keeps its day. Refused for a blank title
-    /// (<c>knowledge_event.title_missing</c>), and then nothing is written.
+    /// (<c>events.knowledge-event.has-a-title</c>), and then nothing is written.
     /// </summary>
     Task<Result<SpottedKnowledgeEventDto>> SpotAsync(SpotKnowledgeEventDto request, CancellationToken cancellationToken = default);
 }

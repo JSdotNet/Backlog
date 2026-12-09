@@ -1,7 +1,8 @@
-﻿using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Events.Abstractions;
+using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Repositories.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
@@ -127,6 +128,12 @@ public static class AppFeatures
             NotificationsFeatures.Notifications,
             "Notifications",
             "Let this desktop tell you something, or ask you something, and hear the answer from whichever paired device you are holding.",
+            EnabledByDefault: false,
+            Status: AppFeatureStatus.Dev),
+        new(
+            FactoryFeatures.Factory,
+            "Factory",
+            "Offer the Factory tab, the lanes a delivery run follows for the selected repository drawn as a map or a grid with the gates between their steps, and let Backlog decide that order and hold those gates: the delivery-backlog plugin's sequencer tools answer on the MCP server. Every edit saves at once; one that breaks the factory contract stays a draft and runs keep the last valid version. Off, every run follows the delivery engine's built-in order.",
             EnabledByDefault: false,
             Status: AppFeatureStatus.Dev),
         new(

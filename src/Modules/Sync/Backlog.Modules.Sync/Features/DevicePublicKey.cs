@@ -1,7 +1,7 @@
 using System.Buffers.Text;
 using System.Security.Cryptography;
 using Backlog.Modules.Sync.Abstractions;
-using Backlog.SharedKernel.Results;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sync.Features;
 
@@ -16,6 +16,18 @@ internal static class DevicePublicKey
     /// <summary>Far above the 91 bytes a P-256 SubjectPublicKeyInfo takes, and low
     /// enough that an anonymous caller cannot make the service decode much.</summary>
     private const int MaxLength = 512;
+
+    /// <summary>
+    /// A device key is a P-256 public key (local ADR 0079;
+    /// <c>.devbook/domain/sync/domain.invariants.md</c>): a whole SubjectPublicKeyInfo read, on the
+    /// P-256 curve. <see cref="Validate"/> answers a violation with
+    /// <see cref="SyncErrorCodes.DevicePublicKeyInvalid"/>, the code the clients already read,
+    /// before any enrolment or pairing code is spent.
+    /// </summary>
+    internal static readonly Guard<ECDsa?> KeyIsP256 = Rule.Guard<ECDsa?>(
+        "sync.device.key-is-p256",
+        key => key is not null && IsP256(key.ExportParameters(includePrivateParameters: false).Curve),
+        "A device key is a base64url SubjectPublicKeyInfo of a P-256 key.");
 
     internal static Result<string> Validate(string candidate)
     {
@@ -55,7 +67,7 @@ internal static class DevicePublicKey
         {
             key.ImportSubjectPublicKeyInfo(bytes, out var read);
 
-            if (read == bytes.Length && IsP256(key.ExportParameters(includePrivateParameters: false).Curve))
+            if (read == bytes.Length && KeyIsP256.Check(key))
             {
                 return key;
             }

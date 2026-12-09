@@ -1,5 +1,5 @@
+using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Sync.Adapters;
 
@@ -21,13 +21,13 @@ namespace Backlog.Modules.Sync.Adapters;
 public sealed class DeviceStepUp(IUserConsent consent, TimeProvider? time = null)
 {
     /// <summary>Where an act the person cancelled at the Windows Hello prompt is filed.</summary>
-    public const string DeclinedCode = "sync.step_up_declined";
+    public const string DeclinedCode = PairingRefusal.DeclinedCode;
 
     /// <summary>Where an act nothing here could confirm is filed: no Windows Hello set up.</summary>
-    public const string UnavailableCode = "sync.step_up_unavailable";
+    public const string UnavailableCode = PairingRefusal.UnavailableCode;
 
     /// <summary>Where an act whose prompt nobody answered within its window is filed.</summary>
-    public const string ExpiredCode = "sync.step_up_expired";
+    public const string ExpiredCode = PairingRefusal.ExpiredCode;
 
     private readonly IUserConsent _consent = consent ?? throw new ArgumentNullException(nameof(consent));
     private readonly TimeProvider _time = time ?? TimeProvider.System;

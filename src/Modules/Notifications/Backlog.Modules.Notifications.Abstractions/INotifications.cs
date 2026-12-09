@@ -1,4 +1,3 @@
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Notifications.Abstractions;
 
@@ -25,7 +24,7 @@ public interface INotifications
     Task<Result<Guid>> PublishAsync(NotificationDraft draft, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Closes an open notification for the publisher, with an optional reason. A reply that
+    /// Closes an open notification for the publisher, or on the person's request, with an optional reason. A reply that
     /// reaches the owner afterwards is rejected as closed. Refused for one already settled
     /// (<c>notification.already_settled</c>) or unknown (<c>notification.not_found</c>).
     /// </summary>

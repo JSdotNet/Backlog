@@ -10,7 +10,6 @@ using Backlog.Modules.Work.Goals.DomainModels;
 using Backlog.Modules.Work.Adapters.Goals.Sqlite;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
-using Backlog.SharedKernel.Results;
 using Backlog.Tests;
 
 using Microsoft.AspNetCore.Builder;
@@ -42,6 +41,18 @@ public sealed class McpStepUpTests
         .Where(pair => pair.Value == McpScopes.WorkAdmin)
         .Select(pair => pair.Key)];
 
+    /// <summary>What each admin tool itself answers to the theories' call, so a call the step-up
+    /// let through is told apart from one it refused: an unknown goal for <c>delete_goal</c>, and
+    /// the <c>settled</c> list only a clear that ran answers for <c>clear_notifications</c> — never
+    /// a refusal, whose message names no such property. The payload rides as text, its quotes
+    /// written as <c>\u0022</c>. A <c>work:admin</c> tool missing here fails the theories until
+    /// its answer is named.</summary>
+    private static readonly Dictionary<string, string> OwnAnswer = new(StringComparer.Ordinal)
+    {
+        ["delete_goal"] = "goal_not_found",
+        ["clear_notifications"] = "\\u0022settled\\u0022:[",
+    };
+
     [Theory]
     [MemberData(nameof(AdminTools))]
     public async Task A_confirmed_admin_tool_runs_after_the_prompt(string tool)
@@ -53,9 +64,9 @@ public sealed class McpStepUpTests
 
         var body = await CallToolAsync(client, tool, [McpScopes.WorkAdmin], new { id = Guid.NewGuid() });
 
-        // An unknown goal: the tool itself answered, so the step-up let the call through.
+        // The tool itself answered, so the step-up let the call through.
         Assert.DoesNotContain("Windows Hello", body, StringComparison.Ordinal);
-        Assert.Contains("goal_not_found", body, StringComparison.Ordinal);
+        Assert.Contains(OwnAnswer[tool], body, StringComparison.Ordinal);
         var prompt = Assert.Single(consent.Prompts);
         Assert.Contains(TestGrant, prompt, StringComparison.Ordinal);
         Assert.Contains(tool, prompt, StringComparison.Ordinal);
@@ -73,7 +84,7 @@ public sealed class McpStepUpTests
         var body = await CallToolAsync(client, tool, [McpScopes.WorkAdmin], new { id = Guid.NewGuid() });
 
         Assert.Contains("needs Windows Hello on the desktop, and it was cancelled", body, StringComparison.Ordinal);
-        Assert.DoesNotContain("goal_not_found", body, StringComparison.Ordinal);
+        Assert.DoesNotContain(OwnAnswer[tool], body, StringComparison.Ordinal);
         Assert.Single(consent.Prompts);
         var call = Assert.Single(audit.Records);
         Assert.Equal(McpCallOutcome.Refused, call.Outcome);
@@ -92,7 +103,7 @@ public sealed class McpStepUpTests
         var body = await CallToolAsync(client, tool, [McpScopes.WorkAdmin], new { id = Guid.NewGuid() });
 
         Assert.Contains("needs Windows Hello on the desktop, and it is not available here", body, StringComparison.Ordinal);
-        Assert.DoesNotContain("goal_not_found", body, StringComparison.Ordinal);
+        Assert.DoesNotContain(OwnAnswer[tool], body, StringComparison.Ordinal);
         Assert.Equal(McpCallOutcome.Refused, Assert.Single(audit.Records).Outcome);
     }
 
@@ -175,6 +186,7 @@ public sealed class McpStepUpTests
         var grant = McpScopePolicies.Static(TestGrant, McpScopes.Grantable);
 
         Assert.True(McpStepUp.Requires("delete_goal", grant));
+        Assert.True(McpStepUp.Requires("clear_notifications", grant));
         Assert.False(McpStepUp.Requires("transition", grant));
         Assert.False(McpStepUp.Requires("delete_goal", McpScopePolicies.HarnessCaller));
         Assert.False(McpStepUp.Requires(null, grant));

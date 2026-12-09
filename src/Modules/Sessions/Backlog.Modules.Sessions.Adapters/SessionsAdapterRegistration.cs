@@ -3,7 +3,6 @@ using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -166,6 +165,20 @@ public static class SessionsAdapterRegistration
                 sp.GetService<TimeProvider>(),
                 sp.GetService<ILogger<CapacityReader>>()));
 
+        // Backlog's limits on the orchestrating agents (local ADR 0080 §4–§6), over the
+        // settings the person set, the runs' recorded usage and the dispatched sessions. Only
+        // where a host composed the settings store: one without it holds nothing back.
+        services.AddSingleton<IAgentLimitsReader>(sp =>
+            sp.GetService<IAgentLimitStore>() is { } settings
+                ? new AgentLimitsReader(
+                    settings,
+                    sp.GetService<IDeliveryRunSource>(),
+                    sp.GetService<ISessionRequestStore>(),
+                    sp.GetRequiredService<IAgentSessionSource>(),
+                    sp.GetService<TimeProvider>(),
+                    sp.GetService<ILogger<AgentLimitsReader>>())
+                : new NoAgentLimits(sp.GetService<TimeProvider>()));
+
         // The delivery runs go in with the sessions rather than behind a call of their
         // own, and that is the opposite of the choice AddAgentActivitySource makes.
         // The activity port is a separate call because a host wanting the session
@@ -208,6 +221,12 @@ public static class SessionsAdapterRegistration
                 sp.GetService<ISessionPullRequestStates>,
                 sp.GetService<TimeProvider>(),
                 sp.GetService<IDeliveryRunChangeSignal>()));
+
+        // A finished run's screenshots, read through the evidence manifest a stage names
+        // on the repository's evidence ref, so they outlive the worktree. GetService:
+        // a host without the Devbook folder source keeps the file names.
+        services.TryAddSingleton<IDeliveryRunEvidence>(sp =>
+            new DeliveryRunEvidenceFrames(sp.GetService<IDevbookFolderSource>()));
 
         // And the measured half of the same runs: the hook events a session forwards,
         // attributed to the run it is driving. A singleton because it carries each

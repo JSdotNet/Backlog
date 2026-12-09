@@ -1,0 +1,151 @@
+using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.DomainModels;
+using Backlog.Modules.Notifications.DomainModels.Rules;
+
+using JSdotNet.Domain.Testing;
+
+using static Backlog.Modules.Notifications.UnitTests.Drafts;
+
+namespace Backlog.Modules.Notifications.UnitTests.Rules;
+
+/// <summary>
+/// One proving test per rule in <see cref="NotificationRules"/> (local ADR 0079 §4). Each
+/// <c>[ProofFact]</c> runs twice: as written, and with its rule knocked out, where it has to fail
+/// on an assertion for the rule to read PROVEN. The id is the invariant chapter's <c>rule:</c> in
+/// <c>.devbook/domain/notifications/domain.invariants.md#notification</c>.
+/// </summary>
+public sealed class NotificationRuleProofs
+{
+    private static Error Refused(NotificationDraft draft) =>
+        Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, draft, Now).Value);
+
+    [ProofFact("notifications.notification.only-the-owner-changes-it")]
+    public void Another_desktop_cannot_close_the_notification()
+    {
+        var notification = Published();
+
+        var result = Assert.IsType<Error>(notification.Close(OtherDesktop, "Not needed", Now).Value);
+
+        Assert.Equal("notification.not_owner", result.Code);
+        Assert.Equal(NotificationState.Open, notification.State);
+    }
+
+    [ProofFact("notifications.notification.question-has-answer-spec-and-subject")]
+    public void A_question_without_a_subject_is_refused()
+    {
+        var result = Refused(Question() with { Subject = null });
+
+        Assert.Equal("notification.question_incomplete", result.Code);
+    }
+
+    [ProofFact("notifications.notification.question-has-answer-spec-and-subject")]
+    public void An_alert_with_an_answer_spec_is_refused()
+    {
+        var result = Refused(Alert() with { Answer = YesNo() });
+
+        Assert.Equal("notification.alert_with_answer_spec", result.Code);
+    }
+
+    [ProofFact("notifications.notification.kind-and-severity-are-known")]
+    public void A_kind_off_the_set_is_refused()
+    {
+        var result = Refused(Alert() with { Kind = (NotificationKind)42 });
+
+        Assert.Equal("notification.unknown_kind", result.Code);
+    }
+
+    [ProofFact("notifications.notification.acknowledgement-settles-only-an-open-alert")]
+    public void A_question_is_not_acknowledged()
+    {
+        var notification = Published();
+
+        var result = Assert.IsType<Error>(notification.Acknowledge(Owner, Now).Value);
+
+        Assert.Equal("notification.wrong_kind", result.Code);
+        Assert.Equal(NotificationState.Open, notification.State);
+    }
+
+    [ProofFact("notifications.notification.acknowledgement-settles-only-an-open-alert")]
+    public void A_closed_alert_is_not_acknowledged()
+    {
+        var alert = Published(Alert());
+        Assert.IsType<Ok>(alert.Close(Owner, "Run finished", Now).Value);
+
+        var result = Assert.IsType<Error>(alert.Acknowledge(Owner, Now.AddMinutes(1)).Value);
+
+        Assert.Equal("notification.already_settled", result.Code);
+        Assert.Equal(NotificationState.Closed, alert.State);
+        Assert.Equal(Now, alert.SettledAt);
+    }
+
+    [ProofFact("notifications.notification.kind-and-severity-are-known")]
+    public void A_severity_off_the_set_is_refused()
+    {
+        var result = Refused(Alert() with { Severity = (NotificationSeverity)42 });
+
+        Assert.Equal("notification.unknown_severity", result.Code);
+    }
+
+    [ProofFact("notifications.notification.state-moves-once-from-open")]
+    public void A_closed_notification_stays_closed()
+    {
+        var notification = Published();
+        Assert.IsType<Ok>(notification.Close(Owner, "Done", Now).Value);
+
+        var again = Assert.IsType<Error>(notification.Close(Owner, "Again", Now.AddMinutes(1)).Value);
+
+        Assert.Equal("notification.already_settled", again.Code);
+        Assert.Equal("Done", notification.CloseReason);
+        Assert.Equal(Now, notification.SettledAt);
+    }
+
+    [ProofFact("notifications.notification.question-has-at-most-one-answer")]
+    public void A_second_reply_to_an_answered_question_is_rejected_as_already_answered()
+    {
+        var notification = Published();
+        var first = Assert.IsType<Ok<NotificationAnswer>>(notification.Accept(Reply(notification, choices: ["yes"]), Owner, Now).Value).Value;
+
+        var second = Assert.IsType<Error>(notification.Accept(Reply(notification, choices: ["no"]), Owner, Now.AddMinutes(1)).Value);
+
+        Assert.Equal("notification.already_answered", second.Code);
+        Assert.Equal(first, notification.Answer);
+    }
+
+    [ProofFact("notifications.notification.content-stays-within-bounds")]
+    public void A_title_past_80_characters_is_refused()
+    {
+        var result = Refused(Alert() with { Title = new string('t', Notification.MaxTitleLength + 1) });
+
+        Assert.Equal("notification.content_too_long", result.Code);
+    }
+
+    [ProofFact("notifications.notification.origin-stays-within-bounds")]
+    public void An_origin_whose_place_runs_over_a_line_is_refused()
+    {
+        var result = Refused(Question() with { Origin = new NotificationOrigin("Backlog", "Pairing\nsecond line") });
+
+        Assert.Equal("notification.origin_invalid", result.Code);
+    }
+
+    [ProofFact("notifications.notification.only-an-alert-carries-actions")]
+    public void A_question_with_an_action_is_refused()
+    {
+        var result = Refused(Question() with { Actions = [new NotificationAction("Open run", "backlog://window/sessions?session=run-1")] });
+
+        Assert.Equal("notification.action_invalid", result.Code);
+    }
+
+    [ProofFact("notifications.notification.at-most-six-screenshots")]
+    public void A_seventh_screenshot_is_refused()
+    {
+        var shots = Path.Combine(Path.GetTempPath(), "run-58", "shots");
+        NotificationImage[] seven =
+        [
+            .. Enumerable.Range(1, 7).Select(n => new NotificationImage($"shot-{n}.png", "image/png", 120_000, Path.Combine(shots, $"shot-{n}.png")))
+        ];
+
+        var result = Refused(Question() with { Images = seven });
+
+        Assert.Equal("notification.image_invalid", result.Code);
+    }
+}

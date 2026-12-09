@@ -129,6 +129,8 @@
     <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.UI\Backlog.Modules.Inbox.UI.csproj" />
     <!-- The Events takeover's registration, read by the takeover tests. -->
     <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.UI\Backlog.Modules.Events.UI.csproj" />
+    <!-- The Factory tab's registration, read by the takeover tests. -->
+    <ProjectReference Include="..\..\src\Modules\Factory\Backlog.Modules.Factory.UI\Backlog.Modules.Factory.UI.csproj" />
     <!-- The Calendar's view and its Plans layer's read policy, rendered with the real Tasks
          part by CalendarSurfaceTests. -->
     <ProjectReference Include="..\..\src\Modules\Calendar\Backlog.Modules.Calendar\Backlog.Modules.Calendar.csproj" />
@@ -146,6 +148,9 @@
          Backlog.Modules.Sessions.UnitTests and the readers' own are
          Backlog.Modules.Sessions.Adapters.UnitTests. -->
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
+    <!-- The proof kit (local ADR 0079 §4): the two Claude API Request Log rules the shell's OTLP
+         receiver declares are proved here (Rules/), and the coverage gate fails one without a proof. -->
+    <ProjectReference Include="..\..\src\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Testing\JSdotNet.Domain.Testing.csproj" />
     <ProjectReference Include="..\..\src\Modules\Insights\Backlog.Modules.Insights.UI\Backlog.Modules.Insights.UI.csproj" />
     <ProjectReference Include="..\..\src\Modules\Insights\Backlog.Modules.Insights.Abstractions\Backlog.Modules.Insights.Abstractions.csproj" />
     <!-- Capture, all three sides: the Home hosts here compose the module the way
@@ -163,6 +168,9 @@
        interface only compiles in a project that references it. -->
   <ItemGroup>
     <Compile Include="..\Shared\TestDoubles\InMemorySessionRequestStore.cs" Link="Shared\TestDoubles\InMemorySessionRequestStore.cs" />
+    <Compile Include="..\Shared\TestDoubles\InMemoryAgentLimitStore.cs" Link="Shared\TestDoubles\InMemoryAgentLimitStore.cs" />
+    <Compile Include="..\Shared\Mcp\FakeDevbook.cs" Link="Shared\Mcp\FakeDevbook.cs" />
+    <Compile Include="..\Shared\Mcp\FakeRepositoryDirectory.cs" Link="Shared\Mcp\FakeRepositoryDirectory.cs" />
     <Compile Include="..\Shared\TestDoubles\InMemoryScheduleRegister.cs" Link="Shared\TestDoubles\InMemoryScheduleRegister.cs" />
     <Compile Include="..\Shared\TestDoubles\InMemoryLoopRegister.cs" Link="Shared\TestDoubles\InMemoryLoopRegister.cs" />
     <Compile Include="..\Shared\TestDoubles\HeldWaitingQuestions.cs" Link="Shared\TestDoubles\HeldWaitingQuestions.cs" />

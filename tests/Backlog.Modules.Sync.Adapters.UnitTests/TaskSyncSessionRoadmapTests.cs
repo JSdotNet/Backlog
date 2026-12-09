@@ -5,7 +5,6 @@ using System.Text.Json;
 using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -279,8 +278,8 @@ public sealed class TaskSyncSessionRoadmapTests
 
             var session = new TaskSyncSession(
                 new TaskSyncClient(http),
-                new TaskFeedMerge(new TaskReplication(tasks), roadmap: roadmap),
-                new TaskReplication(tasks),
+                new TaskFeedMerge(new TaskReplication(tasks, roadmap: roadmap)),
+                new TaskReplication(tasks, roadmap: roadmap),
                 state,
                 new InMemoryDeviceCredentialStore(new DeviceCredential(
                     OwnerId,
@@ -288,8 +287,7 @@ public sealed class TaskSyncSessionRoadmapTests
                     "Workshop PC",
                     "a-registration-credential")),
                 new FakeTimeProvider(Morning.AddHours(6)),
-                activity: activity,
-                roadmap: roadmap);
+                activity: activity);
 
             return new Fixture(http, handler, session, bodies);
         }

@@ -1,7 +1,6 @@
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.DomainModels;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Inbox.Features.ArchiveItem;
 
@@ -53,11 +52,10 @@ public sealed class ArchiveItemCommandHandler(IInboxItemRepository items, TimePr
 
         try
         {
-            item.Archive(clock.GetUtcNow(), duplicateOf, task: duplicateOf is not null && command.DuplicateOfTask);
-        }
-        catch (InvalidInboxTransitionException refused)
-        {
-            return Result.Failure(InboxErrors.InvalidTransition(refused.Message));
+            var archived = item
+                .Archive(clock.GetUtcNow(), duplicateOf, task: duplicateOf is not null && command.DuplicateOfTask)
+                .AsInvalidTransition();
+            if (archived is Error refused) return refused;
         }
         catch (ArgumentException)
         {

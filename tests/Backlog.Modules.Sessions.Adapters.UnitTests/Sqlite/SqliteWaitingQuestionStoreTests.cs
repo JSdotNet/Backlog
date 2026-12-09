@@ -49,7 +49,7 @@ public sealed class SqliteWaitingQuestionStoreTests : IDisposable
         var question = Dialog(away: true);
         await store.RegisterAsync(question, Ct);
 
-        var notified = WaitingQuestions.Polled(WaitingQuestions.Notify(question, [Guid.NewGuid(), Guid.NewGuid()]).Question!, Noon);
+        var notified = WaitingQuestions.Notify(question, [Guid.NewGuid(), Guid.NewGuid()]).Question!;
         var answered = WaitingQuestions.Answer(notified, notified.NotificationIds[0], RelayAnswer.Open("MySQL"), Noon.AddMinutes(5)).Question!;
         answered = WaitingQuestions.Answer(answered, answered.NotificationIds[1], new RelayAnswer(["a", "b"]), Noon.AddMinutes(5)).Question!;
 
@@ -146,6 +146,45 @@ public sealed class SqliteWaitingQuestionStoreTests : IDisposable
         await store.ChangeAsync(question.Id, held => WaitingQuestions.MarkDelivered(held, "manager-1", Noon.AddMinutes(7)), Ct);
 
         Assert.Empty(await store.ListUndeliveredAsync(Ct));
+    }
+
+    [Fact]
+    public async Task A_withdrawn_delivery_is_no_longer_listed_as_undelivered()
+    {
+        var store = Store();
+        var question = await store.RegisterAsync(Dialog(away: true), Ct);
+        var notified = WaitingQuestions.Notify(question, [Guid.NewGuid(), Guid.NewGuid()]).Question!;
+        var answered = WaitingQuestions.Answer(notified, notified.NotificationIds[0], RelayAnswer.Open("MySQL"), Noon.AddMinutes(5)).Question!;
+        answered = WaitingQuestions.Answer(answered, answered.NotificationIds[1], new RelayAnswer(["a"]), Noon.AddMinutes(5)).Question!;
+        await store.ChangeAsync(question.Id, _ => WaitingQuestionOutcome.Done(answered), Ct);
+
+        var withdrawn = await store.ChangeAsync(
+            question.Id,
+            held => WaitingQuestions.Close(held, WaitingQuestionCloseReason.SessionEnded, null, Noon.AddMinutes(6)),
+            Ct);
+
+        Assert.True(withdrawn.Succeeded);
+        Assert.Empty(await store.ListUndeliveredAsync(Ct));
+        Assert.Equal(withdrawn.Question, await store.GetAsync(question.Id, Ct));
+    }
+
+    [Fact]
+    public async Task A_row_that_recorded_a_hook_poll_still_reads()
+    {
+        var store = Store();
+        var question = await store.RegisterAsync(Dialog(away: true), Ct);
+
+        await using (var connection = new SqliteConnection($"Data Source={store.DatabasePath}"))
+        {
+            await connection.OpenAsync(Ct);
+            await using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE waiting_questions SET hook_polled_at = $at WHERE id = $id;";
+            command.Parameters.AddWithValue("$at", Noon.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
+            command.Parameters.AddWithValue("$id", question.Id.ToString("D"));
+            Assert.Equal(1, await command.ExecuteNonQueryAsync(Ct));
+        }
+
+        Assert.Equal(question, await store.GetAsync(question.Id, Ct));
     }
 
     public void Dispose()

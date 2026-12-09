@@ -1,4 +1,6 @@
 @using System.Globalization
+@implements IDisposable
+@inject IJSRuntime Js
 
 @*
     Level 4 of the C4 zoom navigation: one component's code, drawn from the source when it is
@@ -10,7 +12,9 @@
     it the type panel: the selected type's files, "Open in editor" where the host can
     open one, the reference it is held to where it has one, the decision records linked
     to the component, and its technical debt — the records that name the type, else the
-    component's. Over the picture, the − / Fit / + the other levels have.
+    component's. Over the picture, the − / Fit / + the other levels have; Fit draws the
+    whole picture inside the frame, the level opens at it, and the wheel and a right-drag
+    zoom and pan it (backlogPanZoom in components.js).
 
     Its own component rather than a branch of C4ZoomExplorer: the explorer decides when
     the level is open, and this draws it, so either can change without the other.
@@ -29,10 +33,13 @@
          @onkeydown="OnKeyDownAsync">
     <header class="c4-code__head">
         <div class="c4-code__heading">
-            <h2 class="c4-code__title" data-testid="c4-code-title">Code — @(Level?.Component ?? Component) component</h2>
+            @* The bar's current step names the level already: said to a screen reader only. *@
+            <h2 class="c4-code__title sr-only" data-testid="c4-code-title">Code — @(Level?.Component ?? Component) component</h2>
             @if (Level is not null)
             {
-                <p class="c4-code__source" data-testid="c4-code-source">
+                <p class="c4-code__source"
+                   title="Drawn from the source on demand; nothing here is authored. Solid arrow: names the type. Dashed arrow: inherits it."
+                   data-testid="c4-code-source">
                     Generated from
                     @for (var index = 0; index < Level.Folders.Count; index++)
                     {
@@ -51,9 +58,11 @@
                     <ToggleButton Pressed="@_allMembers" PressedChanged="_ => ShowAll(true)" TestId="c4-code-members-all">All</ToggleButton>
                 </ButtonGroup>
 
-                @* The − / Fit / + every other level has, sizing the class boxes. *@
-                <C4ZoomScale @bind-Index="_scale"
-                             FitTitle="Draw the types at their own size"
+                @* The − / Fit / + every other level has, on the line right over the class boxes. *@
+                <C4ZoomScale @bind-Zoom:get="_zoom"
+                             @bind-Zoom:set="SetZoom"
+                             OnFit="FitAsync"
+                             FitTitle="Draw every type inside the frame. The wheel zooms too, and a right-drag pans."
                              CssClass="c4-code__scale"
                              TestId="c4-code-scale" />
             </div>
@@ -78,15 +87,18 @@
     }
     else
     {
-        <div class="c4-code__body">
+        <div class="@BodyClass">
+            <div class="c4-code__stage">
             <div class="c4-code__frame"
                  tabindex="0"
                  role="group"
                  aria-label="@($"Types of {Level.Component}")"
+                 data-pan-zoom="zoom"
+                 @ref="_frame"
                  data-testid="c4-code-frame">
                 @* zoom rather than a transform, so the frame scrolls over the sized
                    picture and not over the space it took before. *@
-                <div class="c4-code__canvas" style="@CanvasStyle" data-scale="@C4ZoomScale.Percent(_scale)">
+                <div class="c4-code__canvas" style="@CanvasStyle" data-scale="@C4ZoomScale.Percent(_zoom)" data-zoom="@C4ZoomScale.Factor(_zoom)" data-zoom-generation="@_zoomGeneration">
                     <svg class="c4-code__uses"
                          width="@Number(Diagram.Width)"
                          height="@Number(Diagram.Height)"
@@ -142,10 +154,16 @@
                     }
                 </div>
             </div>
+            </div>
 
             @if (Selected is { } type)
             {
-                <aside class="c4-code__panel" aria-label="Selected type" data-testid="c4-code-panel">
+                <div class="c4-code__side">
+                @if (Collapsible)
+                {
+                    <C4PanelEdge Collapsed="@PanelCollapsed" Label="Details" Controls="@_panelId" OnToggle="TogglePanelAsync" TestId="c4-zoom-aside-toggle" />
+                }
+                <aside class="c4-code__panel" id="@_panelId" hidden="@(Collapsible && PanelCollapsed)" aria-label="Selected type" data-testid="c4-code-panel">
                     <div class="c4-code__panel-head">
                         <p class="c4-code__kicker">Code · @type.Kind</p>
                         <h3 class="c4-code__panel-title" data-testid="c4-code-panel-name">@type.Name</h3>
@@ -207,10 +225,9 @@
                         }
                     </section>
                 </aside>
+                </div>
             }
         </div>
-
-        <p class="c4-code__legend" data-testid="c4-code-legend">This level is drawn from the source on demand; nothing here is authored. Solid arrow: names the type. Dashed arrow: inherits it.</p>
     }
 </section>
 
@@ -225,19 +242,124 @@
     private bool _opening;
     private string? _openError;
 
-    private int _scale = C4ZoomScale.FitIndex;
+    private readonly string _panelId = "c4-code-panel-" + Guid.NewGuid().ToString("N");
 
-    /// <summary>The component <see cref="_scale"/> was set on: another component's
-    /// level opens at its own size, as every view the explorer opens does.</summary>
+    private ElementReference _frame;
+    private DotNetObjectReference<C4CodeView>? _self;
+
+    /// <summary>The size the class boxes are drawn at, 1 being their own.</summary>
+    private double _zoom = 1;
+
+    /// <summary>The component <see cref="_zoom"/> was set on: another component's
+    /// level opens fitted to the frame, as every view the explorer opens does.</summary>
     private string? _scaleFor;
+
+    /// <summary>The level is waiting to be fitted once its picture is on screen.</summary>
+    private bool _fitPending;
+
+    /// <summary>The frame the viewer took over, so a new one is handed over again.</summary>
+    private string? _attachedFrame;
 
     protected override void OnParametersSet()
     {
         if (Level is null || string.Equals(_scaleFor, Level.Component, StringComparison.Ordinal)) return;
 
         _scaleFor = Level.Component;
-        _scale = C4ZoomScale.FitIndex;
+        SetZoom(1);
+        _fitPending = true;
     }
+
+    /// <summary>Whether the type panel folds to a rail. Off, it is always shown.</summary>
+    [Parameter]
+    public bool Collapsible { get; set; }
+
+    /// <summary>Whether the type panel is folded, bound with @bind-PanelCollapsed so the
+    /// fold is the host's across levels.</summary>
+    [Parameter]
+    public bool PanelCollapsed { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> PanelCollapsedChanged { get; set; }
+
+    private string BodyClass =>
+        "c4-code__body" + (Collapsible && PanelCollapsed ? " c4-code__body--collapsed" : string.Empty);
+
+    private Task TogglePanelAsync()
+    {
+        PanelCollapsed = !PanelCollapsed;
+        return PanelCollapsedChanged.InvokeAsync(PanelCollapsed);
+    }
+
+    /// <summary>Fit: every type inside the frame, or the own size where the frame cannot
+    /// be measured.</summary>
+    private async Task FitAsync()
+    {
+        double fitted;
+        try
+        {
+            fitted = await Js.InvokeAsync<double>("backlogPanZoom.fit", _frame, Diagram.Width, Diagram.Height);
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+        {
+            fitted = 1;
+        }
+
+        SetZoom(fitted);
+    }
+
+    /// <summary>Counts every size set here rather than by the wheel; see
+    /// C4ZoomExplorer's own for why the viewer and the style carry it.</summary>
+    private int _zoomGeneration;
+
+    private void SetZoom(double zoom)
+    {
+        _zoom = C4ZoomScale.Clamp(zoom);
+        _zoomGeneration++;
+    }
+
+    /// <summary>The wheel over the class boxes set a size: the viewer has drawn it
+    /// already, and this keeps the − / Fit / + in step with it.</summary>
+    [JSInvokable]
+    public void ZoomFromViewer(double zoom, int generation)
+    {
+        if (generation != _zoomGeneration) return;
+
+        var next = C4ZoomScale.Clamp(zoom);
+        if (Math.Abs(next - _zoom) < 0.0001) return;
+
+        _zoom = next;
+        StateHasChanged();
+    }
+
+    /// <summary>Hands the frame to the viewer and fits a newly opened level, once its
+    /// picture is on screen.</summary>
+    private async Task AttachViewerAsync()
+    {
+        if (Level is not { Problem: null, Types.Count: > 0 } || _frame.Id is null) return;
+
+        if (!string.Equals(_attachedFrame, _frame.Id, StringComparison.Ordinal))
+        {
+            _attachedFrame = _frame.Id;
+            _self ??= DotNetObjectReference.Create(this);
+            try
+            {
+                await Js.InvokeVoidAsync("backlogPanZoom.attach", _frame, _self);
+            }
+            catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+            {
+                // No viewer: − / Fit / + still size the picture.
+            }
+        }
+
+        if (!_fitPending) return;
+
+        _fitPending = false;
+        var before = _zoom;
+        await FitAsync();
+        if (Math.Abs(before - _zoom) > 0.0001) StateHasChanged();
+    }
+
+    public void Dispose() => _self?.Dispose();
 
     private C4CodeDiagram _diagram = C4CodeDiagram.Empty;
     private C4CodeLevel? _diagramLevel;
@@ -275,6 +397,8 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        await AttachViewerAsync();
+
         if (!FocusOnOpen || _focused) return;
 
         _focused = true;
@@ -371,11 +495,12 @@
         }
     </ul>;
 
-    /// <summary>The canvas at the picture's size, drawn at the step − / Fit / + chose.</summary>
+    /// <summary>The canvas at the picture's size, drawn at the size − / Fit / + or the
+    /// wheel chose.</summary>
     private string CanvasStyle =>
-        _scale == C4ZoomScale.FitIndex
-            ? Size(Diagram.Width, Diagram.Height)
-            : $"{Size(Diagram.Width, Diagram.Height)}; zoom: {C4ZoomScale.Factor(_scale)}";
+        C4ZoomScale.IsOwnSize(_zoom)
+            ? $"{Size(Diagram.Width, Diagram.Height)}; --c4-sized: {_zoomGeneration}"
+            : $"{Size(Diagram.Width, Diagram.Height)}; zoom: {C4ZoomScale.Factor(_zoom)}; --c4-sized: {_zoomGeneration}";
 
     private static string Count(int count, string one, string many) =>
         count == 1 ? $"1 {one}" : $"{count.ToString(CultureInfo.InvariantCulture)} {many}";

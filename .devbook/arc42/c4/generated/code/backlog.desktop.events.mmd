@@ -3,7 +3,6 @@ classDiagram
     direction TB
     class AttachmentRequest {
         <<aggregate root>>
-        +Guid Id
         +Guid EventId
         +Guid NoteId
         +string NoteTitle
@@ -11,7 +10,6 @@ classDiagram
     }
     class EventSeries {
         <<aggregate root>>
-        +Guid Id
         +string Name
         +string? Organiser
         +string? Link
@@ -19,7 +17,6 @@ classDiagram
     }
     class KnowledgeEvent {
         <<aggregate root>>
-        +Guid Id
         +string Title
         +Guid? Series
         +EventDate? Start
@@ -38,14 +35,14 @@ classDiagram
         +bool HoldsHarvestTask
         +Verdict? Verdict
         +bool IsRemoved
-        +SetSeries(Guid? series) void
-        +SetPlace(Place? place) void
+        +SetSeries(Guid? series) Result
+        +SetPlace(Place? place) Result
         +RecordLookup(Address address, AddressLookup lookup, MapPoint? point) Result
-        +SetLink(string? link) void
-        +SetWhatToLearn(string? whatToLearn) void
-        +SetKeyDates(IEnumerable~KeyDate~ keyDates) void
-        +SetTicket(TicketState? ticket) void
-        +SetCost(Cost? cost) void
+        +SetLink(string? link) Result
+        +SetWhatToLearn(string? whatToLearn) Result
+        +SetKeyDates(IEnumerable~KeyDate~ keyDates) Result
+        +SetTicket(TicketState? ticket) Result
+        +SetCost(Cost? cost) Result
         +Rename(string title) Result
         +SetDates(EventDate? start, EventDate? end, DateSource? source) Result
         +MoveTo(KnowledgeEventState target) Result
@@ -56,7 +53,7 @@ classDiagram
         +LinkTask(EventTaskLink link) Result
         +LinkNote(NoteLink link) Result
         +ReplaceNoteLink(NoteLink linked, NoteLink replacement) Result
-        +UnlinkNote(NoteLink link) void
+        +UnlinkNote(NoteLink link) Result
     }
     class EventDate {
         <<value object>>

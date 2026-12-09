@@ -1,5 +1,7 @@
 using Backlog.SharedKernel.Domain;
 
+using JSdotNet.Domain.Rules;
+
 namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>Where a cost figure came from.</summary>
@@ -99,6 +101,18 @@ public sealed record ModelPrice(
 /// </summary>
 public sealed record ModelPriceTable(IReadOnlyList<ModelPrice> Prices) : IValueObject
 {
+    /// <summary>
+    /// An estimate is absent, never zero, when any kind of token it spent has no price
+    /// (<c>.devbook/domain/sessions/domain.invariants.md#cost-attribution</c>, local ADR
+    /// 0079): asked per kind of token in <see cref="Estimate"/>, so a partial sum never
+    /// reads as the whole.
+    /// </summary>
+    public static readonly Guard<decimal?> AnEstimateWithAnUnpricedPartIsNoFigure =
+        Rule.Guard<decimal?>(
+            "sessions.cost-attribution.an-estimate-with-an-unpriced-part-is-no-figure",
+            rate => rate is not null,
+            "A kind of token was spent whose rate is empty.");
+
     /// <summary>The table nobody has filled in.</summary>
     public static ModelPriceTable Empty { get; } = new([]);
 
@@ -142,10 +156,10 @@ public sealed record ModelPriceTable(IReadOnlyList<ModelPrice> Prices) : IValueO
                  })
         {
             if (tokens <= 0) continue;
-            if (rate is not { } perMillion) return null;
+            if (!AnEstimateWithAnUnpricedPartIsNoFigure.Check(rate)) return null;
 
             // Dollars per million tokens is micro-dollars per token.
-            micros += tokens * perMillion;
+            micros += tokens * (rate ?? 0);
         }
 
         return new CostFigure((long)Math.Round(micros, MidpointRounding.AwayFromZero), CostSource.Estimated);
@@ -214,6 +228,27 @@ public sealed record DeliveryRunStageCost(CostFigure? Stage, IReadOnlyList<CostF
 /// </summary>
 public static class DeliveryRunCosts
 {
+    // The Cost Attribution rules (.devbook/domain/sessions/domain.invariants.md
+    // #cost-attribution, local ADR 0079).
+
+    /// <summary>A stage's main-loop requests are its own only inside its window: asked of
+    /// each owner request in <see cref="StageRequests"/>, with the stage's start and end.
+    /// The workers' requests are matched by agent, inside the window or the call.</summary>
+    public static readonly Guard<(DateTimeOffset At, DateTimeOffset Start, DateTimeOffset? End)> AStageClaimsOnlyItsOwnRequests =
+        Rule.Guard<(DateTimeOffset At, DateTimeOffset Start, DateTimeOffset? End)>(
+            "sessions.cost-attribution.a-stage-claims-only-its-own-requests",
+            request => request.At >= request.Start && (request.End is null || request.At <= request.End),
+            request => $"A request at {request.At:O} falls outside the stage's window.");
+
+    /// <summary>A stage whose window cannot be told apart — re-entered after requested
+    /// changes, or holding a sub-agent request that names no agent — is given an estimate,
+    /// never a reported figure: asked of each stage when its cost is worked out.</summary>
+    public static readonly Guard<(DeliveryRunStage Stage, DeliveryRunStageExecution Resolved, IReadOnlyList<ClaudeApiRequest> Requests)> ACostThatCannotBeToldApartIsEstimated =
+        Rule.Guard<(DeliveryRunStage Stage, DeliveryRunStageExecution Resolved, IReadOnlyList<ClaudeApiRequest> Requests)>(
+            "sessions.cost-attribution.a-cost-that-cannot-be-told-apart-is-estimated",
+            stage => WindowIsWhole(stage.Stage) && !HasUnnamedSubAgentRequests(stage.Stage, stage.Resolved, stage.Requests),
+            "The stage's requests cannot be told apart from another's, so its cost is estimated.");
+
     /// <summary>How far either side of a sub-agent call a request may fall and still be
     /// that call's.</summary>
     public static readonly TimeSpan Tolerance = TimeSpan.FromSeconds(2);
@@ -359,7 +394,7 @@ public static class DeliveryRunCosts
 
             if (SubAgentOf(request) is not { } agent)
             {
-                if (inWindow) matched.TryAdd(request.RequestId, request);
+                if (AStageClaimsOnlyItsOwnRequests.Check((request.Timestamp, start, end))) matched.TryAdd(request.RequestId, request);
                 continue;
             }
 
@@ -435,7 +470,7 @@ public static class DeliveryRunCosts
         // exported without OTEL_LOG_TOOL_DETAILS - cannot be told whose it is, so the
         // requests the stage does claim are only part of it. Their sum would read as
         // the whole; the stage is estimated instead.
-        var reported = HasUnnamedSubAgentRequests(stage, resolved, own) ? null : Reported(StageRequests(stage, resolved, own));
+        var reported = ACostThatCannotBeToldApartIsEstimated.Check((stage, resolved, own)) ? Reported(StageRequests(stage, resolved, own)) : null;
         var figure = reported ?? EstimateStage(run, stage, resolved, prices, ownerModel);
 
         return new DeliveryRunStageCost(figure, workers);

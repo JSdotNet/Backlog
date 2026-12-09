@@ -603,6 +603,60 @@ public sealed class DevbookReferenceResolverTests : IDisposable
         Assert.Null(part.FailedStep);
     }
 
+    /// <summary>The evidence ref's run is the record: it is fetched and read before
+    /// the run beside the scenarios file.</summary>
+    [Fact]
+    public async Task A_run_published_on_the_evidence_ref_is_read_before_the_chapter_s_own()
+    {
+        Write(ScenarioPagePath, ScenarioMarkdown);
+        WriteRun(CurrentSignature(), "passed", "failed");
+        var evidenceRoot = Path.Combine(_temp.Path, "evidence-snapshot");
+        var publishedRun = "3f9c2e1/journeys/" + RunPath;
+        WriteEvidenceRun(evidenceRoot, publishedRun, JourneyAddress);
+        var source = new FolderSource(_temp.Path) { Evidence = new DevbookEvidence(Alias, DevbookEvidence.DefaultRef, "e1e2e3e4e5", evidenceRoot, [publishedRun, "3f9c2e1/manifest.json"]) };
+
+        var answer = Assert.Single(await new DevbookReferenceResolver(source).ResolveAsync(Alias, [ScenarioPagePath], TestContext.Current.CancellationToken));
+
+        Assert.All(answer.ScenarioParts, part => Assert.Equal(ScenarioPartState.Passed, part.State));
+        Assert.Equal(Path.Combine(evidenceRoot, publishedRun.Replace('/', Path.DirectorySeparatorChar)), Assert.Single(source.EvidenceRequests));
+    }
+
+    /// <summary>A repository whose evidence holds no run for the journey — or one of
+    /// another journey — reads the run beside its scenarios file, as before.</summary>
+    [Theory]
+    [InlineData("other/journeys/.devbook/domain/billing/scenarios/pay/run.json", JourneyAddress)]
+    [InlineData("3f9c2e1/journeys/" + RunPath, ".devbook/domain/billing/scenarios.md#set-up-and-fill-the-backlog")]
+    public async Task Without_a_published_run_for_the_journey_the_chapter_s_own_run_answers(string publishedRun, string publishedJourney)
+    {
+        Write(ScenarioPagePath, ScenarioMarkdown);
+        WriteRun(CurrentSignature(), "passed", "failed");
+        var evidenceRoot = Path.Combine(_temp.Path, "evidence-snapshot");
+        WriteEvidenceRun(evidenceRoot, publishedRun, publishedJourney);
+        var source = new FolderSource(_temp.Path) { Evidence = new DevbookEvidence(Alias, DevbookEvidence.DefaultRef, "e1e2e3e4e5", evidenceRoot, [publishedRun]) };
+
+        var answer = Assert.Single(await new DevbookReferenceResolver(source).ResolveAsync(Alias, [$"{ScenarioPagePath}#an-item-is-moved"], TestContext.Current.CancellationToken));
+
+        Assert.Equal(ScenarioPartState.Failed, Assert.Single(answer.ScenarioParts).State);
+    }
+
+    private void WriteEvidenceRun(string evidenceRoot, string relative, string journey)
+    {
+        var file = Path.Combine(evidenceRoot, relative.Replace('/', Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, $$"""
+            {
+              "version": 3,
+              "journey": "{{journey}}",
+              "signature": "{{CurrentSignature()}}",
+              "ranAt": "2026-12-01T03:17:00Z",
+              "parts": [
+                { "title": "Statuses are set up", "anchor": "statuses-are-set-up", "outcome": "passed" },
+                { "title": "An item is moved", "anchor": "an-item-is-moved", "outcome": "passed" }
+              ]
+            }
+            """);
+    }
+
     [Fact]
     public async Task A_whole_scenario_page_stands_for_every_part()
     {
@@ -809,6 +863,21 @@ public sealed class DevbookReferenceResolverTests : IDisposable
     // Differs from StubFolderSource: resolves the default then legacy folder and records each sync context.
     private sealed class FolderSource(string root, bool available = true, string? disabled = null) : IDevbookFolderSource
     {
+        /// <summary>The repository's evidence source, or null for none.</summary>
+        public DevbookEvidence? Evidence { get; init; }
+
+        /// <summary>Every evidence file a reader asked to have on disk.</summary>
+        public List<string> EvidenceRequests { get; } = [];
+
+        public Task<DevbookEvidence?> PrepareEvidenceAsync(string? repositoryAlias, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Evidence);
+
+        public Task PrepareEvidenceFilesAsync(DevbookEvidence evidence, IReadOnlyCollection<string> fullPaths, CancellationToken cancellationToken = default)
+        {
+            lock (EvidenceRequests) EvidenceRequests.AddRange(fullPaths);
+            return Task.CompletedTask;
+        }
+
         /// <summary>The synchronization context each call into the port ran on.</summary>
         public List<SynchronizationContext?> Contexts { get; } = [];
 

@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Backlog.Modules.Sessions;
 
 /// <summary>
-/// The Backlog entry a run's prompt names (<c>.devbook/domain/sessions/domain.md#delivery-run-reference</c>).
+/// The Backlog entry a run's prompt names (<c>.devbook/domain/sessions/domain.session-log.md#delivery-run-reference</c>).
 /// Two markers can, both the product's own: the line the app puts on every entry it copies,
 /// which names the entry by its stored id, and the import plan's plan item marker, which names
 /// it by plan and item. One reading for every caller — the reader's task reference and the

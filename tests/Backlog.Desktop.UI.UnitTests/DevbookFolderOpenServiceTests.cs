@@ -1,4 +1,5 @@
 using Backlog.Infrastructure.GitHub;
+using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Devbook.Adapters.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -47,6 +48,33 @@ public sealed class DevbookFolderOpenServiceTests : IDisposable
         await service.OpenAsync("instructions", ".agent/guides", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(Path.GetFullPath(target), launcher.OpenedFolder);
+    }
+
+    /// <summary>
+    /// A review folder's root menu node carries the folder's own path
+    /// (<c>defaults</c>) while its key is <c>review/defaults</c>; the node path
+    /// names the root the key already resolved to, so it must not be appended a
+    /// second time (<c>defaults\defaults</c>).
+    /// </summary>
+    [Theory]
+    [InlineData("defaults", "")]
+    [InlineData("defaults/tech", "tech")]
+    [InlineData("tech", "tech")]
+    public async Task Opens_review_folder_from_its_menu_node_path(string nodePath, string expectedRelative)
+    {
+        var repo = TempDir();
+        var reviewRoot = Path.Combine(repo, "defaults");
+        Directory.CreateDirectory(Path.Combine(reviewRoot, "tech"));
+        var settings = NewSettingsStore(repo);
+        Assert.Null(settings.AddReviewFolder("backlog", "defaults"));
+        var launcher = new RecordingFolderEditorLauncher();
+        var service = new DevbookFolderOpenService(new DevbookFolderSource(settings), launcher);
+
+        await service.OpenAsync(DevbookReviewFolders.Key("defaults"), nodePath, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine(reviewRoot, expectedRelative))),
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(launcher.OpenedFolder!)));
     }
 
     [Fact]

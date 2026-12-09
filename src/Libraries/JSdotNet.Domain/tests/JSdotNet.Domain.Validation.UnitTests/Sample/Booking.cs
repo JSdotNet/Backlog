@@ -1,0 +1,51 @@
+using System.ComponentModel.DataAnnotations;
+using JSdotNet.Domain.Results;
+using JSdotNet.Domain.Rules;
+using Microsoft.Extensions.Validation;
+
+namespace JSdotNet.Domain.Validation.UnitTests.Sample;
+
+/// <summary>The rules a sample booking holds: a stay of one night or more, and a name nobody has taken.</summary>
+public static class BookingRules
+{
+    public static readonly Guard<int> StayIsANightOrMore = Rule.Guard<int>(
+        "sample.booking.stay-is-a-night-or-more",
+        nights => nights >= 1,
+        nights => $"A stay of {nights} nights is no stay.");
+}
+
+/// <summary>Maps the form's nights onto <see cref="BookingRules.StayIsANightOrMore"/>.</summary>
+public sealed class StayIsANightOrMoreOnForm : RuleAdapter<BookingForm, int>
+{
+    protected override Guard<int> Guard => BookingRules.StayIsANightOrMore;
+
+    protected override bool TryMap(BookingForm form, out int nights)
+    {
+        nights = form.Nights.GetValueOrDefault();
+        return form.Nights is not null;
+    }
+}
+
+/// <summary>A policy that needs a lookup, so no aggregate may hold it: the guest's name is free.</summary>
+public sealed class NameIsFreeAttribute() : AsyncRuleValidationAttribute("sample.booking.name-is-free")
+{
+    public static readonly HashSet<string> Taken = new(StringComparer.OrdinalIgnoreCase) { "Ada" };
+
+    protected override async ValueTask<Error?> CheckAsync(object? value, ValidationContext validationContext, CancellationToken cancellationToken)
+    {
+        await Task.Yield();
+        return value is string name && Taken.Contains(name)
+            ? Error.Conflict(RuleId, $"{name} is taken.")
+            : null;
+    }
+}
+
+[ValidatableType]
+public sealed class BookingForm
+{
+    [Rule<StayIsANightOrMoreOnForm>]
+    public int? Nights { get; set; }
+
+    [NameIsFree]
+    public string? Guest { get; set; }
+}

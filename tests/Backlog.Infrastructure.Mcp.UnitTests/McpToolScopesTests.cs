@@ -45,6 +45,7 @@ public sealed class McpToolScopesTests
     [InlineData("capture_note", McpScopes.WorkWrite)]
     [InlineData("attach_to_goal", McpScopes.WorkWrite)]
     [InlineData("delete_goal", McpScopes.WorkAdmin)]
+    [InlineData("clear_notifications", McpScopes.WorkAdmin)]
     [InlineData("read_knowledge_chapter", McpScopes.DevbookRead)]
     [InlineData("list_sync_directions", McpScopes.DevbookRead)]
     [InlineData("devbook_set_state", McpScopes.DevbookWrite)]
@@ -58,6 +59,10 @@ public sealed class McpToolScopesTests
     [InlineData("claim_delivery", McpScopes.SessionsDispatch)]
     [InlineData("read_inbox_item", McpScopes.WorkRead)]
     [InlineData("archive_inbox_item", McpScopes.WorkWrite)]
+    [InlineData("list_needs_you", McpScopes.HerdrMods)]
+    [InlineData("answer_question", McpScopes.HerdrMods)]
+    [InlineData("start_session", McpScopes.HerdrMods)]
+    [InlineData("set_dispatch_paused", McpScopes.HerdrMods)]
     public void Each_tool_requires_the_scope_the_adr_table_gives_it(string tool, string scope) =>
         Assert.Equal(scope, McpToolScopes.ScopeOf(tool));
 

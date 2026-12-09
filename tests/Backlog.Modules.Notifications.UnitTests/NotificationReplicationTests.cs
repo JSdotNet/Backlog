@@ -1,7 +1,6 @@
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Notifications.Extensions;
 using Backlog.SharedKernel;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,7 +9,7 @@ using static Backlog.Modules.Notifications.UnitTests.Drafts;
 namespace Backlog.Modules.Notifications.UnitTests;
 
 /// <summary>
-/// <see cref="INotificationReplication"/>, what the sync exchange reads off the owner instance
+/// <see cref="INotificationSnapshots"/>, what the sync exchange reads off the owner instance
 /// (local ADR 0039): the open notifications and any one as it stands, whole, and only on an
 /// owner.
 /// </summary>
@@ -25,7 +24,7 @@ public sealed class NotificationReplicationTests
     {
         await using var provider = Owner();
         var notifications = provider.GetRequiredService<INotifications>();
-        var replication = provider.GetRequiredService<INotificationReplication>();
+        var replication = provider.GetRequiredService<INotificationSnapshots>();
 
         var asked = Assert.IsType<Ok<Guid>>((await notifications.PublishAsync(Question(), Cancellation)).Value).Value;
         var told = Assert.IsType<Ok<Guid>>((await notifications.PublishAsync(Alert(), Cancellation)).Value).Value;
@@ -56,7 +55,7 @@ public sealed class NotificationReplicationTests
             new NotificationReply(Guid.NewGuid(), id, Drafts.Owner, Phone, ["yes"], null, Now),
             Cancellation);
 
-        var snapshot = await provider.GetRequiredService<INotificationReplication>().GetAsync(id, Cancellation);
+        var snapshot = await provider.GetRequiredService<INotificationSnapshots>().GetAsync(id, Cancellation);
         Assert.Equal(NotificationState.Answered, snapshot!.State);
         Assert.Equal(["yes"], snapshot.Answer!.ChoiceIds);
     }
@@ -69,7 +68,7 @@ public sealed class NotificationReplicationTests
 
         using var provider = services.BuildServiceProvider();
 
-        Assert.Null(provider.GetService<INotificationReplication>());
+        Assert.Null(provider.GetService<INotificationSnapshots>());
     }
 
     private ServiceProvider Owner()

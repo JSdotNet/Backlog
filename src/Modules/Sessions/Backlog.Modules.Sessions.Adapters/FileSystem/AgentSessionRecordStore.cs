@@ -1,6 +1,9 @@
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Infrastructure.FileSystem;
+
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Adapters.FileSystem;
 
@@ -17,6 +20,16 @@ namespace Backlog.Modules.Sessions.Adapters.FileSystem;
 /// </summary>
 public sealed class AgentSessionRecordStore(Func<string> root) : IAgentSessionRecordStore
 {
+    /// <summary>
+    /// A session is identified by its agent and its session id together, never by the
+    /// session id alone (<c>.devbook/domain/sessions/domain.session-log.invariants.md#session-log</c>,
+    /// local ADR 0079). The effect is the agent joining the id in the digest a record's file
+    /// is named by, in <see cref="PathFor"/>; without it two agents' sessions with one id
+    /// would share a file.
+    /// </summary>
+    public static readonly Effect ASessionIsIdentifiedByAgentAndSessionId =
+        Rule.Effect("sessions.session-log.a-session-is-identified-by-agent-and-session-id");
+
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
     /// <summary>The shape on disk. A later version reads an earlier one by treating the
@@ -86,8 +99,13 @@ public sealed class AgentSessionRecordStore(Func<string> root) : IAgentSessionRe
 
     /// <summary>The session id, so a person can recognise the folder, plus a digest of
     /// the agent and the id, because two agents may issue the same string.</summary>
-    private string PathFor(AgentSession session) =>
-        Path.Combine(_root(), CachePaths.Safe(session.Id, $"{session.Kind}:{session.Id}") + ".json");
+    private string PathFor(AgentSession session)
+    {
+        var identity = new StrongBox<string>(session.Id);
+        ASessionIsIdentifiedByAgentAndSessionId.Apply(identity, session, static (key, of) => key.Value = $"{of.Kind}:{of.Id}");
+
+        return Path.Combine(_root(), CachePaths.Safe(session.Id, identity.Value) + ".json");
+    }
 
     private static AgentSessionRecord? Read(string path)
     {
