@@ -35,9 +35,11 @@ public interface IDevbookPaneMode
     /// <summary>The strip's first action while the mode is shown; null draws none.</summary>
     RenderFragment? StripAction(DevbookPaneModeContext context);
 
-    /// <summary>The control right of the tab strip while the mode is shown — the
-    /// Brain's life lens; null draws none, as it does by default.</summary>
-    RenderFragment? StripTrailing => null;
+    /// <summary>The controls right of the tab strip while the mode is shown — the
+    /// Brain's life lens and its setup; null draws none, as it does by default.
+    /// Handed the same context as <see cref="StripAction"/>, so a control there can
+    /// open a file of <see cref="Source"/> in the pane.</summary>
+    RenderFragment? StripTrailing(DevbookPaneModeContext context) => null;
 
     /// <summary>Which notes of <see cref="Source"/> the tabs' trees and the
     /// search show, by path from its root — the Brain's life lens; null shows
@@ -110,12 +112,22 @@ public sealed record DevbookChapterNote(string ChapterPath, string? Slug, Devboo
 /// as a whole.</param>
 public sealed record DevbookNote(string NotePath, string Title, string? Heading);
 
-/// <summary>What the pane hands <see cref="IDevbookPaneMode.StripAction"/>.</summary>
+/// <summary>What the pane hands <see cref="IDevbookPaneMode.StripAction"/> and
+/// <see cref="IDevbookPaneMode.StripTrailing"/>.</summary>
 /// <param name="Readable">Whether the pane can read the source now.</param>
 /// <param name="OpenNoteAsync">Selects the tab whose folder is the first argument
 /// and the note at the second (its path from the source's root), closes search,
 /// reloads the menu and re-renders the pane.</param>
-public sealed record DevbookPaneModeContext(bool Readable, Func<string, string, Task> OpenNoteAsync);
+public sealed record DevbookPaneModeContext(bool Readable, Func<string, string, Task> OpenNoteAsync)
+{
+    /// <summary>Shows the file at its path from the source's root in the pane's
+    /// reader and editor, outside every tab — a file no tab lists, such as one in
+    /// a folder the mode keeps out of the tabs. The tab strip keeps its tab, the
+    /// tree beside it selects nothing, and pressing a tab or a tree row goes back.
+    /// Closes search, the atlas and the review, and re-renders the pane. Null where
+    /// the pane offers no such view.</summary>
+    public Func<string, Task>? OpenFileAsync { get; init; }
+}
 
 /// <summary>What the pane hands <see cref="IDevbookPaneMode.RenderTab"/>.</summary>
 /// <param name="SelectedPath">The note the tab has open, from the source's root;
@@ -134,6 +146,17 @@ public sealed record DevbookPaneModeTab(
     /// <summary>The tab on screen, as the source listed it; null when the pane
     /// does not know it.</summary>
     public DevbookTab? Tab { get; init; }
+
+    /// <summary>Selects the tab whose folder is the first argument and the note at
+    /// the second, as <see cref="DevbookPaneModeContext.OpenNoteAsync"/> does — so a
+    /// tab the mode draws whole can hand a note to another tab. Null where the pane
+    /// offers no such move.</summary>
+    public Func<string, string, Task>? OpenNoteAsync { get; init; }
+
+    /// <summary>Shows a file outside every tab, as <see cref="DevbookPaneModeContext.OpenFileAsync"/>
+    /// does — for a note no tab lists, or one only a tab the mode draws whole lists.
+    /// Null where the pane offers no such view.</summary>
+    public Func<string, Task>? OpenFileAsync { get; init; }
 }
 
 /// <summary>Why <see cref="IDevbookPaneMode.RenderStatus"/> is asked.</summary>

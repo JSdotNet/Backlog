@@ -43,6 +43,11 @@ public static class BrainAdapterRegistration
         services.AddSingleton<IBrainSettings>(sp => sp.GetRequiredService<BrainSettingsStore>());
         services.AddSingleton(_ => new BrainFolderSetup());
 
+        // The Brain setup popover on the pane's tab row: the templates, the
+        // convention, the collections and the hidden folders, and Create
+        // conventions through the setup above — its only write.
+        services.AddSingleton<IBrainSetup>(sp => new BrainSetupReader(sp.GetRequiredService<IBrainFolderSource>(), sp.GetRequiredService<BrainFolderSetup>()));
+
         // Show hidden (local ADR 0026 §2): whether the Brain's ignored folders and
         // dot-folders show as tabs, kept per device in the shell's navigation file —
         // never in the Brain folder, never on the Brain setting whose change reloads
@@ -86,6 +91,21 @@ public static class BrainAdapterRegistration
         // The Books shelf (local ADR 0076 §6): every book note, and the rating,
         // note, Mark as read and Add book it writes into a book's own file.
         services.AddSingleton<IBrainBookShelf>(sp => new BrainBookShelf(sp.GetRequiredService<BrainFolderSource>(), sp.GetService<TimeProvider>()));
+
+        // The Meetings collection (.devbook/domain/brain/features.md#meetings): every
+        // meeting note, to process or processed, and the one note New meeting writes
+        // into the inbox area.
+        services.AddSingleton<IBrainMeetings>(sp => new BrainMeetingStore(sp.GetRequiredService<BrainFolderSource>()));
+
+        // The People collection (.devbook/domain/brain/features.md#people): every
+        // person note, the meetings that name them and the notes that link to them,
+        // and the one note Add person writes into the people area.
+        services.AddSingleton<IBrainPeople>(sp => new BrainPeopleStore(sp.GetRequiredService<BrainFolderSource>(), sp.GetRequiredService<IBrainMeetings>()));
+
+        // The Events collection (.devbook/domain/brain/features.md#events): every
+        // conference session and the conference notes they name. Read only; a slide
+        // photo opens outside the app.
+        services.AddSingleton<IBrainEvents>(sp => new BrainEventsStore(sp.GetRequiredService<BrainFolderSource>()));
 
         // The Brain notes that link to a repository chapter, read in reverse from
         // the Brain's own database (local ADR 0027 §6) — so the repository's

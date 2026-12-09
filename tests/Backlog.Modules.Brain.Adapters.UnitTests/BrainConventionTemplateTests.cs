@@ -40,13 +40,13 @@ public sealed class BrainConventionTemplateTests
         Assert.Equal(["archive/processed"], BrainConventions.IgnoredPaths(BrainConventionTemplate.Conventions));
     }
 
-    /// <summary>Local ADR 0076: the shipped file declares the four collections and
+    /// <summary>Local ADR 0076: the shipped file declares the five collections and
     /// an empty lens table, whose example sits in a comment and is no row.</summary>
     [Fact]
-    public void The_shipped_conventions_declare_four_collections_and_an_empty_lens()
+    public void The_shipped_conventions_declare_five_collections_and_an_empty_lens()
     {
         Assert.Equal(
-            [new BrainCollection("Journal", "journal", true), new BrainCollection("People", "person", false), new BrainCollection("Meetings", "meeting-note", true), new BrainCollection("Books", "book", false)],
+            [new BrainCollection("Journal", "journal", true), new BrainCollection("People", "person", false), new BrainCollection("Meetings", "meeting-note", true), new BrainCollection("Books", "book", false), new BrainCollection("Events", "conference-session", true)],
             BrainConventions.Collections(BrainConventionTemplate.Conventions));
         Assert.Contains("\n## Lens\n", BrainConventionTemplate.Conventions, StringComparison.Ordinal);
         Assert.Contains("\n## Collections\n", BrainConventionTemplate.Conventions, StringComparison.Ordinal);

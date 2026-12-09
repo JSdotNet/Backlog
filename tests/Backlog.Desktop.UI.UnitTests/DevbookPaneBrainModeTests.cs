@@ -56,7 +56,7 @@ public sealed class DevbookPaneBrainModeTests
         var component = harness.RenderBrain();
 
         component.WaitForAssertion(() => Assert.Equal(
-            ["Inbox", "Projects", "Areas", "Resources", "Someday", "Archive", "Journal", "People", "Meetings", "Books"],
+            ["Inbox", "Projects", "Areas", "Resources", "Someday", "Archive", "Journal", "People", "Meetings", "Books", "Events"],
             DevbookPaneBrainHarness.Tabs(component)));
 
         // The divider comes before the first collection, and only there.

@@ -41,7 +41,8 @@ public static class BrainConventionTemplate
 
     /// <summary>The shipped <c>CONVENTIONS.md</c>, declaring <see cref="ParaAreas"/>
     /// and listing <c>_templates</c> under <c>## Ignore</c>, the folder note
-    /// templates usually live in (<see cref="BrainConventions.Ignored"/>).</summary>
+    /// templates usually live in and a Brain ignores without that section too
+    /// (<see cref="BrainConventions.DefaultIgnored"/>).</summary>
     public static string Conventions { get; } = ReadResource(ConventionsFileName);
 
     /// <summary>The folder the note templates are written into, which the shipped

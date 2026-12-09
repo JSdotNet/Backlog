@@ -125,6 +125,14 @@ public static partial class BrainConventions
     /// <summary>The heading the folders that are never areas are listed under.</summary>
     public const string IgnoreHeading = "Ignore";
 
+    /// <summary>The folders a Brain ignores while its <c>CONVENTIONS.md</c> has no
+    /// <c>Ignore</c> section, or there is no file: the note templates' folder,
+    /// which is the Brain's setup and never a tab, and <c>archive/processed</c>,
+    /// where filing moves an original once its typed copy exists, so a filed note
+    /// is never counted twice — what the shipped convention's <c>Ignore</c> lists
+    /// (<see cref="IgnoredOrDefault"/>).</summary>
+    public static IReadOnlyList<string> DefaultIgnored { get; } = ["_templates", "archive/processed"];
+
     /// <summary>The heading the lens folders are listed under (local ADR 0076 §2).</summary>
     public const string LensHeading = "Lens";
 
@@ -132,13 +140,14 @@ public static partial class BrainConventions
     public const string CollectionsHeading = "Collections";
 
     /// <summary>The collections a Brain has when its <c>CONVENTIONS.md</c>
-    /// declares none — the four the shipped template declares (local ADR 0076 §3).</summary>
+    /// declares none — the five the shipped template declares (local ADR 0076 §3).</summary>
     public static IReadOnlyList<BrainCollection> DefaultCollections { get; } =
     [
         new("Journal", "journal", true),
         new("People", "person", false),
         new("Meetings", "meeting-note", true),
-        new("Books", "book", false)
+        new("Books", "book", false),
+        new("Events", "conference-session", true)
     ];
 
     /// <summary>The PARA set, in its reading order: the areas a Brain has when it
@@ -167,7 +176,7 @@ public static partial class BrainConventions
         if (string.IsNullOrWhiteSpace(brainRoot)) return Para;
 
         var markdown = ReadConventions(brainRoot);
-        return Resolve(Declared(markdown), Ignored(markdown), TopFolders(brainRoot), folder => HoldsNote(System.IO.Path.Combine(brainRoot, folder)));
+        return Resolve(Declared(markdown), IgnoredOrDefault(markdown), TopFolders(brainRoot), folder => HoldsNote(System.IO.Path.Combine(brainRoot, folder)));
     }
 
     /// <summary>
@@ -249,10 +258,11 @@ public static partial class BrainConventions
     }
 
     /// <summary>The folders the <c>CONVENTIONS.md</c> of the Brain at
-    /// <paramref name="brainRoot"/> lists under <c>Ignore</c> (<see cref="Ignored"/>):
-    /// one read of that file, no listing. Empty while there is none. Never throws.</summary>
+    /// <paramref name="brainRoot"/> lists under <c>Ignore</c>, or
+    /// <see cref="DefaultIgnored"/> without that section (<see cref="IgnoredOrDefault"/>):
+    /// one read of that file, no listing. Empty while no folder is given. Never throws.</summary>
     public static IReadOnlyList<string> ReadIgnored(string? brainRoot) =>
-        string.IsNullOrWhiteSpace(brainRoot) ? [] : Ignored(ReadConventions(brainRoot));
+        string.IsNullOrWhiteSpace(brainRoot) ? [] : IgnoredOrDefault(ReadConventions(brainRoot));
 
     /// <summary>
     /// The folders of the Brain at <paramref name="brainRoot"/> that <b>Show
@@ -264,7 +274,7 @@ public static partial class BrainConventions
     {
         if (string.IsNullOrWhiteSpace(brainRoot)) return [];
 
-        return Hidden(Ignored(ReadConventions(brainRoot)), TopFolders(brainRoot));
+        return Hidden(IgnoredOrDefault(ReadConventions(brainRoot)), TopFolders(brainRoot));
     }
 
     /// <summary>
@@ -350,19 +360,32 @@ public static partial class BrainConventions
     }
 
     /// <summary>
+    /// The folders the Brain ignores: what <paramref name="markdown"/>'s
+    /// <c>Ignore</c> section lists (<see cref="Ignored"/>), even nothing, or
+    /// <see cref="DefaultIgnored"/> when it has no such section — a missing file
+    /// included. A section the person wrote is theirs, an empty one too.
+    /// </summary>
+    public static IReadOnlyList<string> IgnoredOrDefault(string? markdown) =>
+        HasSection(markdown, IgnoreHeading) ? Ignored(markdown) : DefaultIgnored;
+
+    /// <summary>
     /// The deeper folders <paramref name="markdown"/> lists under <c>Ignore</c> —
     /// <c>archive/processed</c> — as paths from the Brain's root with <c>/</c>
     /// between segments, each segment one plain folder name. They are no tab's:
     /// the pane leaves them out of the tab they sit in, and a collection leaves
-    /// their notes out. A top folder is <see cref="Ignored"/>'s.
+    /// their notes out. A top folder is <see cref="Ignored"/>'s. Without an
+    /// <c>Ignore</c> section they are <see cref="DefaultIgnored"/>'s.
     /// </summary>
     public static IReadOnlyList<string> IgnoredPaths(string? markdown)
     {
+        var listed = HasSection(markdown, IgnoreHeading)
+            ? Section(markdown, IgnoreHeading).Select(candidate => candidate.Folder)
+            : DefaultIgnored;
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var paths = new List<string>();
-        foreach (var candidate in Section(markdown, IgnoreHeading))
+        foreach (var folder in listed)
         {
-            var segments = candidate.Folder.Replace('\\', '/').Trim('/').Split('/');
+            var segments = folder.Replace('\\', '/').Trim('/').Split('/');
             if (segments.Length < 2 || !segments.All(IsAreaFolder)) continue;
 
             var path = string.Join('/', segments);
@@ -459,6 +482,17 @@ public static partial class BrainConventions
         TypesOf(kind).Contains(type, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// The collections a Brain whose <c>CONVENTIONS.md</c> reads
+    /// <paramref name="markdown"/> has, as <see cref="ReadLayout"/> lays them out:
+    /// <see cref="DefaultCollections"/> itself for a Brain on the PARA set
+    /// declaring none; for one declaring its own areas, those it declares — none
+    /// until it does, so a convention written before collections keeps its tabs.
+    /// An empty <c>Collections</c> section declares none, either way.
+    /// </summary>
+    public static IReadOnlyList<BrainCollection> LayoutCollections(string? markdown) =>
+        Declared(markdown).Count == 0 || HasSection(markdown, CollectionsHeading) ? Collections(markdown) : [];
+
+    /// <summary>
     /// How the Brain at <paramref name="brainRoot"/> lays out as tabs
     /// (<see cref="Arrange"/>): its areas (<see cref="Read"/>), its lens folders
     /// and its collections, from one read of its <c>CONVENTIONS.md</c> and a
@@ -473,14 +507,9 @@ public static partial class BrainConventions
 
         var markdown = ReadConventions(brainRoot);
         var declared = Declared(markdown);
-        var areas = Resolve(declared, Ignored(markdown), TopFolders(brainRoot), folder => HoldsNote(System.IO.Path.Combine(brainRoot, folder)));
+        var areas = Resolve(declared, IgnoredOrDefault(markdown), TopFolders(brainRoot), folder => HoldsNote(System.IO.Path.Combine(brainRoot, folder)));
 
-        // A Brain on the PARA set gets the default collections with it; one that
-        // declares its own areas has the collections it declares, none until it
-        // does, so a convention written before collections keeps its tabs. An
-        // empty `## Collections` section declares none, either way.
-        var collections = declared.Count == 0 || HasSection(markdown, CollectionsHeading) ? Collections(markdown) : [];
-        return Arrange(areas, Lens(markdown), collections, folder => TopFolders(System.IO.Path.Combine(brainRoot, folder))) with
+        return Arrange(areas, Lens(markdown), LayoutCollections(markdown), folder => TopFolders(System.IO.Path.Combine(brainRoot, folder))) with
         {
             // A deeper ignored path follows its area onto the folder on disk:
             // `archive/processed` is `_archive/processed` where Archive is `_archive`.

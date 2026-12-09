@@ -83,10 +83,10 @@ public sealed class DevbookMenuBrainTests : IDisposable
         var tree = await Menu().LoadBrainAsync(Source(), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(
-            ["Inbox", "Projects", "Areas", "Resources", "Someday", "Archive", "Journal", "People", "Meetings", "Books"],
+            ["Inbox", "Projects", "Areas", "Resources", "Someday", "Archive", "Journal", "People", "Meetings", "Books", "Events"],
             tree.Roots.Select(root => root.Label));
         Assert.Equal(
-            ["_inbox", "projects", "areas", "resources", "someday", "archive", "journal", "people", "meetings", "books"],
+            ["_inbox", "projects", "areas", "resources", "someday", "archive", "journal", "people", "meetings", "books", "events"],
             tree.Roots.Select(root => root.Path));
     }
 
