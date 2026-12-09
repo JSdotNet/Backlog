@@ -5,6 +5,7 @@
 
 export { progressOf, segmentsOf } from "./progress.js";
 
+import { randomUUID } from "crypto";
 import { profileArguments } from "./agent-settings.js";
 
 // The label the Agents mod gives a long-running agent's terminal: those rows are part 2's.
@@ -88,21 +89,24 @@ export function ownerNameOf(url) {
 
 // The tab.new arguments that start a repository's project manager: a tab named for it, in the
 // clone folder, running Claude through the start-claude.ps1 launcher on a conversation named up
-// front under the long-running agents' profile (./agent-settings.js; acceptEdits when none is set),
-// with `/loop /backlog-herdr:project-manager <owner/name>` as its first message.
-export function managerStartArguments({ repository, folder, launcher, transcriptId, profile = null, pluginCacheFile = null, shell = "pwsh" }) {
+// front under the long-running agents' profile (./agent-settings.js; acceptEdits when none is set)
+// and its repository's account (`configDir`, null for Default; `defaultAccount` when Default was
+// chosen on purpose), with
+// `/loop /backlog-herdr:project-manager <owner/name>` as its first message.
+export function managerStartArguments({ repository, folder, launcher, transcriptId, profile = null, pluginCacheFile = null, configDir = null, defaultAccount = false, shell = "pwsh" }) {
   const argv = [shell, "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", launcher];
   if (transcriptId) argv.push("--session-id", transcriptId);
-  argv.push(...profileArguments(profile, { pluginCacheFile }));
+  argv.push(...profileArguments(profile, { pluginCacheFile, configDir, defaultAccount }));
   return { name: managerTabName(repository), folder, argv, task: `/loop ${MANAGER_SKILL} ${repository}`, focus: true };
 }
 
 // The project manager's tab name: `PM <name>`, the repository's name without its owner.
 export const managerTabName = (repository) => `PM ${String(repository ?? "").split("/").pop()}`;
 
-// A random version-4 UUID, the shape Claude's --session-id takes (agents.js has the same; a mod
+// A random version-4 UUID (crypto.randomUUID; `random` only for a test), the shape Claude's --session-id takes (agents.js has the same; a mod
 // reaches no sibling's files once installed).
-export function newTranscriptId(random = Math.random) {
+export function newTranscriptId(random = null) {
+  if (!random) return randomUUID();
   const hex = Array.from({ length: 32 }, () => Math.floor(random() * 16).toString(16));
   hex[12] = "4";
   hex[16] = ((parseInt(hex[16], 16) & 0x3) | 0x8).toString(16);
