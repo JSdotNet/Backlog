@@ -426,7 +426,7 @@ public sealed class C4DevbookCodeTests : IDisposable
         // leaves the internal Builder out until All is chosen.
         panel.WaitForAssertion(() => Assert.Single(panel.FindAll("[data-testid='c4-code-type']")), TimeSpan.FromSeconds(10));
         panel.Find("[data-testid='c4-code-detail-all']").Click();
-        Assert.Equal(2, panel.FindAll("[data-testid='c4-code-type']").Count);
+        panel.WaitForAssertion(() => Assert.Equal(2, panel.FindAll("[data-testid='c4-code-type']").Count), TimeSpan.FromSeconds(10));
 
         Assert.Contains("Code — Devbook component", panel.Find("[data-testid='c4-code-title']").TextContent, StringComparison.Ordinal);
         Assert.Contains("src/Devbook", panel.Find("[data-testid='c4-code-source']").TextContent, StringComparison.Ordinal);
