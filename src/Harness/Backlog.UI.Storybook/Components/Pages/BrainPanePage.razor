@@ -64,14 +64,14 @@ Picking a template or the conventions closes the panel and opens the file in the
                 {
                     <AppButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Small" TestId="brain-pane-setup-create-conventions" OnClick="() => _hasConventions = true">Create conventions</AppButton>
                 }
-                <p>Collections: 4 collections, @(_hasConventions ? "declared" : "the defaults")</p>
+                <p>Collections: 5 collections, @(_hasConventions ? "declared" : "the defaults")</p>
                 <p>Hidden folders: _templates</p>
             </ChildContent>
         </PopoverButton>
     </Story>
 
     <Story Name="Collection tabs"
-           Description="The Brain's tab strip, as the design's Inbox artboard draws it: the areas — Inbox, Projects, Areas, Resources, Someday, Archive — then the collections — Journal, People, Meetings, Books — on the library's Tabs. The Inbox tab carries BrainInboxTabCount after its name: a Badge of the live tone counting the notes waiting, titled in words, and no badge at all while none waits.
+           Description="The Brain's tab strip, as the design's Inbox artboard draws it: the areas — Inbox, Projects, Areas, Resources, Someday, Archive — then the collections — Journal, People, Meetings, Books, Events — on the library's Tabs. The Inbox tab carries BrainInboxTabCount after its name: a Badge of the live tone counting the notes waiting, titled in words, and no badge at all while none waits.
 
 The first collection after the areas opens with a divider: its title wears devbook-stack__tab-title--group-start, whose rule in the app's stylesheet draws a line before it. It is only a line, drawn by the title's own class since the strip is the shared Tabs component's. This storybook does not load that stylesheet, so the line does not show here; the class is on the Journal tab's title."
            Code="@CollectionTabsCode">
@@ -224,7 +224,7 @@ The first collection after the areas opens with a divider: its title wears devbo
                 {
                     <AppButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Small" OnClick="() => _hasConventions = true">Create conventions</AppButton>
                 }
-                <p>Collections: 4 collections, @(_hasConventions ? "declared" : "the defaults")</p>
+                <p>Collections: 5 collections, @(_hasConventions ? "declared" : "the defaults")</p>
                 <p>Hidden folders: _templates</p>
             </ChildContent>
         </PopoverButton>
@@ -250,7 +250,8 @@ The first collection after the areas opens with a divider: its title wears devbo
         ("journal", "Journal"),
         ("people", "People"),
         ("meetings", "Meetings"),
-        ("books", "Books")
+        ("books", "Books"),
+        ("events", "Events")
     ];
 
     private const string LifeLensCode = """

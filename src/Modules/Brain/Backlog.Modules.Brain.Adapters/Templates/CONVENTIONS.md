@@ -48,6 +48,7 @@ after a collection is that collection's, not an area.
 | People | `person` | no |
 | Meetings | `meeting-note` | yes |
 | Books | `book` | no |
+| Events | `conference-session` | yes |
 
 ## Ignore
 

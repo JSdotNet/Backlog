@@ -2473,6 +2473,7 @@ related: [.devbook/domain/brain/features.md#events, .devbook/domain/brain/domain
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.The_events_tab_opens_on_the_newest_event_listing_each_by_title_and_date_range, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.A_brain_with_no_conference_or_session_says_no_events_yet, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.Events_list_newest_first_by_title_and_date_range_with_no_event_last, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.A_date_range_spells_out_one_day_a_month_months_and_years]
 ```
 
 The system SHALL show the Events tab with no chapter tree and an Event picker listing each event as its title · date range, newest first, the newest selected when the tab opens, and *No events yet* when the Brain holds no conference note or session.
@@ -2494,6 +2495,7 @@ The system SHALL show the Events tab with no chapter tree and an Event picker li
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.A_session_joins_the_event_its_slug_names_and_a_slug_with_no_conference_note_is_an_event_of_its_own, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.A_conference_note_reads_its_slug_dates_and_location_else_its_file_name, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.Events_list_newest_first_by_title_and_date_range_with_no_event_last, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsStoreTests.Sessions_and_conference_notes_are_read_wherever_they_are_filed, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsStoreTests.A_conference_note_beside_its_sessions_is_found_without_the_database, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsStoreTests.Without_the_database_only_the_session_folder_and_its_parent_are_read_for_conference_notes]
 ```
 
 The system SHALL place each conference session under the event whose conference note carries the slug its `event` names, the file name standing in for a conference note without `event`, SHALL form an event named by the slug when no conference note carries it, dated by its first and last session, and SHALL list the sessions with no `event` under *No event*, last.
@@ -2514,6 +2516,7 @@ The system SHALL place each conference session under the event whose conference 
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.The_header_names_the_event_where_and_when_and_counts_its_sessions_whatever_the_chip, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.The_header_reads_the_location_and_the_days_that_hold_a_session]
 ```
 
 The system SHALL head the selected event with its conference note's title, else its slug, then its `location` · the days that hold a session, and the counts *N sessions*, *N with notes* and *N watch later*, whatever chip is picked.
@@ -2528,6 +2531,7 @@ The system SHALL head the selected event with its conference note's title, else 
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.The_chips_count_and_narrow_the_slots_to_notes_or_watch_later, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.The_chips_count_notes_and_watch_later_and_the_pill_follows_them]
 ```
 
 The system SHALL offer All, With notes and Watch later, each with its count, With notes holding the sessions whose `## Notes` section has a line with words and Watch later those with `status: watch-later`.
@@ -2543,6 +2547,7 @@ The system SHALL offer All, With notes and Watch later, each with its count, Wit
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.The_slots_are_grouped_by_day_ordered_by_time_with_no_time_and_no_date_last, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.The_days_list_in_date_order_by_time_with_no_time_and_no_date_last]
 ```
 
 The system SHALL group the sessions by `date` under a long day heading in date order, list them by `time` within a day with a session lacking a readable time last in its day, list a session lacking a readable `date` last under *No date*, and say *No sessions match* when no session is left.
@@ -2564,6 +2569,7 @@ The system SHALL group the sessions by `date` under a long day heading in date o
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.A_slot_shows_its_time_title_speaker_and_pill, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.The_chips_count_notes_and_watch_later_and_the_pill_follows_them]
 ```
 
 The system SHALL show on each slot its time, its title as the clarify queue titles a row, its `speaker`, and a pill reading *Watch later* when its status is `watch-later`, else *Notes* when its `## Notes` section has a line with words, else *No notes*.
@@ -2579,6 +2585,7 @@ The system SHALL show on each slot its time, its title as the clarify queue titl
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.The_selected_session_shows_its_photos_notes_and_links_and_the_first_slot_is_selected, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.A_session_reads_its_fields_notes_photos_and_links, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.A_session_with_nothing_taken_has_no_notes_photos_or_links_and_only_web_links_open, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.A_chip_leaving_the_selected_session_out_selects_its_first_slot_which_all_keeps]
 ```
 
 The system SHALL select the first slot when the tab opens or a chip leaves the selected one out, and SHALL show for the selected session its day · time · `room`, title, speaker, **Slide photos · N** with a thumbnail for each image in its `## Slide photos` section, its `## Notes` text as written or *No notes yet*, a Recording button for the first link in its `## Slides and links` list whose text starts with *Recording* and a Session page button for the link named *Session page*, each only when present, and its file path.
@@ -2599,6 +2606,7 @@ The system SHALL select the first slot when the tab opens or a chip leaves the s
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.A_photo_leaving_the_brain_draws_its_alt_text_and_one_inside_opens_outside_the_app, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsStoreTests.A_photo_inside_the_brain_reads_and_opens_and_one_leaving_it_does_not, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.A_photo_path_is_read_relative_to_the_session_and_never_leaves_the_brain, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.A_session_with_nothing_taken_has_no_notes_photos_or_links_and_only_web_links_open, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsStoreTests.A_photo_under_an_ignored_top_folder_or_a_dot_folder_is_neither_read_nor_opened_and_an_svg_is_never_opened]
 ```
 
 The system SHALL read a slide photo's path relative to its session note, draw a placeholder with its alt text for a path that leaves the Brain or names no image there, open a thumbnail's image outside the app when pressed, and open Recording and Session page outside the app only for an http(s) URL.
@@ -2615,6 +2623,7 @@ The system SHALL read a slide photo's path relative to its session note, draw a 
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#life-lens]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.The_life_lens_narrows_the_picker_and_counts_to_the_sessions_of_that_life]
 ```
 
 The system SHALL, while *Work* or *Personal* is chosen, list in the picker only the events whose conference note or one of whose sessions is of that [life](domain.md#life), and show and count in the header, the chips and the slots only the sessions of that life.
@@ -2630,6 +2639,7 @@ The system SHALL, while *Work* or *Personal* is chosen, list in the picker only 
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#collections]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.A_hidden_session_counts_only_with_show_hidden, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsStoreTests.A_session_under_an_ignored_folder_is_marked_hidden, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsStoreTests.A_conference_note_beside_its_sessions_is_found_without_the_database]
 ```
 
 The system SHALL leave a conference session or conference note under a folder path `CONVENTIONS.md` lists under `## Ignore` out of the picker, the header, the chips and the slots until Show hidden is on.
@@ -2644,6 +2654,7 @@ The system SHALL leave a conference session or conference note under a folder pa
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.Browsing_an_event_changes_no_file_in_the_brain, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsStoreTests.Reading_and_opening_change_no_file]
 ```
 
 The system SHALL change no file in the Brain through the Events view.

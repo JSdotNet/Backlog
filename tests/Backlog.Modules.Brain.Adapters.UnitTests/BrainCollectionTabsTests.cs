@@ -76,7 +76,7 @@ public sealed class BrainCollectionTabsTests : IDisposable
         var tabs = BrainFolderSource.ToTabs(BrainConventions.ReadLayout(Brain), BrainFolderSource.NoteTypesAt(Target));
 
         Assert.Equal(
-            ["Inbox", "Projects", "Areas", "Resources", "Someday", "Archive", "Journal", "People", "Meetings", "Books"],
+            ["Inbox", "Projects", "Areas", "Resources", "Someday", "Archive", "Journal", "People", "Meetings", "Books", "Events"],
             tabs.Select(tab => tab.Label));
         Assert.Equal(["Journal"], tabs.Where(tab => tab.StartsGroup).Select(tab => tab.Label));
         Assert.All(tabs.Take(6), tab => Assert.Null(tab.Chapters));

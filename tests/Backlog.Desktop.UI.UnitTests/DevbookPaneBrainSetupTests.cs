@@ -57,7 +57,7 @@ public sealed class DevbookPaneBrainSetupTests
         Assert.Equal("Meeting title", rows[2].QuerySelector(".brain-setup__name")!.TextContent.Trim());
         Assert.DoesNotContain("Templates", DevbookPaneBrainHarness.Tabs(component));
         Assert.DoesNotContain("_templates", DevbookPaneBrainHarness.Tabs(component));
-        Assert.Contains("4 collections, declared", component.Find("[data-testid='brain-setup-collections-line']").TextContent, StringComparison.Ordinal);
+        Assert.Contains("5 collections, declared", component.Find("[data-testid='brain-setup-collections-line']").TextContent, StringComparison.Ordinal);
         Assert.Equal("_templates", component.Find("[data-testid='brain-setup-hidden-line']").TextContent.Trim());
     }
 
@@ -154,7 +154,7 @@ public sealed class DevbookPaneBrainSetupTests
 
         Assert.Single(component.FindAll("[data-testid='brain-setup-create-conventions']"));
         Assert.Empty(component.FindAll("[data-testid='brain-setup-open-conventions']"));
-        Assert.Contains("4 collections, the defaults", component.Find("[data-testid='brain-setup-collections-line']").TextContent, StringComparison.Ordinal);
+        Assert.Contains("5 collections, the defaults", component.Find("[data-testid='brain-setup-collections-line']").TextContent, StringComparison.Ordinal);
 
         await component.ClickAsync("[data-testid='brain-setup-create-conventions']");
 
