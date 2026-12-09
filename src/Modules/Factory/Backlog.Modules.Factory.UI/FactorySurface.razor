@@ -127,9 +127,12 @@
                 @FiguresContent
             </main>
             <aside class="factory-panel" id="factory-panel" aria-label="Settings of the selection" hidden="@_panelCollapsed" data-testid="factory-panel">
+                @* A bordered button with a chevron toward the rail it folds into, so it reads as a
+                   control rather than as a line of text in the panel's corner. *@
                 <AppButton @ref="_collapseButton"
-                           Variant="ButtonVariant.Ghost"
+                           Variant="ButtonVariant.Secondary"
                            CssClass="factory-panel__collapse"
+                           Icon="@CollapseGlyph"
                            aria-expanded="true"
                            aria-controls="factory-panel"
                            OnClick="@CollapsePanel"
@@ -541,6 +544,8 @@
     /// panel is not collapsed to its rail.</summary>
     private bool AutonomyOpen => _selection.Kind == SelectionKind.Autonomy && !_panelCollapsed;
 
+    private static readonly RenderFragment CollapseGlyph = @<ChevronUpIcon CssClass="factory-panel__collapse-glyph" />;
+
     private void CollapsePanel()
     {
         if (_panelCollapsed) return;
@@ -876,7 +881,7 @@
                                     if (lane.PairsAt(i))
                                     {
                                         var review = lane.Steps[i + 1];
-                                        <li class="factory-lane__item">
+                                        <li class="factory-lane__item factory-lane__item--pair">
                                             <div class="factory-pair" role="group" aria-label="Implement and Review at the same time" data-testid="@($"factory-pair-{lane.Id}")">
                                                 <span class="factory-pair__label">At the same time, slice by slice</span>
                                                 <div class="factory-pair__cards">
@@ -942,7 +947,7 @@
                 <span class="factory-ship__note">every lane, from ready for review to merged · @(days == 1 ? "1 day" : $"{days} days") at most</span>
             </div>
             <ol class="factory-ship__steps">
-                <li class="factory-lane__item">
+                <li class="factory-lane__item factory-lane__item--pair">
                     <div class="factory-pair" role="group" aria-label="Watching the pull request, whichever happens first">
                         <span class="factory-pair__label">Watching the pull request, whichever happens first</span>
                         <div class="factory-pair__cards">

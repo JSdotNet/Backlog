@@ -236,10 +236,15 @@
     font-size: var(--font-size-xs);
 }
 
-.factory-lane__steps {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+/* Every lane, and the ship band, lays its steps on one grid of equal columns: the lanes share
+   one width, so they get the same columns, the cards stretch to fill the row, and each lane
+   wraps at the same step. A column is a card and the 2.75rem cell after it, which holds the
+   plus (or the ship band's arrow); the last step leaves that cell empty, so its card is as
+   wide as the others. */
+.factory-lane__steps,
+.factory-ship__steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 11.75rem), 1fr));
     row-gap: var(--spacing-sm);
     margin: 0;
     padding: 0;
@@ -247,8 +252,27 @@
 }
 
 .factory-lane__item {
-    display: flex;
-    align-items: center;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 2.75rem;
+    align-items: stretch;
+    min-width: 0;
+}
+
+/* Implement and Review at the same time, or the ship band's watching group: two columns. */
+.factory-lane__item--pair {
+    grid-column: span 2;
+}
+
+.factory-lane__item > .factory-card {
+    width: auto;
+    min-width: 0;
+}
+
+.factory-lane__item > .factory-add,
+.factory-lane__item > .factory-ship__arrow {
+    grid-column: 2;
+    align-self: center;
+    justify-self: center;
 }
 
 .factory-card {
@@ -337,6 +361,7 @@
 }
 
 .factory-pair {
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: var(--spacing-xs);
@@ -353,11 +378,18 @@
 
 .factory-pair__cards {
     display: flex;
-    align-items: center;
+    align-items: stretch;
     gap: var(--spacing-xs);
 }
 
+.factory-pair__cards > .factory-card {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+}
+
 .factory-pair__link {
+    align-self: center;
     display: flex;
     flex-direction: column;
     color: var(--color-text-link);
@@ -453,9 +485,17 @@
     display: none;
 }
 
+/* Hide settings panel: a bordered button at the top of the panel, against its right edge,
+   44 px high (design/accessibility), its chevron pointing right to the rail it folds into. */
 .factory-panel__collapse {
     display: flex;
+    align-items: center;
+    min-height: 2.75rem;
     margin: 0 0 var(--spacing-sm) auto;
+}
+
+.factory-panel__collapse-glyph {
+    transform: rotate(90deg);
 }
 
 /* The rail that reopens the panel: a full-height strip at the body's right edge, edged like
@@ -558,9 +598,38 @@
     outline-offset: 2px;
 }
 
-.factory-pane__target {
-    flex: 0 1 12rem;
-    min-width: 8rem;
+/* The Show for target field lays its label beside the input rather than above it, so the
+   input's box sits on the same line as the view toggle and the Autonomy button. The label
+   stays visible and stays the input's accessible name; a help line drops below both. */
+.factory-pane__header .factory-pane__target {
+    flex: 0 1 18rem;
+    min-width: 12rem;
+    grid-template-columns: auto minmax(6rem, 1fr);
+    align-items: center;
+    column-gap: var(--spacing-xs);
+    row-gap: var(--spacing-2xs);
+}
+
+.factory-pane__target > input {
+    width: 100%;
+}
+
+/* The help line a non-default target shows hangs below the field, out of the row, so the
+   input keeps the line of the view toggle and the Autonomy button; the header grows to hold it. */
+.factory-pane__header .factory-pane__target {
+    position: relative;
+}
+
+.factory-pane__target > p {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin: var(--spacing-2xs) 0 0;
+    white-space: nowrap;
+}
+
+.factory-pane__header:has(.factory-pane__target > p) {
+    padding-bottom: calc(var(--spacing-sm) + 1.25rem);
 }
 
 .factory-pane__preview {
@@ -618,36 +687,34 @@
     font-size: var(--font-size-base);
 }
 
-.factory-ship__steps {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    row-gap: var(--spacing-sm);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
 .factory-ship__arrow {
     padding: 0 var(--spacing-xs);
     color: var(--color-text-secondary);
     font-size: var(--font-size-lg);
 }
 
+/* Each figure is its own bordered tile, label, reading and bar together, with a gutter to the
+   next one, so no reading lines up with a neighbour's label. */
 .factory-figures {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-    gap: var(--spacing-sm);
+    gap: var(--spacing-md);
     margin-top: var(--spacing-md);
+}
+
+.factory-figure {
+    box-sizing: border-box;
+    min-width: 0;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-raised);
 }
 
 .factory-figure--unknown {
     display: flex;
     flex-direction: column;
     gap: var(--spacing-2xs);
-    padding: var(--spacing-xs) var(--spacing-sm);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--border-radius-md);
     font-size: var(--font-size-sm);
 }
 
@@ -719,5 +786,11 @@
 
     .factory-new-lane {
         margin-left: 0;
+    }
+
+    /* Too narrow for two columns side by side: the pair takes the whole row, however many
+       columns the lane has room for. */
+    .factory-lane__item--pair {
+        grid-column: 1 / -1;
     }
 }
