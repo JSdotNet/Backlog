@@ -3,6 +3,6 @@
     "path": "src/Aspire/Backlog.Aspire.AppHost/Backlog.Aspire.AppHost.csproj"
   },
   "sdk": {
-    "version": "17.0.0"
+    "version": "17.0.1"
   }
 }

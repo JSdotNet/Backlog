@@ -403,7 +403,7 @@
       "backlog.infrastructure.cosmos": {
         "type": "Project",
         "dependencies": {
-          "Aspire.Microsoft.Azure.Cosmos": "[17.0.0, )",
+          "Aspire.Microsoft.Azure.Cosmos": "[17.0.1, )",
           "Microsoft.Azure.Cosmos": "[3.63.2, )",
           "OpenTelemetry.Extensions.Hosting": "[1.21.0, )"
         }
@@ -424,8 +424,8 @@
       "backlog.modules.sync.api.adapters": {
         "type": "Project",
         "dependencies": {
-          "Aspire.Azure.Messaging.WebPubSub": "[17.0.0, )",
-          "Aspire.Azure.Storage.Blobs": "[17.0.0, )",
+          "Aspire.Azure.Messaging.WebPubSub": "[17.0.1, )",
+          "Aspire.Azure.Storage.Blobs": "[17.0.1, )",
           "Azure.Storage.Blobs": "[12.30.2, )",
           "Backlog.Infrastructure.Cosmos": "[1.0.0, )",
           "Backlog.Modules.Sync": "[1.0.0, )",
@@ -450,9 +450,9 @@
       },
       "Aspire.Azure.Messaging.WebPubSub": {
         "type": "CentralTransitive",
-        "requested": "[17.0.0, )",
-        "resolved": "17.0.0",
-        "contentHash": "xgizvYHMyqtBsLaoholMzqF4reRk1O8j7Y23u9oj9a1AOiCuODyWCGVf1My1N9buxTRJu6x4z4S05OoDPuYZkQ==",
+        "requested": "[17.0.1, )",
+        "resolved": "17.0.1",
+        "contentHash": "CvpBaUc5pcK60GOxGk2pgeY4J49opwjiKxocz0doSid1QVYH0U9CauVraO9cofA19H76PfqZXzKuNW1Zbx6XBg==",
         "dependencies": {
           "Azure.Core": "1.63.0",
           "Azure.Messaging.WebPubSub": "1.6.0",
@@ -462,9 +462,9 @@
       },
       "Aspire.Azure.Storage.Blobs": {
         "type": "CentralTransitive",
-        "requested": "[17.0.0, )",
-        "resolved": "17.0.0",
-        "contentHash": "FfAsLYjfuutbsaot+gSEKsCMP3bt3kL3y/3MxeVOSao+QT9VgXr7Yd449Q0wR3h/9xTnCSjlv4aOxJVk2PzzNw==",
+        "requested": "[17.0.1, )",
+        "resolved": "17.0.1",
+        "contentHash": "O+qDB9U8GZql2S7tJejNE0Yr27O3LaovdNpk8Q7i2EC9zeD7JdwhkrzotYo3shvY9d9zCs5aFiCIksqp3pmWgg==",
         "dependencies": {
           "AspNetCore.HealthChecks.Azure.Storage.Blobs": "9.0.0",
           "Azure.Core": "1.63.0",
@@ -476,9 +476,9 @@
       },
       "Aspire.Microsoft.Azure.Cosmos": {
         "type": "CentralTransitive",
-        "requested": "[17.0.0, )",
-        "resolved": "17.0.0",
-        "contentHash": "zYZdnwSKe0lyIcujulrC2pLyDZ1UI6sYBYpJumzq1ThVYeV6MptHUhhNYYIw+le99qWXJC152YwDJruYJ1Qmsg==",
+        "requested": "[17.0.1, )",
+        "resolved": "17.0.1",
+        "contentHash": "C+D1pdH3ZpLSFgMg2lJK4BruALHBMvjjweqSzqrAz6ec6atB5aXSD/hw3oJVNcwr3ukzKGx6R3a6rvmq78wkWw==",
         "dependencies": {
           "Azure.Core": "1.63.0",
           "Azure.Identity": "1.21.0",
