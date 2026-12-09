@@ -203,7 +203,7 @@ The system SHALL write `README.md` marked `index: root`, `CONVENTIONS.md` with a
 - **Given** an empty Brain folder
 - **When** the reader presses Create conventions
 - **Then** the folder holds `README.md` with `index: root`, `CONVENTIONS.md`, and the folders `_inbox`, `projects`, `areas`, `resources`, `someday` and `archive`
-- **And** `CONVENTIONS.md` lists `_templates` and `archive/processed` under `## Ignore`, declares the Journal, People, Meetings and Books collections, and has an empty `## Lens` table
+- **And** `CONVENTIONS.md` lists `_templates` and `archive/processed` under `## Ignore`, declares the Journal, People, Meetings, Books and Events collections, and has an empty `## Lens` table
 - **And** `_templates/` holds `meeting-note.md`, `book.md` and `journal.md`, each with a `meta` block naming its `type` and that type's fields
 
 #### Scenario: A note template already there
@@ -1652,7 +1652,7 @@ The system SHALL show, for a Brain whose `CONVENTIONS.md` declares no areas, the
 - **And** no other top folder holds a note
 - **When** the pane shows the Brain
 - **Then** it shows the tabs `_inbox`, `projects`, `areas`, `resources`, `someday` and `archive`, in that order
-- **And** after a divider, the collections Journal, People, Meetings and Books
+- **And** after a divider, the collections Journal, People, Meetings, Books and Events
 
 #### Scenario: Declared areas
 
@@ -1761,7 +1761,7 @@ type: requirement
 tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainCollectionTabsTests.A_collection_lists_every_note_of_its_type_wherever_it_is_filed, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainCollectionTabsTests.The_collections_follow_the_areas_after_a_divider, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainCollectionTabsTests.A_folder_named_after_a_collection_is_its_folder_and_its_notes_are_not_listed_again, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.A_folder_named_after_a_collection_is_the_collection_s_not_an_area]
 ```
 
-The system SHALL show, after a divider following the area tabs, one tab per collection `CONVENTIONS.md` declares, or the default four for a Brain on the PARA set, listing every note whose `meta` block names the collection's `type` and every note in the top folder named after it, and SHALL leave a note with only YAML front matter out.
+The system SHALL show, after a divider following the area tabs, one tab per collection `CONVENTIONS.md` declares, or the default five for a Brain on the PARA set, listing every note whose `meta` block names the collection's `type` and every note in the top folder named after it, and SHALL leave a note with only YAML front matter out.
 
 #### Scenario: Books filed in two places
 
@@ -2461,3 +2461,195 @@ The system SHALL leave a person note or a meeting note under a folder path `CONV
 - **Given** `archive/processed` listed under `## Ignore`, a meeting naming Anna de Vries filed in `areas/`, and its original in `archive/processed/`
 - **When** the reader selects Anna de Vries, then turns Show hidden on
 - **Then** **Met** shows 1, then 2
+
+## Events view
+
+```meta
+type: requirements
+related: [.devbook/domain/brain/features.md#events, .devbook/domain/brain/domain.md#conference-note, .devbook/domain/brain/domain.md#conference-session, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+```
+
+### Requirement: The Events tab opens on the newest event
+
+```meta
+type: requirement
+```
+
+The system SHALL show the Events tab with no chapter tree and an Event picker listing each event as its title · date range, newest first, the newest selected when the tab opens, and *No events yet* when the Brain holds no conference note or session.
+
+#### Scenario: Two conferences
+
+- **Given** a conference note `# Techorama 2026` with `event: techorama-2026`, `start: 2026-10-26` and `end: 2026-10-28`, and one `# NDC Oslo 2026` from 2026-06-08 to 2026-06-12
+- **When** the reader opens the Events tab
+- **Then** the picker lists *Techorama 2026 · 26–28 Oct 2026* before *NDC Oslo 2026 · 8–12 Jun 2026*
+- **And** Techorama 2026 is selected
+
+#### Scenario: No conference yet
+
+- **Given** a Brain with no `conference` or `conference-session` note
+- **When** the reader opens the Events tab
+- **Then** the view says *No events yet*
+
+### Requirement: A session joins the event its slug names
+
+```meta
+type: requirement
+```
+
+The system SHALL place each conference session under the event whose conference note carries the slug its `event` names, the file name standing in for a conference note without `event`, SHALL form an event named by the slug when no conference note carries it, dated by its first and last session, and SHALL list the sessions with no `event` under *No event*, last.
+
+#### Scenario: A conference note without event
+
+- **Given** `resources/techorama-2026/techorama-2026.md` of `type: conference` with no `event`, and a session with `event: techorama-2026`
+- **When** the reader picks Techorama 2026
+- **Then** the session lists under it
+
+#### Scenario: Sessions with no conference note
+
+- **Given** two sessions with `event: devdays-2025`, dated 2025-05-20 and 2025-05-21, and no conference note carrying that slug
+- **When** the reader opens the Event picker
+- **Then** it lists *devdays-2025 · 20–21 May 2025*
+
+### Requirement: The header names the event and counts its sessions
+
+```meta
+type: requirement
+```
+
+The system SHALL head the selected event with its conference note's title, else its slug, then its `location` · the days that hold a session, and the counts *N sessions*, *N with notes* and *N watch later*, whatever chip is picked.
+
+#### Scenario: Two days attended
+
+- **Given** Techorama 2026 with `location: Utrecht`, three sessions on 26 October and one on 27 October, two with notes and one with `status: watch-later`
+- **When** the reader picks Watch later
+- **Then** the header reads Techorama 2026, *Utrecht · 26, 27 Oct 2026*, and *4 sessions*, *2 with notes*, *1 watch later*
+
+### Requirement: The chips narrow the sessions to notes or watch later
+
+```meta
+type: requirement
+```
+
+The system SHALL offer All, With notes and Watch later, each with its count, With notes holding the sessions whose `## Notes` section has a line with words and Watch later those with `status: watch-later`.
+
+#### Scenario: A session with both
+
+- **Given** session A with notes, session B with notes and `status: watch-later`, and session C with an empty `## Notes` section
+- **When** the reader opens the event
+- **Then** the chips read All 3, With notes 2 and Watch later 1
+- **And** picking With notes lists A and B
+
+### Requirement: The sessions are grouped by day and ordered by time
+
+```meta
+type: requirement
+```
+
+The system SHALL group the sessions by `date` under a long day heading in date order, list them by `time` within a day with a session lacking a readable time last in its day, list a session lacking a readable `date` last under *No date*, and say *No sessions match* when no session is left.
+
+#### Scenario: A session without a time
+
+- **Given** sessions on 2026-10-27 at 13:30, at 09:00 and without `time`, and one with no `date`
+- **When** the reader opens the event
+- **Then** *Tuesday 27 October 2026* lists the 09:00 session, the 13:30 session, then the one without a time
+- **And** *No date* follows with the undated session
+
+#### Scenario: Nothing to watch
+
+- **Given** an event with no session marked `status: watch-later`
+- **When** the reader picks Watch later
+- **Then** the view says *No sessions match*
+
+### Requirement: A slot shows its time, title, speaker and state
+
+```meta
+type: requirement
+```
+
+The system SHALL show on each slot its time, its title as the clarify queue titles a row, its `speaker`, and a pill reading *Watch later* when its status is `watch-later`, else *Notes* when its `## Notes` section has a line with words, else *No notes*.
+
+#### Scenario: Three slots
+
+- **Given** `# Aspire in production` at 09:00 by Anna de Vries with notes, a session with notes and `status: watch-later`, and one with neither
+- **When** the reader opens the event
+- **Then** the first slot reads 09:00, Aspire in production, Anna de Vries, *Notes*
+- **And** the other two carry *Watch later* and *No notes*
+
+### Requirement: The selected session shows its photos, notes and links
+
+```meta
+type: requirement
+```
+
+The system SHALL select the first slot when the tab opens or a chip leaves the selected one out, and SHALL show for the selected session its day · time · `room`, title, speaker, **Slide photos · N** with a thumbnail for each image in its `## Slide photos` section, its `## Notes` text as written or *No notes yet*, a Recording button for the first link in its `## Slides and links` list whose text starts with *Recording* and a Session page button for the link named *Session page*, each only when present, and its file path.
+
+#### Scenario: A session with slides and links
+
+- **Given** a session on 2026-10-26 at 09:00 in `room: Zaal 1`, with three slide images, notes, a link *Recording (YouTube)* and a link *Session page*
+- **When** the reader selects it
+- **Then** the side reads *Monday 26 October 2026 · 09:00 · Zaal 1* and shows **Slide photos · 3** with three thumbnails, its notes, Recording and Session page
+
+#### Scenario: Nothing taken
+
+- **Given** a session with an empty `## Notes` section, no slide image and no `## Slides and links` section
+- **When** the reader selects it
+- **Then** the side shows **Slide photos · 0**, *No notes yet*, and neither Recording nor Session page
+
+### Requirement: Slide photos and links open outside the app
+
+```meta
+type: requirement
+```
+
+The system SHALL read a slide photo's path relative to its session note, draw a placeholder with its alt text for a path that leaves the Brain or names no image there, open a thumbnail's image outside the app when pressed, and open Recording and Session page outside the app only for an http(s) URL.
+
+#### Scenario: A path leaving the Brain
+
+- **Given** a session whose `## Slide photos` holds `![Slide 1](techorama-2026/slide-01.jpg)`, present beside the note, and `![Slide 2](../../../outside.jpg)`
+- **When** the reader selects it
+- **Then** **Slide photos · 2** shows the first image and a placeholder reading *Slide 2*
+- **And** pressing the first thumbnail opens `slide-01.jpg` outside the app
+
+### Requirement: The life lens narrows the events
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#life-lens]
+```
+
+The system SHALL, while *Work* or *Personal* is chosen, list in the picker only the events whose conference note or one of whose sessions is of that [life](domain.md#life), and show and count in the header, the chips and the slots only the sessions of that life.
+
+#### Scenario: Personal
+
+- **Given** Techorama 2026, `life: work`, with three `life: work` sessions, and a `life: personal` conference note with one `life: personal` session
+- **When** the reader picks *Personal*
+- **Then** the picker lists the personal conference alone, and its header reads *1 session*
+
+### Requirement: A hidden session stays out until Show hidden
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#collections]
+```
+
+The system SHALL leave a conference session or conference note under a folder path `CONVENTIONS.md` lists under `## Ignore` out of the picker, the header, the chips and the slots until Show hidden is on.
+
+#### Scenario: An archived session
+
+- **Given** `archive/processed` listed under `## Ignore`, and Techorama 2026 with one session in `resources/techorama-2026/` and one in `archive/processed/`
+- **When** the reader opens the event, then turns Show hidden on
+- **Then** the header reads *1 session*, then *2 sessions*
+
+### Requirement: The Events view writes nothing
+
+```meta
+type: requirement
+```
+
+The system SHALL change no file in the Brain through the Events view.
+
+#### Scenario: Browsing an event
+
+- **Given** an event with sessions
+- **When** the reader picks chips, selects sessions and opens a thumbnail and a link
+- **Then** no file in the Brain changed
