@@ -22,7 +22,8 @@
     settled are remembered on this device when the host composes
     INotificationCentrePreferences; Clear filters keeps Group by and Show settled.
     The header's waiting badge stays global, so the subtitle says how many waiting
-    questions the scope and the filters hide.
+    questions the scope and the filters hide, and "Show the N outside this scope" lists
+    what the scope hides until the header's scope changes.
 
     An answer given here goes to INotificationCentre.AnswerAsync, the path a
     Windows notification's answer takes too, so the owner checks it the same way
@@ -137,6 +138,17 @@
                            TestId="notification-centre-clear-filters"
                            OnClick="ClearFilters">
                     Clear filters
+                </AppButton>
+            }
+
+            @if (!_scopeSetAside && OutsideScope is var outside and > 0)
+            {
+                @* The subtitle counts what the scope leaves out; this lists it, by the path a
+                   jump takes, until the header's scope changes. *@
+                <AppButton Variant="ButtonVariant.Ghost"
+                           TestId="notification-centre-show-outside"
+                           OnClick="ShowOutsideScope">
+                    Show the @outside outside this scope
                 </AppButton>
             }
         </div>
@@ -340,6 +352,11 @@
         new SelectorOption("none", "Not grouped"),
     ];
 
+    /// <summary>The open questions the scope leaves out — what the header's badge counts and the
+    /// list does not.</summary>
+    private int OutsideScope =>
+        _notifications.Count(n => n.IsOpenQuestion) - Scoped.Count(n => n.IsOpenQuestion);
+
     private string Subtitle
     {
         get
@@ -357,9 +374,8 @@
             // The header's badge counts every open question; say where the rest are, so
             // none goes unseen behind the scope or a filter. Show settled hides no open
             // question, so it adds to neither.
-            var scoped = Scoped.Count(n => n.IsOpenQuestion);
-            var outside = _notifications.Count(n => n.IsOpenQuestion) - scoped;
-            var filtered = scoped - open;
+            var outside = OutsideScope;
+            var filtered = Scoped.Count(n => n.IsOpenQuestion) - open;
             if (outside > 0) line += $" · {outside} more outside this scope";
             if (filtered > 0) line += $" · {filtered} hidden by the filters";
             return line;
@@ -562,6 +578,14 @@
         }
 
         _selectedId = focus;
+    }
+
+    /// <summary>Lists every repository, as a jump to a hidden notification does, until the
+    /// header's scope changes; not remembered.</summary>
+    private void ShowOutsideScope()
+    {
+        _scopeSetAside = true;
+        if (Selected is null) _selectedId = FirstShown();
     }
 
     private Guid? FirstShown() =>

@@ -41,7 +41,7 @@ machine known since a date: this device, then each machine whose session
 records Sync replicated here, by name
 ([a machine is known by its device identity](domain.invariants.md#invariant-a-machine-is-known-by-its-device-identity)). An infrastructure
 adapter answers it, because it joins the kernel's identity to
-[Sessions](../sessions/domain.md#session-log)' records. Insights' machine filter
+[Sessions](../sessions/domain.session-log.md#session-log)' records. Insights' machine filter
 and the tools pane read it.
 
 The tools pane keeps this machine's own choices and its

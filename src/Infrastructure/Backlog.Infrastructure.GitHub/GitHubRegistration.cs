@@ -56,6 +56,20 @@ public static class GitHubRegistration
             sp.GetRequiredService<ResolvingGitHubTransport>()));
         services.AddSingleton<IGitHubTreeClient>(sp => new GitHubTreeClient(
             sp.GetRequiredService<ResolvingGitHubTransport>()));
+        // What guards a default branch, and one file on it: what raising a repository's
+        // autonomy level depends on (local ADR 0081 §3).
+        services.AddSingleton<IGitHubDefaultBranchSafeguardsClient>(sp => new GitHubDefaultBranchSafeguardsClient(
+            sp.GetRequiredService<ResolvingGitHubTransport>()));
+        // Who said something on a pull request and when, and what they may do in the
+        // repository: Repositories' trusted review activity, which a ship flow reads (local
+        // ADR 0081 §6). Never the words.
+        services.AddSingleton<IGitHubReviewActivityClient>(sp => new GitHubReviewActivityClient(
+            sp.GetRequiredService<ResolvingGitHubTransport>()));
+        // A target branch's checks after a merge, and the revert of a merge that turned it
+        // red: what the Factory's merge queue asks beyond a pull request's state (local ADR
+        // 0081 §7).
+        services.AddSingleton<IGitHubMergeQueueClient>(sp => new GitHubMergeQueueClient(
+            sp.GetRequiredService<ResolvingGitHubTransport>()));
         // What a branch changed: against its base, and commit by commit. Read
         // when somebody reviews the branch, and never cached on disk.
         services.AddSingleton<IGitHubBranchComparison>(sp => new GitHubBranchComparison(
@@ -89,7 +103,7 @@ public static class GitHubRegistration
 
         // The registry and the account identities ride the task feed (local ADR
         // 0021) through Sync's port, which Repositories' adapters answer over this store:
-        // a host that calls this also calls AddGitHubSettingsReplication().
+        // a host that calls this also calls AddRepositoriesSync().
 
         return services;
     }

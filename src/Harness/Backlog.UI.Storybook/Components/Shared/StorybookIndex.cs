@@ -437,8 +437,12 @@ internal static class StorybookIndex
             // so each is drawn from library parts only — Badge, SearchBox, AppButton,
             // ButtonGroup, ToggleButton, Checkbox, RadioGroup, DataTable, TextField,
             // TextArea, Modal, Alert, EmptyState and the icons, all introduced above.
+            // Brain books bends the rule once: its series progress is the
+            // MetricMeter Usage metrics introduces further down, because a share of
+            // a known whole is that meter's shape and Metrics sits with the
+            // dashboards, after every surface.
             new("devbook/brain-inbox", "Brain inbox", "The Brain's Inbox tab as a clarify queue: the waiting notes grouped by type, and for the one picked its properties, suggested home, six outcomes and action lines."),
-            new("devbook/brain-books", "Brain books", "The Brain's Books tab as a shelf: Read and Wishlist with their counts, the author and series chips, the table, the book picked beside it, and Add book."),
+            new("devbook/brain-books", "Brain books", "The Brain's Books tab as a shelf: Up next, Read and Wishlist with their counts, the author and series chips, covers or the table, the book picked beside it with its series progress, and Add book."),
             new("devbook/brain-journal", "Journal", "The journal on the desktop and the phone: the Journal tab on today, the Ctrl+J quick-jot, and the phone's today and past-days pages."),
 
             // Last in the chapter, after the Brain pages: like Brain in the pane it

@@ -2,7 +2,7 @@ namespace Backlog.ArchitectureTests;
 
 /// <summary>
 /// <c>AddSessionSyncClient</c> (see <c>SyncClientRegistration</c> in
-/// <c>Backlog.Modules.Sync.Adapters</c>) has two preconditions a host can satisfy
+/// <c>Backlog.Modules.Sync.Adapters</c>) has preconditions a host can satisfy
 /// only by writing another line, and getting either wrong is invisible until the
 /// app is running.
 ///
@@ -58,8 +58,8 @@ public class SessionSyncClientRegistrationTests
     }
 
     /// <summary>
-    /// The exchange also needs somewhere to keep its progress and the records it
-    /// pulls, which is <c>AddSessionSyncStores</c>. Without it the exchange and the
+    /// The exchange also needs somewhere to keep its progress, which is
+    /// <c>AddSessionSyncStores</c>. Without it the exchange and the
     /// loop are registered and unconstructable, exactly as task sync is without its
     /// own store — the case a settings screen has to guard.
     /// </summary>
@@ -81,6 +81,34 @@ public class SessionSyncClientRegistrationTests
             "These composition roots add session replication and choose no stores for it, so the exchange and "
             + "the loop are registered and unconstructable. Call AddSessionSyncStores with a per-user folder - "
             + "never the workspace root, which a file-sync product may carry to the other machine:\n"
+            + string.Join('\n', offenders));
+    }
+
+    /// <summary>
+    /// Which sessions go, the record each goes as and where the pulled ones are kept are the
+    /// Sessions context's (local ADR 0078): its adapters' <c>AddSessionsSync</c> registers
+    /// <c>ISessionReplication</c>, the replicated sources and the pane's republish. Without it
+    /// the exchange is registered and unconstructable, the other machines' sessions never
+    /// reach the pane, and the update button sends nothing.
+    /// </summary>
+    [Fact]
+    public void Every_composition_root_that_adds_session_sync_also_registers_the_sessions_half()
+    {
+        var files = CompositionRoots().ToList();
+
+        Assert.NotEmpty(files);
+
+        var offenders = files
+            .Where(file => file.Text.Contains("AddSessionSyncClient(", StringComparison.Ordinal))
+            .Where(file => !file.Text.Contains("AddSessionsSync(", StringComparison.Ordinal))
+            .Select(file => file.RelativePath)
+            .ToList();
+
+        Assert.True(
+            offenders.Count == 0,
+            "These composition roots add session replication without the Sessions half of it, so the "
+            + "exchange is registered and unconstructable and the other machines' sessions never reach the "
+            + "pane. Call AddSessionsSync with the folder AddSessionSyncStores is given:\n"
             + string.Join('\n', offenders));
     }
 

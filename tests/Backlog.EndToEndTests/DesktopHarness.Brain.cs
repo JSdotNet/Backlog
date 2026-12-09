@@ -99,7 +99,8 @@ internal sealed partial class DesktopHarness
         await SetQuickViewAsync("Everything");
         await ClearPlanRailAsync();
 
-        var all = Page.Locator("#status-filter-all");
+        // The flat list's status strip; the grouped board kept the older id.
+        var all = Page.Locator("[data-testid='flat-status-tab'][data-status=''], #status-filter-all").First;
         await Interactive.RepeatAsync(
             async () =>
             {

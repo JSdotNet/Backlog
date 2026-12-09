@@ -13,7 +13,37 @@ public enum SessionRequestKind
     Entry,
 
     /// <summary>A whole plan, briefed as <c>/backlog-desktop:execute-plan +&lt;tag&gt; branch</c>.</summary>
-    Plan
+    Plan,
+
+    /// <summary>One ship flow block on a pull request of a run at Dark (local ADR 0081 §6),
+    /// briefed from the repository, the pull request number, its head commit and the block
+    /// alone (<see cref="ShipRequestTarget"/>). The app queues it itself, never a click.</summary>
+    Ship
+}
+
+/// <summary>
+/// What a ship request names (local ADR 0081 §6, ADR 0038 §2): the block the event calls for,
+/// the pull request's number in the request's repository, and the head commit the event saw.
+/// Nothing else of the pull request — no title, body, branch name, check log or comment — is
+/// kept, so none of it can reach the brief.
+/// </summary>
+/// <param name="Block">The delivery block, without its plugin: <c>fix-pr-checks</c>,
+/// <c>update-pr-branch</c> or <c>pr-merge-ready</c>.</param>
+/// <param name="PullRequest">The pull request's number.</param>
+/// <param name="Head">The head commit the event saw, as a hexadecimal SHA.</param>
+public sealed record ShipRequestTarget(string Block, int PullRequest, string Head)
+{
+    /// <summary>The three blocks a ship event may name (devbook's engine contract, <b>Ship
+    /// blocks</b>).</summary>
+    public static IReadOnlyList<string> Blocks { get; } = ["fix-pr-checks", "update-pr-branch", "pr-merge-ready"];
+
+    /// <summary>Whether every part is one a brief may carry: a known block, a positive number
+    /// and a SHA of 7 to 40 hexadecimal digits.</summary>
+    public bool IsWellFormed =>
+        Blocks.Contains(Block, StringComparer.Ordinal)
+        && PullRequest > 0
+        && Head is { Length: >= 7 and <= 40 }
+        && Head.All(char.IsAsciiHexDigit);
 }
 
 /// <summary>Where a <see cref="SessionRequest"/> stands (local ADR 0038 §3).</summary>
@@ -65,6 +95,7 @@ public enum SessionRequestState
 /// §4, amended): lower is handed out first. Null until the person first moves a request
 /// — a queue nobody ordered reads oldest first — and on a row written before the order
 /// existed. A number, never text.</param>
+/// <param name="Ship">What a ship request names; null on every other kind.</param>
 public sealed record SessionRequest(
     Guid Id,
     SessionRequestKind Kind,
@@ -77,7 +108,8 @@ public sealed record SessionRequest(
     DateTimeOffset? LeaseEndsAt,
     string? SessionId,
     DateTimeOffset CreatedAt,
-    int? Rank = null) : IEntity
+    int? Rank = null,
+    ShipRequestTarget? Ship = null) : IEntity
 {
     /// <summary>
     /// A request still Claimed when its lease ends reads as Requested to every reader, so
@@ -117,6 +149,8 @@ public sealed record SessionRequest(
         return Kind == other.Kind && Kind switch
         {
             SessionRequestKind.Entry => EntryId == other.EntryId,
+            SessionRequestKind.Ship => Ship == other.Ship
+                && string.Equals(Repository, other.Repository, StringComparison.OrdinalIgnoreCase),
             _ => string.Equals(PlanTag, other.PlanTag, StringComparison.OrdinalIgnoreCase)
         };
     }
@@ -167,6 +201,11 @@ public sealed record SessionQueueMove(SessionRequestOutcome Outcome, IReadOnlyLi
 /// </summary>
 public static class SessionRequests
 {
+    /// <summary>The refresh notice every MCP write to the queue names, whichever context's tool
+    /// set serves the write: none is raised, the Tasks pane polls the queue.</summary>
+    public const string PolledNotice =
+        "None raised: TasksSessionRequests polls the queue every 5 seconds and raises on a difference: the Tasks session queue and row offers, Roadmap plan requests";
+
     // The Session Request Queue's rules (.devbook/domain/sessions/domain.invariants.md
     // #session-request-queue, local ADR 0079). Each refusal keeps the wording it always
     // had: the session-request tools and the dispatch skill relay it as it is.
@@ -241,6 +280,8 @@ public static class SessionRequests
                 $"/backlog-tools:run-plan-item entry `{entryId:D}`:",
             SessionRequestKind.Plan when IsPlanTag(request.PlanTag) =>
                 $"/backlog-desktop:execute-plan +{request.PlanTag} branch",
+            SessionRequestKind.Ship when request.Ship is { IsWellFormed: true } ship && IsRepository(request.Repository) =>
+                ShipBrief(request.Repository, ship),
             _ => throw new InvalidOperationException(
                 $"Session request {request.Id:D} has no well-formed target for a {request.Kind} brief.")
         };
@@ -252,6 +293,48 @@ public static class SessionRequests
         !string.IsNullOrEmpty(tag)
         && char.IsAsciiLetter(tag[0])
         && tag.All(c => char.IsLetterOrDigit(c) || c is '_' or '-');
+
+    /// <summary>
+    /// The fixed brief of a ship request (local ADR 0081 §6): the block's skill, then the three
+    /// things devbook's ship blocks are addressed by — <c>repository</c>, <c>pullRequest</c>
+    /// and <c>head</c> — and nothing else.
+    /// </summary>
+    public static string ShipBrief(string repository, ShipRequestTarget ship)
+    {
+        ArgumentNullException.ThrowIfNull(ship);
+
+        return $"/delivery:{ship.Block} repository `{repository}` pullRequest `{ship.PullRequest.ToString(System.Globalization.CultureInfo.InvariantCulture)}` head `{ship.Head}`";
+    }
+
+    /// <summary>Whether <paramref name="repository"/> reads as GitHub's <c>owner/name</c>:
+    /// letters, digits, <c>.</c>, <c>_</c> and <c>-</c> either side of one slash. Checked
+    /// before it goes into a ship brief, the one brief that names a repository.</summary>
+    public static bool IsRepository(string? repository)
+    {
+        var parts = (repository ?? string.Empty).Split('/');
+
+        return parts.Length == 2
+            && parts.All(part => part.Length > 0 && part.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-'));
+    }
+
+    /// <summary>
+    /// A new ship request, Requested (local ADR 0081 §6): the app's own, for a ship event on a
+    /// pull request of a run at Dark that a session request started. <paramref name="entryId"/>
+    /// is that run's entry, so the request reads in the queue beside it and closes once the
+    /// entry is finished; the brief never names it.
+    /// </summary>
+    /// <exception cref="ArgumentException">The target or the repository is not one a brief
+    /// may carry.</exception>
+    public static SessionRequest ForShip(Guid entryId, ShipRequestTarget target, string repository, string cloneFolder, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+
+        if (entryId == Guid.Empty) throw new ArgumentException("A ship request needs the run's entry.", nameof(entryId));
+        if (!target.IsWellFormed) throw new ArgumentException("A ship request needs a known block, a pull request number and a head commit.", nameof(target));
+        if (!IsRepository(repository)) throw new ArgumentException($"'{repository}' is not an owner/name repository.", nameof(repository));
+
+        return New(SessionRequestKind.Ship, entryId, null, repository, cloneFolder, now) with { Ship = target };
+    }
 
     /// <summary>A new entry request, Requested.</summary>
     public static SessionRequest ForEntry(Guid entryId, string repository, string cloneFolder, DateTimeOffset now)
@@ -371,7 +454,7 @@ public static class SessionRequests
 
         var answers = request.Kind switch
         {
-            SessionRequestKind.Entry => request.EntryId == entryId,
+            SessionRequestKind.Entry or SessionRequestKind.Ship => request.EntryId == entryId,
             _ => planTags.Any(tag => string.Equals(NormalizeTag(tag), request.PlanTag, StringComparison.OrdinalIgnoreCase))
         };
 
@@ -566,7 +649,8 @@ public interface ISessionRequestStore
 {
     /// <summary>Queues <paramref name="candidate"/>, or answers the request already open
     /// for the same entry or plan — Requested, Claimed or Started — and stores nothing.
-    /// Called only by the app's own Start session action.</summary>
+    /// Called only by the app's own Start session action, and by the Factory's ship flow for
+    /// a run such a request started (local ADR 0081 §6) — never by an MCP tool.</summary>
     Task<SessionRequest> RequestAsync(SessionRequest candidate, CancellationToken cancellationToken = default);
 
     /// <summary>The request with <paramref name="id"/>, or null.</summary>
@@ -593,8 +677,9 @@ public interface ISessionRequestStore
     /// <summary>Whether the person has paused the queue. A queue nobody ever paused runs.</summary>
     Task<bool> IsPausedAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>Pauses or resumes the queue as a whole. Called only by the app's own
-    /// Pause and Resume action: no dispatcher tool pauses. A pause holds every request
+    /// <summary>Pauses or resumes the queue as a whole. Called by the app's own Pause and
+    /// Resume action and by <c>set_dispatch_paused</c>, the herdr mods' tool: no dispatcher
+    /// tool pauses. A pause holds every request
     /// where it is and revokes no claim already held.</summary>
     Task SetPausedAsync(bool paused, CancellationToken cancellationToken = default);
 

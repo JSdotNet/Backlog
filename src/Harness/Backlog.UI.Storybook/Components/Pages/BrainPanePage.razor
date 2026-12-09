@@ -218,8 +218,8 @@ The first collection after the areas opens with a divider: its title wears devbo
 
     private static readonly IReadOnlyList<TreeNode> InboxNotes =
     [
-        TreeNode.Leaf("inbox-idea", "Idea"),
-        TreeNode.Leaf("inbox-call", "Call notes")
+        TreeNode.Leaf("inbox-idea", "Idea") with { FileName = "Inbox/idea.md" },
+        TreeNode.Leaf("inbox-call", "Call notes") with { FileName = "Inbox/call-notes.md" }
     ];
 
     private const string ShowHiddenCode = """

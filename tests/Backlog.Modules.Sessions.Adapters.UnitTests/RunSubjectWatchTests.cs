@@ -183,7 +183,7 @@ public sealed class RunSubjectWatchTests : IDisposable
 
     /// <summary>The owner's open notifications at their boundary: what it was given, less
     /// every one whose subject has been closed since, and a listing that can be held.</summary>
-    private sealed class OpenQuestions(RecordingNotifications closes, params NotificationSnapshot[] open) : INotificationReplication
+    private sealed class OpenQuestions(RecordingNotifications closes, params NotificationSnapshot[] open) : INotificationSnapshots
     {
         public int Listings { get; private set; }
 

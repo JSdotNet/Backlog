@@ -22,7 +22,7 @@ public sealed class AgentSessionRecordStore(Func<string> root) : IAgentSessionRe
 {
     /// <summary>
     /// A session is identified by its agent and its session id together, never by the
-    /// session id alone (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>,
+    /// session id alone (<c>.devbook/domain/sessions/domain.session-log.invariants.md#session-log</c>,
     /// local ADR 0079). The effect is the agent joining the id in the digest a record's file
     /// is named by, in <see cref="PathFor"/>; without it two agents' sessions with one id
     /// would share a file.

@@ -173,7 +173,7 @@ The optional cloud service runs in Azure as a single-region, low-cost footprint 
 
 ![Cloud Deployment](c4:deployment-azure)
 
-- **Cosmos DB:** [Cloud Service](05-building-block-view.md#cloud-service) names the eleven containers.
+- **Cosmos DB:** [Cloud Service](05-building-block-view.md#cloud-service) names the twelve containers.
 - **Clients:** the desktop and IDE extensions reach the service over HTTPS for state sync; the mobile app does too, and for its offline flush.
 - **Identity:** managed identities reach Cosmos DB with a data-plane role, Storage as Blob Data Contributor, and Web PubSub as Web PubSub Service Owner.
 - **Notification Hubs:** the service uses SAS Send and Manage keys. The hub reaches Firebase Cloud Messaging over FCM v1, which delivers a data-only push to the mobile app.
@@ -281,7 +281,7 @@ A `service` run provisions nothing, so a release that needs a new resource follo
 | **Provision and deploy** | `azd` (Azure Developer CLI), against `azure.yaml` at the repository root. |
 | **Environments** | One (`backlog-sync`). A personal tool does not earn a staging ring. |
 | **CI/CD** | GitHub Actions, authenticating with **OIDC federated credentials**. Infrastructure is **started by hand**. |
-| **Local development** | The Cosmos DB preview emulator as an Aspire resource, declaring the same database and the same eleven containers. |
+| **Local development** | The Cosmos DB preview emulator as an Aspire resource, declaring the same database and the same twelve containers. |
 | **Observability** | Log Analytics and Application Insights, with only application telemetry going to either. |
 
 - **Infrastructure as code:** the template is resource-group scoped, so it deploys into a group created by hand.

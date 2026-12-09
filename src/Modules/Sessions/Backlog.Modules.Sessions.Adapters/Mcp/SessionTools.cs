@@ -42,7 +42,7 @@ public sealed class SessionTools(IAgentSessionSource sessions, IRepositoryDirect
 {
     /// <summary>
     /// The log's completeness counts only what the reading dropped, never the rows a view
-    /// removes (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>, local ADR
+    /// removes (<c>.devbook/domain/sessions/domain.session-log.invariants.md#session-log</c>, local ADR
     /// 0079). The effect is the payload carrying the catalog's own
     /// <see cref="AgentSessionCatalog.Discovered"/> and <see cref="AgentSessionCatalog.Capped"/>
     /// whatever the repository filter kept; the Sessions pane reads them off the catalog the

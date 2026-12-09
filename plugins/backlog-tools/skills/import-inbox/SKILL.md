@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Build an inbox import manifest
 
-Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled.
+Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled: read by its absolute path with the file-read tool, not a shell command.
 
 A one-shot handoff: a person wants the loose items they keep in another tool brought into
 Backlog's Inbox, once or again later without doubling them. This skill reads the export,

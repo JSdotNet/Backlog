@@ -23,9 +23,8 @@ namespace Backlog.Tests;
 /// own window and is not affected, and must keep doing so.</para>
 ///
 /// <para>bUnit's default is a static, so it is set once per test process, before
-/// any test runs. Each project that references bUnit links this file:
-/// <c>Backlog.Desktop.UI.UnitTests</c>, <c>Backlog.UI.Components.UnitTests</c> and
-/// <c>Backlog.Mobile.UI.UnitTests</c>.</para>
+/// any test runs. Each project that references bUnit links this file in its own
+/// <c>.csproj</c>; one that does not keeps bUnit's one second.</para>
 /// </summary>
 internal static class BunitWaitTimeout
 {

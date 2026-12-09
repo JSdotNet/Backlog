@@ -10,22 +10,31 @@ Evidence for Backlog is taken against the harnesses `run` reports, saved under t
 worktree's `.qa-workspace/evidence/`, and cited by path. It never lands in the committed
 fixtures beside it.
 
-## Choose the form from the live tool list
+## The tool: the Playwright CLI
 
-Before choosing a form, read the live tool list; do not assume video is available.
+Drive the browser with `playwright-cli` (`@playwright/cli`) through the shell. Check
+`playwright-cli --version` first; when it does not answer, name
+`npm install -g @playwright/cli@latest` and use the fallback below. Run
+`playwright-cli --help` for the exact command spellings of the installed version rather
+than recalling them.
 
-| The tool list shows | Capture as |
+| Form | Commands |
 | --- | --- |
-| Playwright `browser_take_screenshot`, and no tracing tools. This is the usual case: `@playwright/mcp` 0.0.79 has no tracing, no video, and no `--save-trace` or `--save-video`. | A numbered screenshot sequence |
-| `browser_start_tracing` / `browser_stop_tracing` | A trace or video file |
-| No Playwright server, or its Chrome profile is locked by a parallel session | The host's in-app browser screenshot. If even that is unavailable, say so and capture nothing rather than describing a frame you did not take. |
+| A screenshot | `screenshot [ref] --filename=<path>` |
+| A numbered screenshot sequence | one `screenshot --filename=` per step |
+| A video | `video-start <path>` … `video-stop` |
+| A trace | `tracing-start` … `tracing-stop` |
+
+Use a named session (`-s=<branch-slug>-<scenario>`) so parallel runs never share a browser, and
+`close` it when done. Take `snapshot` for element refs before interacting with an unfamiliar
+pane.
+
+When the CLI is unavailable, take the host's in-app browser screenshot. If even that is
+unavailable, say so and capture nothing rather than describing a frame you did not take.
 
 Name the form you actually produced, in the report and in the filename. A screenshot
-sequence is never a video or a trace.
-
-Tool names here are bare. Resolve the prefix from your own tool list: a plugin-provided
-server is namespaced with its plugin (`mcp__plugin_qa_playwright__…`), and a
-repository-registered one is not (`mcp__playwright__…`).
+sequence is never a video or a trace, and a recording whose file was never written is not
+one.
 
 ## Capture
 
@@ -37,7 +46,7 @@ repository-registered one is not (`mcp__playwright__…`).
      container past its breakpoint and changes the layout you are trying to show.
 3. **Capture a failure before you recover from it.** The moment a check fails is the one
    frame that cannot be retaken.
-4. **For phone width,** resize `desktop-web-harness` to 390×844 and say so in the filename
+4. **For phone width,** `resize 390 844` on `desktop-web-harness` and say so in the filename
    (`-390w`). `mobile-web-harness` shows only Inbox quick-capture.
 
 ## Where it lands
@@ -45,9 +54,13 @@ repository-registered one is not (`mcp__playwright__…`).
 ```
 .qa-workspace/evidence/<branch-slug>/screenshots/<NN>-<what-it-shows>.png   single checkpoints
 .qa-workspace/evidence/<branch-slug>/sequence/<scenario>/<NN>-<step>.png    a multi-step flow
-.qa-workspace/evidence/<branch-slug>/video/<scenario>.webm                  only if tracing exists
+.qa-workspace/evidence/<branch-slug>/video/<scenario>.webm                  a recorded flow
+.qa-workspace/evidence/<branch-slug>/trace/<scenario>/                      a trace, moved from the CLI's output
 .qa-workspace/evidence/<branch-slug>/logs/<NN>-<resource>.txt               an excerpt a finding cites
 ```
+
+The CLI writes snapshots and anything not given a `--filename` under `.playwright-cli/`;
+that folder is working output, ignored, and never evidence.
 
 - `<branch-slug>` is the current branch name without its `claude/` prefix, so evidence from
   parallel worktrees never mixes.

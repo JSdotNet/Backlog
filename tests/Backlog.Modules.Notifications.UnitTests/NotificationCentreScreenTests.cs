@@ -625,6 +625,38 @@ public sealed class NotificationCentreScreenTests : IDisposable
     }
 
     [Fact]
+    public async Task What_the_scope_leaves_out_is_listed_on_request_until_the_header_scope_changes()
+    {
+        var (backlog, fincent, brain) = await PublishThreeRepositoriesAsync();
+        var pane = RenderScoped("backlog");
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find(Row(backlog))));
+
+        var show = pane.Find("[data-testid='notification-centre-show-outside']");
+        Assert.Equal("Show the 2 outside this scope", show.TextContent.Trim());
+
+        show.Click();
+
+        pane.WaitForAssertion(() =>
+        {
+            Assert.NotNull(pane.Find(Row(fincent)));
+            Assert.NotNull(pane.Find(Row(brain)));
+        });
+        Assert.NotNull(pane.Find(Row(backlog)));
+        Assert.Equal("3 waiting for an answer", pane.Find("[data-testid='notification-centre-subtitle']").TextContent);
+        Assert.Empty(pane.FindAll("[data-testid='notification-centre-show-outside']"));
+
+        pane.Render(p => p.Add(c => c.RepositoryScope, ["fincent"]));
+
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Empty(pane.FindAll(Row(backlog)));
+            Assert.Empty(pane.FindAll(Row(brain)));
+            Assert.NotNull(pane.Find(Row(fincent)));
+        });
+        Assert.Equal("Show the 2 outside this scope", pane.Find("[data-testid='notification-centre-show-outside']").TextContent.Trim());
+    }
+
+    [Fact]
     public async Task Several_scoped_repositories_list_their_union()
     {
         var (backlog, fincent, brain) = await PublishThreeRepositoriesAsync();

@@ -43,7 +43,7 @@ public enum WaitingQuestionState
     /// accepted answer. Final.</summary>
     Answered,
 
-    /// <summary>The session ended, or a dialog's hook stopped waiting. Final.</summary>
+    /// <summary>The session ended, or a caller withdrew it timed out. Final.</summary>
     Closed
 }
 
@@ -68,7 +68,8 @@ public enum WaitingQuestionCloseReason
     /// every viewer of its notifications.</summary>
     AnsweredInSession,
 
-    /// <summary>The dialog's hook stopped waiting.</summary>
+    /// <summary>The caller stopped waiting. The hook no longer sends it since the dialog always
+    /// opens (local ADR 0041, amended 2026-12-07); kept for an older hook still installed.</summary>
     TimedOut,
 
     /// <summary>The session ended.</summary>
@@ -159,7 +160,6 @@ public sealed record RelayAnswer(IReadOnlyList<string> Choices, string? Text = n
 /// <param name="Answers">One per question, in order, null while that one is unanswered.</param>
 /// <param name="AskedAt">When it was registered.</param>
 /// <param name="EscalateAt">When it becomes a notification if still InSession.</param>
-/// <param name="HookPolledAt">When the dialog's hook last asked for the answer, or null.</param>
 /// <param name="Delivery">The delivery's state, once its answer must reach the session
 /// through the Manager; null otherwise.</param>
 /// <param name="CloseReason">Why it was closed, once closed or answered in the session.</param>
@@ -176,7 +176,6 @@ public sealed record WaitingQuestion(
     IReadOnlyList<RelayAnswer?> Answers,
     DateTimeOffset AskedAt,
     DateTimeOffset EscalateAt,
-    DateTimeOffset? HookPolledAt,
     AnswerDeliveryState? Delivery,
     WaitingQuestionCloseReason? CloseReason,
     DateTimeOffset? EndedAt) : IEntity
@@ -208,12 +207,9 @@ public sealed record WaitingQuestion(
     /// <summary>Whether its notify delay has passed while it is still InSession.</summary>
     public bool IsDueAt(DateTimeOffset now) => State == WaitingQuestionState.InSession && EscalateAt <= now;
 
-    /// <summary>Whether a dialog's hook is still holding it at <paramref name="now"/>:
-    /// the route is <c>backlog</c> and the hook asked within <see cref="WaitingQuestions.HookPollWindow"/>.</summary>
-    public bool HookIsWaitingAt(DateTimeOffset now) =>
-        Route == WaitingQuestionRoute.Backlog
-        && HookPolledAt is { } polled
-        && now - polled <= WaitingQuestions.HookPollWindow;
+    /// <summary>Whether its delivery is still to be sent: Pending or Claimed. Such a
+    /// delivery is withdrawn when the person answers in the session or the session ends.</summary>
+    public bool HasUnsentDelivery => Delivery is AnswerDeliveryState.Pending or AnswerDeliveryState.Claimed;
 
     public bool Equals(WaitingQuestion? other) =>
         other is not null
@@ -228,7 +224,6 @@ public sealed record WaitingQuestion(
         && Answers.SequenceEqual(other.Answers)
         && AskedAt == other.AskedAt
         && EscalateAt == other.EscalateAt
-        && HookPolledAt == other.HookPolledAt
         && Delivery == other.Delivery
         && string.Equals(DeliveryClaimedBy, other.DeliveryClaimedBy, StringComparison.Ordinal)
         && DeliveryLeaseEndsAt == other.DeliveryLeaseEndsAt
@@ -267,7 +262,7 @@ public static class WaitingQuestions
     /// <summary>
     /// A session that would read Running or Stalled reads Waiting while it holds a Waiting
     /// Question in InSession or Notified, and a Finished session never reads Waiting
-    /// (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>, local ADR 0079). The
+    /// (<c>.devbook/domain/sessions/domain.session-log.invariants.md#session-log</c>, local ADR 0079). The
     /// effect is that reading, in <see cref="StateWith"/>.
     /// </summary>
     public static readonly Effect AnOpenWaitingQuestionMakesALiveSessionWaiting =
@@ -297,7 +292,8 @@ public static class WaitingQuestions
         Rule.Effect("sessions.question-relay.one-waiting-question-per-tool-use");
 
     /// <summary>An Answered or Closed question changes no further: <see cref="Close"/>
-    /// refuses it.</summary>
+    /// refuses it, but for withdrawing an unsent delivery
+    /// (<see cref="AnAnswerInTheSessionWithdrawsAnUndeliveredDelivery"/>).</summary>
     public static readonly Guard<WaitingQuestion> AnsweredAndClosedAreFinal =
         Rule.Guard<WaitingQuestion>(
             "sessions.question-relay.answered-and-closed-are-final",
@@ -308,6 +304,13 @@ public static class WaitingQuestions
     /// gets no delivery. The effect is that close, in <see cref="Close"/>.</summary>
     public static readonly Effect AnAnswerInTheSessionClosesTheQuestionEverywhere =
         Rule.Effect("sessions.question-relay.an-answer-in-the-session-closes-the-question-everywhere");
+
+    /// <summary>A question answered in Backlog first, whose delivery is not yet sent, gets
+    /// no message once the person answers it in the session or the session ends: the
+    /// delivery is withdrawn and the question stays Answered with Backlog's answers. The
+    /// effect is that withdrawal, in <see cref="Close"/>.</summary>
+    public static readonly Effect AnAnswerInTheSessionWithdrawsAnUndeliveredDelivery =
+        Rule.Effect("sessions.question-relay.an-answer-in-the-session-withdraws-an-undelivered-delivery");
 
     /// <summary>A delivery holds the question as the session asked it and the answer the
     /// owner accepted. The effect is that text, in <see cref="DeliveryText"/>.</summary>
@@ -341,10 +344,6 @@ public static class WaitingQuestions
 
     /// <summary>The most options a dialog question offers.</summary>
     public const int MaxOptions = 4;
-
-    /// <summary>How recently a dialog's hook must have asked for the answer to count as
-    /// still waiting on it; after that, an answer becomes a delivery instead.</summary>
-    public static readonly TimeSpan HookPollWindow = TimeSpan.FromMinutes(2);
 
     /// <summary>
     /// A new waiting question, InSession: a dialog when <paramref name="toolUseId"/> is
@@ -383,7 +382,6 @@ public static class WaitingQuestions
             Answers: [.. questions.Select(_ => (RelayAnswer?)null)],
             AskedAt: now,
             EscalateAt: now + notifyAfter,
-            HookPolledAt: null,
             Delivery: null,
             CloseReason: null,
             EndedAt: null));
@@ -477,9 +475,9 @@ public static class WaitingQuestions
 
     /// <summary>
     /// Records the accepted answer to the notification <paramref name="notificationId"/>.
-    /// Once every question has one, the question is Answered: its answer goes to the hook
-    /// when one is still waiting (<see cref="WaitingQuestion.HookIsWaitingAt"/>), otherwise
-    /// it becomes a Pending delivery. A second answer to the same notification changes
+    /// Once every question has one, the question is Answered and its answers become a
+    /// Pending delivery: no hook holds the dialog, so every answer from Backlog reaches the
+    /// session through the Manager (local ADR 0041 §3). A second answer to the same notification changes
     /// nothing, so a replayed answer is harmless.
     /// </summary>
     public static WaitingQuestionOutcome Answer(
@@ -510,14 +508,20 @@ public static class WaitingQuestions
         {
             State = WaitingQuestionState.Answered,
             EndedAt = now,
-            Delivery = question.HookIsWaitingAt(now) ? null : AnswerDeliveryState.Pending
+            Delivery = AnswerDeliveryState.Pending
         });
     }
 
     /// <summary>
     /// Ends an open question with <paramref name="reason"/>. Answered in the session, it is
     /// Answered with <paramref name="answers"/> — one per question — and gets no delivery;
-    /// timed out or session ended, it is Closed. Refused once Answered or Closed.
+    /// timed out or session ended, it is Closed.
+    /// <para>
+    /// On a question Backlog answered first whose delivery is not yet sent, an answer in the
+    /// session or the session ending withdraws that delivery: the question stays Answered
+    /// with Backlog's answers, and <paramref name="answers"/> are not stored over them. Every
+    /// other close of an Answered or Closed question is refused.
+    /// </para>
     /// </summary>
     public static WaitingQuestionOutcome Close(
         WaitingQuestion question,
@@ -528,6 +532,30 @@ public static class WaitingQuestions
         ArgumentNullException.ThrowIfNull(question);
 
         if (!Enum.IsDefined(reason)) throw new ArgumentOutOfRangeException(nameof(reason));
+
+        // An answer in the session withdraws only a delivery no dispatcher holds: a claimed one is
+        // being sent, and the message it sends is itself a prompt the hooks close with. The
+        // session ending withdraws a claimed one too, since nobody can receive it.
+        var withdraws = question.State == WaitingQuestionState.Answered && reason switch
+        {
+            WaitingQuestionCloseReason.AnsweredInSession => question.DeliveryAt(now) == AnswerDeliveryState.Pending,
+            WaitingQuestionCloseReason.SessionEnded => question.HasUnsentDelivery,
+            _ => false
+        };
+
+        if (withdraws)
+        {
+            var withdrawn = new StrongBox<WaitingQuestion>(question);
+            AnAnswerInTheSessionWithdrawsAnUndeliveredDelivery.Apply(withdrawn, reason, static (answered, _) =>
+                answered.Value = answered.Value! with
+                {
+                    Delivery = null,
+                    DeliveryClaimedBy = null,
+                    DeliveryLeaseEndsAt = null
+                });
+
+            return WaitingQuestionOutcome.Done(withdrawn.Value!);
+        }
 
         if (AnsweredAndClosedAreFinal.Enforce(question) is Error final)
             return WaitingQuestionOutcome.Refused(question, final.Message);
@@ -592,14 +620,6 @@ public static class WaitingQuestions
             : WaitingQuestionOutcome.Refused(question, question.State == WaitingQuestionState.InSession
                 ? $"The question is not due until {question.EscalateAt:O}; another publisher may hold it."
                 : $"The question is {question.State}, and only an InSession question is published.");
-    }
-
-    /// <summary>Records that the dialog's hook asked for the answer at <paramref name="now"/>.</summary>
-    public static WaitingQuestion Polled(WaitingQuestion question, DateTimeOffset now)
-    {
-        ArgumentNullException.ThrowIfNull(question);
-
-        return question with { HookPolledAt = now };
     }
 
     /// <summary>How long a claim holds a delivery before it reads as Pending again, and how

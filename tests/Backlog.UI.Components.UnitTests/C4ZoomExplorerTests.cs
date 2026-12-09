@@ -167,17 +167,20 @@ public sealed class C4ZoomExplorerTests : IDisposable
         var context = Step(explorer, 1);
         Assert.Contains("c4-zoom-bar__step--current", context.ClassList);
         Assert.Equal("step", context.GetAttribute("aria-current"));
-        Assert.Contains("Prompt Backlog", context.TextContent, StringComparison.Ordinal);
+        // Context is always the whole system: its scope goes unsaid, and the next step says it.
+        Assert.DoesNotContain("Prompt Backlog", context.TextContent, StringComparison.Ordinal);
 
         Assert.False(Step(explorer, 2).HasAttribute("disabled"));
         Assert.Contains("Prompt Backlog", Step(explorer, 2).TextContent, StringComparison.Ordinal);
 
         Assert.Contains("c4-zoom-bar__step--waiting", Step(explorer, 3).ClassList);
         Assert.True(Step(explorer, 3).HasAttribute("disabled"));
-        Assert.Contains("pick a container", Step(explorer, 3).TextContent, StringComparison.Ordinal);
+        // A waiting step says what it waits for on hover, not in the bar.
+        Assert.DoesNotContain("pick a container", Step(explorer, 3).TextContent, StringComparison.Ordinal);
+        Assert.Contains("pick a container", Step(explorer, 3).GetAttribute("title"), StringComparison.Ordinal);
 
         Assert.True(Step(explorer, 4).HasAttribute("disabled"));
-        Assert.Contains("pick a component", Step(explorer, 4).TextContent, StringComparison.Ordinal);
+        Assert.Contains("pick a component", Step(explorer, 4).GetAttribute("title"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -231,7 +234,7 @@ public sealed class C4ZoomExplorerTests : IDisposable
         var components = Step(explorer, 3);
         Assert.Contains("Desktop App", components.TextContent, StringComparison.Ordinal);
         Assert.False(components.HasAttribute("disabled"));
-        Assert.Contains("pick a component", Step(explorer, 4).TextContent, StringComparison.Ordinal);
+        Assert.Contains("pick a component", Step(explorer, 4).GetAttribute("title"), StringComparison.Ordinal);
 
         await components.ClickAsync(new());
 

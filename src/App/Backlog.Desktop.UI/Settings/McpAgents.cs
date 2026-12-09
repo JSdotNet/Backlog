@@ -27,8 +27,9 @@ public static class McpAgents
     public const string CreatedInSettings = "Settings";
 
     /// <summary>The scopes drawn locked: <see cref="McpScopes.DevbookDecide"/>, which no grant
-    /// holds and no tool serves (ADR 0058 §7), so the boundary shows.</summary>
-    public static IReadOnlyList<string> Locked { get; } = [McpScopes.DevbookDecide];
+    /// holds and no tool serves (ADR 0058 §7), so the boundary shows; and
+    /// <see cref="McpScopes.AppOnly"/>, which only the grant the app makes on start holds.</summary>
+    public static IReadOnlyList<string> Locked { get; } = [McpScopes.DevbookDecide, .. McpScopes.AppOnly];
 
     /// <summary>The scopes whose switching on asks for Windows Hello first (ADR 0058 §5 and §6):
     /// <see cref="McpScopes.AgentsGrant"/>, which lets an agent grant others.</summary>
@@ -54,12 +55,14 @@ public static class McpAgents
         [McpScopes.DevbookWrite] = "Post and resolve notes, set to draft",
         [McpScopes.DevbookDecide] = "Never for an agent: approve and accept happen in the app",
         [McpScopes.RunsWrite] = "Report delivery runs",
+        [McpScopes.FactorySequence] = "Follow the Factory's order and hold its gates; only for the delivery flows",
         [McpScopes.NotifyAsk] = "Ask you a question, tell you something",
         [McpScopes.UiOpen] = "Open a Backlog window or page",
         [McpScopes.SessionsDispatch] = "Only for the Manager session",
         [McpScopes.TelemetryWrite] = "Send log records; only for the telemetry hook",
         [McpScopes.InboxCapture] = "Capture into your Inbox",
         [McpScopes.AgentsGrant] = "Grant other agents a subset of its own scopes; Windows Hello to switch on",
+        [McpScopes.HerdrMods] = "Only the app's Herdr mods grant holds it: read work, sessions and the devbook; answer, start a session, pause",
     };
 
     /// <summary>Every scope ADR 0058 §4 names, as <see cref="McpScopes.All"/> orders them, with
@@ -91,8 +94,10 @@ public static class McpAgents
         McpScopes.DevbookDecide => "Never without a token: approve and accept happen in the app",
         McpScopes.UiOpen => "Never without a token: a pop-out link outlives the call",
         McpScopes.SessionsDispatch => "Never without a token: only the Manager session",
+        McpScopes.FactorySequence => "Never without a token: it records answers at a run's gates",
         McpScopes.TelemetryWrite => "Never without a token: only the telemetry hook",
         McpScopes.AgentsGrant => "Never without a token: it would grant real access",
+        McpScopes.HerdrMods => "Never without a token: only herdr mods",
         _ => "Never without a token",
     };
 
@@ -129,9 +134,16 @@ public static class McpAgents
 
     /// <summary>The scopes a grant may be written with: <paramref name="scopes"/> in the switches'
     /// order, less any the store would refuse — a name a hand-written grant carries that no
-    /// policy knows grants nothing, and is dropped on the next change rather than refusing it.</summary>
-    public static IReadOnlyList<string> Writable(IEnumerable<string> scopes) =>
-        [.. Ordered(scopes).Where(McpScopes.IsGrantable)];
+    /// policy knows grants nothing, and is dropped on the next change rather than refusing it —
+    /// and less any <see cref="McpScopes.AppOnly"/> scope the grant does not already hold in
+    /// <paramref name="held"/>: the card keeps the Herdr mods grant's own scope through an edit,
+    /// and never adds it to another grant.</summary>
+    public static IReadOnlyList<string> Writable(IEnumerable<string> scopes, IEnumerable<string>? held = null)
+    {
+        var kept = McpScopes.Resolve(held ?? []).ToHashSet(StringComparer.Ordinal);
+
+        return [.. Ordered(scopes).Where(scope => McpScopes.IsGrantable(scope) && (!McpScopes.IsAppOnly(scope) || kept.Contains(scope)))];
+    }
 
     /// <summary>The scopes switched on, in the switches' order: the order a grant stores them
     /// in, whatever order they were flipped.</summary>

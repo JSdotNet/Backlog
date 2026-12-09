@@ -967,19 +967,21 @@ public sealed class TaskItem : AggregateRoot<Guid>
     /// not case-sensitive and a session id is matched that way everywhere; the external
     /// id is trimmed on both sides, as it is when a link is read. With
     /// <paramref name="anyRepository"/> the repository is not compared at all — a
-    /// session is one link whatever repository it was recorded under. Answers whether
-    /// anything was removed; nothing removed is not an edit.</summary>
-    public bool RemoveProjectionRef(ProjectionRef projectionRef, bool anyRepository = false)
+    /// session is one link whatever repository it was recorded under. Nothing removed is
+    /// not an edit: it changes nothing and is answered as the rule's error
+    /// (<see cref="TaskRules.UnlinkOfNothingChangesNothing"/>,
+    /// <c>work.task.unlink-of-nothing-changes-nothing</c>), so a caller writes nothing.</summary>
+    public Result RemoveProjectionRef(ProjectionRef projectionRef, bool anyRepository = false)
     {
         ArgumentNullException.ThrowIfNull(projectionRef);
 
         var removed = _projectionRefs.RemoveAll(existing =>
             !TaskRules.UnlinkRemovesTheNamedArtifact.Check((existing, projectionRef, anyRepository)));
 
-        if (!TaskRules.UnlinkOfNothingChangesNothing.Check(removed)) return false;
+        if (TaskRules.UnlinkOfNothingChangesNothing.Enforce(removed) is Error nothing) return nothing;
 
         Touch();
-        return true;
+        return Result.Success();
     }
 
     /// <summary>Records where the task came from, replaces it with what the source

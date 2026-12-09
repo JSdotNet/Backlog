@@ -84,7 +84,7 @@ node_modules/
 !.qa-workspace/backlog.db
 !.qa-workspace/config/
 
-# Playwright MCP and Playwright CLI browser output (screenshots, page snapshots,
+# Playwright CLI (and legacy Playwright MCP) browser output (screenshots, page snapshots,
 # console logs), written to the working directory of whichever session drove the
 # browser.
 .playwright-mcp/
@@ -110,3 +110,7 @@ build/.local/
 # The type declarations Claude Code lays beside a plugin of function hooks when it loads one
 # from this checkout (backlog-desktop's plan-progress pane), regenerated per release.
 plugins/*/.claude-plugin/types/
+
+# Journey runs are published to the evidence ref, never committed (.agents/skills/publish-evidence.md).
+.devbook/domain/**/scenarios/*/
+.devbook/domain/**/scenarios.*/*/

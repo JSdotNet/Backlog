@@ -1,10 +1,9 @@
 namespace Backlog.Modules.Notifications.Abstractions;
 
 /// <summary>
-/// The three timings the Notifications settings page shows and edits for the question
-/// relay (local ADR 0041): how long without input makes the person away, how long a
-/// question asked at the keyboard waits before it is published, and how long a dialog's
-/// hook waits for an answer from Backlog.
+/// The two timings the Notifications settings page shows and edits for the question
+/// relay (local ADR 0041): how long without input makes the person away, and how long a
+/// question asked at the keyboard waits before it is published.
 /// <para>
 /// The Sessions context owns what they mean (<c>.devbook/domain/sessions/domain.md#presence</c>);
 /// this port is how the page reaches them without seeing that context
@@ -21,12 +20,9 @@ public interface INotificationTimingSettings
     /// before it becomes a notification.</summary>
     TimeSpan NotifyAfter { get; }
 
-    /// <summary>How long a question dialog's hook waits for an answer from Backlog.</summary>
-    TimeSpan DialogWait { get; }
-
-    /// <summary>Keeps the three timings, answering why they could not be kept as one
+    /// <summary>Keeps the two timings, answering why they could not be kept as one
     /// sentence, or null when they were.</summary>
-    string? Set(TimeSpan awayAfter, TimeSpan notifyAfter, TimeSpan dialogWait);
+    string? Set(TimeSpan awayAfter, TimeSpan notifyAfter);
 
     /// <summary>Raised after the timings change, wherever they were changed from.</summary>
     event Action? Changed;

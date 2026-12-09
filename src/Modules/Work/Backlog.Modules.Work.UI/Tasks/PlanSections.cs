@@ -57,6 +57,8 @@ public sealed record PlanLaterWave(int Number, IReadOnlyList<PlanWaveEntry> Entr
 /// <param name="UnlockLine">Later's waiting line.</param>
 /// <param name="DoneLine">Later's done line.</param>
 /// <param name="LaterWaves">Later's waiting entries by wave, the empty waves left out.</param>
+/// <param name="Repositories">Each entry's repositories as its row names them, by task id;
+/// empty for a plan whose entries name one repository or none.</param>
 public sealed record PlanSectionsView(
     string Tag,
     string Name,
@@ -65,8 +67,14 @@ public sealed record PlanSectionsView(
     PlanRunState RunState,
     string UnlockLine,
     string DoneLine,
-    IReadOnlyList<PlanLaterWave> LaterWaves)
+    IReadOnlyList<PlanLaterWave> LaterWaves,
+    IReadOnlyDictionary<string, string>? Repositories = null)
 {
+    /// <summary>The repositories a row names, or null when it names none: only in a
+    /// plan whose entries span more than one.</summary>
+    public string? RepositoryOf(EntryRow row) =>
+        Repositories is not null && row is not null && Repositories.TryGetValue(row.TaskId, out var label) ? label : null;
+
     /// <summary>The entries in a session.</summary>
     public IReadOnlyList<PlanSectionEntry> Now => [.. Entries.Where(entry => entry.Section is PlanSection.Now)];
 
@@ -107,7 +115,7 @@ public sealed record PlanSectionsView(
 
 /// <summary>
 /// The Plans view's main column (local ADR 0072 §3;
-/// <c>.devbook/domain/work/requirements.md#requirement-the-selected-plan-reads-as-now-next-and-later</c>):
+/// <c>.devbook/domain/work/requirements.task.md#requirement-the-selected-plan-reads-as-now-next-and-later</c>):
 /// the selected plan read as Now, Next and Later. Pure, over the plan entry states the
 /// Tasks state already derives.
 /// </summary>
@@ -139,10 +147,13 @@ public static partial class PlanSections
     /// <param name="plan">The plan as its rail row reads it.</param>
     /// <param name="states">Its entries with their states, in the store's order.</param>
     /// <param name="dependsOn">What an entry waits on, as resolved task ids.</param>
+    /// <param name="aliasOf">A repository's configured alias, or null for one this
+    /// workspace does not know.</param>
     public static PlanSectionsView Build(
         PlanRailPlan plan,
         IReadOnlyList<(EntryRow Row, PlanEntryState State)> states,
-        Func<EntryRow, IReadOnlyList<string>> dependsOn)
+        Func<EntryRow, IReadOnlyList<string>> dependsOn,
+        Func<string, string?>? aliasOf = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(states);
@@ -163,7 +174,60 @@ public static partial class PlanSections
             plan.State,
             UnlockLine(entries, dependsOn),
             DoneLine(entries, branch),
-            LaterWaves(entries, dependsOn, branch));
+            LaterWaves(entries, dependsOn, branch),
+            RepositoryLabels(entries, aliasOf ?? (_ => null)));
+    }
+
+    /// <summary>
+    /// Which repository each entry is for, by task id, as its row names it: the
+    /// configured alias, else the name after the owner, several joined by commas. Empty
+    /// unless the plan's entries name more than one repository between them, so a plan
+    /// in one repository reads as it always has. Repositories are told apart by their
+    /// alias when configured, else by the name as written — so <c>acme/app</c> and
+    /// <c>other/app</c> are two, even though both read <c>app</c>. An entry naming none is
+    /// left out.
+    /// </summary>
+    /// <param name="entries">The plan's entries.</param>
+    /// <param name="aliasOf">A repository's configured alias, or null.</param>
+    public static IReadOnlyDictionary<string, string> RepositoryLabels(
+        IReadOnlyList<PlanSectionEntry> entries,
+        Func<string, string?> aliasOf)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+        ArgumentNullException.ThrowIfNull(aliasOf);
+
+        var names = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        var repositories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in entries)
+        {
+            var labels = new List<string>();
+            foreach (var repo in entry.Row.PreviewRepoIds)
+            {
+                if (string.IsNullOrWhiteSpace(repo)) continue;
+
+                var alias = aliasOf(repo);
+                repositories.Add(alias ?? repo.Trim());
+
+                var label = alias ?? ShortName(repo);
+                if (label.Length > 0 && !labels.Contains(label, StringComparer.OrdinalIgnoreCase)) labels.Add(label);
+            }
+
+            names.TryAdd(entry.Row.TaskId, labels);
+        }
+
+        if (repositories.Count < 2) return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        return names
+            .Where(pair => pair.Value.Count > 0)
+            .ToDictionary(pair => pair.Key, pair => string.Join(", ", pair.Value), StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static string ShortName(string repo)
+    {
+        var trimmed = repo.Trim();
+        var slash = trimmed.LastIndexOf('/');
+
+        return slash < 0 ? trimmed : trimmed[(slash + 1)..];
     }
 
     /// <summary>

@@ -110,6 +110,26 @@ public sealed record GitHubRepositoryRef(string Alias, string Owner, string Name
     public bool? UseLocalDevbookFolder { get; init; }
 
     /// <summary>
+    /// The ref this repository's published evidence is read from. Null is "nobody has
+    /// chosen" and reads as devbook's default, <c>evidence/main</c>; empty turns the
+    /// evidence source off, so the viewers read the chapters' own runs only.
+    /// <para>
+    /// Shared, in the registry beside <see cref="DevbookBranch"/>, for the reason the
+    /// branch is: where a repository publishes its evidence is true of the repository,
+    /// not of this machine. <see cref="EvidenceSourceSetting"/> says how it is spelled.
+    /// </para>
+    /// </summary>
+    public string? EvidenceRef { get; init; }
+
+    /// <summary>
+    /// The folder inside <see cref="EvidenceRef"/> this repository's evidence is read
+    /// under, or null for the whole ref. The default branch's alone, like the ref: a
+    /// feature branch's runs are on its own <c>evidence/&lt;branch-slug&gt;</c> ref, read
+    /// whole. Shared, beside the ref.
+    /// </summary>
+    public string? EvidencePrefix { get; init; }
+
+    /// <summary>
     /// The labels this repository's pull requests list is narrowed to: a pull request
     /// is listed when it carries any of them. Empty is no filter.
     /// <para>
@@ -121,6 +141,19 @@ public sealed record GitHubRepositoryRef(string Alias, string Owner, string Name
     /// </para>
     /// </summary>
     public IReadOnlyList<string> PullRequestLabels { get; init; } = [];
+
+    /// <summary>
+    /// The repository-relative folders outside the devbook that the Devbook area shows
+    /// for reading and remarks (local ADR 0077), each spelled as
+    /// <see cref="ReviewFolderPath"/> saves it. Empty is none.
+    /// <para>
+    /// Shared, in the registry beside <see cref="PullRequestLabels"/>, unlike
+    /// <see cref="DevbookFolders"/>: a path inside the repository means the same folder
+    /// on every device, and a device with no clone needs the list too, while a section
+    /// may name an absolute path and so stays on this machine.
+    /// </para>
+    /// </summary>
+    public IReadOnlyList<string> ReviewFolders { get; init; } = [];
 
     /// <summary>
     /// Whether this repository is archived (local ADR 0029): still registered, with its

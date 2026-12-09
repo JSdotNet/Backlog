@@ -27,7 +27,7 @@ public enum EventAttachmentOutcome
 }
 
 /// <summary>
-/// Where the sync client hands an <c>event-attachment-request</c> document the phone wrote: one
+/// Where Events' answer to the sync exchange (its adapters' Sync/) hands an <c>event-attachment-request</c> the phone wrote: one
 /// Talk note to attach to one knowledge event (<c>.devbook/domain/events/features.md#attach-a-talk-note</c>,
 /// local ADR 0050 §3). The note is named by its Inbox id and keeps the title the phone showed;
 /// the Inbox holds nothing of the event.

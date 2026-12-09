@@ -61,9 +61,9 @@ the `jsdotnet-backlog` marketplace `.claude-plugin/marketplace.json` lists:
 | --- | --- | --- |
 | `plugins/backlog-tools` | the twelve skills and the telemetry hook every host runs | Claude Desktop and herdr |
 | `plugins/backlog-desktop` | `execute-plan`, `dispatch-sessions`, the scheduled-run report hooks and the plan-progress band and pane | Claude Desktop, beside `backlog-tools` |
-| `plugins/backlog-herdr` | nothing yet — the home of the herdr session host's own parts | herdr, beside `backlog-tools` |
+| `plugins/backlog-herdr` | the Backlog herdr layout, its `backlog-area`, `backlog-queue` and `backlog-usage` mods, the `start-claude.ps1` resume launcher and `mods.lock.json`, `orchestrator`, the herdr dispatcher, `project-manager`, one per repository, and `execute-plan`, which runs a plan through child sessions of its herdr tab | herdr, beside `backlog-tools` |
 
-Each README says what it holds. None of their fourteen skills, nor their hooks, changes the
+Each README says what it holds. None of their seventeen skills, nor their hooks, changes the
 paragraph above; the plan-progress band and pane (`plugins/backlog-desktop/hooks/register.tsx`)
 only read the calls an `execute-plan` run makes. `import-plan` and `import-inbox` are user-invoked
 (`disable-model-invocation: true`) and one-shot: each writes an import file for the Backlog
@@ -74,7 +74,8 @@ the gate — the matching flow — rather than adding an execution path beside i
 entry of a plan to a nested session — or, where the host refuses to start one, a
 background sub-agent that parks at the gate — that runs it through `run-plan-item`, so every entry
 still passes the gate and its own Personal Validation, moved onto a draft pull request: a run is
-always unattended.
+always unattended. `backlog-herdr`'s `execute-plan` is the same for herdr: each entry session is a
+child of the plan's herdr tab (`hc run --bg`), briefed from the same shared assets.
 `final-check` is user-invoked: run once a plan has landed, it reviews what each entry
 implemented against the session's specification and runs the build and tests, and that review
 changes nothing; the gaps the person then accepts are fixed in that session through the gate, so
@@ -101,6 +102,15 @@ as a message (local ADR 0041), which runs nothing new. With the queue empty it s
 brief from the repository, number and head commit alone, for each bot-opened pull request whose
 checks failed and that no session watches (local ADR 0038 §6); the fixer meets the gate itself. It is no flow and adds no execution path
 beside the gate.
+`orchestrator` (`backlog-herdr`) is the same dispatcher for herdr, started as
+`/loop /backlog-herdr:orchestrator` in a pinned herdr tab: each session it starts is a herdr tab in
+its own worktree whose whole prompt is the same fixed brief, so it too is no flow and adds no path
+beside the gate.
+`project-manager` (`backlog-herdr`) is started by the person once per repository, as
+`/loop /backlog-herdr:project-manager` in a pinned herdr tab (local ADR 0080 §2), and changes no
+file: it queues a session request for a ready entry — which the orchestrator starts on the same
+fixed brief — and answers its own sessions' waiting questions through Backlog, never a gate, so it
+is no flow and adds no path beside the gate.
 `tend-brain` is model- or user-invoked and changes only the Brain folder it runs in, outside every
 repository, by the rules that folder carries, plus the Backlog `task` and `plan` entries it files for the
 follow-ups the person routes there or the app's inbox holds, and the app inbox items it archives
@@ -239,6 +249,14 @@ Path-scoped rules are authored once under `.agents/rules/` and wrapped in
   accepted to the sessions waiting on them (local ADR 0041); started by the person under `/loop`, no flow.
 - `plugins/backlog-tools/skills/tend-brain/SKILL.md` — tends a person's Brain folder (local
   ADR 0026) by its own root rules, once or under `/loop`; no flow.
+- `plugins/backlog-herdr/skills/orchestrator/SKILL.md` — the herdr dispatcher: the same
+  session requests and answers as `dispatch-sessions`, each session a herdr tab in its own
+  worktree; started by the person under `/loop`, no flow.
+- `plugins/backlog-herdr/skills/project-manager/SKILL.md` — one repository's project manager
+  in herdr: queues its next ready entry and answers its sessions' questions from the plan and
+  arc42 chapters 1, 2 and 10; started by the person under `/loop`, no flow.
+- `plugins/backlog-herdr/skills/execute-plan/SKILL.md` — runs a whole plan in herdr, each
+  prompt entry a child session of the plan's tab in its own worktree; user-invoked only.
 - `plugins/backlog-tools/skills/weekly-review/SKILL.md` — runs the GTD weekly review over the
   Inbox, the Brain and the backlog and reports what to clarify, chase, plan or drop; no flow.
 - `plugins/backlog-tools/skills/weekly-cost-analysis/SKILL.md` — reports what the delivery runs

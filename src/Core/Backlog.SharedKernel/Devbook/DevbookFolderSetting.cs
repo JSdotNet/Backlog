@@ -58,8 +58,10 @@ public sealed record DevbookFolderSetting(string Key, string DisplayName, string
     public static List<DevbookFolderSetting> Defaults() =>
     [
         new("instructions", "Instructions", string.Empty, SupportsPathOverride: false),
-        Area("domain", "Domain"),
+        // Each folder after the one it builds on: architecture, the domain inside
+        // it, the technology under both, the design over them, then AI.
         Area("arc42", "Architecture"),
+        Area("domain", "Domain"),
         Area("tech", "Technology"),
         Area("design", "Design"),
         // The AI adoption record. Last, after the registry it links into: a `.ai`

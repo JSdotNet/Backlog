@@ -64,7 +64,7 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 /// </para>
 /// </summary>
 [McpServerToolType]
-public sealed class SurfaceTools(IDeliverySurfaceLifecycle surface)
+public sealed class SurfaceTools(IDeliverySurfaceLifecycle surface, IDeliveryRunSequencer? sequencer = null)
 {
     internal const string OpenDashboard = DeliverySurfaceOperations.OpenDashboard;
     internal const string StartRun = DeliverySurfaceOperations.StartRun;
@@ -149,13 +149,28 @@ public sealed class SurfaceTools(IDeliverySurfaceLifecycle surface)
         string? schedule = null,
         [Description("Optional. The repository the run works in, as owner/name. A scheduled run sends it.")]
         string? repo = null,
+        [Description("Optional. The configuration get_configuration answered, when the run follows Backlog's factory configuration (delivery.sequencer@1). The run is then pinned on its live version, the lane Scope picks, the target branch and the autonomy level, and the answer carries sequencer: the pinned facts and the first step.")]
+        string? configuration = null,
+        [Description("Optional. The Backlog entry the run works, as a GUID, when it follows a configuration.")]
+        Guid? entryId = null,
         CancellationToken cancellationToken = default)
     {
         var started = await surface
             .StartRunAsync(worktree, skillId, title, stages, changeKind, sessionId, trigger, schedule, repo, cancellationToken)
             .ConfigureAwait(false);
 
-        return Projections.RunStarted(started);
+        if (string.IsNullOrWhiteSpace(configuration) || sequencer is null) return Projections.RunStarted(started);
+
+        // The run is recorded either way; pinning it on the configuration is the sequencer's,
+        // and a refusal there is the caller's to see — a run never falls back mid-run, so it
+        // must not start believing it follows a configuration it does not.
+        var sequenced = await sequencer
+            .StartAsync(worktree, started.RunId, repo, configuration, entryId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (sequenced?.Refusal is { } refusal) throw new McpException(refusal);
+
+        return Projections.RunStarted(started) with { Sequencer = sequenced?.Answer };
     }
 
     /// <summary>Append a prompt to the run's history. The first one recorded

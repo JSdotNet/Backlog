@@ -1,0 +1,214 @@
+using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Adapters.Sync;
+using Backlog.Modules.Notifications.Adapters.UnitTests.Mcp;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications;
+using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.SharedKernel;
+
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Backlog.Modules.Notifications.Adapters.UnitTests.Sync;
+
+/// <summary>
+/// The Notifications context's answers to Sync's notification ports (local ADR 0078):
+/// <see cref="NotificationReplication"/> decides whether a reply's owner may act, maps the gate's
+/// refusals to the published reasons and closes a notification owned elsewhere — or says it keeps
+/// none — and <see cref="PairingNotices"/> raises the pairing question through the owner's port.
+/// </summary>
+public sealed class NotificationSyncReplicationTests
+{
+    private static readonly DateTimeOffset Noon = new(2026, 10, 22, 12, 0, 0, TimeSpan.Zero);
+
+    private static readonly Guid Owner = Guid.Parse("7f3a0000-0000-0000-0000-0000000000aa");
+
+    private static readonly Guid Phone = Guid.Parse("33333333-3333-3333-3333-333333333333");
+
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public void A_reply_stamped_with_another_owner_is_refused_as_a_foreign_owner()
+    {
+        var replication = new NotificationReplication(new Snapshots(), new Replies());
+
+        var same = replication.CheckOwner(Owner, Owner);
+        var other = replication.CheckOwner(Guid.Parse("99999999-9999-9999-9999-999999999999"), Owner);
+
+        Assert.Equal(NotificationReplyOutcome.Accepted, same.Outcome);
+        Assert.Equal(NotificationReplyOutcome.Refused, other.Outcome);
+        Assert.Equal(new NotificationReplyRefusal(NotificationReplyReasons.Invalid, "reply.foreign_owner", NotificationsErrors.ReplyForeignOwner().Message), other.Refusal);
+    }
+
+    [Fact]
+    public void A_reply_from_a_device_not_paired_now_is_refused_as_invalid()
+    {
+        var refused = new NotificationReplication(new Snapshots(), new Replies()).RefuseUnpairedDevice();
+
+        Assert.Equal(NotificationReplyOutcome.Refused, refused.Outcome);
+        Assert.Equal(NotificationReplyReasons.Invalid, refused.Refusal!.Reason);
+        Assert.Equal("reply.unpaired_device", refused.Refusal.Code);
+    }
+
+    [Fact]
+    public async Task The_gate_s_refusal_reaches_the_exchange_with_its_reason_and_the_device_it_came_from()
+    {
+        var replies = new Replies { Answer = NotificationsErrors.AlreadyAnswered() };
+        var replication = new NotificationReplication(new Snapshots(), replies);
+        var post = new NotificationReplyPost(Guid.CreateVersion7(), Guid.CreateVersion7(), Owner, ["yes"], null, Noon);
+
+        var result = await replication.AcceptReplyAsync(post, Phone, Cancellation);
+
+        Assert.Equal(NotificationReplyOutcome.Refused, result.Outcome);
+        Assert.Equal(NotificationReplyReasons.AlreadyAnswered, result.Refusal!.Reason);
+        var handed = Assert.Single(replies.Handed);
+        Assert.Equal((post.Id, Phone), (handed.Id, handed.DeviceId));
+    }
+
+    [Fact]
+    public async Task A_head_without_the_owner_s_notifications_keeps_no_notification_owned_elsewhere()
+    {
+        var outcome = await new NotificationReplication(new Snapshots(), new Replies())
+            .CloseOwnedElsewhereAsync(Guid.CreateVersion7(), Cancellation);
+
+        Assert.Equal(OwnedElsewhereOutcome.NotKept, outcome);
+    }
+
+    [Fact]
+    public async Task A_notification_owned_elsewhere_is_closed_with_its_reason_or_reported_not_closed()
+    {
+        var notifications = new FakeNotifications();
+        var open = notifications.Seed(NotificationState.Open);
+        var replication = new NotificationReplication(new Snapshots(), new Replies(), owner: notifications);
+
+        Assert.Equal(OwnedElsewhereOutcome.Closed, await replication.CloseOwnedElsewhereAsync(open, Cancellation));
+        Assert.Equal(OwnedElsewhereOutcome.NotClosed, await replication.CloseOwnedElsewhereAsync(open, Cancellation));
+        Assert.Equal((open, NotificationReplication.OwnedElsewhereReason), Assert.Single(notifications.Closed));
+    }
+
+    [Fact]
+    public async Task A_head_without_notifications_raises_no_pairing_question()
+    {
+        var notices = new PairingNotices();
+
+        Assert.Equal(PairingNoticeOutcome.NotKept, (await notices.AskAsync(Guid.CreateVersion7(), Phone, "Pixel", Cancellation)).Outcome);
+        Assert.Equal(PairingNoticeOutcome.NotKept, (await notices.CloseAsync(Guid.CreateVersion7(), Cancellation)).Outcome);
+    }
+
+    [Fact]
+    public async Task The_pairing_question_is_published_or_its_refusal_reported()
+    {
+        var notifications = new FakeNotifications();
+        var refusing = new FakeNotifications { PublishAnswer = Error.Conflict("x.refused", "Not now.") };
+
+        var asked = await new PairingNotices(notifications).AskAsync(Guid.CreateVersion7(), Phone, "Pixel", Cancellation);
+        var refused = await new PairingNotices(refusing).AskAsync(Guid.CreateVersion7(), Phone, "Pixel", Cancellation);
+
+        Assert.Equal(PairingNoticeOutcome.Done, asked.Outcome);
+        Assert.Single(notifications.Published);
+        Assert.Equal(new PairingNoticeResult(PairingNoticeOutcome.Refused, "Not now."), refused);
+    }
+
+    /// <summary>The exchange names the notifications by id alone, so whatever object it holds
+    /// for one — the owner's, a decorator's, a double's — the batch resolves; one no longer held
+    /// is left out and goes out as not known (review s7 round 1).</summary>
+    [Fact]
+    public async Task The_repository_of_each_notification_is_worked_out_from_its_id_and_one_no_longer_held_is_left_out()
+    {
+        var backlog = Alert(Guid.CreateVersion7());
+        var brain = Alert(Guid.CreateVersion7());
+        var gone = Guid.CreateVersion7();
+        var repositories = new Repositories(new Dictionary<Guid, string?> { [backlog.Id] = "backlog", [brain.Id] = null });
+        var replication = new NotificationReplication(new Snapshots(backlog, brain), new Replies(), repositories: repositories);
+
+        var resolved = await replication.RepositoriesOfAsync([backlog.Id, brain.Id, gone], Cancellation);
+
+        Assert.Equal([backlog.Id, brain.Id], repositories.Handed);
+        Assert.Equal(new PublishedRepository("backlog"), resolved[backlog.Id]);
+        Assert.True(resolved[brain.Id].IsBrain);
+        Assert.False(resolved.ContainsKey(gone));
+    }
+
+    [Fact]
+    public async Task Without_a_repository_source_every_notification_is_not_known()
+    {
+        var alert = Alert(Guid.CreateVersion7());
+
+        var resolved = await new NotificationReplication(new Snapshots(alert), new Replies()).RepositoriesOfAsync([alert.Id], Cancellation);
+
+        Assert.Empty(resolved);
+    }
+
+    [Fact]
+    public void Adding_the_notifications_sync_answers_the_sync_ports()
+    {
+        var services = new ServiceCollection()
+            .AddSingleton<INotificationSnapshots>(new Snapshots())
+            .AddSingleton<INotificationReplies>(new Replies())
+            .AddNotificationsSync();
+
+        using var provider = services.BuildServiceProvider();
+
+        Assert.IsType<NotificationReplication>(provider.GetRequiredService<INotificationReplication>());
+        Assert.IsType<PairingNotices>(provider.GetRequiredService<IPairingNotices>());
+    }
+
+    private static NotificationSnapshot Alert(Guid id) =>
+        new(
+            id,
+            Owner,
+            new NotificationSource("mcp", id.ToString("D")),
+            Subject: null,
+            NotificationKind.Alert,
+            NotificationSeverity.Info,
+            "Build finished",
+            "All green.",
+            "Nothing to do.",
+            AnswerSpec: null,
+            DeepLink: null,
+            IsPrivate: false,
+            CreatedAt: Noon,
+            State: NotificationState.Open,
+            SettledAt: null,
+            CloseReason: null,
+            Answer: null);
+
+    private sealed class Snapshots(params NotificationSnapshot[] held) : INotificationSnapshots
+    {
+        public Task<IReadOnlyList<NotificationSnapshot>> ListOpenAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<NotificationSnapshot>>(held);
+
+        public Task<NotificationSnapshot?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(held.FirstOrDefault(snapshot => snapshot.Id == notificationId));
+    }
+
+    /// <summary>Answers an alias per id it is handed, and records what it was handed.</summary>
+    private sealed class Repositories(IReadOnlyDictionary<Guid, string?> aliases) : INotificationRepositorySource
+    {
+        public List<Guid> Handed { get; } = [];
+
+        public Task<IReadOnlyDictionary<Guid, string?>> ResolveAsync(IReadOnlyList<NotificationSnapshot> notifications, CancellationToken cancellationToken = default)
+        {
+            Handed.AddRange(notifications.Select(notification => notification.Id));
+            return Task.FromResult<IReadOnlyDictionary<Guid, string?>>(
+                notifications.Where(notification => aliases.ContainsKey(notification.Id)).ToDictionary(notification => notification.Id, notification => aliases[notification.Id]));
+        }
+    }
+
+    private sealed class Replies : INotificationReplies
+    {
+        public Error? Answer { get; init; }
+
+        public List<(Guid Id, Guid DeviceId)> Handed { get; } = [];
+
+        public Task<Result<NotificationAnswer>> AcceptReplyAsync(NotificationReply reply, CancellationToken cancellationToken = default)
+        {
+            Handed.Add((reply.Id, reply.FromDeviceId));
+            return Task.FromResult(Answer is { } refusal
+                ? Result.Failure<NotificationAnswer>(refusal)
+                : Result.Success(new NotificationAnswer(reply.NotificationId, new NotificationSource("mcp", "k"), reply.Id, reply.FromDeviceId, reply.ChoiceIds, reply.Text, reply.RepliedAt)));
+        }
+
+        public Task<Result> AcknowledgeAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+    }
+}

@@ -44,6 +44,7 @@ public class McpToolCreationTests
         RoadmapTools.GetPlannedWork,
         RoadmapTools.GetRoadmap,
         DevbookTools.ListKnowledgeContexts,
+        DevbookTools.ListKnowledgeChapters,
         DevbookTools.ReadKnowledgeChapter,
         DevbookTools.ListAnnotations,
         BrainTools.ListBrainReviews,
@@ -60,12 +61,16 @@ public class McpToolCreationTests
         GrantTools.ListAgentRequests,
         GoalTools.ReadIterations,
         SessionRequestTools.ListSessionRequests,
-        SessionRequestTools.ListDeliveries
+        SessionRequestTools.ListDeliveries,
+        NeedsYouTools.ListNeedsYou,
+        AgentLimitTools.GetAgentLimits,
+        RepositoryTools.ListRepositoriesName
     ];
 
     /// <summary>The writers that destroy: <c>delete_goal</c> removes a goal and what it holds,
-    /// and <c>revoke_agent</c> cuts an agent off for good. Every other writer adds or replaces.</summary>
-    private static readonly string[] Destructive = [GoalTools.DeleteGoal, GrantTools.RevokeAgent];
+    /// <c>revoke_agent</c> cuts an agent off for good, and <c>clear_notifications</c> settles
+    /// notifications no later call reopens. Every other writer adds or replaces.</summary>
+    private static readonly string[] Destructive = [GoalTools.DeleteGoal, GrantTools.RevokeAgent, ClearTools.ClearNotifications];
 
     /// <summary>
     /// Every tool builds, under the name the catalog claims, and reaches the wire
@@ -80,7 +85,7 @@ public class McpToolCreationTests
     /// a write claiming to be a read is worse than an unstated hint, and a write
     /// quietly flattened into one more read is how that happens. Every writer is
     /// held to <c>DestructiveHint == false</c> besides, but the one in
-    /// <see cref="Destructive"/>: <c>delete_goal</c> is the only delete here.
+    /// <see cref="Destructive"/>, the deletes and the bulk clear.
     /// </para>
     /// <para>
     /// Naming the readers rather than the writers is deliberate. A tool added
@@ -140,6 +145,7 @@ public class McpToolCreationTests
         Assert.Equal(
             [
                 EventTools.AddKnowledgeEvent,
+                NeedsYouTools.AnswerQuestion,
                 InboxTools.ArchiveInboxItem,
                 NotificationTools.Ask,
                 GoalTools.AttachToGoal,
@@ -148,6 +154,7 @@ public class McpToolCreationTests
                 LoopTools.CheckIn,
                 SessionRequestTools.ClaimDelivery,
                 SessionRequestTools.ClaimSessionRequest,
+                ClearTools.ClearNotifications,
                 NotificationTools.Close,
                 TrackerTools.Comment,
                 GoalTools.CreateGoal,
@@ -175,12 +182,16 @@ public class McpToolCreationTests
                 ScheduleTools.ReportScheduleRun,
                 AccessTools.RequestAccess,
                 DevbookTools.ResolveAnnotation,
+                AgentLimitTools.ResumeRepository,
                 GrantTools.RevokeAgent,
                 TrackerTools.SetBlocked,
                 TrackerTools.SetDevbookReferences,
+                QueueControlTools.SetDispatchPaused,
                 ImpedimentTools.SetImpedimentState,
+                AgentLimitTools.SetKillSwitch,
                 SurfaceTools.SetRunContext,
                 SurfaceTools.StartRun,
+                EntrySessionTools.StartSession,
                 TrackerTools.Transition,
                 ImpedimentTools.UnlinkFromImpediment,
                 GoalTools.UpdateGoal,
@@ -267,6 +278,9 @@ public class McpToolCreationTests
             schemas["ask"]);
         Assert.Equal(["id", "sessionId", "waitSeconds"], schemas["get_answer"]);
         Assert.Equal(["id", "reason", "sessionId", "answers"], schemas["close"]);
+        // Every argument has a default: the cutoff is seven days, and questions stay out.
+        Assert.Equal(["olderThanDays", "includeQuestions", "reason", "sessionId"], schemas["clear_notifications"]);
+        Assert.Empty(Required(Tools().Single(tool => tool.ProtocolTool.Name == "clear_notifications")));
 
         // A session hook relaying its question passes questions instead of a title (local ADR 0041),
         // so ask requires neither at the schema level; the tool refuses a call with neither.
@@ -282,6 +296,7 @@ public class McpToolCreationTests
             schemas["add_knowledge_event"]);
         Assert.Equal(["title"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "add_knowledge_event")));
         Assert.Equal(["id", "repository"], schemas["list_devbook_references"]);
+        Assert.Empty(schemas["list_repositories"]);
 
         // find_item requires none of its arguments at the schema level, on
         // purpose: "exactly one of these three" is not something a JSON schema
@@ -292,6 +307,7 @@ public class McpToolCreationTests
         Assert.Equal(["repository"], schemas["get_planned_work"]);
         Assert.Equal(["repository"], schemas["get_roadmap"]);
         Assert.Equal(["repository"], schemas["list_knowledge_contexts"]);
+        Assert.Equal(["repository"], schemas["list_knowledge_chapters"]);
         Assert.Equal(["repository", "chapterPath", "review"], schemas["read_knowledge_chapter"]);
         Assert.Equal(["repository", "chapterPath"], schemas["list_annotations"]);
         Assert.Equal(["repository", "note", "sessionId"], schemas["resolve_annotation"]);
@@ -338,7 +354,7 @@ public class McpToolCreationTests
         // is a single application and it is either showing the pane or it is not,
         // which is why its schema asks for nothing but the caller's session id.
         Assert.Equal(["sessionId"], schemas["open_dashboard"]);
-        Assert.Equal(["worktree", "skillId", "title", "stages", "changeKind", "sessionId", "trigger", "schedule", "repo"], schemas["start_run"]);
+        Assert.Equal(["worktree", "skillId", "title", "stages", "changeKind", "sessionId", "trigger", "schedule", "repo", "configuration", "entryId"], schemas["start_run"]);
         Assert.Equal(["worktree", "runId", "prompt", "kind", "label", "sessionId"], schemas["record_prompt"]);
         Assert.Equal(
             ["worktree", "runId", "changeKind", "approval", "approvalNote", "model", "runContext", "sessionId"],

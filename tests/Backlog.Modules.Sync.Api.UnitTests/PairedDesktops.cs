@@ -108,13 +108,11 @@ internal sealed class PairedDesktops : IDisposable
 
             _session = new TaskSyncSession(
                 new TaskSyncClient(http),
-                new TaskFeedMerge(new TaskReplication(_tasks), goals: goals, impediments: impediments),
-                new TaskReplication(_tasks),
+                new TaskFeedMerge(new TaskReplication(_tasks, goals: goals, impediments: impediments)),
+                new TaskReplication(_tasks, goals: goals, impediments: impediments),
                 new FileTaskSyncStateStore(Path.Combine(root, "sync-state.json")),
                 new InMemoryDeviceCredentialStore(credential),
-                TimeProvider.System,
-                goals: goals,
-                impediments: impediments);
+                TimeProvider.System);
         }
 
         /// <summary>The HTTP client this desktop talks to the service through, already

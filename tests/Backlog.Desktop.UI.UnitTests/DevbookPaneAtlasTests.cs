@@ -265,8 +265,9 @@ public sealed class DevbookPaneAtlasTests : IDisposable
         var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog");
         Assert.Empty(errors);
 
-        // Two sections and no more, matching the two folders on disk, so the pane
-        // opens on Domain and the atlas has exactly one other scope to widen from.
+        // Two sections and no more, matching the two folders on disk, so the atlas
+        // has exactly one other scope to widen from. Render presses Domain because
+        // its atlas is the one these tests read.
         var repository = Assert.Single(repositories) with
         {
             CloneDirectory = root,
@@ -311,7 +312,7 @@ public sealed class DevbookPaneAtlasTests : IDisposable
     private sealed record Harness(BunitContext Context, string RepositoryAlias) : IAsyncDisposable
     {
         public IRenderedComponent<DevbookPane> Render() =>
-            Context.Render<DevbookPane>(parameters => parameters.Add(pane => pane.RepositoryAlias, RepositoryAlias));
+            Context.Render<DevbookPane>(parameters => parameters.Add(pane => pane.RepositoryAlias, RepositoryAlias)).OpenSection("domain");
 
         /// <summary>The pane in a host that answers the Lobes atlas.</summary>
         public IRenderedComponent<DevbookPane> Render(Action<string> onOpenLobesAtlas) =>

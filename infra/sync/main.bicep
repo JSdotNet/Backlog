@@ -28,7 +28,7 @@ param cosmosLocation string = 'swedencentral'
 @description('Container image for the sync service. Left empty on the first provision so a public placeholder runs; azd sets it to the built image on every deploy after that.')
 param containerImage string = ''
 
-@description('Cosmos DB database holding the replica containers — tasks, sessions, annotations, devbookSubjects, knowledgeEvents, notifications and notificationReplies — and the two registry containers beside them.')
+@description('Cosmos DB database holding the replica containers — tasks, sessions, annotations, devbookSubjects, factoryConfigurations, knowledgeEvents, notifications and notificationReplies — and the two registry containers beside them.')
 param databaseName string = 'backlog'
 
 // ADR 0005 fixes this at 180 days. It is provisioned rather than written into
@@ -503,6 +503,45 @@ resource devbookSubjectsContainer 'Microsoft.DocumentDB/databaseAccounts/sqlData
         excludedPaths: [
           {
             path: '/"_etag"/?'
+          }
+        ]
+      }
+    }
+  }
+}
+
+// `factoryConfigurations` — each repository's factory configuration (local ADR 0081 §1),
+// one document per repository and record kind, travelling between a person's desktops on the
+// devbookSubjects container's terms: the strictly later write wins whole. No defaultTtl at
+// all: a factory record is never deleted, so there is nothing to expire. The configurations
+// are opaque JSON text the service never queries, so the versions are not indexed.
+resource factoryConfigurationsContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@2024-11-15' = {
+  parent: cosmosDatabase
+  name: 'factoryConfigurations'
+  properties: {
+    resource: {
+      id: 'factoryConfigurations'
+      partitionKey: {
+        paths: [
+          '/ownerId'
+        ]
+        kind: 'Hash'
+        version: 2
+      }
+      indexingPolicy: {
+        indexingMode: 'consistent'
+        automatic: true
+        includedPaths: [
+          {
+            path: '/*'
+          }
+        ]
+        excludedPaths: [
+          {
+            path: '/"_etag"/?'
+          }
+          {
+            path: '/configuration/versions/*'
           }
         ]
       }
@@ -1251,6 +1290,10 @@ resource syncApp 'Microsoft.App/containerApps@2024-03-01' = {
             {
               name: 'Sync__Cosmos__DevbookSubjectsContainerName'
               value: devbookSubjectsContainer.name
+            }
+            {
+              name: 'Sync__Cosmos__FactoryConfigurationsContainerName'
+              value: factoryConfigurationsContainer.name
             }
             {
               name: 'Sync__Cosmos__KnowledgeEventsContainerName'

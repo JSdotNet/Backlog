@@ -44,6 +44,291 @@ public class DevbookFolderSourceBranchTests : IDisposable
         if (pending is not null) await pending;
     }
 
+    // --- The evidence source -----------------------------------------------------
+
+    private const string PublishedRun = "3f9c2e1/journeys/.devbook/domain/work/scenarios/fill-the-backlog/run.json";
+
+    /// <summary>A repository's evidence is the snapshot of <c>evidence/main</c>: the
+    /// first ask starts its index download without waiting on it and answers none,
+    /// the download landing is announced, and the next ask names the evidence commit
+    /// and where each published run sits.</summary>
+    [Fact]
+    public async Task The_evidence_ref_is_fetched_on_demand_and_names_its_commit()
+    {
+        var snapshotPath = Path.Combine(_root, "evidence");
+        var cache = new StubSnapshotCache(snapshotPath, fetched: false, PublishedRun, "3f9c2e1/manifest.json") { FetchGate = new TaskCompletionSource() };
+        var settings = Settings();
+        var source = Source(settings, cache);
+        var announced = 0;
+        source.Changed += () => Interlocked.Increment(ref announced);
+
+        Assert.Null(await source.PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken));
+        var pending = source.PendingEvidenceFetch(settings.Current.Find("backlog")!);
+        cache.FetchGate!.TrySetResult();
+        if (pending is not null) await pending;
+        var evidence = await source.PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, announced);
+        Assert.NotNull(evidence);
+        Assert.Equal(DevbookEvidence.DefaultRef, evidence.Ref);
+        Assert.Equal("sha-1", evidence.Commit);
+        Assert.Equal(1, cache.Fetches);
+        Assert.Equal(
+            Path.Combine(snapshotPath, "3f9c2e1", "journeys", ".devbook", "domain", "work", "scenarios", "fill-the-backlog"),
+            evidence.RunFolder(".devbook/domain/work/scenarios/fill-the-backlog"));
+
+        // A second ask inside the recheck interval asks GitHub nothing.
+        Assert.NotNull(await source.PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken));
+        Assert.Equal(1, cache.Fetches);
+    }
+
+    /// <summary>A repository that never published has no evidence and reads as
+    /// before: the failed fetch announces nothing, so no panel reloads for it.</summary>
+    [Fact]
+    public async Task A_repository_without_the_evidence_ref_has_no_evidence()
+    {
+        var cache = new StubSnapshotCache(Path.Combine(_root, "evidence"), fetched: false) { Failure = "No branch evidence/main." };
+        var settings = Settings();
+        var source = Source(settings, cache);
+        var announced = 0;
+        source.Changed += () => Interlocked.Increment(ref announced);
+
+        Assert.Null(await source.PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken));
+        if (source.PendingEvidenceFetch(settings.Current.Find("backlog")!) is { } pending) await pending;
+        Assert.Null(await source.PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken));
+        Assert.Equal(0, announced);
+        Assert.Null(await new DevbookFolderSource(Settings(), Workspace()).PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>An evidence file is fetched when it is not on disk, and nothing
+    /// outside the evidence is ever asked for.</summary>
+    [Fact]
+    public async Task Evidence_files_are_fetched_only_inside_the_evidence_and_only_when_missing()
+    {
+        var snapshotPath = Path.Combine(_root, "evidence");
+        var cache = new StubSnapshotCache(snapshotPath, fetched: true, PublishedRun);
+        var source = Source(Settings(), cache);
+        var evidence = await source.PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken);
+        Assert.NotNull(evidence);
+        var folder = evidence.RunFolder(".devbook/domain/work/scenarios/fill-the-backlog")!;
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "run.json"), "{}");
+
+        await source.PrepareEvidenceFilesAsync(
+            evidence,
+            [Path.Combine(folder, "run.json"), Path.Combine(folder, "cart.png"), Path.Combine(_root, "elsewhere.png")],
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(["3f9c2e1/journeys/.devbook/domain/work/scenarios/fill-the-backlog/cart.png"], Assert.Single(cache.Selections));
+    }
+
+    // --- The repository's own evidence source ---------------------------------------
+
+    /// <summary>A repository that names another ref is read from that ref, and every
+    /// file of it is fetched from there too.</summary>
+    [Fact]
+    public async Task A_repository_that_names_an_evidence_ref_is_read_from_it()
+    {
+        var cache = new StubSnapshotCache(Path.Combine(_root, "evidence"), fetched: true, PublishedRun);
+        var settings = Settings();
+        Assert.Null(settings.SetEvidenceSource("backlog", "evidence/release", null));
+        var source = Source(settings, cache);
+
+        var evidence = await source.PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken);
+        Assert.NotNull(evidence);
+        if (source.PendingEvidenceFetch(settings.Current.Find("backlog")!) is { } pending) await pending;
+        await source.PrepareEvidenceFilesAsync(
+            evidence,
+            [Path.Combine(evidence.RunFolder(".devbook/domain/work/scenarios/fill-the-backlog")!, "cart.png")],
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("evidence/release", evidence.Ref);
+        Assert.All(cache.Refs, used => Assert.Equal("evidence/release", used));
+        Assert.NotEmpty(cache.Refs);
+    }
+
+    /// <summary>An empty ref turns the evidence source off: no evidence, and GitHub is
+    /// never asked for it, so the viewers read the chapter's own runs as before.</summary>
+    [Fact]
+    public async Task An_empty_evidence_ref_turns_the_source_off()
+    {
+        var cache = new StubSnapshotCache(Path.Combine(_root, "evidence"), fetched: true, PublishedRun);
+        var settings = Settings();
+        Assert.Null(settings.SetEvidenceSource("backlog", "", null));
+        var source = Source(settings, cache);
+
+        Assert.Null(await source.PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken));
+        Assert.Null(source.PendingEvidenceFetch(settings.Current.Find("backlog")!));
+        Assert.Equal(0, cache.Fetches);
+        Assert.Empty(cache.Refs);
+    }
+
+    /// <summary>A prefix narrows the evidence to the folder it names inside the ref: a
+    /// run published outside it is no run of this repository's, and the files keep
+    /// their ref-relative paths so they are fetched where they are.</summary>
+    [Fact]
+    public async Task A_prefix_reads_only_the_runs_under_it()
+    {
+        const string underMain = "main/journeys/.devbook/domain/work/scenarios/fill-the-backlog/run.json";
+        const string outside = "release/3f9c2e1/journeys/.devbook/domain/work/scenarios/fill-the-backlog/run.json";
+        var snapshotPath = Path.Combine(_root, "evidence");
+        var cache = new StubSnapshotCache(snapshotPath, fetched: true, outside, underMain);
+        var settings = Settings();
+        Assert.Null(settings.SetEvidenceSource("backlog", null, "main"));
+
+        var evidence = await Source(settings, cache).PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken);
+
+        Assert.NotNull(evidence);
+        Assert.Equal(DevbookEvidence.DefaultRef, evidence.Ref);
+        Assert.Equal("main", evidence.Prefix);
+        Assert.Equal([underMain], evidence.Files);
+        Assert.Equal(
+            Path.Combine(snapshotPath, "main", "journeys", ".devbook", "domain", "work", "scenarios", "fill-the-backlog"),
+            evidence.RunFolder(".devbook/domain/work/scenarios/fill-the-backlog"));
+    }
+
+    /// <summary>Changing the source is read at the next ask, not after a restart.</summary>
+    [Fact]
+    public async Task A_changed_source_is_read_at_the_next_ask()
+    {
+        var cache = new StubSnapshotCache(Path.Combine(_root, "evidence"), fetched: true, PublishedRun, "other/journeys/x/run.json");
+        var settings = Settings();
+        var source = Source(settings, cache);
+
+        Assert.Equal(2, (await source.PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken))!.Files.Count);
+
+        Assert.Null(settings.SetEvidenceSource("backlog", null, "other"));
+        Assert.Equal(["other/journeys/x/run.json"], (await source.PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken))!.Files);
+
+        Assert.Null(settings.SetEvidenceSource("backlog", "", null));
+        Assert.Null(await source.PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken));
+    }
+
+    // --- A feature branch's evidence ref ----------------------------------------------
+
+    private const string BranchRef = "evidence/claude-guest-checkout";
+
+    /// <summary>A feature branch's evidence is its own ref, read whole: the repository's
+    /// custom evidence ref and folder are the default branch's alone. The first ask waits
+    /// on the index download, which only the ref asked for, and the next asks GitHub
+    /// nothing inside the recheck interval, however the ref is spaced.</summary>
+    [Fact]
+    public async Task A_branch_evidence_ref_is_read_whole_beside_the_configured_one()
+    {
+        var cache = new StubSnapshotCache(Path.Combine(_root, "evidence"), fetched: false, "abc1234/manifest.json", "abc1234/capture/03-paid.png");
+        var settings = Settings();
+        Assert.Null(settings.SetEvidenceSource("backlog", "proof/main", "main"));
+        var source = Source(settings, cache);
+
+        var evidence = await source.PrepareBranchEvidenceAsync("backlog", BranchRef, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(evidence);
+        Assert.Equal(BranchRef, evidence.Ref);
+        Assert.Equal(string.Empty, evidence.Prefix);
+        Assert.Equal(["abc1234/manifest.json", "abc1234/capture/03-paid.png"], evidence.Files);
+        Assert.Equal([BranchRef], cache.Refs);
+
+        Assert.Equal(BranchRef, (await source.PrepareBranchEvidenceAsync("backlog", $" {BranchRef} ", TestContext.Current.CancellationToken))?.Ref);
+        Assert.Equal(1, cache.Fetches);
+    }
+
+    /// <summary>A branch ref's download landing reloads no open panel: its one reader
+    /// waited on it, and a pull request list probing every branch must not reload the
+    /// Devbook once per branch. The configured ref still announces its own.</summary>
+    [Fact]
+    public async Task A_branch_evidence_ref_that_lands_announces_nothing()
+    {
+        var cache = new StubSnapshotCache(Path.Combine(_root, "evidence"), fetched: false, "abc1234/manifest.json") { PerRef = true };
+        var settings = Settings();
+        var source = Source(settings, cache);
+        var announced = 0;
+        source.Changed += () => Interlocked.Increment(ref announced);
+
+        Assert.NotNull(await source.PrepareBranchEvidenceAsync("backlog", BranchRef, TestContext.Current.CancellationToken));
+        Assert.NotNull(await source.PrepareBranchEvidenceAsync("backlog", "evidence/claude-other", TestContext.Current.CancellationToken));
+
+        Assert.Equal(2, cache.Fetches);
+        Assert.Equal(0, announced);
+    }
+
+    /// <summary>The configured ref and a branch ref are cached apart: asking one never
+    /// answers with the other.</summary>
+    [Fact]
+    public async Task The_configured_and_a_branch_evidence_ref_are_cached_apart()
+    {
+        var cache = new StubSnapshotCache(Path.Combine(_root, "evidence"), fetched: true, PublishedRun);
+        var source = Source(Settings(), cache);
+
+        Assert.Equal(DevbookEvidence.DefaultRef, (await source.PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken))?.Ref);
+        Assert.Equal(BranchRef, (await source.PrepareBranchEvidenceAsync("backlog", BranchRef, TestContext.Current.CancellationToken))?.Ref);
+        Assert.Equal(DevbookEvidence.DefaultRef, (await source.PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken))?.Ref);
+    }
+
+    /// <summary>A branch that never published has no ref; the miss is remembered per
+    /// spelling, so a list that asks on every render costs GitHub one request per
+    /// spelling per interval and reloads no panel.</summary>
+    [Fact]
+    public async Task A_missing_branch_evidence_ref_is_asked_for_once_per_interval()
+    {
+        const string dashed = "evidence/Claude-Guest_Checkout";
+        var cache = new StubSnapshotCache(Path.Combine(_root, "evidence"), fetched: false) { Failure = $"No branch {BranchRef}." };
+        var source = Source(Settings(), cache);
+        var announced = 0;
+        source.Changed += () => Interlocked.Increment(ref announced);
+
+        foreach (var _ in Enumerable.Range(0, 3))
+        {
+            Assert.Null(await source.PrepareBranchEvidenceAsync("backlog", BranchRef, TestContext.Current.CancellationToken));
+            Assert.Null(await source.PrepareBranchEvidenceAsync("backlog", dashed, TestContext.Current.CancellationToken));
+        }
+
+        Assert.Equal([BranchRef, dashed], cache.Refs);
+        Assert.Equal(0, announced);
+    }
+
+    /// <summary>A repository whose evidence source is off reads no branch's evidence
+    /// either, and GitHub is never asked.</summary>
+    [Fact]
+    public async Task An_evidence_source_turned_off_reads_no_branch_evidence()
+    {
+        var cache = new StubSnapshotCache(Path.Combine(_root, "evidence"), fetched: true, "abc1234/manifest.json");
+        var settings = Settings();
+        Assert.Null(settings.SetEvidenceSource("backlog", "", null));
+        var source = Source(settings, cache);
+
+        Assert.Null(await source.PrepareBranchEvidenceAsync("backlog", BranchRef, TestContext.Current.CancellationToken));
+        Assert.Equal(0, cache.Fetches);
+        Assert.Empty(cache.Refs);
+        Assert.Null(await new DevbookFolderSource(Settings(), Workspace()).PrepareBranchEvidenceAsync("backlog", BranchRef, TestContext.Current.CancellationToken));
+        Assert.Null(await source.PrepareBranchEvidenceAsync("unknown", BranchRef, TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>The configured ref is the default branch's evidence, never a feature
+    /// branch's, so asking for it as a branch's answers none.</summary>
+    [Fact]
+    public async Task The_configured_evidence_ref_is_no_branch_s()
+    {
+        var cache = new StubSnapshotCache(Path.Combine(_root, "evidence"), fetched: true, "abc1234/manifest.json");
+        var source = Source(Settings(), cache);
+
+        Assert.Null(await source.PrepareBranchEvidenceAsync("backlog", DevbookEvidence.DefaultRef, TestContext.Current.CancellationToken));
+        Assert.Equal(0, cache.Fetches);
+    }
+
+    /// <summary>An archived repository's branch evidence is served from disk as it is,
+    /// and GitHub is never asked for it (local ADR 0029 §4).</summary>
+    [Fact]
+    public async Task An_archived_repository_s_branch_evidence_is_served_as_it_is()
+    {
+        var cache = new StubSnapshotCache(Path.Combine(_root, "evidence"), fetched: true, "abc1234/manifest.json");
+        var settings = TwoRepositories();
+        Assert.Null(settings.SetRepositoryArchived("backlog", archived: true));
+        var source = Source(settings, cache);
+
+        Assert.Equal(BranchRef, (await source.PrepareBranchEvidenceAsync("backlog", BranchRef, TestContext.Current.CancellationToken))?.Ref);
+        Assert.Equal(0, cache.Fetches);
+    }
+
     // --- The default repository (local ADR 0029) ---------------------------------
 
     /// <summary>The devbook-only composition answers an unscoped question for the
@@ -167,6 +452,131 @@ public class DevbookFolderSourceBranchTests : IDisposable
             new GitHubRepositoryRef("other", "JSdotNet", "Other")
         ]));
         return store;
+    }
+
+    // --- A review folder (local ADR 0077 §2) ------------------------------------
+
+    /// <summary>The list the menu draws a tab per folder from is the registry's, read
+    /// through the port, so Devbook never reaches for the repository itself.</summary>
+    [Fact]
+    public void The_review_folders_are_the_ones_the_registry_lists()
+    {
+        var settings = Settings();
+        Assert.Null(settings.AddReviewFolder("backlog", "defaults"));
+        Assert.Null(settings.AddReviewFolder("backlog", "docs/guides"));
+        var source = Source(settings, snapshots: null);
+
+        Assert.Equal(["defaults", "docs/guides"], source.ReviewFolders("backlog"));
+        Assert.Empty(source.ReviewFolders("nope"));
+        Assert.Empty(source.ReviewFolders(null));
+    }
+
+    [Fact]
+    public void A_port_that_predates_review_folders_lists_none() =>
+        Assert.Empty(((IDevbookFolderSource)new LegacyFolderSource()).ReviewFolders("backlog"));
+
+    /// <summary>The scenario "A clone with editing on": the folder reads from the
+    /// clone, and nothing in it is editable.</summary>
+    [Fact]
+    public void A_review_folder_reads_from_the_clone_and_is_never_editable()
+    {
+        var settings = Settings();
+        var clone = Path.Combine(_root, "clone");
+        Directory.CreateDirectory(Path.Combine(clone, "defaults", "guides"));
+        Assert.Null(settings.SetCloneDirectory("backlog", clone));
+        Assert.Null(settings.AddReviewFolder("backlog", "defaults"));
+
+        var location = Source(settings, new StubSnapshotCache(Path.Combine(_root, "snapshot"), fetched: true))
+            .Resolve(DevbookReviewFolders.Key("defaults"), "backlog");
+
+        Assert.True(location.Available);
+        Assert.Equal(DevbookSourceKind.LocalFolder, location.Source);
+        Assert.Equal(Path.Combine(clone, "defaults"), location.FullPath);
+        Assert.False(location.RepositoryArchived);
+        Assert.False(location.CanEdit);
+    }
+
+    /// <summary>The scenario "A device with no clone": the folder reads from the
+    /// snapshot of the repository's devbook branch, and a remark is keyed by that
+    /// branch as a section's is.</summary>
+    [Fact]
+    public void A_review_folder_reads_from_the_devbook_branchs_snapshot_without_a_clone()
+    {
+        var settings = Settings();
+        Assert.Null(settings.SetDevbookSource("backlog", "release/2.0", useLocalFolder: false));
+        Assert.Null(settings.AddReviewFolder("backlog", "defaults"));
+        var snapshot = Path.Combine(_root, "snapshot");
+
+        var location = Source(settings, new StubSnapshotCache(snapshot, fetched: true, "defaults/guides/setup.md"))
+            .Resolve(DevbookReviewFolders.Key("defaults"), "backlog");
+
+        Assert.True(location.Available);
+        Assert.Equal(DevbookSourceKind.Branch, location.Source);
+        Assert.Equal(Path.Combine(snapshot, "defaults"), location.FullPath);
+        Assert.Equal("release/2.0", location.Branch);
+        Assert.False(location.CanEdit);
+    }
+
+    [Fact]
+    public void A_folder_the_repository_does_not_list_is_unavailable()
+    {
+        var settings = Settings();
+        var clone = Path.Combine(_root, "clone");
+        Directory.CreateDirectory(Path.Combine(clone, "defaults"));
+        Assert.Null(settings.SetCloneDirectory("backlog", clone));
+
+        var location = Source(settings, snapshots: null).Resolve(DevbookReviewFolders.Key("defaults"), "backlog");
+
+        Assert.False(location.Available);
+        Assert.Contains("defaults", location.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>Local ADR 0029 §4 holds for a review folder as for a section: the
+    /// snapshot on disk reads as it is, nothing is fetched, and the location says the
+    /// repository is archived so no remark or state is written.</summary>
+    [Fact]
+    public async Task An_archived_repositorys_review_folder_reads_its_snapshot_and_fetches_nothing()
+    {
+        var settings = TwoRepositories();
+        Assert.Null(settings.AddReviewFolder("backlog", "defaults"));
+        Assert.Null(settings.SetRepositoryArchived("backlog", archived: true));
+        var cache = new StubSnapshotCache(Path.Combine(_root, "snapshot"), fetched: true, "defaults/guides/setup.md");
+        var source = Source(settings, cache);
+
+        var content = await source.PrepareContentAsync(DevbookReviewFolders.Key("defaults"), "backlog", cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.True(content.Available);
+        Assert.True(content.RepositoryArchived);
+        Assert.Empty(cache.Selections);
+        Assert.Equal(0, cache.Fetches);
+    }
+
+    [Fact]
+    public async Task Preparing_a_review_folders_content_fetches_that_folder()
+    {
+        var settings = Settings();
+        Assert.Null(settings.AddReviewFolder("backlog", "defaults"));
+        var cache = new StubSnapshotCache(Path.Combine(_root, "snapshot"), fetched: true, "defaults/guides/setup.md");
+
+        await Source(settings, cache).PrepareContentAsync(DevbookReviewFolders.Key("defaults"), "backlog", cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(["defaults/", "!_archify"], cache.Selections.Last());
+    }
+
+    // A fake written before review folders.
+    // Differs from StubFolderSource: implements only the port's required members, so the default ReviewFolders answers.
+    private sealed class LegacyFolderSource : IDevbookFolderSource
+    {
+        public event Action? Changed { add { } remove { } }
+
+        public void NotifyContentChanged()
+        {
+        }
+
+        public IReadOnlyList<DevbookFolderSetting> Folders(string? repositoryAlias) => [];
+
+        public DevbookFolderLocation Resolve(string key, string? repositoryAlias = null) =>
+            DevbookFolderLocation.Unavailable(key, "none");
     }
 
     // --- Reading a branch -----------------------------------------------------
@@ -669,10 +1079,14 @@ public class DevbookFolderSourceBranchTests : IDisposable
     {
         private readonly object _gate = new();
         private bool _fetched = fetched;
+        private readonly bool _fetchedAtStart = fetched;
 
         public int Fetches { get; private set; }
 
         public List<string[]> Selections { get; } = [];
+
+        /// <summary>The ref every fetch and ensure asked for, in order.</summary>
+        public List<string?> Refs { get; } = [];
 
         public TaskCompletionSource? FetchGate { get; init; }
 
@@ -681,13 +1095,20 @@ public class DevbookFolderSourceBranchTests : IDisposable
 
         public HashSet<string> FetchedPaths { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>When set, a fetch puts only its own ref on disk, so a test that
+        /// reads several refs sees each one's first fetch as the one that lands it.</summary>
+        public bool PerRef { get; init; }
+
+        private readonly HashSet<string> _fetchedRefs = new(StringComparer.Ordinal);
+
         public string SnapshotPath(GitHubRepositoryRef repository, string? branch) => path;
 
         public DevbookSnapshot? TryRead(GitHubRepositoryRef repository, string? branch)
         {
             lock (_gate)
             {
-                return _fetched ? new DevbookSnapshot(branch ?? "main", "sha-1", DateTimeOffset.UtcNow) : null;
+                var onDisk = PerRef ? _fetchedAtStart || _fetchedRefs.Contains(branch ?? string.Empty) : _fetched;
+                return onDisk ? new DevbookSnapshot(branch ?? "main", "sha-1", DateTimeOffset.UtcNow) : null;
             }
         }
 
@@ -718,13 +1139,21 @@ public class DevbookFolderSourceBranchTests : IDisposable
             string? branch,
             CancellationToken cancellationToken = default)
         {
-            lock (_gate) Fetches++;
+            lock (_gate)
+            {
+                Fetches++;
+                Refs.Add(branch);
+            }
 
             if (FetchGate is not null) await FetchGate.Task;
 
             if (Failure is not null) return DevbookSnapshotResult.Failed(TryRead(repository, branch), Failure);
 
-            lock (_gate) _fetched = true;
+            lock (_gate)
+            {
+                _fetched = true;
+                _fetchedRefs.Add(branch ?? string.Empty);
+            }
 
             return new DevbookSnapshotResult(TryRead(repository, branch), true, false, null);
         }
@@ -742,6 +1171,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
             CancellationToken cancellationToken = default)
         {
             Selections.Add([.. selection]);
+            lock (_gate) Refs.Add(branch);
 
             return Task.FromResult(Failure is not null
                 ? DevbookSnapshotResult.Failed(TryRead(repository, branch), Failure)

@@ -5,7 +5,7 @@ using JSdotNet.Domain.Testing;
 namespace Backlog.Modules.Sessions.Adapters.UnitTests.Rules;
 
 // The coverage gates (local ADR 0079 §4) for the Sessions rules this project proves. Every
-// rule of .devbook/domain/sessions/domain.invariants.md is answered for by exactly one gate:
+// rule of .devbook/domain/sessions/domain.invariants.md and domain.session-log.invariants.md is answered for by exactly one gate:
 // the adapters' own rules here, the Abstractions' rules on the types this project's suites
 // cover here, and every other Abstractions rule in Backlog.Modules.Sessions.UnitTests, whose
 // SessionsAdaptersHeldRules holds the same list of types.

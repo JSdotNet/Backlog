@@ -62,7 +62,7 @@ public sealed class DevbookAreaCatalogTests
 
         Assert.Equal("ai", areas[^1].Key);
         Assert.Equal("AI", areas[^1].Label);
-        Assert.Equal(["instructions", "domain", "arc42", "tech", "design", "ai"], areas.Select(area => area.Key));
+        Assert.Equal(["instructions", "arc42", "domain", "tech", "design", "ai"], areas.Select(area => area.Key));
     }
 
     /// <summary>

@@ -1,0 +1,332 @@
+@using Backlog.Modules.Devbook.Chapters
+@using Microsoft.Extensions.Logging
+@using Microsoft.Extensions.Logging.Abstractions
+@implements IDisposable
+@inject IDevbookFolderSource Folders
+@inject IServiceProvider Services
+
+@*
+    A review folder (local ADR 0077): a folder of the repository's own that the
+    person asked to read here, outside every devbook section. Read-only by
+    decision, not by accident — no Edit is offered whatever the switch says, so
+    the file view is never handed an editor. Remarks are kept as on any chapter,
+    and a record directly in an adr/ or tdr/ folder carries its state (local
+    ADR 0044 §5). The tab strip names the folder, so nothing here repeats it.
+*@
+
+<aside class="devbook-pane review-folder-devbook" data-testid="review-folder-panel" aria-label="@($"{Folder} review folder")">
+    <Alert Message="@_stateError" TestId="review-folder-state-error" Role="status" />
+
+    @if (_content is { } content)
+    {
+        <FileView @ref="_view"
+                  Name="@FileName(content.Path)"
+                  Path="@content.Path"
+                  Body="@content.Text"
+                  MaxHeight="@(null)"
+                  Fill="true"
+                  TestId="review-folder-file"
+                  AllowCopy="true"
+                  ShowFrontmatter="true"
+                  DevbookDocumentPath="@content.Path"
+                  OnDevbookNavigate="NavigateDevbookReferenceAsync"
+                  CanEditDevbookStatus="false"
+                  ShowDevbookStatus="@_switches.StatusShown"
+                  DevbookSubject="@SubjectState(content.Path)"
+                  OnDevbookSubjectStateChanged="ChangeSubjectState"
+                  Comments="@_comments"
+                  OnAddComment="@Remarks.Add"
+                  OnResolveComment="@Remarks.Resolve"
+                  OnEditComment="@Remarks.Edit"
+                  OnDeleteComment="@Remarks.Delete"
+                  CanEdit="false" />
+    }
+    else
+    {
+        <EmptyState BaseClass="devbook-empty"
+                    TestId="review-folder-empty"
+                    Title="@EmptyTitle"
+                    TitleCssClass="@(null)"
+                    Description="@_unavailable"
+                    DescriptionCssClass="@(null)"
+                    role="status" />
+    }
+</aside>
+
+@code {
+    /// <summary>The repository the review folder belongs to.</summary>
+    [Parameter]
+    public string? RepositoryAlias { get; set; }
+
+    /// <summary>The review folder, as the registry lists it.</summary>
+    [Parameter]
+    public string? Folder { get; set; }
+
+    /// <summary>The file picked in the menu, relative to the review folder.</summary>
+    [Parameter]
+    public string? SelectedPath { get; set; }
+
+    /// <summary>Raised when a reader follows a reference out of the file; the host
+    /// decides whether a section holds it.</summary>
+    [Parameter]
+    public EventCallback<DevbookChapterLink> OnNavigateToChapter { get; set; }
+
+    /// <summary>The file on screen: its repository path and its text.</summary>
+    private sealed record ReviewFile(string Path, string Text);
+
+    private ReviewFile? _content;
+    private string? _unavailable;
+    private string? _stateError;
+    private string? _branch;
+    private bool _archived;
+    private string? _loaded;
+    private int _read;
+    private bool _disposed;
+    private FileView? _view;
+    private IReadOnlyList<MarkdownComment> _comments = [];
+
+    private IDevbookAnnotationStore _annotations = null!;
+    private IDevbookSubjectStateStore _subjects = null!;
+    private DevbookViewerSwitches _switches = null!;
+
+    // Resolved once: a folder change can race disposal, and a provider already
+    // disposed would throw from inside the catch that logs it.
+    private ILogger _logger = NullLogger<ReviewFolderDevbookPanel>.Instance;
+
+    private string EmptyTitle => _unavailable is not null
+        ? "This review folder cannot be read"
+        : "Pick a file in this review folder to read it";
+
+    /// <summary>No remark control while the repository is archived (local ADR 0029 §4).</summary>
+    private DevbookRemarkCallbacks Remarks => DevbookRemarkControls.For(this, _archived, AddRemark, ResolveRemark, EditRemark, DeleteRemark);
+
+    protected override void OnInitialized()
+    {
+        _logger = Services.GetService<ILogger<ReviewFolderDevbookPanel>>() ?? (ILogger)NullLogger<ReviewFolderDevbookPanel>.Instance;
+        _annotations = Services.GetService<IDevbookAnnotationStore>() ?? new SessionDevbookAnnotationStore();
+        _subjects = Services.GetService<IDevbookSubjectStateStore>() ?? new SessionDevbookSubjectStateStore();
+        _annotations.Changed += OnStoreChanged;
+        _subjects.Changed += OnStoreChanged;
+        Folders.Changed += OnFoldersChanged;
+        _switches = DevbookScope.Watch(Services.GetService<DevbookScope>(), InvokeAsync, () =>
+        {
+            StateHasChanged();
+            return Task.CompletedTask;
+        });
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var asked = $"{RepositoryAlias}|{Folder}|{SelectedPath}";
+        if (string.Equals(asked, _loaded, StringComparison.Ordinal)) return;
+
+        _loaded = asked;
+        _stateError = null;
+        await LoadAsync();
+    }
+
+    /// <summary>
+    /// The picked file off the folder the source resolves the review key to —
+    /// the clone, or a branch snapshot fetched for this one path. Only the latest
+    /// read lands, because a read started for one file can finish after the
+    /// reader picked the next.
+    /// </summary>
+    private async Task LoadAsync()
+    {
+        var read = ++_read;
+        var (content, unavailable, branch, archived) = await ReadAsync(RepositoryAlias, Folder, SelectedPath);
+        if (read != _read || _disposed) return;
+
+        _content = content;
+        _unavailable = unavailable;
+        _branch = branch;
+        _archived = archived;
+        RefreshRemarks();
+    }
+
+    private async Task<(ReviewFile? Content, string? Unavailable, string? Branch, bool Archived)> ReadAsync(string? alias, string? folder, string? selected)
+    {
+        if (string.IsNullOrWhiteSpace(alias) || string.IsNullOrWhiteSpace(folder)) return (null, null, null, false);
+
+        var key = DevbookReviewFolders.Key(folder);
+        var location = string.IsNullOrWhiteSpace(selected)
+            ? Folders.Resolve(key, alias)
+            : await Folders.PrepareContentAsync(key, alias, [selected]);
+
+        if (!location.Available || string.IsNullOrWhiteSpace(location.FullPath))
+        {
+            return (null, location.Message ?? "The folder is not on this machine.", location.Branch, location.RepositoryArchived);
+        }
+
+        if (string.IsNullOrWhiteSpace(selected)) return (null, null, location.Branch, location.RepositoryArchived);
+
+        // The shared chapter loader keeps the path inside the folder and does the
+        // disk read; read-only, so the ref it hands back offers no write.
+        var relative = DevbookChapterKey.Normalize(selected);
+        var chapter = await DevbookChapterContent.LoadAsync(Services, key, location.FullPath, relative, canEdit: false);
+        if (chapter is not { Chapter: { } read, Text: { } text }) return (null, null, location.Branch, location.RepositoryArchived);
+
+        var within = DevbookChapterKey.Normalize(read.RelativePath);
+        return (new ReviewFile($"{folder.Trim().Replace('\\', '/').Trim('/')}/{within}", text), null, location.Branch, location.RepositoryArchived);
+    }
+
+    private static string FileName(string path) => path[(path.LastIndexOf('/') + 1)..];
+
+    // ---- state (local ADR 0044 §5) --------------------------------------------
+
+    /// <summary>
+    /// Which record the open file is, read off the one key rule (local ADR 0077 §3):
+    /// a section whose configured folder holds the file makes it that section's
+    /// record; otherwise a file directly in the review folder's adr/ or tdr/ is
+    /// one. The state is keyed by the repository path either way — the spelling
+    /// the arc42 panel keys a section's record by, so both tabs share it.
+    /// </summary>
+    private DevbookSubjectKind? SubjectKind(string path)
+    {
+        var reviewFolders = Folders.ReviewFolders(RepositoryAlias);
+        return DevbookSubjects.Classify(DevbookChapterKey.Canonical(path, Folders.Folders(RepositoryAlias), reviewFolders), reviewFolders);
+    }
+
+    /// <summary>A debt record's state is offered unless archived; a decision
+    /// record's is shown and never offered — its key carries the pull request it
+    /// is decided in, which this panel does not know.</summary>
+    private MetadataSubjectState? SubjectState(string path)
+    {
+        if (!_switches.StatusShown) return null;
+
+        switch (SubjectKind(path))
+        {
+            case DevbookSubjectKind.Debt:
+                var debt = DevbookSubject.Debt(DevbookChapterKey.Normalize(path));
+                return Describe(DevbookSubjectKind.Debt, _subjects.Get(RepositoryAlias, debt)) with
+                {
+                    Options = _archived ? [] : debt.States
+                };
+
+            case DevbookSubjectKind.Decision:
+                var key = DevbookChapterKey.Normalize(path);
+                var latest = _subjects.List(RepositoryAlias)
+                    .Where(state => state.Subject.Kind == DevbookSubjectKind.Decision
+                        && string.Equals(state.Subject.Key, key, StringComparison.Ordinal))
+                    .MaxBy(state => state.UpdatedAt);
+                return latest is null ? null : Describe(DevbookSubjectKind.Decision, latest);
+
+            default:
+                return null;
+        }
+    }
+
+    private static MetadataSubjectState Describe(DevbookSubjectKind kind, DevbookSubjectState? state) => new(
+        DevbookSubjects.KindName(kind),
+        state?.State,
+        DevbookLocalAuthor.Display(state?.By),
+        state?.At.ToLocalTime().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+
+    /// <summary>A state picked for an open debt record. An archived repository
+    /// refuses in words, as the arc42 panel does; the store's own refusals land in
+    /// the same alert.</summary>
+    private void ChangeSubjectState(string state)
+    {
+        if (_content is not { } content || SubjectKind(content.Path) is not DevbookSubjectKind.Debt) return;
+
+        if (_archived)
+        {
+            _stateError = DevbookWriteGuard.ArchivedMessage("Review folder");
+            return;
+        }
+
+        var outcome = _subjects.SetState(RepositoryAlias, DevbookSubject.Debt(content.Path), state, DevbookLocalAuthor.Name);
+        _stateError = outcome.IsRefused ? outcome.Message : null;
+    }
+
+    // ---- remarks ----------------------------------------------------------------
+
+    private void RefreshRemarks() =>
+        _comments = _content is { } content
+            ? DevbookRemarkControls.Shown(DevbookAnnotationComments.Comments(_annotations.List(RepositoryAlias, content.Path, _branch)), _archived)
+            : [];
+
+    private void AddRemark(int blockIndex)
+    {
+        if (_content is not { } content || _archived) return;
+
+        _annotations.Add(RepositoryAlias, content.Path, blockIndex, DevbookAnnotationComments.LocalAuthor, _view?.BlockDigestAt(blockIndex), branch: _branch);
+        RefreshRemarks();
+    }
+
+    private void ResolveRemark(string id)
+    {
+        if (_archived || DevbookAnnotationComments.AnnotationId(id) is not { } annotationId) return;
+        if (_annotations.Find(annotationId) is not { } annotation) return;
+
+        _annotations.SetResolved(annotationId, !annotation.Resolved);
+        RefreshRemarks();
+    }
+
+    private void EditRemark(MarkdownComment edited)
+    {
+        if (_archived || DevbookAnnotationComments.AnnotationId(edited.Id) is not { } annotationId) return;
+
+        _annotations.Edit(annotationId, edited.Body);
+        RefreshRemarks();
+    }
+
+    private void DeleteRemark(string id)
+    {
+        if (_archived || DevbookAnnotationComments.AnnotationId(id) is not { } annotationId) return;
+
+        _annotations.Delete(annotationId);
+        RefreshRemarks();
+    }
+
+    // ---- changes underneath -------------------------------------------------------
+
+    /// <summary>Replication, MCP or another panel changed a remark or a state;
+    /// raised on whichever thread wrote, so the redraw is marshalled.</summary>
+    private void OnStoreChanged()
+    {
+        if (_disposed) return;
+
+        _ = InvokeAsync(() =>
+        {
+            if (_disposed) return;
+
+            RefreshRemarks();
+            StateHasChanged();
+        });
+    }
+
+    /// <summary>The folder changed or moved: the same file read again. Raised off
+    /// the renderer with nothing underneath to catch a throw, so every failure is
+    /// logged and the last read stays on screen; the next parameter set asks
+    /// again.</summary>
+    private async void OnFoldersChanged()
+    {
+        try
+        {
+            await InvokeAsync(async () =>
+            {
+                if (_disposed) return;
+
+                await LoadAsync();
+                StateHasChanged();
+            });
+        }
+        catch (Exception ex)
+        {
+            LogRereadFailed(_logger, ex, Folder, RepositoryAlias);
+        }
+    }
+
+    private Task NavigateDevbookReferenceAsync(DevbookReference reference) =>
+        DevbookChapterLink.From(reference) is { } target ? OnNavigateToChapter.InvokeAsync(target) : Task.CompletedTask;
+
+    public void Dispose()
+    {
+        _disposed = true;
+        if (_annotations is not null) _annotations.Changed -= OnStoreChanged;
+        if (_subjects is not null) _subjects.Changed -= OnStoreChanged;
+        Folders.Changed -= OnFoldersChanged;
+        _switches?.Dispose();
+    }
+}

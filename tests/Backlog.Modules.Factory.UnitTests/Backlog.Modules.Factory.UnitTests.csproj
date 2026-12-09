@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Factory module's suite (local ADR 0081 §1): the checker against devbook's conformance
+    vectors, copied verbatim to tests/Fixtures/factory-conformance/, and the configuration use
+    case — versions, drafts, revert and the seed — over an in-memory store. And the Factory tab
+    (§2): the map's reading and edits of a configuration, held to the checker, and the tab's
+    screens rendered with bUnit over the real use case.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Factory\Backlog.Modules.Factory\Backlog.Modules.Factory.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Factory\Backlog.Modules.Factory.Abstractions\Backlog.Modules.Factory.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Factory\Backlog.Modules.Factory.UI\Backlog.Modules.Factory.UI.csproj" />
+    <ProjectReference Include="..\..\src\Core\Backlog.UI.Components\Backlog.UI.Components.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- FakeTimeProvider: who saved a version and when is read off the clock. -->
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="bunit" />
+  </ItemGroup>
+
+  <!-- bUnit's default wait for this process, set before any test runs; the file
+       says why. Linked per project because only the bUnit projects reference bUnit. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\BunitWaitTimeout.cs" Link="Shared\BunitWaitTimeout.cs" />
+  </ItemGroup>
+
+</Project>

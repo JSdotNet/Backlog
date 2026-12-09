@@ -287,8 +287,8 @@ public sealed class TaskSyncSessionSettingsTests
 
             var session = new TaskSyncSession(
                 new TaskSyncClient(http),
-                new TaskFeedMerge(new TaskReplication(tasks), activity: activity, myDay: myDay, iteration: iteration),
-                new TaskReplication(tasks),
+                new TaskFeedMerge(new TaskReplication(tasks, myDay: myDay, iteration: iteration), activity: activity),
+                new TaskReplication(tasks, myDay: myDay, iteration: iteration),
                 state,
                 new InMemoryDeviceCredentialStore(new DeviceCredential(
                     Guid.Parse("11111111-1111-1111-1111-111111111111"),
@@ -296,9 +296,7 @@ public sealed class TaskSyncSessionSettingsTests
                     "Workshop PC",
                     "a-registration-credential")),
                 new FakeTimeProvider(Morning.AddHours(6)),
-                activity: activity,
-                myDay: myDay,
-                iteration: iteration);
+                activity: activity);
 
             return iteration is not null
                 ? new Fixture(http, handler, session, bodies, copy => iteration.Held = (IterationSettingsCopyDto?)copy, iteration.Offered)

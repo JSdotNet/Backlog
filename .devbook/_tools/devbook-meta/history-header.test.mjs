@@ -19,7 +19,7 @@ const errors = (issues) => issues.filter((i) => i.severity === "error");
 const warnings = (issues) => issues.filter((i) => i.severity === "warning");
 const has = (issues, needle) => issues.some((i) => i.message.includes(needle));
 
-const ADR = ".devbook/arc42/adr/storage.md";
+const ADR = ".devbook/arc42/adr/0001-storage.md";
 const record = (history) => `# Storage\n\n${fence("date: 2026-10-20\n")}\nOne store.\n\n## Why\n\n${fence()}\nBecause.\n${history}`;
 const section = (table) => `\n## History\n\n${fence()}\n${table}`;
 const THREE = "| Date | Change | Why |\n| --- | --- | --- |\n| 2026-10-20 | One store. | Two drifted. |\n";
@@ -65,7 +65,7 @@ check(HISTORY_HEADER.join(" | ") === "Date | Change | Why", "the fixed header is
 }
 for (const [where, relPath, fileMeta] of [
     ["the adr/ index", ".devbook/arc42/adr/README.md", { index: "root" }],
-    ["a debt record", ".devbook/arc42/tdr/3-no-retry-budget.md", {}],
+    ["a debt record", ".devbook/arc42/tdr/0003-no-retry-budget.md", {}],
     ["chapter 9", ".devbook/arc42/09-architecture-decisions.md", {}],
 ]) {
     check(historyHeaderIssues(relPath, record(section(TWO)), fileMeta).length === 0, `${where} owes no History header`);

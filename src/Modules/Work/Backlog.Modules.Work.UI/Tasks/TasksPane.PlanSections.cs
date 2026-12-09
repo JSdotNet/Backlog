@@ -7,7 +7,7 @@ namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>
 /// The Plans view's main column while a plan is selected on the rail (local ADR 0072 §3;
-/// <c>.devbook/domain/work/features.md#plans-view</c>): the plan read as Now, Next and
+/// <c>.devbook/domain/work/features.task.md#plans-view</c>): the plan read as Now, Next and
 /// Later by <see cref="PlanSections"/>, and nothing else.
 /// </summary>
 public partial class TasksPane
@@ -57,7 +57,7 @@ public partial class TasksPane
             if (!string.Equals(_planFocus, selected.Tag, StringComparison.OrdinalIgnoreCase)) _planFocus = null;
         }
 
-        return PlanSections.Build(selected, State.PlanEntryStatesOf(selected.Tag, PlanRunOf(selected.Tag)), State.ResolvedDependsOn);
+        return PlanSections.Build(selected, State.PlanEntryStatesOf(selected.Tag, PlanRunOf(selected.Tag)), State.ResolvedDependsOn, State.RepositoryAliasFor);
     }
 
     /// <summary>The plan's run as the pane knows it: its open request, and the stage each

@@ -16,7 +16,13 @@ const DISPATCH = "resources/dispatch/assets";
 const ADAPTER = "skills/dispatch-sessions/assets";
 const dispatchAssets = fs.readdirSync(path.join(SHARED, DISPATCH)).filter((file) => file !== "fake-session-host.mjs");
 
+// The execute-plan brief, landing modes and handoff live in backlog-tools/resources/execute-plan/assets,
+// shared with backlog-herdr's execute-plan; this execute-plan reads its own copies.
+const PLAN = "resources/execute-plan/assets";
+const planAssets = fs.readdirSync(path.join(SHARED, PLAN));
+
 const copies = [
+  ...planAssets.map((file) => [`skills/execute-plan/assets/${file}`, `${PLAN}/${file}`]),
   ["hooks/backlog-grant.mjs", "hooks/backlog-grant.mjs"],
   ["tests/fake-backlog-app.mjs", "tests/fake-backlog-app.mjs"],
   ...dispatchAssets.map((file) => [`${ADAPTER}/${file}`, `${DISPATCH}/${file}`]),
@@ -33,4 +39,9 @@ for (const [own, shared] of copies) {
 test("the adapter's assets folder holds every shared dispatch asset and the adapter alone besides", () => {
   const held = fs.readdirSync(path.join(ROOT, ADAPTER)).sort();
   assert.deepEqual(held, [...dispatchAssets, "claude-desktop-host.mjs"].sort());
+});
+
+test("execute-plan's assets folder holds exactly the shared plan assets", () => {
+  const held = fs.readdirSync(path.join(ROOT, "skills/execute-plan/assets")).sort();
+  assert.deepEqual(held, [...planAssets].sort());
 });

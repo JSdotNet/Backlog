@@ -54,7 +54,42 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
             folders.Add(await ReadFolderAsync(folder, repositoryAlias, cancellationToken).ConfigureAwait(false));
         }
 
+        // The review folders after the sections, in the order the keys list them.
+        foreach (var key in visibleAreaKeys)
+        {
+            if (!DevbookTabKeys.TryReviewFolder(key, out var path)) continue;
+
+            folders.Add(await ReadReviewFolderAsync(key, path, repositoryAlias, cancellationToken).ConfigureAwait(false));
+        }
+
         return new DevbookMenuTree(folders);
+    }
+
+    /// <summary>
+    /// One review folder's tab (local ADR 0077 §2): the folder listed as it is, its
+    /// subfolders and Markdown files, with none of an area's conventions — no
+    /// outline, no generated titles, no domain units or instruction roots. Listed
+    /// through the folder source by the tab's own key, so it is read from the clone
+    /// or from the devbook branch's snapshot exactly as a section is. Every row's
+    /// path is relative to the review folder.
+    /// </summary>
+    private async Task<DevbookMenuNode> ReadReviewFolderAsync(string tabKey, string path, string? repositoryAlias, CancellationToken cancellationToken)
+    {
+        var location = await source.PrepareListingAsync(tabKey, repositoryAlias, cancellationToken).ConfigureAwait(false);
+
+        if (!location.Available || location.FullPath is null)
+        {
+            return new DevbookMenuNode(tabKey, path, path, DevbookMenuNodeKind.Folder, tabKey, [], false, location.Message);
+        }
+
+        var tree = source.FileTree(location);
+        var fullPath = location.FullPath;
+
+        return await Task.Run(() =>
+        {
+            var children = EnumerateChildren(tree, fullPath, fullPath, tabKey, DevbookMenuOutline.None, cancellationToken, skipDotEntries: true);
+            return new DevbookMenuNode(tabKey, path, path, DevbookMenuNodeKind.Folder, tabKey, children, true);
+        }, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>What every personal tab key starts with, so a tab of the Brain
@@ -606,8 +641,9 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
     /// has always sorted them.
     ///
     /// <para>A directory the convention has no entry for keeps that sort alone —
-    /// which is <c>arc42</c>, whose numbered chapters sequence themselves and whose
-    /// two record folders belong at 09.5 and 11.5, and anything below a bounded
+    /// which is <c>arc42</c>, whose numbered chapters sequence themselves, whose
+    /// <c>building-blocks</c> folder belongs at 05.5 and whose two record folders
+    /// belong at 09.5 and 11.5, and anything below a bounded
     /// context. That is rung five of ADR 0004's ladder: no convention has to read
     /// exactly as it did before there was one. A <c>_reading-order.json</c> is
     /// never read (local ADR 0016).</para>
@@ -731,8 +767,11 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
                 return "00-" + DocumentDevbookFolder.Ai.RootDocument;
             }
 
+            // arc42's unnumbered folders each carry the detail behind one numbered
+            // chapter, so each reads straight after that chapter.
             if (string.Equals(areaKey, "arc42", StringComparison.OrdinalIgnoreCase))
             {
+                if (string.Equals(node.Path, "building-blocks", StringComparison.OrdinalIgnoreCase)) return "05.5-building-blocks";
                 if (string.Equals(node.Path, "adr", StringComparison.OrdinalIgnoreCase)) return "09.5-adr";
                 if (string.Equals(node.Path, "tdr", StringComparison.OrdinalIgnoreCase)) return "11.5-tdr";
             }

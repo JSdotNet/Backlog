@@ -392,6 +392,123 @@ public sealed class C4LayoutGroupTests
         Assert.True(diagram.Nodes.Single(node => node.Alias == "backlog").Y > people.Y + people.Height);
     }
 
+    // ---- landing on the facing side --------------------------------------------------
+
+    /// <summary>
+    /// A tall column of bands beside the system: five groups, most of them holding one
+    /// card the system reaches by a single relationship, and Work tracking and Operations
+    /// each reached twice, so each drawn as one line to its band. The cards low in the
+    /// column sit further below the system than they sit right of it.
+    /// </summary>
+    private const string Column = """
+        workspace "Column" "For the facing-side tests" {
+            model {
+                backlog = softwareSystem "Prompt Backlog" "The system"
+                group "Capture sources" {
+                    youtube = softwareSystem "YouTube" "Feed" "External"
+                    email = softwareSystem "Email / IMAP" "Inbox" "External"
+                    websites = softwareSystem "Websites / RSS" "Pages" "External"
+                }
+                group "Work tracking" {
+                    github = softwareSystem "GitHub" "Issues" "External"
+                    specManager = softwareSystem "Spec Manager" "Specs" "External"
+                }
+                group "AI" {
+                    codingAgents = softwareSystem "Coding Agents" "Agents" "External"
+                }
+                group "Maps" {
+                    azureMaps = softwareSystem "Azure Maps" "Maps" "External"
+                }
+                group "Operations" {
+                    appInsights = softwareSystem "Application Insights" "Telemetry" "External"
+                    pushProvider = softwareSystem "Push Provider" "Alerts" "External"
+                }
+                backlog -> youtube "Polls"
+                backlog -> github "Syncs issues"
+                backlog -> specManager "Reads specs"
+                backlog -> codingAgents "Dispatches"
+                backlog -> azureMaps "Geocodes"
+                backlog -> appInsights "Sends telemetry"
+                backlog -> pushProvider "Sends notifications"
+            }
+            views {
+                systemContext backlog "context" "System Context" { include * }
+            }
+        }
+        """;
+
+    /// <summary>
+    /// The arrow lands on the side of the block that faces the system. A card low in
+    /// the column once took its line on its top edge — or, for a band, on the band's
+    /// top between two cards — because the curve was chosen by which way was longer,
+    /// not by which side faced.
+    /// </summary>
+    [Fact]
+    public void A_line_into_the_column_beside_leaves_the_facing_side_and_lands_on_the_facing_side()
+    {
+        var workspace = C4DslReader.Read(Column);
+        Assert.Empty(workspace.Problems);
+        var diagram = C4LayoutEngine.Build(workspace, workspace.View("context")!);
+
+        var backlog = Card(diagram, "backlog");
+        var outgoing = diagram.Edges.Where(edge => edge.FromAlias == "backlog").ToList();
+        Assert.Equal(5, outgoing.Count);
+
+        // The premise: some target sits further below the system than right of it.
+        Assert.Contains(outgoing, edge =>
+        {
+            var target = Target(diagram, edge);
+            return Math.Abs(target.Y + target.Height / 2 - (backlog.Y + backlog.Height / 2))
+                >= Math.Abs(target.X + target.Width / 2 - (backlog.X + backlog.Width / 2));
+        });
+
+        foreach (var edge in outgoing)
+        {
+            var target = Target(diagram, edge);
+            Assert.True(target.X >= backlog.X + backlog.Width, $"{edge.ToAlias} is not wholly right of the system");
+
+            var points = C4PathSampler.Along(edge.Path).ToList();
+            var (startX, startY) = points[0];
+            var (endX, endY) = points[^1];
+
+            Assert.True(Math.Abs(startX - (backlog.X + backlog.Width)) <= 1 && startY >= backlog.Y && startY <= backlog.Y + backlog.Height,
+                $"The line to {edge.ToAlias} leaves at {startX},{startY}, not the system's right side: {edge.Path}");
+            Assert.True(Math.Abs(endX - target.X) <= 1 && endY >= target.Y && endY <= target.Y + target.Height,
+                $"The line to {edge.ToAlias} lands at {endX},{endY}, not its left side at {target.X},{target.Y} {target.Width}x{target.Height}: {edge.Path}");
+
+            // And it arrives travelling into that side, so the arrowhead points at the
+            // block rather than down its edge.
+            var (beforeX, beforeY) = points[^3];
+            Assert.True(endX - beforeX > Math.Abs(endY - beforeY),
+                $"The line to {edge.ToAlias} arrives from {beforeX},{beforeY}, not from its left: {edge.Path}");
+
+            // It crosses no card it does not touch — for a band's line, its members included.
+            var members = edge.Group is null ? [] : Band(diagram, edge.Group).MemberAliases;
+            foreach (var card in diagram.Nodes.Where(node => node.Alias != edge.FromAlias && node.Alias != edge.ToAlias))
+            {
+                foreach (var (x, y) in points)
+                {
+                    var inside = x > card.X + 4 && x < card.X + card.Width - 4
+                        && y > card.Y + 4 && y < card.Y + card.Height - 4;
+
+                    Assert.False(inside, $"The line to {edge.ToAlias} runs through {card.Node.Name}{(members.Contains(card.Alias) ? " in its band" : "")}");
+                }
+            }
+        }
+    }
+
+    private static (double X, double Y, double Width, double Height) Target(C4Diagram diagram, C4PlacedEdge edge)
+    {
+        if (edge.Group is not null)
+        {
+            var band = Band(diagram, edge.Group);
+            return (band.X, band.Y, band.Width, band.Height);
+        }
+
+        var card = Card(diagram, edge.ToAlias);
+        return (card.X, card.Y, card.Width, card.Height);
+    }
+
     private static C4PlacedGroup Band(C4Diagram diagram, string name) =>
         Assert.Single(diagram.Groups, group => group.Name == name);
 

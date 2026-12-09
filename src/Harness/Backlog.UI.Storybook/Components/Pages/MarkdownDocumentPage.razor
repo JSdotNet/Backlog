@@ -71,9 +71,9 @@ All four are read-mode only. Press **Edit**: the author of a chapter is looking 
 
 A remark whose passage has gone lands in the group at the end, labelled *Passage changed* with a line on what to do: resolve or delete it, or leave a new remark where it belongs now. The body renders as inline Markdown — links, code spans, emphasis — and an author written as a tool's slug, such as `claude/chapter-review`, reads as a name with the slug on its title.
 
-`OnAddComment` hands back the block index a reader asked at. The host answers with an empty-bodied comment, and that emptiness is the whole of the trick: the view opens a comment with nothing said yet straight into its own textarea, so a reader who pressed the affordance can start typing immediately rather than pressing Edit on the placeholder it left behind. `OnEditComment` hands back the whole record with the body already replaced, `OnResolveComment` hands back an id to toggle, and `OnDeleteComment` hands back an id to take away outright — including the fresh draft's own id, when Cancel is pressed before anything was typed into it.
+`OnAddComment` hands back the block index a reader asked at. The host answers with an empty-bodied comment, and that emptiness is the whole of the trick: the view opens a comment with nothing said yet straight into its own textarea, so a reader who pressed the affordance can start typing immediately rather than pressing Edit on the placeholder it left behind. `OnEditComment` hands back the whole record with the body already replaced, `OnResolveComment` hands back an id to toggle, and `OnDeleteComment` hands back an id to take away outright — including the fresh draft's own id, when the box is closed with nothing typed into it or by Escape, and a remark's id when its text is cleared and kept.
 
-Hover a block for the affordance; a block that already has comments keeps it visible."
+Hover a block for the affordance; a block that already has comments keeps it visible. Or select some words in a block: a comment button floats beside the selection and starts a remark on the block the selection starts in, as does Ctrl+Alt+M. The remark is still anchored to that block; the words are only where the reader pointed."
            Code="@CommentCode"
            Source="@CommentSample">
         <div data-testid="markdown-commented">
@@ -97,7 +97,7 @@ Every remark is in the margin here, orphans included: a remark whose passage cha
 
 Hover or focus a remark and its block's own text is highlighted — a filled, solid edge for an anchored remark, a dashed edge and no fill for an orphan, which is only about here. The other way round, hover or focus a block and each of its anchored remarks comes forward with a strong edge; orphans stay as they are. Both are CSS alone, so a keyboard gets the same answer as a pointer.
 
-Editing works the same either way: a fresh remark opens straight into a box with Save and Cancel rather than committing on Enter, because a remark is prose and Enter has to stay a newline. The draft lives in the view until it is saved, so Cancel means something — for an existing remark it puts the wording back, and for a draft nobody has typed into yet it asks the host to drop it, through the same `OnDeleteComment` a saved remark's own Delete button uses."
+Editing works the same either way, with no Save and no Cancel: Enter, Tab or clicking away keeps what the box holds, Shift+Enter is the newline a longer remark needs, and Escape keeps nothing. The draft lives in the view until it is kept, so Escape means something — for an existing remark it puts the wording back, and for a fresh draft it asks the host to drop it, through the same `OnDeleteComment` a remark's own Delete button uses. Keeping an empty box asks the same: an empty remark is never stored."
            Code="@MarginCode"
            Source="@CommentSample">
         <div data-testid="markdown-commented-margin">
@@ -290,8 +290,8 @@ The spacing is measured: a small script (`backlogMarginNotes`) lifts each row's 
     private void EditComment(MarkdownComment edited) =>
         _comments = [.. _comments.Select(c => c.Id == edited.Id ? edited : c)];
 
-    /// <summary>Taken away outright — a saved remark's own Delete button, or a
-    /// fresh draft Cancel is abandoning rather than saving.</summary>
+    /// <summary>Taken away outright — a remark's own Delete button, a remark
+    /// cleared and kept, or a fresh draft closed empty or by Escape.</summary>
     private void DeleteComment(string id) =>
         _comments = [.. _comments.Where(c => c.Id != id)];
 
@@ -483,8 +483,8 @@ The spacing is measured: a small script (`backlogMarginNotes`) lifts each row's 
             private void Save(MarkdownComment edited) =>
                 _comments = [.. _comments.Select(c => c.Id == edited.Id ? edited : c)];
 
-            // Reached from a remark's own Delete button, and from Cancel on a
-            // draft nobody typed into — see the read view's own notes on that.
+            // Reached from a remark's own Delete button, from a remark cleared
+            // and kept, and from a fresh draft closed empty or by Escape.
             private void Delete(string id) => _comments = [.. _comments.Where(c => c.Id != id)];
         }
         """;

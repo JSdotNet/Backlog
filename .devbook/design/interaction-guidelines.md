@@ -42,6 +42,7 @@ the product has no save affordance.
 ### Save Timing and Debounce
 
 ```meta
+related: [".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md"]
 ```
 
 | Rule | Requirement |
@@ -51,8 +52,24 @@ the product has no save affordance.
 | Discrete actions | Discrete changes (reorder, toggle, checkbox, metadata edit, drop) MUST save **immediately** (no debounce). |
 | Max in-flight latency | If a save has no acknowledgement within ~5 s, the indicator MUST move from `Saving` toward `Offline`/retry. |
 | Local-first ordering | Update UI (optimistic) → write local canonical Markdown → background sync; editing MUST NOT wait on sync. |
+| Commit-on-leave text | A short entry that can be taken back — a rename, a margin remark — has no debounce. Enter, Tab or blur commits it; Shift+Enter adds a newline where the entry takes several lines; Escape reverts to the last committed text. A debounced save would leave Escape nothing to revert. |
 
 The indicator must never look stuck while a save is in flight.
+
+#### Margin remarks
+
+A margin remark (local ADR 0011) follows the commit-on-leave row: no Save, no
+Cancel.
+
+| Act | Result |
+|---|---|
+| Enter, Tab, or focus leaves the box | Commits; unchanged text writes nothing |
+| Shift+Enter | Newline in the box |
+| Escape | Reverts the box; the hosting pane stays open |
+| Fresh draft closed empty or with Escape | Discarded |
+| Existing remark cleared and committed | Deleted, never stored blank |
+| Text selected in a block that takes remarks | A floating comment button beside the selection opens a draft on the block where the selection starts |
+| Ctrl+Alt+M with such a selection | The floating button's press, shown or not |
 
 ### Optimistic UI
 
@@ -121,7 +138,7 @@ are last-write-wins** (`.devbook/arc42/08-crosscutting-concepts.md#storage-and-s
 |---|---|
 | New items | Concurrent creation MUST NOT conflict — both items are created (always-create). |
 | Edits | Concurrent edits to the same item resolve by **last-write-wins**; the most recent write is canonical. |
-| Saves on one device | A save made on a version another writer on the same device has since replaced is refused, not written over it (`.devbook/domain/work/requirements.md#requirement-a-write-made-on-an-older-version-is-refused`). The editor MUST reload the item with the unsaved edit merged onto it and say so beside the editor; it MUST NOT read Saved. |
+| Saves on one device | A save made on a version another writer on the same device has since replaced is refused, not written over it (`.devbook/domain/work/requirements.task.md#requirement-a-write-made-on-an-older-version-is-refused`). The editor MUST reload the item with the unsaved edit merged onto it and say so beside the editor; it MUST NOT read Saved. |
 | Non-destructive surfacing | When last-write-wins discards a local change, the UI MUST surface the `Conflict` state, never silently losing edits. |
 | Superseded version | The UI SHOULD offer access to the superseded version where available. |
 | No blocking merge UI | Conflict handling MUST NOT block editing with a mandatory merge dialog; resolution is automatic, notification is passive. |
@@ -409,7 +426,7 @@ related: [".devbook/design/typography-and-layout.md#z-index-scale"]
 - **One action:** an offer the person can safely miss, because another screen
   lists the same thing, is the only kind. It keeps the longer dwell an error
   takes. The example is the roadmap's archive offer for a finished plan's project
-  note (`.devbook/domain/work/features.md#archiving-a-finished-plans-project-note`),
+  note (`.devbook/domain/work/features.plan.md#archiving-a-finished-plans-project-note`),
   which the weekly review lists again.
 
 - **Inline confirmation:** an example is a brief saved-confirmation flash on a
@@ -728,7 +745,7 @@ hold unchanged; these rules hold only where the host asks for the quiet look.
 |---|---|
 | Only the Tasks pane | The quiet look is the Tasks pane's. Every other list keeps its plain row. |
 | Status pill | The status keeps the same filled pill selector as every other row. |
-| Done in a plan is filled | A task row in a plan shows its plan state as text, except Done, which is a filled `settled` badge. |
+| A plan row is a list row | A task row in a plan is drawn as a row without a plan: the card, the circle, the repository pill and the status pill. |
 | Plan task row | A task row in a plan carries the completion checkbox and its latest pull request link, as a task without a plan does. |
 | Trailing slot | After the badges the row ends in two 26px borderless icon buttons: copy, then queue. |
 | Copy on demand | The copy shows on hover and on focus; where nothing hovers it stays shown. |
@@ -737,14 +754,20 @@ hold unchanged; these rules hold only where the host asks for the quiet look.
 
 - **Status pill:** status as coloured text was tried and dropped: the pill
   reads faster down a long list and is the control people already know.
-- **Done in a plan is filled:** a plan reads as finished work at a glance only
-  if its done rows stand out from its open ones (local ADR 0072 §5). The badge
-  takes `color-success` as its surface and `color-border-strong` as its edge,
-  per `color-scheme.md#badge-and-chip-tones`. It sits inside the row button, so
-  pressing it opens the entry; the checkbox, not the badge, changes the state.
-  A done row outside a plan keeps its status pill.
-- **Plan task row:** left to right, the completion checkbox, the row button,
-  then the pull request link and the trailing slot (local ADR 0072 §5).
+- **A plan row is a list row:** a plan view that looked unlike the list read as a
+  second product. The plan state takes the status pill in the colour of the status
+  it maps to, so done rows still stand out from open ones (local ADR 0072 §5):
+  Done and Landed done, In plan session in progress, Ready and Queued with plan
+  ready, Held for you blocked, Waiting and Left for you draft. The circle's edge
+  wears the pill's colour, as on any row. The pill is not a picker: the
+  checkbox, not the pill, changes the state, and the row button's accessible name
+  carries the state the pill shows. A waves card holds its pills under its meta
+  line, the column being too narrow for them beside the title.
+- **Plan task row:** left to right, the completion checkbox, the row button with
+  the title over a sub-line of type, points and dependencies or the session's
+  stage, the session link, the pull request link in a column of one width, the
+  repository pill in a plan across repositories, then the status pill (local
+  ADR 0072 §5).
   - The checkbox is the one every task row has, per
     [Task Rows](#task-rows); a plan changes nothing about checking a task off.
   - The link names the latest pull request and its state, merged or open.
@@ -1427,7 +1450,7 @@ Review surface: storybook → *Integrations* → **Density and overflow**.
 ## Timelines and Roadmaps
 
 ```meta
-related: [".devbook/design/color-scheme.md#chart-roles", ".devbook/design/interaction-guidelines.md#keyboard-accessible-reordering", ".devbook/design/accessibility.md#keyboard-navigation", ".devbook/domain/work/requirements.md#reading-and-rescheduling-on-a-timeline"]
+related: [".devbook/design/color-scheme.md#chart-roles", ".devbook/design/interaction-guidelines.md#keyboard-accessible-reordering", ".devbook/design/accessibility.md#keyboard-navigation", ".devbook/domain/work/requirements.plan.md#reading-and-rescheduling-on-a-timeline"]
 ```
 
 A roadmap is a plan drawn against a time axis. It is the one surface in the
@@ -1519,6 +1542,23 @@ list under it, the foot.
 Where the idle turn starts, stops and pauses is the recorded deviation in
 [Motion and Reduced Motion](#motion-and-reduced-motion).
 
+## Collapsible Side Panel
+
+```meta
+related: [".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md#2-the-factory-tab-is-one-page-per-repository"]
+```
+
+A panel beside a map or diagram may fold away so the picture takes the full width. The
+Factory map's settings panel is the first.
+
+| Rule | Requirement |
+|---|---|
+| A disclosure | The hide button and the rail MUST carry `aria-expanded` and `aria-controls` naming the panel; the collapsed panel is `hidden`, so the reference still resolves. |
+| A rail, not nothing | Collapsed, the panel leaves a rail at least 44px (2.75rem) wide whose label says what a press does: "Show settings panel". |
+| Focus follows the press | Collapsing moves the focus to the rail; reopening from the rail moves it to the hide button. |
+| A selection reopens it | Picking something the panel edits opens it again; the view's own first selection does not. |
+| Remembered per device | The choice is kept on the device, expanded by default. |
+
 ## Devbook Status Marks
 
 ```meta
@@ -1526,7 +1566,7 @@ related: [".devbook/design/accessibility.md", ".devbook/design/color-scheme.md",
 ```
 
 **Run-state dots.** A scenarios file's dot in the Devbook menu reads one of four
-states — passed, failed, stale, never run — by shape as well as colour, and a
+states by shape as well as colour: passed, failed, stale or never run. A
 screen reader hears the state. A legend under the menu draws the four dots beside
 their words, so the shapes need not be learned.
 

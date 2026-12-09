@@ -80,6 +80,60 @@ public sealed class C4ZoomSurfaceTests : IDisposable
     }
 
     [Fact]
+    public void The_bar_carries_the_switches_and_one_thin_line_over_the_picture_carries_the_size()
+    {
+        var explorer = Render();
+
+        // The title is the bar's current step already: a screen reader's only.
+        Assert.Contains("sr-only", explorer.Find("[data-testid='c4-zoom-title']").ClassList);
+        Assert.Single(explorer.Find("[data-testid='c4-zoom-tools']").QuerySelectorAll("[data-testid='c4-zoom-scale']"));
+        Assert.Equal("100%", explorer.Find("[data-testid='c4-zoom-scale-percent']").TextContent);
+        Assert.Empty(explorer.FindAll("[data-testid='c4-zoom-legend']"));
+        Assert.DoesNotContain("Zoom", explorer.Find("[data-testid='c4-zoom-bar']").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_wheel_on_the_picture_sets_any_size_and_a_press_goes_to_the_nearest_step()
+    {
+        var explorer = Render();
+
+        await explorer.InvokeAsync(() => explorer.Instance.ZoomFromViewer(1.37, explorer.Instance.ZoomGeneration));
+        Assert.Equal(137, explorer.Instance.ScalePercent);
+        Assert.Contains("width: 137%", explorer.Find(".c4-zoom-explorer__canvas").GetAttribute("style"), StringComparison.Ordinal);
+
+        explorer.Find("[data-testid='c4-zoom-scale-in']").Click();
+        Assert.Equal(150, explorer.Instance.ScalePercent);
+
+        // A wheel report the press has since overruled is dropped.
+        await explorer.InvokeAsync(() => explorer.Instance.ZoomFromViewer(1.37, explorer.Instance.ZoomGeneration - 1));
+        Assert.Equal(150, explorer.Instance.ScalePercent);
+
+        await explorer.InvokeAsync(() => explorer.Instance.ZoomFromViewer(99, explorer.Instance.ZoomGeneration));
+        Assert.Equal(400, explorer.Instance.ScalePercent);
+    }
+
+    [Fact]
+    public void The_side_columns_fold_and_the_right_one_starts_folded()
+    {
+        var explorer = Render();
+
+        Assert.False(explorer.Instance.NavigationCollapsed);
+        Assert.True(explorer.Instance.AsideCollapsed);
+        Assert.Contains("c4-zoom-explorer__aside--collapsed", explorer.Find("[data-testid='c4-zoom-aside']").ClassList);
+        Assert.Equal("false", explorer.Find("[data-testid='c4-zoom-aside-toggle']").GetAttribute("aria-expanded"));
+
+        explorer.Find("[data-testid='c4-zoom-aside-toggle']").Click();
+        Assert.False(explorer.Instance.AsideCollapsed);
+        Assert.DoesNotContain("c4-zoom-explorer__aside--collapsed", explorer.Find("[data-testid='c4-zoom-aside']").ClassList);
+
+        explorer.Find("[data-testid='c4-zoom-nav-toggle']").Click();
+        Assert.True(explorer.Instance.NavigationCollapsed);
+        Assert.Contains("c4-zoom-explorer__nav--collapsed", explorer.Find("[data-testid='c4-zoom-nav']").ClassList);
+        // Folded, not dropped: the host's navigation keeps its own state under the fold.
+        Assert.Single(explorer.FindAll("[data-testid='host-nav']"));
+    }
+
+    [Fact]
     public void Plus_and_minus_size_the_picture_and_Fit_puts_it_back()
     {
         var explorer = Render();
@@ -95,8 +149,8 @@ public sealed class C4ZoomSurfaceTests : IDisposable
         explorer.Find("[data-testid='c4-zoom-scale-fit']").Click();
         Assert.Equal(100, explorer.Instance.ScalePercent);
 
-        for (var press = 0; press < 5; press++) explorer.Find("[data-testid='c4-zoom-scale-out']").Click();
-        Assert.Equal(50, explorer.Instance.ScalePercent);
+        for (var press = 0; press < 4; press++) explorer.Find("[data-testid='c4-zoom-scale-out']").Click();
+        Assert.Equal(10, explorer.Instance.ScalePercent);
         Assert.True(explorer.Find("[data-testid='c4-zoom-scale-out']").HasAttribute("disabled"));
     }
 
@@ -189,6 +243,14 @@ public sealed class C4ZoomSurfaceTests : IDisposable
         Assert.Empty(explorer.FindAll("[data-testid='c4-zoom-aside']"));
         Assert.Empty(explorer.FindAll("[data-testid='c4-zoom-view-summary']"));
         Assert.Contains("c4-zoom-explorer__surface--code", surface.ClassList);
+
+        // The fold of the right-hand column holds on the Code level: its type panel
+        // starts folded, and the − / Fit / + sit over the class boxes.
+        Assert.True(explorer.Find("[data-testid='c4-code-panel']").HasAttribute("hidden"));
+        explorer.Find("[data-testid='c4-zoom-aside-toggle']").Click();
+        Assert.False(explorer.Find("[data-testid='c4-code-panel']").HasAttribute("hidden"));
+        Assert.False(explorer.Instance.AsideCollapsed);
+        Assert.Single(explorer.Find(".c4-code__tools").QuerySelectorAll("[data-testid='c4-code-scale']"));
     }
 
     /// <summary>The picture names the ends of every line, so the viewer can light the
@@ -226,7 +288,7 @@ public sealed class C4ZoomSurfaceTests : IDisposable
         var explorer = Render(open: new C4ZoomOpen("capture-to-issue"));
         await explorer.InvokeAsync(() => explorer.Instance.NodeSelected(C4MermaidWriter.AliasOf("backlog.desktop"), "capture-to-issue"));
 
-        var aside = explorer.Find("[data-testid='c4-zoom-aside']");
+        var aside = explorer.Find("[data-testid='c4-zoom-aside'] > .c4-zoom-explorer__aside-body");
         Assert.Equal(
             ["c4-dynamic-steps", "c4-element-inspector"],
             aside.Children.Select(child => child.GetAttribute("data-testid")));
@@ -254,14 +316,14 @@ public sealed class C4ZoomSurfaceTests : IDisposable
         _ => C4ElementRecords.None
     };
 
-    /// <summary>The overlay switch sits in the view heading beside − / Fit / +, not in
-    /// a row of its own over the zoom bar, so the picture keeps that row's height.</summary>
+    /// <summary>The overlay switch rides on the zoom bar's own row, not in a row of its
+    /// own, so the picture keeps that row's height.</summary>
     [Fact]
-    public void On_the_surface_the_overlay_switch_sits_beside_the_scale_in_the_view_heading()
+    public void On_the_surface_the_overlay_switch_sits_on_the_zoom_bar()
     {
         var explorer = Render(recordsFor: Records);
 
-        var tools = explorer.Find(".c4-zoom-explorer__head [data-testid='c4-zoom-tools']");
+        var tools = explorer.Find("[data-testid='c4-zoom-bar'] [data-testid='c4-zoom-bar-tools']");
         Assert.Single(tools.QuerySelectorAll("[data-testid='c4-zoom-overlay']"));
         Assert.Single(explorer.FindAll("[data-testid='c4-zoom-overlay']"));
 

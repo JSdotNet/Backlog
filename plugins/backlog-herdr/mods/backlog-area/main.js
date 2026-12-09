@@ -1,0 +1,652 @@
+// One area of the Backlog layout (layouts/backlog.json): its header strip with full screen and
+// collapse, or, with props.rail, the 36 px rail it collapses to. props: { area, label, rail?, stack?,
+// full? } — full: false drops the full screen button (Activity, a card sized to its content;
+// the Queue). The strip names no area: what the area shows already says it, so `label` is the
+// rail's text and the buttons' tooltips. With props.footer it is instead the Menu's footer: one row,
+// Add machine with the layout settings and Settings buttons beside it.
+// Opened as an overlay it is the Backlog settings dialog, in three tabs (./buttons.js SETTINGS_TABS).
+// Layout (that button, or the palette's "Backlog layout settings", the way back while the Menu is
+// off): a switch per part of the layout (./layout-settings.js), kept in
+// <app home>/backlog/layout-settings.json and applied at once; the session header applies the stored
+// settings once per app start. Agents (the Agents header's gear, or the palette's "Backlog agents
+// settings"): each long-running agent's folder and the permission profiles, kept in
+// <app home>/backlog/agent-settings.json (./agent-settings.js, backlog-agents' copy). Mods: the mods'
+// self-update (./mods-update.js), offered when the installed backlog-herdr plugin is newer than the
+// stamp the last copy left: one click runs the plugin's scripts/install-mods.mjs. Never on its own.
+// With props.stack the strip also draws one tab per child of that stack, by its `title`: herdr-app
+// 0.1.20 takes a stack `header` only as an object naming a mod, not the "tabs" shorthand.
+//
+// The layout pairs every area column `<area>` with a hidden block `<area>-rail`. Collapsing
+// toggles both (`layout.toggle`); the session and tool columns are weights, so they take the
+// width. Full screen hides every other area and rail (`layout.hide`) and shows them again on the
+// way out (`layout.show`), giving a fixed-width area a weight meanwhile (`layout.resize`); the session area also zooms the focused pane of a split tab
+// (`pane.zoom`). The session header switches its Chat / Terminal stack (`layout.select`).
+//
+// props.scope says what the area covers (./scope.js). "session": the Session area and its Session
+// details share an accent underline and both name the session they show. The Queue's strip
+// carries the Dispatch switch, drawn from what backlog-queue publishes and handed back to it as a
+// request (DISPATCH), since only that mod talks to Backlog.
+
+import { View, div, svg } from "gpui-kit";
+import { v_flex, h_flex } from "gpui-base";
+import { mkdir, readFile } from "fs/promises";
+import { agents, appHome, checking, closeOverlay, exec, home, layout, nextCommand, panes, pickFolder, focused, props, readTextFile, run, shared, setShared, spaces, theme, updates, writeTextFile } from "herdr";
+import { badge, button as buttonStyle, fonts, message as messageStyle, palette, sectionHeader } from "./backlog-theme.js";
+import { PARTS, applyTo, canTurnOff, find, isOn, layoutCommands, settingsFrom, settingsPath, settingsText, withPart } from "./layout-settings.js";
+import { installedPluginFrom, stampFrom, stampPath, updateState, updateText } from "./mods-update.js";
+import { MODES, ensurePluginCacheFile, settingsFrom as agentSettingsFrom, settingsPath as agentSettingsPath, settingsText as agentSettingsText, withFolder, withProfile } from "./agent-settings.js";
+import { SELECTED, followedSessionName, sessionHeaderName, sessionHeaderTip } from "./scope.js";
+import { AGENT_SETTINGS_COMMAND, NEW_SESSION_COMMAND, NEW_SESSION_VIEW, SETTINGS_TAB, SETTINGS_TABS, commandCopy, headerButtons, settingsTabFrom } from "./buttons.js";
+
+export const AREAS = ["sidebar", "session", "session-sidebar", "tools", "queue"];
+// The area shown full screen: { area, shown: [ids hidden on the way in], zoomed: pane | null }.
+const FULL = "backlog.full";
+// What backlog-queue publishes for the rail's count.
+const QUEUE = "backlog.queue";
+// The Dispatch switch's click, for backlog-queue to carry out: { paused, at }.
+const DISPATCH = "backlog.queue.dispatch";
+const VIEWS = { stack: "views", chat: "chat", terminal: "main" };
+// The app start whose session header last applied the layout settings. shared() is persisted, so
+// the flag holds a token of this start rather than `true`: a restart applies them again.
+const APPLIED = "backlog.layoutApplied";
+const START = `${Date.now()}-${Math.random()}`;
+
+const rail = (area) => `${area}-rail`;
+
+const tree = () => layout();
+const exists = (id) => find(tree(), id) !== null;
+const hidden = (id) => find(tree(), id)?.hidden === true;
+
+// Opens the Backlog settings dialog on one of its tabs (./buttons.js settingsTabFrom).
+function openSettings(tab) {
+  setShared(SETTINGS_TAB, { tab, at: Date.now() });
+  run("mod.open", { name: "backlog-area" });
+}
+
+// Shows backlog-sessions' New session view in the Session area, expanding the area first.
+export function openNewSession() {
+  expand("session");
+  run("layout.select", { ...NEW_SESSION_VIEW });
+}
+
+export function collapse(area) {
+  if (!hidden(area)) run("layout.toggle", { id: area });
+  if (hidden(rail(area))) run("layout.toggle", { id: rail(area) });
+}
+
+export function expand(area) {
+  if (shared(FULL)) leaveFull();
+  if (hidden(area)) run("layout.toggle", { id: area });
+  if (!hidden(rail(area))) run("layout.toggle", { id: rail(area) });
+}
+
+function enterFull(area) {
+  const shown = AREAS.filter((a) => a !== area)
+    .flatMap((a) => [a, rail(a)])
+    .filter((id) => exists(id) && !hidden(id));
+  for (const id of shown) run("layout.hide", { id });
+  // A fixed-width area (the Menu) would keep its px with the rest of the row empty: it takes a
+  // weight while full screen and its px back on the way out.
+  const px = find(tree(), area)?.size?.px ?? null;
+  if (px !== null) run("layout.resize", { id: area, weight: 1 });
+  let zoomed = null;
+  if (area === "session") {
+    const f = focused();
+    const mine = panes().filter((p) => p.tab === f?.tab);
+    const pane = mine.find((p) => p.pane === f?.pane);
+    if (pane && mine.length > 1 && !pane.zoomed) {
+      run("pane.zoom", { pane: pane.pane });
+      zoomed = pane.pane;
+    }
+  }
+  setShared(FULL, { area, shown, zoomed, px });
+}
+
+function leaveFull() {
+  const full = shared(FULL);
+  if (!full) return;
+  if (full.px !== null && full.px !== undefined) run("layout.resize", { id: full.area, px: full.px });
+  for (const id of full.shown ?? []) run("layout.show", { id });
+  if (full.zoomed && panes().find((p) => p.pane === full.zoomed)?.zoomed) run("pane.zoom", { pane: full.zoomed });
+  setShared(FULL, null);
+}
+
+const message = (e) => String(e?.message ?? e);
+
+// The person's layout settings, as stored (`text`, the snapshot a write must still match) and read.
+async function loadLayoutSettings() {
+  const text = await readTextFile(settingsPath(appHome())).catch(() => null);
+  return { text, settings: settingsFrom(text) };
+}
+
+// Keeps the settings, unless the file changed since `text` was read (rejects then).
+async function saveLayoutSettings(text, settings) {
+  const next = settingsText(settings);
+  await mkdir(`${appHome()}/backlog`, { recursive: true });
+  await writeTextFile(settingsPath(appHome()), next, text);
+  return next;
+}
+
+// `tree` is herdr's layout() unless a toggle passes the one leaving full screen leaves.
+function applyLayout(settings, changed = null, tree = layout()) {
+  for (const c of layoutCommands(settings, tree, { changed })) run(c.command, c.args);
+}
+
+// Leaves full screen and answers the layout as it is once out of it: the areas full screen hid are
+// shown again whether or not layout() reflects those commands yet.
+function outOfFull() {
+  const full = shared(FULL);
+  leaveFull();
+  const shown = (full?.shown ?? []).map((id) => ({ command: "layout.show", args: { id } }));
+  return shown.length > 0 ? applyTo(layout(), shown) : layout();
+}
+
+// The installed backlog-herdr plugin and the mods' stamp, read once per dialog open and after an
+// update: { plugin, state } (./mods-update.js updateState).
+async function loadModsUpdate() {
+  const installed = await readFile(`${home()}/.claude/plugins/installed_plugins.json`, "utf8").catch(() => null);
+  const stamp = await readTextFile(stampPath(appHome())).catch(() => null);
+  const plugin = installedPluginFrom(installed);
+  return { plugin, state: updateState(plugin, stampFrom(stamp)) };
+}
+
+const NEWLINE = /\r?\n/;
+
+// The script's JSON summary as one line for the dialog, failures first.
+function updateFailure(summary, fallback) {
+  const failed = (summary?.checks ?? []).filter((c) => !c.ok).map((c) => `${c.name} failed its check`);
+  const all = [...(summary?.errors ?? []), ...failed];
+  return all.length > 0 ? all.join("; ") : fallback;
+}
+
+// The person's agent settings, as stored (`text`, the snapshot a write must still match) and read.
+async function loadAgentSettings() {
+  const text = await readTextFile(agentSettingsPath(appHome())).catch(() => null);
+  return { text, settings: agentSettingsFrom(text, { home: home() }) };
+}
+
+// Keeps the agent settings, unless the file changed since `text` was read (rejects then).
+async function saveAgentSettings(text, settings) {
+  const next = agentSettingsText(settings);
+  await mkdir(`${appHome()}/backlog`, { recursive: true });
+  await writeTextFile(agentSettingsPath(appHome()), next, text);
+  return next;
+}
+
+// The settings file `--settings` names when a profile's plugin-cache switch is on, written when
+// missing or changed. Its path, or null when it could not be written.
+const pluginCacheFile = () => ensurePluginCacheFile({
+  appHome: appHome(),
+  read: (path) => readTextFile(path),
+  write: (path, text, previous) => writeTextFile(path, text, previous),
+  mkdir: (folder) => mkdir(folder, { recursive: true }),
+}).catch(() => null);
+
+// The long-running agents whose folder the Agents tab sets: backlog-agents' agents.js AGENTS, by
+// key and title (tests/layout-settings.test.mjs holds the two lists together).
+export const AGENT_FOLDERS = Object.freeze([
+  { key: "orchestrator", title: "Orchestrator" },
+  { key: "tend-brain", title: "tend-brain" },
+  { key: "goal-tracker", title: "Goal tracker" },
+  { key: "assistant", title: "Assistant" },
+]);
+const PROFILE_TEXT = {
+  agents: ["Long-running agents", "The four agents above and each repository's project manager."],
+  entries: ["Entry sessions", "Sessions the orchestrator dispatches and execute-plan starts, each in its own worktree."],
+};
+const MODE_TEXT = { acceptEdits: "Accept edits", auto: "Auto", dontAsk: "Don't ask" };
+const TAB_TEXT = { layout: "Layout", agents: "Agents", mods: "Mods" };
+
+// A muted note under a section or a list.
+const hint = (t, text) => div().flex_none().px(8).pt(2).pb(4).text_size(11).text_color(t.muted).child(text);
+
+// An on/off switch, drawn alike everywhere in the dialog.
+const switchView = (t, on) => div().w(34).h(18).flex_none().rounded(9).p(2).flex().items_center()
+  .bg(on ? t.accent : t.background).border(1).border_color(on ? t.accent : t.border)
+  .when(on, (el) => el.justify_end())
+  .child(div().size(12).rounded(6).bg(on ? t.background : t.muted));
+
+// Where a switch that cannot go off says why.
+const GUARD = { sidebar: "The last menu list shown: turn the Menu off instead.", tools: "The last tool tab shown: turn Tool panes off instead." };
+
+export default class Area extends View {
+  // A dialog copy (props.overlay) is the Backlog settings dialog. Every other copy hears the palette's
+  // New session and Backlog agents settings (mod.json), and only the first header or rail shown
+  // (./buttons.js commandCopy) runs them; the session header also applies the stored layout settings
+  // once per app start.
+  init(_props, cx) {
+    const p = props() ?? {};
+    if (p.overlay) return this.initDialog(cx);
+    if (checking()) return;
+    if (p.area === "session" && !p.rail && !p.footer && shared(APPLIED) !== START) {
+      setShared(APPLIED, START);
+      // A start that cannot apply them leaves the layout as herdr restored it.
+      cx.spawn(async () => {
+        try {
+          applyLayout((await loadLayoutSettings()).settings);
+        } catch {}
+      });
+    }
+    cx.spawn(async (cx) => {
+      for (;;) {
+        const command = await nextCommand();
+        const { area, rail: isRail } = props() ?? {};
+        const mine = area ? `${area}-${isRail ? "rail" : "head"}` : null;
+        if (mine && commandCopy(tree()) === mine) {
+          if (command === NEW_SESSION_COMMAND) openNewSession();
+          else if (command === AGENT_SETTINGS_COMMAND) openSettings("agents");
+        }
+        cx.notify();
+      }
+    });
+  }
+
+  // --- The Backlog settings dialog -------------------------------------------------------------
+
+  initDialog(cx) {
+    this.overlay = props().overlay;
+    this.tab = "layout";
+    this.dialog = { text: null, settings: settingsFrom(null), loaded: false, busy: false, error: null };
+    this.agentSettings = { text: null, settings: agentSettingsFrom(null), loaded: false, busy: false, error: null };
+    this.mods = { loaded: false, plugin: null, state: updateState(null, null), busy: false, error: null, info: null };
+    if (checking()) return;
+    this.tab = settingsTabFrom(shared(SETTINGS_TAB));
+    setShared(SETTINGS_TAB, { tab: null, at: 0 });
+    cx.spawn(async (cx) => {
+      Object.assign(this.dialog, await loadLayoutSettings(), { loaded: true });
+      cx.notify();
+    });
+    cx.spawn(async (cx) => {
+      Object.assign(this.agentSettings, await loadAgentSettings(), { loaded: true });
+      cx.notify();
+    });
+    cx.spawn(async (cx) => {
+      try {
+        Object.assign(this.mods, await loadModsUpdate());
+      } catch (e) {
+        this.mods.error = `Could not read the mods' version: ${message(e)}`;
+      }
+      this.mods.loaded = true;
+      cx.notify();
+    });
+  }
+
+  // Copies the installed plugin's mods into herdr through its install-mods.mjs, only on this click.
+  // herdr reloads each mod as its files change; backlog-area, this dialog, goes last.
+  updateMods(cx) {
+    const m = this.mods;
+    if (m.busy || !m.state.available || !m.plugin) return;
+    m.busy = true;
+    m.error = null;
+    m.info = null;
+    const script = `${m.plugin.installPath}/scripts/install-mods.mjs`;
+    cx.spawn(async (cx) => {
+      try {
+        // A backlog-herdr before 0.17.0 ships no installer: say so rather than node's error.
+        if ((await readFile(script, "utf8").catch(() => null)) === null) {
+          throw new Error(`backlog-herdr ${m.plugin.version} has no scripts/install-mods.mjs at ${m.plugin.installPath}: one before 0.17.0, or an install whose folder is gone. Update the plugin, or run install-herdr.ps1`);
+        }
+        const r = await exec("node", [script, "--home", appHome(), "--json"], { timeout: 120000 });
+        let summary = null;
+        try {
+          summary = JSON.parse(String(r.stdout ?? "").trim().split(NEWLINE).pop() ?? "");
+        } catch {}
+        if (r.code === 0 && summary?.stamped) m.info = `Updated to ${summary.version}: ${summary.copied.length} copied and checked.`;
+        else m.error = `Not updated: ${updateFailure(summary, String(r.stderr || r.stdout || `exit ${r.code}`).trim())}`;
+      } catch (e) {
+        m.error = `Not updated: ${message(e)}`;
+      }
+      try {
+        Object.assign(m, await loadModsUpdate());
+      } catch {}
+      m.busy = false;
+      cx.notify();
+    });
+    cx.notify();
+  }
+
+  // The Mods tab: one status line, Update only while the plugin is newer than the stamp or there is
+  // none, a muted note on what Update does, then the last update's outcome.
+  modsTab(t) {
+    const m = this.mods;
+    const { available } = m.state;
+    return v_flex().id("backlog-mods").flex_none().gap(6)
+      .child(h_flex().flex_none().min_h(32).px(8).gap(8).items_center()
+        .child(div().flex_1().min_w(0).text_color(available ? t.foreground : t.muted)
+          .child(m.loaded ? updateText(m.state) : "Reading the mods' version…"))
+        .when(available, (el) => el.child(buttonStyle(div().id("mods-update"), { primary: true }).flex_none()
+          .when(m.busy, (b) => b.opacity(0.5))
+          .when(!m.busy, (b) => b.cursor_pointer().on_click((_e, cx) => this.updateMods(cx)))
+          .child(m.busy ? "Updating…" : "Update"))))
+      .when(available && !m.busy, (el) => el.child(hint(t, "Update copies the plugin's mods into herdr, which reloads them.")))
+      .when(m.info !== null, (el) => el.child(messageStyle(h_flex().flex_none().mx(8), { tone: "info", marker: div() })
+        .child(div().flex_1().min_w(0).child(m.info))))
+      .when(m.error !== null, (el) => el.child(messageStyle(h_flex().flex_none().mx(8), { marker: div() })
+        .child(div().flex_1().min_w(0).child(m.error))));
+  }
+
+  // Turns one part on or off: out of full screen first, so leaving it later re-shows nothing the
+  // person turned off, then kept, then applied. A change refused or a file changed elsewhere since
+  // it was read leaves the layout and the stored settings as they were, and says why.
+  toggle(cx, id, on) {
+    const d = this.dialog;
+    if (d.busy || !d.loaded) return;
+    let next;
+    try {
+      next = withPart(d.settings, id, on);
+    } catch (e) {
+      d.error = message(e);
+      cx.notify();
+      return;
+    }
+    d.busy = true;
+    d.error = null;
+    cx.spawn(async (cx) => {
+      let kept = false;
+      try {
+        d.text = await saveLayoutSettings(d.text, next);
+        d.settings = next;
+        kept = true;
+        applyLayout(next, id, outOfFull());
+      } catch (e) {
+        if (kept) d.error = `Kept, but not applied: ${message(e)}. It applies on the next start.`;
+        else {
+          Object.assign(d, await loadLayoutSettings());
+          d.error = `Not kept: ${message(e)}. The settings were read again; try once more.`;
+        }
+      }
+      d.busy = false;
+      cx.notify();
+    });
+    cx.notify();
+  }
+
+  partRow(t, part) {
+    const settings = this.dialog.settings;
+    const on = isOn(settings, part.id);
+    const locked = on && !canTurnOff(settings, part.id);
+    return h_flex().id(`part-${part.id}`).flex_none().h(32).px(8).gap(8).items_center()
+      .when(Boolean(part.parent), (el) => el.pl(26))
+      .when(!locked, (el) => el.cursor_pointer().on_click((_e, cx) => this.toggle(cx, part.id, !on)))
+      .when(locked, (el) => el.opacity(0.5).tooltip(GUARD[part.parent] ?? "This part cannot be turned off."))
+      .child(div().flex_1().min_w(0).truncate().text_color(on ? t.foreground : t.muted).child(part.label))
+      .child(switchView(t, on));
+  }
+
+  // The Layout tab: one list, each column a row and its parts indented under it.
+  layoutTab(t) {
+    return v_flex().id("layout-parts").flex_none()
+      .children(PARTS.map((p) => this.partRow(t, p)))
+      .child(hint(t, "A switch applies at once and on every start. With the Menu off, the palette's Backlog layout settings opens this dialog."));
+  }
+
+  // Applies one agent-settings change and keeps it. A change refused (the home folder, a mode not
+  // offered) or a file changed elsewhere since it was read leaves the stored settings as they were,
+  // and says why.
+  changeAgents(cx, apply) {
+    const d = this.agentSettings;
+    if (d.busy || !d.loaded) return;
+    let next;
+    try {
+      next = apply(d.settings);
+    } catch (e) {
+      d.error = message(e);
+      cx.notify();
+      return;
+    }
+    d.busy = true;
+    d.error = null;
+    cx.spawn(async (cx) => {
+      try {
+        d.text = await saveAgentSettings(d.text, next);
+        d.settings = next;
+        if (next.agents.pluginCache || next.entries.pluginCache) {
+          if (!(await pluginCacheFile())) d.error = "The plugin-cache settings file could not be written.";
+        }
+      } catch (e) {
+        Object.assign(d, await loadAgentSettings());
+        d.error = `Not kept: ${message(e)}. The settings were read again; try once more.`;
+      }
+      d.busy = false;
+      cx.notify();
+    });
+    cx.notify();
+  }
+
+  chooseFolder(cx, agent) {
+    cx.spawn(async (cx) => {
+      const picked = await pickFolder({ prompt: `Use for ${agent.title}` }).catch(() => null);
+      if (picked) this.changeAgents(cx, (s) => withFolder(s, agent.key, picked, { home: home() }));
+    });
+  }
+
+  folderRow(t, agent) {
+    const folder = this.agentSettings.settings.folders[agent.key] ?? null;
+    return h_flex().id(`folder-${agent.key}`).flex_none().h(32).px(8).gap(8).items_center()
+      .child(div().w(100).flex_none().truncate().child(agent.title))
+      .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(folder ? t.foreground : t.muted)
+        .child(folder ?? "Not set: Start asks for one"))
+      .child(buttonStyle(div().id(`choose-${agent.key}`)).flex_none().h(24).text_size(11).on_click((_e, cx) => this.chooseFolder(cx, agent)).child("Choose…"))
+      .when(folder !== null, (el) => el.child(buttonStyle(div().id(`clear-${agent.key}`)).flex_none().h(24).text_size(11)
+        .on_click((_e, cx) => this.changeAgents(cx, (s) => withFolder(s, agent.key, null)))
+        .child("Clear")));
+  }
+
+  // A profile: its mode, one of the three offered (bypassPermissions is not among them), and the
+  // switch that lets its sessions read the installed plugins' files without asking.
+  profileBlock(t, which) {
+    const profile = this.agentSettings.settings[which];
+    const [title, note] = PROFILE_TEXT[which];
+    const mode = (value) => div().id(`${which}-mode-${value}`).px(8).h(22).flex().items_center().rounded(5).text_size(12).cursor_pointer()
+      .when(profile.mode === value, (el) => el.bg(t.selected).text_color(t.foreground))
+      .when(profile.mode !== value, (el) => el.text_color(t.muted).hover((s) => s.text_color(t.foreground)))
+      .on_click((_e, cx) => this.changeAgents(cx, (s) => withProfile(s, which, { mode: value })))
+      .child(MODE_TEXT[value]);
+    const on = profile.pluginCache;
+    return v_flex().flex_none()
+      .child(sectionHeader(h_flex().flex_none(), title))
+      .child(hint(t, note))
+      .child(h_flex().flex_none().h(32).px(8).gap(8).items_center()
+        .child(div().flex_1().min_w(0).truncate().child("Permission mode"))
+        .child(h_flex().flex_none().p(2).gap(2).rounded(7).bg(t.background).border(1).border_color(t.border).children(MODES.map(mode))))
+      .child(h_flex().id(`${which}-plugin-cache`).flex_none().h(32).px(8).gap(8).items_center().cursor_pointer()
+        .on_click((_e, cx) => this.changeAgents(cx, (s) => withProfile(s, which, { pluginCache: !on })))
+        .child(div().flex_1().min_w(0).truncate().text_color(on ? t.foreground : t.muted).child("Read installed plugin files without asking"))
+        .child(switchView(t, on)));
+  }
+
+  // The Agents tab: what each start launches with. A change applies to the next start.
+  agentsTab(t) {
+    return v_flex().id("agent-settings").flex_none().gap(8)
+      .child(v_flex().flex_none()
+        .child(sectionHeader(h_flex().flex_none(), "Folders"))
+        .child(hint(t, "Where each agent starts. Never the home folder: Claude Code would ask for workspace trust on every start."))
+        .children(AGENT_FOLDERS.map((a) => this.folderRow(t, a))))
+      .child(this.profileBlock(t, "agents"))
+      .child(this.profileBlock(t, "entries"))
+      .child(hint(t, "A change applies to the next start. Read installed plugin files hands Claude a settings file allowing Read(~/.claude/plugins/cache/**) and nothing more."));
+  }
+
+  // The tab strip, a segmented control; Mods carries a dot while an update is ready.
+  tabStrip(t) {
+    const ready = this.mods.state.available;
+    return h_flex().id("settings-tabs").flex_none().self_start().p(2).gap(2).rounded(7).bg(t.background).border(1).border_color(t.border)
+      .children(SETTINGS_TABS.map((id) => h_flex().id(`settings-tab-${id}`).px(12).h(24).gap(6).items_center().rounded(5).cursor_pointer()
+        .when(this.tab === id, (el) => el.bg(t.selected).text_color(t.foreground))
+        .when(this.tab !== id, (el) => el.text_color(t.muted).hover((s) => s.text_color(t.foreground)))
+        .on_click((_e, cx) => { this.tab = id; cx.notify(); })
+        .child(TAB_TEXT[id])
+        .when(id === "mods" && ready, (el) => el.tooltip("A mods update is ready").child(div().size(6).rounded_full().bg(t.accent)))));
+  }
+
+  renderDialog() {
+    const t = palette(theme());
+    const error = this.tab === "layout" ? this.dialog.error : this.tab === "agents" ? this.agentSettings.error : null;
+    const body = this.tab === "agents" ? this.agentsTab(t) : this.tab === "mods" ? this.modsTab(t) : this.layoutTab(t);
+    return v_flex()
+      .id("backlog-settings")
+      .size_full()
+      .p(12)
+      .gap(8)
+      .bg(t.chrome)
+      .font_family(fonts.base)
+      .text_size(13)
+      .text_color(t.foreground)
+      .child(div().flex_none().text_size(15).child("Backlog settings"))
+      .child(this.tabStrip(t))
+      .child(v_flex().id("settings-body").flex_1().min_h(0).overflow_y_scrollbar().child(body))
+      .when(error !== null, (el) => el.child(messageStyle(h_flex().flex_none().mx(8), { marker: div() })
+        .child(div().flex_1().min_w(0).child(error))))
+      .child(h_flex().id("settings-footer").flex_none().pt(10).border_t(1).border_color(t.border).justify_end()
+        .child(buttonStyle(div().id("settings-close"), { primary: true }).on_click(() => closeOverlay(this.overlay)).child("Close")));
+  }
+
+  button(t, id, icon, label, onClick, color) {
+    return div()
+      .id(id)
+      .p(3)
+      .rounded(5)
+      .cursor_pointer()
+      .text_color(color ?? t.muted)
+      .hover((s) => s.bg(t.hover).text_color(t.foreground))
+      .tooltip(label)
+      .on_click((_e, cx) => {
+        cx.stop_propagation();
+        onClick();
+      })
+      .child(svg(`mods/backlog-area/${icon}.svg`).size(14));
+  }
+
+  // The Queue's Dispatch switch: on while the orchestrator may claim, off while paused. Absent until
+  // backlog-queue has read Backlog once.
+  dispatchSwitch(t) {
+    const queue = shared(QUEUE);
+    if (!queue) return null;
+    const on = !queue.paused;
+    return h_flex().id("dispatch-switch").flex_none().gap(6).items_center().cursor_pointer()
+      .tooltip(on ? "Pause the orchestrator's dispatching" : "Resume the orchestrator's dispatching")
+      .when(queue.switching === true, (el) => el.opacity(0.5))
+      .on_click((_e, cx) => { cx.stop_propagation(); setShared(DISPATCH, { paused: on, at: Date.now() }); })
+      .child(h_flex().w(28).h(16).p(2).rounded(8).bg(on ? t.accent : t.border).when(on, (el) => el.justify_end())
+        .child(div().size(12).rounded(6).bg(t.background)))
+      .child(div().text_size(12).text_color(on ? t.muted : t.errorText).child(on ? "Dispatch on" : "Dispatch paused"));
+  }
+
+  railView(t, area, label) {
+    const queue = area === "queue" ? shared(QUEUE) : null;
+    const count = queue ? (queue.requests ?? 0) + (queue.deliveries ?? 0) : 0;
+    return v_flex()
+      .id(`rail-${area}`)
+      .size_full()
+      .pt(4)
+      .gap(10)
+      .items_center()
+      .bg(t.chrome)
+      .font_family(fonts.base)
+      .cursor_pointer()
+      .on_click(() => expand(area))
+      .child(this.button(t, `rail-open-${area}`, "rail", `Expand ${label}`, () => expand(area), t.accent))
+      .child(v_flex().items_center().text_size(11).font_semibold().text_color(t.muted)
+        .children([...label.toUpperCase()].map((c, i) => div().id(`rail-${area}-${i}`).child(c === " " ? " " : c))))
+      .when(count > 0 || queue?.paused === true, (el) => el.child(
+        badge(div(), { tone: queue?.paused ? "needsYou" : "working" })
+          .child(queue?.paused ? "!" : String(count))));
+  }
+
+  // The Menu's footer, in place of workspace-chrome's two rows: Add machine, then the layout
+  // settings and Settings as icons on the same line, Settings dotted while an app update is ready.
+  footerView(t) {
+    const ready = Boolean(updates()?.app?.ready);
+    return h_flex()
+      .id("menu-footer")
+      .size_full()
+      .px(8)
+      .gap(4)
+      .items_center()
+      .bg(t.chrome)
+      .border_t(1)
+      .border_color(t.border)
+      .font_family(fonts.base)
+      .text_size(13)
+      .child(h_flex().id("machine").flex_1().min_w(0).h(28).px(8).gap(9).items_center().rounded(8)
+        .text_color(t.dim).hover((s) => s.bg(t.hover).text_color(t.foreground)).cursor_pointer()
+        .on_click(() => run("mod.open", { name: "machine-add" }))
+        .child(svg("mods/workspace-chrome/plus.svg").size(14))
+        .child("Add machine"))
+      .child(div().id("layout-settings").size(28).flex_none().flex().items_center().justify_center().rounded(8)
+        .text_color(t.muted).hover((s) => s.bg(t.hover).text_color(t.foreground)).cursor_pointer()
+        .tooltip("Backlog settings")
+        .on_click(() => openSettings("layout"))
+        .child(svg("mods/backlog-area/layout.svg").size(14)))
+      .child(div().id("settings").relative().size(28).flex_none().flex().items_center().justify_center().rounded(8)
+        .text_color(t.muted).hover((s) => s.bg(t.hover).text_color(t.foreground)).cursor_pointer()
+        .tooltip(ready ? "Settings: an update is ready" : "Settings")
+        .on_click(() => run("app.settings"))
+        .child(svg("mods/workspace-chrome/settings.svg").size(14))
+        .when(ready, (el) => el.child(div().absolute().top(5).right(5).size(6).rounded_full().bg(t.accent))));
+  }
+
+  render() {
+    if (this.dialog) return this.renderDialog();
+    const t = palette(theme());
+    const { area, label = area ?? "", rail: isRail, stack, scope, full: fullScreen, newSession, footer } = props() ?? {};
+    if (footer) return this.footerView(t);
+    if (!area) return div();
+    if (isRail) return this.railView(t, area, label);
+
+    const full = shared(FULL);
+    const isFull = full?.area === area;
+    const views = area === "session" ? find(tree(), VIEWS.stack) : null;
+    const tab = (node, id, child, text) => div()
+      .id(`view-${id}-${child}`)
+      .px(8)
+      .rounded(5)
+      .cursor_pointer()
+      .text_color(node?.active === child ? t.foreground : t.muted)
+      .when(node?.active === child, (el) => el.bg(t.selected))
+      .hover((s) => s.bg(t.hover))
+      .on_click(() => run("layout.select", { stack: id, child }))
+      .child(text);
+    const view = (child, text) => tab(views, VIEWS.stack, child, text);
+    const tabs = stack ? find(tree(), stack) : null;
+    const shown = (tabs?.children ?? []).filter((c) => !c.hidden && c.id);
+    const ofSession = scope === "session";
+    const here = ofSession ? focused() : null;
+    const tabName = here ? spaces().flatMap((s) => s.tabs ?? []).find((tb) => tb.id === here.tab)?.name ?? null : null;
+    const followed = ofSession ? followedSessionName(shared(SELECTED), here?.agent, agents(), tabName) : null;
+    // The Session area's own header says New session while that view shows (Activity
+    // keeps naming the session it shows).
+    const sessionName = area === "session" ? sessionHeaderName(views?.active, followed) : followed;
+
+    return h_flex()
+      .id(`head-${area}`)
+      .size_full()
+      .pl(10)
+      .pr(6)
+      .gap(4)
+      .items_center()
+      .bg(t.chrome)
+      .font_family(fonts.base)
+      .when(ofSession, (el) => el.border_b_2().border_color(t.accent))
+      .child(h_flex().flex_1().min_w(0).gap(6).items_center()
+        .when(Boolean(sessionName), (el) => el.child(div().id(`scope-${area}`).min_w(0).truncate().text_size(11)
+          .text_color(t.foreground).tooltip(sessionHeaderTip(area === "session" ? views?.active : null, sessionName)).child(sessionName)))
+        .when(shown.length > 0, (el) => el.child(h_flex().gap(2).text_size(11)
+          .children(shown.map((c) => tab(tabs, stack, c.id, c.title ?? c.id))))))
+      .when(Boolean(views), (el) => el.child(h_flex().gap(2).text_size(11)
+        .child(view(VIEWS.chat, "Chat"))
+        .child(view(VIEWS.terminal, "Terminal"))))
+      .when(area === "queue", (el) => { const sw = this.dispatchSwitch(t); return sw ? el.child(sw) : el; })
+      .children(headerButtons({ full: fullScreen, newSession, isFull }).map((b) => this.headerButton(t, b, area, label, isFull)));
+  }
+
+  headerButton(t, kind, area, label, isFull) {
+    if (kind === "new") return this.button(t, `new-session-${area}`, "new", "New session", () => openNewSession());
+    if (kind === "full") {
+      return this.button(t, `full-${area}`, isFull ? "unfull" : "full",
+        `${isFull ? "Exit full screen" : "Full screen"}: ${label}`,
+        () => (isFull ? leaveFull() : (leaveFull(), enterFull(area))));
+    }
+    return this.button(t, `collapse-${area}`, "rail", `Collapse ${label}`, () => collapse(area));
+  }
+}

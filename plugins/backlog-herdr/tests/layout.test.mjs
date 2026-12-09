@@ -1,0 +1,202 @@
+// layouts/backlog.json against the layout shape herdr-app 0.1.20 accepts.
+//   node --test plugins/backlog-herdr/tests/layout.test.mjs
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { NEW_SESSION, followedSessionName, sessionHeaderName, sessionHeaderTip } from "../mods/backlog-area/scope.js";
+import { NEW_SESSION_COMMAND, NEW_SESSION_VIEW, commandCopy, headerButtons, viewAfterPick } from "../mods/backlog-area/buttons.js";
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const layout = JSON.parse(fs.readFileSync(path.join(ROOT, "layouts", "backlog.json"), "utf8"));
+
+// herdr-app 0.1.20 reads a node's or a pane's `header` into `struct Header` with these five fields and
+// refuses the whole layout ("expected struct Header") on anything else, the string "tabs" included,
+// although its AGENTS.md mentions that shorthand for a stack.
+const HEADER_FIELDS = new Set(["content", "reveal", "height", "position", "program_background"]);
+
+function* headers(node, where = "root") {
+  if (!node || typeof node !== "object") return;
+  if (Array.isArray(node)) {
+    for (const [i, item] of node.entries()) yield* headers(item, `${where}[${i}]`);
+    return;
+  }
+  for (const [key, value] of Object.entries(node)) {
+    const at = node.id ? `${node.id}.${key}` : `${where}.${key}`;
+    if (key === "header") yield [at, value];
+    yield* headers(value, at);
+  }
+}
+
+function find(node, id) {
+  if (!node || typeof node !== "object") return null;
+  if (node.id === id) return node;
+  for (const child of node.children ?? []) {
+    const hit = find(child, id);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+test("every header is an object herdr-app 0.1.20 accepts", () => {
+  const all = [...headers(layout)];
+  assert.ok(all.length > 0, "the layout has at least the session pane's header");
+  for (const [at, value] of all) {
+    assert.equal(typeof value, "object", `${at} must be an object, not ${JSON.stringify(value)}`);
+    assert.ok(value !== null && !Array.isArray(value), `${at} must be an object`);
+    for (const key of Object.keys(value)) assert.ok(HEADER_FIELDS.has(key), `${at} has unknown field ${key}`);
+  }
+});
+
+test("the session's two headers are scoped to it, and no other header is", () => {
+  const scopeOf = (id) => find(layout, id)?.content?.props?.scope;
+  assert.equal(scopeOf("session-head"), "session");
+  assert.equal(scopeOf("session-sidebar-head"), "session");
+  assert.equal(find(layout, "session-sidebar-head").content.props.full, false, "Activity has no full screen");
+  assert.equal(find(layout, "queue-head").content.props.full, false, "the Queue has no full screen");
+  for (const id of ["sidebar-head", "tools-head", "queue-head"]) assert.equal(scopeOf(id), undefined, `${id} has no scope`);
+});
+
+test("the session details column reads Activity, its ids and mod unchanged", () => {
+  for (const id of ["session-sidebar-head", "session-sidebar-rail"]) {
+    assert.equal(find(layout, id).content.props.label, "Activity", `${id} reads Activity`);
+    assert.equal(find(layout, id).content.props.area, "session-sidebar", `${id} still toggles the session-sidebar area`);
+  }
+  for (const id of ["session-sidebar", "session-details"]) assert.ok(find(layout, id), `${id} keeps its id`);
+  assert.equal(find(layout, "session-details").content.mod, "backlog-session");
+});
+
+test("a session-scoped header names the menu's live pick, else the focused agent's tab", () => {
+  const list = [
+    { address: "a", tab_name: "PLAN herdr-ide", pane_name: null, title: "claude" },
+    { address: "b", tab_name: "", pane_name: "fix", title: "claude" },
+  ];
+  assert.equal(followedSessionName({ terminal: "a" }, "b", list), "PLAN herdr-ide");
+  assert.equal(followedSessionName({ terminal: "gone" }, "b", list), "fix");
+  assert.equal(followedSessionName(null, null, list), null);
+  assert.equal(followedSessionName(null, "a", []), null);
+  assert.equal(followedSessionName(null, null, list, "Claude Code"), "Claude Code", "no agent: the focused tab");
+  assert.equal(followedSessionName({ terminal: "a" }, null, list, "other"), "PLAN herdr-ide", "an agent wins over the tab");
+});
+
+test("the Menu's footer is backlog-area's one row, not workspace-chrome's two", () => {
+  const footer = find(layout, "sidebar-footer");
+  assert.equal(footer?.content?.mod, "backlog-area");
+  assert.equal(footer.content.props?.footer, true);
+  assert.ok(footer.size.px < 69, "one row is shorter than the two it replaces");
+});
+
+test("the tool panes header switches the tool-tabs stack", () => {
+  const stack = find(layout, "tool-tabs");
+  assert.equal(stack?.type, "stack");
+  assert.ok(stack.children.every((c) => typeof c.title === "string" && c.title.length > 0), "every tool tab has a title");
+  assert.ok(stack.children.some((c) => c.id === stack.active), "the active tab is one of the children");
+  const head = find(layout, "tools-head");
+  assert.equal(head?.content?.mod, "backlog-area");
+  assert.equal(head.content.props?.stack, "tool-tabs");
+});
+
+test("the Menu header has no full screen and starts a new session; Activity and the Queue have no full screen; the other areas keep it", () => {
+  const propsOf = (id) => find(layout, id)?.content?.props ?? {};
+  const sidebar = propsOf("sidebar-head");
+  assert.equal(sidebar.full, false, "sidebar-head turns full screen off");
+  assert.equal(sidebar.newSession, true, "sidebar-head draws New session");
+  assert.deepEqual(headerButtons(sidebar), ["new", "collapse"]);
+  // Activity, a card sized to its content, and the Queue: no full screen either, and no New session.
+  for (const id of ["session-sidebar-head", "queue-head"]) {
+    const p = propsOf(id);
+    assert.equal(p.full, false, `${id} turns full screen off`);
+    assert.equal(p.newSession, undefined, `${id} starts no session`);
+    assert.deepEqual(headerButtons(p), ["collapse"], id);
+  }
+  for (const id of ["session-head", "tools-head"]) {
+    const p = propsOf(id);
+    assert.equal(p.full, undefined, `${id} keeps full screen`);
+    assert.equal(p.newSession, undefined, `${id} starts no session`);
+    assert.deepEqual(headerButtons(p), ["full", "collapse"], id);
+  }
+});
+
+test("header buttons: full screen unless turned off, collapse unless full, New session first when asked", () => {
+  assert.deepEqual(headerButtons({ area: "queue" }), ["full", "collapse"]);
+  assert.deepEqual(headerButtons({ area: "queue", isFull: true }), ["full"], "full screen shows its way out alone");
+  assert.deepEqual(headerButtons({ area: "sidebar", full: false }), ["collapse"]);
+  assert.deepEqual(headerButtons({ area: "sidebar", full: false, newSession: true }), ["new", "collapse"]);
+  assert.deepEqual(headerButtons({ area: "tools", newSession: true }), ["new", "full", "collapse"]);
+  assert.deepEqual(headerButtons({ area: "tools", newSession: true, isFull: true }), ["full"]);
+  assert.deepEqual(headerButtons(undefined), ["full", "collapse"]);
+});
+
+test("New session is a view of the Session area's stack, which the Menu header's + and the palette select", () => {
+  assert.deepEqual(NEW_SESSION_VIEW, { stack: "views", child: "new" });
+  const stack = find(layout, NEW_SESSION_VIEW.stack);
+  assert.equal(stack?.type, "stack");
+  const view = stack.children.find((c) => c.id === NEW_SESSION_VIEW.child);
+  assert.equal(view?.type, "block");
+  assert.equal(view.content?.mod, "backlog-sessions");
+  assert.equal(view.content.props?.view, "new");
+  assert.equal(stack.active, "chat", "the Session area opens on the chat");
+  const mod = JSON.parse(fs.readFileSync(path.join(ROOT, "mods", "backlog-sessions", "mod.json"), "utf8"));
+  assert.equal(mod.overlay, undefined, "no dialog: the view is the New session screen");
+  assert.equal(mod.palette, undefined, "backlog-sessions offers no palette entry of its own");
+  // The palette's New session is backlog-area's own command, so it expands a collapsed Session
+  // area as the Menu header's + does: a bare layout.select would leave it collapsed.
+  assert.equal(NEW_SESSION_COMMAND, "new-session");
+  const area = JSON.parse(fs.readFileSync(path.join(ROOT, "mods", "backlog-area", "mod.json"), "utf8"));
+  const entry = area.palette?.find((e) => e.title === "New session");
+  assert.equal(entry?.command, `backlog-area.${NEW_SESSION_COMMAND}`);
+  assert.equal(entry.args, undefined, "a mod command takes no arguments");
+  assert.equal(entry.group, "Backlog");
+});
+
+test("one shown backlog-area copy takes the palette's command: the first header or rail shown", () => {
+  assert.equal(commandCopy(layout), "sidebar-head", "every area open: the Menu's header");
+  // The Menu collapsed: its rail shows instead.
+  const collapsed = structuredClone(layout);
+  find(collapsed, "sidebar").hidden = true;
+  find(collapsed, "sidebar-rail").hidden = false;
+  assert.equal(commandCopy(collapsed), "sidebar-rail");
+  // Another area full screen: everything else hidden, its header alone shown.
+  const full = structuredClone(layout);
+  for (const id of ["sidebar", "session", "session-sidebar", "queue", "sidebar-rail", "session-rail", "session-sidebar-rail", "tools-rail", "queue-rail"]) find(full, id).hidden = true;
+  assert.equal(commandCopy(full), "tools-head");
+  assert.equal(commandCopy(null), null);
+});
+
+test("picking a session while New session shows turns the Session area to its chat", () => {
+  const shown = structuredClone(layout);
+  find(shown, "views").active = "new";
+  assert.deepEqual(viewAfterPick(shown), { stack: "views", child: "chat" });
+  assert.equal(viewAfterPick(layout), null, "the chat already shows");
+  const terminal = structuredClone(layout);
+  find(terminal, "views").active = "main";
+  assert.equal(viewAfterPick(terminal), null, "the Terminal picked by hand stays");
+  assert.equal(viewAfterPick(null), null);
+});
+
+test("the Session header's tip says what it shows", () => {
+  assert.equal(sessionHeaderTip("new", "New session"), "Starting a new session");
+  assert.equal(sessionHeaderTip("chat", "PLAN herdr-ide"), "Shows the session PLAN herdr-ide");
+  assert.equal(sessionHeaderTip(undefined, null), null);
+});
+
+test("the Session header names New session while that view shows, else the followed session", () => {
+  assert.equal(NEW_SESSION, "New session");
+  assert.equal(sessionHeaderName("new", "PLAN herdr-ide"), "New session");
+  assert.equal(sessionHeaderName("chat", "PLAN herdr-ide"), "PLAN herdr-ide");
+  assert.equal(sessionHeaderName("main", null), null);
+  assert.equal(sessionHeaderName(undefined, "x"), "x");
+});
+
+test("the top bar is the window's title bar: no system bar, dragged by the bar", () => {
+  assert.equal(layout.titlebar, "none");
+  assert.ok(Array.isArray(layout.traffic_lights) && layout.traffic_lights.length === 2, "traffic_lights is [x, y]");
+  for (const n of layout.traffic_lights) assert.equal(typeof n, "number");
+  const topbar = find(layout, "topbar");
+  assert.equal(topbar.window_drag, true);
+  assert.equal(topbar.content?.mod, "backlog-topbar");
+  assert.equal(layout.children[0], topbar, "the top bar is the window's first row");
+  assert.ok(topbar.size.px >= 44, "tall enough for 44 px window buttons");
+  assert.ok(layout.traffic_lights[1] <= topbar.size.px, "the traffic lights sit in the top bar");
+});

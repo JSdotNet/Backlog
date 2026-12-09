@@ -366,6 +366,179 @@ public sealed class DecisionToolsTests
         Assert.Empty(store.Written);
     }
 
+    // --- Review folders (local ADR 0077 §3, §4) -----------------------------------
+
+    private const string ReviewDebtPath = "defaults/arc42/tdr/0001-spacing.md";
+    private const string ReviewDecisionPath = "defaults/arc42/adr/0001-tokens.md";
+
+    private static FakeDevbookFolderSource ReviewFolders(params string[] listed) =>
+        new(Path.GetTempPath(), new DevbookFolderSetting(".arc42", "Architecture", ".devbook/arc42")) { ReviewFolderPaths = listed };
+
+    /// <summary>A record directly in <c>tdr/</c> inside a review folder is a debt
+    /// record, keyed by its repository path: the key a review folder's file has when
+    /// no section reads it.</summary>
+    [Fact]
+    public void A_debt_record_in_a_review_folder_is_a_subject_by_its_repository_path()
+    {
+        var tools = Tools(out var store, folders: ReviewFolders("defaults"));
+        store.Seed(Kept(DevbookSubject.Debt(ReviewDebtPath), "planned"));
+
+        var answer = tools.GetStateOf(Repository, Debt(@"defaults\arc42\tdr\0001-spacing.md"));
+
+        Assert.Equal("planned", answer.State);
+        Assert.Equal(DevbookSubject.Debt(ReviewDebtPath), Assert.Single(store.Calls).Subject);
+    }
+
+    /// <summary>The key is compared ordinally, so every spelling of a review record
+    /// is filed under the one the repository has: the registry's folder, then each
+    /// folder and the file name as the review folder holds them.</summary>
+    [Theory]
+    [InlineData("defaults/arc42/tdr/0001-spacing.md")]
+    [InlineData("Defaults/ARC42/TDR/0001-SPACING.md")]
+    [InlineData(@"DEFAULTS\arc42\tdr\0001-Spacing.md")]
+    public void Every_spelling_of_a_review_record_is_filed_under_the_repositorys_own(string spelled)
+    {
+        using var temp = new TemporaryDirectory("decision-tools");
+        Directory.CreateDirectory(Path.Combine(temp.Path, "defaults", "arc42", "tdr"));
+        File.WriteAllText(Path.Combine(temp.Path, "defaults", "arc42", "tdr", "0001-spacing.md"), "# Spacing\n");
+        var folders = new FakeDevbookFolderSource(temp.Path) { ReviewFolderPaths = ["defaults"] };
+        var tools = Tools(out var store, folders: folders);
+
+        tools.GetStateOf(Repository, Debt(spelled));
+
+        Assert.Equal(DevbookSubject.Debt(ReviewDebtPath), Assert.Single(store.Calls).Subject);
+    }
+
+    /// <summary>With the folder not on this machine, the registry's spelling of the
+    /// folder is still what the key starts with.</summary>
+    [Fact]
+    public void A_review_record_this_machine_cannot_see_keys_under_the_registrys_folder()
+    {
+        var tools = Tools(out var store, folders: ReviewFolders("defaults"));
+
+        tools.GetStateOf(Repository, Debt("Defaults/arc42/tdr/0001-spacing.md"));
+
+        Assert.Equal(DevbookSubject.Debt(ReviewDebtPath), Assert.Single(store.Calls).Subject);
+    }
+
+    [Fact]
+    public void A_decision_record_in_a_review_folder_is_a_subject_with_its_pull_request()
+    {
+        var tools = Tools(out var store, folders: ReviewFolders("defaults"));
+        store.Seed(Kept(DevbookSubject.Decision(ReviewDecisionPath, 7), "decided"));
+
+        Assert.Equal("decided", tools.GetStateOf(Repository, Decision(7, ReviewDecisionPath)).State);
+        Assert.Equal(DevbookSubject.Decision(ReviewDecisionPath, 7), Assert.Single(store.Calls).Subject);
+    }
+
+    /// <summary>The set tool accepts the record as a subject and then answers it as
+    /// it answers every devbook record: a record's state is the person's, in the
+    /// app — not "this is no record".</summary>
+    [Fact]
+    public void Setting_a_review_folder_records_state_is_refused_as_any_records_is()
+    {
+        var tools = Tools(out var store, folders: ReviewFolders("defaults"));
+
+        var answer = tools.SetStateOf(Repository, Debt(ReviewDebtPath), "planned");
+
+        Assert.Equal("bad-state", answer.Refused);
+        Assert.Equal(DecisionTools.DecisionsInTheAppMessage, answer.Message);
+        Assert.Empty(store.Written);
+    }
+
+    [Theory]
+    [InlineData("defaults/arc42/adr/README.md")]
+    [InlineData("defaults/arc42/adr/guidelines/0004-result-objects.md")]
+    [InlineData("defaults/guides/setup.md")]
+    public void Any_other_file_in_a_review_folder_is_no_record(string path)
+    {
+        var tools = Tools(out var store, folders: ReviewFolders("defaults"));
+
+        var answer = tools.SetStateOf(Repository, Debt(path), "planned");
+
+        Assert.Equal("bad-state", answer.Refused);
+        Assert.Contains("is not a debt record", answer.Message, StringComparison.Ordinal);
+        Assert.Empty(store.Written);
+    }
+
+    /// <summary>A root review folder named like a section's alias (local ADR 0077 §3):
+    /// with the sections under <c>.devbook/</c>, its records are its own, keyed by
+    /// their repository path — not read as the section's.</summary>
+    [Theory]
+    [InlineData("design", "design/tdr/0001-x.md")]
+    [InlineData("arc42", "arc42/tdr/0001-x.md")]
+    public void A_debt_record_in_a_review_folder_named_like_an_alias_keys_as_itself(string reviewFolder, string path)
+    {
+        using var temp = new TemporaryDirectory("decision-tools");
+        var tools = Tools(out var store, folders: AliasReviewFolder(temp.Path, reviewFolder));
+
+        tools.GetStateOf(Repository, Debt(path));
+
+        Assert.Equal(DevbookSubject.Debt(path), Assert.Single(store.Calls).Subject);
+    }
+
+    [Fact]
+    public void A_decision_record_in_a_review_folder_named_arc42_keys_as_itself()
+    {
+        using var temp = new TemporaryDirectory("decision-tools");
+        var tools = Tools(out var store, folders: AliasReviewFolder(temp.Path, "arc42"));
+
+        tools.GetStateOf(Repository, Decision(7, "arc42/adr/0001-x.md"));
+
+        Assert.Equal(DevbookSubject.Decision("arc42/adr/0001-x.md", 7), Assert.Single(store.Calls).Subject);
+    }
+
+    /// <summary>The architecture folder at <c>docs/arch</c> inside review folder
+    /// <c>docs</c>: the record is the section's and keys as the arc42 panel does.</summary>
+    [Fact]
+    public void A_record_a_section_reads_inside_a_review_folder_keys_as_the_sections()
+    {
+        using var temp = new TemporaryDirectory("decision-tools");
+        Directory.CreateDirectory(Path.Combine(temp.Path, "docs", "arch", "tdr"));
+        File.WriteAllText(Path.Combine(temp.Path, "docs", "arch", "tdr", "0001-x.md"), "# X\n");
+        var folders = new FakeDevbookFolderSource(temp.Path, new DevbookFolderSetting(".arc42", "Architecture", ".arc42") { Path = "docs/arch" }) { ReviewFolderPaths = ["docs"] };
+        var tools = Tools(out var store, folders: folders);
+
+        tools.GetStateOf(Repository, Debt("docs/arch/tdr/0001-x.md"));
+
+        Assert.Equal(DevbookSubject.Debt("docs/arch/tdr/0001-x.md"), Assert.Single(store.Calls).Subject);
+    }
+
+    /// <summary>Sections at their devbook defaults, the architecture folder on disk
+    /// so a section's record would resolve there, with one root review folder.</summary>
+    private static FakeDevbookFolderSource AliasReviewFolder(string root, string listed)
+    {
+        Directory.CreateDirectory(Path.Combine(root, ".devbook", "arc42", "adr"));
+        Directory.CreateDirectory(Path.Combine(root, ".devbook", "arc42", "tdr"));
+
+        return new(root, [.. DevbookFolderSetting.Defaults()]) { ReviewFolderPaths = [listed] };
+    }
+
+    [Fact]
+    public void A_record_in_a_folder_the_repository_does_not_list_is_no_subject()
+    {
+        var tools = Tools(out var store, folders: ReviewFolders());
+
+        Assert.Equal("bad-state", tools.GetStateOf(Repository, Debt(ReviewDebtPath)).Refused);
+        Assert.Empty(store.Calls);
+    }
+
+    /// <summary>Local ADR 0029 §4 for a review folder's record as for the devbook's:
+    /// read, never set.</summary>
+    [Fact]
+    public void An_archived_repositorys_review_folder_record_is_read_and_never_written()
+    {
+        var tools = Tools(out var store, Backlog with { IsArchived = true }, ReviewFolders("defaults"));
+        store.Seed(Kept(DevbookSubject.Debt(ReviewDebtPath), "planned"));
+
+        Assert.Equal("planned", tools.GetStateOf(Repository, Debt(ReviewDebtPath)).State);
+
+        var failure = Assert.Throws<McpException>(() => tools.SetStateOf(Repository, Debt(ReviewDebtPath), "resolved"));
+
+        Assert.Contains(DevbookTools.ArchivedCode, failure.Message, StringComparison.Ordinal);
+        Assert.Empty(store.Written);
+    }
+
     private const string ChangeProposal = "openspec/changes/add-decision-tools/proposal.md";
 
     [Fact]

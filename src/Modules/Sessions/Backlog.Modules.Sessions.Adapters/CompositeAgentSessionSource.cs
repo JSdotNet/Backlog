@@ -47,14 +47,14 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// while the transcript is there, all three can answer for it, and the local reading
 /// is the fuller one — a live state, the file as it is now. The others are dropped
 /// from the list and from the discovered count, keyed on the agent and the id together
-/// (<c>.devbook/domain/sessions/domain.md#session-identity</c>).
+/// (<c>.devbook/domain/sessions/domain.session-log.md#session-identity</c>).
 /// </para>
 /// </summary>
 internal sealed class CompositeAgentSessionSource : IAgentSessionSource
 {
     /// <summary>
     /// A session appears once in the log, however many records the environment holds for it
-    /// (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>, local ADR 0079). The
+    /// (<c>.devbook/domain/sessions/domain.session-log.invariants.md#session-log</c>, local ADR 0079). The
     /// effect is the merge keeping one answer per agent and session id, the one
     /// <see cref="Precedence"/> ranks first.
     /// </summary>
@@ -164,7 +164,8 @@ internal sealed class CompositeAgentSessionSource : IAgentSessionSource
     /// they never travel and a session record keeps no copy, so a Recorded or Replicated
     /// answer that carried one would be carrying something no record could have told it.
     /// Cleared here, where every source's answer passes, so unknown stays null and never
-    /// reads as open.
+    /// reads as open. <see cref="AgentSession.Herdr"/> is herdr's reading of this machine's
+    /// terminals, and is cleared on the same terms.
     /// </summary>
     private static AgentSession LocalFactsOnly(AgentSession session)
     {
@@ -173,12 +174,12 @@ internal sealed class CompositeAgentSessionSource : IAgentSessionSource
         {
             if (read.Origin is AgentSessionOrigin.Local
                 || (read.Archived is null && read.ScheduledTask is null && read.DesktopTitle is null && read.DesktopSessionId is null
-                    && read.ParentDesktopTitle is null))
+                    && read.ParentDesktopTitle is null && read.Herdr is null))
             {
                 return;
             }
 
-            answer.Value = read with { Archived = null, ScheduledTask = null, DesktopTitle = null, DesktopSessionId = null, ParentDesktopTitle = null };
+            answer.Value = read with { Archived = null, ScheduledTask = null, DesktopTitle = null, DesktopSessionId = null, ParentDesktopTitle = null, Herdr = null };
         });
 
         return answered.Value!;

@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-01
-related: [".devbook/domain/sessions/domain.md#session-activity-enrichment", ".devbook/domain/sessions/domain.md#session-enrichment-summary", ".devbook/domain/sessions/features.md#session-activity-enrichment", ".devbook/domain/sessions/features.md#latest-meaningful-activity", ".devbook/arc42/tdr/0025-the-session-activity-stream-is-unbuilt.md", ".devbook/arc42/11-risks-and-technical-debt.md#technical-debt"]
+related: [".devbook/domain/sessions/domain.md#session-activity-enrichment", ".devbook/domain/sessions/domain.session-log.md#session-enrichment-summary", ".devbook/domain/sessions/features.md#session-activity-enrichment", ".devbook/domain/sessions/features.md#latest-meaningful-activity", ".devbook/arc42/tdr/0025-the-session-activity-stream-is-unbuilt.md", ".devbook/arc42/11-risks-and-technical-debt.md#technical-debt"]
 severity: low
 ```
 
@@ -23,7 +23,7 @@ merges external activity into a session or derives that summary: a search for
 The chapters that run ahead of the code, kept in `domain/` as the intended model:
 
 - [Session Activity Enrichment](../../domain/sessions/domain.md#session-activity-enrichment) — the domain service.
-- [Session Enrichment Summary](../../domain/sessions/domain.md#session-enrichment-summary) — the value object.
+- [Session Enrichment Summary](../../domain/sessions/domain.session-log.md#session-enrichment-summary) — the value object.
 - [Session activity enrichment](../../domain/sessions/features.md#session-activity-enrichment) and
   [Latest meaningful activity](../../domain/sessions/features.md#latest-meaningful-activity) — the feature and its sub-feature.
 

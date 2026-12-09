@@ -27,6 +27,9 @@ public enum BrainBookStatus
 /// <param name="ReadMonths">Its <c>read</c> months, a scalar or a list, as written.</param>
 /// <param name="Rating">Its <c>rating</c>, 1 to 5; null when empty or out of range.</param>
 /// <param name="Note">Its body: the person's own note on the book.</param>
+/// <param name="Cover">Its <c>cover</c> as written when it is an http(s) URL or a
+/// path relative to the note; null when empty or anything else. Whether a relative
+/// path stays inside the Brain is the shelf's to check when it reads the image.</param>
 public sealed record BrainBook(
     string Path,
     string Title,
@@ -36,7 +39,8 @@ public sealed record BrainBook(
     BrainBookStatus Status,
     IReadOnlyList<string> ReadMonths,
     int? Rating,
-    string Note)
+    string Note,
+    string? Cover = null)
 {
     /// <summary>The note's first line that is not blank, for the shelf's row; empty
     /// for a book with no note.</summary>
@@ -45,6 +49,62 @@ public sealed record BrainBook(
 
     /// <summary>Whether the book is in no series.</summary>
     public bool Standalone => Series is null;
+}
+
+/// <summary>How far a reader is through a series: <paramref name="Read"/> of the
+/// <paramref name="Known"/> book notes in it.</summary>
+public sealed record BrainSeriesProgress(int Read, int Known)
+{
+    /// <summary><c>read N of M</c>, as the shelf says it.</summary>
+    public override string ToString() => $"read {Read} of {Known}";
+}
+
+/// <summary>One series as its reader walks it: the books already read, then the
+/// ones still to read, each in shelf order.</summary>
+/// <param name="Series">The series, as the reader picked it.</param>
+/// <param name="Read">Its read books, in series order.</param>
+/// <param name="ToRead">Its wishlist books, in series order.</param>
+public sealed record BrainSeriesRun(string Series, IReadOnlyList<BrainBook> Read, IReadOnlyList<BrainBook> ToRead)
+{
+    /// <summary>The first book still to read; null once the series is read.</summary>
+    public BrainBook? Next => ToRead.Count > 0 ? ToRead[0] : null;
+
+    /// <summary>How far through the series its reader is.</summary>
+    public BrainSeriesProgress Progress => new(Read.Count, Read.Count + ToRead.Count);
+}
+
+/// <summary>A book under New in your series: past the highest index read in its
+/// series.</summary>
+/// <param name="Book">The wishlist book.</param>
+/// <param name="ReadIndexes"><c>#a–b</c>, the lowest and highest index read in its
+/// series, or <c>#a</c> when they are the same.</param>
+/// <param name="LastRead">The latest month a book of its series was read; null
+/// when none says.</param>
+public sealed record BrainNewInSeries(BrainBook Book, string ReadIndexes, string? LastRead)
+{
+    /// <summary><c>You read #a–b · last YYYY-MM</c>.</summary>
+    public string Caption => LastRead is null ? $"You read {ReadIndexes}" : $"You read {ReadIndexes} \u00b7 last {LastRead}";
+}
+
+/// <summary>A book under Continue a series: the lowest-indexed wishlist book of a
+/// series with a read book.</summary>
+public sealed record BrainContinueSeries(BrainBook Book, BrainSeriesProgress Progress);
+
+/// <summary>Up next's three sections (<c>.devbook/domain/brain/features.md#books</c>).</summary>
+/// <param name="New">New in your series.</param>
+/// <param name="Continue">Continue a series.</param>
+/// <param name="NotStarted">Not started yet, in shelf order.</param>
+/// <param name="AuthorsRead">Every author with at least one read book, for the
+/// <b>By authors I read</b> chip.</param>
+public sealed record BrainUpNext(
+    IReadOnlyList<BrainNewInSeries> New,
+    IReadOnlyList<BrainContinueSeries> Continue,
+    IReadOnlyList<BrainBook> NotStarted,
+    IReadOnlySet<string> AuthorsRead)
+{
+    /// <summary>Every book in the three sections, each once.</summary>
+    public IReadOnlyList<BrainBook> Books =>
+        [.. New.Select(entry => entry.Book).Concat(Continue.Select(entry => entry.Book)).Concat(NotStarted).Distinct()];
 }
 
 /// <summary>A book to add (local ADR 0076 §6): what the shelf's <b>Add book</b>
@@ -105,7 +165,143 @@ public static partial class BrainBooks
             status,
             BrainNoteLinks.ReadList(text, "read") is { Count: > 0 } months ? months : Value(fields, "read") is { } month ? [month] : [],
             rating,
-            BrainNoteLinks.ReadBody(text));
+            BrainNoteLinks.ReadBody(text),
+            CoverOf(Value(fields, "cover")));
+    }
+
+    /// <summary>
+    /// A <c>cover</c> value the shelf may try to show: an http(s) URL, kept as
+    /// written, or a path relative to the note — no rooted path, no drive, no other
+    /// scheme. Null for anything else.
+    /// </summary>
+    public static string? CoverOf(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+
+        var cover = value.Trim().Trim('"', '\'');
+        if (cover.Length == 0 || cover.Any(char.IsControl)) return null;
+
+        if (Uri.TryCreate(cover, UriKind.Absolute, out var uri) && !string.IsNullOrEmpty(uri.Scheme) && cover.Contains(':', StringComparison.Ordinal))
+        {
+            return (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) && !string.IsNullOrEmpty(uri.Host) ? cover : null;
+        }
+
+        if (cover.Contains(':', StringComparison.Ordinal) || cover.StartsWith('/') || cover.StartsWith('\\')) return null;
+        return System.IO.Path.IsPathRooted(cover) ? null : cover;
+    }
+
+    /// <summary>How many colours a book drawn without its cover is given.</summary>
+    public const int CoverTones = 5;
+
+    /// <summary>
+    /// The colour, 1 to <see cref="CoverTones"/>, a book drawn without its cover
+    /// gets: derived from its title alone, through a hash that is the same on every
+    /// run and machine (FNV-1a over the title's characters), so the same title
+    /// always gets the same colour.
+    /// </summary>
+    public static int CoverTone(string? title)
+    {
+        var hash = 2166136261u;
+        foreach (var character in (title ?? string.Empty).Trim())
+        {
+            hash ^= character;
+            hash *= 16777619u;
+        }
+
+        return (int)(hash % CoverTones) + 1;
+    }
+
+    /// <summary>
+    /// Up next (<c>.devbook/domain/brain/features.md#books</c>), worked out from
+    /// <c>status</c>, <c>series</c> and <c>series-index</c> alone. A book shows in
+    /// one section at most: New in your series wins over Continue a series.
+    /// </summary>
+    public static BrainUpNext UpNext(IEnumerable<BrainBook> books)
+    {
+        ArgumentNullException.ThrowIfNull(books);
+
+        var shelf = Sort(books);
+        var bySeries = shelf
+            .Where(book => !book.Standalone)
+            .GroupBy(book => SeriesKey(book)!, SeriesComparer)
+            .ToList();
+
+        var fresh = new List<BrainNewInSeries>();
+        var next = new List<BrainContinueSeries>();
+        var notStarted = new List<BrainBook>();
+
+        foreach (var series in bySeries)
+        {
+            var read = series.Where(book => book.Status == BrainBookStatus.Read).ToList();
+            var wished = series.Where(book => book.Status == BrainBookStatus.Wishlist).ToList();
+            if (read.Count == 0)
+            {
+                notStarted.AddRange(wished);
+                continue;
+            }
+
+            var numbered = read.Where(book => IndexOf(book) is not null).OrderBy(book => IndexOf(book)).ToList();
+            var shown = new HashSet<BrainBook>();
+            if (numbered.Count > 0)
+            {
+                var highest = IndexOf(numbered[^1])!.Value;
+                var lowest = numbered[0];
+                var indexes = IndexOf(lowest) == highest
+                    ? "#" + numbered[^1].SeriesIndex
+                    : $"#{lowest.SeriesIndex}\u2013{numbered[^1].SeriesIndex}";
+                var last = read.SelectMany(book => book.ReadMonths).Where(month => Month().IsMatch(month)).Order(StringComparer.Ordinal).LastOrDefault();
+
+                foreach (var book in wished.Where(book => IndexOf(book) > highest))
+                {
+                    fresh.Add(new BrainNewInSeries(book, indexes, last));
+                    shown.Add(book);
+                }
+            }
+
+            if (wished.FirstOrDefault(book => !shown.Contains(book)) is { } following)
+            {
+                next.Add(new BrainContinueSeries(following, new BrainSeriesProgress(read.Count, series.Count())));
+            }
+        }
+
+        notStarted.AddRange(shelf.Where(book => book.Standalone && book.Status == BrainBookStatus.Wishlist));
+
+        var authorsRead = shelf
+            .Where(book => book.Status == BrainBookStatus.Read && book.Author is not null)
+            .Select(book => book.Author!)
+            .ToHashSet(StringComparer.CurrentCultureIgnoreCase);
+
+        return new BrainUpNext(fresh, next, Sort(notStarted), authorsRead);
+    }
+
+    /// <summary><paramref name="book"/>'s place in its series among
+    /// <paramref name="books"/>: how many of the series are read, of every book
+    /// note in it. Null for a standalone book.</summary>
+    public static BrainSeriesProgress? SeriesProgress(IEnumerable<BrainBook> books, BrainBook book)
+    {
+        ArgumentNullException.ThrowIfNull(books);
+        ArgumentNullException.ThrowIfNull(book);
+        if (book.Standalone) return null;
+
+        var key = SeriesKey(book);
+        var series = books.Where(other => SeriesComparer.Equals(SeriesKey(other), key)).ToList();
+        return new BrainSeriesProgress(series.Count(other => other.Status == BrainBookStatus.Read), Math.Max(series.Count, 1));
+    }
+
+    /// <summary><paramref name="series"/> among <paramref name="books"/>, matched
+    /// the way <see cref="SeriesKey"/> reads it: what is read, then what is left,
+    /// each in shelf order.</summary>
+    public static BrainSeriesRun SeriesRun(IEnumerable<BrainBook> books, string series)
+    {
+        ArgumentNullException.ThrowIfNull(books);
+        ArgumentException.ThrowIfNullOrWhiteSpace(series);
+
+        var key = series.Trim();
+        var inSeries = Sort(books.Where(book => SeriesComparer.Equals(SeriesKey(book), key)));
+        return new BrainSeriesRun(
+            key,
+            [.. inSeries.Where(book => book.Status == BrainBookStatus.Read)],
+            [.. inSeries.Where(book => book.Status == BrainBookStatus.Wishlist)]);
     }
 
     /// <summary>
@@ -119,7 +315,7 @@ public static partial class BrainBooks
 
         return [.. books
             .OrderBy(book => book.Standalone)
-            .ThenBy(book => book.Series, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(SeriesKey, SeriesComparer)
             .ThenBy(book => IndexOf(book) is null ? 1 : 0)
             .ThenBy(book => IndexOf(book) ?? 0)
             .ThenBy(book => book.Title, StringComparer.CurrentCultureIgnoreCase)
@@ -211,8 +407,27 @@ public static partial class BrainBooks
     private static string? Value(IReadOnlyDictionary<string, string> fields, string key) =>
         fields.TryGetValue(key, out var value) && value.Length > 0 && !value.StartsWith('[') ? value : null;
 
+    /// <summary>Which series a book is in, the one way every grouping, count, sort
+    /// and chip reads it: its <c>series</c> trimmed, compared by
+    /// <see cref="SeriesComparer"/>; null for a standalone book.</summary>
+    public static string? SeriesKey(BrainBook book)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        return book.Series?.Trim();
+    }
+
+    /// <summary>How two <see cref="SeriesKey"/>s compare, for sameness and for
+    /// order alike: case-insensitive, in the reader's culture.</summary>
+    public static StringComparer SeriesComparer => StringComparer.CurrentCultureIgnoreCase;
+
+    /// <summary>A <c>series-index</c> read as a number: digits with an optional
+    /// decimal point, invariant culture; no sign, exponent, thousands separator
+    /// or non-finite value.</summary>
     private static double? IndexOf(BrainBook book) =>
-        double.TryParse(book.SeriesIndex, NumberStyles.Float, CultureInfo.InvariantCulture, out var index) ? index : null;
+        double.TryParse(book.SeriesIndex, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite, CultureInfo.InvariantCulture, out var index)
+            && double.IsFinite(index)
+            ? index
+            : null;
 
     /// <summary>The note's first level-1 heading, read as the devbook reads one.</summary>
     private static string? TitleIn(string text)

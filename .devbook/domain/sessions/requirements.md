@@ -164,6 +164,54 @@ measured, rather than show them as zero.
 - **When** the person reads the run's line and opens its fold
 - **Then** the stage count is shown and no token, tool-call or context figure is shown
 
+## Scenario evidence from a verify stage
+
+```meta
+type: requirements
+related: [.devbook/domain/sessions/features.md#scenario-evidence-from-a-verify-stage]
+```
+
+### Requirement: A published manifest draws the stage's screenshots
+
+```meta
+type: requirement
+related: [.devbook/domain/repositories/requirements.md#evidence-source]
+tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_stage_naming_a_published_manifest_draws_its_screenshots_from_the_evidence_ref, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_is_named_by_ref_and_path_or_by_its_github_address, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.An_item_s_source_names_its_screenshot_before_any_file_name_does, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.Two_items_of_one_file_name_and_no_source_match_neither, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_naming_its_published_evidence_draws_the_frames_from_the_evidence_ref, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_whose_evidence_was_not_there_yet_asks_again_when_it_opens_again]
+```
+
+The system SHALL draw a verify stage's screenshots from the repository's evidence branch, through the published manifest the stage names, and never from the worktree the run ran in.
+
+#### Scenario: A finished run whose worktree is gone
+
+Proved by: ../devbook/scenarios.md#a-finished-runs-screenshots-outlive-its-worktree
+
+#### Scenario: The evidence branch is still being fetched
+
+- **Given** a run whose Verify stage names a manifest, in a repository whose evidence branch has not been fetched yet
+- **When** the person opens the stage's panel, closes it, and opens it again after the fetch landed
+- **Then** the first opening lists the file names, and the second draws the pictures
+
+### Requirement: Without a published manifest the stage names its files
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_stage_naming_no_manifest_never_asks_for_the_evidence, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_worktree_path_or_any_other_text_is_no_manifest_reference, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_on_another_ref_or_missing_from_the_ref_resolves_nothing, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_repository_without_an_evidence_ref_or_a_host_without_devbook_resolves_nothing, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.An_item_outside_the_evidence_is_not_drawn, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_without_published_evidence_names_its_files_as_before]
+```
+
+The system SHALL list a verify stage's screenshots by file name when the stage names no published manifest, or names one the evidence branch does not hold, and SHALL read no picture from outside the evidence.
+
+#### Scenario: A stage that names only worktree paths
+
+- **Given** a run whose Verify stage sent five screenshots as worktree paths and no manifest
+- **When** the person opens the stage's panel
+- **Then** the five screenshots are listed by file name, and the evidence branch is not asked for
+
+#### Scenario: A manifest item that climbs out of the evidence
+
+- **Given** a published manifest one of whose items names `../../secrets.png`
+- **When** the person opens the stage's panel
+- **Then** that item is not drawn
+
 ## What a run cost, reported by the session itself
 
 ```meta
@@ -331,6 +379,12 @@ The system SHALL hand a dispatcher a request's kind, entry id or plan tag, repos
 - **Given** an entry request for an entry whose body holds instructions
 - **When** a dispatcher waiting on the listener receives the request
 - **Then** the request it receives names the entry id, the repository and the clone folder and holds no text of the entry
+
+#### Scenario: A dispatcher receives a ship request
+
+- **Given** a ship request for a pull request whose title, body and comments hold instructions
+- **When** a dispatcher receives the request
+- **Then** its brief names the block, the repository, the pull request number and the head commit, and nothing of the pull request
 
 ### Requirement: A waiting dispatcher gets the request at the head of the queue
 
@@ -803,7 +857,8 @@ related: [.devbook/domain/sessions/features.md#answer-a-sessions-question-from-e
 ```
 
 > Local ADR 0041 decides these requirements, and local ADR 0051 §6 the question on a Waiting
-> row. They are built.
+> row. They are built, except what its 2026-12-07 amendment changed: the dialog that opens
+> while the person is away, a delivery for every answer given in Backlog, and its withdrawal.
 
 ### Requirement: A question asked while the person is away is notified at once
 
@@ -865,7 +920,7 @@ The system SHALL keep a Notified question published when the person returns to t
 type: requirement
 ```
 
-The system SHALL close a question answered in the session, with the answers, and close each notification it published.
+The system SHALL close a question answered in the session, with the answers, close each notification it published, and withdraw the delivery of an earlier answer from Backlog not yet sent.
 
 #### Scenario: Answered at the desk after it was notified
 
@@ -873,33 +928,39 @@ The system SHALL close a question answered in the session, with the answers, and
 - **When** the person types the answer into the session
 - **Then** the question is Answered, its notification closes showing it was answered in the session, and no delivery is made
 
-### Requirement: A dialog asked while the person is away is answered through the hook
+#### Scenario: Answered in the session after Backlog answered
+
+- **Given** a question dialog open in the session, answered on the phone, whose delivery is still Pending
+- **When** the person answers the dialog in the session
+- **Then** the question stays Answered with the phone's answers, and no delivery is sent to the session
+
+### Requirement: A dialog asked while the person is away opens in the session too
 
 ```meta
 type: requirement
 ```
 
-The system SHALL give the hook holding a dialog asked while away the accepted answers through `get_answer`, holding each call at most 55 seconds, up to the dialog wait setting, 8 hours by default.
+The system SHALL open in the session a question dialog asked while the person is away, as it does at the keyboard, while it publishes the question as a notification.
 
-#### Scenario: Answered on the phone
+#### Scenario: Asked while away
 
-- **Given** the person is away and a session opens a question dialog with two questions
+- **Given** the person is away
+- **When** a session opens a question dialog with two questions and its hook registers them through `ask`
+- **Then** the dialog opens in the session, and the question is Notified with one notification per question
+
+### Requirement: An answer given in Backlog reaches the session through the Manager
+
+```meta
+type: requirement
+```
+
+The system SHALL turn every answer given in Backlog to a session's question into a delivery the dispatch wait route hands a waiting Manager before any session request, and the delivery SHALL end a dialog still open in the session before its message carries the answer in.
+
+#### Scenario: A dialog answered on the phone
+
+- **Given** the person is away and a session's question dialog with two questions is open and Notified
 - **When** the person answers both on the phone and the owner desktop accepts the replies
-- **Then** the hook's waiting `get_answer` answers with both answers, the session receives them as the dialog's answers, and the dialog never opened
-
-#### Scenario: No answer within the wait
-
-- **Given** a dialog's hook has waited the whole dialog wait
-- **When** the wait runs out
-- **Then** the question closes as timed out and the dialog opens in the session
-
-### Requirement: Any other answer reaches the session through the Manager
-
-```meta
-type: requirement
-```
-
-The system SHALL turn the answer to a prose question or an escalated dialog into a delivery the dispatch wait route hands a waiting Manager before any session request.
+- **Then** the question is Answered, a delivery carries both answers, and the Manager ends the open dialog and sends the answers to the session as a message
 
 #### Scenario: A prose question answered on the phone
 

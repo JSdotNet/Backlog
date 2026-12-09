@@ -2,7 +2,7 @@ namespace Backlog.Mobile.UI.Tasks;
 
 /// <summary>
 /// Today's My Day as the phone's Today screen draws it: one open list, then Done
-/// today (<c>.devbook/domain/work/features.md#my-day</c>).
+/// today (<c>.devbook/domain/work/features.task.md#my-day</c>).
 /// <para>
 /// Pure: handed the day's rows in My Day order and the phone's date, it decides
 /// nothing else. A task is done when it is ticked — it carries a

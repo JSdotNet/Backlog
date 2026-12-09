@@ -25,7 +25,7 @@ public sealed record SessionTarget(string SessionId, string? DesktopSessionId);
 /// Reads the session list once and keeps what it found for this instance's life — one wait
 /// call, or one tool call — reading it again only for an id not looked up before. A session
 /// the desktop app holds no record of, or archived, has no desktop target: a CLI session
-/// gets its answer only through the hook or in the session (local ADR 0041 §3), and an
+/// gets its answer only in the session (local ADR 0041 §3), and an
 /// ended one has nobody to send it to.
 /// </para>
 /// </summary>

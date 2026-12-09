@@ -6,7 +6,7 @@ argument-hint: "[owner/name repositories, comma-separated; default this checkout
 
 # Weekly review
 
-Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled.
+Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled: read by its absolute path with the file-read tool, not a shell command.
 
 Reads only; never transitions, creates, archives, moves or edits. No `backlog` server in the live tool list → say so, stop.
 **Today** is the argument's day, else today; **this week** is today and the six days after. **Repositories**: the argument's, else the git remote's `owner/name`. **Open**: not `done` or `archived`.

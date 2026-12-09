@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-01
-related: [".devbook/domain/sessions/domain.md#collections-mcp", ".devbook/domain/sessions/domain.md#session-activity-publishing", ".devbook/domain/sessions/domain.md#reporting-capability", ".devbook/domain/sessions/features.md#optional-collections-mcp-reporting", ".devbook/domain/sessions/features.md#reporting-degrades-honestly", ".devbook/domain/sessions/dependencies.md", ".devbook/arc42/11-risks-and-technical-debt.md#technical-debt"]
+related: [".devbook/domain/sessions/domain.md#collections-mcp", ".devbook/domain/sessions/domain.md#session-activity-publishing", ".devbook/domain/sessions/domain.session-log.md#reporting-capability", ".devbook/domain/sessions/features.md#optional-collections-mcp-reporting", ".devbook/domain/sessions/features.md#reporting-degrades-honestly", ".devbook/domain/sessions/dependencies.md", ".devbook/arc42/11-risks-and-technical-debt.md#technical-debt"]
 severity: low
 ```
 
@@ -24,7 +24,7 @@ The chapters that run ahead of the code, kept in `domain/` as the intended model
 
 - [Collections MCP](../../domain/sessions/domain.md#collections-mcp) — the term.
 - [Session Activity Publishing](../../domain/sessions/domain.md#session-activity-publishing) — the domain service.
-- [Reporting Capability](../../domain/sessions/domain.md#reporting-capability) — the enum.
+- [Reporting Capability](../../domain/sessions/domain.session-log.md#reporting-capability) — the enum.
 - [Optional Collections MCP reporting](../../domain/sessions/features.md#optional-collections-mcp-reporting) and
   [Reporting degrades honestly](../../domain/sessions/features.md#reporting-degrades-honestly) — the sub-features.
 - The *Collections MCP* row of [the context's dependencies](../../domain/sessions/dependencies.md), already marked **Planned**.

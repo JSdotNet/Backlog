@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Factory module's public surface (local ADR 0081) — everything another context or a
+    host is allowed to see:
+      FactoryRefusal        a refusal of devbook's factory contract, by its code
+      FactoryConfiguration* a repository's record: its valid versions, its draft, the save
+                            outcome
+      IFactoryConfigurations  the use case: open (seeding the default lanes), save, revert
+      FactoryConfigurationIds  the id a record has on every device
+      FactoryFeatures       the `factory` key that offers the Factory tab
+    The checker, the store port and the registration stay in the implementation project.
+    Nothing here may reference it, or anything else in the solution beyond the shared kernel.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Factory.Abstractions</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

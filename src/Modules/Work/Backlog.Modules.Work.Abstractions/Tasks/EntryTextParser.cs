@@ -2038,7 +2038,7 @@ public static class EntryTextParser
 
     /// <summary>Rewrites the whole set of <c>repo:</c> tokens. A set rather than a
     /// value because an entry may target several repositories at once
-    /// (<c>.devbook/domain/work/features.md#multi-repo-targeting</c>), and an empty list
+    /// (<c>.devbook/domain/work/features.task.md#multi-repo-targeting</c>), and an empty list
     /// clears them: an entry that targets nothing carries no token rather than an
     /// empty one, the rule every other named field here follows. Deliberately
     /// unrelated to <c>@area</c> — the area is the person's own pile and says

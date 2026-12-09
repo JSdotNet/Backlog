@@ -747,6 +747,8 @@
           "Backlog.Modules.Events": "[1.0.0, )",
           "Backlog.Modules.Events.Adapters": "[1.0.0, )",
           "Backlog.Modules.Events.UI": "[1.0.0, )",
+          "Backlog.Modules.Factory.Adapters": "[1.0.0, )",
+          "Backlog.Modules.Factory.UI": "[1.0.0, )",
           "Backlog.Modules.Inbox": "[1.0.0, )",
           "Backlog.Modules.Inbox.Adapters": "[1.0.0, )",
           "Backlog.Modules.Insights": "[1.0.0, )",
@@ -781,6 +783,8 @@
           "Backlog.Modules.Devbook.UI": "[1.0.0, )",
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Events.Adapters": "[1.0.0, )",
+          "Backlog.Modules.Factory.Adapters": "[1.0.0, )",
+          "Backlog.Modules.Factory.UI": "[1.0.0, )",
           "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Inbox.Adapters": "[1.0.0, )",
           "Backlog.Modules.Inbox.UI": "[1.0.0, )",
@@ -790,6 +794,7 @@
           "Backlog.Modules.Notifications.Adapters": "[1.0.0, )",
           "Backlog.Modules.Notifications.UI": "[1.0.0, )",
           "Backlog.Modules.Repositories.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Repositories.Adapters": "[1.0.0, )",
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sessions.Adapters": "[1.0.0, )",
           "Backlog.Modules.Sessions.UI": "[1.0.0, )",
@@ -893,7 +898,9 @@
       "backlog.mobile.ui": {
         "type": "Project",
         "dependencies": {
+          "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sync.Adapters": "[1.0.0, )",
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.0, )",
           "Microsoft.Data.Sqlite": "[11.0.0, )",
@@ -1121,6 +1128,7 @@
           "Backlog.Infrastructure.Mcp": "[1.0.0, )",
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
           "Backlog.Modules.Events": "[1.0.0, )",
+          "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
           "Microsoft.Extensions.Http": "[11.0.0, )",
           "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
@@ -1131,6 +1139,40 @@
         "type": "Project",
         "dependencies": {
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
+          "Backlog.UI.Components": "[1.0.0, )",
+          "Microsoft.AspNetCore.Components.Web": "[11.0.0, )"
+        }
+      },
+      "backlog.modules.factory": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Modules.Factory.Abstractions": "[1.0.0, )",
+          "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
+      "backlog.modules.factory.abstractions": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
+      "backlog.modules.factory.adapters": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
+          "Backlog.Infrastructure.Mcp": "[1.0.0, )",
+          "Backlog.Modules.Factory": "[1.0.0, )",
+          "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Repositories.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
+        }
+      },
+      "backlog.modules.factory.ui": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Modules.Factory.Abstractions": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.0, )"
         }
@@ -1159,6 +1201,7 @@
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Inbox": "[1.0.0, )",
           "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
         }
       },
@@ -1229,6 +1272,7 @@
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
           "Backlog.Modules.Notifications": "[1.0.0, )",
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
         }
       },
@@ -1258,6 +1302,7 @@
         "dependencies": {
           "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
           "Backlog.Infrastructure.GitHub": "[1.0.0, )",
+          "Backlog.Infrastructure.Mcp": "[1.0.0, )",
           "Backlog.Modules.Repositories.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sync.Abstractions": "[1.0.0, )"
         }
@@ -1290,6 +1335,7 @@
           "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sessions": "[1.0.0, )",
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )"
         }
@@ -1312,12 +1358,7 @@
       "backlog.modules.sync.adapters": {
         "type": "Project",
         "dependencies": {
-          "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Microsoft.Extensions.Http": "[11.0.0, )",
           "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
@@ -1404,7 +1445,7 @@
         "type": "Project",
         "dependencies": {
           "JSdotNet.Domain": "[1.0.0, )",
-          "xunit.v3.extensibility.core": "[4.0.3, )"
+          "xunit.v3.extensibility.core": "[4.0.4, )"
         }
       },
       "jsdotnet.domain.validation": {

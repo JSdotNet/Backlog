@@ -9,8 +9,9 @@ namespace Backlog.Modules.Work.Goals.DomainModels.Rules;
 /// <see cref="GoalAttachment"/> holds is declared on that type, and the rule across goals on
 /// <see cref="Services.GoalAssignment"/>.
 /// <para>
-/// A refusal keeps the error code the module has always published (<see cref="Abstractions.Goals.GoalsErrors"/>):
-/// the MCP tools and the skills that call them match on it.
+/// A refusal answers through <see cref="Abstractions.Goals.GoalsErrors"/> with the rule's id as
+/// its code, and the error type and message the module has always published: the MCP tools and
+/// the skills that call them match on the id.
 /// </para>
 /// </summary>
 public static class GoalRules
@@ -34,4 +35,11 @@ public static class GoalRules
             "work.goal.item-attached-once",
             attach => !attach.Goal.Holds(attach.Item),
             attach => $"{attach.Goal.Title} holds {attach.Item} already.");
+
+    /// <summary>Detaching an item the goal does not hold changes nothing. Checked against
+    /// whether the goal holds it.</summary>
+    public static readonly Guard<bool> DetachOfNothingChangesNothing = Rule.Guard<bool>(
+        "work.goal.detach-of-nothing-changes-nothing",
+        held => held,
+        "The goal does not hold that item, so nothing changed.");
 }

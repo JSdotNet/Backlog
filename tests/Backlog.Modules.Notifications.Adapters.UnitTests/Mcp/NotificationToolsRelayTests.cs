@@ -12,9 +12,10 @@ namespace Backlog.Modules.Notifications.Adapters.UnitTests.Mcp;
 /// <summary>
 /// <c>ask</c>, <c>get_answer</c> and <c>close</c> over the Sessions question relay (local ADR
 /// 0041): an <c>ask</c> with the relay's arguments registers a waiting question and answers its
-/// route, id and the dialog wait; <c>get_answer</c> holds on the relay's completion source for
+/// route and id; <c>get_answer</c> holds on the relay's completion source for
 /// at most 55 seconds and answers open, answered with the dialog's answers, or closed with its
-/// reason; <c>close</c> takes the waiting question's id and the relay's three reasons. A call
+/// reason; <c>close</c> takes the waiting question's id and the relay's three reasons, and
+/// withdraws a delivery not yet sent once Backlog answered first. A call
 /// with none of the new arguments still goes to Notifications alone.
 /// </summary>
 public sealed class NotificationToolsRelayTests
@@ -49,13 +50,12 @@ public sealed class NotificationToolsRelayTests
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    private NotificationTools Tools(INotificationTimingSettings? timings = null) =>
-        new(_notifications, _notifications, _relay, timings ?? new FixedTimings(TimeSpan.FromHours(3)));
+    private NotificationTools Tools() => new(_notifications, _notifications, _relay);
 
     // --- ask ------------------------------------------------------------------------------
 
     [Fact]
-    public async Task Ask_with_a_dialog_registers_through_the_relay_and_answers_the_route_the_id_and_the_dialog_wait()
+    public async Task Ask_with_a_dialog_registers_through_the_relay_and_answers_the_route_and_the_id_alone()
     {
         _relay.IsAway = true;
 
@@ -71,7 +71,9 @@ public sealed class NotificationToolsRelayTests
         Assert.Equal(expected, questions);
         Assert.Equal(_relay.Questions.Keys.Single(), payload.Id);
         Assert.Equal("backlog", payload.Route);
-        Assert.Equal(3 * 60 * 60, payload.WaitSeconds);
+        Assert.Equal(
+            $"{{\"id\":\"{payload.Id:D}\",\"route\":\"backlog\"}}",
+            JsonSerializer.Serialize(payload, McpJsonUtilities.DefaultOptions));
         Assert.Empty(_notifications.Published);
     }
 
@@ -91,15 +93,6 @@ public sealed class NotificationToolsRelayTests
         var asked = Assert.Single(_relay.Asked);
         Assert.Null(asked.ToolUseId);
         Assert.Equal(WaitingQuestionKind.Prose, _relay.Questions[payload.Id].Kind);
-    }
-
-    [Fact]
-    public async Task The_dialog_wait_defaults_to_eight_hours_without_timing_settings()
-    {
-        var payload = await new NotificationTools(_notifications, _notifications, _relay)
-            .AskAsync(sessionId: Session, toolUseId: ToolUse, questions: [Database], cancellationToken: Cancellation);
-
-        Assert.Equal(8 * 60 * 60, payload.WaitSeconds);
     }
 
     [Theory]
@@ -154,7 +147,6 @@ public sealed class NotificationToolsRelayTests
         var (id, draft) = Assert.Single(_notifications.Published);
         Assert.Equal(id, payload.Id);
         Assert.Null(payload.Route);
-        Assert.Null(payload.WaitSeconds);
         Assert.Equal(new NotificationSubject("sessions", "session", Session), draft.Subject);
         Assert.Empty(_relay.Asked);
     }
@@ -170,9 +162,10 @@ public sealed class NotificationToolsRelayTests
     // --- get_answer -----------------------------------------------------------------------
 
     [Fact]
-    public async Task Get_answer_of_an_open_waiting_question_answers_open_and_marks_the_hook_as_still_waiting()
+    public async Task Get_answer_of_an_open_waiting_question_answers_open_and_changes_nothing()
     {
         var id = await AskAsync();
+        var asked = _relay.Questions[id];
 
         var payload = await Tools().GetAnswerAsync(id, Session, cancellationToken: Cancellation);
 
@@ -180,7 +173,7 @@ public sealed class NotificationToolsRelayTests
         Assert.Null(payload.Answers);
         Assert.Null(payload.Reason);
         Assert.Equal((id, TimeSpan.Zero), Assert.Single(_relay.Waits));
-        Assert.Equal(Noon, _relay.Questions[id].HookPolledAt);
+        Assert.Equal(asked, _relay.Questions[id]);
     }
 
     [Fact]
@@ -461,6 +454,34 @@ public sealed class NotificationToolsRelayTests
         Assert.Empty(_relay.Closes);
     }
 
+    [Theory]
+    [InlineData("answered-in-session")]
+    [InlineData("session-ended")]
+    public async Task Close_after_backlog_answered_withdraws_the_unsent_delivery_and_answers_backlogs_answers(string spelling)
+    {
+        var id = await AskAsync(Database);
+        _relay.Answer(id, new RelayAnswer(["SQLite"]));
+
+        var payload = await Tools().CloseAsync(
+            id, spelling, Session, Given(("Which database should the cache use?", "Postgres")), Cancellation);
+
+        Assert.Equal("answered", payload.Status);
+        Assert.Equal("SQLite", payload.Answers!["Which database should the cache use?"]);
+        Assert.Null(_relay.Questions[id].Delivery);
+    }
+
+    [Fact]
+    public async Task Close_timed_out_after_backlog_answered_is_refused_and_the_delivery_kept()
+    {
+        var id = await AskAsync(Database);
+        _relay.Answer(id, new RelayAnswer(["SQLite"]));
+
+        var failure = await Assert.ThrowsAsync<McpException>(() => Tools().CloseAsync(id, "timed-out", Session, cancellationToken: Cancellation));
+
+        Assert.StartsWith("relay.already_ended", failure.Message, StringComparison.Ordinal);
+        Assert.Equal(AnswerDeliveryState.Pending, _relay.Questions[id].Delivery);
+    }
+
     [Fact]
     public async Task Closing_a_question_already_ended_reaches_the_client_with_its_code()
     {
@@ -517,23 +538,6 @@ public sealed class NotificationToolsRelayTests
             toolUseId: ToolUse,
             questions: questions.Length == 0 ? [Database] : questions,
             cancellationToken: Cancellation)).Id;
-
-    private sealed class FixedTimings(TimeSpan dialogWait) : INotificationTimingSettings
-    {
-        public TimeSpan AwayAfter => TimeSpan.FromMinutes(10);
-
-        public TimeSpan NotifyAfter => TimeSpan.FromMinutes(15);
-
-        public TimeSpan DialogWait => dialogWait;
-
-        public string? Set(TimeSpan awayAfter, TimeSpan notifyAfter, TimeSpan dialogWait) => null;
-
-        public event Action? Changed
-        {
-            add { }
-            remove { }
-        }
-    }
 }
 
 /// <summary>
@@ -555,14 +559,16 @@ internal sealed class FakeQuestionRelay(TimeProvider clock) : IQuestionRelay
 
     public List<(Guid Id, WaitingQuestionCloseReason Reason, IReadOnlyList<RelayAnswer>? Answers)> Closes { get; } = [];
 
-    /// <summary>Records the accepted answers to every question, as Backlog would.</summary>
+    /// <summary>Records the accepted answers to every question, as Backlog would: Answered,
+    /// with a Pending delivery.</summary>
     public void Answer(Guid id, params RelayAnswer[] answers)
     {
         Questions[id] = Questions[id] with
         {
             State = WaitingQuestionState.Answered,
             Answers = answers,
-            EndedAt = clock.GetUtcNow()
+            EndedAt = clock.GetUtcNow(),
+            Delivery = AnswerDeliveryState.Pending
         };
         Release(id);
     }
@@ -589,10 +595,7 @@ internal sealed class FakeQuestionRelay(TimeProvider clock) : IQuestionRelay
         Waits.Add((id, wait));
 
         if (!Questions.TryGetValue(id, out var question)) return null;
-        if (!question.IsOpen) return question;
-
-        Questions[id] = WaitingQuestions.Polled(question, clock.GetUtcNow());
-        if (wait <= TimeSpan.Zero) return Questions[id];
+        if (!question.IsOpen || wait <= TimeSpan.Zero) return question;
 
         if (!_ended.TryGetValue(id, out var ended)) _ended[id] = ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 

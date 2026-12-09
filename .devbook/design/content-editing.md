@@ -234,7 +234,7 @@ The plan tag files the entry under a roadmap item and is stored with its sigil (
 ## Scheduling and Dependency Tokens
 
 ```meta
-related: [".devbook/design/content-editing.md#structured-metadata-sigils", ".devbook/domain/work/domain.md#due-date", ".devbook/domain/work/domain.md#reminder", ".devbook/domain/work/domain.task.md#recurrence", ".devbook/domain/work/domain.md#my-day", ".devbook/domain/work/context.md#clear-my-day-overnight", ".devbook/arc42/adr/0032-my-day-preferences-ride-the-task-feed.md", ".devbook/domain/work/domain.task.md#agenda-time", ".devbook/domain/work/domain.md#task-dependency", ".devbook/domain/work/features.md#import", ".devbook/domain/work/features.md#effort-registration", ".devbook/domain/repositories/domain.md#repository-registry", ".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/domain/work/domain.md#waiting-for", ".devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md"]
+related: [".devbook/design/content-editing.md#structured-metadata-sigils", ".devbook/domain/work/domain.md#due-date", ".devbook/domain/work/domain.md#reminder", ".devbook/domain/work/domain.task.md#recurrence", ".devbook/domain/work/domain.md#my-day", ".devbook/domain/work/context.md#clear-my-day-overnight", ".devbook/arc42/adr/0032-my-day-preferences-ride-the-task-feed.md", ".devbook/domain/work/domain.task.md#agenda-time", ".devbook/domain/work/domain.md#task-dependency", ".devbook/domain/work/features.task.md#import", ".devbook/domain/work/features.task.md#effort-registration", ".devbook/domain/repositories/domain.md#repository-registry", ".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/domain/work/domain.md#waiting-for", ".devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md"]
 ```
 
 > When an entry is scheduled or waits on other entries, those facts ride on the
@@ -379,7 +379,7 @@ although neither is saved yet and so neither has a real `task_id`:
   counts, and still blocks.
 - **A repo name repeats, like a dependency:** an entry can target several
   repositories at once, matching the aggregate's own `repo_ids[]`
-  (`.devbook/domain/work/features.md#multi-repo-targeting`).
+  (`.devbook/domain/work/features.task.md#multi-repo-targeting`).
 - **A repo name is resolved, never invented:**
   - The registry is
     `.devbook/domain/repositories/domain.md#repository-registry`, and
@@ -387,7 +387,7 @@ although neither is saved yet and so neither has a real `task_id`:
   - A name the registry does not recognize is unresolved, as with an
     unrecognized sigil value. This token never registers a repository on its own.
   - Only the narrower import policy
-    (`.devbook/domain/work/features.md#repository-resolution-on-import`)
+    (`.devbook/domain/work/features.task.md#repository-resolution-on-import`)
     auto-registers an unknown name, and only for that feature.
 - **An effort is a count of points:** `0` contributes nothing. A negative or
   fractional value is not an estimate and is not read

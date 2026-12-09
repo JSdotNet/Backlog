@@ -418,7 +418,7 @@ public sealed class DomainViewFeaturesPageTests : IDisposable
     private sealed record Harness(BunitContext Context, string RepositoryAlias, IAppFeatureSettings Features) : IAsyncDisposable
     {
         public IRenderedComponent<DevbookPane> Render() =>
-            Context.Render<DevbookPane>(parameters => parameters.Add(pane => pane.RepositoryAlias, RepositoryAlias));
+            Context.Render<DevbookPane>(parameters => parameters.Add(pane => pane.RepositoryAlias, RepositoryAlias)).OpenSection("domain");
 
         public async ValueTask DisposeAsync() => await Context.DisposeAsync();
     }

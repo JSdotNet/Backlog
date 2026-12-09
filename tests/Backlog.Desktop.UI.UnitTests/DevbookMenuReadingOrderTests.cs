@@ -213,6 +213,38 @@ public sealed class DevbookMenuReadingOrderTests : IDisposable
     }
 
     /// <summary>
+    /// The building-block folder holds the detail behind chapter 05, so it reads
+    /// straight after that chapter rather than after every numbered chapter its
+    /// name would sort it behind — the way the record folders sit at 09.5 and 11.5.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_building_blocks_folder_follows_the_building_block_view_chapter(bool withDatabase)
+    {
+        var repo = TempDir();
+        var arc42 = WriteArc42(repo);
+        Directory.CreateDirectory(Path.Combine(arc42, "building-blocks"));
+        File.WriteAllText(Path.Combine(arc42, "05-building-block-view.md"), "# 05. Building Block View");
+        File.WriteAllText(Path.Combine(arc42, "06-runtime-view.md"), "# 06. Runtime View");
+        File.WriteAllText(Path.Combine(arc42, "building-blocks", "work.md"), "# Work");
+
+        if (withDatabase) WriteArc42Database(repo);
+
+        var tree = await LoadAsync(repo, "arc42");
+
+        Assert.Equal(
+            [
+                "01-introduction-and-goals.md", "05-building-block-view.md", "building-blocks", "06-runtime-view.md",
+                "09-architecture-decisions.md", "adr", "10-quality-requirements.md", "11-risks-and-technical-debt.md", "tdr"
+            ],
+            tree.Children.Select(node => node.Path));
+        Assert.Equal(
+            ["Building Blocks", "ADR", "TDR"],
+            tree.Children.Where(node => node.Kind == DevbookMenuNodeKind.Folder).Select(node => node.Label));
+    }
+
+    /// <summary>
     /// The database is the authority where it knows the directory: a README it
     /// does not mark as root — the file never declared <c>index: root</c> — is
     /// not pinned by name, so the rail and the outline agree.

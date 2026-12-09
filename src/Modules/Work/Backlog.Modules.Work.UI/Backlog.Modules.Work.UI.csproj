@@ -4,7 +4,7 @@
     The Work context's UI (local ADR 0073 §1): the Tasks pane, its state and the
     adapters that read and write repository-authored entries, under Tasks/; and the
     Roadmap band above the panes, with the mapping from a stored plan onto the shared
-    timeline control (.devbook/domain/work/features.md#feature-reading-and-rescheduling-on-a-timeline),
+    timeline control (.devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline),
     under Roadmap/; and the Goals view, the stand-up and the weekly review, with the
     goal control Work's own screens draw in process and the screens outside Work reach
     through a cascaded slot, under Goals/ (local ADR 0075 §3). It references the shared

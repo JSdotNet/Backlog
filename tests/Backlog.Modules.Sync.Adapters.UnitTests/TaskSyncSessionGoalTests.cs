@@ -141,8 +141,8 @@ public sealed class TaskSyncSessionGoalTests
 
             var session = new TaskSyncSession(
                 new TaskSyncClient(http),
-                new TaskFeedMerge(new TaskReplication(tasks), activity: activity, goals: goals),
-                new TaskReplication(tasks),
+                new TaskFeedMerge(new TaskReplication(tasks, goals: goals), activity: activity),
+                new TaskReplication(tasks, goals: goals),
                 state,
                 new InMemoryDeviceCredentialStore(new DeviceCredential(
                     Guid.Parse("11111111-1111-1111-1111-111111111111"),
@@ -150,8 +150,7 @@ public sealed class TaskSyncSessionGoalTests
                     "Workshop PC",
                     "a-registration-credential")),
                 new FakeTimeProvider(Morning.AddHours(6)),
-                activity: activity,
-                goals: goals);
+                activity: activity);
 
             return new Fixture(http, handler, session, bodies);
         }

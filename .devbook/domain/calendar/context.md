@@ -22,9 +22,9 @@ Outside it:
 
 | Concern | Owner |
 |---|---|
-| Tasks, their due dates and their planned hours | [Work](../work/features.md#tasks-on-the-calendar) |
-| The Tasks filter bar, the open task and the selection, none of which reaches the Calendar | [Work](../work/features.md#search-filter-and-organize) |
-| Plans, their windows, the shelf and the working week | [Work](../work/features.md#laying-out-a-plan-whose-tasks-arrived-first) |
+| Tasks, their due dates and their planned hours | [Work](../work/features.task.md#tasks-on-the-calendar) |
+| The Tasks filter bar, the open task and the selection, none of which reaches the Calendar | [Work](../work/features.task.md#search-filter-and-organize) |
+| Plans, their windows, the shelf and the working week | [Work](../work/features.plan.md#laying-out-a-plan-whose-tasks-arrived-first) |
 | Knowledge events and their key dates | [Events](../events/features.md#events-on-the-calendar) |
 | The repository scope and the repository colours | The window's view state, which the desktop shell answers |
 | The header, the windows a surface opens in, and showing another surface | The desktop shell (local ADR 0043) |
@@ -80,7 +80,7 @@ type: setting
 key: calendarTasksShown
 scope: user
 default: on
-related: [.devbook/domain/calendar/features.md#calendar-view, .devbook/domain/calendar/domain.md#layer-choice, .devbook/domain/work/features.md#tasks-on-the-calendar, .devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md]
+related: [.devbook/domain/calendar/features.md#calendar-view, .devbook/domain/calendar/domain.md#layer-choice, .devbook/domain/work/features.task.md#tasks-on-the-calendar, .devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md]
 ```
 
 Whether the Tasks layer is drawn, the tasks and their planned hours together. On, each
@@ -125,7 +125,7 @@ The Calendar has no tool group on the [MCP channel](../../arc42/05-building-bloc
 
 | Depends on (context/module) | DDD pattern | Integration mechanism | Contract | Why |
 |---|---|---|---|---|
-| [Work](../work/features.md#tasks-on-the-calendar) | Customer/Supplier | The Calendar's tasks port, answered over Work's task contract, or Off in a host without Tasks ([ADR 0056 §2](../../arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md#2-tasks-answers-a-layer-port-icalendartasks)) | `ITaskItems`, `ITaskStore` and `ITaskChangeSignal` in `Backlog.Modules.Work.Abstractions`; local ADR 0056 §2 | The tasks with a due date in the range, their hours, and the due-date and hours writes back |
+| [Work](../work/features.task.md#tasks-on-the-calendar) | Customer/Supplier | The Calendar's tasks port, answered over Work's task contract, or Off in a host without Tasks ([ADR 0056 §2](../../arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md#2-tasks-answers-a-layer-port-icalendartasks)) | `ITaskItems`, `ITaskStore` and `ITaskChangeSignal` in `Backlog.Modules.Work.Abstractions`; local ADR 0056 §2 | The tasks with a due date in the range, their hours, and the due-date and hours writes back |
 | [Work](../work/domain.plan.md#roadmap-item) | Customer/Supplier | `ICalendarPlans` and `ICalendarCapacity` in `Backlog.Modules.Calendar.Abstractions`, answered by `RoadmapCalendarPlans` and `RoadmapCalendarCapacity` under `Calendar.Adapters/FileSystem/` over Roadmap's abstractions | Roadmap's plans, shelf and working week | The plan bars, the shelf drop, and a day's capacity |
 | [Events](../events/domain.md#knowledge-event) | Customer/Supplier | `ICalendarEvents` in `Backlog.Modules.Calendar.Abstractions`, answered by `EventsCalendarEvents` under `Calendar.Adapters/FileSystem/`, or `NoCalendarEvents` (Off) in a host without Events | `IKnowledgeEventReader` in `Backlog.Modules.Events.Abstractions` | The event bars and key dates |
 | The desktop shell | Composition root | `ICalendarWindowScope`, which the shell answers from the window's view state ([ADR 0056](../../arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md#history)), and `ISurfaceNavigator` (local ADR 0043 §3) | The repository scope and colours; the `tasks` surface id and its `entry` key | Narrowing the Tasks layer, colouring chips and bars, and opening a task in the Tasks view |

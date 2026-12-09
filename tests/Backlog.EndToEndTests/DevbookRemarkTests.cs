@@ -6,8 +6,9 @@ using static Microsoft.Playwright.Assertions;
 namespace Backlog.EndToEndTests;
 
 /// <summary>
-/// A remark on an Architecture chapter in the Devbook can be written, saved and
-/// deleted with ordinary clicks, at every window width the Devbook is read at.
+/// A remark on an Architecture chapter in the Devbook can be started from a
+/// selection, written and kept with Enter, and deleted with an ordinary click, at
+/// every window width the Devbook is read at.
 ///
 /// <para>The defect this holds down: while the Devbook was a side pane, at a 1689px
 /// window with the pane at its 24rem minimum the margin layout kept its 18rem
@@ -33,9 +34,11 @@ public sealed class DevbookRemarkTests
 
     /// <summary>
     /// Opens backlog's Architecture › 01 Introduction and Goals in the Devbook,
-    /// comments on block 3, types a body and saves it, checks every control the
-    /// saved remark offers is the top element where it is drawn, and deletes it —
-    /// Save and Delete as real clicks, no <c>Force</c>.
+    /// checks the comment button that floats beside a selection in block 3 is the
+    /// top element where it is drawn, comments on block 3, types a body and keeps
+    /// it with Enter, checks every control the kept remark offers is the top
+    /// element where it is drawn, and deletes it — Delete as a real click, no
+    /// <c>Force</c>.
     /// </summary>
     [Theory(Timeout = 10 * 60 * 1000)]
     [InlineData(1689, 1277)]
@@ -82,6 +85,18 @@ public sealed class DevbookRemarkTests
             before = await desktop.RemarkIdsAsync();
             var comment = desktop.ArchitectureChapter.GetByTestId($"markdown-comment-{Block}");
 
+            // The button beside a selection: checked, not pressed, since pressing
+            // it adds a draft exactly as the corner button below does.
+            await desktop.SelectBlockTextAsync(Block);
+            var selectionComment = desktop.SelectionCommentButton;
+            await Expect(selectionComment).ToBeVisibleAsync();
+            await Expect(selectionComment).ToHaveAttributeAsync("aria-keyshortcuts", "Control+Alt+M");
+            TestContext.Current.SendDiagnosticMessage($"Selection comment: {await desktop.TopmostAtCentreAsync(selectionComment)}");
+            await selectionComment.ClickAsync(new LocatorClickOptions { Trial = true, Timeout = 5_000 });
+            await evidence.ScreenshotAsync(desktop.Page, "selection-comment");
+            await desktop.Page.EvaluateAsync("() => window.getSelection()?.removeAllRanges()");
+            await Expect(selectionComment).ToBeHiddenAsync();
+
             // Repeated only while no remark has appeared: the first press can land
             // before the circuit attaches, and every press that lands adds one.
             await Interactive.RepeatAsync(
@@ -98,21 +113,19 @@ public sealed class DevbookRemarkTests
             TestContext.Current.SendDiagnosticMessage($"layout with the draft open: {await desktop.RemarkLayoutAsync()}");
 
             var body = $"Remark e2e {DateTime.Now.ToString("MMdd-HHmmss", CultureInfo.InvariantCulture)}";
-            await Interactive.FillAsync(desktop.Remark(id).Locator("textarea"), body);
+            var editor = desktop.Remark(id).Locator("textarea");
+            await Interactive.FillAsync(editor, body);
 
-            var save = desktop.RemarkControl(id, "save");
-            await Expect(save).ToBeVisibleAsync();
-            await Expect(desktop.RemarkControl(id, "cancel")).ToBeVisibleAsync();
-            TestContext.Current.SendDiagnosticMessage($"Save: {await desktop.TopmostAtCentreAsync(save)}");
-            TestContext.Current.SendDiagnosticMessage($"Cancel: {await desktop.TopmostAtCentreAsync(desktop.RemarkControl(id, "cancel"))}");
+            // No Save and no Cancel: the box keeps its text on Enter.
+            await Expect(desktop.RemarkControl(id, "save")).ToHaveCountAsync(0);
+            await Expect(desktop.RemarkControl(id, "cancel")).ToHaveCountAsync(0);
+            TestContext.Current.SendDiagnosticMessage($"Editor: {await desktop.TopmostAtCentreAsync(editor)}");
             await evidence.ScreenshotAsync(desktop.Page, "draft-open");
 
-            // Cancel is only checked, not pressed: on a fresh draft it abandons it.
-            await desktop.RemarkControl(id, "cancel").ClickAsync(new LocatorClickOptions { Trial = true, Timeout = 5_000 });
-            await save.ClickAsync(new LocatorClickOptions { Timeout = 5_000 });
+            await editor.PressAsync("Enter");
 
             await Expect(desktop.Remark(id).Locator(".md-comment__body")).ToHaveTextAsync(body);
-            TestContext.Current.SendDiagnosticMessage($"layout with the remark saved: {await desktop.RemarkLayoutAsync()}");
+            TestContext.Current.SendDiagnosticMessage($"layout with the remark kept: {await desktop.RemarkLayoutAsync()}");
             await evidence.ScreenshotAsync(desktop.Page, "remark-saved");
 
             foreach (var control in new[] { "edit", "resolve", "ai-resolve" })
@@ -158,10 +171,11 @@ public sealed class DevbookRemarkTests
             {
                 try
                 {
+                    // A draft still open has no Delete; Escape abandons it.
                     var delete = desktop.RemarkControl(id, "delete");
-                    var cancel = desktop.RemarkControl(id, "cancel");
+                    var editor = desktop.Remark(id).Locator("textarea");
                     if (await delete.CountAsync() > 0) await delete.DispatchEventAsync("click");
-                    else if (await cancel.CountAsync() > 0) await cancel.DispatchEventAsync("click");
+                    else if (await editor.CountAsync() > 0) await editor.PressAsync("Escape");
                     await Expect(desktop.Remark(id)).ToHaveCountAsync(0);
                 }
                 catch (Exception exception) when (exception is PlaywrightException or TimeoutException)

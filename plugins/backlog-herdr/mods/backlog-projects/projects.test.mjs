@@ -1,0 +1,304 @@
+// node --test projects.test.mjs
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { AGENT_LABEL, ENTRY_LABEL, MANAGER_KEY, PENDING_STARTS, REPOSITORY_LABEL, UNREAD, errorLineOf, inPlan, pendingStarts, startedTerminal, withoutStart, cloneFolderOf, markedRead, unreadOf, groupsOf, isManager, managerLabels, managerRowOf, managerStartArguments, managerTabName, ownerNameOf, planTagOf, progressOf, providerOf, repositoryOf, segmentsOf, stateOf, toggled } from "./projects.js";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+
+test("a folder's repository: git's common dir first, else the worktree layouts, else the folder", () => {
+  assert.equal(repositoryOf("D:/x/y", "D:/Repos/Backlog/.git"), "Backlog");
+  assert.equal(repositoryOf("D:\\worktrees\\herdr\\Backlog\\herdr-ide-13"), "Backlog");
+  assert.equal(repositoryOf("D:/worktrees/claude/jsdotnet-devbook/brave-cat-1a2b3c"), "jsdotnet-devbook");
+  assert.equal(repositoryOf("D:/Repos/Backlog/.claude/worktrees/elated-bohr"), "Backlog");
+  assert.equal(repositoryOf("D:/Repos/Brain/"), "Brain");
+  assert.equal(repositoryOf("D:/srv/thing", "D:/srv/thing.git"), "thing");
+  assert.equal(repositoryOf(null), null);
+});
+
+test("a plan session's tag: its `<tag>:execute-plan` title, else its launch argv", () => {
+  assert.equal(planTagOf({}, "+herdr-ide:execute-plan"), "+herdr-ide");
+  assert.equal(planTagOf({}, "zero-trust-auth:execute-plan @Backlog"), "+zero-trust-auth");
+  assert.equal(planTagOf({ name: "+agent-factory:execute-plan" }), "+agent-factory");
+  assert.equal(planTagOf({ argv: ["pwsh", "-File", "start-claude.ps1", "/backlog-herdr:execute-plan +herdr-ide stacked"] }, "4"), "+herdr-ide");
+  assert.equal(planTagOf({ argv: ["pwsh"] }, "fix the bug"), null);
+  assert.equal(planTagOf({}), null);
+});
+
+test("a session's state: asked or blocked needs you; a finished terminal has ended", () => {
+  const waiting = { sessions: ["s-1"] };
+  assert.equal(stateOf({ state: "live", status: "blocked" }, null), "needs");
+  assert.equal(stateOf({ state: "live", status: "idle", labels: { "claude.session": "s-1" } }, waiting), "needs");
+  assert.equal(stateOf({ state: "live", status: "working" }, waiting), "working");
+  assert.equal(stateOf({ state: "live" }, null), "starting");
+  assert.equal(stateOf({ state: "finished", status: "done" }, null), "ended");
+});
+
+test("providers read as people say them", () => {
+  assert.equal(providerOf("claude-code"), "Claude");
+  assert.equal(providerOf("codex"), "Codex");
+  assert.equal(providerOf("aider"), "aider");
+  assert.equal(providerOf(null), "");
+});
+
+const T = (address, over = {}) => ({ address, state: "live", status: "idle", cwd: "D:/Repos/Backlog", labels: {}, ...over });
+
+test("one group per repository, in name order, rows ordered needs, working, idle, done", () => {
+  const groups = groupsOf([
+    T("t1", { name: "done one", status: "done" }),
+    T("t2", { name: "idle one" }),
+    T("t3", { name: "asks", labels: { "claude.session": "s-3" } }),
+    T("t4", { name: "busy", status: "working" }),
+    T("t5", { name: "brain", cwd: "D:/Repos/Brain" }),
+    T("t6", { name: "orchestrator", status: "working", labels: { [AGENT_LABEL]: "orchestrator" } }),
+    T("t7", { name: "a shell", status: null }),
+    T("t8", { name: "gone", state: "finished" }),
+  ], { waiting: { sessions: ["s-3"] } });
+  assert.deepEqual(groups.map((g) => g.repository), ["Backlog", "Brain"]);
+  assert.deepEqual(groups[0].rows.map((r) => r.title), ["asks", "busy", "idle one", "done one"]);
+  assert.deepEqual(groups[0].rows.map((r) => r.needs), [true, false, false, false]);
+  assert.equal(groups[0].count, 4);
+  assert.equal(groups[0].needs, 1);
+});
+
+test("a plan folds its sub-sessions, live and finished, and takes their most urgent state", () => {
+  const plan = T("p1", { name: "+herdr-ide:execute-plan", status: "idle" });
+  const child = (address, over) => T(address, { parent: "p1", cwd: "D:/worktrees/herdr/Backlog/x", labels: { [ENTRY_LABEL]: address }, ...over });
+  const groups = groupsOf([
+    plan,
+    child("c1", { name: "landed", state: "finished" }),
+    child("c2", { name: "working", status: "working" }),
+    child("c3", { name: "blocked", status: "blocked" }),
+    T("t9", { name: "my own", status: "working" }),
+  ], { info: (t) => (t.address === "c2" ? { app: "claude-code", reported: true, tab: "b2" } : {}) });
+  const [g] = groups;
+  assert.equal(g.rows.length, 2);
+  const [planRow, own] = g.rows;
+  assert.equal(planRow.plan.tag, "+herdr-ide");
+  assert.equal(planRow.state, "needs");
+  assert.equal(planRow.needs, true);
+  assert.deepEqual(planRow.plan.sessions.map((s) => [s.title, s.state]), [["blocked", "needs"], ["working", "working"], ["landed", "ended"]]);
+  assert.equal(planRow.plan.sessions[1].provider, "Claude");
+  assert.equal(planRow.plan.sessions[1].tab, "b2");
+  assert.equal(own.title, "my own");
+  assert.equal(g.count, 4);
+  assert.equal(g.needs, 1);
+});
+
+test("a long-running agent stays in the Agents menu, even running a plan", () => {
+  const groups = groupsOf([
+    T("a1", { name: "+x:execute-plan", labels: { [AGENT_LABEL]: "assistant" } }),
+    T("c1", { parent: "a1", labels: { [ENTRY_LABEL]: "e1" } }),
+  ]);
+  assert.deepEqual(groups.flatMap((g) => g.rows.map((r) => r.address)), []);
+});
+
+test("a sub-session whose plan is gone stands on its own", () => {
+  const [g] = groupsOf([T("c1", { parent: "p9", labels: { [ENTRY_LABEL]: "e1" } })]);
+  assert.deepEqual(g.rows.map((r) => r.address), ["c1"]);
+  assert.equal(g.rows[0].plan, undefined);
+});
+
+test("a plan's progress counts Backlog's entries the way the task list marks them", () => {
+  const entries = [
+    { status: "done" }, { status: "done" }, { status: "in_progress" }, { status: "ready" },
+    { status: "draft" }, { status: "archived" },
+  ];
+  assert.deepEqual(progressOf({ entries }), { total: 5, done: 2, inSession: 1, ready: 1, from: "backlog" });
+  assert.deepEqual(progressOf({ sessions: [{ state: "ended" }, { state: "working" }, { state: "done" }] }), { total: 3, done: 1, inSession: 2, ready: 0, from: "sessions" });
+  assert.deepEqual(segmentsOf({ total: 4, done: 2, inSession: 1, ready: 0 }), [{ mark: "done", part: 0.5 }, { mark: "inSession", part: 0.25 }]);
+  assert.deepEqual(segmentsOf({ total: 0 }), []);
+});
+
+test("folding toggles one key and leaves the set it was given alone", () => {
+  const before = new Set(["repo:Brain"]);
+  const after = toggled(before, "plan:p1");
+  assert.deepEqual([...after].sort(), ["plan:p1", "repo:Brain"]);
+  assert.deepEqual([...toggled(after, "repo:Brain")], ["plan:p1"]);
+  assert.equal(before.size, 1);
+});
+
+test("a repository's project manager heads its group and is no session row", () => {
+  const manager = { address: "pm", state: "live", status: "idle", cwd: "D:/Repos/Backlog", labels: { [AGENT_LABEL]: MANAGER_KEY, [REPOSITORY_LABEL]: "JSdotNet/Backlog", "claude.session": "pm-1" } };
+  const session = { address: "s1", state: "live", status: "working", cwd: "D:/Repos/Backlog/.claude/worktrees/x" };
+  const orchestrator = { address: "o", state: "live", status: "idle", cwd: "D:/Repos/Backlog", labels: { [AGENT_LABEL]: "orchestrator" } };
+  const [group] = groupsOf([session, manager, orchestrator]);
+  assert.equal(group.repository, "Backlog");
+  assert.equal(group.manager.address, "pm");
+  assert.equal(group.manager.repository, "JSdotNet/Backlog");
+  assert.deepEqual(group.rows.map((r) => r.address), ["s1"]);
+  assert.equal(group.count, 1);
+  assert.equal(isManager(manager), true);
+  assert.equal(isManager(orchestrator), false);
+});
+
+test("a project manager alone still makes its repository's group, and its question counts as needs you", () => {
+  const manager = { address: "pm", state: "live", status: "idle", cwd: "D:/Repos/Brain", labels: { [AGENT_LABEL]: MANAGER_KEY, "claude.session": "pm-1" } };
+  const [group] = groupsOf([manager], { waiting: { sessions: ["pm-1"] } });
+  assert.equal(group.repository, "Brain");
+  assert.equal(group.manager.state, "needs");
+  assert.equal(group.needs, 1);
+  assert.deepEqual(group.rows, []);
+});
+
+test("a project manager whose agent stopped reads stopped, and a running one started after it heads the group", () => {
+  const labels = { [AGENT_LABEL]: MANAGER_KEY, [REPOSITORY_LABEL]: "JSdotNet/Backlog" };
+  const stale = { address: "old", state: "live", cwd: "D:/Repos/Backlog", labels };
+  const [alone] = groupsOf([stale]);
+  assert.equal(alone.manager.address, "old");
+  assert.equal(alone.manager.stopped, true);
+
+  const fresh = { address: "new", state: "live", cwd: "D:/Repos/Backlog", labels };
+  const [group] = groupsOf([stale, fresh], { reporting: new Set(["new"]) });
+  assert.equal(group.manager.address, "new");
+  assert.equal(group.manager.stopped, false);
+});
+
+test("a group with no project manager reads null, and a finished one is not its head", () => {
+  const ended = { address: "pm", state: "finished", cwd: "D:/Repos/Backlog", labels: { [AGENT_LABEL]: MANAGER_KEY } };
+  const session = { address: "s1", state: "live", status: "idle", cwd: "D:/Repos/Backlog" };
+  const [group] = groupsOf([ended, session]);
+  assert.equal(group.manager, null);
+});
+
+test("a project manager starts in its clone, under /loop, labelled for its repository", () => {
+  const args = managerStartArguments({ repository: "JSdotNet/Backlog", folder: "D:/Repos/Backlog", launcher: "L.ps1", transcriptId: "t-1" });
+  assert.equal(args.name, "PM Backlog");
+  assert.equal(args.folder, "D:/Repos/Backlog");
+  assert.equal(args.task, "/loop /backlog-herdr:project-manager JSdotNet/Backlog");
+  assert.deepEqual(args.argv.slice(-6), ["-File", "L.ps1", "--session-id", "t-1", "--permission-mode", "acceptEdits"]);
+  assert.equal(managerTabName("JSdotNet/Backlog"), "PM Backlog");
+  assert.deepEqual(managerLabels({ repository: "JSdotNet/Backlog", transcriptId: "t-1" }), ["backlog.agent=project-manager", "backlog.repository=JSdotNet/Backlog", "claude.session=t-1"]);
+});
+
+test("a project manager launches with the long-running agents' profile the person set, never bypassPermissions", () => {
+  const file = "C:/Users/you/.config/herdr-app/backlog/plugin-cache-read.json";
+  const args = managerStartArguments({ repository: "JSdotNet/Backlog", folder: "D:/Repos/Backlog", launcher: "L.ps1", transcriptId: "t-1", profile: { mode: "auto", pluginCache: true }, pluginCacheFile: file });
+  assert.equal(args.folder, "D:/Repos/Backlog");
+  assert.deepEqual(args.argv.slice(-6), ["--session-id", "t-1", "--permission-mode", "auto", "--settings", file]);
+  const bypass = managerStartArguments({ repository: "JSdotNet/Backlog", folder: "D:/Repos/Backlog", launcher: "L.ps1", transcriptId: "t-1", profile: { mode: "bypassPermissions" } });
+  assert.deepEqual(bypass.argv.slice(-2), ["--permission-mode", "acceptEdits"]);
+});
+
+test("the clone folder and owner/name come from git's answers", () => {
+  assert.equal(cloneFolderOf("D:/Repos/Backlog/.git"), "D:/Repos/Backlog");
+  assert.equal(cloneFolderOf("D:\\Repos\\Backlog\\.git\\"), "D:/Repos/Backlog");
+  assert.equal(cloneFolderOf("D:/srv/thing.git"), null);
+  assert.equal(ownerNameOf("https://github.com/JSdotNet/Backlog.git"), "JSdotNet/Backlog");
+  assert.equal(ownerNameOf("git@github.com:JSdotNet/Backlog.git"), "JSdotNet/Backlog");
+  assert.equal(ownerNameOf("https://github.com/JSdotNet/Backlog"), "JSdotNet/Backlog");
+  assert.equal(ownerNameOf("https://example.com/x/y"), null);
+});
+
+test("a group's head row: its project manager, else Start only for a clone with a GitHub origin", () => {
+  const running = { repository: "Backlog", rows: [], manager: { address: "m1", stopped: false } };
+  const stopped = { repository: "Backlog", rows: [], manager: { address: "m1", stopped: true } };
+  const none = { repository: "jobsc", rows: [], manager: null };
+  assert.equal(managerRowOf(running, "JSdotNet/Backlog"), "manager");
+  assert.equal(managerRowOf(running, null), "manager");
+  assert.equal(managerRowOf(stopped, null), "manager");
+  assert.equal(managerRowOf(stopped, undefined), "manager");
+  assert.equal(managerRowOf({ ...none, repository: "Backlog" }, "JSdotNet/Backlog"), "start");
+  assert.equal(managerRowOf(none, null), null);
+  assert.equal(managerRowOf(none, undefined), null);
+});
+
+test("backlog.js is backlog-queue's client, unchanged", () => {
+  const mine = fs.readFileSync(path.join(HERE, "backlog.js"), "utf8").replace(/\r\n/g, "\n");
+  const theirs = fs.readFileSync(path.join(HERE, "..", "backlog-queue", "backlog.js"), "utf8").replace(/\r\n/g, "\n");
+  assert.equal(mine, theirs, "edit mods/backlog-queue/backlog.js and copy it here");
+});
+
+test("the unread marks: a row is unread while its address is listed; opening it clears the mark", () => {
+  assert.equal(UNREAD, "backlog.unread");
+  assert.deepEqual([...unreadOf(["t1", 2, "t2"])], ["t1", "t2"]);
+  assert.equal(unreadOf(null).size, 0);
+  assert.deepEqual(markedRead(["t1", "t2"], "t1"), ["t2"]);
+  assert.equal(markedRead(["t2"], "t1"), null, "nothing to clear writes nothing");
+  assert.equal(markedRead(undefined, "t1"), null);
+});
+
+test("a pending start: its new tab's unlabelled live terminal in its folder, named as asked", () => {
+  assert.equal(PENDING_STARTS, "backlog.pendingStarts");
+  const start = { transcriptId: "s-1", before: ["old"], folder: "D:/Repos/Backlog", name: "PLAN: x", since: 1 };
+  const tabs = [{ id: "old", name: "PLAN: x" }, { id: "new", name: "PLAN: x" }, { id: "other", name: "y" }];
+  const live = (address, tab, over = {}) => ({ address, state: "live", cwd: "D:\\Repos\\backlog", labels: { "herdr.tab": tab }, ...over });
+  assert.equal(startedTerminal(start, { tabs, terminals: [live("t1", "old"), live("t2", "new")] })?.address, "t2");
+  assert.equal(startedTerminal(start, { tabs, terminals: [live("t3", "other")] }), null, "another name is another tab");
+  assert.equal(startedTerminal({ ...start, name: null }, { tabs, terminals: [live("t3", "other")] })?.address, "t3");
+  assert.equal(startedTerminal(start, { tabs, terminals: [live("t2", "new", { labels: { "herdr.tab": "new", "claude.session": "z" } })] }), null, "already labelled");
+  assert.equal(startedTerminal(start, { tabs, terminals: [live("t2", "new", { labels: { "herdr.tab": "new", [AGENT_LABEL]: "x" } })] }), null);
+  assert.equal(startedTerminal(start, { tabs, terminals: [live("t2", "new", { cwd: "D:/elsewhere" })] }), null, "another folder");
+  assert.equal(startedTerminal(start, { tabs, terminals: [live("t2", "new", { state: "finished" })] }), null);
+});
+
+test("the pending starts: well-formed entries only; a claimed or expired one leaves", () => {
+  const a = { transcriptId: "s-1", before: [], folder: "D:/a", since: 1 };
+  assert.deepEqual(pendingStarts([a, null, { folder: "D:/b" }, "x"]), [a]);
+  assert.deepEqual(pendingStarts({}), []);
+  assert.deepEqual(withoutStart([a, { ...a, transcriptId: "s-2" }], "s-1").map((s) => s.transcriptId), ["s-2"]);
+});
+
+test("a pending start claims the terminal whose argv names its conversation, never a project manager's", () => {
+  const start = { transcriptId: "s-1", before: ["old"], folder: "D:/Repos/Backlog", name: null, since: 1 };
+  const tabs = [{ id: "old" }, { id: "pm" }, { id: "mine" }];
+  const run = (address, tab, id) => ({ address, state: "live", cwd: "D:/Repos/Backlog", labels: { "herdr.tab": tab },
+    argv: ["pwsh", "-NoLogo", "-File", "start-claude.ps1", "--session-id", id, "--permission-mode", "acceptEdits"] });
+  // A project manager's Start in the same clone, its tab new and its terminal not labelled yet.
+  const pm = run("t-pm", "pm", "pm-1");
+  const mine = run("t-mine", "mine", "s-1");
+  assert.equal(startedTerminal(start, { tabs, terminals: [pm, mine] })?.address, "t-mine");
+  assert.equal(startedTerminal(start, { tabs, terminals: [pm] }), null, "the project manager's terminal is not this start's");
+});
+
+test("two quick starts in one folder each claim their own terminal", () => {
+  const tabs = [{ id: "a" }, { id: "b" }];
+  const run = (address, tab, id) => ({ address, state: "live", cwd: "D:/Repos/Backlog", labels: { "herdr.tab": tab }, argv: ["pwsh", "--session-id", id] });
+  const terminals = [run("t-a", "a", "s-2"), run("t-b", "b", "s-1")];
+  const first = { transcriptId: "s-1", before: [], folder: "D:/Repos/Backlog", name: null, since: 1 };
+  const second = { transcriptId: "s-2", before: [], folder: "D:/Repos/Backlog", name: null, since: 2 };
+  assert.equal(startedTerminal(first, { tabs, terminals })?.address, "t-b");
+  assert.equal(startedTerminal(second, { tabs, terminals })?.address, "t-a");
+});
+
+test("without an argv a start falls back to its new tab, only when no project manager is starting", () => {
+  const start = { transcriptId: "s-1", before: [], folder: "D:/Repos/Backlog", name: null, since: 1 };
+  const bare = { address: "t1", state: "live", cwd: "D:/Repos/Backlog", labels: { "herdr.tab": "n" } };
+  assert.equal(startedTerminal(start, { tabs: [{ id: "n" }], terminals: [bare] })?.address, "t1");
+  assert.equal(startedTerminal(start, { tabs: [{ id: "n" }], terminals: [bare], fallback: false }), null);
+});
+
+test("a plan row and a plan's sub-session have no Move to Shaping, so their menu is shorter", () => {
+  assert.equal(inPlan({ plan: { tag: null, sessions: [] } }, null), true);
+  assert.equal(inPlan({ entry: "e1" }, null), true);
+  assert.equal(inPlan({}, { parent: "t1" }), true);
+  assert.equal(inPlan({}, { labels: { [ENTRY_LABEL]: "e1" } }), true);
+  assert.equal(inPlan({}, { labels: {} }), false);
+});
+
+test("an error line: a plain string becomes { tone, text }, so the view never renders undefined", () => {
+  // The New session start set this.error to a string; render read .tone and .text and child(undefined) threw.
+  assert.deepEqual(errorLineOf("Could not label the new session's terminal 1:2: boom"), { tone: "error", text: "Could not label the new session's terminal 1:2: boom" });
+  assert.deepEqual(errorLineOf("terminal not found", "warning"), { tone: "warning", text: "terminal not found" });
+  assert.deepEqual(errorLineOf({ tone: "warning", text: "No clone folder" }), { tone: "warning", text: "No clone folder" });
+  assert.deepEqual(errorLineOf({ text: "no tone" }), { tone: "error", text: "no tone" });
+  assert.deepEqual(errorLineOf({ tone: "warning" }), { tone: "warning", text: "" });
+  assert.equal(errorLineOf(null), null);
+  assert.equal(errorLineOf(undefined), null);
+  assert.equal(errorLineOf(""), null);
+});
+
+test("every error the view sets is a { tone, text } line", () => {
+  const main = fs.readFileSync(path.join(HERE, "main.js"), "utf8");
+  const assigned = [...main.matchAll(/this\.error = ([^;]+);/g)].map((m) => m[1].trim());
+  for (const value of assigned) assert.ok(value === "null" || value.startsWith("{ tone:") || value.startsWith("errorLineOf("), `this.error = ${value}`);
+});
+
+test("the project manager's row carries its clipboard glyph, shipped beside the mod", () => {
+  assert.ok(fs.existsSync(path.join(HERE, "clipboard.svg")));
+  const main = fs.readFileSync(path.join(HERE, "main.js"), "utf8");
+  assert.match(main, /svg\("mods\/backlog-projects\/clipboard\.svg"\)/);
+  assert.equal(main.match(/this\.managerIcon\(/g)?.length, 2);
+});

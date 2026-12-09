@@ -3,10 +3,14 @@ using System.Net;
 
 using Backlog.Modules.Sync.Adapters.Annotations;
 using Backlog.Modules.Sync.Adapters.DevbookSubjects;
+using Backlog.Modules.Sync.Adapters.FactoryConfigurations;
 using Backlog.Modules.Sync.Adapters.Extensions;
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Sync.Adapters.Sessions;
 using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Adapters.Sync;
+using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.Modules.Work.Tasks;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
@@ -308,6 +312,31 @@ public class SyncClientRegistrationTests
     }
 
     /// <summary>
+    /// The two ports the Sessions context reaches the loop through (local ADR 0078 §3) are
+    /// Sync's to answer: the republish trigger, which says no while sync is off and asks for
+    /// nothing then, and the device id the service issued, null while this device is not
+    /// paired.
+    /// </summary>
+    [Fact]
+    public void The_loop_answers_the_session_trigger_and_the_paired_device()
+    {
+        var services = SessionHost();
+        var features = new StubFeatureSettings(enabled: false);
+        services.AddSingleton<IAppFeatureSettings>(features);
+
+        using var provider = Build(services);
+
+        var trigger = provider.GetRequiredService<ISessionSyncTrigger>();
+        Assert.Equal("Backlog.Modules.Sync.Adapters", trigger.GetType().Assembly.GetName().Name);
+        Assert.False(trigger.RepublishAll());
+
+        features.SetEnabled(SyncFeatures.Sync, enabled: true);
+        Assert.True(trigger.RepublishAll());
+
+        Assert.Null(provider.GetRequiredService<IThisDevice>().DeviceId);
+    }
+
+    /// <summary>
     /// The replicated source is registered under a key rather than as the plain
     /// <see cref="IAgentSessionSource"/>, so it contributes to the merged source
     /// instead of replacing whatever the host registered. Two unkeyed registrations
@@ -376,6 +405,7 @@ public class SyncClientRegistrationTests
     [InlineData(nameof(SessionSyncClient))]
     [InlineData(nameof(AnnotationSyncClient))]
     [InlineData(nameof(DevbookSubjectSyncClient))]
+    [InlineData(nameof(FactoryConfigurationSyncClient))]
     [InlineData(nameof(KnowledgeEventSyncClient))]
     public async Task A_push_that_fails_is_sent_once(string client)
     {
@@ -396,6 +426,7 @@ public class SyncClientRegistrationTests
     [InlineData(nameof(SessionSyncClient))]
     [InlineData(nameof(AnnotationSyncClient))]
     [InlineData(nameof(DevbookSubjectSyncClient))]
+    [InlineData(nameof(FactoryConfigurationSyncClient))]
     [InlineData(nameof(KnowledgeEventSyncClient))]
     public async Task A_pull_that_fails_is_retried(string client)
     {
@@ -417,6 +448,7 @@ public class SyncClientRegistrationTests
     [InlineData(nameof(SessionSyncClient))]
     [InlineData(nameof(AnnotationSyncClient))]
     [InlineData(nameof(DevbookSubjectSyncClient))]
+    [InlineData(nameof(FactoryConfigurationSyncClient))]
     [InlineData(nameof(KnowledgeEventSyncClient))]
     public void A_push_is_given_one_long_attempt(string client)
     {
@@ -445,6 +477,7 @@ public class SyncClientRegistrationTests
     [InlineData(nameof(SessionSyncClient))]
     [InlineData(nameof(AnnotationSyncClient))]
     [InlineData(nameof(DevbookSubjectSyncClient))]
+    [InlineData(nameof(FactoryConfigurationSyncClient))]
     [InlineData(nameof(KnowledgeEventSyncClient))]
     public async Task A_push_the_pipeline_times_out_is_an_unreachable_result(string client)
     {
@@ -465,7 +498,7 @@ public class SyncClientRegistrationTests
     private static string PipelineOptions(string client) => client + "-standard";
 
     /// <summary>
-    /// The five replication clients as a desktop head composes them, under the
+    /// The six replication clients as a desktop head composes them, under the
     /// pipeline <c>AddServiceDefaults()</c> puts on every client, with only the
     /// wire under <paramref name="client"/> swapped and its retry delay zeroed so a
     /// retry costs no time. No credential is stored, so the requests go out
@@ -483,6 +516,7 @@ public class SyncClientRegistrationTests
         services.AddSessionSyncClient(SyncAddress);
         services.AddAnnotationSyncClient(SyncAddress);
         services.AddDevbookSubjectSyncClient(SyncAddress);
+        services.AddFactoryConfigurationSyncClient(SyncAddress);
         services.AddKnowledgeEventSyncClient(SyncAddress);
         services.AddHttpClient(client).ConfigurePrimaryHttpMessageHandler(() => wire);
         services.PostConfigure<HttpStandardResilienceOptions>(PipelineOptions(client), options =>
@@ -512,6 +546,7 @@ public class SyncClientRegistrationTests
             nameof(SessionSyncClient) => Outcome(await provider.GetRequiredService<SessionSyncClient>().PushAsync([], cancellationToken)),
             nameof(AnnotationSyncClient) => Outcome(await provider.GetRequiredService<AnnotationSyncClient>().PushAsync([], cancellationToken)),
             nameof(DevbookSubjectSyncClient) => Outcome(await provider.GetRequiredService<DevbookSubjectSyncClient>().PushAsync([], cancellationToken)),
+            nameof(FactoryConfigurationSyncClient) => Outcome(await provider.GetRequiredService<FactoryConfigurationSyncClient>().PushAsync([], cancellationToken)),
             nameof(KnowledgeEventSyncClient) => Outcome(await provider.GetRequiredService<KnowledgeEventSyncClient>().PushAsync([], cancellationToken)),
             _ => throw new ArgumentOutOfRangeException(nameof(client), client, null)
         };
@@ -527,6 +562,7 @@ public class SyncClientRegistrationTests
             nameof(SessionSyncClient) => Outcome(await provider.GetRequiredService<SessionSyncClient>().PullAsync(null, cancellationToken: cancellationToken)),
             nameof(AnnotationSyncClient) => Outcome(await provider.GetRequiredService<AnnotationSyncClient>().PullAsync(null, cancellationToken: cancellationToken)),
             nameof(DevbookSubjectSyncClient) => Outcome(await provider.GetRequiredService<DevbookSubjectSyncClient>().PullAsync(null, cancellationToken: cancellationToken)),
+            nameof(FactoryConfigurationSyncClient) => Outcome(await provider.GetRequiredService<FactoryConfigurationSyncClient>().PullAsync(null, cancellationToken: cancellationToken)),
             nameof(KnowledgeEventSyncClient) => Outcome(await provider.GetRequiredService<KnowledgeEventSyncClient>().PullAsync(null, cancellationToken: cancellationToken)),
             _ => throw new ArgumentOutOfRangeException(nameof(client), client, null)
         };
@@ -543,8 +579,8 @@ public class SyncClientRegistrationTests
         }
     }
 
-    /// <summary>The composition a desktop head makes, with the two session stores in
-    /// memory so nothing here writes a file.</summary>
+    /// <summary>The composition a desktop head makes, Sessions' half included, with the two
+    /// session stores in memory so nothing here writes a file.</summary>
     private static ServiceCollection SessionHost()
     {
         var services = new ServiceCollection();
@@ -555,6 +591,9 @@ public class SyncClientRegistrationTests
         services.AddSingleton<IReplicatedSessionStore>(new InMemoryReplicatedSessionStore());
         services.AddSyncClient(SyncAddress);
         services.AddSessionSyncClient(SyncAddress);
+        // Sessions' half (local ADR 0078). The replicated store is the in-memory one above,
+        // so the folder is never written.
+        services.AddSessionsSync(Path.Combine(Path.GetTempPath(), "backlog-session-sync-never-written"));
 
         return services;
     }

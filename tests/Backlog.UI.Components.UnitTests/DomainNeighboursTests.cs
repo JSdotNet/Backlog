@@ -27,7 +27,7 @@ public sealed class DomainNeighboursTests
         |---|---|---|---|---|
         | GitHub (external) | ACL | REST call | `.devbook/domain/tasks/domain.md#projection` | Multi-repo tasks project to one GitHub issue per target repo. Status syncs both ways. |
         | [Devbook](../devbook/domain.md#knowledge-note) | Partnership | Id-based cross-link | `.devbook/domain/devbook/domain.md#cross-linking` | Entries embed Knowledge Note content for context. |
-        | [Sessions](../sessions/domain.md#session-state) | Customer/Supplier (Tasks = customer) | Port `A \| B` | `x` | A task's work badge colours a linked session by its state. Tasks keeps only the id. |
+        | [Sessions](../sessions/domain.session-log.md#session-state) | Customer/Supplier (Tasks = customer) | Port `A \| B` | `x` | A task's work badge colours a linked session by its state. Tasks keeps only the id. |
         | [Productivity](../productivity/domain.md#productivity-ledger) | OHS + Published Language (Tasks = supplier) | Publishes `AIWorkLogged` | `y` | AI-assisted activity on a task is available for analysis. |
         | [Roadmap Planning](../roadmap/domain.md#roadmap-item) | Customer/Supplier (Tasks = customer) | Reads the tag vocabulary | `z` | The tag picker offers every Roadmap Item tag. |
 

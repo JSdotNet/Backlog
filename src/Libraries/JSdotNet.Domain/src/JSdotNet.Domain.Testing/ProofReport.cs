@@ -9,7 +9,8 @@ namespace JSdotNet.Domain.Testing;
 /// run's.
 /// </summary>
 /// <remarks>
-/// A rule's verdict is the worst its proving tests reached: PROVEN only when every one is.
+/// A rule's verdict is the worst its proving tests reached: PROVEN only when every one is, and
+/// otherwise BROKEN, then VACUOUS, then MISWIRED, then INCONCLUSIVE — devbook's proof order.
 /// </remarks>
 public sealed class ProofReport
 {
@@ -170,14 +171,15 @@ public sealed class ProofReport
 
     private static double Seconds(long ticks) => Math.Round(TimeSpan.FromTicks(ticks).TotalSeconds, 3);
 
-    // How far a verdict is from a proof: a red test first, then a failure that proves nothing,
-    // then a test that never reached the rule, then one that does not depend on it.
+    // How far a verdict is from a proof, in devbook's proof order: a red test first, then a test
+    // that does not depend on the rule, then one that never reached it, then a failure that
+    // proves nothing. Without a BROKEN test, a rule's row reads as devbook's weakest verdict.
     private static int Severity(ProofVerdict verdict) => verdict switch
     {
         ProofVerdict.Proven => 0,
-        ProofVerdict.Vacuous => 1,
+        ProofVerdict.Inconclusive => 1,
         ProofVerdict.Miswired => 2,
-        ProofVerdict.Inconclusive => 3,
+        ProofVerdict.Vacuous => 3,
         ProofVerdict.Broken => 4,
         _ => throw new ArgumentOutOfRangeException(nameof(verdict), verdict, null),
     };

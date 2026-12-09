@@ -23,7 +23,7 @@ rule: work.impediment.has-a-title
 tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.ImpedimentRuleProofs.A_blank_title_is_refused_and_the_impediment_keeps_its_own, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentInvariantTests.An_impediment_has_a_title]
 ```
 
-An impediment's title is not blank (`work.impediment_without_title`).
+An impediment's title is not blank (`work.impediment.has-a-title`).
 
 Enforced at: `ImpedimentRules.HasATitle` (`work.impediment.has-a-title`), in the constructor (`Raise()`) and `Rename()`
 
@@ -47,7 +47,7 @@ rule: work.impediment.moves-forward
 tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.ImpedimentRuleProofs.A_new_impediment_cannot_skip_straight_to_Being_handled, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentInvariantTests.An_impediment_moves_forward_along_its_states, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentInvariantTests.Any_other_move_is_refused_and_changes_nothing, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentInvariantTests.Moving_an_escalated_impediment_back_to_Reported_is_refused]
 ```
 
-An impediment moves only from New to Reported, from Reported to Escalated or Being handled, and from Escalated to Being handled; any other move is refused (`work.impediment_move_not_allowed`).
+An impediment moves only from New to Reported, from Reported to Escalated or Being handled, and from Escalated to Being handled; any other move is refused (`work.impediment.moves-forward`).
 Escalated is the one state a move may skip.
 
 Enforced at: `ImpedimentRules.MovesForward` (`work.impediment.moves-forward`), in `MoveTo()`
@@ -72,7 +72,7 @@ rule: work.impediment.resolved-stays-resolved
 tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.ImpedimentRuleProofs.A_resolved_impediment_is_refused_any_further_move, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentInvariantTests.A_resolved_impediment_stays_resolved]
 ```
 
-A resolved impediment moves to no other state (`work.impediment_resolved`).
+A resolved impediment moves to no other state (`work.impediment.resolved-stays-resolved`).
 A blocker that comes back is a new impediment with its own history.
 
 Enforced at: `ImpedimentRules.ResolvedStaysResolved` (`work.impediment.resolved-stays-resolved`), in `MoveTo()`
@@ -85,7 +85,7 @@ rule: work.impediment.every-move-is-recorded
 tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.ImpedimentRuleProofs.A_move_dated_before_the_last_step_is_refused_and_a_later_one_is_recorded, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentInvariantTests.Every_move_records_its_day_and_who_it_is_with, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentInvariantTests.The_history_days_never_go_backwards]
 ```
 
-Each change of state adds one state change with its state and day, and the history's days never go backwards: a move dated before the last step is refused (`work.impediment_move_before_last_step`).
+Each change of state adds one state change with its state and day, and the history's days never go backwards: a move dated before the last step is refused (`work.impediment.every-move-is-recorded`).
 
 Enforced at: `ImpedimentRules.EveryMoveIsRecorded` (`work.impediment.every-move-is-recorded`), in `MoveTo()`, which refuses a day before the last step; `MoveTo()` adds one `State Change` per move it takes, which the rule's knockout does not reach
 
@@ -112,7 +112,7 @@ related: [.devbook/domain/work/domain.impediment.md#holds-back, .devbook/domain/
 tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.ImpedimentRuleProofs.A_held_back_item_that_does_not_name_its_whole_identity_is_refused, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentInvariantTests.A_held_back_pull_request_names_its_repository_and_a_positive_number, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentInvariantTests.A_held_back_plan_names_a_non_blank_tag, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentInvariantTests.A_held_back_task_names_its_id_and_a_plan_is_kept_without_its_sigil]
 ```
 
-A held-back task carries a task id, a held-back pull request a repository and a positive number, and a held-back plan a non-blank plan tag without its sigil (`work.held_back_item_without_identity`).
+A held-back task carries a task id, a held-back pull request a repository and a positive number, and a held-back plan a non-blank plan tag without its sigil (`work.impediment.held-back-item-names-its-identity`).
 A bare pull request number names a different pull request in every repository.
 
 Enforced at: `HeldBackItem.NamesItsWholeIdentity` (`work.impediment.held-back-item-names-its-identity`), in `Holds Back`
@@ -123,12 +123,12 @@ Enforced at: `HeldBackItem.NamesItsWholeIdentity` (`work.impediment.held-back-it
 type: invariant
 rule: work.impediment.release-of-nothing-changes-nothing
 related: [.devbook/domain/work/domain.impediment.md#holds-back]
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.ImpedimentRuleProofs.Releasing_an_item_it_does_not_hold_back_answers_that_nothing_changed, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentInvariantTests.Releasing_an_item_it_does_not_hold_back_changes_nothing]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.ImpedimentRuleProofs.Releasing_an_item_it_does_not_hold_back_answers_that_nothing_changed, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentInvariantTests.Releasing_an_item_it_does_not_hold_back_changes_nothing, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentsTests.Unlinking_an_item_it_does_not_hold_back_answers_that_nothing_changed_and_writes_nothing]
 ```
 
 Releasing an item the impediment does not hold back leaves its held-back items and its history unchanged.
 
-Enforced at: `ImpedimentRules.ReleaseOfNothingChangesNothing` (`work.impediment.release-of-nothing-changes-nothing`), in `Release()`, which answers that nothing changed for an item it does not hold back
+Enforced at: `ImpedimentRules.ReleaseOfNothingChangesNothing` (`work.impediment.release-of-nothing-changes-nothing`), in `Release()`, which answers the rule's error for an item it does not hold back, so `ReleaseItemCommand` writes nothing and its caller hears that nothing changed
 
 ### Invariant: Linking and unlinking leave the state and history alone
 

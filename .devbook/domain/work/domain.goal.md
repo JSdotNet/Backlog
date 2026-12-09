@@ -33,7 +33,7 @@ The goal is the consistency boundary for its own attachments: [an item is attach
 ```meta
 type: value-object
 aliases: [attached item, GoalAttachment]
-related: [.devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.task.md#projection-ref, .devbook/domain/sessions/domain.md#agent-session, .devbook/domain/sessions/domain.md#session-identity, .devbook/arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md]
+related: [.devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.task.md#projection-ref, .devbook/domain/sessions/domain.session-log.md#agent-session, .devbook/domain/sessions/domain.session-log.md#session-identity, .devbook/arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md]
 ```
 
 One piece of work attached to a goal, of one of four kinds:
@@ -47,7 +47,7 @@ One piece of work attached to a goal, of one of four kinds:
 
 A plan counts exactly the entries its roadmap item's bar gathers by tag. These are the entries filed under `+tag` and those carrying the bare tag, as an entry filed before the sigil or tagged `#tag` is stored. A person tag spelled like the plan is not one of them. [Roadmap Item Gathering](domain.md#roadmap-item-gathering) holds that rule, and a goal counts a plan through it in process, so a goal and the roadmap never count a plan differently.
 
-A session is named by its [Session Identity](../sessions/domain.md#session-identity): the agent and the full id the agent gave it, because a session id is unique only within its agent. The short id the screens show, "Session abcd1234", only finds a session and is never stored. Its **linked tasks** are the tasks whose `session` [Projection Ref](domain.task.md#projection-ref) names its session id. Its **branch pull request** is the newest one whose head is the session's branch, in its resolved repository; a session with no branch or resolved repository has none. Sessions owns the session, the task the link and GitHub the pull request, and all three are read on every reading (local
+A session is named by its [Session Identity](../sessions/domain.session-log.md#session-identity): the agent and the full id the agent gave it, because a session id is unique only within its agent. The short id the screens show, "Session abcd1234", only finds a session and is never stored. Its **linked tasks** are the tasks whose `session` [Projection Ref](domain.task.md#projection-ref) names its session id. Its **branch pull request** is the newest one whose head is the session's branch, in its resolved repository; a session with no branch or resolved repository has none. Sessions owns the session, the task the link and GitHub the pull request, and all three are read on every reading (local
 [ADR 0037](../../arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md)).
 
 Equality is by kind and identity. The attachment also stores the day it was made.
@@ -80,7 +80,13 @@ related: [.devbook/domain/work/requirements.goals.md#the-goals-view]
 
 When a goal is expected to land, and whether that is in time. The **landing date** comes from [the goal's done rate over the last four iterations](requirements.goals.md#requirement-a-goal-lands-from-the-done-rate-of-the-last-four-iterations) of the person's chosen [Iteration](domain.md#iteration) length. The open items at that rate give the iterations still needed, and the landing date is the last day of the last of them.
 
-A goal is **At risk** when it [lands after its due date](requirements.goals.md#requirement-a-goal-landing-after-its-due-date-is-at-risk) or, [without one](requirements.goals.md#requirement-a-goal-without-a-due-date-is-at-risk-when-it-lands-after-the-current-iteration), after [next](domain.md#iteration); while [an open impediment holds it back](requirements.goals.md#requirement-an-open-impediment-puts-its-goal-at-risk), even one that reads [Ready to resolve](domain.md#ready-to-resolve); and when it [did no item in the last four iterations](requirements.goals.md#requirement-a-goal-with-no-recent-done-rate-and-open-items-is-at-risk) and still has open items. Otherwise it is **On track**. A goal with no open item is On track unless an open impediment holds it back.
+A goal is **At risk** when:
+
+- it [lands after its due date](requirements.goals.md#requirement-a-goal-landing-after-its-due-date-is-at-risk) or, [without one](requirements.goals.md#requirement-a-goal-without-a-due-date-is-at-risk-when-it-lands-after-the-current-iteration), after [next](domain.md#iteration);
+- [an open impediment holds it back](requirements.goals.md#requirement-an-open-impediment-puts-its-goal-at-risk), even one that reads [Ready to resolve](domain.md#ready-to-resolve);
+- it [did no item in the last four iterations](requirements.goals.md#requirement-a-goal-with-no-recent-done-rate-and-open-items-is-at-risk) and still has open items.
+
+Otherwise it is **On track**. A goal with no open item is On track unless an open impediment holds it back.
 
 ## Goal Assignment
 

@@ -41,7 +41,7 @@ chapter both found is one result, and
 
 ```meta
 type: feature
-related: [.devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/domain/work/features.md#search-filter-and-organize, .devbook/domain/devbook/requirements.md#repository-devbook-areas]
+related: [.devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/domain/devbook/requirements.md#repository-devbook-areas]
 ```
 
 Read the devbook a repository already carries alongside its code, next to the
@@ -90,8 +90,8 @@ shows and leaves the task filter alone (local ADR 0027).
 
 The folder the backlog is kept in is never read as a devbook of its own. Every
 area is opt-in, can be switched off, and can be pointed at a non-standard folder.
-When none is on, the pane says there is nothing to browse instead of offering an
-empty tab strip.
+When none is on and no [review folder](#review-folders) is listed, the pane says
+there is nothing to browse instead of offering an empty tab strip.
 
 ### Review folders
 
@@ -118,16 +118,17 @@ devbook, the local clone or a branch (local ADR 0008).
 - **Never:** turns up in a search, because the devbook database indexes only the
   areas (local ADR 0077).
 
-A file that an area also reads is one chapter, so its remarks and state are kept
-once, under the area's name for it. An archived repository's review folders read
-as its devbook does: no remark and no state is set.
+A file that an area also reads is one chapter, so its remarks are kept once,
+under the area's name for it, and a record's state once, under its path. An archived repository's review folders read
+as its devbook does: no remark and no state is set. A repository that lists review
+folders shows their tabs even when it has no area switched on.
 
 ### Rendered devbook documents
 
 ```meta
 type: sub-feature
 feature-flag: [.devbook/domain/devbook/context.md#devbook-editing, .devbook/domain/devbook/context.md#devbook-status]
-related: [.devbook/domain/devbook/requirements.md#rendered-devbook-documents, .devbook/domain/work/features.md#acceptance-from-scenario-parts, .devbook/domain/devbook/domain.md#subject-state, .devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md]
+related: [.devbook/domain/devbook/requirements.md#rendered-devbook-documents, .devbook/domain/devbook/scenarios.md#read-a-journeys-published-evidence, .devbook/domain/work/features.task.md#acceptance-from-scenario-parts, .devbook/domain/devbook/domain.md#subject-state, .devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md]
 ```
 
 Present each area's documents as readable content, not raw files: headings and
@@ -246,9 +247,14 @@ first of never run, stale and failed that any journey is, and reads passed only
 when every journey passed. How the dot and its legend are drawn is
 [Devbook Status Marks](../../design/interaction-guidelines.md#devbook-status-marks). The legend shows only while the repository has a journey, and never for a Brain.
 
-Each journey's run is committed beside its scenarios file, at
-`<scenarios file without .md>/<journey>/run.json`. The app reads all three run
-versions:
+A journey's run and its screenshots are read from the repository's
+[evidence source](../repositories/features.md#repository-devbook-folder-settings)
+first, the branch its test runs are published to, and fetched from it only when a run or a screenshot is shown, so
+opening the pane never waits on GitHub. Only when that branch holds no run for the
+journey, or the repository has none, is the run committed beside the scenarios file
+read, at `<scenarios file without .md>/<journey>/run.json`
+([requirements](requirements.md#requirement-a-journeys-run-is-read-from-the-evidence-branch-first)).
+The app reads all three run versions:
 
 - version 3 names the journey;
 - version 2 names the journey page it ran before journeys moved into scenarios files;
@@ -281,7 +287,8 @@ screenshot from the last run of the journey that holds the label. The file is na
 by its path inside the domain folder, such as `work/scenarios.md`, and a label is
 unique in its file. Inside the scenarios file itself, `shot:<label>` is enough. A
 source line under the image names the journey, the part, the run's state and the
-time of the capture, and two such images in one paragraph sit side by side.
+time of the capture, and ends on the evidence branch's commit, *evidence @e1e2e3e*,
+when the run came from there. Two such images in one paragraph sit side by side.
 
 The image reports what went wrong:
 
@@ -347,7 +354,7 @@ are imported once into remarks (local ADR 0011).
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/devbook/domain.md#sync-verdict, .devbook/domain/sessions/features.md#what-started-a-run-and-what-it-found, .devbook/domain/insights/features.md#drift-at-a-glance, .devbook/domain/devbook/requirements.md#sync-verdicts-beside-a-chapter]
+related: [.devbook/domain/devbook/domain.md#sync-verdict, .devbook/domain/sessions/features.md#what-started-a-run-and-what-it-found, .devbook/domain/insights/features.md#drift-at-a-glance, .devbook/domain/devbook/requirements.md#sync-verdicts-beside-a-chapter, .devbook/domain/devbook/scenarios.md#read-a-journeys-published-evidence]
 ```
 
 Show beside each chapter heading its [Sync Verdict](domain.md#sync-verdict): the
@@ -364,6 +371,12 @@ Each verdict also keeps the unit's sync direction as the sweep resolved it, and
 where it was inherited from. The dashboard's
 [Drift at a glance](../insights/features.md#drift-at-a-glance) part reads the
 same verdicts a unit at a time and groups them by that direction.
+
+Beside the badge, a requirement or an invariant shows how far its proof reached
+in the last published run: linked, ran, passed, proven. The mark reads the trace
+table devbook's check writes beside a run's evidence, from the repository's
+[evidence source](../repositories/features.md#repository-devbook-folder-settings). Its tooltip names the flags the trace raised, a failing one
+first. A repository whose evidence holds no trace table shows no mark.
 
 ### A devbook that stays current
 
@@ -1262,7 +1275,7 @@ A figure with none is not shown.
 
 ```meta
 type: feature
-related: [.devbook/domain/brain/features.md#topic-and-tag-grouping, .devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/work/features.md#search-filter-and-organize, .devbook/arc42/08-crosscutting-concepts.md#devbook-database]
+related: [.devbook/domain/brain/features.md#topic-and-tag-grouping, .devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/arc42/08-crosscutting-concepts.md#devbook-database]
 ```
 
 Find the chapter that answers a question across every area and every note at once.

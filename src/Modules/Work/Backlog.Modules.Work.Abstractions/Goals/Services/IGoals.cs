@@ -43,8 +43,8 @@ public interface IGoals
     Task<Result<GoalDto?>> FindGoalOfAsync(GoalItemDto item, CancellationToken cancellationToken = default);
 
     /// <summary>Sets a new goal, holding nothing yet, with or without a due date. Refused
-    /// without a title (<c>work.goal_without_title</c>), or with an outcome of more than
-    /// one line (<c>work.outcome_not_one_line</c>).</summary>
+    /// without a title (<c>work.goal.has-a-title</c>), or with an outcome of more than
+    /// one line (<c>work.goal.outcome-is-one-line</c>).</summary>
     Task<Result<GoalDto>> CreateAsync(SetGoalRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>Replaces a goal's title, outcome and due date, on the rules
@@ -65,7 +65,7 @@ public interface IGoals
     /// <summary>
     /// Attaches a plan, a task or a pull request to a goal. Attaching what the goal holds
     /// already changes nothing. An item another goal holds is refused, naming that goal
-    /// (<c>work.item_in_other_goal</c>), unless <paramref name="moveFromOtherGoal"/>
+    /// (<c>work.goal.item-belongs-to-one-goal</c>), unless <paramref name="moveFromOtherGoal"/>
     /// is set — then it leaves that goal and joins this one in the same change, so it is
     /// never in two.
     /// </summary>
@@ -76,6 +76,7 @@ public interface IGoals
         CancellationToken cancellationToken = default);
 
     /// <summary>Detaches an item from a goal. Detaching what the goal does not hold
-    /// changes nothing.</summary>
+    /// changes nothing and is answered as <c>work.goal.detach-of-nothing-changes-nothing</c>,
+    /// with nothing written.</summary>
     Task<Result<GoalDto>> DetachAsync(Guid goalId, GoalItemDto item, CancellationToken cancellationToken = default);
 }
