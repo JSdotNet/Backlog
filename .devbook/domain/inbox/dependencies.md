@@ -53,3 +53,23 @@ Both routes are in-process ports the Inbox declares, not async events; their nam
   Lists and groups never sync.
 - The inbox is global, one per workspace root. Every source delivers to it, and
   repositories are assigned per item.
+
+## Mechanisms and contracts
+
+What the block depends on:
+
+| Dependency | Mechanism |
+| --- | --- |
+| Shared kernel, UI Components | Project references |
+| `Infrastructure.GitHub` | Project reference from the module UI |
+
+What depends on the block:
+
+| Dependent | Mechanism |
+| --- | --- |
+| Shell, `Backlog.Desktop.UI` | Offers the pane |
+| `Backlog.Desktop`, `Backlog.Desktop.Composition` | Register the module |
+| `Infrastructure.Sqlite` | Stores items |
+| `Infrastructure.FileSystem`, `Infrastructure.Brain`, `Infrastructure.AzureFoundry` | Implement the routing, plan drafting and triage advice ports |
+| `Infrastructure.Capture`, `Backlog.Modules.Sync.Adapters` | Hand items over through `IInboxIntake` |
+| `Infrastructure.Mcp` | Reads through the Abstractions ports |

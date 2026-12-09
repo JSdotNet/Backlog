@@ -4,7 +4,7 @@
 index: root
 type: context
 c4: [backlog.desktop.sync]
-related: [.devbook/arc42/05-building-block-view.md#cloud-service, .devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/08-crosscutting-concepts.md#task-sync, .devbook/arc42/08-crosscutting-concepts.md#session-record-sync, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md, .devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md, .devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md, .devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/adr/0050-events-is-its-own-bounded-context.md]
+related: [.devbook/arc42/05-building-block-view.md#cloud-service, .devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md, .devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md, .devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md, .devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/adr/0050-events-is-its-own-bounded-context.md, .devbook/arc42/02-constraints.md#technical-constraints, .devbook/arc42/07-deployment-view.md#cloud-deployment-azure, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md, .devbook/domain/capture/domain.md#capture, .devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/sync/domain.md#device-assertion, .devbook/domain/sync/domain.md#ownerid, .devbook/domain/work/domain.task.md#task, .devbook/domain/sessions/features.md#sessions-from-another-machine]
 ```
 
 Sync keeps one person's data the same on each of their devices. It knows which
@@ -85,6 +85,170 @@ sits there too. Their projects, routes and containers are the
 and the [Desktop App](../../arc42/05-building-block-view.md#desktop-app)'s Sync Client
 and Devices settings.
 
+**Task Sync**
+
+Local ADR 0005 settles the direction for the Task aggregate. All of it is built, including the identity model (pairing, tokens and the query-scoping check) and the Cosmos replica with its change feed and reconciliation.
+
+The service is provisioned by hand (`.devbook/arc42/07-deployment-view.md#provisioning-and-delivery`). The desktop half sits behind the `Beta`-status `sync` feature flag, off by default. Tombstone expiry is the one behaviour here that nothing local can exercise.
+
+Tasks are one kind of the synced state under [Storage and Sync](../../arc42/08-crosscutting-concepts.md#storage-and-sync); session records travel on different terms ([Session Record Sync](context.md)).
+
+**Reconciliation between equals, not client and server.** Each device's SQLite
+database is canonical for that device. Azure holds a replica and the change feed
+over it. That replica carries no invariants, query paths, or domain logic.
+
+```mermaid
+sequenceDiagram
+    participant A as Desktop A (canonical)
+    participant S as Sync Service
+    participant C as Cosmos DB (tasks container)
+    participant B as Desktop B (canonical)
+
+    Note over A: Edit applied locally first — never blocks on network
+    A->>A: status = in_progress, stamp updated_at
+    A->>S: POST /api/sync/tasks (changed since watermark)
+    S->>C: Upsert document, Cosmos assigns _ts
+    B->>S: GET /api/sync/tasks?since={token}
+    S->>C: Read change feed from token
+    C-->>S: Changed documents, ordered by _ts
+    S-->>B: Documents + next token
+    B->>B: Last-write-wins, then persist locally
+```
+
+- **Every task carries `updated_at` and `deleted_at`.** The device stamps the
+  first on each mutation. The second marks a tombstone
+  (`.devbook/domain/work/domain.md#tombstone`), because a deletion has to
+  replicate and a row that is simply gone cannot.
+- **The server orders, the device does not.** The Cosmos `_ts` assigned on write
+  orders the feed, `updated_at` breaks ties, and the device id breaks those, so a
+  skewed clock discards no edit ([local ADR 0005](../../arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md#the-sync-model)).
+- **Nothing moves a document backwards.** Whether a copy *replaces* one already
+  held has one answer at both ends. The replica on a push and the device on a pull
+  take only a later version by `updated_at`, or a tombstone of the very version
+  held (local ADR 0005).
+- **Resolution is per whole document**, as the aggregate is persisted everywhere
+  else ([local ADR 0005](../../arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md#the-sync-model)).
+- **A local write is pushed within seconds, not on the next tick.** The
+  five-minute schedule is the budget for a quiet machine. It is also the whole
+  window in which two machines can edit one task without either knowing, and
+  whole-document resolution drops one side when they do. The repository announces
+  every local write, and the loop runs a cycle a few seconds after the last one, so
+  the window is seconds wide. A document applied from the replica is written
+  through the same repository and is deliberately not announced.
+- **Progress belongs to one identity.** The push watermark says what one owner's
+  replica has accepted from one device, and the pull cursor is signed for one
+  owner. Both are recorded with the owner and device ids they were written under.
+  A device whose stored registration names a different pair starts both from nothing; that
+  is a device that forgot its registration and registered or paired again.
+  Carrying progress across that line once left a second machine seeing a fraction of the first one's tasks and none of its sessions.
+- **Pairing, and one owner sign-in.** The first device enrols through the owner's
+  GitHub sign-in, under the pinned `Owner:OwnerId` or an id derived from the GitHub
+  user id ([OwnerId](domain.md#ownerid)). A second device is paired
+  with a short code entered once, out of band. Each signs a short-lived
+  [Device assertion](domain.md#device-assertion) with its own
+  non-exportable key and exchanges it for a short-lived JWT. A host with no key
+  store holds a registration credential instead; today that is the mobile web
+  harness. The VS Code extension still holds one too, a deferred exception
+  ([local ADR 0058 §2](../../arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#2-a-device-proves-itself-with-a-non-exportable-key)).
+  `ownerId` is the Cosmos partition key of the replica
+  containers. The registry that holds the devices and codes is persisted in
+  Cosmos as well, so a pairing survives a restart of the service.
+- **The partition key authorizes nothing.** The service confines a device ([Storage and Sync](../../arc42/08-crosscutting-concepts.md#storage-and-sync)), because Cosmos cannot authorize a device-session principal it has never heard of.
+- **Tombstones expire after 180 days** ([Storage and Sync](../../arc42/08-crosscutting-concepts.md#storage-and-sync)).
+  The number outlasts how long a device may stay offline, so no returning device resurrects a deleted task ([local ADR 0005](../../arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md#retention-is-cosmos-ttl-not-code)). The adapter stamps the expiry on every tombstone, but **nothing local can show it working**, since the Cosmos emulator does not honour TTL.
+- **A cycle against a newer service sends nothing.** While the service reports a
+  version above the app's (local ADR 0005 §Version compatibility), each cycle stops
+  before its first request, and the person reads why. The push watermark and the
+  pull cursor do not move, so everything waiting goes once the app is updated or
+  the service rolled back.
+
+**Session Record Sync**
+
+Session records replicate through the same service and the same pairing identity
+into the `sessions` container. They reconcile on different terms, as a consequence
+of who writes them.
+
+`Backlog.Modules.Sync.Api` serves the two operations local ADR 0005 names, over the
+`sessions` container that the AppHost and `infra/sync/main.bicep` declare:
+
+- `POST /api/sync/sessions` pushes the records a machine has read since its
+  watermark.
+- `GET /api/sync/sessions?since={token}` pulls the other environments' records
+  from a cursor.
+
+Both sit behind the paired-device identity and the query-scoping check task sync
+uses. On the device, an exchange runs on its own schedule. What it pulls is
+composed into the session list a person already reads, not shown apart from it.
+
+The desktop half sits behind the one `Beta`-status `sync` feature flag, off by default, that also gates pairing and the task loop. One switch is enough because the question is whether this machine takes part in sync at all, and the [sanitization boundary](../../arc42/12-glossary.md#terms) makes that answer safe to give.
+
+Two behaviours rest on a store nothing local has exercised. The change feed the
+pull reads needs a real Cosmos, emulator or deployed, and the unit suite runs
+against an in-memory replica instead. The twelve-month container `defaultTtl`
+([Storage and Sync](../../arc42/08-crosscutting-concepts.md#storage-and-sync)) is deployed-only behaviour, because the
+emulator does not honour TTL.
+
+A device keeps the records it pushed when they come back down the feed. A session
+whose transcript the assistant has cleaned away is therefore still answered from
+its record. The local reading of a session wins wherever there is one.
+
+A pull keeps what it read in one write, made when the pull ends. That holds
+whichever way it ends: at the end of the feed, on a failed page, on an exception or
+on a cancellation. Only then does it save the cursor that covers those records. The
+activity log names the sessions the pull received only after both writes.
+
+The replica store writes its file to a sibling and moves it over the original, so the
+file is replaced whole or not at all. The cursor therefore never runs ahead of the
+records it covers. A pull the process did not survive is read again from the last
+cursor it saved. That costs repeated work and loses nothing, because a record
+merges idempotently on its identity and server timestamp.
+
+A cycle against a sync service newer than the app sends nothing, as under [Task Sync](context.md). The watermark and cursor stay put, and the records still to push go once the app is updated.
+
+- **Single-writer, so last-write-wins does not apply.** A session ran on one
+  machine and only that machine holds the evidence for it, so there is never a
+  second version to discard. The conflict policy under
+  `.devbook/arc42/08-crosscutting-concepts.md#task-sync`, and the silent loss it accepts,
+  is not reachable here.
+- **Machine-stamped and append-only.** Each record names the machine that wrote
+  it, and that machine is not on the wire. The service stamps it from the caller's
+  validated token, so a caller cannot compose a record attributed to another box.
+  The document is keyed on that machine, the agent kind and the session id
+  together. That puts single-writer in the shape of the store rather than in a
+  check somebody has to keep. A machine can only address records under its own
+  device id. A session that moves gets a later record rather than an edit to an
+  earlier one, so the container needs neither a tombstone nor an `updated_at`.
+
+**The sanitization boundary is a whitelist, not a filter.** A filter that misses a
+field leaks it; a whitelist that misses one merely omits it. A record carries these
+fields and nothing else:
+
+| Group | Fields |
+|---|---|
+| Identity | session id, agent kind, machine id, machine name |
+| Place | repository alias, resolved repository alias, branch, worktree key |
+| Time | started at, last activity at, turn count, duration, runs and waits, human turns, usage-limit refusals |
+| Description | title, entrypoint (`claude-desktop`, `cli`), the pull requests the session linked, token usage per model |
+
+- **Identity:** the service stamps the machine id from the token. The machine name is a
+  display label only.
+- **Place:** The repository alias is never a path. The resolved repository alias names the
+  registered clone the working folder lay in, as an alias. The worktree key is the
+  folder's leaf and eight hex characters of a one-way hash of its path.
+- **Time:** Runs and waits are pairs of timestamps, and human turns are instants.
+
+A record never carries a prompt, tool output, file contents or a working folder's path. The title is the one prompt-derived exception. Adding a field is a decision taken in local ADR 0005, which argues each one, never in the pushing code.
+
+- **Sections key on the machine id.** The machine name is a label, and a rename
+  does not move the id.
+- **The intervals travel because a transcript does not.** The Dashboard folds
+  per-machine active and waiting time out of transcript bodies. The machine that
+  holds them folds, and the result crosses.
+- **Lists are capped.** Runs, waits and human turns are capped at 500 per list,
+  and the service refuses a longer one. Null means "no record", and an empty list
+  means "a record that held nothing". The wire, the replica file and the store all
+  keep that distinction.
+
 ## Taking part in sync
 
 ```meta
@@ -107,7 +271,7 @@ transcript, a working folder or a title (local ADR 0005 §Session records).
 
 It replaced three flags, `device-pairing`, `task-sync` and `session-sync`, whose
 keys the app no longer reads; one switch is enough, as
-[Session Record Sync](../../arc42/08-crosscutting-concepts.md#session-record-sync)
+[Session Record Sync](context.md)
 says.
 
 It ships off and marked `BETA`

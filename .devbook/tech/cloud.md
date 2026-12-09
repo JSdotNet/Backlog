@@ -40,7 +40,7 @@ rating: adopted
 type: package
 version: "11.0.0"
 depends-on: [".devbook/tech/shared.md#aspnet-core"]
-related: [".devbook/arc42/adr/guidelines/0012-authentication-external-identity-providers.md", ".devbook/arc42/08-crosscutting-concepts.md#task-sync"]
+related: [".devbook/arc42/adr/guidelines/0012-authentication-external-identity-providers.md", ".devbook/domain/sync/context.md"]
 ```
 
 Validates the device token on every sync request.
@@ -59,7 +59,7 @@ rating: adopted
 type: package
 version: "8.23.0"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/arc42/08-crosscutting-concepts.md#task-sync"]
+related: [".devbook/domain/sync/context.md"]
 ```
 
 The token library the sync service issues its own device tokens with.
@@ -254,7 +254,7 @@ adapters, `Backlog.Modules.Events.Adapters/AzureMaps/`. Built; the account is no
 ```meta
 rating: trial
 type: service
-related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/08-crosscutting-concepts.md#task-sync", ".devbook/arc42/08-crosscutting-concepts.md#session-record-sync", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md"]
+related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/sync/context.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md"]
 alternatives: ["Azure PostgreSQL", "Azure Table Storage"]
 ```
 
@@ -328,7 +328,7 @@ describes. Locally the same signals go to the Aspire dashboard.
 rating: candidate
 type: service
 depends-on: [".devbook/tech/cloud.md#aspnet-core-minimal-apis"]
-related: [".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/08-crosscutting-concepts.md#notifications", ".devbook/arc42/05-building-block-view.md#cloud-service"]
+related: [".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/domain/notifications/context.md", ".devbook/arc42/05-building-block-view.md#cloud-service"]
 alternatives: ["Server-sent events on the sync service"]
 ```
 
@@ -356,7 +356,7 @@ The realtime channel to the desktops (local ADR 0039).
 rating: candidate
 type: service
 depends-on: [".devbook/tech/cloud.md#aspnet-core-minimal-apis", ".devbook/tech/cloud.md#firebase-cloud-messaging"]
-related: [".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/08-crosscutting-concepts.md#notifications", ".devbook/tech/mobile.md#android"]
+related: [".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/domain/notifications/context.md", ".devbook/tech/mobile.md#android"]
 alternatives: ["Firebase Cloud Messaging called directly, with workload identity federation"]
 ```
 

@@ -383,13 +383,13 @@ The devbook plugin's deterministic package scanners, materialized at
 rating: adopted
 type: tool
 depends-on: [".devbook/tech/shared.md#nodejs", ".devbook/tech/shared.md#sqlite"]
-related: [".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/arc42/08-crosscutting-concepts.md#devbook-database"]
+related: [".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/domain/devbook/context.md"]
 ```
 
 The two writers of the generated devbook database: the desktop app's C# builder
 in `Backlog.Modules.Devbook.Adapters` and the repo-native Node writer it is held to.
 Where the database lives, what it holds, how the writers stay in step and why the
-app builds it are [Devbook Database](../arc42/08-crosscutting-concepts.md#devbook-database).
+app builds it are [Devbook Database](../domain/devbook/context.md).
 
 - **Used for** — `node tools/devbook/build-database.mjs` builds the database's
   tables from the command line. `--check` builds to a temporary file and deletes

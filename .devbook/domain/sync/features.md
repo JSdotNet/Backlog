@@ -64,7 +64,7 @@ confirmed within 2 minutes keeps the device and raises an alert.
 ```meta
 type: feature
 feature-flag: .devbook/domain/sync/context.md#taking-part-in-sync
-related: [.devbook/domain/sync/requirements.md#syncing-between-devices, .devbook/domain/work/features.task.md#multi-device-sync, .devbook/domain/sessions/features.md#sessions-from-another-machine, .devbook/arc42/08-crosscutting-concepts.md#task-sync, .devbook/arc42/08-crosscutting-concepts.md#session-record-sync]
+related: [.devbook/domain/sync/requirements.md#syncing-between-devices, .devbook/domain/work/features.task.md#multi-device-sync, .devbook/domain/sessions/features.md#sessions-from-another-machine, .devbook/domain/sync/context.md]
 depends-on: [.devbook/domain/sync/features.md#pairing-a-device]
 ```
 
