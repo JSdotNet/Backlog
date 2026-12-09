@@ -152,7 +152,31 @@
                         <li class="sessions-loop__item" data-testid="sessions-loop-item" data-kind="@item.Kind">
                             <StatusDot Tone="@item.Tone" />
                             <span class="sessions-loop__what" title="@item.Title">@item.What</span>
-                            <span class="sessions-loop__kind">@item.Kind</span>
+                            <span class="sessions-loop__kind" title="@LoopSessionView.KindTitle(item.Kind)">
+                                @switch (item.Kind)
+                                {
+                                    case "plan":
+                                        <ListTodoIcon />
+                                        <span class="sr-only">@item.Kind</span>
+                                        break;
+                                    case "entry":
+                                        <CircleDotIcon />
+                                        <span class="sr-only">@item.Kind</span>
+                                        break;
+                                    case "ship":
+                                        <GitPullRequestIcon />
+                                        <span class="sr-only">@item.Kind</span>
+                                        break;
+                                    case "delivery":
+                                        <UserCheckIcon />
+                                        <span class="sr-only">@item.Kind</span>
+                                        break;
+                                    default:
+                                        @* A kind with no glyph keeps its word in view, so it is never lost. *@
+                                        @item.Kind
+                                        break;
+                                }
+                            </span>
                             <Badge BaseClass="sessions-loop__item-state" Kind="">@item.State</Badge>
                         </li>
                     }
