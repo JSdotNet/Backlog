@@ -139,7 +139,8 @@ internal static partial class ValidationQuestions
                     return;
                 }
 
-                var published = await port.PublishAsync(Draft(run, runId, worktree, handoff, shown, repositories), cancellationToken).ConfigureAwait(false);
+                var sizes = await PullRequestSizesAsync(run, shown, pullRequests, clock ?? TimeProvider.System, logger, runId, cancellationToken).ConfigureAwait(false);
+                var published = await port.PublishAsync(Draft(run, runId, worktree, handoff, shown, repositories, sizes), cancellationToken).ConfigureAwait(false);
 
                 // Nothing follows in this branch, so a refusal that leaves the run as it was ends
                 // the step as the early return it replaces did.
@@ -299,7 +300,8 @@ internal static partial class ValidationQuestions
         string worktree,
         string? handoff,
         IReadOnlyList<DeliveryStageLink> links,
-        ISessionRepositoryResolver? repositories = null)
+        ISessionRepositoryResolver? repositories = null,
+        IReadOnlyDictionary<string, SessionPullRequestSize>? sizes = null)
     {
         var title = OneLine(Text(run, "title"));
         if (title.Length == 0) title = runId;
@@ -332,14 +334,20 @@ internal static partial class ValidationQuestions
             ? Cap(said.Trim(), MaxReadyBytes)
             : null;
 
-        var digest = earlier
-            .Where(stage => !IsReady(stage) && Reported(Text(stage, "status")) && !string.IsNullOrWhiteSpace(Text(stage, "output")))
+        // Every earlier stage that reported how it ended takes a line: one that sent no output
+        // says so, so a stage that left no evidence is seen rather than left out.
+        var reported = earlier.Where(stage => !IsReady(stage) && Reported(Text(stage, "status"))).ToList();
+        var silent = reported.Count(stage => string.IsNullOrWhiteSpace(Text(stage, "output")));
+        var digest = reported
             .Select(stage => Cap(
-                string.Create(CultureInfo.InvariantCulture, $"- **{OneLine(Text(stage, "name"))}** · {Text(stage, "status")}: {OneLine(Text(stage, "output"))}"),
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"- **{OneLine(Text(stage, "name"))}** · {Text(stage, "status")}: {(string.IsNullOrWhiteSpace(Text(stage, "output")) ? NoEvidence : OneLine(Text(stage, "output")))}"),
                 MaxStageLineBytes))
             .ToList();
 
         var images = Images(run, worktree);
+        var changes = pulls.Select(pull => ChangeLine(pull, sizes)).ToList();
 
         return new NotificationDraft(
             new NotificationSource(SessionNotificationSubjects.Context, SessionNotificationSubjects.ValidationSourceKey(runId, worktree)),
@@ -348,12 +356,10 @@ internal static partial class ValidationQuestions
             NotificationSeverity.Info,
             // The origin names the repository, so the title does not repeat it.
             NotificationText.Glance(null, title, TitleAsk, MaxTitleLength),
-            pulls.Count > 0
-                ? "The run reached Personal Validation. Your answer is recorded on the run; approving lets the desktop session mark the pull request ready for review."
-                : "The run reached Personal Validation. Your answer is recorded on the run; the pull request is still opened at the desktop.",
+            Summary(earlier, ready is not null, reported.Count, silent, images.Count, pulls, sizes),
             // Cut with room for the image lines the exchange puts ahead of it, so a cut handoff
             // still ends with the line that says so on every device.
-            Body(handoff, pulls, review, ready, digest, NotificationImage.ReferenceBytes(images)),
+            Body(handoff, pulls, review, ready, digest, NotificationImage.ReferenceBytes(images), changes, images.Count == 0),
             new AnswerSpec(
                 [
                     new AnswerChoice(SessionNotificationSubjects.ApproveChoice, "Approve", AnswerChoiceStyle.Primary),
@@ -473,6 +479,116 @@ internal static partial class ValidationQuestions
         }
     }
 
+    /// <summary>What a stage line says for a stage that reported how it ended and sent no output.</summary>
+    internal const string NoEvidence = "no evidence was reported.";
+
+    /// <summary>The line the Stages section ends with when no stage sent a screenshot.</summary>
+    internal const string NoScreenshotsLine = "*No screenshots were reported: nothing on this run was verified on screen.*";
+
+    /// <summary>The summary's bound, in characters, as a notification takes it.</summary>
+    private const int SummaryBound = 180;
+
+    /// <summary>
+    /// The decision state in one line within the summary's bound: whether Ready reported, how
+    /// many earlier stages reported and how many of them without evidence, Verify's status,
+    /// how many screenshots, and the pull request's size where it was read — so the card says
+    /// at a glance what the person is deciding on.
+    /// </summary>
+    private static string Summary(
+        List<JsonObject> earlier,
+        bool ready,
+        int reported,
+        int silent,
+        int screenshots,
+        IReadOnlyList<DeliveryStageLink> pulls,
+        IReadOnlyDictionary<string, SessionPullRequestSize>? sizes)
+    {
+        var parts = new List<string>
+        {
+            ready ? "Ready reported" : "Ready not reported",
+            silent > 0
+                ? string.Create(CultureInfo.InvariantCulture, $"{reported} stages, {silent} without evidence")
+                : string.Create(CultureInfo.InvariantCulture, $"{reported} stages")
+        };
+
+        if (earlier.FirstOrDefault(stage => string.Equals(Text(stage, "name")?.Trim(), "Verify", StringComparison.OrdinalIgnoreCase)) is { } verify
+            && Reported(Text(verify, "status")))
+        {
+            parts.Add("Verify " + Text(verify, "status"));
+        }
+
+        parts.Add(screenshots switch
+        {
+            0 => "no screenshots",
+            1 => "1 screenshot",
+            _ => string.Create(CultureInfo.InvariantCulture, $"{screenshots} screenshots")
+        });
+
+        var read = pulls.Select(pull => sizes?.GetValueOrDefault(pull.Url!)).OfType<SessionPullRequestSize>().ToList();
+        if (read.Count > 0)
+        {
+            parts.Add(string.Create(CultureInfo.InvariantCulture, $"+{read.Sum(size => size.Additions)} −{read.Sum(size => size.Deletions)} lines"));
+        }
+
+        var line = string.Join(" · ", parts) + (pulls.Count > 0
+            ? ". Approving marks the pull request ready for review."
+            : ". The pull request is still opened at the desktop.");
+
+        return line.Length <= SummaryBound ? line : line[..(SummaryBound - 1)].TrimEnd() + "…";
+    }
+
+    /// <summary>One Changes line: the pull request and the lines it adds and removes, or that
+    /// its size was not read and its files are on the pull request.</summary>
+    private static string ChangeLine(DeliveryStageLink pull, IReadOnlyDictionary<string, SessionPullRequestSize>? sizes) =>
+        sizes?.GetValueOrDefault(pull.Url!) is { } size
+            ? string.Create(CultureInfo.InvariantCulture, $"- {PullRequestLabel(pull)}: +{size.Additions} −{size.Deletions} lines")
+            : $"- {PullRequestLabel(pull)}: size not read; its files are on the pull request.";
+
+    /// <summary>
+    /// The size of each pull request the question shows — the gate's own, else those the run
+    /// recorded — keyed by the address shown, read together within
+    /// <see cref="PullRequestReadBudget"/>. What was read before a failure or the budget ran
+    /// out is kept; the rest reads as not read.
+    /// </summary>
+    private static async Task<IReadOnlyDictionary<string, SessionPullRequestSize>> PullRequestSizesAsync(
+        JsonObject run,
+        IReadOnlyList<DeliveryStageLink> shown,
+        Func<ISessionPullRequestStates?>? pullRequests,
+        TimeProvider clock,
+        ILogger logger,
+        string runId,
+        CancellationToken cancellationToken)
+    {
+        var sizes = new Dictionary<string, SessionPullRequestSize>(StringComparer.Ordinal);
+        if (pullRequests?.Invoke() is not { } port) return sizes;
+
+        var pulls = shown.Where(link => ReviewLinks.Classify(link.Url) is ReviewLinkKind.PullRequest).ToList();
+        if (pulls.Count == 0) pulls = [.. RunPullRequests.Of(run).Select(pull => pull.Link)];
+
+        using var budget = new CancellationTokenSource(PullRequestReadBudget, clock);
+        using var bounded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, budget.Token);
+
+        try
+        {
+            foreach (var pull in pulls)
+            {
+                if (ReviewLinks.PullRequestOf(pull.Url) is not { } named) continue;
+
+                var size = await port.SizeAsync(named.Repository, named.Number, bounded.Token)
+                    .WaitAsync(bounded.Token)
+                    .ConfigureAwait(false);
+
+                if (size is not null) sizes[pull.Url!] = size;
+            }
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            PullRequestSizeNotRead(logger, exception, runId);
+        }
+
+        return sizes;
+    }
+
     /// <summary>The Ready section's bound, in UTF-8 bytes: room enough for its open items, and
     /// short of the body's bound, so a long Ready output never pushes the handoff out.</summary>
     internal const int MaxReadyBytes = 8 * 1024;
@@ -538,7 +654,9 @@ internal static partial class ValidationQuestions
         IReadOnlyList<DeliveryStageLink> links,
         string? ready,
         IReadOnlyList<string> stages,
-        int headroom = 0)
+        int headroom = 0,
+        IReadOnlyList<string>? changes = null,
+        bool noScreenshots = false)
     {
         var body = new StringBuilder();
 
@@ -546,6 +664,12 @@ internal static partial class ValidationQuestions
         {
             body.Append("## Pull request\n\n");
             foreach (var pull in pulls) AppendLink(body, pull, PullRequestLabel(pull));
+        }
+
+        if (changes is { Count: > 0 })
+        {
+            body.Append("\n## Changes\n\n");
+            foreach (var line in changes) body.Append(line).Append('\n');
         }
 
         if (links.Count > 0)
@@ -565,11 +689,12 @@ internal static partial class ValidationQuestions
             body.Append("## Ready\n\n").Append(ready).Append('\n');
         }
 
-        if (stages.Count > 0)
+        if (stages.Count > 0 || noScreenshots)
         {
             if (body.Length > 0) body.Append('\n');
             body.Append("## Stages\n\n");
             foreach (var line in stages) body.Append(line).Append('\n');
+            if (noScreenshots) body.Append(stages.Count > 0 ? "\n" : string.Empty).Append(NoScreenshotsLine).Append('\n');
         }
 
         if (handoff is not null)
@@ -714,6 +839,9 @@ internal static partial class ValidationQuestions
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Reading the pull requests of run {Run} outlasted the gate's budget; its validation question is asked.")]
     private static partial void PullRequestReadOutlastedBudget(ILogger logger, Exception exception, string run);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Reading the size of run {Run}'s pull requests failed or outlasted the budget; the question says it was not read.")]
+    private static partial void PullRequestSizeNotRead(ILogger logger, Exception exception, string run);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Reading the pull requests of run {Run} failed; its validation question is asked.")]
     private static partial void PullRequestReadFailed(ILogger logger, Exception exception, string run);
