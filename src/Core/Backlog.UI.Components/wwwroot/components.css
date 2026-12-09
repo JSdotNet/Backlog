@@ -32323,11 +32323,6 @@ button.domain-field-rules[aria-expanded="true"] {
     overflow: auto;
 }
 
-.c4-zoom-explorer--surface .c4-zoom-explorer__head {
-    align-items: center;
-    justify-content: space-between;
-}
-
 .c4-zoom-explorer__heading {
     display: flex;
     flex: 1 1 18rem;
@@ -32992,6 +32987,7 @@ g.c4-diagram__edge-label.c4-diagram__edge--related text {
 .c4-zoom-explorer--surface .c4-code__head {
     flex-wrap: nowrap;
     align-items: center;
+    justify-content: space-between;
     gap: var(--spacing-sm);
 }
 

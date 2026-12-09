@@ -1511,3 +1511,26 @@ html, body {
 .sb-book-front__jacket--3 { --sb-book-jacket: var(--color-band-3); }
 .sb-book-front__jacket--4 { --sb-book-jacket: var(--color-band-4); }
 .sb-book-front__jacket--5 { --sb-book-jacket: var(--color-band-5); }
+
+/* The C4 panel fold story: two columns, each as tall as a short surface, the open
+   handle positioned against its column as the surface's columns position it. */
+.sb-c4-panel-edges {
+    display: flex;
+    gap: var(--spacing-xl);
+}
+
+.sb-c4-panel-edges__column {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    gap: var(--spacing-md);
+    min-width: 12rem;
+    height: 10rem;
+    padding: 0 var(--spacing-md);
+    border: var(--border-width) dashed var(--color-border);
+    border-radius: var(--border-radius-md);
+}
+
+.sb-c4-panel-edges__column > .sb-state {
+    align-self: center;
+}

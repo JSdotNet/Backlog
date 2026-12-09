@@ -130,6 +130,21 @@ Pick a box and the panel beside it names the files it is declared in and offers 
         </div>
     </Story>
 
+    <Story Name="Folding a side column"
+           Description="`C4PanelEdge`, the fold of the zoom surface's navigation (`Start`) and its right-hand column. Folded, it is a strip the column's full height with the column's name down it, and a press anywhere on it opens the column; open, it is a round handle on the column's edge, over the gap to the picture, so the column keeps its width. The host keeps `Collapsed` and binds `OnToggle`."
+           Code="@PanelEdgeUsage">
+        <div class="sb-c4-panel-edges">
+            <div class="sb-c4-panel-edges__column">
+                <C4PanelEdge Start="true" Collapsed="@_navFolded" Label="Navigation" OnToggle="() => _navFolded = !_navFolded" TestId="sb-c4-panel-edge-nav" />
+                <p class="sb-state" data-testid="sb-c4-panel-edge-nav-state">@(_navFolded ? "Navigation folded" : "Navigation open")</p>
+            </div>
+            <div class="sb-c4-panel-edges__column">
+                <C4PanelEdge Collapsed="@_detailsFolded" Label="Details" OnToggle="() => _detailsFolded = !_detailsFolded" TestId="sb-c4-panel-edge-details" />
+                <p class="sb-state" data-testid="sb-c4-panel-edge-details-state">@(_detailsFolded ? "Details folded" : "Details open")</p>
+            </div>
+        </div>
+    </Story>
+
     <Story Name="A dynamic view, step by step"
            Description="`C4DynamicSteps`, the panel the zoom navigation sets beside a dynamic view: **Step 2 of 3**, Previous / Play / Next, and every step in order — from → to, what it does, and the technology read from the model relationship between the same two elements, since a dynamic step carries none of its own. Open **Dynamic** under *Also* in the zoom navigation above to play it: each arrow carries its number in a badge, and the current step's arrow, badge and row are drawn in the primary colour while the rest stay grey.
 
@@ -345,6 +360,9 @@ That behaviour is the whole safeguard. This reader is a second implementation of
 
     private double _zoom = 1;
 
+    private bool _navFolded;
+    private bool _detailsFolded = true;
+
     private RenderFragment SurfaceNavigation => Navigation(_surfaceLocation, open => _surfaceOpen = open);
 
     /// <summary>A host's left navigation, as small as it can be: the C4 views list, the
@@ -370,6 +388,17 @@ That behaviour is the whole safeguard. This reader is a second implementation of
                         OpenView="@(new C4ZoomOpen("components-desktop", "backlog.desktop.devbook", OpenCode: true))"
                         Navigation="@LeftNavigation"
                         OnLocationChanged="location => _location = location" />
+        """;
+
+    private const string PanelEdgeUsage = """
+        <div class="nav">
+            <div hidden="@_navFolded">…</div>
+            <C4PanelEdge Start="true" Collapsed="@_navFolded" Label="Navigation" OnToggle="() => _navFolded = !_navFolded" />
+        </div>
+        <div class="details">
+            <C4PanelEdge Collapsed="@_detailsFolded" Label="Details" OnToggle="() => _detailsFolded = !_detailsFolded" />
+            <div hidden="@_detailsFolded">…</div>
+        </div>
         """;
 
     private const string ScaleUsage = """
