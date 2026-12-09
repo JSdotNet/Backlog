@@ -1059,10 +1059,10 @@ The system SHALL offer an overlay switch of None, Decisions and Debt that puts t
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.C4DevbookCodeTests, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests, unit:dotnet:Backlog.UI.Components.UnitTests.C4ZoomExplorerTests.Zooming_into_a_component_with_code_opens_its_code_level, unit:dotnet:Backlog.UI.Components.UnitTests.C4ZoomExplorerTests.Opening_the_code_level_again_reads_it_again, unit:dotnet:Backlog.UI.Components.UnitTests.C4ZoomExplorerTests.A_component_without_code_keeps_step_four_grey, unit:dotnet:Backlog.UI.Components.UnitTests.C4ZoomExplorerTests.Only_a_component_with_code_carries_a_zoom_in_chip]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.C4DevbookCodeTests, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests, unit:dotnet:Backlog.UI.Components.UnitTests.C4ZoomExplorerTests.Zooming_into_a_component_with_code_opens_its_code_level, unit:dotnet:Backlog.UI.Components.UnitTests.C4ZoomExplorerTests.Opening_the_code_level_again_reads_it_again, unit:dotnet:Backlog.UI.Components.UnitTests.C4ZoomExplorerTests.A_component_without_code_keeps_step_four_grey, unit:dotnet:Backlog.UI.Components.UnitTests.C4ZoomExplorerTests.Only_a_component_with_code_carries_a_zoom_in_chip]
 ```
 
-The system SHALL draw the Code level of a component from the source in the folders its building block names in `code` when it is opened, showing the types and their members, and never from an authored diagram.
+The system SHALL draw the Code level of a component from the source in the folders its building block names in `code` when it is opened, never from an authored diagram, through a lens — Domain, a tab per aggregate root; Application, a tab per namespace; or Everything — at a detail of Names, Public or All.
 
 #### Scenario: A component with a code link
 
@@ -1070,11 +1070,17 @@ The system SHALL draw the Code level of a component from the source in the folde
 - **When** the reader zooms into Devbook
 - **Then** the Code view lists that project's types with their members, read from the source as it is now
 
+#### Scenario: The lens it opens on
+
+- **Given** a component whose types' base lists name `IAggregateRoot`, `IEntity` or `IValueObject`, and another whose types name none of them
+- **When** the reader opens the Code level of each
+- **Then** the first opens on the Domain lens at its first aggregate root's tab, the second on the Application lens, and neither on Everything
+
 #### Scenario: The source changed
 
-- **Given** a type was added to `Backlog.Modules.Devbook.Adapters` since the Code view was last opened
-- **When** the reader opens the Code view of Devbook again
-- **Then** the new type is shown
+- **Given** a public type was added to `Backlog.Modules.Devbook.Adapters` since the Code view was last opened
+- **When** the reader opens the Code view of Devbook again, under the lens and tab that hold it
+- **Then** the new type is shown; a type that is not public, or is nested, shows under the All detail
 
 #### Scenario: A component with no code link
 

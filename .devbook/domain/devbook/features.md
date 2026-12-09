@@ -655,6 +655,17 @@ members. A component with no code folders stops at level 3. A branch snapshot
 holds no source, so in a repository read from one the Code view finds no types. Nothing at this level is written by hand, so
 it cannot drift from the source it shows.
 
+The level opens on a lens, never on every type at once. Domain, where the code marks
+a domain model with `IAggregateRoot`, `IEntity` or `IValueObject`, has a tab per
+aggregate root, then Shared for what two aggregates hold and Unowned for the marked
+types no root holds. Application has a tab per namespace of the other public types.
+Everything is the whole level, every use drawn, and only on request. Past eight tabs
+the strip becomes an Aggregate or Namespace picker. Names, Public or All is one
+detail for every lens and tab: below All the private and nested types are hidden; All shows
+them with every member. A type another tab owns is drawn by its name alone where
+this tab's types hold it. Only holding and inheriting are arrows — solid for holds,
+dashed for inherits — and a badge on a type counts the other types it uses.
+
 The type panel beside the picture lists the selected type's files, the decisions
 its component implements, and its technical debt. That debt is the TDRs whose title
 names the type, or else its component's TDRs. A − / Fit / + control sizes the
