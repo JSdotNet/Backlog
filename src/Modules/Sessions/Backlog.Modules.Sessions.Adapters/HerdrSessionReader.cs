@@ -153,7 +153,9 @@ internal sealed class HcProcess : IHcCommand
 /// the Claude session (<c>plugins/backlog-herdr/docs/rehearsal.md</c>, "Terminal to
 /// transcript"). <c>hc get</c> names the program in the terminal's foreground and its
 /// process id, and Claude Code's live marker for that process,
-/// <c>~/.claude/sessions/&lt;pid&gt;.json</c>, names its session. That process id is
+/// <c>~/.claude/sessions/&lt;pid&gt;.json</c>, names its session — or the same marker under the
+/// config folder of the Claude account herdr started it under (<see cref="HerdrClaudeFolders"/>),
+/// each folder a reading is given asked in turn. That process id is
 /// remembered per terminal while the process runs and its marker is still there, so a
 /// steady reading costs one <c>hc ls</c>; a terminal whose Claude restarted has a new
 /// process and is asked again. One reading spends at most five seconds on <c>hc get</c>.
@@ -172,7 +174,7 @@ internal sealed class HerdrSessionReader
     private static readonly TimeSpan Budget = TimeSpan.FromSeconds(5);
 
     private readonly IHcCommand _hc;
-    private readonly string _claudeSessions;
+    private readonly string _claudeHome;
     private readonly Func<int, bool> _isRunning;
 
     /// <summary>The foreground process found for each terminal, by address.</summary>
@@ -186,7 +188,7 @@ internal sealed class HerdrSessionReader
     internal HerdrSessionReader(IHcCommand hc, string claudeHome, Func<int, bool>? isRunning = null)
     {
         _hc = hc;
-        _claudeSessions = Path.Combine(claudeHome, "sessions");
+        _claudeHome = claudeHome;
         _isRunning = isRunning ?? IsRunning;
     }
 
@@ -217,9 +219,16 @@ internal sealed class HerdrSessionReader
         _ => null
     };
 
-    /// <summary>Every Claude Code agent herdr runs, by transcript id.</summary>
+    /// <summary>Every Claude Code agent herdr runs, by transcript id, its marker looked for
+    /// under <c>~/.claude</c> alone.</summary>
     /// <exception cref="JsonException"><c>hc</c> answered with something that is not its JSON.</exception>
-    internal async Task<HerdrAgents> ReadAsync(CancellationToken cancellationToken)
+    internal Task<HerdrAgents> ReadAsync(CancellationToken cancellationToken) =>
+        ReadAsync([_claudeHome], cancellationToken);
+
+    /// <summary>Every Claude Code agent herdr runs, by transcript id, its marker looked for
+    /// under each of <paramref name="claudeFolders"/> in turn.</summary>
+    /// <exception cref="JsonException"><c>hc</c> answered with something that is not its JSON.</exception>
+    internal async Task<HerdrAgents> ReadAsync(IReadOnlyList<string> claudeFolders, CancellationToken cancellationToken)
     {
         var listing = await _hc.RunAsync(["ls", "--json"], cancellationToken).ConfigureAwait(false);
 
@@ -235,7 +244,7 @@ internal sealed class HerdrSessionReader
 
             // One budget for the whole reading, so a slow hc costs one deadline and not one
             // per terminal; a terminal left unasked is asked on the next reading.
-            var transcriptId = await TranscriptOfAsync(address, mayAsk: asking.Elapsed < Budget, cancellationToken).ConfigureAwait(false);
+            var transcriptId = await TranscriptOfAsync(address, claudeFolders, mayAsk: asking.Elapsed < Budget, cancellationToken).ConfigureAwait(false);
 
             if (transcriptId is not null) agents.Add((transcriptId, new HerdrAgent(address, state)));
         }
@@ -281,9 +290,9 @@ internal sealed class HerdrSessionReader
     /// <summary>The Claude session in the terminal's foreground, or null where it cannot be
     /// told: <c>hc get</c> refused, the foreground names no process, or that process has
     /// no live marker.</summary>
-    private async Task<string?> TranscriptOfAsync(string address, bool mayAsk, CancellationToken cancellationToken)
+    private async Task<string?> TranscriptOfAsync(string address, IReadOnlyList<string> folders, bool mayAsk, CancellationToken cancellationToken)
     {
-        if (_pids.TryGetValue(address, out var known) && _isRunning(known) && SessionOf(known) is { } remembered) return remembered;
+        if (_pids.TryGetValue(address, out var known) && _isRunning(known) && SessionOf(known, folders) is { } remembered) return remembered;
 
         if (!mayAsk) return null;
 
@@ -295,7 +304,7 @@ internal sealed class HerdrSessionReader
             return null;
         }
 
-        var session = SessionOf(pid);
+        var session = SessionOf(pid, folders);
 
         if (session is null) _pids.TryRemove(address, out _);
         else _pids[address] = pid;
@@ -325,11 +334,22 @@ internal sealed class HerdrSessionReader
         }
     }
 
-    /// <summary>The <c>sessionId</c> of Claude Code's live marker for a process, or null
-    /// where there is none or it cannot be read now.</summary>
-    private string? SessionOf(int pid)
+    /// <summary>The <c>sessionId</c> of Claude Code's live marker for a process, or null where no
+    /// folder has one. Where several do — a crashed Claude's marker left in one folder and the
+    /// process id reused by a Claude in another — the most recently written speaks, the rule the
+    /// Claude reader keeps for live files; the earlier folder wins a tie.</summary>
+    private static string? SessionOf(int pid, IReadOnlyList<string> folders) =>
+        folders
+            .Select(folder => new FileInfo(Path.Combine(folder, "sessions", $"{pid}.json")))
+            .Where(marker => marker.Exists)
+            .OrderByDescending(marker => marker.LastWriteTimeUtc)
+            .Select(marker => SessionOf(marker.FullName))
+            .FirstOrDefault(id => id is not null);
+
+    /// <summary>The <c>sessionId</c> of one live marker, or null where there is none or it
+    /// cannot be read now.</summary>
+    private static string? SessionOf(string path)
     {
-        var path = Path.Combine(_claudeSessions, $"{pid}.json");
 
         try
         {
