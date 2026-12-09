@@ -81,7 +81,7 @@ Enforced at: `GoalAttachment.PullRequestNamesItsRepository` (`work.goal.pull-req
 
 ```meta
 type: invariant
-related: [.devbook/domain/sessions/domain.md#session-identity, .devbook/arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md]
+related: [.devbook/domain/sessions/domain.session-log.md#session-identity, .devbook/arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md]
 ```
 
 A session attachment carries an agent and a non-blank session id (`work.session_without_identity`).

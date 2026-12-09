@@ -64,7 +64,7 @@ public interface IReplicatedSessionStore
     /// </para>
     /// <para>
     /// Identity is the machine id, the agent and the session id together — never
-    /// the session id alone. <c>.devbook/domain/sessions/domain.md#session-identity</c>
+    /// the session id alone. <c>.devbook/domain/sessions/domain.session-log.md#session-identity</c>
     /// puts a session's identity at the agent plus the id that agent issued
     /// because two agents may issue the same string, and the machine leads it
     /// because two environments may too.

@@ -292,7 +292,7 @@ public sealed class SessionSyncSessionTests
     /// <summary>
     /// A turn count the agent never recorded must not arrive on the far side as
     /// zero. Zero is a count — it says a person opened a session and never spoke in
-    /// it — and <c>.devbook/domain/sessions/domain.md#session-log</c> forbids filling a gap
+    /// it — and <c>.devbook/domain/sessions/domain.session-log.md#session-log</c> forbids filling a gap
     /// the agent left.
     /// </summary>
     [Fact]
@@ -532,7 +532,7 @@ public sealed class SessionSyncSessionTests
 
     /// <summary>
     /// Activity is matched on the agent and the id together, never the id alone.
-    /// <c>.devbook/domain/sessions/domain.md#session-identity</c> puts a session's identity
+    /// <c>.devbook/domain/sessions/domain.session-log.md#session-identity</c> puts a session's identity
     /// at both, because two agents may issue the same string — and a Copilot
     /// session's runs attached to a Claude session of the same id would be one
     /// machine's measure of the wrong session.

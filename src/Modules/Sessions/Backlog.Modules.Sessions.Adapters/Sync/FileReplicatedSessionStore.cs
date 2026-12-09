@@ -212,7 +212,7 @@ public sealed class FileReplicatedSessionStore : IReplicatedSessionStore
     }
 
     /// <summary>The three-part identity a session record has.
-    /// <c>.devbook/domain/sessions/domain.md#session-identity</c> puts it at the agent plus
+    /// <c>.devbook/domain/sessions/domain.session-log.md#session-identity</c> puts it at the agent plus
     /// the id that agent issued, because two agents may issue the same string; the
     /// machine leads it because two environments may too.</summary>
     private static (Guid, string, string) Identity(SessionRecordEntry entry) =>

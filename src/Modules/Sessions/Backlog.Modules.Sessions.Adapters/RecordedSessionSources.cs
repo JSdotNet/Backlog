@@ -20,7 +20,7 @@ internal sealed class RecordedAgentSessionSource(IAgentSessionRecordStore? store
 {
     /// <summary>
     /// A session's state is worked out from the evidence on every reading, and is never
-    /// stored or sent (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>, local
+    /// stored or sent (<c>.devbook/domain/sessions/domain.session-log.invariants.md#session-log</c>, local
     /// ADR 0079). A record holds no evidence of life, so the effect is every recorded answer
     /// reading Finished, whatever state the record happened to keep.
     /// </summary>

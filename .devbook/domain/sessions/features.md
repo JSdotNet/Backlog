@@ -11,7 +11,7 @@ type: features
 
 ```meta
 type: feature
-related: [.devbook/domain/sessions/domain.md#session-log]
+related: [.devbook/domain/sessions/domain.session-log.md#session-log]
 ```
 
 **How an environment's sessions are read**
@@ -187,7 +187,7 @@ outside it, and for a session this machine has no record of.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/domain.md#working-location]
+related: [.devbook/domain/sessions/domain.session-log.md#working-location]
 ```
 
 Each session shows what its own agent wrote down and no more. Copilot names the repository and the branch; Claude
@@ -201,7 +201,7 @@ A row may instead show the **resolved repository**, marked as
 resolved. The cell's title says the agent recorded none and the
 folder was placed inside a registered clone. This is not inference: it is
 looked up against the clone directory the person registered
-([Working Location](domain.md#working-location)), not read off the path. A recorded
+([Working Location](domain.session-log.md#working-location)), not read off the path. A recorded
 repository always outranks it, and a session with neither still shows an
 em dash.
 
@@ -236,7 +236,7 @@ session linked or spent nothing.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/domain.md#session-log, .devbook/domain/sessions/features.md#group-by-environment, .devbook/arc42/08-crosscutting-concepts.md#session-record-sync, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md]
+related: [.devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/sessions/features.md#group-by-environment, .devbook/arc42/08-crosscutting-concepts.md#session-record-sync, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md]
 ```
 
 A session that ran on one of the person's machines can be read on another. The
@@ -249,7 +249,7 @@ the assistants have done leave a machine, not find out it has. One switch is eno
 is whether this machine takes part in sync at all. The sanitization
 boundary makes that answer safe to give
 ([Session Record Sync](../../arc42/08-crosscutting-concepts.md#session-record-sync));
-[what may travel](domain.invariants.md#invariant-only-the-published-fields-travel)
+[what may travel](domain.session-log.invariants.md#invariant-only-the-published-fields-travel)
 is an invariant of the log.
 Until sync is on, the list holds only what is read here.
 
@@ -276,7 +276,7 @@ line's quiet style, and shows what the last reading kept.
 
 The pane amends the records of the sessions that moved each time it opens. **Update
 records**, beside Refresh, amends every record the files still hold, under
-[the rule every amendment keeps](domain.invariants.md#invariant-a-session-record-is-added-to-and-never-taken-from).
+[the rule every amendment keeps](domain.session-log.invariants.md#invariant-a-session-record-is-added-to-and-never-taken-from).
 It says how many records it amended and started. With sync on, it
 sends every record again so the other machines are amended too.
 
@@ -334,10 +334,10 @@ ones, and the rest under the day they were last active.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/domain.md#session-title-reading, .devbook/domain/sessions/domain.invariants.md#invariant-a-standing-session-leaves-standing-only-while-it-runs]
+related: [.devbook/domain/sessions/domain.session-log.md#session-title-reading, .devbook/domain/sessions/domain.invariants.md#invariant-a-standing-session-leaves-standing-only-while-it-runs]
 ```
 
-A session with a [standing purpose](domain.md#session-title-reading) is one the reader
+A session with a [standing purpose](domain.session-log.md#session-title-reading) is one the reader
 keeps until it is archived. When opens with a Standing section above
 Live now, so they do not sink under the days. A running standing session sits in
 Live now and returns to Standing when it stops. A scheduled run never stands.
@@ -346,7 +346,7 @@ Live now and returns to Standing when it stops. A scheduled run never stands.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/domain.md#session-title-reading, .devbook/domain/sessions/domain.md#session-grouping]
+related: [.devbook/domain/sessions/domain.session-log.md#session-title-reading, .devbook/domain/sessions/domain.md#session-grouping]
 tests: unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionTitlesTests.By_plan_is_a_section_per_tag_with_the_plan_then_its_runs_then_its_entries_by_step
 ```
 
@@ -359,7 +359,7 @@ it was worked. The sessions of no plan close the list under "Not part of a plan"
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/domain.md#session-title-reading]
+related: [.devbook/domain/sessions/domain.session-log.md#session-title-reading]
 tests: unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionTitlesTests.By_purpose_is_a_section_per_purpose_in_declared_order
 ```
 
@@ -417,7 +417,7 @@ let them pass for `Group by`, which does not.
 
 ```meta
 type: feature
-related: [.devbook/domain/sessions/domain.md#session-catalog]
+related: [.devbook/domain/sessions/domain.session-log.md#session-catalog]
 ```
 
 Say what could not be read and what was left out, rather than presenting whatever
@@ -444,7 +444,7 @@ one is worth investigating.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/domain.md#session-limit, .devbook/domain/sessions/domain.md#session-catalog]
+related: [.devbook/domain/sessions/domain.md#session-limit, .devbook/domain/sessions/domain.session-log.md#session-catalog]
 tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.A_capped_subtitle_names_the_older_open_sessions_apart, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.A_capped_subtitle_with_no_older_open_session_reads_as_before]
 ```
 
@@ -469,7 +469,7 @@ horizon it was asked still says so.
 ```meta
 type: feature
 depends-on: [.devbook/domain/sessions/features.md#session-inventory]
-related: [.devbook/domain/sessions/domain.md#delivery-run, .devbook/domain/sessions/domain.md#run-attachment]
+related: [.devbook/domain/sessions/domain.session-log.md#delivery-run, .devbook/domain/sessions/domain.md#run-attachment]
 ```
 
 Show the orchestrated delivery runs an environment's dashboards recorded in the same
@@ -537,12 +537,12 @@ to its header, which opens it.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/domain.md#delivery-run]
+related: [.devbook/domain/sessions/domain.session-log.md#delivery-run]
 ```
 
 A flow reports its run to every surface it is bound to, and each surface files it as
 a run of its own. The list shows such a run as one line under its session. The
-[Delivery Run](domain.md#delivery-run) says when two files are one run and which is the record. The two must:
+[Delivery Run](domain.session-log.md#delivery-run) says when two files are one run and which is the record. The two must:
 
 - name the same skill;
 - come from different dashboards;
@@ -557,7 +557,7 @@ run, so a reader who sees one run where a dashboard shows two knows why.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/domain.md#delivery-run-reference]
+related: [.devbook/domain/sessions/domain.session-log.md#delivery-run-reference]
 ```
 
 A run names what it was for and what it produced, shown in its card's
@@ -611,7 +611,7 @@ in the reading, and the run would be on its row.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/domain.md#session-row, .devbook/domain/sessions/features.md#a-row-of-its-own-in-the-same-list]
+related: [.devbook/domain/sessions/domain.session-log.md#session-row, .devbook/domain/sessions/features.md#a-row-of-its-own-in-the-same-list]
 ```
 
 The runs a schedule fired, with no session in the list behind them, are one row per
@@ -810,7 +810,7 @@ weekly cost analysis reads it, repository by repository.
 ```meta
 type: feature
 depends-on: [.devbook/domain/sessions/features.md#session-inventory]
-related: [.devbook/domain/sessions/domain.md#session-row, .devbook/domain/sessions/features.md#session-grouping, .devbook/domain/sessions/features.md#delivery-runs-beside-their-sessions, .devbook/design/effort-and-mode-chips.md#effort-chips]
+related: [.devbook/domain/sessions/domain.session-log.md#session-row, .devbook/domain/sessions/features.md#session-grouping, .devbook/domain/sessions/features.md#delivery-runs-beside-their-sessions, .devbook/design/effort-and-mode-chips.md#effort-chips]
 ```
 
 The session list has a filter bar above it, rows that say how each session ran, and a
@@ -842,7 +842,7 @@ right the bar shows:
 
 Group by sits beside them, then Clear filters while any of them narrows the list, and
 Update records and Refresh at the end. Purpose, Plan and Plan state read the session's
-title (see [Session Title Reading](domain.md#session-title-reading)). Clear filters
+title (see [Session Title Reading](domain.session-log.md#session-title-reading)). Clear filters
 returns every filter but Show to its first option. The filters share one bar so that every reason a session is missing is in one place. The
 order the surface applies them in is the [Session View](domain.md#session-view)'s.
 
@@ -890,7 +890,7 @@ room for it on its first line, so the tag never covers the state chip.
 
 A row shows its title less its prefix, and the prefix as a badge. The row's tooltip and
 the detail panel keep the whole title
-([A row shows its title less its prefix](domain.invariants.md#invariant-a-row-shows-its-title-less-its-prefix)).
+([A row shows its title less its prefix](domain.session-log.invariants.md#invariant-a-row-shows-its-title-less-its-prefix)).
 A row with no prefix the reading recognises shows its title whole and no badge.
 
 ### The detail of one session
@@ -935,7 +935,7 @@ The panel holds these, in this order:
 ```meta
 type: feature
 depends-on: [.devbook/domain/sessions/features.md#delivery-runs-beside-their-sessions]
-related: [.devbook/domain/sessions/features.md#under-the-session-that-drove-it, .devbook/domain/sessions/domain.md#delivery-run, .devbook/domain/sessions/domain.md#stage-resolution, .devbook/design/effort-and-mode-chips.md#mode-chips, .devbook/design/effort-and-mode-chips.md#effort-chips]
+related: [.devbook/domain/sessions/features.md#under-the-session-that-drove-it, .devbook/domain/sessions/domain.session-log.md#delivery-run, .devbook/domain/sessions/domain.md#stage-resolution, .devbook/design/effort-and-mode-chips.md#mode-chips, .devbook/design/effort-and-mode-chips.md#effort-chips]
 ```
 
 Each stage of a delivery run says how it ran, beside how the repository said it should
@@ -1022,7 +1022,7 @@ The panel says:
   stage's output tokens and tool calls where the run counted them. A stage nobody has
   reported on reads "Not run yet".
 - **Found**: what the latest pass found. On Implement, Review and Verify, it adds what the
-  run's [quality facts](domain.md#delivery-run) say across every pass: the review
+  run's [quality facts](domain.session-log.md#delivery-run) say across every pass: the review
   rounds, the blockers left open over the rounds listed, and the defects Verify found.
   It is left out where neither says anything.
 - **Configured**: the agent, model and effort the run resolved, and where that came
@@ -1116,7 +1116,7 @@ first to report. The exact keys, and the check that the rows arrived, are in
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/domain.md#model-price-table, .devbook/domain/sessions/domain.md#cost-attribution]
+related: [.devbook/domain/sessions/domain.session-log.md#model-price-table, .devbook/domain/sessions/domain.md#cost-attribution]
 tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.ModelPriceSettingsTests, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunCostsTests]
 ```
 
@@ -1186,7 +1186,7 @@ The callout ends on "Compare configurations for this flow", which opens
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/domain.md#session-log, .devbook/domain/sessions/domain.md#weekly-usage, .devbook/domain/sessions/domain.md#cost-attribution, .devbook/domain/sessions/requirements.md#share-of-the-week-and-the-weekly-limit]
+related: [.devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/sessions/domain.md#weekly-usage, .devbook/domain/sessions/domain.md#cost-attribution, .devbook/domain/sessions/requirements.md#share-of-the-week-and-the-weekly-limit]
 tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.WeeklyUsageTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests.The_panel_and_the_run_show_their_share_of_the_week, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests.After_a_weekly_refusal_the_share_carries_an_estimate_of_the_limit]
 ```
 
@@ -1221,7 +1221,7 @@ for reaching it, and the usage up to then. Without that hit, none is shown.
 ```meta
 type: feature
 depends-on: [.devbook/domain/sessions/features.md#the-cost-of-a-run-and-its-stages]
-related: [.devbook/domain/sessions/features.md#how-each-stage-of-a-run-ran, .devbook/domain/sessions/domain.md#delivery-run, .devbook/design/effort-and-mode-chips.md#effort-chips, .devbook/design/effort-and-mode-chips.md#mode-chips]
+related: [.devbook/domain/sessions/features.md#how-each-stage-of-a-run-ran, .devbook/domain/sessions/domain.session-log.md#delivery-run, .devbook/design/effort-and-mode-chips.md#effort-chips, .devbook/design/effort-and-mode-chips.md#mode-chips]
 tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryEconomicsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryEconomicsPageTests]
 ```
 
@@ -1297,7 +1297,7 @@ rounds. Comparing the phase alone would recommend that mistake.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/domain.md#delivery-run]
+related: [.devbook/domain/sessions/domain.session-log.md#delivery-run]
 ```
 
 Each phase that reviews or checks the work, or that the work goes back to, is read on one
@@ -1323,7 +1323,7 @@ type: sub-feature
 ```
 
 The round, the blockers and the defects come from what the delivery phases report on a
-stage (see [Delivery Run](domain.md#delivery-run)). Only the phase that reviews or verifies
+stage (see [Delivery Run](domain.session-log.md#delivery-run)). Only the phase that reviews or verifies
 the work knows them, so this product works out none itself. Each stage count describes the stage's latest pass, so the run's cumulative quality facts are read first, and the stage counts are the
 fallback.
 
@@ -1447,7 +1447,7 @@ Missing configuration reads as
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/domain.md#session-enrichment-summary, .devbook/domain/sessions/domain.md#session-activity-entry]
+related: [.devbook/domain/sessions/domain.session-log.md#session-enrichment-summary, .devbook/domain/sessions/domain.session-log.md#session-activity-entry]
 ```
 
 Show the latest human-readable activity summary, when it arrived, and any safe
@@ -1462,7 +1462,7 @@ tool log.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/domain.md#reporting-capability]
+related: [.devbook/domain/sessions/domain.session-log.md#reporting-capability]
 ```
 
 When reporting is configured but the Collections MCP cannot be reached, the session
@@ -1877,7 +1877,7 @@ it as a loop.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/domain.md#session-grouping, .devbook/domain/sessions/domain.md#session-title-reading]
+related: [.devbook/domain/sessions/domain.md#session-grouping, .devbook/domain/sessions/domain.session-log.md#session-title-reading]
 ```
 
 An **Agents** section always leads the Sessions list, above the sections of whichever grouping is

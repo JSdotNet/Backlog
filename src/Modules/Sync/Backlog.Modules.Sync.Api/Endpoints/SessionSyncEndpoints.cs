@@ -127,7 +127,7 @@ internal static class SessionSyncEndpoints
     /// </para>
     /// <para>
     /// Three kinds of check, and they fail differently. An empty session id or
-    /// agent kind is a record with no identity — .devbook/domain/sessions/domain.md#session-identity
+    /// agent kind is a record with no identity — .devbook/domain/sessions/domain.session-log.md#session-identity
     /// needs both halves, so a record missing either could not be addressed and
     /// would collide with every other record missing the same one. A field longer
     /// than its bound is the second kind: nothing a device of ours sends, and the

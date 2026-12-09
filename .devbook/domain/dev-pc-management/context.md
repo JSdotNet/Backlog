@@ -17,7 +17,7 @@ Dev PC Management supports multiple development PCs from a single interface:
 - trigger remote updates.
 
 Outside it: which agent ran on a machine, where, and for how long. That is
-[Sessions](../sessions/domain.md#session-log)' question. "Which agent worked
+[Sessions](../sessions/domain.session-log.md#session-log)' question. "Which agent worked
 where" is a different question in a different language from "how is this PC
 configured", so a Machine holds no session state. What stays here is the machine.
 

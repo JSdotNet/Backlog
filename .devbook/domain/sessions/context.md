@@ -27,7 +27,7 @@ flowchart LR
 It is a **read model over evidence somebody else wrote.** The agents leave records
 on the environments they run on; this context reads them and says what they mean. It
 never starts, stops or names a session. That is why nothing here is a command. The
-[Session Log](domain.md#session-log) aggregate has no invariant about state
+[Session Log](domain.session-log.md#session-log) aggregate has no invariant about state
 transitions, because a session's state is derived on every reading, not advanced.
 
 One record here is not evidence: a [Session Request](domain.md#session-request) asks
@@ -51,7 +51,7 @@ session was doing; they do not decide that a session existed in the first place.
 
 Records can also **travel between the person's own machines**, so the environment
 that ran a session need not be the one they are sitting at. That is replication, not
-a third kind of evidence; the [Session Log](domain.md#session-log) says what does and
+a third kind of evidence; the [Session Log](domain.session-log.md#session-log) says what does and
 does not change when records replicate.
 
 "Which agent, in which repository, for how long" is this context's question. "How is

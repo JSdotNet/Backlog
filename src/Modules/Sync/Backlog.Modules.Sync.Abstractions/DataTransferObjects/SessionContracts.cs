@@ -155,7 +155,7 @@ public sealed record LimitHitRecord(
 /// <c>copilot</c> — and the service never parses one. An enum here would have to
 /// be redeployed the day the desktop learns a third assistant, and
 /// .devbook/arc42/adr/0005 §Storage says no domain logic runs against the replica. It
-/// still travels, because .devbook/domain/sessions/domain.md#session-identity puts a
+/// still travels, because .devbook/domain/sessions/domain.session-log.md#session-identity puts a
 /// session's identity at the agent plus the id that agent issued: a record
 /// arriving without its agent would let the receiving log merge two unrelated
 /// sessions, which is the one failure that rule exists to prevent.
@@ -199,7 +199,7 @@ public sealed record LimitHitRecord(
 /// from.
 /// <para>
 /// Nullable, and <c>0</c> is deliberately not the stand-in for "not recorded".
-/// <c>.devbook/domain/sessions/domain.md#session-log</c> holds that the log never fills a
+/// <c>.devbook/domain/sessions/domain.session-log.md#session-log</c> holds that the log never fills a
 /// gap the agent left, and <c>0</c> is not a gap — it is a count, and it says a
 /// person opened a session and never spoke in it. Copilot records no turn count at
 /// all, so mapping absence onto <c>0</c> would have every Copilot record on every
@@ -219,7 +219,7 @@ public sealed record LimitHitRecord(
 /// Beside <paramref name="RepositoryAlias"/> rather than folded into it. That
 /// field is what the agent wrote and this is what the product worked out, and
 /// a receiving machine cannot tell the two apart once they share a slot —
-/// which is the failure <c>.devbook/domain/sessions/domain.md#working-location</c>
+/// which is the failure <c>.devbook/domain/sessions/domain.session-log.md#working-location</c>
 /// names. It is still not a path: the folder itself never leaves, only which
 /// registered clone it was under.
 /// </para>

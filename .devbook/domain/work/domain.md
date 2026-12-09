@@ -329,7 +329,7 @@ query/composition-oriented, on the read path.
 
 ```meta
 type: domain-service
-related: [.devbook/domain/work/domain.plan.md#plan, .devbook/domain/work/domain.task.md#task, .devbook/domain/devbook/domain.md#shared-value-objects, .devbook/domain/sessions/domain.md#agent-session, .devbook/domain/work/domain.invariants.md#roadmap-item-gathering]
+related: [.devbook/domain/work/domain.plan.md#plan, .devbook/domain/work/domain.task.md#task, .devbook/domain/devbook/domain.md#shared-value-objects, .devbook/domain/sessions/domain.session-log.md#agent-session, .devbook/domain/work/domain.invariants.md#roadmap-item-gathering]
 ```
 
 Assembles, for one Roadmap Item, everything it reaches across the tasks, Devbook and,
@@ -1219,12 +1219,12 @@ person places from the [shelf](features.plan.md#laying-out-a-plan-whose-tasks-ar
 ```meta
 type: term
 aliases: [delivered]
-related: [.devbook/domain/work/domain.task.md#task-status, .devbook/domain/work/domain.md#completed, .devbook/domain/sessions/domain.md#session-state, .devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#2-the-words]
+related: [.devbook/domain/work/domain.task.md#task-status, .devbook/domain/work/domain.md#completed, .devbook/domain/sessions/domain.session-log.md#session-state, .devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#2-the-words]
 ```
 
 A task is delivered when its status is Done, or when every pull request it links is merged; either is enough. A task with no linked pull request is delivered only by its status. A pull request is delivered when merged. A plan's entry is a task, delivered the same way. An item was delivered on the day its task was [completed](#completed), or its last pull request merged.
 
-A session is [delivered by its work](requirements.goals.md#requirement-an-attached-session-is-delivered-by-its-work), never by its [state](../sessions/domain.md#session-state): a finished session may have shipped nothing. It was delivered on the earlier of the day its branch pull request merged and the day its last linked task was delivered.
+A session is [delivered by its work](requirements.goals.md#requirement-an-attached-session-is-delivered-by-its-work), never by its [state](../sessions/domain.session-log.md#session-state): a finished session may have shipped nothing. It was delivered on the earlier of the day its branch pull request merged and the day its last linked task was delivered.
 
 It is the goals' word, so a task's [status](domain.task.md#task-status) *Done* and its
 [Completed](#completed) day stay the status alone (local

@@ -55,7 +55,7 @@ Inside the boundary:
 Outside it: what each document means.
 
 - A task document is [Work](../work/domain.task.md#task)'s.
-- A session record is [Sessions](../sessions/domain.md#session-log)'.
+- A session record is [Sessions](../sessions/domain.session-log.md#session-log)'.
 - An annotation and a [devbook subject's state](../devbook/domain.md#subject-state)
   are [Devbook](../devbook/context.md)'s.
 - A knowledge event and an event series are
@@ -139,7 +139,7 @@ containers and adapters are the
 | Consumer (context/module) | DDD pattern | Integration mechanism | Contract | What it relies on |
 |---|---|---|---|---|
 | [Work](../work/domain.task.md#task) | OHS + Published Language (Sync = supplier) | Replica push and pull | The Work documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0005 | A task document comes back whole, never moved backwards ([Change Precedence](domain.md#change-precedence)). |
-| [Sessions](../sessions/domain.md#session-log) | OHS + Published Language (Sync = supplier) | Replica push and pull | The Sessions documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0005 §Session records | No machine can overwrite another's record ([Session Record Key](domain.md#session-record-key)). |
+| [Sessions](../sessions/domain.session-log.md#session-log) | OHS + Published Language (Sync = supplier) | Replica push and pull | The Sessions documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0005 §Session records | No machine can overwrite another's record ([Session Record Key](domain.md#session-record-key)). |
 | [Devbook](../devbook/context.md) | OHS + Published Language (Sync = supplier) | Replica push and pull | The remark documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0011 | A remark replicates on a task's terms, under Change Precedence. |
 | [Devbook](../devbook/domain.md#subject-state) | OHS + Published Language (Sync = supplier) | Replica push and pull | The subject-state documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0044 | A subject's state comes back whole, under Change Precedence with no tombstone. |
 | [Notifications](../notifications/context.md) | OHS + Published Language (Sync = supplier) | Replica push and pull, a reply mailbox, and push-only nudges | The Notifications documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0039 | Each notification has one writer, and a reply reaches only its own owner. |

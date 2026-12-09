@@ -4,7 +4,7 @@ namespace Backlog.Modules.Sessions.UnitTests;
 /// The title reader: the prefixes a person writes by hand and the titles the
 /// backlog-tools skills write, read into a purpose, a plan tag, a plan state and
 /// the title the row shows. Every row of the grammar in
-/// <c>.devbook/domain/sessions/domain.md#session-title-reading</c> is a case here.
+/// <c>.devbook/domain/sessions/domain.session-log.md#session-title-reading</c> is a case here.
 /// </summary>
 public sealed class SessionTitlesTests
 {

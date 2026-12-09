@@ -43,7 +43,7 @@ internal sealed class ClaudeSessionReader
 {
     /// <summary>
     /// Within one reading, when several records describe one session, the one the agent wrote
-    /// most recently describes it (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>,
+    /// most recently describes it (<c>.devbook/domain/sessions/domain.session-log.invariants.md#session-log</c>,
     /// local ADR 0079). The effect is the most recently written live file speaking for its
     /// session; <c>ClaudeTranscripts.Newest()</c> keeps the same rule for transcripts.
     /// </summary>

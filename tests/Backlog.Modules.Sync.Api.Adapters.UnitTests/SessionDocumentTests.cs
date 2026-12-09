@@ -216,7 +216,7 @@ public class SessionDocumentTests
     }
 
     /// <summary>
-    /// .devbook/domain/sessions/domain.md#session-identity puts a session's identity at
+    /// .devbook/domain/sessions/domain.session-log.md#session-identity puts a session's identity at
     /// the agent plus the id that agent issued. Two agents may issue the same
     /// string, and a key without the agent would collapse them into one record —
     /// one row where there were two.

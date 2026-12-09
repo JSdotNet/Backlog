@@ -81,7 +81,7 @@ public sealed record SessionTitleReading(
 
 /// <summary>
 /// Reading a session's title for its purpose and plan. A pure function over the
-/// title it is given; see <c>.devbook/domain/sessions/domain.md#session-title-reading</c>
+/// title it is given; see <c>.devbook/domain/sessions/domain.session-log.md#session-title-reading</c>
 /// for the grammar.
 /// <para>
 /// Prefixes are uppercase only, so a sentence that happens to open "Plan: …" stays
@@ -95,7 +95,7 @@ public static class SessionTitles
 {
     /// <summary>
     /// A row shows its title less the prefix the reading recognised, and every other surface
-    /// keeps the whole title (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>,
+    /// keeps the whole title (<c>.devbook/domain/sessions/domain.session-log.invariants.md#session-log</c>,
     /// local ADR 0079). The effect is <see cref="SessionTitleReading.Shown"/> taking the
     /// title less its prefix in <see cref="Read"/>; <see cref="SessionTitleReading.Raw"/> is
     /// the whole title whatever it does.

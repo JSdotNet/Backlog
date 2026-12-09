@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-11-24
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/11-risks-and-technical-debt.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/guidelines/0012-authentication-external-identity-providers.md", ".devbook/arc42/adr/guidelines/0013-authorization-zero-trust.md", ".devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md", ".devbook/domain/capture/domain.md#capture", ".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/domain.md#session-log", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/domain.md#device"]
+related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/11-risks-and-technical-debt.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/guidelines/0012-authentication-external-identity-providers.md", ".devbook/arc42/adr/guidelines/0013-authorization-zero-trust.md", ".devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md", ".devbook/domain/capture/domain.md#capture", ".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/domain.session-log.md#session-log", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/domain.md#device"]
 c4: [backlog.cloud, backlog.cloudDb]
 c4-touches: [backlog.taskStore, backlog.mobile, backlog.ide, backlog.desktop.sessions]
 ```
@@ -191,7 +191,7 @@ leave the two channels that most need it exactly where they are.
 - **Tasks.** The aggregate local ADR 0003 made canonical in local SQLite,
   replicated and reconciled as the rest of this record describes.
 - **Session records.** What the coding agents have been doing, as
-  `.devbook/domain/sessions/domain.md#session-log` models it — machine-stamped,
+  `.devbook/domain/sessions/domain.session-log.md#session-log` models it — machine-stamped,
   append-only, and cut back to the sanitization boundary stated under **Session
   records** below.
 - **The phone's captures.** The one path the sync service already carries.
@@ -415,7 +415,7 @@ Session records sync on different terms from tasks, and the difference is not a
 special case bolted on — it falls out of who writes them.
 
 **They are single-writer.** A session ran on one machine, and only that machine
-holds the evidence for it. `.devbook/domain/sessions/domain.md#session-log` puts the
+holds the evidence for it. `.devbook/domain/sessions/domain.session-log.md#session-log` puts the
 consistency boundary at one environment for exactly that reason: an environment is
 the only thing that can read its own agents' records, so a log spanning several
 would be asserting facts nobody gathered. No second device has anything to say
@@ -479,7 +479,7 @@ eight — they say which tool ran and which box it ran on — and neither carrie
 word the session produced.
 
 - **Agent kind, because a session id is not an identity on its own.**
-  `.devbook/domain/sessions/domain.md#session-log` puts session identity at the agent plus
+  `.devbook/domain/sessions/domain.session-log.md#session-log` puts session identity at the agent plus
   the session id, never the id alone, because two agents may issue the same string;
   a record that arrived without its agent would let the receiving log merge two
   unrelated sessions, which is the one failure that rule exists to prevent. The
@@ -520,7 +520,7 @@ repository alias, and it is argued here on the same terms as the two before it.
   clone where it can: the person registered a clone directory against an
   `owner/name` on the Repositories screen, and a working folder is either under it
   or not. That is a lookup against a fact the product holds, not the path-leaf
-  inference `.devbook/domain/sessions/domain.md#working-location` forbids — and it stays a
+  inference `.devbook/domain/sessions/domain.session-log.md#working-location` forbids — and it stays a
   **second field** for exactly that chapter's reason: a recorded repository is a
   fact about the session, a resolved one is a fact about the reading machine's
   registrations, and a receiving machine cannot tell the two apart once they share
