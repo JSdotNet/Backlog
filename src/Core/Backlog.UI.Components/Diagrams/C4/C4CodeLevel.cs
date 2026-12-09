@@ -57,6 +57,42 @@ public sealed record C4CodeType(
     /// <summary>The reference this type is held to, or null when it is held to
     /// none.</summary>
     public C4CodeReference? Reference { get; init; }
+
+    /// <summary>The namespace it is declared in; empty for the global namespace. What
+    /// the Application lens gives a tab each.</summary>
+    public string Namespace { get; init; } = string.Empty;
+
+    /// <summary>Whether it is declared public. A type that is not is drawn only at
+    /// the All detail.</summary>
+    public bool IsPublic { get; init; } = true;
+
+    /// <summary>Whether it is declared inside another type. A nested type is drawn
+    /// only at the All detail.</summary>
+    public bool IsNested { get; init; }
+
+    /// <summary>Whether it is an enum: drawn as a box, never the end of an
+    /// arrow.</summary>
+    public bool IsEnum { get; init; }
+
+    /// <summary>The part it plays in a domain model, read off its base list.</summary>
+    public C4CodeRole Role { get; init; }
+}
+
+/// <summary>The part a type plays in a domain model, as its base list names it: an
+/// aggregate root, an entity, a value object, or none of them.</summary>
+public enum C4CodeRole
+{
+    /// <summary>Its base list names no domain marker.</summary>
+    None,
+
+    /// <summary>An aggregate root: <c>IAggregateRoot</c> or <c>AggregateRoot&lt;T&gt;</c>.</summary>
+    Root,
+
+    /// <summary>An entity an aggregate owns: <c>IEntity</c> or <c>Entity&lt;T&gt;</c>.</summary>
+    Entity,
+
+    /// <summary>A value object: <c>IValueObject</c> or <c>ValueObject</c>.</summary>
+    ValueObject
 }
 
 /// <summary>A reference implementation a type is held to, and the test that holds it
@@ -67,10 +103,28 @@ public sealed record C4CodeType(
 public sealed record C4CodeReference(string Source, string HeldBy);
 
 /// <summary>One type naming another: drawn as an arrow from <paramref name="From"/> to
-/// <paramref name="To"/>.</summary>
-/// <param name="Inherits">Whether it is named in the base list — drawn dashed and
-/// labelled "inherits" — rather than anywhere else.</param>
-public sealed record C4CodeUse(string From, string To, bool Inherits);
+/// <paramref name="To"/>, or counted on the badge of <paramref name="From"/>.</summary>
+/// <param name="Kind">How <paramref name="From"/> names it.</param>
+public sealed record C4CodeUse(string From, string To, C4CodeUseKind Kind)
+{
+    /// <summary>Whether it is named in the base list — drawn dashed and labelled
+    /// "inherits".</summary>
+    public bool Inherits => Kind == C4CodeUseKind.Inherits;
+}
+
+/// <summary>How one type names another, the strongest first.</summary>
+public enum C4CodeUseKind
+{
+    /// <summary>In the base list: a base class or an interface.</summary>
+    Inherits,
+
+    /// <summary>In the declared type of a field, a property or a record's positional
+    /// parameter: what the type owns.</summary>
+    Holds,
+
+    /// <summary>Anywhere else: a parameter, a constraint, an expression.</summary>
+    References
+}
 
 /// <summary>A decision or debt record linked to the component, as the type panel lists
 /// it.</summary>

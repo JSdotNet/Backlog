@@ -81,7 +81,8 @@ public sealed record CodeMember(
 /// <param name="From">The <see cref="CodeType.Id"/> of the type whose declaration
 /// names the other.</param>
 /// <param name="To">The <see cref="CodeType.Id"/> it names.</param>
-/// <param name="Kind">Whether it is named in the base list or anywhere else.</param>
+/// <param name="Kind">Whether it is named in the base list, in what the type holds,
+/// or anywhere else; the first of these wins when it is named in more than one.</param>
 public sealed record CodeTypeUse(string From, string To, CodeUseKind Kind);
 
 /// <summary>How one type uses another.</summary>
@@ -89,6 +90,12 @@ public enum CodeUseKind
 {
     /// <summary>Named in the base list: a base class or an interface.</summary>
     Inherits,
+
+    /// <summary>Named in the declared type of a field or a property the type
+    /// declares, or in a record's positional parameters, type arguments included:
+    /// what the type holds. Read from syntax, so a field of
+    /// <c>List&lt;OrderLine&gt;</c> holds <c>OrderLine</c>.</summary>
+    Holds,
 
     /// <summary>Named anywhere else in the declaration: a member's type, a
     /// parameter, a constraint, an expression.</summary>

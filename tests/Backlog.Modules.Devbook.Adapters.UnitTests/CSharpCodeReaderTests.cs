@@ -157,17 +157,78 @@ public sealed class CSharpCodeReaderTests : IDisposable
             [
                 "Shop.Orders.Order -inherits-> Shop.Shared.EntityBase",
                 "Shop.Orders.Order -inherits-> Shop.Shared.IAuditable",
-                "Shop.Orders.Order -uses-> Shop.Orders.OrderLine",
+                "Shop.Orders.Order -holds-> Shop.Orders.OrderLine",
                 "Shop.Orders.Order -uses-> Shop.Shared.Money",
-                "Shop.Orders.OrderLine -uses-> Shop.Shared.Money",
-                "Shop.Orders.OrderService -uses-> Shop.Orders.Order",
-                "Shop.Orders.OrderService -uses-> Shop.Shared.Repository<T>",
-                "Shop.Orders.OrderService.Cache -uses-> Shop.Orders.Order",
+                "Shop.Orders.OrderLine -holds-> Shop.Shared.Money",
+                "Shop.Orders.OrderService -holds-> Shop.Orders.Order",
+                "Shop.Orders.OrderService -holds-> Shop.Shared.Repository<T>",
+                "Shop.Orders.OrderService.Cache -holds-> Shop.Orders.Order",
                 "Shop.Shared.OrderHandler -uses-> Shop.Orders.Order",
                 "Shop.Shared.Repository<T> -uses-> Shop.Shared.EntityBase",
             ],
-            model.Uses.Select(use => $"{use.From} -{(use.Kind == CodeUseKind.Inherits ? "inherits" : "uses")}-> {use.To}"));
+            model.Uses.Select(use => $"{use.From} -{Word(use.Kind)}-> {use.To}"));
     }
+
+    /// <summary>Ownership as the declaration spells it: a type named in a field's or a
+    /// property's declared type, or in a record's positional parameters — type arguments
+    /// included — is held; one named only in a method's parameters is referenced.</summary>
+    [Fact]
+    public void A_type_named_in_a_field_a_property_or_a_positional_parameter_is_held()
+    {
+        Write(
+            "src/Shop/Holding/Holders.cs",
+            """
+            namespace Shop.Holding;
+            public sealed class Held { }
+            public sealed class ByField { private Held _held = new(); }
+            public sealed class ByProperty { public Held Held { get; } = new(); }
+            public sealed record ByPosition(Held Held);
+            public sealed class ByList { public List<Held> All { get; } = []; }
+            public sealed class ByParameter { public void Take(Held held) { } }
+            public sealed class ByBoth : Held2 { public Held2? Other { get; } }
+            public class Held2 { }
+            """);
+
+        var uses = new CSharpCodeReader().Read(_temp.Path, Folder).Uses
+            .Where(use => use.From.StartsWith("Shop.Holding.By", StringComparison.Ordinal))
+            .Select(use => $"{use.From} -{Word(use.Kind)}-> {use.To}");
+
+        Assert.Equal(
+            [
+                "Shop.Holding.ByBoth -inherits-> Shop.Holding.Held2",
+                "Shop.Holding.ByField -holds-> Shop.Holding.Held",
+                "Shop.Holding.ByList -holds-> Shop.Holding.Held",
+                "Shop.Holding.ByParameter -uses-> Shop.Holding.Held",
+                "Shop.Holding.ByPosition -holds-> Shop.Holding.Held",
+                "Shop.Holding.ByProperty -holds-> Shop.Holding.Held",
+            ],
+            uses);
+    }
+
+    /// <summary>A name the type both holds and otherwise uses is one use, held: the
+    /// stronger reading wins, after inheritance.</summary>
+    [Fact]
+    public void A_type_held_and_referenced_is_one_held_use()
+    {
+        Write(
+            "src/Shop/Holding/Mixed.cs",
+            """
+            namespace Shop.Holding;
+            public sealed class Part { }
+            public sealed class Whole { public void Use(Part part) { } private readonly Part _part = new(); }
+            """);
+
+        var use = Assert.Single(new CSharpCodeReader().Read(_temp.Path, Folder).Uses, use => use.From == "Shop.Holding.Whole");
+
+        Assert.Equal(("Shop.Holding.Part", CodeUseKind.Holds), (use.To, use.Kind));
+    }
+
+    private static string Word(CodeUseKind kind) => kind switch
+    {
+        CodeUseKind.Inherits => "inherits",
+        CodeUseKind.Holds => "holds",
+        _ => "uses",
+    };
 
     [Fact]
     public void A_name_two_namespaces_declare_is_resolved_by_the_files_usings_or_left_out()
