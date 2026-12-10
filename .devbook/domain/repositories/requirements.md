@@ -309,7 +309,7 @@ The system SHALL count the finished work of an archived repository toward histor
 ```meta
 type: requirement
 related: [.devbook/domain/devbook/features.md#area-selection-and-scope, .devbook/domain/devbook/features.md#the-devbook-on-the-repositorys-latest-version, .devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md]
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.An_archived_repositorys_chapter_reads_with_no_edit_and_no_remark, seam:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.Unarchiving_gives_the_chapter_its_edit_and_its_remarks_back, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUpdateServiceTests.An_archived_repositorys_clone_is_not_offered_an_update_until_it_is_unarchived, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.An_archived_repositorys_clone_reads_and_is_not_editable_until_it_is_unarchived]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.An_archived_repositorys_chapter_reads_with_no_edit_and_no_remark, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.Unarchiving_gives_the_chapter_its_edit_and_its_remarks_back, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUpdateServiceTests.An_archived_repositorys_clone_is_not_offered_an_update_until_it_is_unarchived, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.An_archived_repositorys_clone_reads_and_is_not_editable_until_it_is_unarchived]
 ```
 
 The system SHALL open the devbook of an archived repository for reading only, with no edit, no remark and no offer to bring its clone up to date.
@@ -398,7 +398,7 @@ The system SHALL not read an archived repository's devbook when it imports the r
 ```meta
 type: requirement
 related: [.devbook/domain/devbook/domain.md#subject-state, .devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md]
-tests: [seam:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.DecisionToolsTests.An_archived_repository_is_read_and_never_written, seam:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.DecisionToolsTests.An_archived_outcome_is_answered_as_repository_archived, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookReadOnlyBranchTests.A_subject_state_on_an_archived_repository_is_refused_and_nothing_is_kept, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPanelsReadOnlyBranchTests.The_arc42_panel_shows_a_debt_records_state_read_only_on_an_archived_repository]
+tests: [seam:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.DecisionToolsTests.An_archived_repository_is_read_and_never_written, seam:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.DecisionToolsTests.An_archived_outcome_is_answered_as_repository_archived, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookReadOnlyBranchTests.A_subject_state_on_an_archived_repository_is_refused_and_nothing_is_kept, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPanelsReadOnlyBranchTests.The_arc42_panel_shows_a_debt_records_state_read_only_on_an_archived_repository]
 ```
 
 The system SHALL show the workflow state of an archived repository's decision and debt records without offering to change it, and the MCP state tools SHALL refuse to set, approve or accept its subjects.
@@ -441,7 +441,7 @@ The system SHALL file an imported or triaged item that names an archived reposit
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.SettingsRepositoryArchiveTests.Unarchiving_brings_the_repository_back_and_offers_Archive_again, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.Unarchiving_the_repository_resumes_the_sync, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandArchivedTests.Unarchiving_the_repository_brings_its_band_back_as_an_active_one, seam:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.Unarchiving_gives_the_chapter_its_edit_and_its_remarks_back, seam:dotnet:Backlog.Desktop.UI.UnitTests.WorkInProgressReaderTests.A_link_into_an_archived_repository_is_read_again_once_it_is_unarchived]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.SettingsRepositoryArchiveTests.Unarchiving_brings_the_repository_back_and_offers_Archive_again, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.Unarchiving_the_repository_resumes_the_sync, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandArchivedTests.Unarchiving_the_repository_brings_its_band_back_as_an_active_one, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.Unarchiving_gives_the_chapter_its_edit_and_its_remarks_back, seam:dotnet:Backlog.Desktop.UI.UnitTests.WorkInProgressReaderTests.A_link_into_an_archived_repository_is_read_again_once_it_is_unarchived]
 ```
 
 The system SHALL return an unarchived repository to every place it held while active, with the settings, tasks and linked-task targets it had when it was archived.
@@ -566,7 +566,7 @@ The system SHALL carry a repository's evidence source to every paired device wit
 ```meta
 type: requirement
 related: [.devbook/domain/repositories/features.md#the-detail-panel-of-a-pull-request]
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_branch_with_published_evidence_wears_the_chip_and_its_detail_draws_the_frames, seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Without_a_manifest_reader_no_row_wears_the_chip, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_evidence_is_read_from_its_own_evidence_ref_from_the_index_alone, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_evidence_ref_is_found_by_either_slug, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_evidence_refs_are_its_slugs_canonical_first, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_with_no_published_manifest_has_no_evidence, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_frames_come_from_its_latest_run_failures_first, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_naming_another_branch_is_not_this_branch_s, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_frames_stop_at_six_and_skip_what_lies_outside_the_evidence, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.A_branch_evidence_ref_is_read_whole_beside_the_configured_one, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.The_configured_and_a_branch_evidence_ref_are_cached_apart, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.A_branch_evidence_ref_that_lands_announces_nothing, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.An_archived_repository_s_branch_evidence_is_served_as_it_is]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_branch_with_published_evidence_wears_the_chip_and_its_detail_draws_the_frames, seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Without_a_manifest_reader_no_row_wears_the_chip, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_evidence_is_read_from_its_own_evidence_ref_from_the_index_alone, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_with_no_published_manifest_has_no_evidence, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_frames_come_from_its_latest_run_failures_first, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_naming_another_branch_is_not_this_branch_s, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_frames_stop_at_six_and_skip_what_lies_outside_the_evidence, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.A_branch_evidence_ref_is_read_whole_beside_the_configured_one, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.The_configured_and_a_branch_evidence_ref_are_cached_apart, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.A_branch_evidence_ref_that_lands_announces_nothing, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.An_archived_repository_s_branch_evidence_is_served_as_it_is]
 ```
 
 The system SHALL show an Evidence chip on a pull request's row only when its branch's own `evidence/<branch-slug>` holds a published manifest, and draw that branch's latest frames in its detail, failures first, at most six.
@@ -585,6 +585,22 @@ The system SHALL show an Evidence chip on a pull request's row only when its bra
 - **When** the pull request from `claude/other` is listed
 - **Then** its row wears no Evidence chip
 - **And** its detail shows no evidence
+
+### Requirement: A branch's evidence is found by either slug
+
+```meta
+type: requirement
+related: [.devbook/domain/repositories/features.md#the-detail-panel-of-a-pull-request]
+tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_evidence_ref_is_found_by_either_slug, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_evidence_refs_are_its_slugs_canonical_first]
+```
+
+The system SHALL read a branch's evidence under its slug, lower-cased with each run outside `a-z0-9` one dash, and, where that differs other than in case, also under the branch with only its slashes as dashes.
+
+#### Scenario: A branch with an underscore
+
+- **Given** `backlog` holds `evidence/claude-guest_checkout` and no `evidence/claude-guest-checkout`
+- **When** the pull request from `claude/guest_checkout` is listed
+- **Then** its row wears the Evidence chip
 
 ### Requirement: A feature branch's evidence is never read from the Settings source
 
