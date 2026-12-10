@@ -142,6 +142,56 @@ The system SHALL report a plan completed by hand as Finished in the dashboard's 
 - **When** the person reads the dashboard's plan outlook
 - **Then** the plan is not read as Finished, because its task is open
 
+## Syncing the plan between devices
+
+```meta
+type: requirements
+related: [.devbook/domain/work/features.plan.md#syncing-the-plan-between-devices]
+```
+
+### Requirement: The newer saved plan replaces the older whole
+
+```meta
+type: requirement
+```
+
+The system SHALL replace a synced plan whole with the newer of two saves on every paired device, rather than merge the two item by item.
+
+#### Scenario: Both devices saved
+
+- **Given** two paired devices with sync on, each of which saved the plan since they last synced
+- **When** the devices sync
+- **Then** both hold the plan saved later, without the earlier save's changes
+
+### Requirement: A device that never saved a plan sends none
+
+```meta
+type: requirement
+```
+
+The system SHALL send no plan from a device that has never saved one, so a newly paired device shows the plan another device holds.
+
+#### Scenario: Pairing a new machine
+
+- **Given** a device holding a plan
+- **And** a newly paired device that has never saved one
+- **When** the devices sync
+- **Then** both show the first device's plan
+
+### Requirement: How the plan is looked at stays with the device
+
+```meta
+type: requirement
+```
+
+The system SHALL keep the roadmap's zoom and scroll on the device they were set on.
+
+#### Scenario: Zooming on one device
+
+- **Given** two paired devices with sync on
+- **When** the person zooms the roadmap on the first device
+- **Then** the second device's roadmap keeps its own zoom
+
 ## Carrying the pace with the person
 
 ```meta
@@ -182,6 +232,35 @@ The system SHALL read a working week that carries no overrides list as one with 
 - **Given** a pace document whose working week has no overrides list
 - **When** the roadmap opens
 - **Then** every date counts the hours its weekday's pattern gives it
+
+### Requirement: The pace syncs apart from the plan
+
+```meta
+type: requirement
+```
+
+The system SHALL sync the pace and the working week apart from the plan, so a pace changed on one device and the plan edited on another both survive.
+
+#### Scenario: Pace on one device, plan on the other
+
+- **Given** two paired devices with sync on
+- **When** the person changes the pace on the first device and moves a plan on the second before they sync
+- **Then** both devices hold the new pace and the moved plan
+
+### Requirement: A device that never set a pace sends none
+
+```meta
+type: requirement
+```
+
+The system SHALL send no pace from a device on which no pace was ever set, so that device reads the pace another paired device sends instead of seven points a week.
+
+#### Scenario: Pairing a device with no pace
+
+- **Given** a device placing plans at 12 points a week
+- **And** a newly paired device on which no pace was set
+- **When** the devices sync
+- **Then** both place plans at 12 points a week
 
 ## Reading the near term closely
 
@@ -457,6 +536,64 @@ The system SHALL show no hours on a head that has begun when the actual hours ca
 - **When** the roadmap opens on last week in days
 - **Then** the heads of last week, today and week 42 show no hours, Tuesday 13 October's head reads "8.5h", and the bars are drawn as before
 
+### Requirement: The axis is ruled finer near today
+
+```meta
+type: requirement
+```
+
+The system SHALL rule the axis a column a day over last, this and next week, a column a week over the three weeks either side, then months for about a quarter, then quarters.
+
+#### Scenario: Reading the roadmap on Monday 12 October
+
+- **Given** today is Monday 12 October
+- **When** the roadmap opens
+- **Then** each date from Monday 5 to Sunday 25 October has a column
+- **And** each week from Monday 14 September and from Monday 26 October, three either side, has one
+
+### Requirement: The past is ruled only as far back as something drawn
+
+```meta
+type: requirement
+```
+
+The system SHALL always rule the four weeks before this one, and rule earlier months and quarters only when something drawn reaches that far back.
+
+#### Scenario: Nothing before September
+
+- **Given** today is Monday 12 October and nothing drawn starts before Monday 14 September
+- **When** the roadmap opens
+- **Then** the axis starts on Monday 14 September
+
+### Requirement: The chart fills its width and opens on last week
+
+```meta
+type: requirement
+```
+
+The system SHALL widen every column by one factor until the chart from last week on fills the width it is given, and open the chart scrolled to last week.
+
+#### Scenario: A short plan
+
+- **Given** a plan whose last bar ends on Friday 23 October, read on Monday 12 October
+- **When** the roadmap opens
+- **Then** the chart starts at Monday 5 October and its columns reach the right edge
+
+### Requirement: Every column keeps its width whether worked or not
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0019-roadmap-counts-the-working-week.md]
+```
+
+The system SHALL draw a date the person does not work as wide as a worked date, so a drag of the same distance moves a bar by the same number of days.
+
+#### Scenario: A weekend column
+
+- **Given** a working week of Monday to Friday
+- **When** the roadmap draws the days of this week
+- **Then** Saturday and Sunday are as wide as Friday
+
 ## Blocking and unblocking a day
 
 ```meta
@@ -695,6 +832,48 @@ The system SHALL put one Completed switch on the roadmap toolbar beside Hours, o
 - **When** the person restarts the app on the first device and opens the roadmap on the second
 - **Then** the first device's switch is still off and the second device's is on
 
+### Requirement: A finished plan is drawn where its work ran
+
+```meta
+type: requirement
+related: [.devbook/domain/work/domain.md#roadmap-item-gathering]
+```
+
+The system SHALL draw a plan whose gathered tasks are all done from its earliest task start to its latest completion, or to its planned end but not after today when no completion is known.
+
+#### Scenario: A plan that finished early
+
+- **Given** a plan planned to end on Friday 30 October whose tasks ran from Monday 5 to Thursday 8 October
+- **When** the roadmap draws it on Monday 12 October
+- **Then** its bar runs from Monday 5 to Thursday 8 October
+
+#### Scenario: No completion is known
+
+- **Given** a plan planned to end on Friday 30 October, whose tasks were all done with no completion day recorded
+- **When** the roadmap draws it on Monday 12 October
+- **Then** its bar ends on Monday 12 October
+
+### Requirement: A plan read off its work is locked
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.plan.md#forecasting-work-in-flight]
+```
+
+The system SHALL keep the bar of a plan whose dates are read off its work, finished or in flight, from being dragged, while opening it still edits the stored item.
+
+#### Scenario: Dragging a finished plan
+
+- **Given** a plan whose tasks are all done
+- **When** the person drags its bar
+- **Then** the bar stays where its work ran
+
+#### Scenario: Opening a plan in flight
+
+- **Given** a plan some of whose tasks are done and some open
+- **When** the person opens it and changes its title
+- **Then** the stored item carries the new title
+
 ## Archiving a finished plan's project note
 
 ```meta
@@ -800,6 +979,65 @@ plan is finished.
 - **Given** a plan filed under `app` and `docs` whose one task is filed under `app` alone and is open
 - **When** the roadmap draws the plan on Monday 12 October
 - **Then** neither `app`'s bar nor `docs`'s is drawn in the done style
+
+### Requirement: A begun part starts when its work began
+
+```meta
+type: requirement
+related: [.devbook/domain/work/domain.md#roadmap-item-gathering]
+```
+
+The system SHALL start a forecast part whose work has begun on the earliest start of its begun tasks, before or after the plan's planned start, for a plan placed by hand too.
+
+#### Scenario: Work begun before a hand-placed window
+
+- **Given** a plan placed by hand from Monday 19 October, whose task in `app` was started on Wednesday 7 October and is still open
+- **When** the roadmap draws it on Monday 12 October
+- **Then** `app`'s part starts on Wednesday 7 October
+
+### Requirement: An unestimated open task counts as one point
+
+```meta
+type: requirement
+```
+
+The system SHALL count each open task that registered no estimate as one point when forecasting how long a part's open work takes.
+
+#### Scenario: Two unsized tasks
+
+- **Given** a part whose two open tasks registered no estimate, its repository at 2 points a week, nothing begun
+- **When** the roadmap draws it on Monday 12 October
+- **Then** the part ends on Friday 16 October
+
+### Requirement: A pinned end moves only the parts that end latest
+
+```meta
+type: requirement
+```
+
+The system SHALL end every part tied for a plan's latest forecast end on its pinned end, not before the first day its open work can be drawn on, and leave every other part on its forecast.
+
+#### Scenario: Pinning a plan of two parts
+
+- **Given** a plan in flight forecast to end on Friday 16 October in `app` and Friday 23 in `site`
+- **When** the person pins its end on Friday 30 October
+- **Then** `site`'s part ends on Friday 30 October
+- **And** `app`'s still ends on Friday 16
+
+### Requirement: Pulling an earlier part's end pins the plan's end
+
+```meta
+type: requirement
+```
+
+The system SHALL pin a plan's end as many days later as a pull on an earlier part's end moved that part, and show the forecast with its pace in the detail of each part the pin moved.
+
+#### Scenario: Pulling the first part
+
+- **Given** the unpinned plan of the previous scenario
+- **When** the person pulls `app`'s end from Friday 16 to Tuesday 20 October
+- **Then** the plan's end is pinned on Tuesday 27 October
+- **And** `site`'s detail still shows its forecast end of Friday 23 October
 
 ## Placing a plan in time
 
@@ -1031,6 +1269,152 @@ The scenarios start from a pace of 4 points a week.
 
 - **When** the person types 2,5 as the pace
 - **Then** the roadmap refuses it as not a number, and the pace stays 4
+
+### Requirement: An effort window starts on a worked day
+
+```meta
+type: requirement
+```
+
+The system SHALL move the start of a plan or part sized by its effort that falls on a day the person does not work to their next working day.
+
+#### Scenario: Waiting on a plan that ends on a Friday
+
+- **Given** a plan of 7 points at 7 points a week that waits on a plan ending on Friday 9 October
+- **When** the roadmap lays it out
+- **Then** it runs from Monday 12 to Friday 16 October
+
+### Requirement: A due date before the start places the plan on that day
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.plan.md#surfacing-contradictions-instead-of-fixing-them]
+```
+
+The system SHALL keep a due date that falls before the plan could start, place the plan on that one day, and report the contradiction.
+
+#### Scenario: Due before what it waits on ends
+
+- **Given** a plan due on Wednesday 14 October that waits on a plan ending on Friday 16 October
+- **When** the plan is imported
+- **Then** it runs on Wednesday 14 October alone
+- **And** the roadmap reports the contradiction
+
+### Requirement: A plan with nothing sized takes one working week
+
+```meta
+type: requirement
+```
+
+The system SHALL give a plan or part with no due date whose gathered work registered no effort one working week.
+
+#### Scenario: Unsized tasks only
+
+- **Given** a plan with no due date whose tasks registered no estimate and which waits on nothing
+- **When** it is imported on Monday 12 October
+- **Then** it runs from Monday 12 to Friday 16 October
+
+### Requirement: A named repository holding no task draws the plan's window
+
+```meta
+type: requirement
+```
+
+The system SHALL draw the part of a repository the plan names but files none of its tasks under over the plan's own window.
+
+#### Scenario: Documentation named, no task filed
+
+- **Given** a plan filed under `app` and `docs`, running from Monday 12 to Friday 16 October, whose tasks are all filed under `app`
+- **When** the roadmap draws it
+- **Then** `docs`'s band draws it from Monday 12 to Friday 16 October
+
+### Requirement: Waiting work follows a moved plan while the importer places it
+
+```meta
+type: requirement
+```
+
+The system SHALL move work that waits on a moved plan to start the day after it ends, keeping its length, while that work is unstarted and its window is still sized by its effort.
+
+#### Scenario: The plan it waits on moves later
+
+- **Given** an unstarted plan of 7 points sized by its effort that waits on a plan ending on Friday 16 October
+- **When** the person moves that plan to end on Friday 23 October
+- **Then** the waiting plan runs from Monday 26 to Friday 30 October
+
+#### Scenario: Waiting work placed by hand
+
+- **Given** the waiting plan was moved by hand to Monday 19 to Friday 23 October
+- **When** the plan it waits on moves to end on Friday 23 October
+- **Then** it keeps its dates
+- **And** the roadmap reports the contradiction
+
+### Requirement: A re-imported document brings its items up to date
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md#5-placed_by_import-and-what-a-re-import-may-touch]
+```
+
+The system SHALL bring a planned item's title, repositories, priority and dependencies up to date from the entry carrying its tag in a re-imported roadmap document, keeping the item's identity.
+
+#### Scenario: A renamed plan
+
+- **Given** an item tagged `release-q4` titled "Release"
+- **When** a roadmap document whose `release-q4` entry is titled "Q4 release" is re-imported
+- **Then** the same item is titled "Q4 release"
+
+### Requirement: An import removes no planned item
+
+```meta
+type: requirement
+```
+
+The system SHALL keep on the plan every item a re-imported roadmap document no longer describes.
+
+#### Scenario: A plan dropped from the document
+
+- **Given** an item tagged `old-plan` that an earlier roadmap document created
+- **When** a document without an `old-plan` entry is imported
+- **Then** the item tagged `old-plan` is still planned
+
+### Requirement: An import names what it could not do
+
+```meta
+type: requirement
+```
+
+The system SHALL skip a plan entry with no tag, drop a dependency that names nothing, and update only the first of several items sharing a tag, naming each in the import's report.
+
+#### Scenario: A plan entry with no tag
+
+- **Given** a roadmap document holding a plan entry with no tag
+- **When** it is imported
+- **Then** no item is created for that entry
+- **And** the import names it
+
+#### Scenario: A tag two items carry
+
+- **Given** two planned items tagged `launch`
+- **When** a roadmap document with a `launch` entry is imported
+- **Then** the item created first is updated
+- **And** the import names the other
+
+### Requirement: A circular roadmap document is refused whole
+
+```meta
+type: requirement
+related: [.devbook/domain/work/domain.plan.invariants.md#invariant-a-cycle-is-refused]
+```
+
+The system SHALL refuse a roadmap document whose dependencies would make the plan circular, creating and revising nothing, and name the dependency that did not fit.
+
+#### Scenario: Two entries waiting on each other
+
+- **Given** a roadmap document whose entries `alpha` and `beta` each wait on the other
+- **When** it is imported
+- **Then** the plan is unchanged
+- **And** the import names the dependency that closed the circle
 
 ## Reading and rescheduling on a timeline
 
@@ -1404,6 +1788,49 @@ The system SHALL draw the return of each arrow that doubles back within one row 
 - **Then** each return runs along a channel of its own under the row's bar, each lower than the one before
 - **And** none crosses a bar
 
+### Requirement: The roadmap stays open until another view replaces it
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md]
+```
+
+The system SHALL keep the roadmap as the main view until the person picks another view, and return to it when the Inbox, the Devbook, Insights, Tools, the session list or the pull requests list opened over it closes.
+
+#### Scenario: Escape in the roadmap
+
+- **Given** the roadmap is open with nothing grabbed and no trace pinned
+- **When** the person presses Escape
+- **Then** the roadmap stays open
+
+#### Scenario: Closing the Inbox
+
+- **Given** the person opened the Inbox from the roadmap
+- **When** the person closes the Inbox
+- **Then** the roadmap shows again
+
+### Requirement: The band for work under no repository is always drawn
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.plan.md#reading-the-plan-by-repository, .devbook/domain/work/domain.md#band]
+```
+
+The system SHALL always draw the band for work under no configured repository, unnamed and uncoloured, announced as "No repository", with one empty "Planned" lane when nothing is filed there.
+
+#### Scenario: Every item has a repository
+
+- **Given** a plan whose items are all filed under configured repositories
+- **When** the roadmap draws it
+- **Then** a last band with one empty "Planned" lane is drawn
+- **And** a screen reader calls it "No repository"
+
+#### Scenario: Planning the next project
+
+- **Given** the roadmap is open
+- **When** the person double-clicks in the "Planned" lane of that band
+- **Then** a new item filed under no repository is started there
+
 ### Requirement: The roadmap draws a Goals band below its dates
 
 ```meta
@@ -1512,3 +1939,113 @@ The system SHALL draw a ⚠ warning chip, titled with the first-raised open impe
 - **Given** a resolved impediment held back +payments-export
 - **When** the roadmap draws +payments-export
 - **Then** its bar carries no warning
+
+## Reading a plan's steps inside its item
+
+```meta
+type: requirements
+related: [.devbook/domain/work/features.plan.md#reading-a-plans-steps-inside-its-item]
+```
+
+### Requirement: Steps run in dependency order at their share of the effort
+
+```meta
+type: requirement
+related: [.devbook/domain/work/domain.md#roadmap-item-gathering]
+```
+
+The system SHALL draw the steps a planned item gathers end to end inside its bar, in the order their tasks' dependencies give, ties in the order written, each as wide as its share of the registered effort.
+
+#### Scenario: Two steps, one waiting on the other
+
+- **Given** an item gathering a 2-point task and a 6-point task that waits on it
+- **When** the roadmap draws the item
+- **Then** the 2-point step comes first over a quarter of the bar
+- **And** the 6-point step fills the rest
+
+### Requirement: An unsized step is drawn small and marked
+
+```meta
+type: requirement
+```
+
+The system SHALL draw a step whose task registered no estimate at a fixed small width, marked unsized.
+
+#### Scenario: One unsized step
+
+- **Given** an item gathering a 4-point task and a task with no estimate
+- **When** the roadmap draws the item
+- **Then** the unsized step is drawn at the small width and marked unsized
+
+### Requirement: The bar fills with the effort done
+
+```meta
+type: requirement
+```
+
+The system SHALL fill a planned item's bar with the effort done over the effort registered, with the count of unsized steps beside it.
+
+#### Scenario: Half the effort done
+
+- **Given** an item gathering a done 4-point task, an open 4-point task and an open task with no estimate
+- **When** the roadmap draws the item
+- **Then** its bar is half filled
+- **And** one unsized step is counted beside it
+
+## Laying out a plan whose tasks arrived first
+
+```meta
+type: requirements
+related: [.devbook/domain/work/features.plan.md#laying-out-a-plan-whose-tasks-arrived-first]
+```
+
+### Requirement: The shelf lists the plan tags no item holds
+
+```meta
+type: requirement
+related: [.devbook/domain/work/domain.md#plan-sigil]
+```
+
+The system SHALL list on a shelf beside the timeline, one card each, every plan tag written with the plan sigil that tasks carry and no planned item holds, and draw no shelf when there is none.
+
+#### Scenario: A plan imported as tasks
+
+- **Given** two 4-point tasks and one unsized task tagged `+payments-export`
+- **And** no item tagged `payments-export`
+- **When** the roadmap opens
+- **Then** the shelf holds a card reading `+payments-export`, 3 tasks, 8 points, 1 unsized
+
+#### Scenario: A general tag
+
+- **Given** tasks tagged `#payments-export` and no item tagged `payments-export`
+- **When** the roadmap opens
+- **Then** no shelf is drawn
+
+### Requirement: Plan it lays the plan out from its tasks' effort
+
+```meta
+type: requirement
+```
+
+The system SHALL create, on Plan it, an item titled from the card's tag, filed under its tasks' repositories and placed from their registered effort, and take the card off the shelf.
+
+#### Scenario: Planning a shelved plan
+
+- **Given** the shelf holds a card for `+payments-export`, whose tasks are filed under `app`
+- **When** the person presses Plan it
+- **Then** an item tagged `payments-export` is placed in `app`'s band
+- **And** the card leaves the shelf
+
+### Requirement: An import lays out task-only plans only when asked
+
+```meta
+type: requirement
+```
+
+The system SHALL create an item per plan tag of an imported document holding no plan entry only while the Import dialog's option for it, off by default, is on.
+
+#### Scenario: Refreshing a plan's tasks
+
+- **Given** a document of task entries tagged `+payments-export` and no plan entry
+- **When** it is imported with the option left off
+- **Then** no planned item is created

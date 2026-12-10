@@ -382,7 +382,7 @@ Agents reach this context through the [MCP channel](../../arc42/05-building-bloc
 - `WorkTools`: `list_entries` and `get_plan_items`.
 - `RoadmapTools`: `get_planned_work`, and `get_roadmap`, its old name, kept as an alias.
 - `TrackerTools`: `find_item`, `read_item`, `transition`, `set_blocked`, `comment`, `link_change`, `link_session`, `create_item`, `set_devbook_references` and `list_devbook_references`.
-- `GoalTools` and `ImpedimentTools`: one group for goals and one for impediments, which the channel names the tools of. They name tasks by id and plans by tag, as a goal does, and read neither aggregate (local [ADR 0075 §6](../../arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#6-channels-and-skills)).
+- `GoalTools` and `ImpedimentTools`: one group for goals and one for impediments, which the channel names the tools of. They name tasks by id and plans by tag, as a goal does, and read neither aggregate (local [ADR 0075 §6](../../arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#6-channels-and-skills)). `GoalTools` holds `list_goals`, `create_goal`, `update_goal`, `delete_goal`, `attach_to_goal`, `detach_from_goal` and `read_iterations`; `ImpedimentTools` holds `raise_impediment`, `link_to_impediment`, `unlink_from_impediment` and `set_impediment_state`. A pull request is named by repository and number, and no tool attaches a session (local [ADR 0037](../../arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md)). A refusal carries its rule's code, such as `work.goal.item-belongs-to-one-goal` or `work.iteration_length_unknown`.
 
 `TrackerTools` composes two contexts: the entry is Work's, and `link_session` tells the [Sessions](../sessions/context.md#over-mcp) request queue that a session picked the entry up. `DecisionTools` and `SyncDirectionTools` compose Work with [Devbook](../devbook/context.md#over-mcp). A composing group only combines calls; each rule it reaches stays in one context.
 
@@ -392,12 +392,18 @@ Every group that takes a `repository` argument resolves it through Work's `IRepo
 
 - **The Tasks pane, the Roadmap view and the Goals view:** the `Tasks`, `Roadmap` and
   `Goals` folders of `Backlog.Modules.Work.UI`, which the shell offers. The weekly review
-  is the `Goals/WeeklyReview` folder.
+  is the `Goals/WeeklyReview` folder; it reaches none of the modules it reads, so the
+  window's shell gathers what it checks and carries out each action.
 - **The ports:** `ITaskItems`, `ITaskLookup`, `ITaskFollowUps`, `IRoadmapPlanning`,
   `IGoals`, `IImpediments`, `IStandUp` and the other interfaces in
   `Backlog.Modules.Work.Abstractions`. Other contexts and the MCP server reach Work
   through them. `IGoalPullRequestReader` is the goals port an adapter answers from
   Repositories' contract.
+- **The blocked mark:** a `blocked:` token with the day it was set, on the task's
+  metadata line; an agent sets or clears it with `set_blocked`.
+- **Checkpoints:** a folder `checkpoints/<UTC time>/` beside `backlog.db`, holding a
+  consistent copy of the database and copies of the devbook state and remarks stores,
+  taken before a writing MCP tool runs.
 
 ## Structure
 
@@ -407,6 +413,16 @@ Every group that takes a `repository` argument resolves it through Work's `IRepo
 | `Backlog.Modules.Work` | The task, plan, goal and impediment models and their services |
 | `Backlog.Modules.Work.UI` | The Tasks pane, the Roadmap view, the Goals view and the weekly review |
 | `Backlog.Modules.Work.Adapters` | Under `Goals/`, the goals' SQLite store, MCP tools, iteration settings and pull request reader |
+
+The goals and impediments are kept in the `work_goal` and `work_impediment` tables of
+`backlog.db`. A file from before Goals merged into Work has its `goals_*` rows, or older
+`progress_*` rows, copied over once on first open, and the change journal still restores
+a revision written under the old names (local
+[ADR 0075](../../arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#5-stored-values)).
+What travels is unchanged: one `goal` and one `impediment` document each. A goal without a
+due date travels with no date; a build from before due dates were optional shows it due
+1 Jan 0001, and a newer build reads 0001-01-01 as no date. The phone's stand-up context
+leaves out pull request titles.
 
 The module holds four aggregates, a task, a plan, a goal and an impediment:
 
