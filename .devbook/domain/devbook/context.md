@@ -155,6 +155,30 @@ flowchart TB
 - **One artifact, every channel.** Desktop, mobile and the IDE extensions read the
   same schema rather than each carrying its own markdown parser.
 
+**Reading the chapters**
+
+- **The C4 surface reads the chapter files' own metadata**, never the database or a
+  file beside the model (local ADR 0046): which element a record names, a TDR's
+  severity, which ADR supersedes which, and which code a component maps to. Each
+  load checks the files the model was read from, so a pull or an editor's change is
+  read on the next load; a change to chapters alone keeps the parsed workspace and
+  its layout.
+- **A journey's run** is fetched from the evidence branch only when a run or a
+  screenshot is shown, so opening the pane never waits on GitHub. Without one it is
+  read at `<scenarios file without .md>/<journey>/run.json`. Run versions 3 (names
+  the journey), 2 (names a pre-scenarios journey page) and 1 (spec-manager's older
+  format, proving no signature) are read; the scenario register only at schema 2,
+  any other read as none. Staleness is worked out on read by signing each journey
+  the way devbook does, never stored.
+- **Click demos are indexed beside the chapters**: `demo.html` pairs with the
+  boundary document, `<page>.demo.html` with its page, and each `demo` field points
+  into one. A demo has no place in the reading order and is not searched. An
+  assistant reading a page is told its demos by path and place, never their HTML.
+- **A branch review is held for the session only**: read from GitHub, nothing
+  cloned, written to disk or prepared.
+- **A cross-reference into the backlog folder** reads with that folder's own status
+  vocabulary, though the folder is not an area.
+
 ## Devbook editing
 
 ```meta
