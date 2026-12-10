@@ -5,10 +5,8 @@ type: requirements
 related: [.devbook/domain/events/features.md]
 ```
 
-> What Events guarantees, one chapter per feature. Each requirement is one SHALL
-> sentence with the scenarios that prove it, and names its tests once it is built.
-> The Events pane, prep tasks, the To Event route, the Calendar's events layer, the
-> harvest task and Events on the phone are built.
+> What Events guarantees, one chapter per feature: one SHALL sentence per
+> requirement, with the scenarios and tests that prove it.
 
 ## Events pane
 
@@ -74,7 +72,7 @@ The system SHALL skip a Spotted, Considering or Going event only with the reason
 
 - **Given** a Going event
 - **When** the person skips it with the reason "Cancelled by the organiser"
-- **Then** the event is Skipped, shows the reason, and no harvest task is filed after its end day
+- **Then** no harvest task is filed after its end day
 
 #### Scenario: An attended event cannot be skipped
 
@@ -86,22 +84,16 @@ The system SHALL skip a Spotted, Considering or Going event only with the reason
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneRemoveTests.A_removed_event_leaves_the_list_and_no_longer_opens, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneRemoveTests.Removing_leaves_the_prep_task_in_tasks, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneRemoveTests.An_event_with_a_harvest_task_is_refused_and_kept, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.Remove_asks_to_confirm_and_takes_the_event_off_the_list, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.An_event_with_a_harvest_task_offers_no_remove, integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.Sqlite.SqliteKnowledgeEventRepositoryTests.A_removed_event_is_neither_listed_nor_got, integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.Sqlite.SqliteKnowledgeEventReplicaStoreTests.A_removed_event_is_still_offered_and_taken_as_removed, integration:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventReplicationTests.A_removed_event_travels_marked_removed, integration:dotnet:Backlog.Mobile.UI.UnitTests.EventViewProjectionTests.A_removed_event_leaves_the_phone, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_remove_refused_because_the_harvest_task_was_filed_meanwhile_says_why_and_keeps_the_event, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.Text_still_waiting_is_written_before_a_remove, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.An_event_removed_elsewhere_meanwhile_counts_as_removed, integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.Sqlite.SqliteKnowledgeEventRepositoryTests.An_old_row_without_removed_reads_as_not_removed, integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.Sqlite.SqliteKnowledgeEventRepositoryTests.Only_a_removed_event_is_known_as_removed, integration:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventChangedTests.A_removal_is_announced_and_a_refused_one_is_not]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneRemoveTests.A_removed_event_leaves_the_list_and_no_longer_opens, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneRemoveTests.An_event_with_a_harvest_task_is_refused_and_kept, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.Remove_asks_to_confirm_and_takes_the_event_off_the_list, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.An_event_with_a_harvest_task_offers_no_remove, integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.Sqlite.SqliteKnowledgeEventRepositoryTests.A_removed_event_is_neither_listed_nor_got, integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.Sqlite.SqliteKnowledgeEventReplicaStoreTests.A_removed_event_is_still_offered_and_taken_as_removed, integration:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventReplicationTests.A_removed_event_travels_marked_removed, integration:dotnet:Backlog.Mobile.UI.UnitTests.EventViewProjectionTests.A_removed_event_leaves_the_phone, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_remove_refused_because_the_harvest_task_was_filed_meanwhile_says_why_and_keeps_the_event, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.Text_still_waiting_is_written_before_a_remove, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.An_event_removed_elsewhere_meanwhile_counts_as_removed, integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.Sqlite.SqliteKnowledgeEventRepositoryTests.An_old_row_without_removed_reads_as_not_removed, integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.Sqlite.SqliteKnowledgeEventRepositoryTests.Only_a_removed_event_is_known_as_removed, integration:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventChangedTests.A_removal_is_announced_and_a_refused_one_is_not]
 ```
 
-The system SHALL remove an event the person confirms removing, unless it holds a harvest task, from the pane, the Calendar and the phone on every device. Its tasks and notes stay where they are.
+The system SHALL remove an event the person confirms removing, unless it holds a harvest task, from the pane, the Calendar and the phone on every device.
 
 #### Scenario: A duplicate removed
 
 - **Given** an Inbox item routed To Event twice
 - **When** the person removes one of the two events and confirms
 - **Then** the pane lists one
-
-#### Scenario: Its tasks stay
-
-- **Given** a Spotted event with the prep task "Book the hotel"
-- **When** the person removes it
-- **Then** the task is still in Tasks
 
 #### Scenario: An event with a harvest task stays
 
@@ -114,6 +106,21 @@ The system SHALL remove an event the person confirms removing, unless it holds a
 - **Given** an event a second desktop and the phone hold
 - **When** the person removes it on one desktop
 - **Then** after the next sync neither shows it
+
+### Requirement: Removing an event leaves its tasks and notes
+
+```meta
+type: requirement
+tests: integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneRemoveTests.Removing_leaves_the_prep_task_in_tasks
+```
+
+The system SHALL leave the tasks and notes of a removed event where they are.
+
+#### Scenario: Its tasks stay
+
+- **Given** a Spotted event with the prep task "Book the hotel"
+- **When** the person removes it
+- **Then** the task is still in Tasks
 
 ### Requirement: A moved Brain note shows as missing
 
@@ -157,27 +164,33 @@ The system SHALL add the event an assistant's `add_knowledge_event` call describ
 
 #### Scenario: Techorama from a mail
 
-- **Given** an assistant connected to the app's MCP server, with the `events` flag on
-- **When** it calls `add_knowledge_event` with the title "Techorama Belgium 2027", the series "Techorama" and the start `2027-05-12`
-- **Then** the pane lists a Spotted event "Techorama Belgium 2027" in the series Techorama, starting 12 May 2027, from the source Typed
+- **Given** the `events` flag is on
+- **When** an assistant calls `add_knowledge_event` with "Techorama Belgium 2027", the series "Techorama" and the start `2027-05-12`
+- **Then** the pane lists it Spotted in Techorama from 12 May 2027, from the source Typed
 
 #### Scenario: A refused rule writes nothing
 
 - **Given** no series named "NDC"
 - **When** an assistant adds an event in the series "NDC" whose end comes before its start
-- **Then** the call is refused with `events.knowledge-event.end-not-before-start`, and neither the event nor the series "NDC" exists
+- **Then** neither the event nor the series "NDC" exists
+
+#### Scenario: A refusal names its rule
+
+- **Given** an event whose end comes before its start
+- **When** an assistant adds it
+- **Then** the call is refused with `events.knowledge-event.end-not-before-start`
 
 #### Scenario: A series joined in another casing
 
 - **Given** a series named "Techorama"
 - **When** an assistant adds an event in the series "techorama"
-- **Then** the event joins Techorama, and no series is started
+- **Then** the event joins Techorama without a new series
 
 #### Scenario: A name two series share
 
 - **Given** two series named "dotNET Friday"
 - **When** an assistant adds an event in the series "dotNET Friday"
-- **Then** the call is refused with `event_series.ambiguous`, and nothing is written
+- **Then** the call is refused with `event_series.ambiguous`
 
 ### Requirement: The MCP tool is withdrawn while the area is off
 
@@ -192,8 +205,14 @@ The system SHALL leave `add_knowledge_event` out of the MCP server's tool list, 
 #### Scenario: Tool withdrawn
 
 - **Given** the `events` flag is off
-- **When** an assistant lists the MCP server's tools and calls `add_knowledge_event`
-- **Then** the list does not name it, and the call is answered `Unknown tool: 'add_knowledge_event'`
+- **When** an assistant lists the MCP server's tools
+- **Then** the list does not name `add_knowledge_event`
+
+#### Scenario: A call to the withdrawn tool
+
+- **Given** the `events` flag is off
+- **When** an assistant calls `add_knowledge_event`
+- **Then** the call is answered `Unknown tool: 'add_knowledge_event'`
 
 ### Requirement: An open pane shows a change made elsewhere
 
@@ -213,9 +232,15 @@ The system SHALL show an event added or changed outside an open Events pane in t
 
 #### Scenario: An edit in progress is kept
 
-- **Given** a Spotted event open in the pane, and the person typing a new title
+- **Given** the person typing a new title for a Spotted event open in the pane
 - **When** the event is marked Considering in another window
-- **Then** the pane shows it Considering, and the title field keeps what the person typed
+- **Then** the title field keeps what the person typed
+
+#### Scenario: A change elsewhere shows in the open event
+
+- **Given** a Spotted event open in the pane
+- **When** the event is marked Considering in another window
+- **Then** the pane shows it Considering
 
 ### Requirement: The pane lists events by date, Upcoming then Past
 
@@ -228,15 +253,27 @@ The system SHALL list the events in two sections whatever their state, Upcoming 
 
 #### Scenario: Soonest first, whatever the state
 
-- **Given** today is 24 November 2026, a Going event "NDC Oslo" in June 2027, and the Spotted events "Techorama Belgium" in May 2027 and "dotNET Friday" on 27 November 2026
-- **When** the person opens the Events pane
-- **Then** Upcoming lists "dotNET Friday", "Techorama Belgium", "NDC Oslo" in that order, and no Past section is drawn
+- **Given** the Going event "NDC Oslo" in June 2027 and the Spotted event "dotNET Friday" in November 2026
+- **When** the person opens the Events pane on 24 November 2026
+- **Then** Upcoming lists "dotNET Friday" before "NDC Oslo"
 
-#### Scenario: Undated last, past most recent first
+#### Scenario: No empty section
 
-- **Given** an undated Spotted event "Azure Meetup", and the Harvested events "Techorama 2025" in May 2025 and "dotNET Friday" in September 2026
+- **Given** only past events
 - **When** the person opens the Events pane
-- **Then** "Azure Meetup" closes Upcoming, its row's date reading "No date", and Past lists "dotNET Friday" before "Techorama 2025"
+- **Then** no Upcoming section is drawn
+
+#### Scenario: Undated last
+
+- **Given** an undated event "Azure Meetup" and an upcoming event "NDC Oslo" in June 2027
+- **When** the person opens the Events pane
+- **Then** "Azure Meetup" closes Upcoming with its date reading "No date"
+
+#### Scenario: Past most recent first
+
+- **Given** the Harvested events "Techorama 2025" in May 2025 and "dotNET Friday" in September 2026
+- **When** the person opens the Events pane
+- **Then** Past lists "dotNET Friday" before "Techorama 2025"
 
 #### Scenario: A skipped event keeps its date
 
@@ -246,8 +283,8 @@ The system SHALL list the events in two sections whatever their state, Upcoming 
 
 #### Scenario: Still running today
 
-- **Given** today is 24 November 2026, and an event running from 23 to 25 November 2026
-- **When** the person opens the Events pane
+- **Given** an event running from 23 to 25 November 2026
+- **When** the person opens the Events pane on 24 November 2026
 - **Then** the event is listed under Upcoming
 
 #### Scenario: No events yet
@@ -274,15 +311,27 @@ The system SHALL number the upcoming events that have a map point and are not Sk
 
 #### Scenario: An event off the map takes no number
 
-- **Given** the upcoming events "dotNET Friday" in Utrecht, the online "Build" after it, and "NDC Oslo" in Oslo after that
+- **Given** the upcoming online event "Build"
 - **When** the person opens the Events pane
-- **Then** "dotNET Friday" is 1, "NDC Oslo" is 2, and "Build" has no number
+- **Then** "Build" has no number
+
+#### Scenario: The next one on the map follows on
+
+- **Given** the upcoming events "dotNET Friday" in Utrecht then the online "Build" then "NDC Oslo" in Oslo
+- **When** the person opens the Events pane
+- **Then** "NDC Oslo" is 2
 
 #### Scenario: Past and skipped events are unnumbered
 
-- **Given** a Harvested event "Techorama 2025" and a Skipped upcoming event "NDC London", both with a map point
+- **Given** a Harvested event "Techorama 2025" with a map point
 - **When** the person opens the Events pane
-- **Then** "Techorama 2025" has a grey pin with no number, and "NDC London" has neither a number nor a pin
+- **Then** "Techorama 2025" has a grey pin with no number
+
+#### Scenario: A skipped event has no pin
+
+- **Given** a Skipped upcoming event "NDC London" with a map point
+- **When** the person opens the Events pane
+- **Then** "NDC London" has neither a number nor a pin
 
 #### Scenario: Attended before its last day
 
@@ -320,11 +369,11 @@ related: [.devbook/domain/events/features.md#events-map]
 tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_numbered_event_out_of_view_is_a_pill_on_the_edge_its_hint_says_so_and_the_pill_selects_it, integration:dotnet:Backlog.UI.Components.UnitTests.TileMapTests.A_numbered_mark_out_of_view_is_a_pill_on_its_edge_and_an_unnumbered_one_is_nothing, integration:dotnet:Backlog.UI.Components.UnitTests.TileMapTests.Picking_a_pill_brings_its_mark_into_view_and_selects_it]
 ```
 
-The system SHALL show each numbered event whose map point is outside the map's view as a pill with its number on the map's nearest edge, and bring the event into view and select it when the person picks the pill.
+The system SHALL show each numbered event whose map point is out of view as a pill with its number on the map's nearest edge, and bring it into view and select it when the pill is picked.
 
 #### Scenario: Oslo out of view
 
-- **Given** the map zoomed on Belgium, and "NDC Oslo" numbered 3
+- **Given** "NDC Oslo" numbered 3 on a map zoomed on Belgium
 - **When** the person looks at the map
 - **Then** a pill numbered 3 sits on the map's top edge
 
@@ -332,7 +381,13 @@ The system SHALL show each numbered event whose map point is outside the map's v
 
 - **Given** the pill numbered 3 on the map's edge
 - **When** the person picks it
-- **Then** the map shows pin 3, and "NDC Oslo" is selected in the list and the editor
+- **Then** the map shows pin 3
+
+#### Scenario: The pill selects its event
+
+- **Given** the pill numbered 3 for "NDC Oslo" on the map's edge
+- **When** the person picks it
+- **Then** "NDC Oslo" is selected in the list and the editor
 
 ### Requirement: An event off the map says why
 
@@ -342,7 +397,7 @@ related: [.devbook/domain/events/features.md#events-map, .devbook/domain/events/
 tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.An_event_off_the_map_says_why_on_its_row_and_gets_no_number, integration:dotnet:Backlog.Modules.Events.UnitTests.EventPresentationTests.The_place_line_says_why_an_event_is_not_on_the_map_in_four_words]
 ```
 
-The system SHALL mark an event's row with why it has no pin: online, no venue yet for an event with no address whether or not it has a venue name, an address the geocoder looked up and could not find, or an address not looked up yet.
+The system SHALL mark an event's row with why it has no pin: online, no venue yet while it has no address, an address the geocoder could not find, or an address not looked up yet.
 
 #### Scenario: Online
 
@@ -366,13 +421,13 @@ The system SHALL mark an event's row with why it has no pin: online, no venue ye
 
 - **Given** an event whose saved address "Nowherestraat 1, Nergenshuizen" geocoding could not place
 - **When** the person opens the Events pane
-- **Then** its row reads "Address not found · not on the map", and the map has no pin for it
+- **Then** its row reads "Address not found · not on the map"
 
 #### Scenario: Address not looked up yet
 
 - **Given** an event whose address "Groenendaallaan 394, 2030 Antwerpen, Belgium" was saved while the desktop was offline
 - **When** the person opens the Events pane
-- **Then** its row reads "Address not looked up yet · not on the map", and the map has no pin for it
+- **Then** its row reads "Address not looked up yet · not on the map"
 
 ### Requirement: The venue field says where the event is on the map
 
@@ -436,7 +491,7 @@ The system SHALL show under the editor's venue field whether the event is on the
 
 - **Given** an event whose address was saved while the desktop had no map key
 - **When** the person opens it in the editor
-- **Then** the venue field reads "Not looked up yet: it will be looked up when you save again, or Look up now."
+- **Then** the venue field says the address is not looked up yet
 
 ### Requirement: An address is geocoded once, when it is saved
 
@@ -446,19 +501,19 @@ related: [.devbook/domain/events/features.md#events-map, .devbook/domain/events/
 tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLookupTests.A_new_address_is_sent_once_and_its_point_kept, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLookupTests.A_changed_address_is_sent_and_moves_the_point, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLookupTests.An_unchanged_address_is_not_sent_again_and_keeps_its_point, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLookupTests.An_address_saved_with_no_answer_back_is_kept_not_looked_up_yet, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLookupTests.The_next_save_of_a_place_not_looked_up_yet_sends_it_again, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLookupTests.Look_up_now_sends_an_address_not_looked_up_yet, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLookupTests.Look_up_now_sends_an_address_not_found_again, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.An_address_typed_part_by_part_is_saved_and_looked_up_once_when_the_focus_leaves_its_fields]
 ```
 
-The system SHALL geocode an event's address when the person saves it new or changed, store the map point found or none, keep an address it could not look up as not looked up yet until the next save or the person's retry, and never geocode while drawing the map or in the background.
+The system SHALL geocode an event's address only when it is saved new or changed or Look up now is picked, storing the point found or none, and keep one it could not look up as not looked up yet.
 
 #### Scenario: A new address placed
 
 - **Given** "Techorama Belgium" with no address
 - **When** the person saves the address "Groenendaallaan 394, 2030 Antwerpen, Belgium"
-- **Then** the event stores the point geocoding found, and the map shows its pin
+- **Then** the map shows the event's pin at the point geocoding found
 
 #### Scenario: A changed address moves the pin
 
 - **Given** "Techorama Belgium" with a point in Antwerp
 - **When** the person changes the town to "Brussel" and saves
-- **Then** the event stores the new point, and the old one is gone
+- **Then** the event's pin moves to the new point
 
 #### Scenario: Drawing sends nothing
 
@@ -470,14 +525,19 @@ The system SHALL geocode an event's address when the person saves it new or chan
 
 - **Given** "Techorama Belgium" with an address and its point
 - **When** the person changes the event's title and saves
-- **Then** the address is not sent to the geocoder, and the point stays
+- **Then** the address is not sent to the geocoder
 
 #### Scenario: An address saved offline waits for the next save
 
 - **Given** the desktop has no connection
-- **When** the person saves "Techorama Belgium" with the address "Groenendaallaan 394, 2030 Antwerpen, Belgium"
-- **Then** nothing is sent, the event stores no point, and its address is not looked up yet rather than not found
-- **And** nothing looks it up in the background once the connection returns; the next save of the event or Look up now does
+- **When** the person saves "Techorama Belgium" with an address
+- **Then** its address is not looked up yet rather than not found
+
+#### Scenario: Nothing looks it up in the background
+
+- **Given** an address saved while the desktop had no connection
+- **When** the connection returns
+- **Then** nothing sends the address until the next save or Look up now
 
 ### Requirement: Look up now says when nothing was looked up
 
@@ -491,9 +551,15 @@ The system SHALL tell the person when Look up now gets no answer from the geocod
 
 #### Scenario: The map service out of reach
 
-- **Given** an event whose address "Nowherestraat 1, Nergenshuizen" reads Address not found, and the geocoder cannot be reached
+- **Given** an address that reads Address not found while the geocoder cannot be reached
 - **When** the person picks Look up now
-- **Then** the editor reads "Nothing was looked up: the map service could not be reached. Try again later.", and the address still reads Address not found
+- **Then** the editor reads "Nothing was looked up: the map service could not be reached. Try again later."
+
+#### Scenario: The lookup is kept
+
+- **Given** an address that reads Address not found while the geocoder cannot be reached
+- **When** the person picks Look up now
+- **Then** the address still reads Address not found
 
 ### Requirement: The map says when it has no key
 
@@ -509,8 +575,19 @@ The system SHALL show a note offering Settings in place of the map while no map 
 
 - **Given** no Azure Maps key is saved
 - **When** the person opens the Events pane
-- **Then** the map area reads "The map needs an Azure Maps key." and "Add one in Settings to see where your events are. The list works without it."
-- **And** it offers "Open Settings", and picking a row still opens the event
+- **Then** the map area reads "The map needs an Azure Maps key."
+
+#### Scenario: No map key offers Settings
+
+- **Given** no Azure Maps key is saved
+- **When** the person opens the Events pane
+- **Then** the map area offers "Open Settings"
+
+#### Scenario: The list still opens events
+
+- **Given** no Azure Maps key is saved
+- **When** the person picks a row in the Events pane
+- **Then** the editor opens the event
 
 ### Requirement: The map says when it is offline
 
@@ -526,8 +603,13 @@ The system SHALL show an offline note in place of the map while the map tiles ca
 
 - **Given** the desktop has no connection
 - **When** the person opens the Events pane
-- **Then** the map area reads "The map needs a connection." and "Its tiles cannot be reached right now. The list and the editor keep working."
-- **And** the list shows every event with its number
+- **Then** the map area reads "The map needs a connection."
+
+#### Scenario: The list keeps its numbers
+
+- **Given** the desktop has no connection
+- **When** the person opens the Events pane
+- **Then** the list shows every event with its number
 
 ### Requirement: The map's place in the pane lasts for the session
 
@@ -627,7 +709,7 @@ related: [.devbook/domain/events/features.md#to-event-route]
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.SpotKnowledgeEventTests.A_routed_item_becomes_a_Spotted_event_with_its_title_and_link, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxToEventTests.To_Event_in_triage_routes_the_item_says_so_and_moves_on]
+tests: [seam:dotnet:Backlog.Modules.Events.UnitTests.SpotKnowledgeEventTests.A_routed_item_becomes_a_Spotted_event_with_its_title_and_link, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxToEventTests.To_Event_in_triage_routes_the_item_says_so_and_moves_on]
 ```
 
 The system SHALL turn an Inbox item routed To Event into a Spotted knowledge event with the item's title and link.
@@ -636,13 +718,19 @@ The system SHALL turn an Inbox item routed To Event into a Spotted knowledge eve
 
 - **Given** an Inbox item "Techorama Netherlands 2026" with a link to its page
 - **When** the person routes it To Event
-- **Then** a Spotted event "Techorama Netherlands 2026" with that link exists, and the item leaves the queue
+- **Then** a Spotted event "Techorama Netherlands 2026" with that link exists
+
+#### Scenario: The item leaves the queue
+
+- **Given** an Inbox item in triage
+- **When** the person routes it To Event
+- **Then** the item leaves the queue
 
 ### Requirement: Found dates travel with the item
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.SpotKnowledgeEventTests.Dates_read_from_the_page_travel_with_the_date_source_Event_page, unit:dotnet:Backlog.Modules.Events.UnitTests.SpotKnowledgeEventTests.A_multi_day_edition_keeps_its_end, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.InboxCaptureDeliveryTests.An_event_page_captures_facts_travel_to_the_intake, unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToEventTests.An_event_page_capture_keeps_its_facts_on_the_item]
+tests: [seam:dotnet:Backlog.Modules.Events.UnitTests.SpotKnowledgeEventTests.Dates_read_from_the_page_travel_with_the_date_source_Event_page, seam:dotnet:Backlog.Modules.Events.UnitTests.SpotKnowledgeEventTests.A_multi_day_edition_keeps_its_end, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.InboxCaptureDeliveryTests.An_event_page_captures_facts_travel_to_the_intake, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToEventTests.An_event_page_capture_keeps_its_facts_on_the_item]
 ```
 
 The system SHALL give the event the dates and place its capture found, with the date source Event page.
@@ -657,7 +745,7 @@ The system SHALL give the event the dates and place its capture found, with the 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.SpotKnowledgeEventTests.An_item_without_dates_still_arrives_with_none, unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToEventTests.An_item_with_no_facts_still_routes]
+tests: [seam:dotnet:Backlog.Modules.Events.UnitTests.SpotKnowledgeEventTests.An_item_without_dates_still_arrives_with_none, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToEventTests.An_item_with_no_facts_still_routes]
 ```
 
 The system SHALL create the event without dates when the capture found none.
@@ -673,7 +761,7 @@ The system SHALL create the event without dates when the capture found none.
 ```meta
 type: requirement
 related: [.devbook/domain/events/domain.invariants.md#invariant-the-end-is-not-before-the-start, .devbook/domain/events/domain.invariants.md#invariant-a-time-carries-its-utc-offset]
-tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.SpotKnowledgeEventTests.An_end_before_the_start_is_dropped_and_the_start_kept, unit:dotnet:Backlog.Modules.Events.UnitTests.SpotKnowledgeEventTests.A_start_with_a_time_and_no_offset_keeps_its_day_alone]
+tests: [seam:dotnet:Backlog.Modules.Events.UnitTests.SpotKnowledgeEventTests.An_end_before_the_start_is_dropped_and_the_start_kept, seam:dotnet:Backlog.Modules.Events.UnitTests.SpotKnowledgeEventTests.A_start_with_a_time_and_no_offset_keeps_its_day_alone]
 ```
 
 The system SHALL make the event from a routed item whose found end comes before its start by dropping the end, and from one whose found time has no offset by keeping its day alone.
@@ -713,7 +801,13 @@ The system SHALL file a prep task created from an event with no repository, and 
 
 - **Given** a Going event "Techorama Belgium"
 - **When** the person creates the prep task "Book hotel in Antwerp" from it
-- **Then** the task is listed under the Brain scope, and the event lists it as a prep task
+- **Then** the event lists it as a prep task
+
+#### Scenario: Filed under the Brain
+
+- **Given** a Going event "Techorama Belgium"
+- **When** the person creates the prep task "Book hotel in Antwerp" from it
+- **Then** the task is listed under the Brain scope
 
 ### Requirement: A task does not show its event
 
@@ -743,13 +837,19 @@ The system SHALL let the person link an existing task to an event by its id, lea
 
 - **Given** a task "Ask about training budget" and a Considering event
 - **When** the person links the task to the event
-- **Then** the event lists the task, and the task is unchanged
+- **Then** the event lists the task
+
+#### Scenario: The linked task is unchanged
+
+- **Given** a task "Ask about training budget" and a Considering event
+- **When** the person links the task to the event
+- **Then** the task is unchanged
 
 #### Scenario: An unknown id is refused
 
 - **Given** no task with that id in this backlog
 - **When** the person links the id to an event
-- **Then** the pane says "No task with that id in this backlog", and the event links nothing
+- **Then** the pane says "No task with that id in this backlog"
 
 ### Requirement: The event lists its tasks with their status
 
@@ -779,8 +879,7 @@ type: requirements
 related: [.devbook/domain/events/features.md#harvest-task, .devbook/domain/events/domain.md#harvest-task-policy]
 ```
 
-> What the Harvest Task Policy promises. No user triggers it, so its proof is
-> `integration`.
+> What the Harvest Task Policy promises, proved `integration` because no user triggers it.
 
 ### Requirement: A harvest task is filed the day after
 
@@ -814,7 +913,7 @@ The system SHALL file at most one harvest task per event, however many of the pe
 
 #### Scenario: Two desktops
 
-- **Given** a Going event whose end day has passed, and two desktops that both run that morning
+- **Given** two desktops that both run the morning after a Going event's end day
 - **When** both have synced
 - **Then** exactly one harvest task exists for the event
 
@@ -844,30 +943,50 @@ The system SHALL complete an event's harvest task when the event is marked Harve
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md]
-tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTalkNotesTests.Each_talk_note_is_written_into_the_brains_inbox_with_its_words_unchanged, integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTalkNotesTests.The_talk_link_becomes_a_brain_link_to_that_path_in_its_place, integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTalkNotesTests.The_inbox_note_is_archived_once_the_brain_link_is_saved, integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTalkNotesTests.With_no_brain_set_the_talk_note_and_its_link_stay, integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTalkNotesTests.A_brain_path_filed_away_later_shows_as_missing, integration:dotnet:Backlog.Desktop.UI.UnitTests.EventsTalkNotesOverSqliteTests.A_talk_note_is_written_into_the_brains_inbox_with_its_words_unchanged_and_then_archived, integration:dotnet:Backlog.Desktop.UI.UnitTests.EventsTalkNotesOverSqliteTests.With_no_brain_set_the_talk_note_stays_in_the_inbox, integration:dotnet:Backlog.Desktop.UI.UnitTests.EventsTalkNotesOverSqliteTests.A_talk_note_with_a_photo_stays_in_the_inbox_with_it]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTalkNotesTests.Each_talk_note_is_written_into_the_brains_inbox_with_its_words_unchanged, integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTalkNotesTests.The_talk_link_becomes_a_brain_link_to_that_path_in_its_place, integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTalkNotesTests.The_inbox_note_is_archived_once_the_brain_link_is_saved, integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTalkNotesTests.A_brain_path_filed_away_later_shows_as_missing, integration:dotnet:Backlog.Desktop.UI.UnitTests.EventsTalkNotesOverSqliteTests.A_talk_note_is_written_into_the_brains_inbox_with_its_words_unchanged_and_then_archived, integration:dotnet:Backlog.Desktop.UI.UnitTests.EventsTalkNotesOverSqliteTests.A_talk_note_with_a_photo_stays_in_the_inbox_with_it]
 ```
 
-The system SHALL, when an event is marked Harvested, write each open Talk note it links that has no files attached as a new note in the Brain's inbox with its words unchanged, link the event to that note by its Brain path in the Talk note's place, and then archive the Inbox note. With no Brain set, the Talk note and its link SHALL stay as they are.
+The system SHALL, when an event is marked Harvested, write each open Talk note it links with no files attached into the Brain's inbox unchanged, link the event to it by its Brain path, and archive the Inbox note.
 
 #### Scenario: The keynote's notes move
 
-- **Given** an Attended event linking the Talk note "Keynote: Aspire in production", and a Brain set
+- **Given** a Brain set and an Attended event linking the Talk note "Keynote: Aspire in production"
 - **When** the person marks the event Harvested
 - **Then** the Brain's inbox holds a note "Keynote: Aspire in production" with the Talk note's words
-- **And** the event links that note by its Brain path, where the Talk note was
-- **And** the Talk note is archived in the Inbox
 
-#### Scenario: No Brain set
+#### Scenario: The event links the Brain note
 
-- **Given** an Attended event linking a Talk note, and no Brain set
+- **Given** a Brain set and an Attended event linking the Talk note "Keynote: Aspire in production"
 - **When** the person marks the event Harvested
-- **Then** the Talk note stays in the Inbox and the event still links it
+- **Then** the event links that note by its Brain path, where the Talk note was
+
+#### Scenario: The Talk note is archived
+
+- **Given** a Brain set and an Attended event linking the Talk note "Keynote: Aspire in production"
+- **When** the person marks the event Harvested
+- **Then** the Talk note is archived in the Inbox
 
 #### Scenario: Filed away later
 
 - **Given** a harvested event whose Talk note was filed into the Brain's inbox
 - **When** `tend-brain` files that note away to another folder
-- **Then** the pane shows the link as missing, and the person can link it again
+- **Then** the pane shows the link as missing
+
+### Requirement: Harvested with no Brain set leaves the Talk notes
+
+```meta
+type: requirement
+related: [.devbook/domain/events/requirements.md#requirement-harvested-files-the-talk-notes-into-the-brain]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTalkNotesTests.With_no_brain_set_the_talk_note_and_its_link_stay, integration:dotnet:Backlog.Desktop.UI.UnitTests.EventsTalkNotesOverSqliteTests.With_no_brain_set_the_talk_note_stays_in_the_inbox]
+```
+
+The system SHALL leave each Talk note and its link as they are when an event is marked Harvested while no Brain is set.
+
+#### Scenario: No Brain set
+
+- **Given** no Brain set and an Attended event linking a Talk note
+- **When** the person marks the event Harvested
+- **Then** the Talk note stays in the Inbox and the event still links it
 
 ### Requirement: Finishing the task leaves the event
 
@@ -888,7 +1007,7 @@ The system SHALL leave an event's state unchanged when its harvest task is compl
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.HarvestTaskPolicyTests.Filing_and_completing_a_harvest_task_raises_no_notification]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTaskPolicyTests.Filing_and_completing_a_harvest_task_raises_no_notification]
 ```
 
 The system SHALL raise no notification when it files or completes a harvest task.
@@ -912,20 +1031,20 @@ related: [.devbook/domain/events/features.md#events-on-the-calendar]
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridEventsTests.A_three_day_conference_is_a_filled_bar_across_its_days_named_by_title_state_and_place, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridEventsTests.An_event_still_being_weighed_up_is_dashed_and_a_decided_one_is_filled, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventReaderTests.Only_decided_events_are_read_in_the_order_they_were_saved, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.The_events_and_their_key_dates_are_drawn_from_the_port_once_the_box_is_ticked]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridEventsTests.A_three_day_conference_is_a_filled_bar_across_its_days_named_by_title_state_and_place, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridEventsTests.An_event_still_being_weighed_up_is_dashed_and_a_decided_one_is_filled, seam:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventReaderTests.Only_decided_events_are_read_in_the_order_they_were_saved, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.The_events_and_their_key_dates_are_drawn_from_the_port_once_the_box_is_ticked]
 ```
 
 The system SHALL draw each Considering, Going, Attended and Harvested event with dates across its days on the Calendar while Show events is on.
 
 #### Scenario: A three-day conference
 
-- **Given** a Going event from 12 to 14 May, and Show events on
+- **Given** a Going event from 12 to 14 May with Show events on
 - **When** the person opens the Calendar on May
 - **Then** the event spans 12, 13 and 14 May
 
 #### Scenario: Spotted stays off
 
-- **Given** a Spotted event on 27 November, and Show events on
+- **Given** a Spotted event on 27 November with Show events on
 - **When** the person opens the Calendar on November
 - **Then** 27 November shows no event
 
@@ -933,7 +1052,7 @@ The system SHALL draw each Considering, Going, Attended and Harvested event with
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridEventsTests.Early_bird_is_a_diamond_on_its_day_naming_the_event_and_hidden_while_the_box_is_unticked, unit:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.EventsCalendarEventsTests.An_event_with_no_start_draws_no_bar_but_keeps_its_key_dates, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.The_events_and_their_key_dates_are_drawn_from_the_port_once_the_box_is_ticked]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridEventsTests.Early_bird_is_a_diamond_on_its_day_naming_the_event_and_hidden_while_the_box_is_unticked, unit:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.EventsCalendarEventsTests.An_event_with_no_start_draws_no_bar_but_keeps_its_key_dates, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.The_events_and_their_key_dates_are_drawn_from_the_port_once_the_box_is_ticked]
 ```
 
 The system SHALL mark each key date of an event the layer draws on that date.
@@ -948,7 +1067,7 @@ The system SHALL mark each key date of an event the layer draws on that date.
 
 ```meta
 type: requirement
-tests: unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridEventsTests.An_event_bar_is_no_drag_source_and_no_drop_reports_a_change_for_it
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridEventsTests.An_event_bar_is_no_drag_source_and_no_drop_reports_a_change_for_it
 ```
 
 The system SHALL change no knowledge event from the Calendar.
@@ -963,7 +1082,7 @@ The system SHALL change no knowledge event from the Calendar.
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.With_the_events_area_off_there_is_no_box_and_nothing_drawn_whatever_was_ticked, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.No_show_events_box_is_offered_before_the_events_read_lands, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.A_returning_calendar_offers_no_show_events_box_before_its_own_read_lands, unit:dotnet:Backlog.Modules.Calendar.UnitTests.CalendarEventsLayerTests.With_the_events_area_off_the_layer_offers_no_events, unit:dotnet:Backlog.HostComposition.UnitTests.WebHarnessHostTests.The_desktop_harness_composes_the_events_pane_behind_its_switch_which_is_off, unit:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.EventsCalendarEventsTests.With_the_events_area_off_nothing_is_read_and_no_events_are_offered]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.With_the_events_area_off_there_is_no_box_and_nothing_drawn_whatever_was_ticked, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.No_show_events_box_is_offered_before_the_events_read_lands, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.A_returning_calendar_offers_no_show_events_box_before_its_own_read_lands, unit:dotnet:Backlog.Modules.Calendar.UnitTests.CalendarEventsLayerTests.With_the_events_area_off_the_layer_offers_no_events, integration:dotnet:Backlog.HostComposition.UnitTests.WebHarnessHostTests.The_desktop_harness_composes_the_events_pane_behind_its_switch_which_is_off, unit:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.EventsCalendarEventsTests.With_the_events_area_off_nothing_is_read_and_no_events_are_offered]
 ```
 
 The system SHALL offer no Show events choice on the Calendar while the `events` flag is off.
@@ -996,7 +1115,13 @@ The system SHALL show the person's knowledge events on the phone without offerin
 
 - **Given** a Going event synced to the phone
 - **When** the person opens it on the phone
-- **Then** its dates, place, link, key dates and notes show, and no field can be edited
+- **Then** its dates, place, link, key dates and notes show
+
+#### Scenario: Nothing edits on the phone
+
+- **Given** a Going event synced to the phone
+- **When** the person opens it on the phone
+- **Then** no field can be edited
 
 ### Requirement: A Brain note shows by its title
 
@@ -1011,7 +1136,7 @@ The system SHALL show a Brain note linked to an event on the phone by its title 
 
 - **Given** an event linking the Brain note "Techorama takeaways"
 - **When** the person opens the event on the phone
-- **Then** "Techorama takeaways" shows, and does not open
+- **Then** "Techorama takeaways" shows with no way to open it
 
 ### Requirement: A Talk note is attached through a desktop
 
@@ -1048,9 +1173,9 @@ The system SHALL attach a Talk note chosen on an event's page on the phone to th
 
 #### Scenario: Held while the area is off
 
-- **Given** a request from the phone, and a desktop with the `events` flag off
-- **When** the desktop syncs, and the person later turns the flag on
-- **Then** the desktop keeps the request until then, and the event links the note once the flag is on
+- **Given** a desktop with the `events` flag off holding a request from the phone
+- **When** the person turns the flag on
+- **Then** the event links the note
 
 ### Requirement: The event's page says where a request stands
 
@@ -1117,12 +1242,18 @@ The system SHALL show no Events screen on the phone while the `events` flag a de
 
 #### Scenario: A desktop turns the area off
 
-- **Given** a phone that holds events and shows the Events tab
-- **When** the person turns the `events` flag off on a desktop, and the phone syncs
-- **Then** the Events tab and the event pages leave the phone, and the events stay stored
+- **Given** a phone that shows the Events tab
+- **When** the phone syncs after the person turns the `events` flag off on a desktop
+- **Then** the Events tab and the event pages leave the phone
+
+#### Scenario: The events stay stored
+
+- **Given** a phone that holds events
+- **When** the phone syncs after the person turns the `events` flag off on a desktop
+- **Then** the events stay stored on the phone
 
 #### Scenario: The latest switch wins
 
-- **Given** two desktops with the `events` flag on, and a phone that shows the Events tab
-- **When** the person turns the flag off on one desktop, then on again on the other
+- **Given** a phone that shows the Events tab
+- **When** a second desktop turns the `events` flag back on after the first turned it off
 - **Then** the phone shows the Events tab again
