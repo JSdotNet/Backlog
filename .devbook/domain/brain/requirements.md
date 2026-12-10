@@ -894,6 +894,29 @@ The system SHALL keep a task or plan made from a note whose top `meta` block it 
 - **When** the reader presses Create task
 - **Then** the task is in the backlog, the note is unchanged, and the pane says the link was not written into the note
 
+### Requirement: A pickup on an unknown repository makes nothing
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.A_note_naming_a_repository_the_workspace_does_not_have_makes_nothing, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.A_plan_naming_a_repository_the_note_does_not_is_refused_before_import]
+```
+
+The system SHALL make no task or plan from a note whose `repos` names a repository this workspace does not have, and SHALL refuse whole a drafted plan naming a repository the note's `repos` does not.
+
+#### Scenario: A note naming a repository the workspace does not have makes nothing
+
+- **Given** a project note whose `repos` names a repository this workspace does not have
+- **When** the reader presses Create task
+- **Then** no task is made
+- **And** the pane says why
+
+#### Scenario: A plan naming a repository the note does not is refused before import
+
+- **Given** a project note whose `repos` names one repository
+- **And** a drafted plan that names another
+- **When** the reader presses Plan this project
+- **Then** nothing is imported
+
 ## Atlas edges
 
 ```meta
@@ -1588,6 +1611,38 @@ The system SHALL write an Inbox item routed **To Brain** as a note in the Brain'
 - **When** the reader routes it To Brain
 - **Then** the Brain's inbox area holds a note titled "Standup" with the same body, and the item is routed
 
+### Requirement: A target outside the Brain's areas writes nothing
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteWriterTests.A_target_that_is_not_an_area_writes_nothing]
+```
+
+The system SHALL write a note only into the Brain's inbox area, an area or a folder below one, and write nothing, saying why, for any other target.
+
+#### Scenario: A target that is not an area writes nothing
+
+- **Given** a Brain under the PARA default
+- **When** a capture names a target outside the Brain's areas
+- **Then** no file is written
+- **And** the writer says the target is not one of the Brain's areas
+
+### Requirement: Capture overwrites no note
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteWriterTests.A_taken_name_gets_the_next_free_one_and_nothing_is_overwritten]
+```
+
+The system SHALL name a new note after its title and, when that name is taken in its folder, give it the next free name with `-2`, `-3` and on, leaving the note already there unchanged.
+
+#### Scenario: A taken name gets the next free one and nothing is overwritten
+
+- **Given** the inbox area holds `ideas-for-the-sync.md`
+- **When** the reader captures the title "Ideas for the sync"
+- **Then** the new note is `ideas-for-the-sync-2.md`
+- **And** the first note is unchanged
+
 ## MCP Brain scope
 
 ```meta
@@ -1627,6 +1682,66 @@ The system SHALL write a note sent to the capture tool into the Brain's inbox ar
 - **When** an assistant calls the capture tool with a title and a body
 - **Then** a new note with that title and body is in the Brain's inbox area
 
+
+### Requirement: An empty repository is not the Brain
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_blank_repository_is_still_required_rather_than_read_as_the_brain]
+```
+
+The system SHALL refuse an empty repository argument on the knowledge tools as missing, naming both a repository's `owner/name` and `#brain`, and SHALL read no Brain note for it.
+
+#### Scenario: A blank repository is still required rather than read as the brain
+
+- **Given** a Brain folder is set
+- **When** an assistant calls a knowledge tool with an empty repository
+- **Then** the tool answers that the repository is missing, naming `owner/name` and `#brain`
+- **And** no Brain note is read
+
+### Requirement: A Brain note is read only by its path inside the Brain
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_path_rooted_somewhere_else_is_refused, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_note_reached_through_a_link_is_refused]
+```
+
+The system SHALL read a Brain note over MCP only by its path from the Brain's root, and refuse a path under a dot-folder, a path rooted elsewhere, or a note reached through a link out of the folder.
+
+#### Scenario: A path rooted somewhere else is refused
+
+- **Given** a Brain folder is set
+- **When** an assistant reads an absolute path outside the Brain with the scope `#brain`
+- **Then** the tool refuses the path
+
+#### Scenario: A note reached through a link is refused
+
+- **Given** a Brain folder holding a link to a folder outside it
+- **When** an assistant reads a note through that link with the scope `#brain`
+- **Then** the tool refuses the path
+
+### Requirement: A remark is resolved only under its own scope
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_brain_remark_asked_under_a_repository_is_refused, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_repository_remark_asked_under_the_brain_is_refused]
+```
+
+The system SHALL resolve a remark over MCP only under the scope it was left in, the Brain or its repository, and refuse it under the other.
+
+#### Scenario: A brain remark asked under a repository is refused
+
+- **Given** a remark left on a Brain note
+- **When** an assistant resolves it under a repository's `owner/name`
+- **Then** the tool refuses it
+- **And** the remark stays open
+
+#### Scenario: A repository remark asked under the brain is refused
+
+- **Given** a remark left on a repository chapter
+- **When** an assistant resolves it under `#brain`
+- **Then** the tool refuses it
+- **And** the remark stays open
 
 ## PARA default gains someday
 
@@ -2462,6 +2577,22 @@ The system SHALL leave a person note or a meeting note under a folder path `CONV
 - **When** the reader selects Anna de Vries, then turns Show hidden on
 - **Then** **Met** shows 1, then 2
 
+### Requirement: Mentioned in leaves hidden notes out
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#people]
+```
+
+The system SHALL leave out of **Mentioned in** every note under a folder path `CONVENTIONS.md` lists under `## Ignore`, whether Show hidden is on or off.
+
+#### Scenario: A processed original links to her
+
+- **Given** `archive/processed` listed under `## Ignore`
+- **And** a note in `archive/processed/` linking to Anna de Vries's person note
+- **When** the reader turns Show hidden on and selects Anna de Vries
+- **Then** **Mentioned in** does not list that note
+
 ## Events view
 
 ```meta
@@ -2664,3 +2795,181 @@ The system SHALL change no file in the Brain through the Events view.
 - **Given** an event with sessions
 - **When** the reader picks chips, selects sessions and opens a thumbnail and a link
 - **Then** no file in the Brain changed
+
+## Filing an inbox note
+
+```meta
+type: requirements
+related: [.devbook/domain/brain/features.md#filing-an-inbox-note, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md]
+```
+
+### Requirement: File it copies the note home and sets the original aside
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainInboxTests.File_writes_the_copy_at_the_home_then_stamps_and_moves_the_original, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainInboxQueueTests.File_it_files_where_tend_brain_suggested_and_the_next_note_comes_up]
+```
+
+The system SHALL, on **File it**, write a copy of the inbox note at its home, keeping the person's words and naming the original as its source, then stamp the original `filed:` with the day and move it into `archive/processed/`.
+
+#### Scenario: File writes the copy at the home then stamps and moves the original
+
+- **Given** an inbox note whose home is `areas/home/`
+- **When** the reader files it
+- **Then** `areas/home/` holds a copy naming the original as its source
+- **And** the original, stamped with the day, is in `archive/processed/`
+
+#### Scenario: File it files where tend-brain suggested and the next note comes up
+
+- **Given** two notes in the inbox, the first suggesting `areas/work`
+- **When** the reader presses File it on the first
+- **Then** its copy is in `areas/work`
+- **And** the queue shows the second note
+
+### Requirement: Filing overwrites no note
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainInboxTests.A_taken_name_gets_the_next_free_one_at_both_ends]
+```
+
+The system SHALL give a filed copy, and a processed original, the next free name in its folder when its own is taken, leaving the file already there unchanged.
+
+#### Scenario: A taken name gets the next free one at both ends
+
+- **Given** `areas/home/gutter.md` and `archive/processed/gutter.md` already exist
+- **When** the reader files `_inbox/gutter.md` into `areas/home`
+- **Then** the copy is `areas/home/gutter-2.md` and the original `archive/processed/gutter-2.md`
+- **And** `areas/home/gutter.md` is unchanged
+
+### Requirement: The app suggests no home of its own
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainInboxQueueTests.Change_picks_another_home_and_File_it_files_there]
+```
+
+The system SHALL file an inbox note only at the home its `suggested` field names or the home the reader picks with **Change…**, and compute none of its own.
+
+#### Scenario: Change picks another home and File it files there
+
+- **Given** an inbox note suggesting `areas/work`
+- **When** the reader picks Resources with Change… and presses File it
+- **Then** the copy is in `resources/`
+
+## Clarify queue
+
+```meta
+type: requirements
+related: [.devbook/domain/brain/features.md#clarify-queue, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+```
+
+### Requirement: The inbox tab is the clarify queue
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainInboxQueueTests.The_inbox_tab_lists_notes_by_title_grouped_by_type_with_no_menu_beside_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainInboxQueueTests.The_inbox_tab_carries_its_to_clarify_count]
+```
+
+The system SHALL show the Brain's inbox tab as a queue of every note in the inbox area and its subfolders, grouped by `type`, with no menu beside it and the count to clarify after its name.
+
+#### Scenario: The inbox tab lists notes by title grouped by type with no menu beside it
+
+- **Given** a meeting note and a capture in the inbox area
+- **When** the reader opens the inbox tab
+- **Then** the queue lists both by title under their kinds
+- **And** no chapter menu shows beside it
+
+#### Scenario: The inbox tab carries its to clarify count
+
+- **Given** two notes in the inbox area
+- **When** the reader trashes one from the queue
+- **Then** the tab's count reads 1
+
+### Requirement: Each outcome sends the note to its one home
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainInboxQueueTests.Trash_sets_the_note_aside_in_the_processed_folder, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainInboxQueueTests.Someday_files_the_note_into_the_someday_area, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainInboxQueueTests.Task_sets_the_note_aside_then_makes_its_task_from_where_it_now_is]
+```
+
+The system SHALL move the picked inbox note out of the inbox for each outcome: Reference, Someday and Project file it into that area, and Task, Journal and Trash stamp it and set it aside in `archive/processed/`.
+
+#### Scenario: Trash sets the note aside in the processed folder
+
+- **Given** a note picked in the queue
+- **When** the reader presses Trash
+- **Then** the note, stamped `filed:`, is in `archive/processed/`
+
+#### Scenario: Someday files the note into the someday area
+
+- **Given** a note picked in the queue
+- **When** the reader presses Someday
+- **Then** the note's copy is in `someday/`
+
+#### Scenario: Task sets the note aside then makes its task from where it now is
+
+- **Given** a note picked in the queue
+- **When** the reader presses Task
+- **Then** the note is in `archive/processed/`
+- **And** its task is made from that path
+
+### Requirement: A refused outcome leaves the note where it was
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainInboxQueueTests.A_refused_move_is_said_and_the_note_stays, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainInboxTests.A_home_outside_the_areas_is_refused_and_nothing_moves]
+```
+
+The system SHALL leave an inbox note unchanged in the inbox when its outcome is refused, and say why.
+
+#### Scenario: A refused move is said and the note stays
+
+- **Given** an inbox note suggesting a home outside the Brain
+- **When** the reader presses File it
+- **Then** the queue says the home is not a folder of the Brain's areas
+- **And** the note is still in the inbox
+
+#### Scenario: A home outside the areas is refused and nothing moves
+
+- **Given** an inbox note
+- **When** it is filed to a home that climbs out of the Brain
+- **Then** the note is unchanged
+- **And** nothing is written to `archive/processed/`
+
+### Requirement: Create n tasks makes each ticked action line a task once
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainInboxQueueTests.Create_tasks_takes_the_ticked_action_lines_in_the_notes_life, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainInboxQueueTests.Create_tasks_unticks_the_lines_it_made_so_a_second_press_makes_none]
+```
+
+The system SHALL make, on **Create n tasks**, one draft task in the note's life from each ticked action line, list them in the note's `tasks`, and untick those lines so a second press makes none.
+
+#### Scenario: Create tasks takes the ticked action lines in the notes life
+
+- **Given** a work meeting note with three action lines, two ticked
+- **When** the reader presses Create 2 tasks
+- **Then** two draft tasks tagged work are made from those lines
+
+#### Scenario: Create tasks unticks the lines it made so a second press makes none
+
+- **Given** the reader made tasks from the ticked lines
+- **When** the reader looks at the button again
+- **Then** Create n tasks is disabled
+
+### Requirement: The tasks follow the note out of the inbox
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainInboxQueueTests.File_it_points_the_notes_tasks_at_the_filed_copy]
+```
+
+The system SHALL point the Brain reference of each task a note's `tasks` lists at the note's new path when an outcome moves it out of the inbox.
+
+#### Scenario: File it points the notes tasks at the filed copy
+
+- **Given** an inbox note whose `tasks` lists one task
+- **When** the reader files it into `areas/work`
+- **Then** the task's reference points at the filed copy
+- **And** the queue says the task now points there
