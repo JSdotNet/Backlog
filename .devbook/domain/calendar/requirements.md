@@ -459,6 +459,7 @@ The system SHALL return the keyboard focus to what opened a day's hours editor w
 
 ```meta
 type: requirement
+tests: integration:dotnet:Backlog.Modules.Work.UI.UnitTests.ImportPlanAcrossRoadmapTests.Hours_on_a_planned_task
 ```
 
 The system SHALL leave every plan's window and pace as they were when hours are set, changed or removed.
