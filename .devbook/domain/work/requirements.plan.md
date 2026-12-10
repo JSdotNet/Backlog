@@ -884,7 +884,7 @@ type: requirement
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.A_plan_that_finishes_while_the_app_is_open_is_offered_once, integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.A_plan_already_finished_when_the_app_opens_is_left_to_the_weekly_review, integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.A_Brain_with_no_archive_area_is_never_offered_the_move, integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.An_old_plan_is_not_offered_when_the_archive_area_appears_later, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.FinishedProjectNoteTests.Only_a_finished_plans_resolved_project_notes_are_selected, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainRoadmapProjectNotesTests.Only_a_note_in_the_projects_area_can_be_archived, seam:dotnet:Backlog.UI.Components.UnitTests.ToastTrayTests.An_offer_draws_its_button_runs_it_on_the_press_and_goes]
 ```
 
-The system SHALL offer **Move the project note to the archive** once, in a toast, when a plan whose project note sits in the projects area of a Brain with an archive area finishes while the app is open.
+The system SHALL offer **Move the project note to the archive** once per device when a plan whose project note sits in the projects area of a Brain with an archive area finishes while the app is open.
 
 #### Scenario: The last task of a plan is ticked off
 

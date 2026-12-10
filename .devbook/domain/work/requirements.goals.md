@@ -170,10 +170,10 @@ The system SHALL list under No goal each task in progress and each open pull req
 #### Scenario: An open pull request outside every goal
 
 - **Given** pull request #1362 "Credit notes" is open
-- **And** it has 10 checks, 1 failing and 2 running
 - **And** it asks for the person's review
 - **When** the Goals view is read
 - **Then** #1362 is listed under No goal with its status line
+- **And** the line says it asks for your review
 
 ### Requirement: Every goal is listed whatever the repository scope
 
