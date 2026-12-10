@@ -871,9 +871,10 @@ The session queue SHALL dock beside the Tasks list, grouped as Needs you, Runnin
 
 #### Scenario: A wide pane
 
-- **Given** a pane 90rem wide with a waiting question, a Started request, a Requested one and a merge today
+- **Given** a 90rem pane with a waiting question, a Started request, a Requested one and a merge today
 - **When** the person opens Tasks
 - **Then** the docked column lists them in turn under Needs you, Running, Up next and Landed today
+- **And** the question offers Answer
 
 #### Scenario: A narrow pane
 
@@ -942,9 +943,9 @@ The system SHALL offer no queue icon, no session queue, no wait route and no dis
 #### Scenario: The flag is off
 
 - **Given** the `session-requests` flag is off
-- **When** the person opens Tasks
-- **Then** no entry offers a queue icon
-- **And** the filter bar shows no session queue or waiting mark
+- **When** Tasks opens and a dispatcher calls the wait route
+- **Then** no entry offers queueing
+- **And** the filter bar shows no queue or waiting mark
 - **And** the wait route answers `404`
 - **And** no dispatcher tool is listed
 
