@@ -375,9 +375,7 @@ The system SHALL create a session request only when the person queues a session 
 
 #### Scenario: A person starts a session on an entry
 
-- **Given** the `session-requests` flag is on and a prompt entry targets one repository with a known clone folder
-- **When** the person presses the entry's queue icon
-- **Then** an entry request for that entry, repository and clone folder is Requested
+Proved by: scenarios.md#the-entrys-request-waits-in-the-session-queue
 
 #### Scenario: An imported entry asks for a session in its text
 
@@ -395,9 +393,7 @@ The system SHALL hand a dispatcher a request's kind, entry id or plan tag, repos
 
 #### Scenario: A dispatcher receives an entry request
 
-- **Given** an entry request for an entry whose body holds instructions
-- **When** a dispatcher waiting on the listener receives the request
-- **Then** the request it receives names the entry id, the repository and the clone folder and holds no text of the entry
+Proved by: scenarios.md#a-dispatcher-receives-the-request-without-the-entrys-text
 
 #### Scenario: A dispatcher receives a ship request
 
@@ -519,9 +515,7 @@ The system SHALL mark a Started request Linked when the session its dispatcher r
 
 #### Scenario: The started session picks the entry up
 
-- **Given** an entry request a dispatcher reported as Started with a session id
-- **When** that session calls `link_session` on the entry
-- **Then** the request is Linked and the entry shows the session instead of the waiting request
+Proved by: scenarios.md#the-started-session-picks-the-entry-up
 
 ### Requirement: Every open request is visible in the session queue
 
@@ -540,9 +534,7 @@ The system SHALL list every open entry and plan request in the session queue, do
 
 #### Scenario: The person cancels from the queue
 
-- **Given** an entry request is Requested
-- **When** the person presses Cancel on its row in the session queue
-- **Then** the request is Cancelled and its row leaves the queue
+Proved by: scenarios.md#a-cancelled-request-leaves-the-queue
 
 #### Scenario: The person clears a request whose session never linked
 
