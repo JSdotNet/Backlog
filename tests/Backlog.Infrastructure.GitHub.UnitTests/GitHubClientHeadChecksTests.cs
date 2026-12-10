@@ -207,6 +207,34 @@ public sealed class GitHubClientHeadChecksTests
         Assert.Equal("cursor-1", second.RootElement.GetProperty("variables").GetProperty("after").GetString());
     }
 
+    /// <summary>requirements.md#requirement-a-failure-past-the-first-fifty-checks-is-found:
+    /// the read every check of the head commit is gathered by. The verdict and the order
+    /// the detail lists checks in are the pane's
+    /// (<c>PullRequestsPaneTests.One_failure_among_running_checks</c>, <c>Fourteen_checks</c>).</summary>
+    [Fact]
+    public async Task The_seventieth_check_failed()
+    {
+        // Given: #1380's head commit has 80 checks; the only failure is the 70th.
+        var all = Passing(80);
+        all[69] = CheckRun("job-70", "COMPLETED", "FAILURE", "2026-10-01T09:00:00Z", "2026-10-01T09:01:00Z", actionsRun: 7070);
+        var transport = new RoutingTransport().ReturnsInTurn(
+            "graphql",
+            List(Node(number: 1380, contexts: CountedContexts(total: 80, passed: 79, failed: 1, all[..GitHubClient.HeadCheckLimit]))),
+            """{ "data": { "repository": { "c0": { "compare": { "behindBy": 0 } } } } }""",
+            Page(next: "cursor-1", all[..GitHubClient.HeadCheckLimit]),
+            Page(next: null, all[GitHubClient.HeadCheckLimit..]));
+
+        // When
+        var pull = Assert.Single(await new GitHubClient(transport).ListOpenPullRequestsAsync(Repository, Cancellation));
+
+        // Then
+        Assert.Equal(80, pull.HeadChecks.Count);
+        Assert.Equal(1, pull.CheckCounts!.Failed);
+        var failed = Assert.Single(pull.HeadChecks, check => check.State == GitHubCheckState.Failing);
+        Assert.Equal("job-70", failed.Name);
+        Assert.Equal([7070L], pull.FailedWorkflowRunIds);
+    }
+
     /// <summary>A pinned pull request is paged in the same way: the pin and the list
     /// read one set of facts.</summary>
     [Fact]
@@ -319,12 +347,15 @@ public sealed class GitHubClientHeadChecksTests
     /// <summary>The base repository cannot name a fork's branch, so a pull request
     /// from a fork is not compared and its distance stays unknown.</summary>
     [Fact]
-    public async Task A_pull_request_from_a_fork_is_not_compared()
+    public async Task A_fork_s_pull_request()
     {
+        // Given: the pull request comes from a fork.
         var transport = new RoutingTransport().Returns("graphql", List(Node(crossRepository: true)));
 
+        // When
         var pull = Assert.Single(await new GitHubClient(transport).ListOpenPullRequestsAsync(Repository, Cancellation));
 
+        // Then: it is not compared, so it carries no count of commits behind.
         Assert.Null(pull.BehindBy);
         Assert.True(pull.IsCrossRepository);
         Assert.Equal(1, transport.CallsTo("graphql"));

@@ -246,7 +246,7 @@ The system SHALL offer, on archiving and afterwards from the archived row, to mo
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.plan.md#reading-the-plan-by-repository]
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewArchivedTests.Finished_work_in_the_drawn_window_draws_the_archived_band_marked_archived, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewArchivedTests.Finished_work_before_the_drawn_window_draws_no_band_until_the_window_reaches_back_to_it]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewArchivedTests.Finished_work_in_the_drawn_window_draws_the_archived_band_marked_archived, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewArchivedTests.Finished_work_before_the_drawn_window_draws_no_band_until_the_window_reaches_back_to_it, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandArchivedTests.Finished_work_in_the_drawn_window, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandArchivedTests.Finished_work_before_the_drawn_window]
 ```
 
 The system SHALL draw an archived repository's band, greyed, tagged Archived, with only its finished work, while the drawn window, which the rest of the plan sets rather than the scroll, holds some of it.
@@ -293,7 +293,7 @@ The system SHALL hide the open work that names only an archived repository while
 
 ```meta
 type: requirement
-tests: unit:dotnet:Backlog.Modules.Work.UnitTests.Services.RoadmapCompletedWorkTests.Archiving_a_repository_leaves_the_work_counted_over_a_past_range_unchanged
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Services.RoadmapCompletedWorkTests.Archiving_a_repository_leaves_the_work_counted_over_a_past_range_unchanged, seam:dotnet:Backlog.Modules.Work.UnitTests.Services.RoadmapCompletedWorkTests.Pace_after_archiving]
 ```
 
 The system SHALL count the finished work of an archived repository toward history and pace, as it counted while the repository was active.
@@ -591,7 +591,7 @@ The system SHALL show an Evidence chip on a pull request's row only when its bra
 ```meta
 type: requirement
 related: [.devbook/domain/repositories/features.md#the-detail-panel-of-a-pull-request]
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_evidence_ref_is_found_by_either_slug, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_evidence_refs_are_its_slugs_canonical_first]
+tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_evidence_ref_is_found_by_either_slug, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_evidence_refs_are_its_slugs_canonical_first, seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_with_an_underscore]
 ```
 
 The system SHALL read a branch's evidence under its slug, lower-cased with each run outside `a-z0-9` one dash, and, where that differs other than in case, also under the branch with only its slashes as dashes.
@@ -724,7 +724,7 @@ The system SHALL name the checks and approvals marks with the words "checks" and
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientPullRequestFactsTests.A_pending_request_naming_the_viewer_is_a_request_for_their_review, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.FileSystem.RepositoriesGoalPullRequestsTests.An_archived_repositorys_open_pull_request_does_not_ask_for_the_viewers_review, unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusModelTests.Your_review_shows_on_an_open_or_draft_pull_request_that_asks_for_it, unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusTests.A_pull_request_asking_for_your_review_ends_on_your_review_after_the_approvals]
+tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientPullRequestFactsTests.A_pending_request_naming_the_viewer_is_a_request_for_their_review, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.FileSystem.RepositoriesGoalPullRequestsTests.The_repository_is_archived, unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusModelTests.Your_review_shows_on_an_open_or_draft_pull_request_that_asks_for_it, unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusTests.A_pull_request_asking_for_your_review_ends_on_your_review_after_the_approvals, seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.The_viewer_is_asked, seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Only_a_team_or_another_person_is_asked, seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.The_pull_request_has_merged]
 ```
 
 The system SHALL end an open or draft pull request's marks with "your review" only when a pending review request names the viewer directly, not a team, and its repository is not archived.
@@ -758,6 +758,7 @@ The system SHALL end an open or draft pull request's marks with "your review" on
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.No_check_has_run_yet
 ```
 
 The system SHALL draw no checks mark on an open pull request row while no check has run on its head commit.
@@ -772,6 +773,7 @@ The system SHALL draw no checks mark on an open pull request row while no check 
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_merged_pull_request
 ```
 
 The system SHALL show "merged" in place of the checks and approvals marks on a merged pull request's row.
@@ -786,6 +788,7 @@ The system SHALL show "merged" in place of the checks and approvals marks on a m
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Rules_hidden_from_the_reader
 ```
 
 The system SHALL show only the approvals received, neither short nor met, on a pull request row whose base branch's rules GitHub will not show.
@@ -801,6 +804,7 @@ The system SHALL show only the approvals received, neither short nor met, on a p
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.LinkedWorkSectionTests.A_linked_pull_request_that_merged
 ```
 
 The system SHALL show a task's linked pull request that the open list does not hold by the state the task list recorded, without checks or approvals marks.
@@ -826,6 +830,7 @@ related: [.devbook/domain/repositories/features.md#pull-request-readiness, .devb
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_pull_request_behind_its_base
 ```
 
 The system SHALL show on each pane row the repository's identity edge, the number, the verdict chip, the title, the head branch, how long ago it was updated, and its status marks.
@@ -840,6 +845,7 @@ The system SHALL show on each pane row the repository's identity edge, the numbe
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Choosing_Mine
 ```
 
 The system SHALL list under Mine only the reader's own pull requests and those related to one of the reader's tasks.
@@ -854,6 +860,7 @@ The system SHALL list under Mine only the reader's own pull requests and those r
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_repository_filtering_on_a_label
 ```
 
 The system SHALL list only the pull requests carrying one of a repository's filter labels when that repository sets a label filter in Settings.
@@ -869,6 +876,7 @@ The system SHALL list only the pull requests carrying one of a repository's filt
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_pinned_pull_request_merges
 ```
 
 The system SHALL keep a pinned pull request in a Pinned group at the top of the list, past every filter and lane, until it is unpinned, even after it merges or closes.
@@ -883,6 +891,7 @@ The system SHALL keep a pinned pull request in a Pinned group at the top of the 
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_pinned_stack
 ```
 
 The system SHALL indent a stacked pull request and name its [stack parent](domain.md#stack-parent), in the Pinned group as in the list.
@@ -897,6 +906,7 @@ The system SHALL indent a stacked pull request and name its [stack parent](domai
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Mine_and_Needs_you
 ```
 
 The system SHALL count each lane tile over the rows the other filters leave, so a pressed tile lists every pull request it counted.
@@ -911,6 +921,7 @@ The system SHALL count each lane tile over the rows the other filters leave, so 
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Pressing_a_tile_twice
 ```
 
 The system SHALL narrow the list to the lane last pressed, and widen it to every lane when that tile is pressed again.
@@ -925,6 +936,7 @@ The system SHALL narrow the list to the lane last pressed, and widen it to every
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Opening_Recently_merged
 ```
 
 The system SHALL show no lane tiles in the Recently merged view, because a merged pull request is in no lane.
@@ -939,6 +951,7 @@ The system SHALL show no lane tiles in the Recently merged view, because a merge
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.One_failure_among_running_checks, seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Changes_requested_where_no_review_is_required]
 ```
 
 The system SHALL give Failing checks while other checks still run, and Changes requested even where the repository asks for no review.
@@ -960,6 +973,7 @@ The system SHALL give Failing checks while other checks still run, and Changes r
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Not_yet_mergeable
 ```
 
 The system SHALL offer Merge when ready instead of Merge on a Ready pull request that GitHub still reports not mergeable.
@@ -974,6 +988,7 @@ The system SHALL offer Merge when ready instead of Merge on a Ready pull request
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Three_commits_behind
 ```
 
 The system SHALL give Ready to a pull request behind a base that does not require an up-to-date branch, with a reason naming how many commits behind it is.
@@ -989,6 +1004,7 @@ The system SHALL give Ready to a pull request behind a base that does not requir
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_lane_hides_the_pick
 ```
 
 The system SHALL show in the detail panel the first row the list shows until the reader picks another, and return to it when the filters hide the pick.
@@ -1003,6 +1019,7 @@ The system SHALL show in the detail panel the first row the list shows until the
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_draft_with_an_auto_merge
 ```
 
 The system SHALL offer in the banner to cancel an auto-merge GitHub holds for the pull request, beside the acts of its verdict.
@@ -1017,6 +1034,7 @@ The system SHALL offer in the banner to cancel an auto-merge GitHub holds for th
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Conflicts_in_three_files
 ```
 
 The system SHALL say on the mergeable line only whether the pull request has conflicts, without a count of conflicted files.
@@ -1031,6 +1049,7 @@ The system SHALL say on the mergeable line only whether the pull request has con
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Fourteen_checks
 ```
 
 The system SHALL list a pull request's checks in the detail panel with failures first, then the running ones, showing six and counting the rest.
@@ -1046,6 +1065,7 @@ The system SHALL list a pull request's checks in the detail panel with failures 
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.The_seventieth_check_failed, seam:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientHeadChecksTests.The_seventieth_check_failed]
 ```
 
 The system SHALL read every check of the head commit when its counts report a failed check past the first fifty listed.
@@ -1060,6 +1080,7 @@ The system SHALL read every check of the head commit when its counts report a fa
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_fork_s_pull_request, seam:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientHeadChecksTests.A_fork_s_pull_request]
 ```
 
 The system SHALL show no count of commits behind its base for a pull request from a fork.
@@ -1075,6 +1096,7 @@ The system SHALL show no count of commits behind its base for a pull request fro
 ```meta
 type: requirement
 related: [.devbook/domain/repositories/features.md#re-run-failed]
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.GitHub_refuses_one_run
 ```
 
 The system SHALL ask each workflow run behind a failed check to re-run once, go on to the rest when GitHub refuses one, and say how many started again.
@@ -1100,6 +1122,7 @@ related: [.devbook/domain/repositories/features.md#following-a-repository-rename
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.SettingsRepositoryRenameTests.Renaming_a_repository
 ```
 
 The system SHALL re-point every entry and inbox item naming a renamed repository's old owner and name to the new one, and keep the repository's settings under the new name.
@@ -1115,6 +1138,7 @@ The system SHALL re-point every entry and inbox item naming a renamed repository
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.SettingsRepositoryRenameTests.Editing_the_name_in_the_list
 ```
 
 The system SHALL read an owner or name changed in the repository list as a removed repository beside a new one, say so, and point at the rename.
@@ -1130,6 +1154,7 @@ The system SHALL read an owner or name changed in the repository list as a remov
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Modules.Inbox.UnitTests.InboxRenameRepositoryTests.A_routed_item
 ```
 
 The system SHALL leave an inbox item's record of where it was routed as written when the repository it names is renamed.
@@ -1145,6 +1170,7 @@ The system SHALL leave an inbox item's record of where it was routed as written 
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.SettingsRepositoryRenameTests.Folding_a_placeholder
 ```
 
 The system SHALL say on the kept repository's card whether a rename renamed or merged, and how many entries and inbox items followed.
@@ -1160,6 +1186,7 @@ The system SHALL say on the kept repository's card whether a rename renamed or m
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.SettingsRepositoryRenameTests.A_name_without_an_owner
 ```
 
 The system SHALL refuse a rename whose new name is not an owner and name, or is the name the repository already has.
@@ -1185,6 +1212,7 @@ related: [.devbook/domain/repositories/features.md#repository-identity-colour, .
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.LinkedWorkSectionTests.A_task_and_its_session
 ```
 
 The system SHALL draw a repository's identity colour on the repository filter, its plans, the tasks filed against it and their agent sessions, and its sessions' rows in the Sessions area.
@@ -1199,6 +1227,7 @@ The system SHALL draw a repository's identity colour on the repository filter, i
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.SettingsRepositoryColourTests.Stepping_over_a_given_colour
 ```
 
 The system SHALL give a repository with no chosen colour an identity colour by its position in the registry, stepping over colours other repositories were given and wrapping past the end of the set.
@@ -1214,6 +1243,7 @@ The system SHALL give a repository with no chosen colour an identity colour by i
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.SettingsRepositoryColourTests.Giving_the_choice_back
 ```
 
 The system SHALL return a repository whose chosen colour is given back to its automatic placement rather than leaving it without a colour.
@@ -1239,6 +1269,7 @@ related: [.devbook/domain/repositories/features.md#repository-devbook-folder-set
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.SettingsDevbookFolderStatusTests.A_location_the_clone_lacks
 ```
 
 The system SHALL say, for a devbook folder it cannot read, whether the folder is switched off or its location is missing from the clone or branch it reads.

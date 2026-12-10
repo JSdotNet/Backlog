@@ -73,16 +73,19 @@ public sealed class InboxRenameRepositoryTests
     /// says it is never edited. The assignment on the same item still follows,
     /// because that is the live half.</summary>
     [Fact]
-    public async Task A_routing_record_is_left_as_written()
+    public async Task A_routed_item()
     {
+        // Given
         var store = new InMemoryInboxStore();
         var item = Items.Manual();
         item.SetRepoIds([OldId]);
         item.RouteToBacklog([Guid.CreateVersion7()], [OldId], Items.Noon);
         store.Seed(item);
 
+        // When
         await Rename(store);
 
+        // Then
         Assert.Equal([NewId], store.Items[item.Id].RepoIds);
         Assert.Equal([OldId], store.Items[item.Id].Routing!.RepoIds);
     }

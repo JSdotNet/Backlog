@@ -113,6 +113,96 @@ public class RoadmapBandArchivedTests : RoadmapBandHarness
         Assert.Contains("Migrate the ledger", band.Markup);
     }
 
+    /// <summary>Archived <c>budgetbeheer</c>, with the plan item <paramref name="title"/>
+    /// whose two tasks, tagged <c>+<paramref name="tag"/></c>, were finished in
+    /// <paramref name="month"/>, and <c>backlog</c>'s open item in October 2026.</summary>
+    private async Task FinishedInAsync(string title, string tag, DateOnly month)
+    {
+        Configure("JSdotNet/Backlog", "innovadis-dev/Budgetbeheer");
+        Assert.Null(RepositorySettings.SetRepositoryArchived("budgetbeheer", archived: true));
+
+        await Planning.AddItemAsync(
+            title, month, month.AddMonths(1).AddDays(-1),
+            repositoryAliases: ["budgetbeheer"], tag: tag, cancellationToken: TestContext.Current.CancellationToken);
+        await Planning.AddItemAsync(
+            "Ship", new DateOnly(2026, 10, 12), new DateOnly(2026, 10, 30),
+            repositoryAliases: ["backlog"], cancellationToken: TestContext.Current.CancellationToken);
+
+        static string Day(DateOnly day) => day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var written = await TasksTestHost.EntriesFor(Settings).ImportPlanAsync(
+            $"# Count the ledger\n`task` `+{tag}` `repo:budgetbeheer` `effort:3` `!done` `started:{Day(month.AddDays(6))}` `completed:{Day(month.AddDays(10))}`\n" +
+            $"# Close the year\n`task` `+{tag}` `repo:budgetbeheer` `effort:3` `!done` `started:{Day(month.AddDays(13))}` `completed:{Day(month.AddDays(17))}`\n",
+            cancellationToken: TestContext.Current.CancellationToken);
+        Assert.IsNotType<JSdotNet.Domain.Results.Error>(written.Value);
+    }
+
+    private static IRenderedComponent<RoadmapBand> DrawnOn(BunitContext context, DateOnly today)
+    {
+        var band = context.Render<RoadmapBand>(parameters => parameters.Add(component => component.Today, today));
+        band.WaitForElement("[data-testid='roadmap-timeline']");
+        return band;
+    }
+
+    /// <summary>requirements.md#requirement-the-roadmap-keeps-an-archived-repositorys-past-in-view</summary>
+    [Fact]
+    public async Task Finished_work_in_the_drawn_window()
+    {
+        // Given: budgetbeheer finished work last month; show archived is off.
+        await FinishedInAsync("Close the books", "books", new DateOnly(2026, 9, 1));
+        using var context = ArchivedContext();
+
+        // When
+        var band = DrawnOn(context, new DateOnly(2026, 10, 12));
+
+        // Then
+        band.WaitForAssertion(() =>
+        {
+            var timeline = band.FindComponent<RoadmapTimeline>().Instance;
+            Assert.True(Assert.Single(timeline.Groups, group => group.Id == "budgetbeheer").Archived);
+            Assert.StartsWith(
+                "budgetbeheer::",
+                timeline.Bars.Single(bar => bar.Title == "Close the books").RowId,
+                StringComparison.Ordinal);
+            var archived = band.Find("[data-testid=\"roadmap-timeline-group-budgetbeheer\"]");
+            Assert.Contains("roadmap-timeline__group--archived", archived.ClassList);
+            Assert.Equal("Archived", archived.QuerySelector(".roadmap-timeline__group-tag")?.TextContent.Trim());
+        });
+    }
+
+    /// <summary>requirements.md#requirement-the-roadmap-keeps-an-archived-repositorys-past-in-view</summary>
+    [Fact]
+    public async Task Finished_work_before_the_drawn_window()
+    {
+        // Given: all of budgetbeheer's finished work lies in January 2025, long before the window.
+        await FinishedInAsync("Old books", "old-books", new DateOnly(2025, 1, 1));
+        using var context = ArchivedContext();
+
+        // When
+        var band = DrawnOn(context, new DateOnly(2026, 10, 12));
+
+        // Then
+        band.WaitForAssertion(() =>
+        {
+            var timeline = band.FindComponent<RoadmapTimeline>().Instance;
+            Assert.Contains(timeline.Bars, bar => bar.Title == "Ship");
+            Assert.DoesNotContain(timeline.Groups, group => group.Id == "budgetbeheer");
+            Assert.DoesNotContain(timeline.Bars, bar => bar.Title == "Old books");
+        });
+
+        // And once the plan widens the window back to that work, the band is drawn.
+        await Planning.AddItemAsync(
+            "Started the site", new DateOnly(2025, 1, 1), new DateOnly(2025, 1, 31),
+            repositoryAliases: ["backlog"], cancellationToken: TestContext.Current.CancellationToken);
+        using var widened = ArchivedContext();
+        var again = DrawnOn(widened, new DateOnly(2026, 10, 12));
+        again.WaitForAssertion(() =>
+        {
+            var timeline = again.FindComponent<RoadmapTimeline>().Instance;
+            Assert.True(Assert.Single(timeline.Groups, group => group.Id == "budgetbeheer").Archived);
+            Assert.Contains(timeline.Bars, bar => bar.Title == "Old books");
+        });
+    }
+
     private static IReadOnlyList<string> OptionLabels(IRenderedComponent<RoadmapBand> band, string testId) =>
         [.. band.FindComponents<TagMultiSelect>()
             .Single(select => select.Instance.TestId == testId)
