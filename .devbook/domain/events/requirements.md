@@ -197,7 +197,7 @@ The system SHALL add the event an assistant's `add_knowledge_event` call describ
 ```meta
 type: requirement
 related: [.devbook/domain/events/context.md#events-area, .devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md]
-tests: unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.BacklogMcpToolsTests.The_events_tool_follows_the_events_switch_and_nothing_else
+tests: [integration:dotnet:Backlog.HostComposition.UnitTests.McpEndpointGateTests.Tool_withdrawn, integration:dotnet:Backlog.HostComposition.UnitTests.McpEndpointGateTests.A_call_to_the_withdrawn_tool, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.BacklogMcpToolsTests.The_events_tool_follows_the_events_switch_and_nothing_else]
 ```
 
 The system SHALL leave `add_knowledge_event` out of the MCP server's tool list, and answer a call to it as an unknown tool, while the `events` flag is off.

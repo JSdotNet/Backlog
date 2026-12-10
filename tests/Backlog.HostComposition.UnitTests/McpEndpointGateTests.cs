@@ -10,6 +10,7 @@ using Backlog.Desktop.UI.Extensions;
 using Backlog.Desktop.UI.Mcp;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.Mcp;
+using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sessions.Adapters.Mcp;
@@ -68,7 +69,8 @@ public class McpEndpointGateTests
         IScheduleRegister? schedules = null,
         ILoopRegister? loops = null,
         TimeProvider? time = null,
-        ILoggerProvider? logs = null)
+        ILoggerProvider? logs = null,
+        bool events = true)
         : IsolatedHarnessFactory<DesktopHarness::Program>
     {
         protected override void ConfigureHarness(IWebHostBuilder builder)
@@ -77,7 +79,7 @@ public class McpEndpointGateTests
             // the last registration of a service wins.
             builder.ConfigureServices(services =>
             {
-                services.AddSingleton<IAppFeatureSettings>(new FixedFeatures(sessions, sessionRequests));
+                services.AddSingleton<IAppFeatureSettings>(new FixedFeatures(sessions, sessionRequests, events));
 
                 // A recording double rather than the real run store, which files
                 // runs under this machine's shared state: a test run is not a run.
@@ -114,7 +116,7 @@ public class McpEndpointGateTests
     /// endpoint itself — the MCP server is always on — so what is switchable here
     /// is a context's key, which decides which of its tools the endpoint lists.
     /// </summary>
-    private sealed class FixedFeatures(bool sessions = true, bool sessionRequests = true) : IAppFeatureSettings
+    private sealed class FixedFeatures(bool sessions = true, bool sessionRequests = true, bool events = true) : IAppFeatureSettings
     {
         public event Action? Changed;
 
@@ -126,6 +128,7 @@ public class McpEndpointGateTests
         {
             _ when string.Equals(key, SessionFeatures.Sessions, StringComparison.Ordinal) => sessions,
             _ when string.Equals(key, SessionFeatures.SessionRequests, StringComparison.Ordinal) => sessionRequests,
+            _ when string.Equals(key, EventsFeatures.Events, StringComparison.Ordinal) => events,
             _ => true
         };
 
@@ -679,6 +682,47 @@ public class McpEndpointGateTests
         Assert.Contains("Unknown tool", body, StringComparison.Ordinal);
         Assert.DoesNotContain("needs worktree", body, StringComparison.Ordinal);
     }
+
+    /// <summary>
+    /// <c>events/requirements.md#requirement-the-mcp-tool-is-withdrawn-while-the-area-is-off</c>,
+    /// through the harness's own pipeline: with <c>events</c> off, <c>tools/list</c> does not
+    /// name <c>add_knowledge_event</c>, and every other area is still listed — so the
+    /// tool is missing because the switch says so, not because nothing was published.
+    /// </summary>
+    [Fact]
+    public async Task Tool_withdrawn()
+    {
+        await using var harness = new Harness(events: false);
+        using var client = harness.CreateClient();
+
+        var body = await ListToolsAsync(client);
+
+        Assert.DoesNotContain($"\"{AddKnowledgeEvent}\"", body, StringComparison.Ordinal);
+        Assert.All(
+            WorkMcpTools.Tracker.ToolNames,
+            tool => Assert.Contains($"\"{tool}\"", body, StringComparison.Ordinal));
+    }
+
+    /// <summary>And the other half: a client that cached a list taken while the area was
+    /// on calls the tool and is answered as for a name the server never published.</summary>
+    [Fact]
+    public async Task A_call_to_the_withdrawn_tool()
+    {
+        await using var harness = new Harness(events: false);
+        using var client = harness.CreateClient();
+
+        var body = await CallToolAsync(client, AddKnowledgeEvent, new { title = "Techorama", start = "2027-05-12" });
+
+        // The body is one server-sent event whose JSON escapes the quotes, so the
+        // answer is read out of it rather than searched for in the raw text.
+        var data = body.Split('\n').Single(line => line.StartsWith("data: ", StringComparison.Ordinal))["data: ".Length..];
+        var result = JsonNode.Parse(data)!["result"]!;
+        Assert.True((bool)result["isError"]!);
+        Assert.EndsWith($"Unknown tool: '{AddKnowledgeEvent}'", (string)result["content"]![0]!["text"]!, StringComparison.Ordinal);
+    }
+
+    /// <summary>The Events MCP tool's name, spelled out as a caller sends it on the wire.</summary>
+    private const string AddKnowledgeEvent = "add_knowledge_event";
 
     /// <summary>
     /// <c>open_window</c> is behind no flag (local ADR 0043 §7): listed with an area
