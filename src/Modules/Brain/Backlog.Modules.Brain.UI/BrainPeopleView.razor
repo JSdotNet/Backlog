@@ -1,0 +1,421 @@
+@implements IDisposable
+@using global::Backlog.UI.Components.Badges
+
+@*
+    The People collection as a view of its own (.devbook/domain/brain/features.md#people,
+    the design canvas's People artboard without its agenda): Search, the cards grouped
+    by organisation, and the selected person beside them with the meetings that name
+    them and the notes that link to them. The life lens narrows all of it to that
+    life; Show hidden brings back the notes under a deeper ignored folder. Everything
+    it shows is read through IBrainPeople; the one file it changes is the note Add
+    person writes.
+*@
+
+<div class="brain-people" data-testid="brain-people">
+    <div class="brain-people__header">
+        <h2 class="brain-people__title" data-testid="brain-people-title">People</h2>
+        <SearchBox Value="@_search"
+                   ValueChanged="OnSearch"
+                   Placeholder="Name, organisation or role"
+                   AriaLabel="Search people"
+                   DebounceMilliseconds="0"
+                   CssClass="brain-people__search"
+                   TestId="brain-people-search" />
+        <AppButton Variant="ButtonVariant.Primary"
+                   CssClass="brain-people__add"
+                   OnClick="OpenAdd"
+                   TestId="brain-people-add">Add person</AppButton>
+    </div>
+
+    <Alert Message="@_error" TestId="brain-people-error" Role="alert" />
+
+    <div class="brain-people__body">
+        <section class="brain-people__panel brain-people__list" aria-label="People">
+            @if (!_loaded)
+            {
+                <EmptyState Title="Reading the people" TestId="brain-people-reading" />
+            }
+            else if (View.Cards.Count == 0)
+            {
+                <EmptyState Title="No people match" TestId="brain-people-none" />
+            }
+            else
+            {
+                @foreach (var (group, index) in View.Groups.Select((group, index) => (group, index)))
+                {
+                    var headingId = $"{ListId}-{index}";
+                    <section class="brain-people__group" aria-labelledby="@headingId" data-testid="brain-people-group">
+                        <h3 class="brain-people__group-name" id="@headingId">
+                            <span data-testid="brain-people-group-name">@group.Label</span>
+                            <Badge BaseClass="brain-people__tally" Kind="" TestId="brain-people-group-count">@group.People.Count</Badge>
+                        </h3>
+                        <ul class="brain-people__cards" role="list">
+                            @foreach (var person in group.People)
+                            {
+                                var lastMet = View.LastMet.GetValueOrDefault(person.Path);
+                                <li>
+                                    <AppButton Variant="ButtonVariant.None"
+                                               BaseClass="brain-people__card"
+                                               CssClass="@(IsSelected(person) ? "brain-people__card--selected" : null)"
+                                               aria-pressed="@(IsSelected(person) ? "true" : "false")"
+                                               data-path="@person.Path"
+                                               OnClick="@(() => Select(person))"
+                                               TestId="brain-people-card">
+                                        <span class="brain-people__initials" aria-hidden="true" data-testid="brain-people-card-initials">@person.Initials</span>
+                                        <span class="brain-people__text">
+                                            <span class="brain-people__name" data-testid="brain-people-card-name">@person.Name</span>
+                                            @if (person.Role is { } role)
+                                            {
+                                                <span class="brain-people__role" data-testid="brain-people-card-role">@role</span>
+                                            }
+                                        </span>
+                                        <span class="brain-people__marks">
+                                            @if (BrainLife.Parse(person.Life) is { } life)
+                                            {
+                                                <Badge BaseClass="brain-people__pill" Kind="" CssClass="@($"brain-people__pill--{life}")" TestId="brain-people-card-life">@BrainLife.Label(life)</Badge>
+                                            }
+                                            @if (lastMet is { } met)
+                                            {
+                                                <span class="brain-people__met" data-testid="brain-people-card-met">@BrainPeople.MetLabel(met)</span>
+                                            }
+                                        </span>
+                                    </AppButton>
+                                </li>
+                            }
+                        </ul>
+                    </section>
+                }
+            }
+        </section>
+
+        @if (Selected is { } selected)
+        {
+            var met = BrainPeople.Met(selected, View.Meetings);
+            var mentions = BrainPeople.MentionsOf(selected, View.Mentions);
+            <aside class="brain-people__panel brain-people__detail" aria-label="Selected person" data-testid="brain-people-detail">
+                <div class="brain-people__detail-head">
+                    <span class="brain-people__initials brain-people__initials--large" aria-hidden="true">@selected.Initials</span>
+                    <div class="brain-people__text">
+                        <h3 class="brain-people__detail-name" data-testid="brain-people-detail-name">@selected.Name</h3>
+                        <span class="brain-people__role" data-testid="brain-people-detail-by">@DetailLine(selected)</span>
+                    </div>
+                </div>
+
+                <div class="brain-people__section">
+                    <h4 class="brain-people__heading" data-testid="brain-people-met-heading">Met · @met.Count</h4>
+                    @if (met.Count > 0)
+                    {
+                        <ul class="brain-people__rows" role="list" data-testid="brain-people-met">
+                            @foreach (var meeting in met)
+                            {
+                                <li>
+                                    <AppButton Variant="ButtonVariant.None"
+                                               BaseClass="brain-people__row"
+                                               Disabled="@(OnOpenNote is null)"
+                                               data-path="@meeting.Path"
+                                               OnClick="@(() => OpenAsync(meeting.Path))"
+                                               TestId="brain-people-met-row">
+                                        <span class="brain-people__row-title" data-testid="brain-people-met-title">@meeting.Title</span>
+                                        <span class="brain-people__row-line" data-testid="brain-people-met-date">@BrainMeetings.LongDate(meeting.Date)</span>
+                                    </AppButton>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+
+                <div class="brain-people__section">
+                    <h4 class="brain-people__heading" data-testid="brain-people-mentions-heading">Mentioned in · @mentions.Count</h4>
+                    @if (mentions.Count > 0)
+                    {
+                        <ul class="brain-people__rows" role="list" data-testid="brain-people-mentions">
+                            @foreach (var mention in mentions)
+                            {
+                                <li>
+                                    <AppButton Variant="ButtonVariant.None"
+                                               BaseClass="brain-people__row"
+                                               Disabled="@(OnOpenNote is null)"
+                                               data-path="@mention.NotePath"
+                                               OnClick="@(() => OpenAsync(mention.NotePath))"
+                                               TestId="brain-people-mention-row">
+                                        <span class="brain-people__row-title" data-testid="brain-people-mention-title">@mention.Title</span>
+                                        <span class="brain-people__row-line">@mention.NotePath</span>
+                                    </AppButton>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+
+                <code class="brain-people__path" data-testid="brain-people-path">@selected.Path</code>
+            </aside>
+        }
+    </div>
+</div>
+
+<Modal Open="@_adding"
+       OpenChanged="OnAddOpenChanged"
+       Title="Add person"
+       CssClass="brain-people-add"
+       TestId="brain-people-add-dialog">
+    <ChildContent>
+        <div class="brain-people-add__form">
+            <TextField Label="Name" @bind-Value="_newName" TestId="brain-people-add-name" />
+            <TextField Label="Role" @bind-Value="_newRole" TestId="brain-people-add-role" />
+            <TextField Label="Organisation" @bind-Value="_newOrganisation" TestId="brain-people-add-organisation" />
+            <RadioGroup TValue="string"
+                        Options="@Lives"
+                        @bind-Value="_newLife"
+                        OptionLabel="@BrainLife.Label"
+                        AriaLabel="Life"
+                        OptionTestId="@(life => $"brain-people-add-{life}")"
+                        TestId="brain-people-add-life" />
+            <Alert Message="@_addError" TestId="brain-people-add-error" Role="alert" />
+            <ButtonGroup AriaLabel="Add person actions" CssClass="brain-people-add__actions" TestId="brain-people-add-actions">
+                <AppButton Variant="ButtonVariant.Primary"
+                           OnClick="AddAsync"
+                           Disabled="@(string.IsNullOrWhiteSpace(_newName) || _busy)"
+                           Busy="_busy"
+                           BusyLabel="Adding"
+                           TestId="brain-people-add-save">Add person</AppButton>
+                <AppButton Variant="ButtonVariant.Ghost"
+                           Disabled="_busy"
+                           OnClick="CloseAdd"
+                           TestId="brain-people-add-cancel">Cancel</AppButton>
+            </ButtonGroup>
+        </div>
+    </ChildContent>
+</Modal>
+
+@code {
+    private static readonly IReadOnlyList<string> Lives = [BrainLife.Work, BrainLife.Personal];
+
+    /// <summary>The people, read and written through.</summary>
+    [Parameter, EditorRequired]
+    public IBrainPeople People { get; set; } = null!;
+
+    /// <summary>The Brain's source, whose change — a write, a sync, a rebuilt
+    /// database — reads the people again.</summary>
+    [Parameter]
+    public IDevbookPersonalSource? Source { get; set; }
+
+    /// <summary>The life lens; null shows every note.</summary>
+    [Parameter]
+    public IBrainLifeLensChoice? LifeLens { get; set; }
+
+    /// <summary>Show hidden: whether the notes under a deeper ignored folder show.</summary>
+    [Parameter]
+    public bool ShowHidden { get; set; }
+
+    /// <summary>Opens a note, by its path from the Brain's root, in the pane; null
+    /// leaves the Met and Mentioned in rows unpressable.</summary>
+    [Parameter]
+    public Func<string, Task>? OnOpenNote { get; set; }
+
+    private readonly string ListId = $"brain-people-{Guid.NewGuid():n}";
+
+    private BrainPeopleRead _read = BrainPeopleRead.Empty;
+    private bool _loaded;
+    private bool _isDisposed;
+    private int _reads;
+    private readonly CancellationTokenSource _disposed = new();
+    private string? _search;
+    private string? _selectedPath;
+    private string? _error;
+
+    private bool _adding;
+    private bool _busy;
+    private string? _newName;
+    private string? _newRole;
+    private string? _newOrganisation;
+    private string _newLife = BrainLife.Work;
+    private string? _addError;
+
+    private IDevbookPersonalSource? _subscribedSource;
+    private IBrainLifeLensChoice? _subscribedLens;
+
+    private BrainLifeLens Lens => LifeLens?.Lens ?? BrainLifeLens.All;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!ReferenceEquals(_subscribedSource, Source))
+        {
+            if (_subscribedSource is not null) _subscribedSource.Changed -= OnSourceChanged;
+            _subscribedSource = Source;
+            if (_subscribedSource is not null) _subscribedSource.Changed += OnSourceChanged;
+        }
+
+        if (!ReferenceEquals(_subscribedLens, LifeLens))
+        {
+            if (_subscribedLens is not null) _subscribedLens.Changed -= OnLensChanged;
+            _subscribedLens = LifeLens;
+            if (_subscribedLens is not null) _subscribedLens.Changed += OnLensChanged;
+        }
+
+        if (!_loaded) await ReloadAsync();
+    }
+
+    private void OnSourceChanged() => _ = InvokeAsync(async () =>
+    {
+        await ReloadAsync();
+        StateHasChanged();
+    });
+
+    private void OnLensChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private async Task ReloadAsync()
+    {
+        if (_isDisposed) return;
+
+        var reading = ++_reads;
+        BrainPeopleRead read;
+        try
+        {
+            read = await People.ReadAsync(_disposed.Token);
+        }
+        catch (OperationCanceledException) when (_isDisposed)
+        {
+            return;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // Read, though it failed: the error says why, and what was read stays.
+            if (reading != _reads || _isDisposed) return;
+            _error = $"The people could not be read: {exception.Message}";
+            _loaded = true;
+            return;
+        }
+
+        if (reading != _reads || _isDisposed) return;
+        _read = read;
+        _error = null;
+        _loaded = true;
+    }
+
+    /// <summary>What the cards and the person picked are drawn from, worked out
+    /// once per read, search, lens and Show hidden rather than per card per render.</summary>
+    private sealed record PeopleView(
+        IReadOnlyList<BrainOrganisation> Groups,
+        IReadOnlyList<BrainPerson> Cards,
+        IReadOnlyList<BrainMeeting> Meetings,
+        IReadOnlyList<BrainPersonMention> Mentions,
+        IReadOnlyDictionary<string, DateOnly?> LastMet);
+
+    private PeopleView? _view;
+    private (BrainPeopleRead Read, string? Search, BrainLifeLens Lens, bool ShowHidden) _viewKey;
+
+    private PeopleView View
+    {
+        get
+        {
+            var key = (_read, _search, Lens, ShowHidden);
+            if (_view is { } held && ReferenceEquals(_viewKey.Read, key._read) && _viewKey.Search == key._search
+                && _viewKey.Lens == key.Lens && _viewKey.ShowHidden == key.ShowHidden)
+            {
+                return held;
+            }
+
+            bool Visible(bool hidden, string? life) => (ShowHidden || !hidden) && Lens.Shows(life);
+
+            var groups = BrainPeople.Groups(_read.People.Where(person => Visible(person.Hidden, person.Life) && BrainPeople.Matches(person, _search)));
+            var cards = groups.SelectMany(group => group.People).ToList();
+            IReadOnlyList<BrainMeeting> meetings = [.. _read.Meetings.Where(meeting => Visible(meeting.Hidden, meeting.Life))];
+
+            // A hidden note is never among the links: the store leaves it out.
+            IReadOnlyList<BrainPersonMention> mentions = [.. _read.Mentions.Where(mention => Lens.Shows(mention.Life))];
+            var lastMet = cards.ToDictionary(person => person.Path, person => BrainPeople.LastMet(person, meetings), StringComparer.Ordinal);
+
+            _viewKey = key;
+            return _view = new PeopleView(groups, cards, meetings, mentions, lastMet);
+        }
+    }
+
+    private BrainPerson? Selected =>
+        View.Cards.FirstOrDefault(person => string.Equals(person.Path, _selectedPath, StringComparison.Ordinal)) ?? View.Cards.FirstOrDefault();
+
+    private bool IsSelected(BrainPerson person) => string.Equals(person.Path, Selected?.Path, StringComparison.Ordinal);
+
+    private void Select(BrainPerson person) => _selectedPath = person.Path;
+
+    private void OnSearch(string value) => _search = value;
+
+    private async Task OpenAsync(string path)
+    {
+        if (OnOpenNote is { } open) await open(path);
+    }
+
+    private static string DetailLine(BrainPerson person) =>
+        string.Join(" · ", new[] { person.Role, person.Organisation }.OfType<string>());
+
+    /// <summary>Add person opens on the lens's life, work under All; what was typed
+    /// before closing is kept.</summary>
+    private void OpenAdd()
+    {
+        _adding = true;
+        _addError = null;
+        _newLife = Lens.Life() ?? BrainLife.Work;
+    }
+
+    private Task OnAddOpenChanged(bool open)
+    {
+        if (open) OpenAdd();
+        else CloseAdd();
+        return Task.CompletedTask;
+    }
+
+    private void CloseAdd()
+    {
+        if (_busy) return;
+
+        _adding = false;
+        _addError = null;
+    }
+
+    private async Task AddAsync()
+    {
+        if (_isDisposed || _busy || string.IsNullOrWhiteSpace(_newName)) return;
+
+        _busy = true;
+        _addError = null;
+        try
+        {
+            var written = await People.AddAsync(new BrainPersonDraft(_newName, _newRole, _newOrganisation, _newLife), _disposed.Token);
+            if (!written.Written)
+            {
+                _addError = written.Error;
+                return;
+            }
+
+            _adding = false;
+            _search = null;
+            _selectedPath = written.RelativePath;
+            _newName = _newRole = _newOrganisation = null;
+            await ReloadAsync();
+        }
+        catch (OperationCanceledException) when (_isDisposed)
+        {
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _addError = $"The person could not be written: {exception.Message}";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_isDisposed) return;
+
+        _isDisposed = true;
+        if (_subscribedSource is not null) _subscribedSource.Changed -= OnSourceChanged;
+        if (_subscribedLens is not null) _subscribedLens.Changed -= OnLensChanged;
+        _disposed.Cancel();
+
+        // A read or a write still running resumes on _isDisposed, never on the
+        // token, so the source can go now.
+        _disposed.Dispose();
+    }
+}

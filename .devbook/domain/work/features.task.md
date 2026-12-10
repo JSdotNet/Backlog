@@ -1329,7 +1329,7 @@ app.
 
 ```meta
 type: feature
-related: [.devbook/domain/work/domain.task.md#task, .devbook/arc42/08-crosscutting-concepts.md#task-sync, .devbook/arc42/07-deployment-view.md#cloud-deployment-azure, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md, .devbook/domain/work/requirements.task.md#multi-device-sync, .devbook/domain/sync/features.md#syncing-between-devices]
+related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/sync/context.md, .devbook/arc42/07-deployment-view.md#cloud-deployment-azure, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md, .devbook/domain/work/requirements.task.md#multi-device-sync, .devbook/domain/sync/features.md#syncing-between-devices]
 depends-on: [.devbook/domain/work/features.task.md#task-creation]
 ```
 
@@ -1357,7 +1357,7 @@ identity, and the sync service refuses any call without a valid token. The
 task change feed is pushed and pulled through the sync service, which
 keeps devices, pairing codes and the task replica in Azure Cosmos DB. The
 desktop's replica merge applies the later-edit-wins rule to each pulled copy; see
-[Task Sync](../../arc42/08-crosscutting-concepts.md#task-sync).
+[Task Sync](../sync/context.md).
 
 ## Backup to a repository
 

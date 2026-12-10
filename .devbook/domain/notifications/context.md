@@ -4,7 +4,8 @@
 index: root
 type: context
 c4: [backlog.desktop.notifications]
-related: [.devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/08-crosscutting-concepts.md#notifications, .devbook/arc42/05-building-block-view.md#cloud-service, .devbook/arc42/06-runtime-view.md#notification-reply, .devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/design/interaction-guidelines.md#focus-and-selection]
+related: [.devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/05-building-block-view.md#cloud-service, .devbook/arc42/06-runtime-view.md#notification-reply, .devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/design/interaction-guidelines.md#focus-and-selection, .devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/tech/cloud.md#azure-web-pubsub, .devbook/tech/cloud.md#azure-notification-hubs]
+code: [src/Modules/Notifications]
 ```
 
 Notifications lets a desktop instance tell the person something, or ask them
@@ -50,7 +51,7 @@ Android is the only phone platform. The local decision behind the storage and
 the realtime nudge is `.devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md`.
 
 The port other contexts publish through, the owner's store and what is built are
-[Notifications](../../arc42/08-crosscutting-concepts.md#notifications); the sync
+[Notifications](context.md); the sync
 service's nudge and push adapters are the
 [Cloud Service](../../arc42/05-building-block-view.md#cloud-service) building block's.
 The owner desktop's sync exchange reads its notifications through
@@ -113,6 +114,93 @@ the moment it redeemed the code, so its question stays open. Only the device who
 
 A remark typed on this desktop raises no alert, nor does one made more than a day
 before it arrives, so a first pull raises none.
+
+The Notifications component holds the notifications raised on any device, and lets a
+person read, answer and dismiss them. Notifications are an owned document kind per
+local ADR 0039, and what one means is the
+[Notifications context](context.md)'s. Carrying a
+notification between devices is Sync's. The mobile app runs the same module.
+
+**Notifications**
+
+Every context that needs to tell the person something, or ask them a question,
+publishes through one port, `INotifications`, in
+`Backlog.Modules.Notifications.Abstractions`. No context builds its own channel
+between devices. Local ADR 0039 records the decision, and the
+[Notifications context](context.md) owns the model.
+
+These parts are built:
+
+- **The owner's side:** the port, the handler and probe contracts, the `notifications`
+  table in `backlog.db`, the answer replay and the startup probe pass, and each subject
+  context's close and probe.
+- **The transport:** the two replica containers, the sync routes and the owner desktop's
+  exchange, and the desktops' Web PubSub nudge.
+- **The first publishers:** a run's Personal Validation, the device that redeemed a
+  pairing code, and a remark left on another device.
+- **The screens:** the desktop's notification centre and the phone's pager and answer
+  screens.
+- **The Android phone push:** deployed on 2026-11-04. No push reaches a phone until the
+  hub has its FCM credential.
+
+- **Publishing:** A source on a desktop calls `PublishAsync` to publish an alert or a
+  question, and that desktop becomes the notification's owner instance.
+- **Answering:** A source that asks questions registers an `INotificationAnswerHandler`
+  for its source name. The owner hands the handler the accepted answer, at least once.
+- **Ending:** The context that owns a notification's subject calls `CloseForSubjectAsync`
+  from wherever it notices the end, a change synced in from another device included.
+  The context applies that change itself. Its `INotificationSubjectProbe` answers
+  at startup and after a sync, to catch an end the owner missed. Sessions also asks its
+  own probe every five minutes about the runs that open Personal Validation questions are about.
+- **Clearing:** On the person's request, an agent calls `clear_notifications` on the owner
+  desktop. It is a `work:admin` tool, so Windows Hello confirms every call (local ADR 0058 §4
+  and §6). It acknowledges the alerts older than a cutoff, 7 days by default, through the
+  centre, and, only when asked, closes the old questions through `CloseAsync`, never one a
+  live session or a run's gate waits on. Each write is the owner's own, so the exchange
+  pushes it like any other settle.
+- **Storage:** The owner keeps SQLite as its local store, and notifications replicate
+  through the `notifications` container, which expires them 30 days after they close.
+  Replies wait in `notificationReplies` until the owner deletes them.
+- **Exchange:** The owner desktop pushes what it published or settled. It lists the
+  replies addressed to it every two minutes while a question is open. It accepts
+  the first valid reply, rejects the rest as already answered, closed or invalid, and puts
+  each rejection on the notification it pushes next. A quiet desktop sends nothing.
+- **Realtime:** A nudge only says "pull now". Desktops get it through Azure Web PubSub, one group per owner, on a
+  socket the sync service's negotiate route hands out. The Android phone gets it through
+  Azure Notification Hubs to FCM, as a data-only push with the tray text. It goes only when a
+  notification is published or changes state. While a desktop's socket is down, its
+  two-minute reply poll is the fallback.
+
+- **One writer per document.** Only the owner instance writes a notification
+  ([invariant](domain.invariants.md#invariant-only-the-owner-instance-changes-a-notification)).
+  A viewer writes a reply document once, and the owner accepts or rejects it, by
+  [Answering from another device](requirements.md#answering-from-another-device).
+- **Push payloads hold no body.** A push carries the id, kind, severity, state,
+  title, summary and origin, from the push preview the owner writes on the
+  envelope, and never the body. An OS notification shows the title and the
+  summary, with the origin's "System · Place" as its attribution line. A source
+  can mark a notification private, and the summary then reads "Backlog has a
+  question for you"; the origin still travels, since it holds no content.
+- **Every notification says where it came from.** Its optional
+  [origin](domain.md#origin) names the system, the place
+  in it, who asked and how. It is shown everywhere a notification appears and is
+  never used to route: the source does that.
+- **Logs never hold content.** The service and the apps never log a body or the
+  text of an open answer. One trace follows each notification from publish to
+  answer, with the reply hop as a linked span. The metrics are time to first
+  view, time to answer, rejected replies and push failures. The sync service
+  counts pushes as `backlog.sync.push_sent` and contained failures as
+  `backlog.sync.push_failed`, tagged with the call that failed. No log line holds
+  an FCM token.
+- **Who may answer.** The sync API accepts a reply only from a device under the
+  same owner, and the owner checks again, by the
+  [reply invariants](domain.invariants.md#invariant-a-reply-comes-from-the-same-owner);
+  a reply from a device not paired now is `reply.unpaired_device`.
+- **The flag is per device.** Off on a phone means no push and no Notifications tab. Off on a
+  desktop means its sources fall back to toasts, and an MCP `ask` answers that
+  notifications are not available.
+- **The sync service still scales to zero.** No connection to the sync service
+  stays open. Web PubSub holds the desktop connections instead.
 
 ## Owner screens
 
@@ -214,6 +302,29 @@ Agents reach this context through the [MCP channel](../../arc42/05-building-bloc
 
 The channel's own `ChangeTools` publishes its restore proposal through this context's port, as any other source does.
 
+## Interfaces
+
+- **The notification centre:** `NotificationCentrePane` and `NotificationsSurface` in
+  `Backlog.Modules.Notifications.UI`, with the waiting badge and the settings.
+- **The ports:** `INotifications`, which every context raises a notification through,
+  `INotificationAnswerHandler` and the other interfaces in
+  `Backlog.Modules.Notifications.Abstractions`.
+- **The MCP tool groups** in `Backlog.Modules.Notifications.Adapters/Mcp`, declared by
+  `NotificationsMcpTools`: `NotificationTools`, `NeedsYouTools`, `ClearTools`
+  (`clear_notifications`, under `work:admin`) and the change journal's `ChangeTools`.
+
+## Structure
+
+| Project | Holds |
+| --- | --- |
+| `Backlog.Modules.Notifications.Abstractions` | The ports, which reference only the shared kernel |
+| `Backlog.Modules.Notifications` | The notification model, its services and the toasts |
+| `Backlog.Modules.Notifications.UI` | The centre, the surface and the settings |
+
+The module holds one aggregate, a notification:
+
+![Code — Notifications](c4:backlog-desktop-notifications-code)
+
 ## Dependencies
 
 Notifications is downstream of Sync and upstream of every context that publishes.
@@ -273,3 +384,19 @@ contract, as an open host service.
   code expires unredeemed.
 - **Devbook.** It closes the alert when the remark is resolved.
 - **Tasks.** A task ends when it is marked Done, archived or deleted.
+
+What the block depends on:
+
+| Dependency | Mechanism |
+| --- | --- |
+| Shared kernel, UI Components | Project references |
+
+What depends on the block:
+
+| Dependent | Mechanism |
+| --- | --- |
+| Shell, `Backlog.Desktop.UI` | Offers the centre |
+| `Backlog.Desktop.Composition`, `Backlog.Mobile` | Register the module |
+| `Infrastructure.Sqlite` | Stores notifications |
+| `Backlog.Modules.Sync.Adapters` | Replicates notifications and replies |
+| Devbook, Sessions, Spec Manager and MCP adapters | Raise notifications through `INotifications` |

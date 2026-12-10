@@ -14,7 +14,7 @@ deployable unit.
 
 Which folder keeps a fact, and how a task loads one, is "One folder keeps a fact" in
 `devbook-writing.md`. `arc42/` ranks first, so it keeps what it shares with any other folder
-except a business rule and a term. Load it for architecture, decision, debt, and blueprint
+except a business rule, a term, and a bounded context's whitebox. Load it for architecture, decision, debt, and blueprint
 work, and for other work only when it depends on a documented constraint, decision, or view.
 
 ## Structure
@@ -41,7 +41,7 @@ when a chapter has real content — do not scaffold empty placeholders):
     generated/                   (what a script writes from the code; no person edits it)
   adr/                           (decision records — NNNN-<concern>.md, one per technical concern)
   tdr/                           (technical debt records — NNNN-<slug>.md, one per item)
-  building-blocks/               (one whitebox per building block that outgrows chapter 5)
+  building-blocks/               (one file per building block pulled in from outside the repository)
 ```
 
 ## Folder rules
@@ -132,15 +132,15 @@ has nowhere to go but `code`.
 
 A `domain/` bounded context lives in the element that hosts it: a `container` when
 it ships as a service of its own, or a `component` of the container that hosts it as
-a module. Its `context.md` names that element in `c4`. A relationship between two
+a module. Its `context.md` names that element in `c4` and keeps its whitebox, per
+"Building block or bounded context" below. A relationship between two
 contexts' elements opens its description with the DDD pattern —
 `"ACL: reads the order total"` — one of `ACL`, `Customer/Supplier`, `Conformist`,
 `Partnership`, `Shared Kernel`, or `OHS + Published Language`, and the element carries
 the subdomain class as a tag: `Core`, `Supporting`, or `Generic`. A generated
 component takes it from its source, through `c4-components`. A published
-language used across contexts and a strategic rule that constrains how they
-collaborate are sections of `08-crosscutting-concepts.md`. There is no context map
-beside the workspace.
+language and a strategic rule between contexts are `domain/`'s, per "Cross-cutting
+concepts" below. There is no context map beside the workspace.
 
 A chapter shows a view with an image embed addressed by the view's key,
 `![Containers](c4:containers)` — the same form as `shot:` and `scenario:`. Embed
@@ -149,10 +149,10 @@ each view in exactly one section, in the chapter its kind belongs to:
 | View kind | Embedded in |
 | --- | --- |
 | `systemLandscape`, `systemContext` | `03-context-and-scope.md` |
-| `container`, `component` | `05-building-block-view.md` or a `building-blocks/<slug>.md` |
-| `dynamic` | `06-runtime-view.md` or a building block's `## Runtime` |
+| `container`, `component` | `05-building-block-view.md`, a `building-blocks/<slug>.md`, or a context's `context.md` |
+| `dynamic` | `06-runtime-view.md`, or the `## Runtime` of a building block or a `context.md` |
 | `deployment` | `07-deployment-view.md` |
-| `image` | the component's `building-blocks/<slug>.md`, under `## Structure` |
+| `image` | the component's `context.md` or `building-blocks/<slug>.md`, under `## Structure` |
 
 A component's code is the one level with no element: show it as an `image` view
 on the component, `image <component> <key> { mermaid c4/generated/<file>.mmd }`,
@@ -175,7 +175,7 @@ excuses nothing is reported. Each finding warns below `policy.testing.level` 3 a
 fails the check from 3.
 
 A chapter in `arc42/` or `domain/` names workspace elements in `c4` and
-`c4-touches`, and a building block names its code folders in `code`, as
+`c4-touches`, and a building block or a `context.md` names its code folders in `code`, as
 `devbook-chapter-metadata.md` defines them.
 
 ## Decision records (`adr/`)
@@ -197,8 +197,8 @@ links that chapter and never restates it. A decision an organization already
 records elsewhere is linked, not copied.
 
 For a technology, the test reads: could a dependency-update pull request reverse the
-choice inside one building block, without migrating data or changing a contract
-another block relies on?
+choice inside one container or context, without migrating data or changing a contract
+another part relies on?
 
 | Answer | The choice | Where it lives |
 | --- | --- | --- |
@@ -230,9 +230,18 @@ Each record, in this order:
 
 - The standing choice, in one or two sentences under the title, before any
   section.
-- `## Why` — the reasons that carry it, as they stand today.
+- `## Why` — the reasons that carry it, as they stand today. Name each
+  constraint and assumption the choice rests on as a fact a reader can check
+  is still true: "the shipping system takes at most 50 calls a second", not
+  "for throughput". The code shows what was chosen and never what it was
+  chosen against, so this is where a later reader learns whether the choice
+  still holds. A constraint that has gone reopens the concern as a
+  `## Proposed` change, per below; it never leaves the record silently stale.
 - `## Rejected` — each alternative considered and the reason it lost. Someone
   arriving to propose one of them should find it here.
+- `## Consequences` — what the choice costs and the risks it accepts, one line
+  each, linking the `tdr/` record of any debt it takes on. Omit the section
+  only when the choice costs nothing a reader would weigh.
 - `## History` — a table headed `| Date | Change | Why |`, newest first, one
   row per decision: the date, what changed, and why in a clause. The bottom row
   is the concern's first choice. The header is fixed, so a reader can list one
@@ -272,6 +281,11 @@ PostgreSQL 16 through EF Core, one database per bounded context.
 \`\`\`meta
 \`\`\`
 
+## Consequences
+
+\`\`\`meta
+\`\`\`
+
 ## History
 
 \`\`\`meta
@@ -283,40 +297,51 @@ PostgreSQL 16 through EF Core, one database per bounded context.
 | 2026-03-01 | SQL Server. | The team knew it. |
 ```
 
-## Building block records (`building-blocks/`)
+## Building block or bounded context
 
-Chapter 5 holds what the whole system shares: the level 1 landscape, the shapes
-every block has in common, and the container view of the edges between them. A block
-whose whitebox — its responsibility, the interfaces it exposes, its internal
-structure, and its dependencies — is read on its own more often than beside the
-landscape gets a file of its own under `building-blocks/`, for the same reason
-a concern gets one under `adr/`: a reader opens the block they work in, and a
-sync pass narrows to one file. Chapter 5 then links to the folder's index and
-restates nothing about a block that has a file.
+Chapter 5 holds the container view: the repository's own deployables — apps,
+services, databases — and the edges between them. What fills a part decides where
+its whitebox lives:
 
-One file per block, `building-blocks/<slug>.md`, the slug being the block's
-name as the code spells it — a plugin folder, a project, a service. Each file,
-in this order:
+| The part | Example | Its whitebox lives in |
+| --- | --- | --- |
+| Pulled in from outside the repository: an organization default package, a framework, a product or service someone else builds | Camunda, the workflow engine; Keycloak, the identity provider; an `app-defaults` package | `building-blocks/<slug>.md`, a building block |
+| A module or bounded context written in this repository | the order module, hosted as a component of the API | `domain/<context>/context.md`, per `devbook-domain.md` |
+| A deployable of this repository | the API, its database | Chapter 5's container view |
 
-- The block's responsibility, in prose under the title, before any section:
-  what it owns, what is inside it, what is outside it and where that is answered.
-- `## Interfaces` — how the block is reached: the skills, agents, commands,
-  routes, contracts, or public API it exposes, one `###` per interface where
-  each needs its own words.
-- `## Structure` — the parts inside it that carry a distinct responsibility,
-  with the invariants each one guarantees where the block has any, and the
-  block's component view embedded where the parts relate.
-- `## Runtime` — optional: the flows that cross the block, as its dynamic
-  views. A runtime scenario that crosses several blocks belongs in
-  `06-runtime-view.md`, which links here.
-- `## Dependencies` — what the block depends on and what depends on it, in
-  their actual direction, one table each, with the mechanism and the contract.
+A building block's chapter records what the outside thing gives the system and how
+it is integrated, never how it works inside. One file per block,
+`building-blocks/<slug>.md`, the slug being the name the repository uses for it —
+`camunda`, `keycloak`. Each file, in this order:
+
+- What the block gives the system, in prose under the title, before any section:
+  for Keycloak, sign-in and the tokens every API checks; for Camunda, the engine
+  that runs the order process.
+- `## Interfaces` — the interfaces the system uses: Keycloak's OpenID Connect
+  endpoints and admin API, Camunda's REST API and job workers.
+- `## Integration` — how the system wires and configures it: the realm, clients,
+  and role mapping; the deployed process models and the worker registration. Its
+  `code` names the folders that hold that wiring.
+- `## Runtime` — optional: the flows through the block, as dynamic views. A flow
+  across several parts belongs in `06-runtime-view.md`, which links here.
+- `## Dependencies` — what in the system depends on the block, and what the block
+  needs from it, one table each, with the mechanism and the contract.
 
 The rules of the folder apply unchanged: no `type`, no `depends-on`, `related`
 for every cross-reference, and the top-level block doubling as the file-level
-one. That block carries `c4`, the block's element, and `code`, its folders. The
-folder's index (`README.md`, `index: root`) lists every block with its
-responsibility in one line.
+one. That block carries `c4`, the block's element, and `code`. The folder's index
+(`README.md`, `index: root`) lists every block with what it gives the system in one
+line, and chapter 5 links to it and restates nothing a block file holds.
+
+## Cross-cutting concepts
+
+`08-crosscutting-concepts.md` holds a concept only when it passes this test:
+
+| The concept | Example | It lives in |
+| --- | --- | --- |
+| Defined outside any one bounded context — often adopted from an organization default or a library — and applied the same way across two or more | Feature flags; authorization | A `##` section of `08-crosscutting-concepts.md` |
+| One context's behaviour | That context's sync, notifications, or tagging | That context's `domain/` chapter: a feature, domain service, or `context.md` |
+| A published language, or a strategic rule that constrains how two contexts collaborate | The order events the billing context reads | The `context.md` of the context that publishes the language or is constrained by the rule, under `## Interfaces` or `## Dependencies` |
 
 ## Debt records (`tdr/`)
 A debt record carries one field beyond `date`, in its top-level
