@@ -375,3 +375,38 @@ The system SHALL add up a day's hours against the hours the person works that da
 - **Given** a Monday of 8 working hours holds 6 and 4 hours
 - **When** the person shows that week
 - **Then** Monday reads "10h / 8h", is marked, and says it is 2h over
+
+### Requirement: The focus goes back to what opened the hours editor
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridHoursTests.Saving_a_blocks_editor_sends_the_focus_back_to_its_chip, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridHoursTests.Closing_a_blocks_editor_without_saving_sends_the_focus_back_to_its_chip, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridHoursTests.Removing_a_block_sends_the_focus_to_the_days_add_hours, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridHoursTests.Adding_hours_sends_the_focus_back_to_the_days_add_hours]
+```
+
+The system SHALL return the keyboard focus to what opened a day's hours editor when it closes, and to the day's Add hours… once the hours are removed.
+
+#### Scenario: Changed hours
+
+- **Given** the person opened a task's hours on a day
+- **When** they save a new figure
+- **Then** the focus is back on that task's hours
+
+#### Scenario: Removed hours
+
+- **Given** the person opened a task's hours on a day
+- **When** they remove them
+- **Then** the focus is on the day's Add hours…
+
+### Requirement: Planned hours move no plan
+
+```meta
+type: requirement
+```
+
+The system SHALL leave every plan's window and pace as they were when hours are set, changed or removed.
+
+#### Scenario: Hours on a planned task
+
+- **Given** a task of a plan whose window ends on 9 October
+- **When** the person sets 6 hours for it on 2 October
+- **Then** the plan's window still ends on 9 October

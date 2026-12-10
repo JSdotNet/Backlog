@@ -529,6 +529,91 @@ The system SHALL show an offline note in place of the map while the map tiles ca
 - **Then** the map area reads "The map needs a connection." and "Its tiles cannot be reached right now. The list and the editor keep working."
 - **And** the list shows every event with its number
 
+### Requirement: The map's place in the pane lasts for the session
+
+```meta
+type: requirement
+related: [.devbook/domain/events/features.md#events-map]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.Hide_map_gives_the_list_the_whole_column_and_show_map_brings_it_back_resizable, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.The_map_hidden_and_its_height_stay_for_the_session_when_the_pane_opens_again]
+```
+
+The system SHALL let the person hide the map and resize it against the list, and keep whether it shows, its height and its zoom for the session only.
+
+#### Scenario: Hide map gives the list the whole column and show map brings it back resizable
+
+- **Given** the Events pane with the map above the list
+- **When** the person hides the map
+- **Then** the list takes the whole column
+- **And** Show map brings the map back, resizable
+
+#### Scenario: The map hidden and its height stay for the session when the pane opens again
+
+- **Given** the person grew the map before hiding it
+- **When** the Events pane opens again in the same session
+- **Then** the map is hidden
+- **And** Show map brings it back at the height the person gave it
+
+### Requirement: Emptying a cost's currency keeps the cost
+
+```meta
+type: requirement
+related: [.devbook/domain/events/features.md#deciding-on-an-event, .devbook/domain/events/domain.invariants.md#invariant-a-cost-is-not-negative-and-names-its-currency]
+tests: integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.Emptying_the_currency_of_a_saved_cost_keeps_the_cost_and_says_a_currency_is_needed
+```
+
+The system SHALL keep a saved cost as it was, and say a currency is needed, when the person empties its currency in the editor.
+
+#### Scenario: Emptying the currency of a saved cost keeps the cost and says a currency is needed
+
+- **Given** "Techorama Belgium" with the saved cost 749 EUR
+- **When** the person empties the currency field
+- **Then** the event keeps the cost 749 EUR
+- **And** the field says a currency is needed
+
+### Requirement: A linked note opens where it lives
+
+```meta
+type: requirement
+related: [.devbook/domain/events/features.md#linking-notes, .devbook/domain/events/domain.md#note-link]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_talk_note_opens_the_inbox_on_that_note, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_talk_note_offers_no_jump_while_no_inbox_surface_is_registered]
+```
+
+The system SHALL open a linked Brain note in the Devbook on the Brain side, and a linked Talk note in the Inbox on that note when the host has an Inbox.
+
+#### Scenario: A Brain note opens in the Devbook
+
+- **Given** an event linking the Brain note "Techorama takeaways"
+- **When** the person opens the link
+- **Then** the Devbook shows "Techorama takeaways" on the Brain side
+
+#### Scenario: A talk note opens the inbox on that note
+
+- **Given** an event linking the Talk note "Keynote: Aspire in production"
+- **When** the person opens the link
+- **Then** the Inbox opens on that note, in the list it is filed in
+
+#### Scenario: A talk note offers no jump while no inbox surface is registered
+
+- **Given** a host with no Inbox
+- **When** the person opens an event linking the Talk note "Keynote: Aspire in production"
+- **Then** the note shows by its title with no jump
+
+### Requirement: The note picker narrows to what is typed
+
+```meta
+type: requirement
+related: [.devbook/domain/events/features.md#linking-notes]
+tests: integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.The_note_picker_narrows_its_list_to_the_notes_matching_what_is_typed
+```
+
+The system SHALL narrow the note picker's list to the notes whose title or path holds what the person types, whatever its case.
+
+#### Scenario: The note picker narrows its list to the notes matching what is typed
+
+- **Given** the Brain notes "Aspire takeaways", "Techorama notes" and "NDC Oslo"
+- **When** the person types "TECHO" in the note picker
+- **Then** the picker lists "Techorama notes" alone
+
 ## To Event route
 
 ```meta
@@ -582,6 +667,29 @@ The system SHALL create the event without dates when the capture found none.
 - **Given** an Inbox item whose capture found no date
 - **When** the person routes it To Event
 - **Then** a Spotted event with no dates and no date source exists
+
+### Requirement: A found date that breaks a rule does not stop the route
+
+```meta
+type: requirement
+related: [.devbook/domain/events/domain.invariants.md#invariant-the-end-is-not-before-the-start, .devbook/domain/events/domain.invariants.md#invariant-a-time-carries-its-utc-offset]
+tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.SpotKnowledgeEventTests.An_end_before_the_start_is_dropped_and_the_start_kept, unit:dotnet:Backlog.Modules.Events.UnitTests.SpotKnowledgeEventTests.A_start_with_a_time_and_no_offset_keeps_its_day_alone]
+```
+
+The system SHALL make the event from a routed item whose found end comes before its start by dropping the end, and from one whose found time has no offset by keeping its day alone.
+
+#### Scenario: An end before the start is dropped and the start kept
+
+- **Given** an Inbox item whose capture found a start on 28 October 2026 and an end on 26 October 2026
+- **When** the person routes it To Event
+- **Then** the event starts on 28 October 2026
+- **And** it has no end
+
+#### Scenario: A start with a time and no offset keeps its day alone
+
+- **Given** an Inbox item whose capture found 26 October 2026 at 09:00 with no offset
+- **When** the person routes it To Event
+- **Then** the event starts on 26 October 2026 with no time
 
 ## Prep tasks
 
@@ -943,6 +1051,53 @@ The system SHALL attach a Talk note chosen on an event's page on the phone to th
 - **Given** a request from the phone, and a desktop with the `events` flag off
 - **When** the desktop syncs, and the person later turns the flag on
 - **Then** the desktop keeps the request until then, and the event links the note once the flag is on
+
+### Requirement: The event's page says where a request stands
+
+```meta
+type: requirement
+related: [.devbook/domain/events/features.md#attach-a-talk-note, .devbook/domain/events/domain.md#attachment-request]
+tests: [integration:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.A_request_the_outbox_parked_says_why_on_the_event_and_goes_on_a_tap, integration:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.A_request_the_service_refused_says_why_and_attaching_again_from_the_event_sends_a_new_one]
+```
+
+The system SHALL say on an event's page on the phone whether each request to attach a note to it waits to send, was sent, was not sent with the reason and a retry, or was refused with the reason.
+
+#### Scenario: A request the outbox parked says why on the event and goes on a tap
+
+- **Given** a request to attach "Keynote" to "Techorama 2026" the phone gave up sending
+- **When** the person opens "Techorama 2026" on the phone
+- **Then** the page says the request is not sent yet, with the reason
+- **And** a tap on its retry sends it
+
+#### Scenario: A request the service refused says why and attaching again from the event sends a new one
+
+- **Given** a request to attach "Keynote" to "Techorama 2026" the service refused
+- **When** the person opens "Techorama 2026" on the phone
+- **Then** the page says why "Keynote" could not be attached
+- **And** attaching "Keynote" again sends a new request
+
+### Requirement: A Talk note names the events it is attached to
+
+```meta
+type: requirement
+related: [.devbook/domain/events/features.md#attach-a-talk-note, .devbook/domain/capture/features.md#talk-note]
+tests: [integration:dotnet:Backlog.Mobile.UI.UnitTests.EventViewProjectionTests.The_events_a_talk_note_is_attached_to_are_found_by_the_note, integration:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.A_request_the_outbox_parked_says_why_on_the_note_and_goes_on_a_tap]
+```
+
+The system SHALL show on a Talk note's page on the phone each event that lists the note, and where a request for it still on the phone stands.
+
+#### Scenario: The events a talk note is attached to are found by the note
+
+- **Given** "Techorama 2026" lists the Talk note "Keynote"
+- **When** the person opens "Keynote" on the phone
+- **Then** the note reads "Attached to" with "Techorama 2026"
+
+#### Scenario: A request the outbox parked says why on the note and goes on a tap
+
+- **Given** a request to attach "Keynote" to "Techorama 2026" the phone gave up sending
+- **When** the person opens "Keynote" on the phone
+- **Then** the note says the request is not sent yet, with the reason
+- **And** a tap on its retry sends it
 
 ### Requirement: No Events screen while the area is off
 
