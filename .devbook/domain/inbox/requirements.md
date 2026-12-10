@@ -300,7 +300,7 @@ The system SHALL decide the chosen item by a triage key through the same act its
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxKeyboardTriageTests.Components_js_decides_at_the_keydown_that_a_key_in_a_field_or_with_a_modifier_types, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxKeyboardTriageTests.The_pane_registers_for_shortcuts_and_no_inbox_markup_arms_a_server_side_prevent_default]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxKeyboardTriageTests.Components_js_decides_at_the_keydown_that_a_key_in_a_field_or_with_a_modifier_types, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxKeyboardTriageTests.The_pane_registers_for_shortcuts_and_no_inbox_markup_arms_a_server_side_prevent_default, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxKeyboardTriageTests.Typing_a_tag]
 ```
 
 The system SHALL treat as that place's key, not a shortcut, a letter pressed in a text field or dialog, with Ctrl, Alt or Meta held, or while the focus is outside the Inbox pane.
@@ -523,7 +523,7 @@ The system SHALL ask the Foundry model for an item's cards only when the reader 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.AzureFoundryInboxTriageAdvisorTests.The_user_message_carries_only_the_fields_the_decision_lets_leave, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.AzureFoundryInboxTriageAdvisorTests.The_cards_are_asked_with_the_advice_prompt_and_the_item_and_its_context_as_json]
+tests: [unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.AzureFoundryInboxTriageAdvisorTests.The_user_message_carries_only_the_fields_the_decision_lets_leave, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.AzureFoundryInboxTriageAdvisorTests.The_cards_are_asked_with_the_advice_prompt_and_the_item_and_its_context_as_json, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TriageAdvisorTests.An_item_with_a_photo]
 ```
 
 The system SHALL send the model only the item's title, link, notes, kind, source, person, tags and repository ids, plus the titles, ids, repositories and statuses of open tasks and unprocessed items, the repositories and the lists.
@@ -1687,7 +1687,7 @@ The system SHALL leave out of a batch, and name with its reason, an item whose n
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.An_item_naming_a_repository_the_workspace_does_not_know_is_left_out_and_never_registered, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.A_known_repository_is_known_whatever_its_case_or_spacing]
+tests: [unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.An_item_naming_a_repository_the_workspace_does_not_know_is_left_out_and_never_registered, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.A_known_repository_is_known_whatever_its_case_or_spacing, integration:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.Sqlite.RouteBatchWithRemovedRepositoryTests.A_repository_removed_since_the_item_was_assigned]
 ```
 
 The system SHALL leave out of a batch, and name, an item assigned to a repository the workspace does not know, and never register that repository.
@@ -2057,6 +2057,7 @@ The phone SHALL start every new entry in one editor, opened from the Inbox journ
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.NotesScreenTests.A_saved_link_to_the_notes_list, seam:dotnet:Backlog.Mobile.UI.UnitTests.NotesScreenTests.A_link_to_one_note]
 ```
 
 The phone SHALL open `/notes` as its Inbox filtered to Notes, and go on opening `/notes/new` and `/notes/{id}` in the note editor.
@@ -2394,6 +2395,7 @@ The phone SHALL pause a recording when a phone call takes the microphone, say wh
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.NoteOutboxTests.On_mobile_data]
 ```
 
 The phone SHALL upload a recording over whatever connection it has, Wi-Fi or mobile data, as it uploads a photo.
@@ -2463,7 +2465,7 @@ The desktop SHALL send each downloaded recording the app made, on a note that is
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.AzureFoundryInboxRecordingTranscriberTests.A_long_m4a_recording_goes_out_in_five_minute_parts_with_offsets_and_running_prompts, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.AzureFoundryInboxRecordingTranscriberTests.An_m4a_that_cannot_be_read_fails_with_a_reason_and_sends_nothing, unit:dotnet:Backlog.Infrastructure.AzureFoundry.UnitTests.Mp4AacReaderTests.A_classic_m4a_written_from_adts_reads_back_frame_for_frame, unit:dotnet:Backlog.Infrastructure.AzureFoundry.UnitTests.Mp4AacReaderTests.A_fragmented_m4a_reads_its_frames_from_every_fragment_in_order, unit:dotnet:Backlog.Infrastructure.AzureFoundry.UnitTests.Mp4AacReaderTests.A_cut_off_fragmented_file_reads_up_to_its_last_whole_frame, unit:dotnet:Backlog.Infrastructure.AzureFoundry.UnitTests.Mp4AacReaderTests.A_fragmented_m4a_is_cut_into_parts_with_offsets_from_its_timescale]
+tests: [unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.AzureFoundryInboxRecordingTranscriberTests.A_long_m4a_recording_goes_out_in_five_minute_parts_with_offsets_and_running_prompts, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.AzureFoundryInboxRecordingTranscriberTests.An_m4a_that_cannot_be_read_fails_with_a_reason_and_sends_nothing, unit:dotnet:Backlog.Infrastructure.AzureFoundry.UnitTests.Mp4AacReaderTests.A_classic_m4a_written_from_adts_reads_back_frame_for_frame, unit:dotnet:Backlog.Infrastructure.AzureFoundry.UnitTests.Mp4AacReaderTests.A_fragmented_m4a_reads_its_frames_from_every_fragment_in_order, unit:dotnet:Backlog.Infrastructure.AzureFoundry.UnitTests.Mp4AacReaderTests.A_cut_off_fragmented_file_reads_up_to_its_last_whole_frame, unit:dotnet:Backlog.Infrastructure.AzureFoundry.UnitTests.Mp4AacReaderTests.A_fragmented_m4a_is_cut_into_parts_with_offsets_from_its_timescale, integration:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.Sqlite.TranscribeLongRecordingTests.A_40_minute_recording_from_the_browser]
 ```
 
 The desktop SHALL transcribe an M4A recording of any length in parts of at most 5 minutes, as it does an AAC one.

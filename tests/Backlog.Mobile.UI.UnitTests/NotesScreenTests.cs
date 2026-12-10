@@ -162,6 +162,36 @@ public sealed class NotesScreenTests
     }
 
     [Fact]
+    public void A_saved_link_to_the_notes_list()
+    {
+        var tasks = new ScriptedTaskService(Note("Books to read", "Shape Up.", Now.AddDays(-1)));
+        using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now), tasks: tasks);
+
+        var app = host.Open("notes");
+
+        app.WaitForAssertion(() => Assert.EndsWith("/inbox?kind=notes", host.Navigation.Uri, StringComparison.Ordinal));
+        app.WaitForAssertion(() => Assert.Equal("true", app.Find("[data-testid='inbox-kind-notes']").GetAttribute("aria-pressed")));
+        Assert.Equal("Inbox", app.Find("h1").TextContent);
+    }
+
+    [Fact]
+    public async Task A_link_to_one_note()
+    {
+        var call = Note("Conflict cases from the call", "Last write wins for the title.", Now.AddHours(-4));
+        var tasks = new ScriptedTaskService(Note("Books to read", "Shape Up.", Now.AddDays(-1)), call);
+        using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now), tasks: tasks);
+        // An existing note is one an earlier sync already put on the phone.
+        await host.Service<NoteViewProjection>().PullAsync(TestContext.Current.CancellationToken);
+
+        var app = OpenEditor(host, $"notes/{call.Id}");
+
+        app.WaitForAssertion(() => Assert.Equal(
+            "Conflict cases from the call",
+            app.Find("[data-testid='note-editor-title'] input").GetAttribute("value")));
+        Assert.Equal("Last write wins for the title.", app.Find("[data-testid='note-editor-body'] textarea").GetAttribute("value"));
+    }
+
+    [Fact]
     public void Leaving_the_editor_before_the_second_is_up_still_saves_the_edit()
     {
         var clock = new FakeTimeProvider(Now);
