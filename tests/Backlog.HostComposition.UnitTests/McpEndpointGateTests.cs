@@ -686,12 +686,19 @@ public class McpEndpointGateTests
     /// <summary>
     /// <c>events/requirements.md#requirement-the-mcp-tool-is-withdrawn-while-the-area-is-off</c>,
     /// through the harness's own pipeline: with <c>events</c> off, <c>tools/list</c> does not
-    /// name <c>add_knowledge_event</c>, and every other area is still listed — so the
-    /// tool is missing because the switch says so, not because nothing was published.
+    /// name <c>add_knowledge_event</c> while the same harness with the area on does, and
+    /// the tracker's tools are still listed — so the tool is missing because the switch
+    /// says so, not because nothing was published.
     /// </summary>
     [Fact]
     public async Task Tool_withdrawn()
     {
+        await using (var on = new Harness(events: true))
+        {
+            using var onClient = on.CreateClient();
+            Assert.Contains($"\"{AddKnowledgeEvent}\"", await ListToolsAsync(onClient), StringComparison.Ordinal);
+        }
+
         await using var harness = new Harness(events: false);
         using var client = harness.CreateClient();
 
