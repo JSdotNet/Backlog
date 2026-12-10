@@ -35,6 +35,10 @@ export function groupOf(path, contextPath) {
   return parts.length > 1 ? parts.slice(0, -1).join("/") : "";
 }
 
+// The search box's words, lower-cased; a chapter matches when every one is in its name or path.
+export const searchWords = (query) => String(query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+export const chapterMatches = (c, words) => words.every((w) => c.path.toLowerCase().includes(w) || c.name.toLowerCase().includes(w));
+
 // The tree from a list_knowledge_chapters answer, filtered by the search words (every word must be
 // in the chapter's name or path, case aside): [{ key, label, available, message, notes,
 // groups: [{ name, chapters: [{ path, name, notes, status }] }] }]; `status` is the one
@@ -43,10 +47,10 @@ export function groupOf(path, contextPath) {
 // of chapter paths, marks each related chapter, and each folder and group holding one, `mine`;
 // with `only`, the tree keeps the related chapters alone, as it does a search's matches.
 export function treeOf(answer, query = "", { related = null, only = false } = {}) {
-  const words = String(query).toLowerCase().split(/\s+/).filter(Boolean);
+  const words = searchWords(query);
   const mine = (c) => Boolean(related?.has(c.path));
   const narrowed = only && related !== null;
-  const matches = (c) => words.every((w) => c.path.toLowerCase().includes(w) || c.name.toLowerCase().includes(w)) && (!narrowed || mine(c));
+  const matches = (c) => chapterMatches(c, words) && (!narrowed || mine(c));
   const tree = [];
   for (const folder of answer?.contexts ?? []) {
     const context = folder.context ?? {};
