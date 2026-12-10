@@ -267,6 +267,54 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
         Assert.Equal(before, await RoadmapPictureAsync(today));
     }
 
+    /// <summary>
+    /// <c>calendar/requirements.md#requirement-planned-hours-move-no-plan</c>, its case
+    /// as the Calendar acts it: hours set on a task of a plan, through the Calendar's own
+    /// Tasks port, on a day inside the plan's window, and the window the Calendar draws
+    /// for the plan ends where it ended. Real stores, as the class's other tests.
+    /// </summary>
+    [Fact]
+    public async Task Hours_on_a_planned_task()
+    {
+        await ImportAsync(RoadmapDocument);
+        await ImportAsync(TaskDocument);
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var before = Assert.Single((await CalendarPlansAsync(today)).Windows);
+
+        Guid taskId;
+        using (var scope = _provider.CreateScope())
+        {
+            taskId = (await scope.ServiceProvider.GetRequiredService<ITaskItems>().ListAsync(TestContext.Current.CancellationToken))
+                .First(entry => entry.Title == "First step").Id;
+        }
+
+        using (var scope = _provider.CreateScope())
+        {
+            var refusal = await scope.ServiceProvider.GetRequiredService<ICalendarTasks>()
+                .SetPlannedHoursAsync(taskId, before.Start, 6m, TestContext.Current.CancellationToken);
+            Assert.Null(refusal);
+        }
+
+        // The hours were kept, so the window below stands still with them on the task.
+        using (var scope = _provider.CreateScope())
+        {
+            var task = (await scope.ServiceProvider.GetRequiredService<ITaskItems>().ListAsync(TestContext.Current.CancellationToken))
+                .Single(entry => entry.Id == taskId);
+            Assert.Equal(6m, Assert.Single(task.PlannedHours, hours => hours.On == before.Start).Hours);
+        }
+
+        var after = Assert.Single((await CalendarPlansAsync(today)).Windows);
+        Assert.Equal(before.End, after.End);
+        Assert.Equal(before.Start, after.Start);
+        Assert.Equal(before.TotalPoints, after.TotalPoints);
+    }
+
+    private async Task<Backlog.Modules.Calendar.Abstractions.DataTransferObjects.CalendarPlansDto> CalendarPlansAsync(DateOnly today)
+    {
+        using var scope = _provider.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<ICalendarPlans>().ReadAsync(today, TestContext.Current.CancellationToken);
+    }
+
     /// <summary>The Calendar reads a day's capacity from the roadmap's working week through
     /// the Calendar's own port, as the composed adapter answers it: nine to half five on a weekday,
     /// nothing at the weekend.</summary>
