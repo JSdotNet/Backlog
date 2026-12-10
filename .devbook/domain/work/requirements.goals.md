@@ -27,16 +27,17 @@ related: [.devbook/domain/work/features.goals.md#the-goals-view]
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalForecastingTests.Two_a_week_with_six_open_lands_at_the_end_of_the_third_week_from_now, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalForecastingTests.Month_reads_the_done_rate_from_June_to_September, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsTextTests.A_goal_line_reads_done_over_total_plus_the_window_due_and_landing]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalForecastingTests.Two_a_week_with_six_open_lands_at_the_end_of_the_third_week_from_now, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalForecastingTests.Month_reads_the_done_rate_from_June_to_September, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsTextTests.A_goal_line_reads_done_over_total_plus_the_window_due_and_landing, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.The_goals_block_carries_progress_standing_and_landing_date]
 ```
 
 The system SHALL forecast a goal's landing date from the average number of its items done in each of the last four iterations of the chosen length.
 
 #### Scenario: Two items a week, six open
 
-- **Given** the goal had 1, 3, 2 and 2 items done in the four weeks up to 16 October, and has 6 open items
+- **Given** the goal had 1, 3, 2 and 2 items done in the four weeks up to 16 October
+- **And** it has 6 open items
 - **When** the Goals view is read
-- **Then** the goal lands at the end of the third week from now, Friday 6 November
+- **Then** the goal lands Friday 6 November, three weeks from now
 
 #### Scenario: A longer iteration reads a longer history
 
@@ -48,20 +49,22 @@ The system SHALL forecast a goal's landing date from the average number of its i
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalForecastingTests.Landing_after_the_due_date_is_at_risk, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalForecastingTests.Landing_on_the_due_date_is_on_track, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.A_goal_card_reads_its_line_and_forecast_and_its_bar_in_words]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalForecastingTests.Landing_after_the_due_date_is_at_risk, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalForecastingTests.Landing_on_the_due_date_is_on_track, seam:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.A_goal_card_reads_its_line_and_forecast_and_its_bar_in_words, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.The_goals_block_carries_progress_standing_and_landing_date]
 ```
 
 The system SHALL show a goal as At risk when its landing date falls after its due date.
 
 #### Scenario: Landing a week late
 
-- **Given** the goal is due 30 October and lands 6 November, and no open impediment holds it back
+- **Given** the goal is due 30 October and lands 6 November
+- **And** no open impediment holds it back
 - **When** the Goals view is read
 - **Then** the goal reads "At risk" and "lands ~6 Nov"
 
 #### Scenario: Landing in time
 
-- **Given** the goal "Devbook search ships" is due 23 October and lands 23 October, and no open impediment holds it back
+- **Given** the goal "Devbook search ships" is due 23 October and lands 23 October
+- **And** no open impediment holds it back
 - **When** the Goals view is read
 - **Then** the goal reads "On track"
 
@@ -69,20 +72,22 @@ The system SHALL show a goal as At risk when its landing date falls after its du
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalForecastingTests.A_goal_without_a_due_date_landing_after_next_is_at_risk, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalForecastingTests.A_goal_without_a_due_date_landing_inside_next_is_on_track, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalForecastingTests.A_goal_without_a_due_date_is_due_on_the_last_day_of_next_at_every_length, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.A_goal_without_a_due_date_reads_as_due_at_the_end_of_next, unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsMapperTests.A_goal_without_a_due_date_reaches_the_card_due_at_the_iteration_end]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalForecastingTests.A_goal_without_a_due_date_landing_after_next_is_at_risk, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalForecastingTests.A_goal_without_a_due_date_landing_inside_next_is_on_track, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalForecastingTests.A_goal_without_a_due_date_is_due_on_the_last_day_of_next_at_every_length, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.A_goal_without_a_due_date_reads_as_due_at_the_end_of_next, unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsMapperTests.A_goal_without_a_due_date_reaches_the_card_due_at_the_iteration_end]
 ```
 
 The system SHALL show a goal without a due date as At risk when its landing date falls after the last day of [next](domain.md#iteration).
 
 #### Scenario: A dateless goal landing a week late
 
-- **Given** the goal "Devbook search ships" has no due date and lands 30 October, and no open impediment holds it back
+- **Given** the goal "Devbook search ships" has no due date and lands 30 October
+- **And** no open impediment holds it back
 - **When** the Goals view is read
 - **Then** the goal reads "due 23 Oct (end of iteration)", "At risk" and "lands ~30 Oct"
 
 #### Scenario: A dateless goal landing in the iteration
 
-- **Given** the goal "Devbook search ships" has no due date and lands 23 October, and no open impediment holds it back
+- **Given** the goal "Devbook search ships" has no due date and lands 23 October
+- **And** no open impediment holds it back
 - **When** the Goals view is read
 - **Then** the goal reads "due 23 Oct (end of iteration)" and "On track"
 
@@ -90,32 +95,37 @@ The system SHALL show a goal without a due date as At risk when its landing date
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalForecastingTests.An_open_impediment_puts_a_goal_landing_in_time_at_risk, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalForecastingTests.Without_an_open_impediment_a_goal_landing_in_time_is_on_track, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.A_goal_landing_in_time_with_only_a_resolved_impediment_is_on_track, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.An_open_impediment_on_the_goals_plan_puts_it_at_risk, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.An_impediment_on_a_pull_request_a_counted_task_links_names_that_goal_and_puts_it_at_risk, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.A_goal_stays_at_risk_while_its_impediment_reads_ready_to_resolve, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalForecastingTests.A_goal_with_no_open_item_held_back_by_an_open_impediment_is_at_risk_with_no_landing_date, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.A_finished_goal_stays_at_risk_until_the_impediment_holding_it_back_is_resolved]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalForecastingTests.An_open_impediment_puts_a_goal_landing_in_time_at_risk, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalForecastingTests.Without_an_open_impediment_a_goal_landing_in_time_is_on_track, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.A_goal_landing_in_time_with_only_a_resolved_impediment_is_on_track, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.An_open_impediment_on_the_goals_plan_puts_it_at_risk, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.An_impediment_on_a_pull_request_a_counted_task_links_names_that_goal_and_puts_it_at_risk, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.A_goal_stays_at_risk_while_its_impediment_reads_ready_to_resolve, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalForecastingTests.A_goal_with_no_open_item_held_back_by_an_open_impediment_is_at_risk_with_no_landing_date, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.A_finished_goal_stays_at_risk_until_the_impediment_holding_it_back_is_resolved]
 ```
 
 The system SHALL show a goal as At risk while an open impediment holds back one of its counted items, or a plan with an entry it counts, whatever its landing date.
 
 #### Scenario: An impediment on a plan's entry
 
-- **Given** the goal lands before its due date, and the impediment "Bank sample files missing" is Escalated and holds back "Bank import mapping", an entry of `+bank-integration`
+- **Given** the goal lands before its due date
+- **And** the impediment "Bank sample files missing" is Escalated
+- **And** it holds back "Bank import mapping", an entry of `+bank-integration`
 - **When** the Goals view is read
 - **Then** the goal reads "At risk"
 
 #### Scenario: The impediment is resolved
 
-- **Given** the goal lands before its due date, and "Bank sample files missing" is Resolved
+- **Given** the goal lands before its due date
+- **And** "Bank sample files missing" is Resolved
 - **When** the Goals view is read
 - **Then** the goal reads "On track"
 
 #### Scenario: An impediment on the goal's plan
 
-- **Given** the goal lands before its due date, and the open impediment "Bank API contract unsigned" holds back the plan `bank-integration`
+- **Given** the goal lands before its due date
+- **And** the open impediment "Bank API contract unsigned" holds back the plan `bank-integration`
 - **When** the Goals view is read
 - **Then** the goal reads "At risk"
 
 #### Scenario: An impediment ready to resolve
 
-- **Given** the goal lands before its due date, and "Bank sample files missing" is Reported and reads Ready to resolve
+- **Given** the goal lands before its due date
+- **And** "Bank sample files missing" is Reported and reads Ready to resolve
 - **When** the Goals view is read
 - **Then** the goal reads "At risk" until the person resolves the impediment
 
@@ -138,14 +148,15 @@ The system SHALL show a goal that had no item done in the last four iterations a
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHoldingTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.Work_in_progress_no_goal_holds_is_listed_under_no_goal, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_goals_view_draws_the_board_over_the_shells_tasks, unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsMapperTests.A_no_goal_task_row_carries_its_status_through_the_board, unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsMapperTests.A_no_goal_pull_request_row_carries_its_read_status, unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsMapperTests.A_no_goal_pull_request_row_whose_status_was_not_read_draws_unknown_with_its_title_and_url, unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsMapperTests.The_pull_requests_no_goal_lists_are_read_after_the_goals_and_the_stand_ups, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.A_no_goal_task_row_is_dotted_as_the_open_goals_tasks_are_and_says_its_status, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.A_no_goal_pull_request_row_draws_its_status_line_in_place_of_the_plain_number]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHoldingTests, seam:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.Work_in_progress_no_goal_holds_is_listed_under_no_goal, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_goals_view_draws_the_board_over_the_shells_tasks, unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsMapperTests.A_no_goal_task_row_carries_its_status_through_the_board, unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsMapperTests.A_no_goal_pull_request_row_carries_its_read_status, unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsMapperTests.A_no_goal_pull_request_row_whose_status_was_not_read_draws_unknown_with_its_title_and_url, unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsMapperTests.The_pull_requests_no_goal_lists_are_read_after_the_goals_and_the_stand_ups, seam:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.A_no_goal_task_row_is_dotted_as_the_open_goals_tasks_are_and_says_its_status, seam:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.A_no_goal_pull_request_row_draws_its_status_line_in_place_of_the_plain_number]
 ```
 
 The system SHALL list under No goal each task in progress and each open pull request in the repository scope that no goal holds, each with its state and Attach.
 
 #### Scenario: A task in progress outside every goal
 
-- **Given** the task "VAT rate per line item" in `backlog` is in progress and no goal holds it, and the header's scope is `backlog`
+- **Given** the task "VAT rate per line item" in `backlog` is in progress outside every goal
+- **And** the header's scope is `backlog`
 - **When** the Goals view is read
 - **Then** "VAT rate per line item" is listed under No goal with its in-progress dot and "Attach…"
 
@@ -153,13 +164,16 @@ The system SHALL list under No goal each task in progress and each open pull req
 
 - **Given** the task "Payment matching rules" in `backlog` is blocked and no goal holds it
 - **When** the Goals view is read
-- **Then** "Payment matching rules" is listed under No goal with its blocked dot, and a screen reader hears "Payment matching rules, blocked"
+- **Then** "Payment matching rules" is listed under No goal with its blocked dot
+- **And** a screen reader hears "Payment matching rules, blocked"
 
 #### Scenario: An open pull request outside every goal
 
-- **Given** pull request #1362 "Credit notes" in `JSdotNet/Backlog` is open with 10 checks, 1 failing and 2 running, and asks for the person's review
+- **Given** pull request #1362 "Credit notes" is open
+- **And** it has 10 checks, 1 failing and 2 running
+- **And** it asks for the person's review
 - **When** the Goals view is read
-- **Then** #1362 is listed under No goal with its status line in place of its plain number: its number, its checks and approvals and "your review"
+- **Then** #1362 is listed under No goal with its status line
 
 ### Requirement: Every goal is listed whatever the repository scope
 
@@ -179,7 +193,7 @@ The system SHALL list every goal in the Goals view whatever the header's reposit
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.With_no_goals_and_nothing_outside_one_the_view_is_a_real_empty_state]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.With_no_goals_and_nothing_outside_one_the_view_is_a_real_empty_state]
 ```
 
 The system SHALL say the Goals view is empty and offer New goal when no goal is set and nothing is listed under No goal.
@@ -229,7 +243,7 @@ The system SHALL draw each goal's bar from its items done, in progress, blocked 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.Refresh_reads_the_shell_and_the_view_again, unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.A_change_the_module_reports_reads_the_view_again]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.Refresh_reads_the_shell_and_the_view_again, seam:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.A_change_the_module_reports_reads_the_view_again]
 ```
 
 The system SHALL read the Goals view again when it opens, on a change of iteration, on Refresh, after each change made in it, and when goals, impediments or the iteration setting change elsewhere.
@@ -250,7 +264,7 @@ The system SHALL read the Goals view again when it opens, on a change of iterati
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.An_attached_item_shows_on_its_goal_before_the_reading_after_it_lands]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.An_attached_item_shows_on_its_goal_before_the_reading_after_it_lands]
 ```
 
 The system SHALL show what a goal now holds as soon as an attach, a move or a detach made in the Goals view succeeds, before the view is read again.
@@ -272,7 +286,7 @@ related: [.devbook/domain/work/features.goals.md#setting-a-goal]
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsTests.A_goal_without_a_due_date_is_saved_without_one, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsTests.A_goal_without_a_title_is_not_saved, unit:dotnet:Backlog.UI.Components.UnitTests.GoalPickerTests.New_goal_with_a_title_and_no_due_date_hands_back_no_date]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsTests.A_goal_without_a_due_date_is_saved_without_one, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsTests.A_goal_without_a_title_is_not_saved, seam:dotnet:Backlog.UI.Components.UnitTests.GoalPickerTests.New_goal_with_a_title_and_no_due_date_hands_back_no_date]
 ```
 
 The system SHALL refuse to save a goal only when it has no title.
@@ -280,7 +294,7 @@ The system SHALL refuse to save a goal only when it has no title.
 #### Scenario: No due date
 
 - **Given** the person opened New goal
-- **When** they give the title "Customers get paid faster" and no due date, and save
+- **When** they save the title "Customers get paid faster" with no due date
 - **Then** the goal is saved and reads "due 23 Oct (end of iteration)"
 
 ### Requirement: Deleting a goal leaves its work unchanged
@@ -295,7 +309,9 @@ The system SHALL, once the person confirms deleting a goal, remove the goal and 
 
 - **Given** the goal holds `+bank-integration` and the task "Credit notes"
 - **When** the person deletes the goal and confirms
-- **Then** the goal is gone, every task of `+bank-integration` and "Credit notes" are unchanged, and "Credit notes", while in progress, shows under No goal
+- **Then** the goal is gone
+- **And** every task of `+bank-integration` and "Credit notes" are unchanged
+- **And** "Credit notes", while in progress, shows under No goal
 
 ## Attaching work to a goal
 
@@ -314,7 +330,8 @@ The system SHALL count an attached plan as one item per entry filed under its ta
 
 #### Scenario: A plan of nine entries
 
-- **Given** `+bank-integration` has 9 entries, 5 of them done, and the goal holds nothing else
+- **Given** the goal holds only `+bank-integration`
+- **And** the plan has 9 entries, 5 of them done
 - **When** the goal is read
 - **Then** its progress is 5/9
 
@@ -340,7 +357,8 @@ The system SHALL count an attached task as one item, and SHALL not count again t
 
 #### Scenario: A pull request attached beside its task
 
-- **Given** the goal holds the task "Invoice PDF export", which links #1338, and holds #1338 as well
+- **Given** the goal holds the task "Invoice PDF export", which links #1338
+- **And** the goal holds #1338 as well
 - **When** the goal is read
 - **Then** its total is 1
 
@@ -402,7 +420,8 @@ The system SHALL count an attached session as delivered when the pull request on
 
 #### Scenario: Its linked task is done
 
-- **Given** the goal holds only "Session abcd1234", linked to "Quick add by session", and its branch has no pull request
+- **Given** the goal holds only "Session abcd1234", linked to "Quick add by session"
+- **And** its branch has no pull request
 - **When** "Quick add by session" is marked Done
 - **Then** the goal's progress reads 1/1
 
@@ -423,9 +442,10 @@ The system SHALL find a session in a goal's attach search by its session id, who
 
 #### Scenario: Typing a short id
 
-- **Given** "Session abcd1234" is linked to "Quick add by session" and its branch has #1531
-- **When** the person types `abcd1234` in the goal's attach search
-- **Then** the list shows "Session abcd1234", then "Quick add by session", then #1531, each named by its kind
+- **Given** "Session abcd1234" links "Quick add by session" and its branch has #1531
+- **When** the person types `abcd1234` in the attach search
+- **Then** the list shows "Session abcd1234", "Quick add by session" and #1531 in that order
+- **And** each names its kind
 
 #### Scenario: A session with nothing yet
 
@@ -481,7 +501,8 @@ The system SHALL leave out of a goal's attach search and an impediment's Link…
 
 #### Scenario: Reopening an entry
 
-- **Given** every entry `+bank-integration` gathers is done or archived, so it is not offered
+- **Given** every entry `+bank-integration` gathers is done or archived
+- **And** `+bank-integration` is not offered
 - **When** the person reopens its entry "Bank import mapping" and types `bank` in the attach search of "Customers get paid faster"
 - **Then** `+bank-integration` is offered
 
@@ -495,7 +516,8 @@ The system SHALL count a task that the goal holds both directly and as an entry 
 
 #### Scenario: Attached twice over
 
-- **Given** the goal holds `+bank-integration`, 9 entries, and also holds its entry "Customer search by IBAN" as a task
+- **Given** the goal holds `+bank-integration`, 9 entries
+- **And** it also holds its entry "Customer search by IBAN" as a task
 - **When** the goal is read
 - **Then** its total is 9
 
@@ -503,7 +525,7 @@ The system SHALL count a task that the goal holds both directly and as an entry 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.An_item_another_goal_holds_asks_first_and_moves_on_confirm, unit:dotnet:Backlog.UI.Components.UnitTests.GoalPickerTests]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.An_item_another_goal_holds_asks_first_and_moves_on_confirm, seam:dotnet:Backlog.UI.Components.UnitTests.GoalPickerTests]
 ```
 
 The system SHALL NOT attach an item another goal holds without naming that goal, asking whether to move the item and moving it only on yes, so the item is never in two goals.
@@ -512,23 +534,27 @@ The system SHALL NOT attach an item another goal holds without naming that goal,
 
 - **Given** the goal "Devbook search ships" holds the task "Highlight matches"
 - **When** the person attaches "Highlight matches" to "Customers get paid faster"
-- **Then** the view asks in the Attach to goal picker, "Customers get paid faster" chosen, saying "Attaching moves this task from “Devbook search ships”.", and until the person answers the task stays in that goal
+- **Then** the picker says "Attaching moves this task from “Devbook search ships”."
+- **And** the task stays there until the person answers
 
 #### Scenario: Moving a task to another goal
 
 - **Given** the view asks whether to move "Highlight matches" from "Devbook search ships"
 - **When** the person presses Attach
-- **Then** "Customers get paid faster" holds "Highlight matches", and "Devbook search ships" no longer does
+- **Then** "Customers get paid faster" holds "Highlight matches"
+- **And** "Devbook search ships" no longer does
 
 #### Scenario: Declining the move
 
 - **Given** the view asks whether to move "Highlight matches" from "Devbook search ships"
 - **When** the person presses Cancel
-- **Then** "Highlight matches" stays in "Devbook search ships", and "Customers get paid faster" holds nothing new
+- **Then** "Highlight matches" stays in "Devbook search ships"
+- **And** "Customers get paid faster" holds nothing new
 
 #### Scenario: An entry another goal holds directly
 
-- **Given** "Devbook search ships" holds the task "Bank import mapping" directly, and "Customers get paid faster" holds `+bank-integration`, which files it
+- **Given** "Devbook search ships" holds the task "Bank import mapping" directly
+- **And** "Customers get paid faster" holds `+bank-integration`, which files it
 - **When** both goals are read
 - **Then** "Bank import mapping" counts in "Devbook search ships" only
 
@@ -536,22 +562,30 @@ The system SHALL NOT attach an item another goal holds without naming that goal,
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.With_a_host_listening_and_a_goal_each_no_goal_row_has_a_grip_and_every_goal_takes_a_drop, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.Without_a_host_listening_or_without_a_goal_no_row_can_be_carried, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.A_no_goal_row_dropped_on_a_goal_attaches_to_it_and_says_so, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.A_carried_row_follows_the_pointer_and_a_drop_off_every_goal_attaches_nothing, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.A_row_a_reading_took_out_of_no_goal_during_the_carry_attaches_nothing, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.A_drop_the_host_refuses_is_not_said, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.A_cancelled_carry_attaches_nothing, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.While_the_host_writes_a_row_is_not_picked_up, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.A_goal_drag_passing_over_a_no_goal_row_still_reorders_and_attaches_nothing]
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.With_a_host_listening_and_a_goal_each_no_goal_row_has_a_grip_and_every_goal_takes_a_drop, seam:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.Without_a_host_listening_or_without_a_goal_no_row_can_be_carried, seam:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.A_no_goal_row_dropped_on_a_goal_attaches_to_it_and_says_so, seam:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.A_carried_row_follows_the_pointer_and_a_drop_off_every_goal_attaches_nothing, seam:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.A_row_a_reading_took_out_of_no_goal_during_the_carry_attaches_nothing, seam:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.A_drop_the_host_refuses_is_not_said, seam:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.A_cancelled_carry_attaches_nothing, seam:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.While_the_host_writes_a_row_is_not_picked_up, seam:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.A_goal_drag_passing_over_a_no_goal_row_still_reorders_and_attaches_nothing]
 ```
 
 The system SHALL attach a No goal row dragged onto a goal, open or folded, to that goal as Attach does, and attach nothing when it is dropped anywhere else or the drag is cancelled.
 
 #### Scenario: Dropping a task on a folded goal
 
-- **Given** "VAT rate per line item" is listed under No goal and "Customers get paid faster" is folded
-- **When** the person drags the row by its grip onto "Customers get paid faster" and releases
-- **Then** "Customers get paid faster" holds "VAT rate per line item", and a screen reader hears "Attached VAT rate per line item to Customers get paid faster."
+- **Given** "Customers get paid faster" is folded
+- **When** the person drags "VAT rate per line item" from No goal onto it
+- **Then** the goal holds it
+- **And** a screen reader hears "Attached VAT rate per line item to Customers get paid faster."
 
 #### Scenario: Dropping off every goal
 
 - **Given** the person is dragging "VAT rate per line item"
-- **When** they release it over another No goal row, or press Escape
-- **Then** no goal holds "VAT rate per line item", and it stays under No goal
+- **When** they release it over another No goal row
+- **Then** no goal holds "VAT rate per line item"
+- **And** it stays under No goal
+
+#### Scenario: Cancelling the drag
+
+- **Given** the person is dragging "VAT rate per line item"
+- **When** they press Escape
+- **Then** no goal holds "VAT rate per line item"
 
 #### Scenario: A refused drop
 
@@ -577,7 +611,7 @@ The system SHALL leave a plan, task, pull request or session unchanged when it i
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.Attaching_from_no_goal_attaches_to_the_open_goal, unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.With_no_goal_open_attach_opens_the_goal_picker_over_the_open_goals]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.Attaching_from_no_goal_attaches_to_the_open_goal, seam:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.With_no_goal_open_attach_opens_the_goal_picker_over_the_open_goals]
 ```
 
 The system SHALL attach a No goal row's item, on Attach…, to the open goal, or ask which goal in the Attach to goal picker when no goal is open.
@@ -614,7 +648,7 @@ The system SHALL count an attached session by its linked tasks alone while the S
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.goals.md#goals-for-agents]
-tests: [unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Update_changes_only_the_fields_it_is_given]
+tests: [seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Update_changes_only_the_fields_it_is_given]
 ```
 
 The system SHALL let an agent, through MCP, read, set, change and delete goals, and attach or detach a plan, task or pull request, moving an item another goal holds only when the agent asks to.
@@ -682,7 +716,7 @@ The system SHALL, with Week chosen, read each window as Monday to Friday, and on
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.Choosing_2_weeks_the_first_time_asks_for_the_start_offering_this_weeks_monday_and_keeps_it_before_the_length, unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.Cancelling_the_two_week_start_keeps_the_iteration_as_it_was, unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.With_a_two_week_start_kept_2_weeks_switches_without_asking, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.The_two_week_start_dialog_opens_on_the_offered_day_and_hands_back_the_one_given, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.The_two_week_start_dialog_refuses_a_blank_day_and_keeps_nothing]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.Choosing_2_weeks_the_first_time_asks_for_the_start_offering_this_weeks_monday_and_keeps_it_before_the_length, seam:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.Cancelling_the_two_week_start_keeps_the_iteration_as_it_was, seam:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.With_a_two_week_start_kept_2_weeks_switches_without_asking, seam:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.The_two_week_start_dialog_opens_on_the_offered_day_and_hands_back_the_one_given, seam:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.The_two_week_start_dialog_refuses_a_blank_day_and_keeps_nothing]
 ```
 
 The system SHALL, with 2 weeks chosen, read each window as fourteen days starting on the two-week start or a whole number of fourteen days from it.
@@ -738,7 +772,7 @@ related: [.devbook/domain/work/features.goals.md#the-stand-up]
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.The_goals_heading_carries_the_count_of_goals, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.The_stand_up_heads_each_block_with_its_count_and_tags_planned_with_points]
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.The_goals_heading_carries_the_count_of_goals, seam:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.The_stand_up_heads_each_block_with_its_count_and_tags_planned_with_points]
 ```
 
 The system SHALL show the stand-up as four blocks in this order: Goals, Finished, Planned and Impediments, each heading with its count.
@@ -759,24 +793,28 @@ The system SHALL list under Finished every item done in the last window that a g
 
 #### Scenario: A task done outside every goal
 
-- **Given** "Invoice PDF export" of "Customers get paid faster" and "VAT rate per line item" of no goal were both done on 14 October
+- **Given** "Invoice PDF export", of the goal, was done 14 October
+- **And** "VAT rate per line item", of no goal, was done too
 - **When** the stand-up is read
-- **Then** "Invoice PDF export" is under "Customers get paid faster" and "VAT rate per line item" is not listed
+- **Then** "Invoice PDF export" is under the goal
+- **And** "VAT rate per line item" is not listed
 
 ### Requirement: Planned is derived from three sources
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.Planned_is_derived_from_three_sources, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.An_item_from_two_sources_is_planned_once]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.Planned_is_derived_from_three_sources, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.An_item_from_two_sources_is_planned_once]
 ```
 
 The system SHALL list under Planned, each once, the items goals hold in progress, items due inside the next window, and each attached plan's first ready entry in plan order not in progress.
 
 #### Scenario: All three sources
 
-- **Given** "Customer search by IBAN" of the goal is in progress, "Recurring invoices" is due 22 October, and "Payment matching rules" is the first ready entry of `+bank-integration` not in progress
+- **Given** "Customer search by IBAN" of the goal is in progress
+- **And** "Recurring invoices" is due 22 October
+- **And** "Payment matching rules" is `+bank-integration`'s first ready entry not in progress
 - **When** the stand-up is read
-- **Then** all three are under Planned, under "Customers get paid faster"
+- **Then** all three are planned under the goal
 
 #### Scenario: An item from two sources
 
@@ -788,20 +826,22 @@ The system SHALL list under Planned, each once, the items goals hold in progress
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.The_points_tag_adds_up_planned_effort_beside_the_weekly_pace, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.The_points_tag_scales_the_pace_to_a_day, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsTextTests.The_points_tag_compares_planned_with_capacity, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.A_planned_item_shows_its_effort_in_points_and_one_without_shows_none, unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.A_planned_items_effort_reaches_the_stand_up_in_points]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.The_points_tag_adds_up_planned_effort_beside_the_weekly_pace, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.The_points_tag_scales_the_pace_to_a_day, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsTextTests.The_points_tag_compares_planned_with_capacity, seam:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.A_planned_item_shows_its_effort_in_points_and_one_without_shows_none, seam:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.A_planned_items_effort_reaches_the_stand_up_in_points]
 ```
 
 The system SHALL tag Planned with the planned items' `effort:` added up, then the person's pace from the Roadmap scaled to the next window's working days, as `planned / capacity pts`.
 
 #### Scenario: A week at 18 points
 
-- **Given** the planned items carry 5, 8, 3 and 5 points and one carries none, and the pace is 18 points a week
+- **Given** the planned items carry 5, 8, 3 and 5 points and one carries none
+- **And** the pace is 18 points a week
 - **When** the stand-up is read by Week
 - **Then** Planned is tagged `21 / 18 pts`
 
 #### Scenario: A day at 18 points a week
 
-- **Given** the planned items carry 5 points, and the pace is 18 points a five-day week
+- **Given** the planned items carry 5 points
+- **And** the pace is 18 points a five-day week
 - **When** the stand-up is read by Day
 - **Then** Planned is tagged `5 / 4 pts`
 
@@ -838,16 +878,18 @@ The system SHALL title the points tag in words, naming the planned points and wh
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.Read_by_Day_impediments_list_the_open_ones_with_who_age_and_goal_and_count_the_resolved, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsTextTests.An_impediment_with_nobody_named_reads_not_reported_yet, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.An_impediment_row_names_who_it_is_with_its_age_and_its_goal_in_the_error_ink, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.An_impediment_on_a_pull_request_a_counted_task_links_names_that_goal_and_puts_it_at_risk, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.The_line_names_the_goal_of_the_first_item_linked]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.Read_by_Day_impediments_list_the_open_ones_with_who_age_and_goal_and_count_the_resolved, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsTextTests.An_impediment_with_nobody_named_reads_not_reported_yet, seam:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.An_impediment_row_names_who_it_is_with_its_age_and_its_goal_in_the_error_ink, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.An_impediment_on_a_pull_request_a_counted_task_links_names_that_goal_and_puts_it_at_risk, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.The_line_names_the_goal_of_the_first_item_linked]
 ```
 
 The system SHALL list under Impediments every open impediment, with its state, who it is with, its age in working days and the goal it holds back, then the count resolved in the last window.
 
 #### Scenario: One escalated, one resolved
 
-- **Given** "Bank sample files missing" was raised on Wednesday 14 October and is Escalated to the account manager, and one other impediment was resolved on 15 October
-- **When** the stand-up is read by Day on Friday 16 October, so the last window is Thursday 15 October
-- **Then** it lists "Bank sample files missing", Escalated, "Account manager · 3 days · Customers get paid faster", and reads "1 resolved"
+- **Given** "Bank sample files missing" was raised 14 October, escalated to the account manager
+- **And** another was resolved 15 October
+- **When** the Day stand-up is read on 16 October
+- **Then** its line reads "Account manager · 3 days · Customers get paid faster"
+- **And** "1 resolved" shows
 
 #### Scenario: A new impediment
 
@@ -885,7 +927,7 @@ The system SHALL show an open impediment's check-again date, such as "check Tue"
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.An_impediments_note_shows_on_its_row_and_an_edit_is_saved_through_the_module]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.An_impediments_note_shows_on_its_row_and_an_edit_is_saved_through_the_module]
 ```
 
 The system SHALL let a person add or edit an open impediment's note in place on the desktop stand-up, keeping it on leaving the box, abandoning it on Escape and clearing it when left blank.
@@ -928,20 +970,23 @@ The system SHALL put the four blocks on the clipboard on the desktop as plain te
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.goals.md#reading-the-stand-up-as-an-agent]
-tests: [unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_without_a_length_reads_the_persons_own_iteration, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_with_a_length_reads_that_length_as_of_today, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.An_unknown_length_is_refused_and_nothing_is_read, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_answers_each_goal_with_its_standing_its_landing_and_what_it_did_in_the_window, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_answers_what_was_finished_and_what_is_planned_grouped_by_goal, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_answers_each_open_impediment_with_what_it_holds_back_and_whether_it_reads_ready_to_resolve]
+tests: [seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_without_a_length_reads_the_persons_own_iteration, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_with_a_length_reads_that_length_as_of_today, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.An_unknown_length_is_refused_and_nothing_is_read, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_answers_each_goal_with_its_standing_its_landing_and_what_it_did_in_the_window, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_answers_what_was_finished_and_what_is_planned_grouped_by_goal, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_answers_each_open_impediment_with_what_it_holds_back_and_whether_it_reads_ready_to_resolve]
 ```
 
 The system SHALL let an agent read the goals and the stand-up through MCP, by the person's own iteration length or a named one, and refuse any other length.
 
 #### Scenario: The person's own length
 
-- **Given** the person's iteration length is Week, and today is Saturday 17 October
+- **Given** the person's iteration length is Week
+- **And** today is Saturday 17 October
 - **When** an agent calls `read_iterations` with no length
-- **Then** the last window is 12–16 October and the next is 19–23 October, with "Customers get paid faster" and "Bank sample files missing" read over them
+- **Then** the last window is 12–16 October and the next 19–23 October
+- **And** the goals and impediments are read over them
 
 #### Scenario: A named length
 
-- **Given** the person's iteration length is Week, and today is Monday 19 October
+- **Given** the person's iteration length is Week
+- **And** today is Monday 19 October
 - **When** an agent calls `read_iterations` with the length `month`
 - **Then** the last window is September and the next is October, whatever the person's setting
 
@@ -949,7 +994,8 @@ The system SHALL let an agent read the goals and the stand-up through MCP, by th
 
 - **Given** the goal "Customers get paid faster" is set
 - **When** an agent calls `read_iterations` with the length `sprint`
-- **Then** the call is refused with `work.iteration_length_unknown`, and nothing is read
+- **Then** the call is refused with `work.iteration_length_unknown`
+- **And** nothing is read
 
 ## Tracking an impediment
 
@@ -970,7 +1016,8 @@ The system SHALL let an impediment move from New to Reported, from Reported to E
 
 - **Given** "Android build runner flaky" is Reported to the platform team
 - **When** the person moves it to Being handled
-- **Then** it is Being handled, and its history reads New, Reported, Being handled
+- **Then** it is Being handled
+- **And** its history reads New, Reported, Being handled
 
 #### Scenario: Moving back
 
@@ -990,7 +1037,8 @@ The system SHALL let an impediment in any state but Resolved move to Resolved.
 
 - **Given** "Credit note numbering unclear" is New
 - **When** the person resolves it
-- **Then** it is Resolved, and its history reads New, Resolved
+- **Then** it is Resolved
+- **And** its history reads New, Resolved
 
 #### Scenario: A resolved impediment stays resolved
 
@@ -1008,9 +1056,9 @@ The system SHALL record with each move the day it was made and who the impedimen
 
 #### Scenario: Escalating on a Friday
 
-- **Given** "Bank sample files missing" was New on 14 October and Reported to bank support on 15 October
+- **Given** the history of "Bank sample files missing" reads New Wed 14, Reported · bank support Thu 15
 - **When** the person escalates it to the account manager on Friday 16 October
-- **Then** its history reads New Wed 14, Reported · bank support Thu 15, Escalated · account manager Fri 16
+- **Then** its history adds Escalated · account manager Fri 16
 
 ### Requirement: A move from the stand-up keeps who it is with
 
@@ -1031,7 +1079,7 @@ The system SHALL keep who an impediment was last with when the person moves it w
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.goals.md#raising-an-impediment]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.Raise_impediment_raises_it_through_the_module_with_its_first_items_and_reads_again, unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.A_refused_raise_keeps_the_dialog_open_with_the_modules_words_and_reads_nothing, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.The_raise_dialog_refuses_a_blank_title_on_the_field_and_hands_nothing_back, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.The_raise_dialogs_blank_title_message_clears_once_a_title_is_typed, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentsTests.Raising_stores_a_New_impediment_dated_today_with_its_items_and_note]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.Raise_impediment_raises_it_through_the_module_with_its_first_items_and_reads_again, seam:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.A_refused_raise_keeps_the_dialog_open_with_the_modules_words_and_reads_nothing, seam:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.The_raise_dialog_refuses_a_blank_title_on_the_field_and_hands_nothing_back, seam:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.The_raise_dialogs_blank_title_message_clears_once_a_title_is_typed, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentsTests.Raising_stores_a_New_impediment_dated_today_with_its_items_and_note]
 ```
 
 The system SHALL let a person raise an impediment from the desktop stand-up's Impediments block with a title, an optional note and optional first items it holds back.
@@ -1040,53 +1088,61 @@ The system SHALL let a person raise an impediment from the desktop stand-up's Im
 
 - **Given** no impediment is called "Bank API contract unsigned"
 - **When** the person raises "Bank API contract unsigned" on Monday 19 October
-- **Then** it is listed under Impediments, New, holding back nothing, and its history reads New Mon 19
+- **Then** it is listed under Impediments, New, holding back nothing
+- **And** its history reads New Mon 19
 
 #### Scenario: Raising with a note and a first item
 
 - **Given** the task "Bank import mapping" is in progress
-- **When** the person raises "Bank sample files missing" with the note "Asked Jan on 14 Oct" and links "Bank import mapping" in the same form
-- **Then** it is listed New, shows the note, and holds back "Bank import mapping"
+- **When** the person raises "Bank sample files missing" with the note "Asked Jan on 14 Oct" and links "Bank import mapping"
+- **Then** it is listed New with the note
+- **And** it holds back "Bank import mapping"
 
 #### Scenario: Raising without a title
 
 - **Given** the raise form is open
 - **When** the person leaves the title blank and confirms
-- **Then** no impediment is raised, and the form says a title is needed
+- **Then** no impediment is raised
+- **And** the form says a title is needed
 
 ### Requirement: A person links and unlinks what an impediment holds back
 
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.goals.md#linking-what-an-impediment-holds-back]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.Link_holds_back_the_picked_item_through_the_module_and_reads_again, unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.A_refused_unlink_stays_in_the_row_and_reads_nothing, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.Link_opens_the_work_search_without_what_the_row_holds_and_hands_the_pick_back, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.Unlink_hands_the_item_back_named_for_it_and_the_impediment, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.The_work_search_offers_only_the_kinds_it_is_given, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentsTests.Pull_requests_and_plans_are_linked_once_and_unlinked_leaving_the_history_alone]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.Link_holds_back_the_picked_item_through_the_module_and_reads_again, seam:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.A_refused_unlink_stays_in_the_row_and_reads_nothing, seam:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.Link_opens_the_work_search_without_what_the_row_holds_and_hands_the_pick_back, seam:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.Unlink_hands_the_item_back_named_for_it_and_the_impediment, seam:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.The_work_search_offers_only_the_kinds_it_is_given, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentsTests.Pull_requests_and_plans_are_linked_once_and_unlinked_leaving_the_history_alone]
 ```
 
 The system SHALL let a person, on the desktop stand-up, link a task, a pull request or a plan to an open impediment and unlink one, changing nothing on the work it names.
 
 #### Scenario: Linking a pull request no task covers
 
-- **Given** "Bank sandbox down" holds back nothing, and no task links `acme/invoicing#1358`
+- **Given** "Bank sandbox down" holds back nothing
+- **And** no task links `acme/invoicing#1358`
 - **When** the person links `acme/invoicing#1358` to it
-- **Then** it holds back `acme/invoicing#1358`, and the pull request is unchanged
+- **Then** it holds back `acme/invoicing#1358`
+- **And** the pull request is unchanged
 
 #### Scenario: Linking a plan
 
 - **Given** "Bank API contract unsigned" holds back nothing
 - **When** the person links the plan `bank-integration`
-- **Then** it holds back the plan, and an entry filed under `+bank-integration` later is held back with it
+- **Then** it holds back the plan
+- **And** an entry filed under `+bank-integration` later is held back with it
 
 #### Scenario: Linking an item twice
 
 - **Given** "Bank sample files missing" holds back "Bank import mapping"
 - **When** the person links "Bank import mapping" again
-- **Then** it holds back "Bank import mapping" once, and its history is unchanged
+- **Then** it holds back "Bank import mapping" once
+- **And** its history is unchanged
 
 #### Scenario: Unlinking an item
 
 - **Given** "Bank sample files missing" holds back "Bank import mapping" and `acme/invoicing#1358`
 - **When** the person unlinks `acme/invoicing#1358`
-- **Then** it holds back "Bank import mapping" alone, keeps its state, and its history is unchanged
+- **Then** it holds back "Bank import mapping" alone
+- **And** it keeps its state and its history
 
 #### Scenario: No session is offered
 
@@ -1099,7 +1155,7 @@ The system SHALL let a person, on the desktop stand-up, link a task, a pull requ
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.goals.md#impediments-for-agents]
-tests: [unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.ImpedimentToolsTests.Raise_takes_tasks_pull_requests_and_plan_tags, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.ImpedimentToolsTests.Link_hands_the_one_item_its_selector_names_to_the_port, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.ImpedimentToolsTests.Link_and_unlink_take_exactly_one_whole_selector]
+tests: [seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.ImpedimentToolsTests.Raise_takes_tasks_pull_requests_and_plan_tags, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.ImpedimentToolsTests.Link_hands_the_one_item_its_selector_names_to_the_port, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.ImpedimentToolsTests.Link_and_unlink_take_exactly_one_whole_selector]
 ```
 
 The system SHALL let an agent, through MCP, raise an impediment holding back tasks, pull requests and plans, and link or unlink a task, a pull request or a plan on an existing one.
@@ -1120,14 +1176,15 @@ The system SHALL let an agent, through MCP, raise an impediment holding back tas
 
 - **Given** the impediment "Bank sandbox down" is open
 - **When** an agent links pull request 1358 with no repository
-- **Then** the link is refused, and the impediment is unchanged
+- **Then** the link is refused
+- **And** the impediment is unchanged
 
 ### Requirement: A held-back item is settled by its kind
 
 ```meta
 type: requirement
 related: [.devbook/domain/work/domain.md#settled]
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.HeldBackItemsTests.A_task_is_settled_when_Done_or_Archived, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.HeldBackItemsTests.A_task_the_reading_does_not_have_is_never_settled, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.HeldBackItemsTests.A_pull_request_is_settled_when_merged_or_closed_and_read_from_a_repository_that_is_not_archived, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.HeldBackItemsTests.A_pull_request_with_no_answer_is_never_settled, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.HeldBackItemsTests.A_plan_is_settled_when_every_entry_it_gathers_is_Done_or_Archived, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.HeldBackItemsTests.A_plan_with_an_open_entry_or_no_entry_is_not_settled, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.The_line_lists_each_held_back_item_with_whether_it_is_settled]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.HeldBackItemsTests.A_task_is_settled_when_Done_or_Archived, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.HeldBackItemsTests.A_task_the_reading_does_not_have_is_never_settled, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.HeldBackItemsTests.A_pull_request_is_settled_when_merged_or_closed_and_read_from_a_repository_that_is_not_archived, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.HeldBackItemsTests.A_pull_request_with_no_answer_is_never_settled, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.HeldBackItemsTests.A_plan_is_settled_when_every_entry_it_gathers_is_Done_or_Archived, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.HeldBackItemsTests.A_plan_with_an_open_entry_or_no_entry_is_not_settled, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.The_line_lists_each_held_back_item_with_whether_it_is_settled]
 ```
 
 The system SHALL count a held-back task as settled when Done or Archived, a pull request when merged or closed, and a plan when it gathers at least one entry, all Done or Archived.
@@ -1173,7 +1230,7 @@ The system SHALL count a held-back task as settled when Done or Archived, a pull
 ```meta
 type: requirement
 related: [.devbook/domain/work/domain.md#ready-to-resolve, .devbook/domain/work/features.goals.md#seeing-an-impediment-ready-to-resolve]
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.Ready_to_resolve_follows_the_work_and_reading_it_stores_nothing, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.A_goal_stays_at_risk_while_its_impediment_reads_ready_to_resolve, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.HeldBackItemsTests.An_impediment_that_holds_back_nothing_is_never_ready, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.HeldBackItemsTests.One_unsettled_item_keeps_it_from_being_ready, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.Ready_to_resolve_is_a_settled_badge_beside_the_picker_that_keeps_the_stored_state]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.Ready_to_resolve_follows_the_work_and_reading_it_stores_nothing, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.A_goal_stays_at_risk_while_its_impediment_reads_ready_to_resolve, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.HeldBackItemsTests.An_impediment_that_holds_back_nothing_is_never_ready, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.HeldBackItemsTests.One_unsettled_item_keeps_it_from_being_ready, seam:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests.Ready_to_resolve_is_a_settled_badge_beside_the_picker_that_keeps_the_stored_state]
 ```
 
 The system SHALL mark an open impediment Ready to resolve, on the desktop and on the phone, while it holds back at least one item and all are settled, leaving its state and history unchanged.
@@ -1182,7 +1239,8 @@ The system SHALL mark an open impediment Ready to resolve, on the desktop and on
 
 - **Given** the impediment "Beschikbaarheid van reserveringen" is New and holds back the task of that name alone, which was Done on 20 October and still carries `blocked:2026-10-13`
 - **When** the stand-up is read
-- **Then** the impediment is listed, New, and reads Ready to resolve
+- **Then** the impediment is listed, New
+- **And** it reads Ready to resolve
 
 #### Scenario: An impediment with no links
 
@@ -1192,21 +1250,25 @@ The system SHALL mark an open impediment Ready to resolve, on the desktop and on
 
 #### Scenario: One item still open
 
-- **Given** "Bank sample files missing" holds back "Old CSV import", archived, and "Bank import mapping", in progress
+- **Given** "Bank sample files missing" holds back "Old CSV import", which is archived
+- **And** it holds back "Bank import mapping", which is in progress
 - **When** the stand-up is read
 - **Then** it does not read Ready to resolve
 
 #### Scenario: Work that comes back
 
-- **Given** "Beschikbaarheid van reserveringen" reads Ready to resolve, and its task is moved from Done back to in progress
+- **Given** "Beschikbaarheid van reserveringen" reads Ready to resolve
+- **And** its task is moved from Done back to in progress
 - **When** the stand-up is read again
-- **Then** it no longer reads Ready to resolve, and it is still New
+- **Then** it no longer reads Ready to resolve
+- **And** it is still New
 
 #### Scenario: The person resolves it
 
 - **Given** "Beschikbaarheid van reserveringen" reads Ready to resolve
 - **When** the person moves it to Resolved
-- **Then** it leaves the list of open impediments, and its history reads New, Resolved
+- **Then** it leaves the list of open impediments
+- **And** its history reads New, Resolved
 
 ### Requirement: A task's blocked mark changes no impediment
 
@@ -1254,13 +1316,15 @@ The system SHALL draw every pull request row in the Goals view from the status R
 
 #### Scenario: An open pull request on a goal
 
-- **Given** #1341 is attached to "Customers get paid faster", and Repositories reads it with 14 of 14 checks passed and one of two approvals
+- **Given** #1341 is attached to the goal
+- **And** Repositories reads it with 14 of 14 checks passed and one of two approvals
 - **When** the Goals view draws its row
 - **Then** it shows `14/14` and `1/2`, as the pull requests pane's row of #1341 does
 
 #### Scenario: A merged pull request on a goal
 
-- **Given** #1344 is attached to "Customers get paid faster", and Repositories reads it as merged
+- **Given** #1344 is attached to "Customers get paid faster"
+- **And** Repositories reads it as merged
 - **When** the Goals view draws its row
 - **Then** it reads "merged" instead of both marks
 
@@ -1298,7 +1362,7 @@ related: [.devbook/domain/work/features.goals.md#the-weekly-review]
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_weekly_review_option_is_absent_while_its_flag_is_off, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_weekly_review_option_follows_the_inbox_and_carries_its_dev_flag, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_weekly_review_takes_the_screen_over_the_view_and_a_second_press_returns_to_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Escape_heard_at_the_document_closes_the_weekly_review]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_weekly_review_option_is_absent_while_its_flag_is_off, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_weekly_review_option_follows_the_inbox_and_carries_its_dev_flag, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_weekly_review_takes_the_screen_over_the_view_and_a_second_press_returns_to_it, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Escape_heard_at_the_document_closes_the_weekly_review]
 ```
 
 The system SHALL offer the weekly review, while its flag is on, as a takeover whose header option follows the Inbox's, and return to the view underneath on a second press or Escape.
@@ -1321,7 +1385,7 @@ The system SHALL offer the weekly review, while its flag is on, as a takeover wh
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewSurfaceTests.The_review_opens_on_get_clear_and_shows_only_that_stages_lines, unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewChecklistBuilderTests]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewSurfaceTests.The_review_opens_on_get_clear_and_shows_only_that_stages_lines, unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewChecklistBuilderTests]
 ```
 
 The system SHALL show the lines of one stage at a time — Get clear, Get current, Get creative, opening on Get clear — each found by the check the `weekly-review` skill reports for it.
@@ -1330,7 +1394,8 @@ The system SHALL show the lines of one stage at a time — Get clear, Get curren
 
 - **Given** "Call the plumber" waits in the Inbox and "Taxes" was due on 1 November
 - **When** the review opens
-- **Then** Get clear lists "Call the plumber" alone, and Get current's option counts one line
+- **Then** Get clear lists "Call the plumber" alone
+- **And** Get current's option counts one line
 - **When** the person presses Next
 - **Then** Get current lists "Taxes"
 
@@ -1345,24 +1410,28 @@ The system SHALL list on Get clear each deferred Inbox item that has no review d
 
 #### Scenario: One deferral undated, one due this week
 
-- **Given** "Learn the cello" was deferred with no date and "Renew passport" was deferred to 13 November
+- **Given** "Learn the cello" is deferred undated
+- **And** "Renew passport" was deferred to 13 November
 - **When** the review opens
-- **Then** Get clear lists "Learn the cello" with "No review date: look at it again." and "Renew passport" with "Deferred to 13 Nov 2026: look at it again."
+- **Then** Get clear lists "Learn the cello" with "No review date: look at it again."
+- **And** it lists "Renew passport" as deferred to 13 November
 
 ### Requirement: Each line carries its action in place
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewSurfaceTests.Marking_the_plans_next_action_acts_and_reads_again_so_the_line_goes, unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewSurfaceTests.Moving_a_note_to_the_archive_acts_on_its_path, unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewSurfaceTests.Opening_a_note_from_get_creative_hands_its_path_to_the_window, unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewSurfaceTests.A_refused_action_is_said_and_the_line_stays]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewSurfaceTests.Marking_the_plans_next_action_acts_and_reads_again_so_the_line_goes, seam:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewSurfaceTests.Moving_a_note_to_the_archive_acts_on_its_path, seam:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewSurfaceTests.Opening_a_note_from_get_creative_hands_its_path_to_the_window, seam:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewSurfaceTests.A_refused_action_is_said_and_the_line_stays]
 ```
 
-The system SHALL give each line the actions that answer it — open the Inbox, the note, the task, the Goals view or the plan; mark the plan's next action; move the note to the archive — and read the review again after an action that writes.
+The system SHALL give each line the actions the stage table names for it, and read the review again after an action that writes.
 
 #### Scenario: A plan with no next action
 
 - **Given** the plan `+launch` holds one open entry, "Write the brief", a draft nothing holds
 - **When** the person presses Mark next action on the plan's line
-- **Then** "Write the brief" is ready, the review reads again, and Get current reads Clear
+- **Then** "Write the brief" is ready
+- **And** the review reads again
+- **And** Get current reads Clear
 
 #### Scenario: A finished plan's project note
 
@@ -1380,7 +1449,7 @@ The system SHALL give each line the actions that answer it — open the Inbox, t
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewSurfaceTests.A_stage_with_nothing_left_shows_done, unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewChecklistBuilderTests.Nothing_to_review_leaves_every_stage_done]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewSurfaceTests.A_stage_with_nothing_left_shows_done, unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewChecklistBuilderTests.Nothing_to_review_leaves_every_stage_done]
 ```
 
 The system SHALL mark a stage done, on its option and in its place, when the review finds no line in it.
@@ -1395,7 +1464,7 @@ The system SHALL mark a stage done, on its option and in its place, when the rev
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewChecklistBuilderTests.A_missing_brain_or_goals_is_said_and_the_rest_goes_on, unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewSurfaceTests.A_missing_brain_is_said_on_the_review]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewChecklistBuilderTests.A_missing_brain_or_goals_is_said_and_the_rest_goes_on, seam:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewSurfaceTests.A_missing_brain_is_said_on_the_review]
 ```
 
 The system SHALL say on the review when the Brain cannot be read, or no goals are composed, and still check the rest.
@@ -1410,7 +1479,7 @@ The system SHALL say on the review when the Brain cannot be read, or no goals ar
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewSurfaceTests.A_failed_read_is_said_and_no_stage_reads_done]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewSurfaceTests.A_failed_read_is_said_and_no_stage_reads_done]
 ```
 
 The system SHALL say on the weekly review when a read fails, and draw no stage as done.
@@ -1460,7 +1529,7 @@ related: [.devbook/domain/work/features.goals.md#goals-on-the-phone]
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.ImpedimentScreenTests.The_page_lists_the_tasks_pull_requests_and_plans_it_holds_back_and_reads_ready_to_resolve, unit:dotnet:Backlog.Mobile.UI.UnitTests.ImpedimentScreenTests.The_stand_up_card_of_an_impediment_ready_to_resolve_says_so, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.PhoneGoalsTests.The_context_carries_the_pull_requests_open_impediments_hold_back_even_with_no_goal]
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.ImpedimentScreenTests.The_page_lists_the_tasks_pull_requests_and_plans_it_holds_back_and_reads_ready_to_resolve, seam:dotnet:Backlog.Mobile.UI.UnitTests.ImpedimentScreenTests.The_stand_up_card_of_an_impediment_ready_to_resolve_says_so, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.PhoneGoalsTests.The_context_carries_the_pull_requests_open_impediments_hold_back_even_with_no_goal]
 ```
 
 The system SHALL show on the phone the goals, the four stand-up blocks and the impediments that the paired desktop has synced.
@@ -1473,7 +1542,8 @@ The system SHALL show on the phone the goals, the four stand-up blocks and the i
 
 #### Scenario: An impediment ready to resolve on the phone
 
-- **Given** "Bank sandbox down" holds back `acme/invoicing#1344` alone, and a desktop last read it as closed
+- **Given** "Bank sandbox down" holds back `acme/invoicing#1344` alone
+- **And** a desktop last read it as closed
 - **When** the person opens Stand-up on the phone
 - **Then** "Bank sandbox down" reads Ready to resolve, as it does on the desktop
 
@@ -1481,26 +1551,31 @@ The system SHALL show on the phone the goals, the four stand-up blocks and the i
 
 ```meta
 type: requirement
-tests: unit:dotnet:Backlog.Mobile.UI.UnitTests.ImpedimentScreenTests.The_phone_offers_no_raise_link_or_unlink
+tests: seam:dotnet:Backlog.Mobile.UI.UnitTests.ImpedimentScreenTests.The_phone_offers_no_raise_link_or_unlink
 ```
 
 The system SHALL let the phone change an impediment's state, check-again date and note, through the device outbox, and nothing else in Progress.
 
 #### Scenario: Moving an impediment on the phone
 
-- **Given** "Bank sample files missing" is Escalated, and the phone is offline
-- **When** the person moves it to Being handled and sets check again to Tuesday 20 October
-- **Then** both changes wait in the device outbox and reach the desktop once the phone is back online
+- **Given** "Bank sample files missing" is Escalated
+- **And** the phone is offline
+- **When** the person moves it to Being handled and sets check again to 20 October
+- **Then** both changes wait in the device outbox
+- **And** they reach the desktop once the phone is online
 
 #### Scenario: A desktop change made since stands
 
 - **Given** the phone last synced "Bank sample files missing" with no note
-- **When** the person writes a note on the desktop, then a different note on the phone, and both sync
+- **When** the person writes a note on the desktop
+- **And** a different note on the phone
+- **And** both sync
 - **Then** both devices show the desktop's note
 
 #### Scenario: A move the desktop did not apply gives way
 
-- **Given** "Bank sample files missing" is Escalated, and the phone's move to Being handled has left the phone
+- **Given** "Bank sample files missing" is Escalated
+- **And** the phone's move to Being handled has left the phone
 - **When** the next copy the phone pulls is still Escalated
 - **Then** the phone shows it Escalated
 
@@ -1519,14 +1594,14 @@ The system SHALL let the phone change an impediment's state, check-again date an
 #### Scenario: No raising or linking on the phone
 
 - **Given** "Bank sample files missing" is open on the phone
-- **When** the person looks for a way to raise an impediment, or to link or unlink what it holds back
+- **When** the person looks for a way to raise an impediment or to link or unlink what it holds back
 - **Then** the phone offers none
 
 ### Requirement: The phone shows a change until a desktop applies it
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.ImpedimentScreenTests.Choosing_a_state_queues_one_edit_and_shows_it_waiting]
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.ImpedimentScreenTests.Choosing_a_state_queues_one_edit_and_shows_it_waiting]
 ```
 
 The system SHALL show on the phone's impediment page each change a desktop has not applied yet, marked Waiting while it is still on the phone.
@@ -1588,15 +1663,19 @@ The system SHALL keep, when two devices both changed one goal or one impediment 
 
 #### Scenario: Two edits to one impediment
 
-- **Given** the phone set "Bank sample files missing" to Being handled at 09:10, and the desktop changed its note at 09:20 before pulling
+- **Given** the phone set "Bank sample files missing" to Being handled at 09:10
+- **And** the desktop changed its note at 09:20 before pulling
 - **When** both have synced
-- **Then** every device holds the desktop's copy, and the move to Being handled is lost
+- **Then** every device holds the desktop's copy
+- **And** the move to Being handled is lost
 
 #### Scenario: Two moves made apart
 
-- **Given** the first desktop reported "Bank sample files missing" to Finance, and the second resolved it later, before either synced
+- **Given** the first desktop reported "Bank sample files missing" to Finance
+- **And** the second resolved it later, before either synced
 - **When** both have synced
-- **Then** both desktops hold it Resolved, and the report to Finance is lost
+- **Then** both desktops hold it Resolved
+- **And** the report to Finance is lost
 
 #### Scenario: Two goals changed at once
 
@@ -1615,6 +1694,7 @@ The system SHALL delete a goal or impediment on every paired device once its del
 
 #### Scenario: A goal deleted on one desktop
 
-- **Given** the person deleted the goal "Phone capture in daily use" on the first desktop, and the second has not changed it since
+- **Given** the person deleted the goal "Phone capture in daily use" on the first desktop
+- **And** the second has not changed it since
 - **When** both have synced
 - **Then** the goal is gone on both desktops and on the phone

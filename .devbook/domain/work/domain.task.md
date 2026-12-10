@@ -147,7 +147,7 @@ nor clears it. Each figure stays within
 and the task holds
 [one figure a day](domain.task.invariants.md#invariant-a-task-holds-one-planned-hours-figure-a-day).
 A recurring task's next occurrence
-[starts with none](requirements.task.md#requirement-the-next-occurrence-carries-the-repeat-and-starts-the-occurrence-fresh),
+[starts with none](domain.invariants.md#invariant-the-next-occurrence-carries-the-repeat-and-starts-fresh),
 since the days belonged to this one.
 
 `attachment` names the one place on disk where the task's material lives, as an
