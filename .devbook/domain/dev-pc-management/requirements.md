@@ -15,13 +15,13 @@ type: requirements
 related: [.devbook/domain/dev-pc-management/features.md#system-tools-pane]
 ```
 
-> The requirements of the system tools pane's header and kind tabs. The feature
-> chapter says what the pane offers; this says what it promises.
+> The requirements of the system tools pane's header and kind tabs.
 
 ### Requirement: The host filter narrows every tab and every count
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_claude_filter_shows_claude_code_and_claude_desktop_rows_and_no_hostless_ones, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_copilot_filter_shows_only_copilot_rows, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.All_hosts_is_the_default_and_shows_every_row, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_host_filter_scopes_every_count]
 ```
 
 The system tools pane SHALL show only Claude Code and Claude Desktop entries under Claude, only Copilot entries under Copilot, and entries for no host only under All hosts, with every tab count following it.
@@ -30,7 +30,13 @@ The system tools pane SHALL show only Claude Code and Claude Desktop entries und
 
 - **Given** a catalog with plugins for Copilot, for Claude and for both, an MCP server for Claude Desktop, an application and a checklist item
 - **When** the reader chooses the Claude filter
-- **Then** the plugins for Claude and for both and the Claude Desktop server show, and the Copilot plugin, the application and the checklist item do not
+- **Then** the plugins for Claude and for both and the Claude Desktop server show
+
+#### Scenario: Claude leaves out the rest
+
+- **Given** the same catalog
+- **When** the reader chooses the Claude filter
+- **Then** the Copilot plugin, the application and the checklist item do not show
 
 #### Scenario: Counts follow the filter
 
@@ -42,6 +48,7 @@ The system tools pane SHALL show only Claude Code and Claude Desktop entries und
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.Each_kind_tab_counts_its_rows_needing_action_in_the_tone_of_the_worst
 ```
 
 The system tools pane SHALL mark each kind tab with its count of entries behind, missing or unconfirmed: error tone if any is missing, warning if any is behind, else neutral, and none at zero.
@@ -62,6 +69,7 @@ The system tools pane SHALL mark each kind tab with its count of entries behind,
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_rows_confirmed_by_hand_are_the_checklist_and_the_rest_are_applications
 ```
 
 The system tools pane SHALL list the applications confirmed by hand under the Checklist tab and every other application under the Applications tab.
@@ -70,29 +78,58 @@ The system tools pane SHALL list the applications confirmed by hand under the Ch
 
 - **Given** an installed application and an item nothing can check
 - **When** the reader opens each tab
-- **Then** the application is under Applications only and the item is under Checklist only
+- **Then** the application is under Applications only
+
+#### Scenario: Split checklist item
+
+- **Given** an installed application and an item nothing can check
+- **When** the reader opens each tab
+- **Then** the item is under Checklist only
 
 ### Requirement: A group with nothing outstanding starts folded
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.A_group_with_nothing_outstanding_starts_folded_and_says_all_up_to_date, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTests.A_group_with_nothing_outstanding_starts_folded_and_one_with_work_does_not]
 ```
 
-The system tools pane SHALL draw a catalog group with no entry needing action folded, saying all up to date, and a group with one open, its fold naming its title, how many entries of the tab's kind it holds and, when any do, how many need action.
+The system tools pane SHALL draw a catalog group with no entry needing action folded and saying all up to date, and a group with one open.
 
 #### Scenario: Two groups
 
 - **Given** a Baseline group that is up to date and a Team tools group with a missing application
 - **When** the pane opens on Applications
-- **Then** Baseline is folded and reads All up to date with no count needing action, and Team tools is open and its fold says one needs action
+- **Then** Baseline is folded and reads All up to date
+
+#### Scenario: A group with work
+
+- **Given** a Team tools group with a missing application
+- **When** the pane opens on Applications
+- **Then** Team tools is open
+
+### Requirement: A group's fold counts its entries
+
+```meta
+type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.A_fold_names_its_rows_in_the_tabs_noun_and_how_many_need_action
+```
+
+The system tools pane SHALL name on each group's fold its title, how many entries of the tab's kind it holds and, when any do, how many need action.
+
+#### Scenario: Fold label
+
+- **Given** a Plugins group of three plugins with one behind
+- **When** the pane opens
+- **Then** its fold reads "Plugins · 3 plugins · 1 needs action"
 
 ### Requirement: The headline counts each kind of outstanding in order
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.The_overview_headline_counts_each_kind_of_outstanding_in_order, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.A_kind_tab_headline_with_two_kinds_uses_the_tabs_noun, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_headline_names_missing_rows_and_mixed_ones]
 ```
 
-With several kinds outstanding on the open tab, the system tools pane SHALL count those behind, missing and to confirm, separately and in that order, and with one kind keep "n of m are behind".
+With several kinds outstanding on the open tab, the system tools pane SHALL count those behind, missing and to confirm, separately and in that order.
 
 #### Scenario: Mixed Overview
 
@@ -106,24 +143,62 @@ With several kinds outstanding on the open tab, the system tools pane SHALL coun
 - **When** the reader opens Plugins
 - **Then** the headline reads "Two plugins behind and one missing"
 
+### Requirement: A headline with one kind outstanding keeps n of m
+
+```meta
+type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.A_single_kind_of_outstanding_keeps_the_n_of_m_sentence
+```
+
+With one kind outstanding on the open tab, the system tools pane SHALL say in its headline how many of the tab's entries are that kind.
+
+#### Scenario: Only behind
+
+- **Given** three plugins of which two are behind
+- **When** the reader opens Plugins
+- **Then** the headline reads "Two of three plugins are behind"
+
 ### Requirement: An open group shows its work before what matches
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.An_open_group_lists_its_work_and_holds_the_rest_behind_a_reveal, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.A_group_with_only_work_or_only_matches_has_nothing_to_reveal]
 ```
 
-Under All, the system tools pane SHALL list an open group's entries needing action first, with its matching entries behind one counting control, shown once pressed, across re-checks; under Needs action it holds nothing back.
+Under All, the system tools pane SHALL list an open group's entries needing action first, holding its matching entries behind one counting control until it is pressed.
 
 #### Scenario: Reveal
 
 - **Given** a Plugins group with two plugins behind and three that match
 - **When** the reader opens Plugins
-- **Then** the two behind show with "3 more up to date — show", and pressing it adds the three under them
+- **Then** the two behind show with "3 more up to date — show"
+
+#### Scenario: Pressing the reveal
+
+- **Given** that Plugins group
+- **When** the reader presses "3 more up to date — show"
+- **Then** the three that match show under the two behind
+
+### Requirement: A revealed group stays revealed across a check
+
+```meta
+type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.A_revealed_group_stays_revealed_across_a_refresh
+```
+
+The system tools pane SHALL keep a revealed group's matching entries on show when the catalog is checked again.
+
+#### Scenario: Check again
+
+- **Given** a Plugins group whose matching entries the reader revealed
+- **When** the reader checks for updates
+- **Then** the matching entries still show
 
 ### Requirement: The tab and the host filter are remembered on this machine
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_tab_and_the_host_filter_are_remembered_on_this_machine
 ```
 
 The system tools pane SHALL reopen on the tab and the host filter it was last left on, on the same machine.
@@ -138,6 +213,7 @@ The system tools pane SHALL reopen on the tab and the host filter it was last le
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.The_checked_line_says_when_against_what_and_how_many_already_match, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.The_checked_line_ages_on_the_next_render]
 ```
 
 Under the headline the system tools pane SHALL say how long ago the catalog was checked and how many of the tab's entries match, changing only when the pane redraws.
@@ -194,7 +270,7 @@ The system tools pane SHALL reach every control from the keyboard in reading ord
 type: requirement
 ```
 
-Escape in one of the system tools pane's dialogs SHALL close that dialog and leave the pane open, so that only the next Escape closes the pane.
+Escape in one of the system tools pane's dialogs SHALL close that dialog and leave the pane open.
 
 #### Scenario: Dialog open
 
@@ -221,6 +297,7 @@ related: [.devbook/domain/dev-pc-management/features.md#overview-tab]
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_overview_is_the_default_tab, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.A_remembered_value_this_build_does_not_know_opens_on_the_defaults]
 ```
 
 The system tools pane SHALL open on the Overview tab on a machine that has no remembered tab.
@@ -235,25 +312,76 @@ The system tools pane SHALL open on the Overview tab on a machine that has no re
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.The_matches_tile_counts_matches_of_the_rows_the_machine_wants, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.A_row_whose_version_is_unknown_is_not_counted]
 ```
 
-The Overview SHALL show how many entries match the catalog out of the entries this machine wants and whose version was looked up, with the matching, behind, missing and unconfirmed shares said in words, the entries behind split by host, the missing entries split into those installable from here and those installed by hand, and the count of cached versions nothing loads.
+The Overview SHALL show how many entries match the catalog out of the entries this machine wants and whose version was looked up, saying the matching, behind, missing and unconfirmed shares in words.
 
 #### Scenario: Mixed machine
 
-- **Given** three matching entries, a plugin behind on Claude, an application behind, an application missing that is installed by hand, an unconfirmed checklist item and a switched-off plugin
+- **Given** three matching entries, a plugin behind on Claude, an application behind, a hand-installed application missing, an unconfirmed checklist item and a switched-off plugin
 - **When** the pane opens
-- **Then** Matches the catalog reads 3 of 7, and Updates reads 2 with Claude 1 and Machine 1
+- **Then** Matches the catalog reads 3 of 7
+
+#### Scenario: Shares in words
+
+- **Given** the same machine
+- **When** the pane opens
+- **Then** the shares read "3 match, 2 updates, 1 missing, 1 unconfirmed"
+
+### Requirement: The Updates figure splits the entries behind by host
+
+```meta
+type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.The_updates_tile_counts_updates_and_splits_them_by_host
+```
+
+The Overview SHALL count the entries behind as its Updates figure, split by the host each is behind on.
+
+#### Scenario: Behind on Claude and the machine
+
+- **Given** a plugin behind on Claude and an application behind
+- **When** the pane opens
+- **Then** Updates reads 2 with Claude 1 and Machine 1
+
+### Requirement: The Missing figure splits by who installs
+
+```meta
+type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.The_missing_tile_splits_installs_from_here_and_by_hand
+```
+
+The Overview SHALL count the missing entries, split into those installable from here and those installed by hand.
+
+#### Scenario: One of each
+
+- **Given** a missing plugin and a missing application installed by hand
+- **When** the pane opens
+- **Then** Missing reads 2 with 1 from here and 1 by hand
+
+### Requirement: The Stale cache figure counts what nothing loads
+
+```meta
+type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.The_stale_cache_tile_counts_cached_versions_nothing_loads
+```
+
+The Overview SHALL count the cached versions nothing loads.
+
+#### Scenario: Two stale
+
+- **Given** a plugin with two cached versions nothing loads and one in use
+- **When** the pane opens
+- **Then** Stale cache reads 2
 
 ### Requirement: The Updates split adds up to the Updates figure
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.The_updates_split_counts_each_row_once_and_adds_up_to_the_tile, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.The_updates_split_under_a_host_filter_still_adds_up_to_the_tile]
 ```
 
-The Overview SHALL count every entry behind on exactly one line of the Updates split: under the one host it is for or the one host that reports it behind, under Both
-when it is for both hosts and both or neither report it, under Machine when it has
-no host, so the lines always sum to the Updates figure, under every host filter.
+The Overview SHALL count every entry behind on exactly one line of the Updates split, so the lines sum to the Updates figure under every host filter.
 
 #### Scenario: Behind on both hosts
 
@@ -265,38 +393,76 @@ no host, so the lines always sum to the Updates figure, under every host filter.
 
 - **Given** the same machine
 - **When** the reader chooses the Claude filter
-- **Then** the plugin behind on Copilot only still counts once, under Copilot, and the lines sum to the Updates figure
+- **Then** the plugin behind on Copilot only still counts once, under Copilot
+
+#### Scenario: Claude filter sum
+
+- **Given** the same machine
+- **When** the reader chooses the Claude filter
+- **Then** the lines sum to the Updates figure
 
 ### Requirement: Needs you lists every action in a fixed order
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.Needs_you_orders_updates_missing_unconfirmed_and_the_stale_cache, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.Nothing_needing_action_says_everything_matches_the_catalog]
 ```
 
-The Overview SHALL list one card per entry needing action, updates first, then missing entries, then unconfirmed checklist items, then the stale cache, each carrying exactly one control — Update, Install, a link to the download page for an entry installed by hand, Done here for a checklist item, or Clear for the stale cache, and SHALL say under the detail of a card whose step failed in the last Update all why it failed, until the next run starts.
+The Overview SHALL list one Needs you card per entry needing action: updates first, then missing entries, then unconfirmed checklist items, then the stale cache.
 
 #### Scenario: Order
 
-- **Given** an unconfirmed checklist item, an application missing that is installed by hand, a missing plugin, a plugin behind and a stale cached version, in that catalog order
+- **Given** a catalog listing an unconfirmed checklist item, a hand-installed application missing, a missing plugin, a plugin behind and a stale cached version
 - **When** the pane opens
-- **Then** Needs you reads Update, Install by hand, Install, Confirm, Clear the stale cache, in that order
+- **Then** Needs you reads Update, Install by hand, Install, Confirm, Clear the stale cache
 
 #### Scenario: Nothing to do
 
 - **Given** a catalog whose every entry matches
 - **When** the pane opens
-- **Then** Needs you says everything matches the catalog and lists nothing
+- **Then** Needs you says everything matches the catalog
+
+### Requirement: Each Needs you card carries one control
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.Each_card_carries_the_one_control_its_row_needs, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.The_cards_controls_act_on_their_row]
+```
+
+Each Needs you card SHALL carry exactly one control: Update, Install, a link to the download page for an entry installed by hand, Done here for a checklist item, or Clear for the stale cache.
+
+#### Scenario: One control each
+
+- **Given** a plugin behind, a missing plugin, a hand-installed application missing, an unconfirmed checklist item and a stale cached version
+- **When** the pane opens
+- **Then** every Needs you card carries exactly one control
+
+### Requirement: A Needs you card says why its step failed
+
+```meta
+type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.A_failed_step_says_why_on_its_needs_you_card_until_the_next_run_starts
+```
+
+The Overview SHALL say under the detail of a Needs you card whose step failed in the last Update all why it failed, until the next run starts.
 
 #### Scenario: A failed step
 
 - **Given** an Update all whose step for one plugin failed with "network unreachable"
 - **When** the run ends
-- **Then** that plugin's card reads "Update all failed here: network unreachable" and still carries one control
+- **Then** that plugin's card reads "Update all failed here: network unreachable"
+
+#### Scenario: The next run
+
+- **Given** that failed plugin's card
+- **When** the next run starts
+- **Then** the reason leaves the card
 
 ### Requirement: The host filter narrows every Overview figure
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.The_host_filter_scopes_every_figure_on_the_overview
 ```
 
 The Overview SHALL count only the entries the host filter shows, in every tile, in Needs you and in every kind bar.
@@ -305,15 +471,22 @@ The Overview SHALL count only the entries the host filter shows, in every tile, 
 
 - **Given** a mixed machine whose only Copilot entry is a matching plugin
 - **When** the reader chooses the Copilot filter
-- **Then** Matches the catalog reads 1 of 1 and Needs you says everything matches the catalog
+- **Then** Matches the catalog reads 1 of 1
+
+#### Scenario: Copilot needs nothing
+
+- **Given** a mixed machine whose only Copilot entry is a matching plugin
+- **When** the reader chooses the Copilot filter
+- **Then** Needs you says everything matches the catalog
 
 ### Requirement: Last run shows the last finished run
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.The_last_run_card_shows_the_record, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.A_finished_run_becomes_the_last_run_card, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.There_is_no_last_run_card_without_a_record]
 ```
 
-The Overview SHALL show this machine's last finished run with its outcome, kind, finish time, steps succeeded, duration and last transcript lines, and its whole transcript a click away, and no card without one.
+The Overview SHALL show a Last run card for this machine's last finished run, with its outcome, kind, finish time, steps succeeded, duration, last transcript lines and whole transcript a click away.
 
 #### Scenario: Partly failed Update all
 
@@ -331,43 +504,70 @@ The Overview SHALL show this machine's last finished run with its outcome, kind,
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_transcript_link_opens_a_saved_run_with_no_commands_yet
 ```
 
-The tab strip SHALL offer "Last run transcript" whenever this machine has a last finished run, opening that run's whole transcript as the Last run card does, and while the pane has command output but no last run, SHALL open that output instead.
+The tab strip SHALL offer "Last run transcript" whenever this machine has a last finished run, opening that run's whole transcript as the Last run card does.
 
 #### Scenario: After a restart
 
-- **Given** a machine with a last finished run, and an app just restarted with no command run since
+- **Given** an app just restarted on a machine with a last finished run
 - **When** the reader presses Last run transcript
 - **Then** that run's whole transcript opens
+
+### Requirement: Without a last run the transcript link opens the command output
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_transcript_link_opens_the_last_run_transcript, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.There_is_no_transcript_link_without_a_run_or_a_command]
+```
+
+While the pane has command output but no last run, the tab strip's "Last run transcript" SHALL open that output.
+
+#### Scenario: Command output only
+
+- **Given** a pane that has run a check on a machine with no last run
+- **When** the reader presses Last run transcript
+- **Then** the command output opens
 
 ### Requirement: The footer names where the setup comes from
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.The_overview_footer_names_the_catalog_and_this_machines_choices_file, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.A_host_that_names_no_choices_file_gets_only_the_catalog_in_the_footer]
 ```
 
-At its foot the Overview SHALL name the catalog this machine reads and, where named, the file of its own choices, and offer Add tool and Import only where the host can write the catalog.
+At its foot the Overview SHALL name the catalog this machine reads and, where named, the file of its own choices.
+
+#### Scenario: Catalog and choices file
+
+- **Given** a host that names this machine's choices file
+- **When** the pane opens
+- **Then** the footer names the catalog with the choices file
+
+### Requirement: The footer offers Add tool and Import only where the host can write
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.A_read_only_host_gets_the_footer_paths_and_no_catalog_acts, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_toolbar_exists_once_and_overview_keeps_the_catalog_acts_in_its_footer]
+```
+
+The Overview's footer SHALL offer Add tool and Import only where the host can write the catalog.
 
 #### Scenario: Read-only host
 
 - **Given** a host that only reads the catalog
 - **When** the pane opens
-- **Then** the footer names the catalog and offers neither Add tool nor Import
+- **Then** the footer offers neither Add tool nor Import
 
 ### Requirement: A machine with no catalog is offered three ways to start
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.No_catalog_offers_two_option_cards_and_one_at_a_time, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.One_at_a_time_creates_the_catalog_then_opens_the_add_form]
 ```
 
-On a machine with no catalog, the Overview SHALL say where the catalog would be written and offer to create it from this machine, import a team catalog or create an empty one.
-
-#### Scenario: Where it would go
-
-- **Given** a machine with no catalog
-- **When** the pane opens
-- **Then** the Overview names the path the catalog would be written to
+On a machine with no catalog, the Overview SHALL offer to create it from this machine, import a team catalog or create an empty one.
 
 #### Scenario: Three choices
 
@@ -375,10 +575,26 @@ On a machine with no catalog, the Overview SHALL say where the catalog would be 
 - **When** the pane opens
 - **Then** it offers Create from this machine, Import a team catalog and an empty catalog
 
+### Requirement: A machine with no catalog is told where it would go
+
+```meta
+type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTests.No_catalog_offers_creating_one_and_names_where_it_goes
+```
+
+On a machine with no catalog, the Overview SHALL name the path the catalog would be written to.
+
+#### Scenario: Where it would go
+
+- **Given** a machine with no catalog
+- **When** the pane opens
+- **Then** the Overview names the path the catalog would be written to
+
 ### Requirement: An empty catalog offers to add or import only where the host can write
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.An_empty_catalog_offers_adding_or_importing_as_cards, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.An_empty_catalog_on_a_read_only_host_offers_no_cards]
 ```
 
 On a catalog with nothing in it, the Overview SHALL offer to add a tool or import a team catalog where the host can write the catalog and say it is read-only elsewhere.
@@ -399,6 +615,7 @@ On a catalog with nothing in it, the Overview SHALL offer to add a tool or impor
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.An_install_by_hand_links_to_the_catalogs_download_page_when_it_names_one, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.An_install_by_hand_without_a_linkable_download_page_falls_back_to_the_derived_link, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.An_install_by_hand_with_no_download_page_links_to_its_tab]
 ```
 
 The Overview SHALL link a hand-installed entry to its catalog's http or https download page, else to its winget id's winstall.app page or its VS Code extension's Marketplace page, else to its kind's tab.
@@ -425,6 +642,7 @@ The Overview SHALL link a hand-installed entry to its catalog's http or https do
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.By_kind_draws_one_bar_per_kind_tab_and_each_opens_its_tab, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.A_by_kind_link_takes_focus_to_the_tab_it_opens]
 ```
 
 The Overview SHALL show one bar per kind counting the entries that match, which when pressed opens that kind's tab with the keyboard focus on that tab in the strip.
@@ -448,6 +666,7 @@ related: [.devbook/domain/dev-pc-management/features.md#catalog-authoring]
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolTests.Importing_replaces_the_catalog_and_keeps_the_previous_one_beside_it, integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolTests.Importing_invalid_json_leaves_the_previous_catalog_byte_identical]
 ```
 
 The system tools pane SHALL replace the whole catalog with a valid imported one, keeping the prior catalog as a backup, and leave the catalog untouched when the import is invalid.
@@ -468,6 +687,7 @@ The system tools pane SHALL replace the whole catalog with a valid imported one,
 
 ```meta
 type: requirement
+tests: integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolTests.Removing_a_tool_drops_its_catalog_entry_and_its_pc_override
 ```
 
 The system tools pane SHALL clear every override this machine recorded against an entry when that entry is removed from the catalog.
@@ -482,6 +702,7 @@ The system tools pane SHALL clear every override this machine recorded against a
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolTests.Creating_a_catalog_over_one_that_exists_is_refused_and_changes_nothing, integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolCatalogSeedTests.Creating_from_this_machine_over_an_existing_catalog_is_refused_and_changes_nothing, integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolCatalogSeedTests.The_seeded_write_refuses_an_existing_catalog_too]
 ```
 
 The system tools pane SHALL create a catalog only where none exists, writing over no existing catalog.
@@ -498,13 +719,21 @@ The system tools pane SHALL create a catalog only where none exists, writing ove
 type: requirement
 ```
 
-The system tools pane SHALL leave every header and environment value out of a catalog created from this machine and say after the write what it left out.
+The system tools pane SHALL leave every header and environment value out of a catalog created from this machine.
 
 #### Scenario: A server with a token
 
 - **Given** an MCP server registered with Claude with an Authorization header and an API key in its environment
 - **When** the reader creates the catalog from this machine
 - **Then** the server's entry carries neither value
+
+### Requirement: Creating a catalog from this machine says what it left out
+
+```meta
+type: requirement
+```
+
+After creating a catalog from this machine, the system tools pane SHALL say what it left out.
 
 #### Scenario: What was left out
 
@@ -539,15 +768,25 @@ The system tools pane SHALL report whether each check, update, install and switc
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.A_run_in_progress_takes_over_the_header_and_disables_both_acts
 ```
 
-While an Update all runs, the system tools pane SHALL show how many tools it takes, how many are done and how many are running, and offer no check or update until it ends.
+While an Update all runs, the system tools pane SHALL show how many tools it takes, how many are done and how many are running.
 
 #### Scenario: Progress
 
 - **Given** an Update all of three tools with one done and one running
 - **When** the pane redraws
 - **Then** the header reads Updating with three tools, one done and one running
+
+### Requirement: A running Update all locks Check and Update
+
+```meta
+type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.A_run_in_progress_takes_over_the_header_and_disables_both_acts
+```
+
+While an Update all runs, the system tools pane SHALL offer no check or update until it ends.
 
 #### Scenario: Locked
 
@@ -559,9 +798,10 @@ While an Update all runs, the system tools pane SHALL show how many tools it tak
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.The_queue_names_every_step_with_its_state_versions_and_time, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.Before_the_first_report_every_step_the_run_will_take_is_queued]
 ```
 
-While an Update all runs, the system tools pane SHALL list every tool it takes in order, each with its state, the versions it goes from and to and, once finished, its duration, beside the run's transcript.
+While an Update all runs, the system tools pane SHALL list every tool it takes in order, each with its state, the versions it goes from and to and, once finished, its duration.
 
 #### Scenario: Mid-run
 
@@ -573,6 +813,7 @@ While an Update all runs, the system tools pane SHALL list every tool it takes i
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.A_failed_step_returns_to_its_row_with_the_error_and_keeps_its_transcript
 ```
 
 The system tools pane SHALL show a tool whose step failed in the last run as needing action, with the reason under its row, until the next run starts.
