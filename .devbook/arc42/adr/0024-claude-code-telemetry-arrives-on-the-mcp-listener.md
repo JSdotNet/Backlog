@@ -1,7 +1,7 @@
 # ADR 0024: Claude Code's telemetry arrives as OTLP/HTTP logs on the in-app MCP listener
 
 ```meta
-date: 2026-11-24
+date: 2026-12-10
 related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/adr/0010-backup-is-the-database-committed-to-a-repository.md", ".devbook/arc42/adr/guidelines/0010-opentelemetry-observability.md", ".devbook/domain/sessions/domain.md#claude-api-request-log", ".devbook/domain/sessions/features.md#cost-as-claude-code-reports-it"]
 c4: [backlog.desktop.sessions]
 c4-touches: [backlog.taskStore]
@@ -11,6 +11,25 @@ The desktop application receives Claude Code's OpenTelemetry events at `/v1/logs
 OTLP/HTTP logs endpoint on the loopback listener that already serves `/mcp`. It reads
 both OTLP encodings, keeps only `claude_code.api_request` events, and stores each one
 as a row of `backlog.db`, once per `request_id`.
+
+## Proposed
+
+```meta
+```
+
+**The request log stays out of the backup.** The candidate choice in
+[ADR 0010, Proposed](0010-backup-is-the-database-committed-to-a-repository.md#proposed)
+empties `claude_api_requests` in the backup copy, so the Consequences bullet that the rows
+"travel into the backup repository" would become false. Folded in, that bullet reads: the
+rows stay on this machine, and a restored backup starts the table empty, filling again from
+the next OTLP batch. ADR 0010 holds the size budget and what each consumer still answers.
+
+**No retention on the live table, for now.** This is a non-decision, stated so nobody reads
+one into §4. Nothing deletes from the table, so the live `backlog.db` grows about 1.93 MiB a
+day, roughly 700 MiB a year (local ADR 0071, History, 2026-11-25). The question comes back
+when the desktop database's size matters. The longest window a consumer reads is 366 days,
+the most `list_run_usage` asks for. `SessionsPane` reads the whole table and filters it in
+memory for the share of the week, so that is where the growth shows first.
 
 ## Status
 
@@ -170,6 +189,7 @@ default of 29 minutes outlives the token.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-10 | Proposed: the request log is left out of the backup copy (local ADR 0010), and the live table gets no retention for now. | The rows were about 80 of the backup's 83.1 MiB and would take it past GitHub's 100 MiB limit (local ADR 0071, History, 2026-11-25). |
 | 2026-11-24 | `request_access` needs a scope beyond `telemetry:write` and `notify:ask`, and the `BACKLOG_MCP_TOKEN` escape hatch no longer holds `telemetry:write`. A leaked block therefore calls no tool, and only the Telemetry grant reaches `/v1/logs`, as the Consequences say. | Plan `zero-trust-auth` final check, PR #1971 (local ADR 0058 §3, §5). |
 | 2026-11-12 | The telemetry token is retired: the block's `otelHeadersHelper` fetches a 15-minute token for the Telemetry grant, and the app rewrites a block that carries the old token. | Plan `zero-trust-auth`, ADR 0058 Phase 1: no long-lived MCP secret sits in a file. |
 | 2026-11-11 | `/v1/logs` takes a telemetry token of its own and refuses the MCP server's token. | ADR 0058 phase 0: the exporter's header must not be a credential that calls tools. |
