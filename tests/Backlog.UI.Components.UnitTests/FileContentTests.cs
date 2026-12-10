@@ -214,7 +214,7 @@ public sealed class FileContentTests
             .Add(content => content.RendersMarkdown, true)
             .Add(content => content.Blocks, MarkdownPreview.ParseDocument(Markdown))
             .Add(content => content.MarkdownSource, Markdown)
-            .Add(content => content.OnAddComment, EventCallback.Factory.Create<int>(this, _ => { })));
+            .Add(content => content.OnAddComment, EventCallback.Factory.Create<MarkdownCommentStart>(this, _ => { })));
         Assert.Empty(empty.FindAll(".md-view--margin"));
 
         var remarked = Render(context, parameters => parameters

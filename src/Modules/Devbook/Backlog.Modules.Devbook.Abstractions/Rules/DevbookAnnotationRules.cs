@@ -39,11 +39,12 @@ public static class DevbookAnnotationRules
         remark => !remark.IsDraft,
         remark => $"Remark {remark.Id} is a draft and stays on this device.");
 
-    /// <summary>A deletion replicates without the remark's body: the body travels only with a live remark.</summary>
+    /// <summary>A deletion replicates without the remark's body or its quote: both travel only
+    /// with a live remark.</summary>
     public static readonly Guard<DevbookAnnotation> DeletionCarriesNoBody = Rule.Guard<DevbookAnnotation>(
         "devbook.remark.deletion-carries-no-body",
         remark => remark.DeletedAt is null,
-        remark => $"Remark {remark.Id} is deleted, so its body does not travel.");
+        remark => $"Remark {remark.Id} is deleted, so its body and quote do not travel.");
 
     /// <summary>A remark is never written into a repository: its file is named for the alias
     /// and kept under the store's own folder, whatever the alias says.</summary>

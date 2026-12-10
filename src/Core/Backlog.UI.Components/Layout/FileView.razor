@@ -483,7 +483,7 @@
     public MarkdownCommentLayout CommentLayout { get; set; } = MarkdownCommentLayout.Margin;
 
     [Parameter]
-    public EventCallback<int> OnAddComment { get; set; }
+    public EventCallback<MarkdownCommentStart> OnAddComment { get; set; }
 
     /// <summary>
     /// A digest of what the block at <paramref name="index"/> says, for a host
@@ -857,9 +857,10 @@
     /// <summary>The host's callbacks, counted from the file's first block again. Handed
     /// through untouched when there is nothing to count, and when the host listens for
     /// nothing: an affordance is offered on whether one has a delegate.</summary>
-    private EventCallback<int> BodyAddComment => _frontmatterBlocks == 0 || !OnAddComment.HasDelegate
+    private EventCallback<MarkdownCommentStart> BodyAddComment => _frontmatterBlocks == 0 || !OnAddComment.HasDelegate
         ? OnAddComment
-        : EventCallback.Factory.Create<int>(this, index => OnAddComment.InvokeAsync(index + _frontmatterBlocks));
+        : EventCallback.Factory.Create<MarkdownCommentStart>(
+            this, start => OnAddComment.InvokeAsync(start with { BlockIndex = start.BlockIndex + _frontmatterBlocks }));
 
     private EventCallback<MarkdownComment> BodyEditComment => _frontmatterBlocks == 0 || !OnEditComment.HasDelegate
         ? OnEditComment

@@ -90,11 +90,11 @@ Enforced at: `AnnotationSyncSession.RefusedRemarkStaysOnDevice` (`devbook.remark
 ```meta
 type: invariant
 rule: devbook.remark.deletion-carries-no-body
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Rules.RemarkRuleProofs.A_tombstone_goes_out_without_the_body, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.AnnotationSyncSessionTests.A_deleted_remark_is_sent_as_a_tombstone_however_long_it_was]
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Rules.RemarkRuleProofs.A_tombstone_goes_out_without_the_body_or_the_quote, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.AnnotationSyncSessionTests.A_deleted_remark_is_sent_as_a_tombstone_however_long_it_was]
 ```
 
-A tombstone goes to the sync service with an empty body, however long the remark's body was.
-A deletion says nothing about what the remark said, and a body past the bound would otherwise keep the deletion off every other device.
+A tombstone goes to the sync service with an empty body and no quote, however long the remark's body was.
+A deletion says nothing about what the remark said or was about, and a body past the bound would otherwise keep the deletion off every other device.
 
 Enforced at: `DevbookAnnotationRules.DeletionCarriesNoBody` (`devbook.remark.deletion-carries-no-body`), in `AnnotationReplicaDocuments.ToChange()`
 

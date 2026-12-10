@@ -22,7 +22,8 @@ same chapter on all of them. A remark holds:
 - the block it is anchored to;
 - its body, author and kind;
 - whether it is resolved;
-- the branch it was left on.
+- the branch it was left on;
+- the passage the reader selected, when there was one.
 
 A remark's kind is one of a review note's four: comment, question, suggestion or
 flag. A remark that states none is a comment. A remark left on a named branch's
@@ -36,6 +37,8 @@ and a digest of what the block said. The digest says whether the block found the
 is still the one the remark was about. See
 [the requirements of Remarks on a chapter](requirements.md#remarks-on-a-chapter)
 for how the read view shows a remark once the chapter has changed.
+The selected passage, its *quote*, is context for the reader and never part of the
+anchor ([kept as selected](requirements.md#requirement-a-remark-keeps-the-passage-the-reader-selected)).
 
 It is an aggregate because its lifecycle is the person's alone: add, edit,
 resolve, delete. No other record changes with it. It replicates as a whole document through a replica container of

@@ -64,6 +64,27 @@ internal sealed partial class DesktopHarness
             }
             """);
 
+    /// <summary>The selection as a remark keeps it for its quote: read the way
+    /// components.js reads it, each item, cell or paragraph apart from the next,
+    /// then shaped as <c>DevbookAnnotation.QuoteOf</c> shapes it — whitespace
+    /// collapsed, trimmed, and cut to 299 characters and an ellipsis past 300,
+    /// never between a surrogate pair.</summary>
+    public Task<string> SelectedQuoteAsync() =>
+        Page.EvaluateAsync<string>(
+            """
+            () => {
+                const selection = window.getSelection();
+                if (!selection || selection.rangeCount === 0) return '';
+                const fragment = selection.getRangeAt(0).cloneContents();
+                fragment.querySelectorAll('p, li, dt, dd, h1, h2, h3, h4, h5, h6, tr, td, th, pre, blockquote, div, br')
+                    .forEach(node => node.after(' '));
+                const text = (fragment.textContent ?? '').replace(/\s+/g, ' ').trim();
+                if (text.length <= 300) return text;
+                const cut = text.charCodeAt(298) >= 0xD800 && text.charCodeAt(298) <= 0xDBFF ? 298 : 299;
+                return text.slice(0, cut) + '…';
+            }
+            """);
+
     /// <summary>What is on top at the centre of an element — the element itself
     /// or something inside it, unless another element intercepts the pointer
     /// there. Logged beside a failure, so it names the interceptor.</summary>

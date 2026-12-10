@@ -281,7 +281,7 @@ public sealed class FileViewDevbookTests
 
         var view = Render(context, parameters => parameters
             .Add(v => v.RenderDevbookMetadata, true)
-            .Add(v => v.OnAddComment, EventCallback.Factory.Create<int>(this, _ => { })));
+            .Add(v => v.OnAddComment, EventCallback.Factory.Create<MarkdownCommentStart>(this, _ => { })));
 
         Assert.NotNull(view.Find(".file-view__header .devbook-record__headline .badge--status"));
         Assert.Empty(view.FindAll("pre.md-code"));

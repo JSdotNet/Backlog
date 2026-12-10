@@ -123,6 +123,29 @@ endpoints and the desktop exchange landed together on 2026-09-16.
 > selection's floating button and Ctrl+Alt+M open a draft on the block the
 > selection starts in; the anchor is still that block. No verb was added to the
 > port and the record is unchanged.
+>
+> **Amended, 2026-12-10 — a remark carries the passage it was left on.** The
+> 2026-12-08 amendment's "the record is unchanged" no longer holds:
+>
+> - **A remark keeps an optional quote.** When a reader starts a remark with words
+>   selected in its block, `IDevbookAnnotationStore.Add` takes them as `quote`.
+>   `DevbookAnnotation.QuoteOf` clips nothing but shapes them: one line, trimmed,
+>   at most 300 characters with an ellipsis. A blank selection is no quote. `Edit`
+>   changes the body alone, so the quote never changes after `Add`.
+> - **The anchor is unchanged.** The block index and `BlockHash` still decide where
+>   a remark belongs. The quote is shown above the body, so an orphan still says
+>   what it was about.
+> - **The wire gains one optional trailing member.** `AnnotationPayload` adds
+>   `Quote` on `BlockHash`'s precedent, so a payload without it reads as no quote.
+>   `AnnotationRecordLimits.WhyRefused` refuses a quote longer than 1 000
+>   characters, at the endpoint and in the desktop push alike. The bound is
+>   looser than the desktop's 300, so a longer desktop cap needs no service
+>   deploy first.
+> - **A tombstone carries no quote**, as it carries no body
+>   (`devbook.remark.deletion-carries-no-body`).
+>
+> A service still on the older contract drops the member, as it did `Kind` and
+> `Branch`, so the service ships before or with the desktop.
 
 A **local** decision, numbered in the local sequence. It **extends** local ADR
 0005 — a third replica container beside `tasks` and `sessions`, on that

@@ -88,4 +88,14 @@ public sealed class DevbookAnnotationCommentsTests
         Assert.Equal("Just a note.\n\n— Kent Beck", comment.Body);
         Assert.Empty(comment.Replies!);
     }
+
+    [Fact]
+    public void The_passage_a_remark_was_left_on_reaches_the_card()
+    {
+        var quoted = Remark("Which token?") with { Quote = "cannot hold a GitHub token safely" };
+
+        var comments = DevbookAnnotationComments.Comments([quoted, Remark("Nothing selected.")]);
+
+        Assert.Equal(["cannot hold a GitHub token safely", null], comments.Select(comment => comment.Quote));
+    }
 }

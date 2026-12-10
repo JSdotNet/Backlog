@@ -13,10 +13,10 @@ public class AnnotationRecordLimitsTests
 {
     private static readonly DateTimeOffset Noon = new(2026, 11, 2, 12, 0, 0, TimeSpan.Zero);
 
-    private static AnnotationChange Change(string? kind = null, string? branch = null) =>
+    private static AnnotationChange Change(string? kind = null, string? branch = null, string? quote = null) =>
         new(Guid.NewGuid(), Noon, null, new AnnotationPayload(
             "JSdotNet/Backlog", ".devbook/domain/devbook/features.md", 2, "Who owns this?", "DEV-TOWER", Noon, false,
-            Kind: kind, Branch: branch));
+            Kind: kind, Branch: branch, Quote: quote));
 
     [Fact]
     public void A_payload_without_kind_or_branch_is_stored()
@@ -56,6 +56,29 @@ public class AnnotationRecordLimitsTests
 
         Assert.NotNull(reason);
         Assert.Contains("branch", reason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_quote_up_to_the_bound_is_stored()
+    {
+        Assert.Null(AnnotationRecordLimits.WhyRefused(Change(quote: new string('q', AnnotationRecordLimits.QuoteLength))));
+    }
+
+    [Fact]
+    public void A_quote_past_the_bound_is_refused()
+    {
+        var reason = AnnotationRecordLimits.WhyRefused(Change(quote: new string('q', AnnotationRecordLimits.QuoteLength + 1)));
+
+        Assert.NotNull(reason);
+        Assert.Contains("quote", reason, StringComparison.Ordinal);
+    }
+
+    /// <summary>Looser than the desktop's own cap, so a desktop that keeps a longer quote
+    /// needs no service deploy first.</summary>
+    [Fact]
+    public void The_quote_bound_is_one_thousand_characters()
+    {
+        Assert.Equal(1_000, AnnotationRecordLimits.QuoteLength);
     }
 
     [Fact]

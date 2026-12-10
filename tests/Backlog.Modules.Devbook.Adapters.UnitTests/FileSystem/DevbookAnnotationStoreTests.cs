@@ -657,6 +657,74 @@ public class DevbookAnnotationStoreTests : IDisposable
         Assert.Single(store.List(Repository, Chapter));
     }
 
+    // ---- quote --------------------------------------------------------------------
+
+    [Fact]
+    public void A_remark_keeps_the_passage_selected_across_a_new_store_an_edit_and_a_resolve()
+    {
+        var first = Store();
+        var remark = first.Add(Repository, Chapter, 2, "DEV-TOWER", quote: "the hash says whether it is still there");
+        first.Edit(remark.Id, "Which hash?");
+        first.SetResolved(remark.Id, true);
+
+        var listed = Assert.Single(Store().List(Repository, Chapter));
+
+        Assert.Equal("the hash says whether it is still there", listed.Quote);
+        Assert.Equal("Which hash?", listed.Body);
+    }
+
+    [Fact]
+    public void The_passage_is_kept_as_one_line_whatever_the_view_sent()
+    {
+        var remark = Store().Add(Repository, Chapter, 2, "DEV-TOWER", quote: "  the index\n says   where ");
+
+        Assert.Equal("the index says where", remark.Quote);
+    }
+
+    [Fact]
+    public void A_remark_with_no_words_selected_has_no_quote()
+    {
+        var store = Store();
+        store.Add(Repository, Chapter, 2, "DEV-TOWER", quote: " \t ");
+
+        Assert.Null(Assert.Single(Store().List(Repository, Chapter)).Quote);
+    }
+
+    [Fact]
+    public void A_file_written_before_the_quote_reads_as_no_quote()
+    {
+        var folder = Path.Combine(_root, DevbookAnnotationStore.FolderName);
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "legacy.json"), $$"""
+            {
+              "repositoryAlias": "{{Repository}}",
+              "annotations": [
+                {
+                  "id": "{{Guid.NewGuid()}}",
+                  "chapterPath": "{{Chapter}}",
+                  "blockIndex": 2,
+                  "body": "Written before quotes.",
+                  "author": "DEV-TOWER",
+                  "createdAt": "2026-09-01T09:00:00+00:00",
+                  "updatedAt": "2026-09-01T09:00:00+00:00"
+                }
+              ]
+            }
+            """);
+
+        Assert.Null(Assert.Single(Store().List(Repository, Chapter)).Quote);
+    }
+
+    [Fact]
+    public void The_quote_is_written_to_the_file_as_quote()
+    {
+        Store().Add(Repository, Chapter, 2, "DEV-TOWER", quote: "kept words");
+
+        var file = Assert.Single(Directory.GetFiles(Path.Combine(_root, DevbookAnnotationStore.FolderName), "*.json"));
+
+        Assert.Contains("\"quote\": \"kept words\"", File.ReadAllText(file));
+    }
+
     // ---- import (criteria 3 and 5) ----------------------------------------------
 
     private static DevbookAnnotation Imported(Guid id, string body = "An open note.", DateTimeOffset? at = null)

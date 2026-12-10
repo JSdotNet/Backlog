@@ -233,8 +233,11 @@ internal static class SyncRequestLimits
 
     /// <summary>
     /// The most an annotation push body may weigh: 4 MB. Every field of an
-    /// annotation is bounded below, so <see cref="MaximumPushAnnotations"/>
-    /// remarks cannot honestly reach this; the count cap bounds what reaches
+    /// annotation is bounded below, the body at 8 000 characters and the quote
+    /// at 1 000, so a batch of honest remarks comes nowhere near this; only
+    /// <see cref="MaximumPushAnnotations"/> remarks with every field at its bound
+    /// could, and such a push is refused as too large rather than parsed. The
+    /// device batches at 200, well inside it. The count cap bounds what reaches
     /// the store, and this bounds what reaches the parser.
     /// </summary>
     internal const long AnnotationPushBodyBytes = 4L * 1024 * 1024;

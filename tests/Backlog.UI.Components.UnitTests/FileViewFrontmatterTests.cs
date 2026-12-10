@@ -324,7 +324,7 @@ public sealed class FileViewFrontmatterTests
         var view = RenderChapter(context, parameters => parameters
             .Add(v => v.Comments, [new MarkdownComment("one", edge, "About the edge.")])
             .Add(v => v.CommentLayout, MarkdownCommentLayout.Margin)
-            .Add(v => v.OnAddComment, index => added = index));
+            .Add(v => v.OnAddComment, start => added = start.BlockIndex));
 
         var row = view.FindAll(".md-block-row").Single(candidate => candidate.TextContent.Contains("About the edge.", StringComparison.Ordinal));
         Assert.Contains("The edge.", row.TextContent, StringComparison.Ordinal);
@@ -334,6 +334,26 @@ public sealed class FileViewFrontmatterTests
 
         view.FindAll("button.md-block__comment")[^1].Click();
         Assert.Equal(edge, added);
+    }
+
+    [Fact]
+    public void A_remark_started_below_the_frontmatter_keeps_its_quote_at_the_whole_file_index()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.JSInterop.Setup<string?>("backlogSelectionComment.quote", _ => true).SetResult("The edge.");
+
+        var whole = MarkdownPreview.ParseDocument(Chapter);
+        var edge = whole.ToList().FindIndex(block => block is MdParagraph paragraph && MarkdownRender.PlainText(paragraph.Content) == "The edge.");
+        MarkdownCommentStart? added = null;
+
+        var view = RenderChapter(context, parameters => parameters
+            .Add(v => v.Comments, [new MarkdownComment("one", edge, "About the edge.")])
+            .Add(v => v.OnAddComment, start => added = start));
+
+        view.FindAll("button.md-block__comment")[^1].Click();
+
+        Assert.Equal(new MarkdownCommentStart(edge, "The edge."), added);
     }
 
     [Fact]

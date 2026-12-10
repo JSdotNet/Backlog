@@ -84,13 +84,13 @@ public sealed class RemarkRuleProofs : IDisposable
     }
 
     [ProofFact("devbook.remark.deletion-carries-no-body")]
-    public void A_tombstone_goes_out_without_the_body()
+    public void A_tombstone_goes_out_without_the_body_or_the_quote()
     {
-        var deleted = Remark(new string('x', 5000), _time.GetUtcNow(), deletedAt: _time.GetUtcNow());
+        var deleted = Remark(new string('x', 5000), _time.GetUtcNow(), deletedAt: _time.GetUtcNow()) with { Quote = "the passage" };
 
         var change = AnnotationReplicaDocuments.ToChange(deleted);
 
-        Assert.Equal(string.Empty, change.Annotation.Body);
+        Assert.Equal((string.Empty, (string?)null), (change.Annotation.Body, change.Annotation.Quote));
     }
 
     [ProofFact("devbook.remark.never-written-into-a-repository")]

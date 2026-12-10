@@ -316,6 +316,8 @@ which keeps it visible and quiet, or deleted.
 
 A remark is kept
 [per branch](requirements.md#requirement-a-named-branchs-remarks-show-only-on-that-branch).
+It [keeps the words the reader selected](requirements.md#requirement-a-remark-keeps-the-passage-the-reader-selected)
+when it was started, so it still says what it was about after the passage changes.
 
 A remark is not a [Review Note](domain.md#review-note), the `annotation` fence a
 repository writes into a chapter, shown under

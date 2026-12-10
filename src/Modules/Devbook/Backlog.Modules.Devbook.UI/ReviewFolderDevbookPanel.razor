@@ -247,11 +247,18 @@
             ? DevbookRemarkControls.Shown(DevbookAnnotationComments.Comments(_annotations.List(RepositoryAlias, content.Path, _branch)), _archived)
             : [];
 
-    private void AddRemark(int blockIndex)
+    private void AddRemark(MarkdownCommentStart start)
     {
         if (_content is not { } content || _archived) return;
 
-        _annotations.Add(RepositoryAlias, content.Path, blockIndex, DevbookAnnotationComments.LocalAuthor, _view?.BlockDigestAt(blockIndex), branch: _branch);
+        _annotations.Add(
+            RepositoryAlias,
+            content.Path,
+            start.BlockIndex,
+            DevbookAnnotationComments.LocalAuthor,
+            _view?.BlockDigestAt(start.BlockIndex),
+            branch: _branch,
+            quote: start.Quote);
         RefreshRemarks();
     }
 

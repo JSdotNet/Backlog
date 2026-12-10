@@ -675,17 +675,18 @@
 
     /// <summary>A fresh, empty remark on the block, which the read view opens
     /// straight into its textarea — as the repository panels do.</summary>
-    private void AddNoteComment(int blockIndex)
+    private void AddNoteComment(MarkdownCommentStart start)
     {
         if (NotePath is not { } path) return;
 
         _annotations.Add(
             BrainScope.Value,
             path,
-            blockIndex,
+            start.BlockIndex,
             DevbookAnnotationComments.LocalAuthor,
-            MdBlockDigest.Of(_blocks, blockIndex),
-            branch: null);
+            MdBlockDigest.Of(_blocks, start.BlockIndex),
+            branch: null,
+            quote: start.Quote);
 
         RefreshNoteComments();
     }
