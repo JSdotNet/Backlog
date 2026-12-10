@@ -2554,6 +2554,27 @@ The system SHALL list on Model's Events tab each domain event of the context wit
 - **When** the reader picks *TaskProjected* on Events and presses *Ready → In progress* under *Would fire on*
 - **Then** the Domain page opens on *Task*'s About with that lifecycle focused
 
+#### Scenario: An emitted event
+
+- **Given** *Task*'s chapter says it emits *TaskProjected*
+- **And** no chapter says it is not emitted yet
+- **And** *Task*'s lifecycle raises it on *Ready → In progress*
+- **When** the reader picks *TaskProjected* on Events
+- **Then** it is marked *Emitted*
+- **And** that move stands under *Fires on*
+
+#### Scenario: Opening Events
+
+- **Given** a context with two domain events
+- **When** the reader picks Events on Model
+- **Then** the first event's contract shows beneath the index
+
+#### Scenario: What the context listens to
+
+- **Given** a row of the context's `dependencies.md` in which *Repositories* supplies a published language
+- **When** the reader picks Events on Model
+- **Then** *What ‹context› listens to* lists that row
+
 ### Requirement: The Features page opens on its title, lead and legend
 
 ```meta
@@ -2569,6 +2590,12 @@ The system SHALL open the Features page on a title naming its context, a lead co
 - **When** the reader opens Features
 - **Then** the page is titled *What Tasks lets a person do*
 - **And** its lead begins *2 features and their sub-features*
+
+#### Scenario: A context with no name
+
+- **Given** a `features.md` whose context has no name
+- **When** the reader opens Features
+- **Then** the page is titled *Features*
 
 ### Requirement: Features stand in columns by what they build on
 
@@ -2618,6 +2645,12 @@ The system SHALL show for the picked feature what it builds on, its gate, the mo
 - **When** the reader picks it
 - **Then** Gated by reads *New checkout · flag · default off*
 - **And** Decided in reads *ADR 0012*
+
+#### Scenario: A feature nothing gates
+
+- **Given** *Ordering*, behind no flag and configured by no setting
+- **When** the reader picks it on Features
+- **Then** Gated by reads *Always on*
 
 ### Requirement: Requirements read per feature with their proof
 
@@ -2690,7 +2723,7 @@ type: requirement
 tests: [seam:dotnet:Backlog.UI.Components.UnitTests.DomainRulesInPlaceTests.The_rules_about_a_concept_are_those_its_enforced_at_line_or_its_group_names, seam:dotnet:Backlog.UI.Components.UnitTests.DomainRulesInPlaceTests.The_rules_about_a_unit_are_every_rule_on_its_always_true, seam:dotnet:Backlog.UI.Components.UnitTests.DomainRulesInPlaceTests.Each_rule_knows_its_row_on_always_true, seam:dotnet:Backlog.UI.Components.UnitTests.DomainRulesInPlaceTests.A_list_draws_each_rule_as_always_true_does_and_shows_three_before_the_rest, seam:dotnet:Backlog.UI.Components.UnitTests.DomainRulesInPlaceTests.A_list_one_past_the_limit_shows_every_rule, seam:dotnet:Backlog.UI.Components.UnitTests.DomainRulesInPlaceTests.A_row_opens_on_where_the_rule_is_enforced_and_links_to_its_row, seam:dotnet:Backlog.UI.Components.UnitTests.DomainRulesInPlaceTests.Always_true_marks_the_rule_a_link_opened_it_on, seam:dotnet:Backlog.UI.Components.UnitTests.DomainRulesInPlaceTests.A_member_cards_rule_count_opens_its_rules_in_place_and_each_lands_on_always_true, seam:dotnet:Backlog.UI.Components.UnitTests.DomainRulesInPlaceTests.The_host_can_open_a_unit_on_a_rule, seam:dotnet:Backlog.UI.Components.UnitTests.DomainRulesInPlaceTests.A_domain_service_shows_what_is_always_true_of_the_units_it_touches, seam:dotnet:Backlog.UI.Components.UnitTests.DomainRulesInPlaceTests.A_glossary_rows_rule_count_opens_its_rules_in_place, seam:dotnet:Backlog.UI.Components.UnitTests.DomainRulesInPlaceTests.How_a_service_runs_says_what_it_relies_on_and_opens_those_rules_in_place, seam:dotnet:Backlog.UI.Components.UnitTests.DomainRulesInPlaceTests.A_fields_rule_count_opens_the_fields_rules_in_place_marked, seam:dotnet:Backlog.UI.Components.UnitTests.DomainRulesInPlaceTests.A_fields_rule_no_invariants_file_holds_reads_as_its_heading_unmarked, seam:dotnet:Backlog.UI.Components.UnitTests.DomainRulesInPlaceTests.A_requirements_link_to_one_rule_shows_that_rule_alone, seam:dotnet:Backlog.UI.Components.UnitTests.DomainRulesInPlaceTests.A_parts_rule_count_on_the_diagram_opens_its_rules_in_place, seam:dotnet:Backlog.UI.Components.UnitTests.DomainRulesInPlaceTests.A_features_detail_shows_what_is_always_true_of_what_it_uses]
 ```
 
-The system SHALL show the rules about a thing on every page that draws it, each as its claim and mark, opening where it is enforced, linking to its Always true row, three shown before the rest.
+The system SHALL show the rules about a thing on every page that draws it, each as its claim and mark linking to its Always true row, three shown before the rest, or all four when four.
 
 #### Scenario: A field's rules on Model
 
@@ -2796,7 +2829,7 @@ type: requirement
 tests: [seam:dotnet:Backlog.UI.Components.UnitTests.DomainFlowsTests.Moves_between_neighbours_run_straight_forward_on_top_and_back_underneath_and_the_restore_loop_runs_outermost_above, seam:dotnet:Backlog.UI.Components.UnitTests.DomainFlowsTests.A_way_back_over_a_state_runs_in_a_lane_below_the_row, seam:dotnet:Backlog.UI.Components.UnitTests.DomainFlowsTests.A_state_box_reads_its_alias_its_description_and_its_class, seam:dotnet:Backlog.UI.Components.UnitTests.DomainFlowsTests.An_event_in_a_label_is_a_chip_under_its_transition_dashed_until_it_is_emitted, seam:dotnet:Backlog.UI.Components.UnitTests.DomainFlowsTests.A_way_in_from_several_states_under_one_label_is_one_note_not_an_arc_each, seam:dotnet:Backlog.UI.Components.UnitTests.DomainFlowsTests.A_one_line_note_is_a_caption_under_its_state_and_a_start_into_the_first_state_is_not_drawn, seam:dotnet:Backlog.UI.Components.UnitTests.DomainFlowsTests.The_row_scales_to_its_column_rather_than_scrolling, seam:dotnet:Backlog.UI.Components.UnitTests.DomainFlowsTests.Marks_that_would_meet_under_the_row_take_separate_lines, seam:dotnet:Backlog.UI.Components.UnitTests.DomainFlowsTests.A_diagram_the_row_cannot_hold_is_left_to_mermaid, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewModelPageTests.An_event_chip_on_a_unit_opens_Model_on_that_events_contract]
 ```
 
-The system SHALL draw each `stateDiagram-v2` a domain chapter opens with as one row of states fitting its column, forward moves on top, ways back below, raised events as chips, and a legend beside it.
+The system SHALL draw each `stateDiagram-v2` a domain chapter opens with, unless it has composite states, a fork or a note block, as one row of states fitting its column, with a legend.
 
 #### Scenario: A lifecycle with a restore
 
@@ -2954,7 +2987,7 @@ type: requirement
 tests: [seam:dotnet:Backlog.UI.Components.UnitTests.DomainUnitPageTests.About_links_to_how_the_aggregate_moves_and_how_it_is_built, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewDomainPageTests.A_split_aggregate_links_to_its_own_model_split, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewDomainPageTests.When_no_name_matches_the_chapters_related_decides_before_model_md, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewDomainPageTests.A_related_entry_on_a_chapter_at_any_level_decides, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewDomainPageTests.The_splits_own_related_is_read_before_its_chapters, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewDomainPageTests.A_name_match_wins_over_related_and_related_naming_no_model_file_falls_back]
 ```
 
-The system SHALL end an aggregate's About card on links to Always true, How it moves, How it is built and the Glossary, How it is built opening the Model file paired with the domain file.
+The system SHALL end an aggregate's About card on links to Always true, How it moves, How it is built and the Glossary, How it is built opening the Model file paired by name, else the one its `related` names.
 
 #### Scenario: Task on an unsplit file
 
