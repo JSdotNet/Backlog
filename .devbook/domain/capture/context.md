@@ -30,6 +30,80 @@ flowchart LR
     C -->|delivers| I[Inbox Item]
 ```
 
+**On the phone.** The capture sheet is the route `/capture`, a bottom sheet over the screen it was
+opened from; `capture?from=…` names that screen, Today when it names none. A save
+from Focus returns to Focus; Cancel, a tap behind or Escape go back. Android's
+launcher shortcut opens it over the Inbox with Inbox chosen, and the intent is
+followed once, so a reopen from Recents does not bring it back. Today takes text
+only; Inbox and Note also take dictation and photos.
+
+The sync service takes body, tags and person beside title and source, each
+optional and bounded. The person travels as the person, not as a tag, and becomes
+the desktop item's source person; tags are stored bare and once each.
+
+A cloud dictation turn reads `Recording…`, then `Transcribing…`; the sync service
+relays the audio to Foundry and keeps none of it (local ADR 0045).
+
+The outbox retries a failed send with exponential backoff and parks it after five
+attempts as `Waiting — tap to retry`; a parked capture holds the ones behind it.
+A capture reads `Sent` once the service takes it and stays listed until a pull
+brings it back. The Inbox tab streams today's captures, folds earlier waiting ones
+into one tray row, and lists all on the Captures chip; a row shows time, kind,
+first body line and status, and a tap opens the edit sheet. The list refreshes on
+pull, the refresh button and return to the app; an unreachable service keeps the
+last list with a line saying why.
+
+A note is an item of kind `note` that stays on the phone, editable on both sides,
+with no speaker, tags or send button; a talk note an older build left in the
+outbox goes as a capture. Cloud sync takes pictures, PDFs, text, Office files and
+AAC audio up to a per-file limit; any other file stays off the note with the
+reason under it. Files upload before the note that names them, once each. An
+untitled note takes its body's first line, else "Photo · <date>", else the first
+file's name.
+
+A meeting starts recording from **Record** on the Meeting type or the address
+`/notes/new?kind=meeting`; a note keeps its type, so only a meeting records. The
+first press asks for the microphone, and for notifications on Android 13 and
+later. A recording bar and an ongoing notification carry the timer, **Pause** and
+**Stop**; there is no consent prompt beyond that notification and Android's
+microphone dot. **Stop** attaches "Recording · <duration>". The desktop appends
+`## Transcript` and `## Summary` (action items as `- [ ]`) to the body, then
+removes the recording so sync releases it (local ADR 0049).
+
+**Event page reading.** The source kind is `event_page`. A registration link points at an Eventbrite host
+or its text says *register*, *registreer* or *tickets*. The text step reads English
+and Dutch month names, ranges such as `26 - 28 OCT 2026`, and a dated day first or
+month first (`November 27, 2026`); page text includes image `alt` and `title`,
+where Techorama shows its dates. A time and UTC offset ride in the
+[Event Facts](domain.md#event-facts) only when the source gave them.
+
+An edition's external id is its listing id, else page URL, year and place. Of two
+upcoming schema.org events sharing that id, the first to start keeps it and a
+later one with its own `url` adds that URL — so when the first passes, the next is
+already known under its URL and nothing arrives twice.
+
+Known limits: a date that moves after delivery goes unnoticed; a layout change can
+hide the dates, leaving a link-only item; after a passed edition the text step may
+take a non-edition date such as a talk deadline; two editions in one year and
+place with no listing id or `url` share an id; and an edition first seen after its
+year-and-place twin has passed, or added before one already delivered, takes the
+plain id — the first is not delivered, the second may arrive again.
+
+**Import manifest.** The manifest (local ADR 0017) is Markdown. Front matter names `schema` and
+`tool`; then one `#`-titled item per capture, notes as body, after a `meta` fence
+with `external_id` and `captured_at`, and optionally `url`, `kind`, `tags`,
+`person` and `list`. The `import-inbox` skill in `backlog-tools` writes it, leaving
+out completed items and mapping lists to Inbox Lists and chosen labels to tags.
+
+`url` and `captured_at` are kept as written; `kind` is kept or read off the item.
+An item is filed in the Inbox List `list` names when that list exists, else
+unfiled; an import creates no list. An item's identity is the tool plus
+`external_id`, or the hash of title and `captured_at` the skill also writes;
+nothing records past imports. The run's line reads like
+`Import (microsoft-todo): 12 new items · 30 already known.`, naming each skipped
+item and missing list. Front matter that cannot be read rejects the whole file,
+since without `tool` no item has an identity.
+
 ## Capture sources
 
 ```meta
@@ -78,6 +152,12 @@ An unreadable or unmonitorable kind is dropped, and a
 source missing from the file comes back switched off. A corrupt file
 falls back to nothing watched. A save that cannot be written keeps the
 change for the session and says so.
+
+A run answers per source with the number of new captures, or that no
+[Source Adapter](domain.md#source-adapter) exists for the source yet; a source
+that cannot be watched says so rather than finding nothing. With no source on,
+the run points at the panel. A [composed monitor](features.md#composable-monitors),
+if it comes, is built in-product or run behind the Source Adapter layer.
 
 ## Over MCP
 

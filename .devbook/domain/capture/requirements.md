@@ -231,6 +231,74 @@ A cloud turn SHALL tell the model `nl` when the Dictation language is Dutch, `en
 - **When** the person dictates a turn
 - **Then** the recording is sent with no language, and the model detects it
 
+## Offline-first sync
+
+```meta
+type: requirements
+related: [.devbook/domain/capture/features.md#offline-first-sync, .devbook/domain/capture/features.md#mobile-capture]
+```
+
+### Requirement: A resent capture is delivered once
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.DeviceOutboxTests.A_retried_capture_sends_the_same_id, unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.InboxCaptureEndpointTests.A_retry_with_the_same_id_answers_the_stored_capture_and_writes_nothing]
+```
+
+The sync service SHALL answer a capture resent under an id it already holds with the capture it holds, and store nothing new.
+
+#### Scenario: A lost answer
+
+- **Given** the phone sent a capture and lost the service's answer
+- **When** the phone sends the capture again
+- **Then** the service answers with the capture it already holds
+- **And** the desktop gets one item
+
+### Requirement: Captures leave in the order they were made
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.DeviceOutboxTests.Entries_made_offline_leave_oldest_first_once_the_network_is_back, unit:dotnet:Backlog.Mobile.UI.UnitTests.DeviceOutboxTests.A_parked_entry_holds_the_ones_behind_it_until_a_resume_sends_them_in_order]
+```
+
+The phone SHALL send its waiting captures oldest first, holding the ones behind a capture that waits for a tap.
+
+#### Scenario: Back online
+
+- **Given** three captures were made with no network
+- **When** the network comes back
+- **Then** the phone sends them oldest first
+
+#### Scenario: A capture waiting for a tap
+
+- **Given** the oldest waiting capture has used up its retries
+- **When** the person taps it
+- **Then** it is sent first
+- **And** the others follow in order
+
+## Talk note
+
+```meta
+type: requirements
+related: [.devbook/domain/capture/features.md#talk-note]
+```
+
+### Requirement: A picture leaves the phone small and without its location
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.PictureDownscalerTests.The_longest_edge_becomes_1600_and_the_aspect_holds, unit:dotnet:Backlog.Mobile.UI.UnitTests.PictureDownscalerTests.Every_exif_field_but_the_orientation_is_gone, unit:dotnet:Backlog.Mobile.UI.UnitTests.PictureDownscalerTests.A_small_upright_png_is_re_encoded_as_jpeg_at_its_own_size_with_no_exif]
+```
+
+The phone SHALL send a picture on a note as a JPEG at most 1600 pixels on its longest side, with every camera detail but its orientation removed.
+
+#### Scenario: A phone photo
+
+- **Given** a note holds a 4000-pixel photo whose details name a location
+- **When** the note syncs
+- **Then** the picture sent is a JPEG 1600 pixels on its longest side
+- **And** it names no location
+
 ## Event page monitor
 
 ```meta
@@ -238,8 +306,8 @@ type: requirements
 related: [.devbook/domain/capture/features.md#event-page-monitor, .devbook/domain/capture/domain.md#event-facts]
 ```
 
-> What the event page source promises. The feature chapter says why it reads pages
-> in this order and records its known limits. The examples are the first pages it
+> What the event page source promises. The feature chapter says what it is for;
+> its reading order and known limits are in context.md. The examples are the first pages it
 > watches: dotNET Friday and Techorama.
 
 ### Requirement: The monitor takes the first step that gives an edition to come
@@ -403,3 +471,42 @@ The system SHALL neither list nor run the event page source while the `events` f
 - **Given** the `events` flag is off and `capture-sources.json` holds an event page source switched on
 - **When** the person opens the Sources panel and presses Run capture now
 - **Then** the panel lists no event page source, the run reads no event page, and the stored source is kept
+
+
+## Import manifest
+
+```meta
+type: requirements
+related: [.devbook/domain/capture/features.md#import-manifest, .devbook/arc42/adr/0017-inbox-import-is-a-capture-source-with-a-markdown-manifest.md]
+```
+
+### Requirement: An import adds only the items not already there
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.ReceiveCaptureTests.A_known_capture_is_not_refiled_by_a_second_import, unit:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.An_imports_line_names_its_tool_and_counts_what_was_already_known, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.ImportManifestReaderTests.The_fallback_id_is_the_skills]
+```
+
+An import SHALL add only the manifest items whose tool and external id, or else title and capture time, are not already in the Inbox.
+
+#### Scenario: An overlapping manifest
+
+- **Given** a Microsoft To Do manifest of 30 items was imported
+- **When** the person imports a manifest holding those 30 items and 12 more
+- **Then** the line reads "Import (microsoft-todo): 12 new items · 30 already known."
+
+### Requirement: An unreadable item is skipped and named
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.ImportManifestReaderTests.An_item_that_cannot_be_read_is_skipped_with_a_proofreading_note, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.ImportManifestReaderTests.A_broken_meta_fence_skips_that_item_and_says_which]
+```
+
+An import SHALL skip a manifest item it cannot read, name it with what to change in the run's line, and import the rest.
+
+#### Scenario: A missing capture time
+
+- **Given** a manifest whose first item "Buy oat milk" has no captured_at
+- **When** the person imports it
+- **Then** the other items arrive
+- **And** the line asks for a captured_at on item 1 "Buy oat milk"
