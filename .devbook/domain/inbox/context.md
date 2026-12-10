@@ -84,14 +84,37 @@ per-user settings, and never synced.
 Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0073 §6).
 
 - `InboxTools`: `list_inbox_items`, `read_inbox_item`, `archive_inbox_item` and `capture_to_inbox`, always listed.
+  - `list_inbox_items` lists newest first, `unprocessed` unless `status` names another or `all`, filtered by `channel`, `kind` and a UTC `from`–`to` day range. A row carries a body length, a preview, an attachment count and a deferred item's `deferredUntil`.
+  - `read_inbox_item` answers the body, source URL, tags, review day and each attachment's name, type, size and local path, empty until downloaded.
+  - `capture_to_inbox` files under source `manual` through Add by hand, takes an `http` or `https` source link only, and answers the new id first. `capture_note` stays the Brain's tool.
+  - No tool deletes. A write that lands is announced to the desktop state, so an open Inbox, popped out or not, reloads without moving the selection.
 
 ## Interfaces
 
 - **The Inbox pane:** `InboxPane` in `Backlog.Modules.Inbox.UI`, which the shell offers.
 - **The intake:** `IInboxIntake`, through which Capture and Sync hand over arriving items.
+  It decides by id and status and parses no token. Every case answers
+  (`Received`, `Updated`, `AlreadyKnown`, `Withdrawn`, `Ignored`) and none throws,
+  because an error would make the sync client replay the page for ever; a file
+  entry no fetch could honour is left off the item for the same reason.
+- **The outbox:** a route, archive or delete of a replica-backed item leaves an
+  acknowledgement on the item, durable until a push succeeds; the sync client
+  sends them as tombstones of the capture documents (`ListPendingAsync`,
+  `MarkSentAsync`). A deleted item's acknowledgement is kept beside the item
+  store, so a replay before it is sent is `AlreadyKnown`. The desktop's own
+  tombstone returns as its sync echo and writes nothing.
 - **The routing ports:** `IInboxBacklogTarget`, `IInboxBrainTarget`, `IInboxEventTarget`
   and the other interfaces in `Backlog.Modules.Inbox.Abstractions`, which adapters
-  outside the module implement.
+  outside the module implement. Tasks lists its open plans to the AI cards through
+  `IBacklogPlanSource`. Done now writes `completed:`, Waiting for writes `waiting:`
+  and `followup:`, and a batch writes its kept dependencies as `after:` tokens.
+  To Brain files a note chosen under `projects/` beside that project's note
+  (`projects/launch/` for `projects/launch/brief.md`).
+- **The journal append:** on every pull of a journal item, and for the last week
+  on every start, the desktop appends the lines the Brain's day file lacks, each
+  ending `#phone`. A line is told by its minute and its place among that
+  minute's phone lines, not by its words. A journal photo is attached under the
+  line's `HH-mm`, and the desktop links it at the end of that line.
 
 ## Structure
 
