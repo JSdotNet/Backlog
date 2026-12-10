@@ -946,6 +946,60 @@ The system SHALL offer an alert's actions only on its owner desktop, and only it
 - **When** the person opens it on the paired phone
 - **Then** the phone offers Dismiss alone
 
+### Requirement: A spec-manager question reaches the person as a question
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.SpecManager.SpecManagerQuestionSyncTests.The_questions_assigned_to_the_person_and_the_unassigned_ones_they_can_answer_are_published, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.SpecManager.SpecManagerQuestionSyncTests.A_question_answered_in_spec_manager_closes_with_who_answered_and_what, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.SpecManager.SpecManagerQuestionSyncTests.A_question_reassigned_away_is_withdrawn, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.SpecManager.SpecManagerQuestionComesBackTests.A_question_reassigned_away_and_back_is_asked_again_as_a_new_notification]
+```
+
+The system SHALL ask, on a desktop signed in to a spec-manager installation, each question there assigned to the person or unassigned and theirs to answer, and SHALL close it once spec-manager reports it answered, deleted or reassigned away.
+
+#### Scenario: The questions assigned to the person and the unassigned ones they can answer are published
+
+- **Given** Desktop A is signed in to a spec-manager installation
+- **When** it pulls a question assigned to the person and an unassigned one they may answer
+- **Then** both arrive as questions, each option a choice and "Other" the open answer
+
+#### Scenario: A question answered in spec-manager closes with who answered and what
+
+- **Given** an Open question from spec-manager
+- **When** someone answers it in spec-manager
+- **Then** the question closes here, naming who answered and what
+
+#### Scenario: A question reassigned away is withdrawn
+
+- **Given** an Open question from spec-manager
+- **When** it is reassigned to someone else
+- **Then** the question closes here
+
+#### Scenario: A question reassigned away and back is asked again as a new notification
+
+- **Given** a question that closed here when it was reassigned away
+- **When** it is reassigned back to the person
+- **Then** it arrives as a new question
+
+### Requirement: A spec-manager notification arrives as an alert and is read in both places
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.SpecManager.SpecManagerNotificationSyncTests.The_unread_notifications_since_the_first_sign_in_are_published_and_the_question_and_older_ones_are_not, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.SpecManager.SpecManagerNotificationReadsTests.An_acknowledged_alert_is_marked_read_in_spec_manager_once]
+```
+
+The system SHALL raise an alert for each unread spec-manager notification created since the person first signed in to that installation from this desktop, mark it read in spec-manager when acknowledged here, and close it here once read there.
+
+#### Scenario: The unread notifications since the first sign-in are published and the question and older ones are not
+
+- **Given** a question, a mention from before the first sign-in and an unread reply from after it
+- **When** Desktop A pulls the person's spec-manager notifications
+- **Then** only the reply arrives as an alert
+
+#### Scenario: An acknowledged alert is marked read in spec-manager once
+
+- **Given** an Open alert from spec-manager
+- **When** the person acknowledges it on any device
+- **Then** spec-manager marks the notification read, once
+
 ## Closing a notification
 
 ```meta

@@ -43,6 +43,14 @@ The folder that holds the person's Brain, chosen on the Brain card in Settings �
 
 **Readers.** Every reader takes the setting through the port the [building block view](../../arc42/05-building-block-view.md#desktop-app) names. `BrainSetup` holds the chip's two names and the link to the card.
 
+**The conventions file.** `CONVENTIONS.md` at the Brain's root carries the tables the app reads: `## Areas` (name, folder, what it holds, in tab order; no rows means the PARA set), `## Ignore` (`_templates` and `archive/processed` while the section is absent), `## Collections` (name, note `type`, dated) and `## Lens` (folder, `life`). A folder on disk matches a declared one whatever its case or a `_` at either end, so `_archive` is Archive. A Collections table that predates Events gains it with the row ``| Events | `conference-session` | yes |``. A note's fields are read from its fenced `meta` block only.
+
+**Files the app writes.** Every write keeps the file already there and takes the next free name (`name-2.md`). Capture names a note after its title (`ideas-for-the-sync.md`). File it writes the copy with the original's `meta` fields but `suggested`, plus `source:`, then stamps the original `filed: YYYY-MM-DD` and moves it to `archive/processed/`; a meeting's words go under `## Raw notes`. Add book writes `resources/books/<slug>.md`, New meeting `meeting YYYY-MM-DD.md` in the inbox area's `<customer-slug>/` folder, and Add person `<slug>.md` in the people area, else the inbox; each from its `_templates/` file, else the shipped one. A journal day is `journal/YYYY/MM/YYYY-MM-DD.md`, a phone photo lands in that month's `att/` as `YYYY-MM-DD-HHmm.jpg`, and a sent task line reads `[>]`.
+
+**Action lines.** The clarify queue reads as an action an open `- [ ]` item, a line ending in `!`, or a line whose first word is on a fixed list of English and Dutch verbs; a ticked item, a heading or a fenced line is none.
+
+**Conflict copies.** OneDrive writes a conflict copy as `<name>-<MACHINE>.md` beside `<name>.md`, MACHINE being 1 to 15 capitals, digits and hyphens with at least one capital, so `plan-2.md` stays a note. The pane names every pair and changes neither file.
+
 **Live reload and database keying.** A change of folder shows without a restart, and choosing another folder builds another database; how the watch and the database follow the setting is [Devbook Database](../devbook/context.md).
 
 ## Lobes atlas
@@ -61,6 +69,8 @@ It ships off, marked in development, while the Lobes atlas is finished. How a sw
 ## Over MCP
 
 This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) (local ADRs 0012, 0073 §6). The Brain is a scope on Devbook's groups instead: `repository: "#brain"` reads, captures into and lists the review dates of the Brain through [`DevbookTools`](../devbook/context.md#over-mcp). `DecisionTools` and `SyncDirectionTools` refuse the scope, since the Brain keeps no workflow state and no sync direction.
+
+The scope is `#brain`, not the empty string the shell stores (local ADR 0027 §5): no GitHub owner or name holds a `#`, and a configured repository line starting with one is a comment, so it matches no repository and is checked first. From outside, `#brain:<path from the Brain's root>` addresses a note; a plan's Knowledge Ref and a task's Devbook references may hold it (local ADR 0053), and it resolves for the Brain's owner only. `capture_note` writes source `manual` and answers the note's path. `list_brain_reviews` answers the notes whose `review` date has come, a value that is no date as a warning, and under `toArchive` each finished plan's project note still in the projects area (local ADR 0052 §5). An action an assistant hears goes through `capture_to_inbox`.
 
 ## Dependencies
 

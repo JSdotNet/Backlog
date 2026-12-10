@@ -764,6 +764,21 @@ The system SHALL keep a decision whose undo failed on top of the session's histo
 - **When** they undo
 - **Then** the sentence names A's started task, says B could not be undone and says 1 of 3 was undone, and only B stays on the history
 
+### Requirement: Undoing a plan takes back its untouched Roadmap Item
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Undoing_a_plan_with_a_project_note_takes_its_roadmap_item_back_too]
+```
+
+The system SHALL undo a Create plan by deleting its unstarted tasks and the Roadmap Item its project note laid out while nobody has changed that item, and SHALL leave the project note in the Brain.
+
+#### Scenario: Undoing a plan with a project note takes its roadmap item back too
+
+- **Given** a plan made from an item with Also start a project note ticked
+- **When** the reader undoes it before any of its tasks has started
+- **Then** its tasks and its Roadmap Item are gone
+
 ## Inbox zero
 
 ```meta
@@ -1485,6 +1500,55 @@ The system SHALL mark an item routed To Event, with the event's id, only once Ev
 - **When** the person routes it To Event
 - **Then** the item stays in the queue, unrouted, and the person is told the event was not made
 
+## Create plan from an item
+
+```meta
+type: requirements
+related: [.devbook/domain/inbox/features.md#create-plan-from-an-item]
+```
+
+### Requirement: A project note is started only when asked
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.CreatePlanProjectNoteTests.Off_by_default_the_brain_is_not_asked_and_the_plan_goes_as_drafted, unit:dotnet:Backlog.Modules.Inbox.UnitTests.CreatePlanProjectNoteTests.On_the_note_goes_into_projects_titled_as_the_plan_with_the_items_notes_link_and_tag]
+```
+
+The system SHALL write a project note for Create plan only when Also start a project note is ticked, into the Brain's projects area, titled as the plan and naming the plan's tag.
+
+#### Scenario: Off by default the brain is not asked and the plan goes as drafted
+
+- **Given** an item with Also start a project note left off
+- **When** the reader creates a plan from it
+- **Then** the Brain is not asked and the plan goes as drafted
+
+#### Scenario: On the note goes into projects titled as the plan with the items notes link and tag
+
+- **Given** an item with Also start a project note ticked
+- **When** the drafter answers with the plan "Sync rewrite"
+- **Then** the Brain's projects area holds a note titled "Sync rewrite" that names the plan's tag
+
+### Requirement: A project note waits for a plan
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.CreatePlanProjectNoteTests.A_draft_that_is_not_a_plan_writes_no_note, unit:dotnet:Backlog.Modules.Inbox.UnitTests.CreatePlanProjectNoteTests.A_note_the_brain_refuses_leaves_tasks_unasked]
+```
+
+The system SHALL write the project note only once the drafter has answered with a plan, and SHALL leave Tasks unasked when the Brain refuses the note.
+
+#### Scenario: A draft that is not a plan writes no note
+
+- **Given** an item with Also start a project note ticked
+- **When** the drafter answers with something that is not a plan
+- **Then** no note is written
+
+#### Scenario: A note the brain refuses leaves tasks unasked
+
+- **Given** an item with Also start a project note ticked
+- **When** the Brain refuses the note
+- **Then** Tasks is not asked to import the plan
+
 ## Route a batch to Tasks
 
 ```meta
@@ -1787,6 +1851,27 @@ The system SHALL refuse To Brain while no Brain folder is set up, say so, and le
 - **When** the reader routes an item To Brain
 - **Then** the item stays in the queue and the reader is told to set up the Brain first
 
+### Requirement: Routing the same item again reuses its untouched note
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteWriterTests.Routing_the_same_item_again_reuses_the_untouched_note_it_wrote, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteWriterTests.An_edited_note_is_not_reused_and_is_left_as_it_is]
+```
+
+The system SHALL reuse the note an earlier To Brain of the same item wrote while the file still holds exactly that text, and SHALL write a new note once somebody has edited it.
+
+#### Scenario: Routing the same item again reuses the untouched note it wrote
+
+- **Given** an item whose To Brain route was undone
+- **When** the reader routes it To Brain again
+- **Then** the Brain holds one note for it
+
+#### Scenario: An edited note is not reused and is left as it is
+
+- **Given** an item routed To Brain and undone after the person edited its note
+- **When** the reader routes it To Brain again
+- **Then** a second note is written and the edited one is unchanged
+
 ## Notes on the phone
 
 ```meta
@@ -2076,6 +2161,27 @@ The phone SHALL offer a Journal entry in the share sheet beside the capture one.
 - **Given** the reader at 09:12 with no journal item for today
 - **When** the reader shares `IMG_2041.jpg` to Journal
 - **Then** today's journal item reads `- 09:12 IMG_2041.jpg` and holds the photo as `09-12 IMG_2041.jpg`
+
+### Requirement: A share the journal cannot keep says why
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_shared_file_that_is_no_photo_is_not_kept_and_says_why, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_shared_photo_whose_journal_write_fails_leaves_no_copy_in_the_outbox_folder]
+```
+
+The phone SHALL keep nothing of a share through Journal that is a file but no photo, is too large to send, or whose journal write fails, and SHALL say why in the Inbox.
+
+#### Scenario: A shared file that is no photo is not kept and says why
+
+- **Given** the reader shares a PDF through Journal
+- **When** the app opens the Inbox
+- **Then** today's journal has no new line and the Inbox says why
+
+#### Scenario: A shared photo whose journal write fails leaves no copy in the outbox folder
+
+- **Given** the reader shares a photo through Journal
+- **When** the write into today's journal fails
+- **Then** no copy of the photo is left in the outbox folder
 
 ### Requirement: The Inbox journal field writes a stamped line into today's journal
 
@@ -2790,6 +2896,27 @@ The system SHALL make an assistant's `capture_to_inbox` call a new unprocessed I
 - **Given** an assistant connected to the app's MCP server
 - **When** it calls `capture_to_inbox` with the title "Call Anna about the invoice"
 - **Then** the queue holds an unprocessed item titled "Call Anna about the invoice", and the Brain's inbox area is unchanged
+
+### Requirement: A tool call that does not read is refused with a code
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.Mcp.InboxToolsTests.An_unknown_status_is_refused, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.Mcp.InboxToolsTests.A_reversed_window_is_refused]
+```
+
+The system SHALL answer an Inbox tool call naming an unknown id or status, a reversed range, a blank title or a source link that is no web address with a refusal code, and change nothing.
+
+#### Scenario: An unknown status is refused
+
+- **Given** an assistant connected to the app's MCP server
+- **When** it lists Inbox items with the status "pending"
+- **Then** the call is refused with a code
+
+#### Scenario: A reversed window is refused
+
+- **Given** an assistant connected to the app's MCP server
+- **When** it lists Inbox items from a day after the day it lists them to
+- **Then** the call is refused with a code
 
 ## Imported items
 

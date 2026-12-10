@@ -153,6 +153,10 @@ sequenceDiagram
   `ownerId` is the Cosmos partition key of the replica
   containers. The registry that holds the devices and codes is persisted in
   Cosmos as well, so a pairing survives a restart of the service.
+  The desktop that showed a code learns of its redemption by reading the owner's
+  device list while the code is open; the service sends it nothing. It then asks
+  "Pair *device name*?" in a notification only that desktop can answer
+  ([Notifications](../notifications/context.md)).
 - **The partition key authorizes nothing.** The service confines a device ([Storage and Sync](../../arc42/08-crosscutting-concepts.md#storage-and-sync)), because Cosmos cannot authorize a device-session principal it has never heard of.
 - **Tombstones expire after 180 days** ([Storage and Sync](../../arc42/08-crosscutting-concepts.md#storage-and-sync)).
   The number outlasts how long a device may stay offline, so no returning device resurrects a deleted task ([local ADR 0005](../../arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md#retention-is-cosmos-ttl-not-code)). The adapter stamps the expiry on every tombstone, but **nothing local can show it working**, since the Cosmos emulator does not honour TTL.
@@ -354,4 +358,4 @@ and the [Desktop App](../../arc42/05-building-block-view.md#desktop-app)'s Sync 
 - **Sessions:** Only whitelisted metadata travels.
 - **Devbook, subject state:** The merge applies each pulled state to the subject state store. The replica keeps a state under the one id its subject has on every device. A service not yet deployed with the route reads as "not yet" ([Cloud Service](../../arc42/05-building-block-view.md#cloud-service)).
 - **Notifications:** A viewer posts a reply, and the owner lists and deletes replies. A desktop asks for its nudge socket, and a phone registers for the push, which goes only on a transition (local [ADR 0039 §4](../../arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md#4-the-feed-is-the-truth-and-the-realtime-channel-only-nudges)).
-- **Inbox:** How the client hands a capture over and acknowledges it is the [Desktop App](../../arc42/05-building-block-view.md#desktop-app)'s Sync Client. The capture is made on the phone or in the IDE, and its attachments are on the blob store before it names them.
+- **Inbox:** How the client hands a capture over and acknowledges it is the [Desktop App](../../arc42/05-building-block-view.md#desktop-app)'s Sync Client. The capture is made on the phone or in the IDE, and its attachments are on the blob store before it names them. A capture is a `capture`-kind document on the task feed, with no second sync path. The phone rewords one through the inbox edit route and withdraws one through the acknowledgement route; the desktop's route or archive goes back as a tombstone.
