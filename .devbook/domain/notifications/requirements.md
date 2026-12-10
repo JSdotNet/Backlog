@@ -85,6 +85,7 @@ The system SHALL accept a Question whose answer is single choice from two to eig
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationsTests.A_question_waits_overnight]
 ```
 
 The system SHALL keep a Question Open until it is answered or closed, however much time passes, and SHALL never answer it on the person's behalf.
