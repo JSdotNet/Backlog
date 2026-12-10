@@ -234,6 +234,7 @@ Under the headline the system tools pane SHALL say how long ago the catalog was 
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.Tab_strip, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.Long_note]
 ```
 
 At phone width the system tools pane SHALL fit its width, scrolling the tab strip on its own row and wrapping group labels, row actions and long notes inside their cards.
@@ -254,6 +255,7 @@ At phone width the system tools pane SHALL fit its width, scrolling the tab stri
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.Along_the_strip
 ```
 
 The system tools pane SHALL reach every control from the keyboard in reading order, with the arrow keys moving along the host filter and the tab strip.
@@ -268,6 +270,7 @@ The system tools pane SHALL reach every control from the keyboard in reading ord
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Dialog_open, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.No_dialog]
 ```
 
 Escape in one of the system tools pane's dialogs SHALL close that dialog and leave the pane open.
@@ -717,6 +720,7 @@ The system tools pane SHALL create a catalog only where none exists, writing ove
 
 ```meta
 type: requirement
+tests: integration:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.A_server_with_a_token
 ```
 
 The system tools pane SHALL leave every header and environment value out of a catalog created from this machine.
@@ -731,6 +735,7 @@ The system tools pane SHALL leave every header and environment value out of a ca
 
 ```meta
 type: requirement
+tests: integration:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.What_was_left_out
 ```
 
 After creating a catalog from this machine, the system tools pane SHALL say what it left out.
@@ -754,6 +759,7 @@ related: [.devbook/domain/dev-pc-management/features.md#local-tool-enablement-an
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.A_failed_update
 ```
 
 The system tools pane SHALL report whether each check, update, install and switch on or off succeeded.
@@ -834,6 +840,7 @@ The system tools pane SHALL show a tool whose step failed in the last run as nee
 
 ```meta
 type: requirement
+tests: integration:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.Read_only_host
 ```
 
 On a host that only reads the catalog, the system tools pane SHALL refuse an Update all before any tool is touched and keep it as a failed last run with no tool steps, the refusal as its transcript.

@@ -1,0 +1,273 @@
+using Backlog.Infrastructure.FileSystem;
+using Backlog.Modules.DevPc.UI;
+using Backlog.Modules.Work.Adapters.FileSystem;
+using Bunit;
+using Microsoft.AspNetCore.Components.Web;
+using static Backlog.Modules.DevPc.UnitTests.ToolsPaneTests;
+
+namespace Backlog.Modules.DevPc.UnitTests;
+
+/// <summary>
+/// The cases of <c>.devbook/domain/dev-pc-management/requirements.md</c> that had no
+/// test reaching the pane, one test each and named after its case.
+/// <para>
+/// The keyboard, the phone width and a refused update drive the pane with its port
+/// faked. Creating the catalog from this machine and the read-only host's Update all
+/// put the pane over the real tools adapter on a temporary folder, because what they
+/// promise — which values reach the written file, what the adapter says it left out,
+/// what a catalog-only host refuses — is the adapter's half of the answer.
+/// </para>
+/// </summary>
+public sealed class ToolsPaneRequirementCaseTests : IDisposable
+{
+    private readonly TemporaryDirectory _temp = new("tools-pane-requirement-cases");
+
+    private static readonly Machine DevPc = new(new MachineId(new Guid("7d3b1c4e-2f6a-4a8b-9c0d-1e2f3a4b5c6d")), "dev-pc");
+
+    public void Dispose() => _temp.Dispose();
+
+    // ------------------------------------------------- The keyboard reaches every control
+
+    /// <summary>The right arrow on the Plugins tab moves the focus, and the selection
+    /// with it, to the Marketplaces tab beside it.</summary>
+    [Fact]
+    public void Along_the_strip()
+    {
+        using var context = Context(FakeDevToolService.With(Tool("plugin:architecture", "architecture")));
+        var pane = context.Render<ToolsPane>();
+        pane.Find("[data-testid='tools-tab-plugins']").Click();
+        var focusCalls = FocusCalls(context);
+
+        pane.Find("[data-testid='tools-tab-plugins']").KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });
+
+        var marketplaces = pane.Find("[data-testid='tools-tab-marketplaces']");
+        Assert.Equal("true", marketplaces.GetAttribute("aria-selected"));
+        Assert.Equal("0", marketplaces.GetAttribute("tabindex"));
+        Assert.Equal("-1", pane.Find("[data-testid='tools-tab-plugins']").GetAttribute("tabindex"));
+
+        // The focus itself is a call into the browser, made once for the move: the
+        // roving tabindex above says which tab it lands on.
+        Assert.Equal(focusCalls + 1, FocusCalls(context));
+    }
+
+    private static int FocusCalls(BunitContext context) =>
+        context.JSInterop.Invocations.Count(invocation => invocation.Identifier.EndsWith(".focus", StringComparison.Ordinal));
+
+    // ------------------------------------- The pane does not scroll sideways at phone width
+
+    /// <summary>
+    /// The tab strip is a row of its own that scrolls sideways inside the pane, so the
+    /// pane itself never has to.
+    /// <para>
+    /// Read from the pane as it renders and from the stylesheet that lays it out:
+    /// bUnit has no box to measure, so the claim is the pairing — the tablist sits in
+    /// the strip, and the strip is the element that scrolls, its tabs kept on one line.
+    /// </para>
+    /// </summary>
+    [Fact]
+    public void Tab_strip()
+    {
+        using var context = Context(FakeDevToolService.With(Tool("plugin:architecture", "architecture")));
+        var pane = context.Render<ToolsPane>();
+
+        var list = pane.Find("[data-testid='tools-tablist']");
+        Assert.Contains("tools-tabs__strip", list.ParentElement!.ClassList);
+        Assert.Contains("tools-tabs", list.ParentElement!.ParentElement!.ClassList);
+
+        var css = Css();
+        var strip = Block(css, ".tools-tabs__strip {");
+        Assert.Contains("overflow-x: auto;", strip, StringComparison.Ordinal);
+        Assert.Contains("min-width: 0;", strip, StringComparison.Ordinal);
+        Assert.Contains("min-width: 0;", Block(css, ".tools-tabs {"), StringComparison.Ordinal);
+        Assert.Contains("flex-wrap: nowrap;", Block(css, ".tools-tabs__strip > .tabs__list {"), StringComparison.Ordinal);
+    }
+
+    /// <summary>A row whose note is one long registry path draws the note on a line of its
+    /// own whose words may break anywhere, so the path breaks inside the card.</summary>
+    [Fact]
+    public void Long_note()
+    {
+        const string path = @"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\{0D2A6B8E-4C1F-4E3A-9B7D-5A2C8F1E6D3B}";
+        using var context = Context(FakeDevToolService.With(
+            Tool("plugin:architecture", "architecture") with { Status = $"Configured plugin · {path}" }));
+        var pane = context.Render<ToolsPane>();
+
+        var note = pane.Find("[data-tool-key='plugin:architecture'] [data-testid='tools-row-note']");
+        Assert.Equal(path, note.TextContent.Trim());
+        Assert.Contains("tools-inventory__note", note.ClassList);
+
+        var rule = Block(Css(), ".tools-inventory__note {");
+        Assert.Contains("display: block;", rule, StringComparison.Ordinal);
+        Assert.Contains("overflow-wrap: anywhere;", rule, StringComparison.Ordinal);
+    }
+
+    // ------------------------------------------------ Each tool action reports its outcome
+
+    /// <summary>An Update the port refuses: the pane says why on its status line, and the
+    /// Overview's last run reads Failed.</summary>
+    [Fact]
+    public void A_failed_update()
+    {
+        var service = FakeDevToolService.With(Tool("plugin:architecture", "architecture") with { AvailableVersion = "1.1.0" }) with { Succeeds = false };
+        using var context = Context(service);
+        var pane = context.Render<ToolsPane>();
+
+        pane.FindAll("[data-tool-key='plugin:architecture'] .tools-inventory__action button")
+            .Single(button => button.TextContent.Trim() == "Update")
+            .Click();
+
+        pane.WaitForAssertion(() => Assert.Contains(
+            FakeDevToolService.RefusalMessage,
+            pane.Find(".tools-panel__message").TextContent,
+            StringComparison.Ordinal));
+        Assert.Equal("Failed", pane.Find("[data-testid='tools-overview-run-outcome']").TextContent.Trim());
+    }
+
+    // --------------------------------- A read-only host's Update all is kept as a failed run
+
+    /// <summary>
+    /// On the catalog-only host, the one the harness runs, Update all is refused before
+    /// a tool is touched: Last run reads Failed, it took no tool steps, and the refusal
+    /// is its transcript.
+    /// </summary>
+    [Fact]
+    public async Task Read_only_host()
+    {
+        var tools = CatalogOnly("""{ "plugins": [], "mcpServers": [] }""");
+        using var context = Context(tools);
+        var pane = context.Render<ToolsPane>();
+        pane.WaitForAssertion(() => Assert.False(pane.Find("[data-testid='tools-update-all']").HasAttribute("disabled")));
+
+        pane.Find("[data-testid='tools-update-all']").Click();
+
+        pane.WaitForAssertion(() =>
+            Assert.Equal("Failed", pane.Find("[data-testid='tools-overview-run-outcome']").TextContent.Trim()));
+        var run = await tools.ReadLastRunAsync(TestContext.Current.CancellationToken);
+        Assert.NotNull(run);
+        Assert.Equal(DevToolRunKind.UpdateAll, run.Kind);
+        Assert.Equal(DevToolRunOutcome.Failed, run.Outcome);
+        Assert.Empty(run.Steps);
+        Assert.Contains("Tool updates are only available in the desktop app.", run.Transcript, StringComparison.Ordinal);
+    }
+
+    // ------------------------------------------- Creating a catalog from this machine
+
+    /// <summary>An MCP server registered with Claude with an Authorization header and an
+    /// API key in its environment: created from this machine, the catalog's entry for it
+    /// carries neither value.</summary>
+    [Fact]
+    public async Task A_server_with_a_token()
+    {
+        var (tools, catalogPath) = OverManifests(
+            claudeUserConfig: """
+                {
+                  "mcpServers": {
+                    "search": {
+                      "type": "stdio",
+                      "command": "search-server",
+                      "args": [ "--stdio" ],
+                      "headers": { "Authorization": "Bearer sk-live-header-1234" },
+                      "env": { "SEARCH_API_KEY": "sk-live-env-5678" }
+                    }
+                  }
+                }
+                """);
+        using var context = Context(tools);
+        var pane = context.Render<ToolsPane>();
+
+        pane.Find("[data-testid='tools-create-catalog']").Click();
+
+        pane.WaitForAssertion(() => Assert.True(File.Exists(catalogPath)));
+        var written = await File.ReadAllTextAsync(catalogPath, TestContext.Current.CancellationToken);
+        Assert.Contains("search-server", written, StringComparison.Ordinal);
+        Assert.DoesNotContain("sk-live-header-1234", written, StringComparison.Ordinal);
+        Assert.DoesNotContain("sk-live-env-5678", written, StringComparison.Ordinal);
+        Assert.DoesNotContain("Bearer", written, StringComparison.Ordinal);
+    }
+
+    /// <summary>A Claude plugin installed for one project only is left out of the catalog
+    /// created from this machine, and the pane says so once the catalog is there.</summary>
+    [Fact]
+    public void What_was_left_out()
+    {
+        var (tools, catalogPath) = OverManifests(
+            claudeInstalledPlugins: """
+                {
+                  "version": 2,
+                  "plugins": {
+                    "architecture@jsdotnet-ai-plugins": [ { "scope": "user", "version": "0.6.0" } ],
+                    "finance-only@jsdotnet-ai-plugins": [ { "scope": "project", "projectPath": "D:\\Repos\\finance" } ]
+                  }
+                }
+                """,
+            claudeKnownMarketplaces: """
+                { "jsdotnet-ai-plugins": { "source": { "source": "github", "repo": "JSdotNet/ai-plugins" } } }
+                """);
+        using var context = Context(tools);
+        var pane = context.Render<ToolsPane>();
+
+        pane.Find("[data-testid='tools-create-catalog']").Click();
+
+        pane.WaitForAssertion(() =>
+        {
+            Assert.True(File.Exists(catalogPath));
+            Assert.NotEmpty(pane.FindAll("[data-tool-key]"));
+            Assert.Contains(
+                "1 Claude plugin installed only for a project",
+                pane.Find(".tools-panel__message").TextContent,
+                StringComparison.Ordinal);
+        });
+    }
+
+    // ------------------------------------------------------------ fixtures
+
+    /// <summary>The catalog-only tools adapter over a workspace holding
+    /// <paramref name="catalog"/>, as the harness composes it.</summary>
+    private DevToolService CatalogOnly(string catalog)
+    {
+        var root = _temp.Combine("workspace");
+        Directory.CreateDirectory(Path.Combine(root, ".tools"));
+        File.WriteAllText(Path.Combine(root, ".tools", DevToolConfigurationPaths.CatalogFileName), catalog);
+
+        return DevToolService.CatalogOnly(
+            new WorkspaceTaskStore(new WorkspaceSettingsStore(root, Path.Combine(root, "settings.json"))),
+            DevPc);
+    }
+
+    /// <summary>The desktop head's tools adapter, with no catalog yet, reading the hosts'
+    /// manifests from a temporary home rather than the machine the suite runs on.</summary>
+    private (DevToolService Tools, string CatalogPath) OverManifests(
+        string? claudeUserConfig = null,
+        string? claudeInstalledPlugins = null,
+        string? claudeKnownMarketplaces = null)
+    {
+        var home = _temp.Combine("home");
+        var manifests = DevToolHostManifestPaths.ForUser(home, Path.Combine(home, "roaming"), Path.Combine(home, "local"));
+
+        if (claudeUserConfig is not null) Write(manifests.ClaudeUserConfig, claudeUserConfig);
+        if (claudeInstalledPlugins is not null) Write(manifests.ClaudeInstalledPlugins, claudeInstalledPlugins);
+        if (claudeKnownMarketplaces is not null) Write(manifests.ClaudeKnownMarketplaces, claudeKnownMarketplaces);
+
+        var paths = DevToolConfigurationPaths.FromStorageRoot(_temp.Combine("repo"), DevPc);
+
+        return (new DevToolService(configPath: paths.CatalogPath) { HostManifestPaths = manifests, Machine = DevPc }, paths.CatalogPath);
+    }
+
+    private static void Write(string path, string text)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, text);
+    }
+
+    private static string Css() => File.ReadAllText(
+        RepositoryRoot.File("src", "Modules", "DevPc", "Backlog.Modules.DevPc.UI", "wwwroot", "devpc.css")).Replace("\r\n", "\n");
+
+    private static string Block(string css, string opening)
+    {
+        var start = css.IndexOf(opening, StringComparison.Ordinal);
+        Assert.True(start >= 0, $"{opening} should exist.");
+
+        var end = css.IndexOf('}', start);
+        return css[start..(end + 1)];
+    }
+}

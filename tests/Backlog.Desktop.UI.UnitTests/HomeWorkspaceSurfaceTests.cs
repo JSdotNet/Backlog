@@ -615,6 +615,68 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
+    /// dev-pc-management requirements, "Escape closes a dialog before the pane": with
+    /// the Tools pane's Add tool dialog open, Escape closes the dialog and leaves the
+    /// pane on screen. bUnit bubbles the key from the dialog towards the shell's
+    /// surface handler, so it is the dialog's own boundary that keeps the pane open.
+    /// </summary>
+    [Fact]
+    public async Task Dialog_open()
+    {
+        using var catalog = new TemporaryDirectory("backlog-tools-escape-tests");
+        using var harness = CreateHarness(configureServices: services =>
+            services.AddSingleton<IDevToolService>(CatalogOnlyTools(catalog.Path)));
+        var component = Render(harness);
+        component.Find("[data-testid='tools-toggle-button']").Click();
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='tools-surface'] [data-testid='tools-add-open']")));
+        component.FindAll("[data-testid='tools-add-open']")[0].Click();
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='tools-add-dialog']")));
+
+        await component.Find("[data-testid='tools-add-dialog']").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Empty(component.FindAll("[data-testid='tools-add-dialog']"));
+            Assert.NotEmpty(component.FindAll("[data-testid='tools-surface']"));
+            Assert.Equal("true", component.Find("[data-testid='tools-toggle-button']").GetAttribute("aria-pressed"));
+        });
+    }
+
+    /// <summary>The same Escape with no dialog open closes the Tools pane itself.</summary>
+    [Fact]
+    public async Task No_dialog()
+    {
+        using var catalog = new TemporaryDirectory("backlog-tools-escape-tests");
+        using var harness = CreateHarness(configureServices: services =>
+            services.AddSingleton<IDevToolService>(CatalogOnlyTools(catalog.Path)));
+        var component = Render(harness);
+        component.Find("[data-testid='tools-toggle-button']").Click();
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='tools-surface'] [data-testid='tools-add-open']")));
+
+        await component.Find("[data-testid='tools-surface']").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Empty(component.FindAll("[data-testid='tools-surface']"));
+            Assert.Equal("false", component.Find("[data-testid='tools-toggle-button']").GetAttribute("aria-pressed"));
+        });
+    }
+
+    /// <summary>The harness's own tools adapter over an empty catalog, so the pane draws
+    /// its Add tool button rather than the unsupported-host message.</summary>
+    private static DevToolService CatalogOnlyTools(string root)
+    {
+        Directory.CreateDirectory(Path.Combine(root, ".tools"));
+        File.WriteAllText(
+            Path.Combine(root, ".tools", DevToolConfigurationPaths.CatalogFileName),
+            """{ "plugins": [], "mcpServers": [] }""");
+
+        return DevToolService.CatalogOnly(
+            TasksTestHost.TaskStoreFor(new WorkspaceSettingsStore(root, Path.Combine(root, "settings.json"))),
+            TestMachine.DevPc);
+    }
+
+    /// <summary>
     /// The Devbook's option during another takeover gives the Devbook the screen in
     /// that takeover's place — takeovers are exclusive — rather than returning to the
     /// workspace first.
