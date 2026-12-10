@@ -969,9 +969,7 @@ On the desktop, the system SHALL read each `##` chapter written in a task's body
 
 #### Scenario: A step is typed into the body
 
-- **Given** an open task with prose and no steps
-- **When** the person types `## Check the totals` at the end of its body
-- **Then** the task has one pending step titled "Check the totals"
+Proved by: scenarios.task.md#the-new-entry-gets-its-first-step
 
 ### Requirement: A view token on the line survives a save
 
@@ -1226,9 +1224,7 @@ The Tasks list SHALL offer New entry in every rail view, and a new entry made wh
 
 #### Scenario: A plan selected
 
-- **Given** `zero-trust-auth` is selected on the rail
-- **When** the person makes a new entry from New entry
-- **Then** the entry carries `+zero-trust-auth` and is listed under that plan
+Proved by: scenarios.task.md#a-new-entry-joins-the-plan
 
 #### Scenario: Without plan selected
 
@@ -1302,17 +1298,11 @@ A task row in a plan SHALL carry the check-off box a task without a plan carries
 
 #### Scenario: Ticking a plan entry off
 
-- **Given** a Ready entry in the selected plan
-- **When** the person ticks its box
-- **Then** the entry is Done
-- **And** the entry is not opened
+Proved by: scenarios.task.md#ticking-an-entry-off-finishes-it
 
 #### Scenario: Unticking a done plan entry
 
-- **Given** a Done entry in the selected plan, ticked off or moved to Done
-- **When** the person unticks its box
-- **Then** its completion date is cleared and a Done status moves back to Ready
-- **And** the entry is not opened
+Proved by: scenarios.task.md#unticking-a-done-entry-puts-it-back
 
 ### Requirement: Without plan lists the unplanned work
 
@@ -1379,9 +1369,7 @@ The system SHALL head the selected plan with its name, a progress bar, how many 
 
 #### Scenario: Selecting a plan with work left
 
-- **Given** a plan of 24 entries with 8 done and 71 points left
-- **When** the person selects it on the rail
-- **Then** its heading reads "8 of 24 · 71 pts left"
+Proved by: scenarios.task.md#the-selected-plan-shows-its-work-left
 
 ## Manual ordering
 
