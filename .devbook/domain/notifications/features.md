@@ -12,7 +12,7 @@ type: features
 
 ```meta
 type: feature
-related: [.devbook/domain/notifications/requirements.md#publishing-a-notification]
+related: [.devbook/domain/notifications/requirements.md#publishing-a-notification, .devbook/domain/notifications/scenarios.md#answer-an-agents-question]
 ```
 
 A source on a desktop tells the person something with an alert, or asks them
@@ -45,7 +45,7 @@ copied into the checkout first. [One bad image stops the whole message](requirem
 
 ```meta
 type: feature
-related: [.devbook/domain/notifications/requirements.md#answering-on-the-owner-desktop, .devbook/domain/notifications/context.md#owner-screens, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/design/interaction-guidelines.md#focus-and-selection]
+related: [.devbook/domain/notifications/requirements.md#answering-on-the-owner-desktop, .devbook/domain/notifications/context.md#owner-screens, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/design/interaction-guidelines.md#focus-and-selection, .devbook/domain/notifications/scenarios.md#answer-an-agents-question]
 ```
 
 ```mermaid
@@ -78,7 +78,7 @@ are described under [Owner screens](context.md#owner-screens).
 
 ```meta
 type: feature
-related: [.devbook/domain/notifications/requirements.md#answering-from-another-device, .devbook/arc42/06-runtime-view.md#notification-reply, .devbook/domain/notifications/context.md#owner-screens, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md]
+related: [.devbook/domain/notifications/requirements.md#answering-from-another-device, .devbook/arc42/06-runtime-view.md#notification-reply, .devbook/domain/notifications/context.md#owner-screens, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/domain/notifications/scenarios.md#answer-an-agents-question, .devbook/domain/notifications/scenarios.md#approve-a-run-from-the-phone]
 ```
 
 ```mermaid
@@ -111,7 +111,7 @@ is answered in place. The phone's screens are in [Owner screens](context.md#owne
 
 ```meta
 type: feature
-related: [.devbook/domain/notifications/requirements.md#asking-from-the-contexts, .devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry, .devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md, .devbook/domain/sessions/features.md#schedules-and-their-runs, .devbook/domain/sessions/features.md#loop-sessions]
+related: [.devbook/domain/notifications/requirements.md#asking-from-the-contexts, .devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry, .devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md, .devbook/domain/sessions/features.md#schedules-and-their-runs, .devbook/domain/sessions/features.md#loop-sessions, .devbook/domain/notifications/scenarios.md#approve-a-run-from-the-phone]
 ```
 
 The other contexts reach the person through notifications, so the person
@@ -134,7 +134,7 @@ answers them all in one place and from the phone.
 
 ```meta
 type: feature
-related: [.devbook/domain/notifications/requirements.md#closing-a-notification]
+related: [.devbook/domain/notifications/requirements.md#closing-a-notification, .devbook/domain/notifications/scenarios.md#answer-an-agents-question]
 ```
 
 A notification stops asking for attention when the publisher closes it, when
