@@ -24,6 +24,7 @@ related: [.devbook/domain/capture/features.md#one-tap-entry]
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.CaptureSheetTests.Inbox_sends_a_text_capture_and_the_sheet_stays_open_cleared, seam:dotnet:Backlog.Mobile.UI.UnitTests.CaptureSheetTests.Note_creates_a_note_through_the_phones_notes, seam:dotnet:Backlog.Mobile.UI.UnitTests.CaptureSheetTests.Today_adds_a_task_picked_for_today]
 ```
 
 The capture sheet SHALL file a saved thought where the reader chose: Inbox as an ordinary capture, Note as a note, and Today as a new task in today's My Day.
@@ -31,25 +32,28 @@ The capture sheet SHALL file a saved thought where the reader chose: Inbox as an
 #### Scenario: Inbox
 
 - **Given** the capture sheet is open from the launcher's Capture shortcut with Inbox chosen
-- **When** the reader types a thought, presses Add to inbox, and the desktop syncs
-- **Then** the desktop Inbox shows the thought as a text item from Mobile
+- **When** the reader saves a thought with Add to inbox
+- **Then** the synced desktop Inbox shows it as a text item from Mobile
 
 #### Scenario: Note
 
 - **Given** the capture sheet is open from the launcher's Capture shortcut with Note chosen
-- **When** the reader types a thought, presses Save note, and the desktop syncs
-- **Then** the phone Inbox's Notes chip lists the note, and the desktop Inbox shows it as a note from Mobile
+- **When** the reader saves a thought with Save note
+- **Then** the phone Inbox's Notes chip lists the note
+- **And** the synced desktop Inbox shows it as a note from Mobile
 
 #### Scenario: Today
 
 - **Given** the capture sheet is open from the launcher's Capture shortcut with Today chosen
-- **When** the reader types a thought, presses Add to today, and the desktop syncs
-- **Then** the desktop shows a new task in today's My Day, and the phone shows it untimed in Today's open list
+- **When** the reader saves a thought with Add to today
+- **Then** the synced desktop's My Day shows a new task
+- **And** the phone lists it untimed in Today's open list
 
 ### Requirement: A save leaves the sheet open for the next thought
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.CaptureSheetTests.Inbox_sends_a_text_capture_and_the_sheet_stays_open_cleared, seam:dotnet:Backlog.Mobile.UI.UnitTests.CaptureSheetTests.A_save_from_any_page_but_Focus_keeps_the_sheet_open, seam:dotnet:Backlog.Mobile.UI.UnitTests.CaptureSheetTests.Note_creates_a_note_through_the_phones_notes, seam:dotnet:Backlog.Mobile.UI.UnitTests.CaptureSheetTests.Today_adds_a_task_picked_for_today]
 ```
 
 The capture sheet SHALL stay open and cleared after each save, with a line naming what it did and inviting the next thought.
@@ -81,14 +85,14 @@ related: [.devbook/domain/capture/features.md#speech-to-text-capture, .devbook/a
 
 > The requirements of dictation on the phone and its two engines, On-device and
 > Cloud (local ADR 0045). The feature chapter says what the engines are and why
-> Cloud is opt-in; this says what dictation promises. Unit tests prove these
+> Cloud is opt-in; this says what dictation promises. Seam tests prove these
 > rules, because no journey walks dictation yet.
 
 ### Requirement: Dictation stays on the device until the person chooses Cloud
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.DictationEngineTests.A_phone_that_was_never_asked_dictates_on_the_device, unit:dotnet:Backlog.Mobile.UI.UnitTests.SelectingSpeechTranscriberTests.On_device_is_the_engine_until_the_person_chooses_the_cloud, unit:dotnet:Backlog.Mobile.UI.UnitTests.SelectingSpeechTranscriberTests.A_change_of_engine_applies_from_the_next_turn, unit:dotnet:Backlog.Mobile.UI.UnitTests.SettingsSheetTests.The_dictation_group_offers_the_engine_on_the_device_until_the_person_chooses_the_cloud, unit:dotnet:Backlog.Mobile.UI.UnitTests.SettingsSheetTests.Choosing_the_cloud_engine_is_kept_in_the_phone_settings]
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.DictationEngineTests.A_phone_that_was_never_asked_dictates_on_the_device, seam:dotnet:Backlog.Mobile.UI.UnitTests.SelectingSpeechTranscriberTests.On_device_is_the_engine_until_the_person_chooses_the_cloud, seam:dotnet:Backlog.Mobile.UI.UnitTests.SelectingSpeechTranscriberTests.A_change_of_engine_applies_from_the_next_turn, seam:dotnet:Backlog.Mobile.UI.UnitTests.SettingsSheetTests.The_dictation_group_offers_the_engine_on_the_device_until_the_person_chooses_the_cloud, seam:dotnet:Backlog.Mobile.UI.UnitTests.SettingsSheetTests.Choosing_the_cloud_engine_is_kept_in_the_phone_settings]
 ```
 
 The phone SHALL take every dictation turn on the device until the person chooses Cloud under Settings › Dictation › Engine.
@@ -111,7 +115,7 @@ The phone SHALL take every dictation turn on the device until the person chooses
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.SelectingSpeechTranscriberTests.On_device_is_the_engine_until_the_person_chooses_the_cloud, unit:dotnet:Backlog.Mobile.UI.UnitTests.SelectingSpeechTranscriberTests.The_cloud_takes_the_turn_when_chosen_and_the_phone_is_online, unit:dotnet:Backlog.Mobile.UI.UnitTests.CloudSpeechTranscriberTests.A_stopped_recording_is_posted_to_the_sync_service_and_its_text_heard, unit:dotnet:Backlog.Mobile.UI.UnitTests.CloudSpeechTranscriberTests.A_failed_recording_is_a_failed_turn_with_nothing_posted, unit:dotnet:Backlog.Mobile.UI.UnitTests.CloudSpeechTranscriberTests.An_empty_recording_is_nothing_heard_with_nothing_posted]
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.SelectingSpeechTranscriberTests.On_device_is_the_engine_until_the_person_chooses_the_cloud, seam:dotnet:Backlog.Mobile.UI.UnitTests.SelectingSpeechTranscriberTests.The_cloud_takes_the_turn_when_chosen_and_the_phone_is_online, seam:dotnet:Backlog.Mobile.UI.UnitTests.CloudSpeechTranscriberTests.A_stopped_recording_is_posted_to_the_sync_service_and_its_text_heard, seam:dotnet:Backlog.Mobile.UI.UnitTests.CloudSpeechTranscriberTests.A_failed_recording_is_a_failed_turn_with_nothing_posted, seam:dotnet:Backlog.Mobile.UI.UnitTests.CloudSpeechTranscriberTests.An_empty_recording_is_nothing_heard_with_nothing_posted]
 ```
 
 The phone SHALL send a recording to the sync service only for a dictation turn the person started with Cloud chosen, and only after the recording stops.
@@ -139,7 +143,7 @@ The phone SHALL send a recording to the sync service only for a dictation turn t
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.SelectingSpeechTranscriberTests.An_offline_or_unpaired_phone_listens_on_the_device_without_a_word, unit:dotnet:Backlog.Mobile.UI.UnitTests.SelectingSpeechTranscriberTests.A_phone_that_cannot_record_dictates_on_the_device_even_with_the_cloud_chosen]
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.SelectingSpeechTranscriberTests.An_offline_or_unpaired_phone_listens_on_the_device_without_a_word, seam:dotnet:Backlog.Mobile.UI.UnitTests.SelectingSpeechTranscriberTests.A_phone_that_cannot_record_dictates_on_the_device_even_with_the_cloud_chosen]
 ```
 
 With Cloud chosen, a phone that is offline, unpaired, or unable to record SHALL take the turn on the device at once, with no notice.
@@ -161,16 +165,16 @@ With Cloud chosen, a phone that is offline, unpaired, or unable to record SHALL 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.CloudSpeechTranscriberTests.A_service_without_the_route_makes_cloud_dictation_unavailable, unit:dotnet:Backlog.Mobile.UI.UnitTests.CloudSpeechTranscriberTests.A_service_with_no_model_configured_makes_cloud_dictation_unavailable, unit:dotnet:Backlog.Mobile.UI.UnitTests.CloudSpeechTranscriberTests.An_unreachable_service_makes_cloud_dictation_unavailable, unit:dotnet:Backlog.Mobile.UI.UnitTests.CloudSpeechTranscriberTests.No_answer_within_sixty_seconds_makes_cloud_dictation_unavailable, unit:dotnet:Backlog.Mobile.UI.UnitTests.SelectingSpeechTranscriberTests.A_cloud_that_cannot_transcribe_here_says_so_once_and_the_device_takes_every_later_turn, unit:dotnet:Backlog.Mobile.UI.UnitTests.SelectingSpeechTranscriberTests.An_unreachable_cloud_falls_back_to_the_device_for_later_turns, unit:dotnet:Backlog.Mobile.UI.UnitTests.SelectingSpeechTranscriberTests.The_fallback_holds_for_every_screen_of_the_app_run_and_not_past_it]
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.CloudSpeechTranscriberTests.A_service_without_the_route_makes_cloud_dictation_unavailable, seam:dotnet:Backlog.Mobile.UI.UnitTests.CloudSpeechTranscriberTests.A_service_with_no_model_configured_makes_cloud_dictation_unavailable, seam:dotnet:Backlog.Mobile.UI.UnitTests.CloudSpeechTranscriberTests.An_unreachable_service_makes_cloud_dictation_unavailable, seam:dotnet:Backlog.Mobile.UI.UnitTests.CloudSpeechTranscriberTests.No_answer_within_sixty_seconds_makes_cloud_dictation_unavailable, seam:dotnet:Backlog.Mobile.UI.UnitTests.SelectingSpeechTranscriberTests.A_cloud_that_cannot_transcribe_here_says_so_once_and_the_device_takes_every_later_turn, seam:dotnet:Backlog.Mobile.UI.UnitTests.SelectingSpeechTranscriberTests.An_unreachable_cloud_falls_back_to_the_device_for_later_turns, seam:dotnet:Backlog.Mobile.UI.UnitTests.SelectingSpeechTranscriberTests.The_fallback_holds_for_every_screen_of_the_app_run_and_not_past_it]
 ```
 
-When the sync service lacks the route, has no model configured, cannot be reached, or does not answer within 60 seconds, the phone SHALL end the turn with "Cloud dictation is unavailable here; using on-device." and take every later turn of that app run on the device.
+When the sync service cannot transcribe here or does not answer within 60 seconds, the phone SHALL end the turn with "Cloud dictation is unavailable here; using on-device." and take every later turn of that app run on the device.
 
 #### Scenario: Service cannot transcribe
 
 - **Given** the Engine reads Cloud and the sync service has no model configured
 - **When** the person dictates and stops
-- **Then** the turn reads "Cloud dictation is unavailable here; using on-device."
+- **Then** the turn says cloud dictation is unavailable here
 - **And** every later turn, on any screen, listens on the device
 
 #### Scenario: Next start
@@ -183,7 +187,7 @@ When the sync service lacks the route, has no model configured, cannot be reache
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.SelectingSpeechTranscriberTests.A_failed_transcription_is_no_fallback_and_the_next_turn_tries_the_cloud_again, unit:dotnet:Backlog.Mobile.UI.UnitTests.CloudSpeechTranscriberTests.A_refused_upload_is_a_failed_turn_and_the_cloud_stays_in_use]
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.SelectingSpeechTranscriberTests.A_failed_transcription_is_no_fallback_and_the_next_turn_tries_the_cloud_again, seam:dotnet:Backlog.Mobile.UI.UnitTests.CloudSpeechTranscriberTests.A_refused_upload_is_a_failed_turn_and_the_cloud_stays_in_use]
 ```
 
 When the model fails to transcribe a recording, the phone SHALL end the turn with "Transcription failed, try again." and give the next turn to the cloud again.
@@ -199,7 +203,7 @@ When the model fails to transcribe a recording, the phone SHALL end the turn wit
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.CloudSpeechTranscriberTests.A_recording_is_stopped_at_five_minutes]
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.CloudSpeechTranscriberTests.A_recording_is_stopped_at_five_minutes]
 ```
 
 A cloud turn SHALL stop recording after five minutes and send what it recorded.
@@ -214,7 +218,7 @@ A cloud turn SHALL stop recording after five minutes and send what it recorded.
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.DictationEngineTests.A_cloud_turn_hints_only_a_single_language, unit:dotnet:Backlog.Mobile.UI.UnitTests.CloudSpeechTranscriberTests.The_upload_hints_the_dictation_language]
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.DictationEngineTests.A_cloud_turn_hints_only_a_single_language, seam:dotnet:Backlog.Mobile.UI.UnitTests.CloudSpeechTranscriberTests.The_upload_hints_the_dictation_language]
 ```
 
 A cloud turn SHALL tell the model `nl` when the Dictation language is Dutch, `en` when it is English, and no language for Dutch and English or the phone's language.
@@ -229,7 +233,7 @@ A cloud turn SHALL tell the model `nl` when the Dictation language is Dutch, `en
 
 - **Given** the Engine reads Cloud and the Dictation language is Dutch and English
 - **When** the person dictates a turn
-- **Then** the recording is sent with no language, and the model detects it
+- **Then** the recording is sent with no language
 
 ## Offline-first sync
 
@@ -242,7 +246,7 @@ related: [.devbook/domain/capture/features.md#offline-first-sync, .devbook/domai
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.DeviceOutboxTests.A_retried_capture_sends_the_same_id, unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.InboxCaptureEndpointTests.A_retry_with_the_same_id_answers_the_stored_capture_and_writes_nothing]
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.DeviceOutboxTests.A_retried_capture_sends_the_same_id, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.InboxCaptureEndpointTests.A_retry_with_the_same_id_answers_the_stored_capture_and_writes_nothing]
 ```
 
 The sync service SHALL answer a capture resent under an id it already holds with the capture it holds, and store nothing new.
@@ -258,7 +262,7 @@ The sync service SHALL answer a capture resent under an id it already holds with
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.DeviceOutboxTests.Entries_made_offline_leave_oldest_first_once_the_network_is_back, unit:dotnet:Backlog.Mobile.UI.UnitTests.DeviceOutboxTests.A_parked_entry_holds_the_ones_behind_it_until_a_resume_sends_them_in_order]
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.DeviceOutboxTests.Entries_made_offline_leave_oldest_first_once_the_network_is_back, seam:dotnet:Backlog.Mobile.UI.UnitTests.DeviceOutboxTests.A_parked_entry_holds_the_ones_behind_it_until_a_resume_sends_them_in_order]
 ```
 
 The phone SHALL send its waiting captures oldest first, holding the ones behind a capture that waits for a tap.
@@ -314,10 +318,10 @@ related: [.devbook/domain/capture/features.md#event-page-monitor, .devbook/domai
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.An_eventbrite_listing_watched_directly_is_read_from_its_own_structured_data, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Dotnet_friday_is_read_one_hop_away_on_its_eventbrite_listing, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Techorama_nl_is_read_from_the_dates_in_its_image_text, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Dotnet_friday_still_linking_its_passed_listing_is_read_on_to_the_next_date_in_its_text, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_passed_structured_event_on_the_page_is_read_past_to_its_registration_link]
+tests: [seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.An_eventbrite_listing_watched_directly_is_read_from_its_own_structured_data, seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Dotnet_friday_is_read_one_hop_away_on_its_eventbrite_listing, seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Techorama_nl_is_read_from_the_dates_in_its_image_text, seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Dotnet_friday_still_linking_its_passed_listing_is_read_on_to_the_next_date_in_its_text, seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_passed_structured_event_on_the_page_is_read_past_to_its_registration_link]
 ```
 
-The event page monitor SHALL take an edition's dates and place from the first of these steps that gives an edition whose end date is not before today: a schema.org event on the watched page, a schema.org event one registration link away, a date pattern in the page text.
+The event page monitor SHALL take an edition's dates and place from the first step giving an edition not yet ended: a schema.org event on the page, one a registration link away, or a date in the page text.
 
 #### Scenario: Structured data on the page
 
@@ -339,7 +343,8 @@ The event page monitor SHALL take an edition's dates and place from the first of
 
 #### Scenario: A passed listing and the next date in the text
 
-- **Given** today is 28 November 2026, dotnetfriday.nl still links its 27 November 2026 listing, and its text reads `Join us on February 12, 2027`
+- **Given** dotnetfriday.nl links its 27 November 2026 listing, now passed
+- **And** its text reads `Join us on February 12, 2027`
 - **When** the person presses Run capture now
 - **Then** the Inbox gets one item starting on 12 February 2027
 
@@ -347,7 +352,7 @@ The event page monitor SHALL take an edition's dates and place from the first of
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_dutch_page_is_read_like_an_english_one, unit:dotnet:Backlog.Infrastructure.Web.UnitTests.PageDatesTests.A_date_in_the_text_is_read, unit:dotnet:Backlog.Infrastructure.Web.UnitTests.PageDatesTests.A_month_is_known_by_its_first_three_letters_in_either_language]
+tests: [seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_dutch_page_is_read_like_an_english_one, unit:dotnet:Backlog.Infrastructure.Web.UnitTests.PageDatesTests.A_date_in_the_text_is_read, unit:dotnet:Backlog.Infrastructure.Web.UnitTests.PageDatesTests.A_month_is_known_by_its_first_three_letters_in_either_language]
 ```
 
 The event page monitor SHALL read a date pattern whose month is written in English or in Dutch, in full or abbreviated.
@@ -362,7 +367,7 @@ The event page monitor SHALL read a date pattern whose month is written in Engli
 
 ```meta
 type: requirement
-tests: unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_page_with_no_date_arrives_with_its_link_only
+tests: [seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_page_with_no_date_arrives_with_its_link_only]
 ```
 
 The event page monitor SHALL deliver an item with the page's title and link and no dates when no step gives a date.
@@ -377,7 +382,7 @@ The event page monitor SHALL deliver an item with the page's title and link and 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Techorama_be_still_showing_last_springs_edition_gives_no_entry, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Techorama_nl_after_its_edition_gives_no_entry_and_says_why, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Dotnet_friday_after_its_listed_edition_with_no_new_date_says_it_has_passed, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_failed_hop_after_a_passed_event_is_named_beside_it]
+tests: [seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Techorama_be_still_showing_last_springs_edition_gives_no_entry, seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Techorama_nl_after_its_edition_gives_no_entry_and_says_why, seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Dotnet_friday_after_its_listed_edition_with_no_new_date_says_it_has_passed, seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_failed_hop_after_a_passed_event_is_named_beside_it]
 ```
 
 The event page monitor SHALL deliver no item for an edition whose end date is before today.
@@ -392,13 +397,14 @@ The event page monitor SHALL deliver no item for an edition whose end date is be
 
 - **Given** today is 28 November 2026 and dotnetfriday.nl still links its 27 November 2026 listing, with no dated text
 - **When** the person presses Run capture now
-- **Then** no item is delivered, and the run says the edition ended on 27 November 2026
+- **Then** no item is delivered
+- **And** the run says the edition ended on 27 November 2026
 
 ### Requirement: An edition is delivered once
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.An_edition_keeps_its_id_across_runs_and_next_years_gets_its_own, unit:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.Entries_the_receiving_side_already_holds_are_not_counted_as_new, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Two_editions_in_the_same_year_and_place_are_told_apart_by_their_own_url, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_passed_edition_still_on_the_page_does_not_move_the_next_ones_id, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.The_edition_that_starts_first_keeps_the_plain_id_wherever_the_page_lists_it, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_later_edition_with_a_url_is_told_apart_from_a_first_one_without, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.An_event_carried_twice_is_one_edition]
+tests: [seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.An_edition_keeps_its_id_across_runs_and_next_years_gets_its_own, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.Entries_the_receiving_side_already_holds_are_not_counted_as_new, seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Two_editions_in_the_same_year_and_place_are_told_apart_by_their_own_url, seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_passed_edition_still_on_the_page_does_not_move_the_next_ones_id, seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.The_edition_that_starts_first_keeps_the_plain_id_wherever_the_page_lists_it, seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_later_edition_with_a_url_is_told_apart_from_a_first_one_without, seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.An_event_carried_twice_is_one_edition]
 ```
 
 The event page monitor SHALL deliver each edition once, knowing it by its listing id or else by its page URL, year and place, plus its own URL when an earlier upcoming edition shares those.
@@ -411,13 +417,15 @@ The event page monitor SHALL deliver each edition once, knowing it by its listin
 
 #### Scenario: Next year's edition
 
-- **Given** the 2026 edition on techorama.nl was delivered, and the page now shows the 2027 edition
+- **Given** the 2026 edition on techorama.nl was delivered
+- **And** the page now shows the 2027 edition
 - **When** the person presses Run capture now
 - **Then** the Inbox gets one new item, for the 2027 edition
 
 #### Scenario: Two editions in one year and place
 
-- **Given** a watched page whose schema.org events are a spring and an autumn 2027 meetup in Utrecht, each with its own `url`, and the spring one was delivered on an earlier run
+- **Given** a watched page lists spring and autumn 2027 Utrecht meetups, each with its own `url`
+- **And** the spring one was delivered before
 - **When** the person presses Run capture now
 - **Then** the Inbox gets one new item, for the autumn meetup
 
@@ -425,13 +433,14 @@ The event page monitor SHALL deliver each edition once, knowing it by its listin
 
 - **Given** an edition delivered on an earlier run whose page now shows a later date
 - **When** the person presses Run capture now
-- **Then** no new item is delivered, and the item already in the Inbox keeps its first date
+- **Then** no new item is delivered
+- **And** the Inbox item keeps its first date
 
 ### Requirement: The monitor reads pages only when asked
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_day_passing_reads_no_page_until_a_run_is_asked_for, integration:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.CaptureAdapterRegistrationTests.With_the_event_page_source_on_a_day_passes_without_a_read_until_a_run]
+tests: [seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_day_passing_reads_no_page_until_a_run_is_asked_for, integration:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.CaptureAdapterRegistrationTests.With_the_event_page_source_on_a_day_passes_without_a_read_until_a_run]
 ```
 
 The event page monitor SHALL read its pages only when the person presses Run capture now.
@@ -446,7 +455,7 @@ The event page monitor SHALL read its pages only when the person presses Run cap
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_run_reads_only_the_watched_page_and_its_hop_and_asks_no_ai_model]
+tests: [seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_run_reads_only_the_watched_page_and_its_hop_and_asks_no_ai_model]
 ```
 
 The event page monitor SHALL read every page by its fixed rules and send no page to an AI model.
@@ -461,16 +470,18 @@ The event page monitor SHALL read every page by its fixed rules and send no page
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.A_source_that_is_not_offered_is_not_run_and_its_stored_choice_is_kept, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventsAreaSourceAvailabilityTests.The_event_page_is_offered_only_while_the_events_flag_is_on, unit:dotnet:Backlog.Desktop.UI.UnitTests.CaptureSourcesPanelTests.The_event_page_source_is_not_listed_while_it_is_not_offered]
+tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.A_source_that_is_not_offered_is_not_run_and_its_stored_choice_is_kept, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventsAreaSourceAvailabilityTests.The_event_page_is_offered_only_while_the_events_flag_is_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.CaptureSourcesPanelTests.The_event_page_source_is_not_listed_while_it_is_not_offered]
 ```
 
 The system SHALL neither list nor run the event page source while the `events` flag is off.
 
 #### Scenario: Area off
 
-- **Given** the `events` flag is off and `capture-sources.json` holds an event page source switched on
+- **Given** the `events` flag is off
+- **And** a stored event page source is switched on
 - **When** the person opens the Sources panel and presses Run capture now
-- **Then** the panel lists no event page source, the run reads no event page, and the stored source is kept
+- **Then** the panel lists no event page source
+- **And** the run reads no event page
 
 
 ## Import manifest
@@ -484,7 +495,7 @@ related: [.devbook/domain/capture/features.md#import-manifest, .devbook/arc42/ad
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.ReceiveCaptureTests.A_known_capture_is_not_refiled_by_a_second_import, unit:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.An_imports_line_names_its_tool_and_counts_what_was_already_known, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.ImportManifestReaderTests.The_fallback_id_is_the_skills]
+tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.ReceiveCaptureTests.A_known_capture_is_not_refiled_by_a_second_import, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.An_imports_line_names_its_tool_and_counts_what_was_already_known, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.ImportManifestReaderTests.The_fallback_id_is_the_skills]
 ```
 
 An import SHALL add only the manifest items whose tool and external id, or else title and capture time, are not already in the Inbox.
@@ -499,7 +510,7 @@ An import SHALL add only the manifest items whose tool and external id, or else 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.ImportManifestReaderTests.An_item_that_cannot_be_read_is_skipped_with_a_proofreading_note, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.ImportManifestReaderTests.A_broken_meta_fence_skips_that_item_and_says_which]
+tests: [unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.ImportManifestReaderTests.An_item_that_cannot_be_read_is_skipped_with_a_proofreading_note, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.ImportManifestReaderTests.A_broken_meta_fence_skips_that_item_and_says_which, integration:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.ImportFileAdapterTests.A_broken_item_is_a_note_and_the_rest_still_come]
 ```
 
 An import SHALL skip a manifest item it cannot read, name it with what to change in the run's line, and import the rest.
