@@ -9,7 +9,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// The fixed tool list a herdr mods grant (<see cref="McpScopes.HerdrMods"/>) may call (local ADR
 /// 0058 §4): the reads a herdr mod draws — entries, plans with their progress, goals, the session
 /// queue and the answers waiting delivery, the sessions, the delivery runs and the devbook's
-/// chapters and notes, Backlog's repositories, and Backlog's limits on the orchestrating agents — and the few writes it
+/// chapters, notes and records' workflow state, Backlog's repositories, and Backlog's limits on the orchestrating agents — and the few writes it
 /// offers: a Devbook note, answering a question, starting a session, pausing the dispatch queue,
 /// the kill switch and resuming a paused repository (local ADR 0080 §5–§6). Nothing else: every other tool, every route
 /// but <c>/mcp</c> itself and <c>request_access</c> are refused to that grant.
@@ -39,6 +39,7 @@ public static class McpModAccess
         "list_sessions",
         "list_runs", "get_run",
         "read_knowledge_chapter", "list_knowledge_contexts", "list_knowledge_chapters", "devbook_list_notes", "list_annotations",
+        "devbook_get_state",
         "list_needs_you",
         "list_repositories",
         "get_agent_limits",
