@@ -116,6 +116,42 @@ The file's own name is no folder, and a heading's block names no life of its own
 
 Enforced at: `BrainLife.LifeIsItsFieldElseItsFolder` (`brain.knowledge-note.life-is-its-field-else-its-folder`), in `BrainLife.Of()`, stored on the file's node by `BrainCorpusProfile.ApplyNodeFields()` and by `noteLife` in `tools/devbook/brain.mjs`
 
+### Invariant: A lens folder gives its notes its life
+
+```meta
+type: invariant
+related: [.devbook/domain/brain/domain.md#lens-folder]
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainLifeTests.A_lens_folder_gives_its_notes_its_life_whatever_its_name, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainLifeTests.A_lens_folder_by_another_name_is_built_and_read_back_with_its_life, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.DevbookBuilderParityTests.The_app_matches_the_node_writer_on_a_brain]
+```
+
+A note under a folder `CONVENTIONS.md` lists under `## Lens` has that folder's life, whatever the folder is called and in any case, unless its own `life` field names one.
+A folder named `Werk` is as much a work folder as one named `work`.
+
+Enforced at: `BrainLife.Of(field, notePath, lens)`, through `FromPath(notePath, lens)`, stored on the file's node by `BrainCorpusProfile.ApplyNodeFields()` and by `tools/devbook/brain.mjs`
+
+### Invariant: A lens folder's note keeps its folder as its para
+
+```meta
+type: invariant
+related: [.devbook/domain/brain/domain.md#para-category]
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainCorpusProfileTests.A_lens_folders_merged_note_keeps_its_top_folder_as_its_para]
+```
+
+A note under a lens folder has that lens folder as its `para`, even where the pane merges it into an area's tab, unless its own `para` field names another area.
+
+Enforced at: `BrainCorpusProfile.ApplyNodeFields()`, through `NoteSitsInOneArea`, which keeps the note's top folder unless its block names a `para`
+
+### Invariant: One area folder is one tab
+
+```meta
+type: invariant
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.An_underscored_folder_is_the_declared_area_it_reads_as, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.A_folder_on_disk_in_another_case_is_one_tab, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.Two_folders_that_read_the_same_keep_distinct_tab_names]
+```
+
+A declared area whose folder is on disk in another case, or with a `_` or `-` at either end, takes that folder, so it is one area and not two.
+
+Enforced at: `BrainConventions.Resolve()`, through `SameArea()`, which matches a declared area to the present folder that reads the same
+
 ## Cross-Linking
 
 ```meta
