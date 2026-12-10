@@ -960,6 +960,7 @@ related: [.devbook/domain/brain/features.md#atlas-edges]
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookBrainAtlasTests.One_link, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookBrainAtlasTests.Two_spellings_of_one_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookBrainAtlasTests.Following_the_chapter]
 ```
 
 The system SHALL draw each resolved repo link in the Brain's atlas as an edge to a node for the repository chapter, labelled with the repository alias.
@@ -986,6 +987,7 @@ The system SHALL draw each resolved repo link in the Brain's atlas as an edge to
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookBrainAtlasTests.Another_machine_s_repository]
 ```
 
 The system SHALL draw a repo link this machine cannot resolve as a dashed edge.
@@ -1499,7 +1501,7 @@ The system SHALL open the Lobes atlas on the header's repository scope from the 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.UI.Components.UnitTests.LobesCameraScriptTests.A_fling_slows_and_comes_to_rest_within_a_second_and_a_half, unit:dotnet:Backlog.UI.Components.UnitTests.LobesCameraScriptTests.One_long_frame_moves_the_camera_as_far_as_two_short_ones]
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.LobesCameraScriptTests.A_fling_slows_and_comes_to_rest_within_a_second_and_a_half, unit:dotnet:Backlog.UI.Components.UnitTests.LobesCameraScriptTests.One_long_frame_moves_the_camera_as_far_as_two_short_ones, integration:dotnet:Backlog.UI.Components.UnitTests.LobesRendererScriptTests.Dragging_across, integration:dotnet:Backlog.UI.Components.UnitTests.LobesRendererScriptTests.A_fling_slows_and_comes_to_rest_within_a_second_and_a_half, integration:dotnet:Backlog.UI.Components.UnitTests.LobesRendererScriptTests.A_click_is_no_fling, integration:dotnet:Backlog.UI.Components.UnitTests.LobesRendererScriptTests.Catching_a_spin]
 ```
 
 The system SHALL turn the near face of a brain with the pointer on both axes while the reader drags, and carry a brisk drag on after release until it comes to rest.
@@ -1532,7 +1534,7 @@ The system SHALL turn the near face of a brain with the pointer on both axes whi
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.UI.Components.UnitTests.LobesCameraScriptTests.A_zoom_keeps_the_point_under_the_cursor_where_it_is, unit:dotnet:Backlog.UI.Components.UnitTests.LobesCameraScriptTests.The_pan_is_held_at_the_centre_until_zoomed_in_and_never_past_the_edge, unit:dotnet:Backlog.UI.Components.UnitTests.LobesCameraScriptTests.An_easing_closes_on_its_target_and_then_stops_there]
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.LobesCameraScriptTests.A_zoom_keeps_the_point_under_the_cursor_where_it_is, unit:dotnet:Backlog.UI.Components.UnitTests.LobesCameraScriptTests.The_pan_is_held_at_the_centre_until_zoomed_in_and_never_past_the_edge, unit:dotnet:Backlog.UI.Components.UnitTests.LobesCameraScriptTests.An_easing_closes_on_its_target_and_then_stops_there, integration:dotnet:Backlog.UI.Components.UnitTests.LobesRendererScriptTests.Zooming_at_the_pointer, integration:dotnet:Backlog.UI.Components.UnitTests.LobesRendererScriptTests.At_the_limit, seam:dotnet:Backlog.Desktop.UI.UnitTests.LobesAtlasTakeoverTests.At_the_limit]
 ```
 
 The system SHALL zoom toward the point under the pointer when the reader scrolls, easing to each step and staying between half and 2.4 times.
@@ -1574,6 +1576,7 @@ The system SHALL ease the camera from the last view to the default view, the sho
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.UI.Components.UnitTests.LobesRendererScriptTests.A_toggle_mid_turn]
 ```
 
 The system SHALL keep the camera's view and its motion when the reader shows or hides a region or turns Labels on or off.
@@ -1623,6 +1626,7 @@ The system SHALL turn the brains slowly on their own only after four seconds wit
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.UI.Components.UnitTests.LobesRendererScriptTests.Reduced_motion, integration:dotnet:Backlog.UI.Components.UnitTests.LobesRendererScriptTests.Waiting_under_reduced_motion]
 ```
 
 The system SHALL, under reduced motion, turn the brains only while a drag lasts, land a scroll and a new layout at once, and never turn the brains on their own.
@@ -2671,6 +2675,7 @@ The system SHALL leave a person note or a meeting note under a folder path `CONV
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#people]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.A_processed_original_links_to_her]
 ```
 
 The system SHALL leave out of **Mentioned in** every note under a folder path `CONVENTIONS.md` lists under `## Ignore`, whether Show hidden is on or off.
