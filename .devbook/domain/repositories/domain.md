@@ -21,7 +21,19 @@ Besides the repositories, the registry remembers what became of names it no long
 - an [alias move](#repository-alias) for each relabel, so an old alias keeps meaning the repository that held it;
 - a [Removal Record](#removal-record) for each removal, so a removed name is not registered again by accident.
 
-A repository the registry still holds is either active or [archived](#archived-repository). Archive and Unarchive are two of the seven registry edits ([Following a repository rename](features.md#following-a-repository-rename)). Unlike a removal, an archive forgets nothing, so it needs no record of its own (local ADR 0029).
+A repository the registry still holds is either active or [archived](#archived-repository). Unlike a removal, an archive forgets nothing, so it needs no record of its own (local ADR 0029).
+
+Seven registry edits look alike and do different things ([Following a repository rename](features.md#following-a-repository-rename)):
+
+| Edit | How it is made | What follows it | What is kept |
+|---|---|---|---|
+| Rename | A new owner and name, given on the repository itself | Every entry and inbox item naming the old repository, and their links to issues there; a relabel too, when the alias is still the old name | Its clone directory, colour, account and devbook folder settings under the new name, and a [Rename Record](#rename-record) of the old one |
+| Merge | A rename to a name another registered repository already has | Everything filed against the old name or keyed by its alias, to the other repository | The other repository's settings and data; the renamed one goes |
+| Removal | Removing the repository from the list | Nothing | A [Removal Record](#removal-record); entries keep the removed name and show no repository, and its devbook is unavailable |
+| Archive | Choosing Archive on the repository's row | Nothing is re-pointed; the panes stop reading the repository as active work | Everything: the identity, the settings, the tasks filed against it, and its devbook, read-only |
+| Unarchive | Choosing Unarchive on the archived row | Nothing; the repository is active work again | Everything, as it was when it was archived |
+| Relabel | Changing the alias alone | Everything keyed by the old alias: roadmap bands and scopes, pace, devbook states and remarks, and the last place each device showed | Everything, and an [alias move](#repository-alias); text a person wrote keeps the old alias and still resolves |
+| Alias swap | Swapping two aliases between two repositories | Two relabels, made together | Each repository's own settings and data |
 
 A **placeholder** is a repository an import registered because a plan named it before anyone had configured it. Renaming it to the real repository's owner and name merges the two, and the real repository keeps its own settings ([Following a repository rename](features.md#following-a-repository-rename)).
 
@@ -434,20 +446,22 @@ aliases: [verdict, PullRequestVerdict]
 related: [.devbook/domain/repositories/features.md#one-verdict-per-pull-request, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md]
 ```
 
-The one answer to whether an open pull request is ready to merge, and if not, what it waits on:
+The one answer to whether an open pull request is ready to merge, and if not, what it waits on. Where several apply, the first in this table wins:
 
-- Conflicts;
-- Failing checks;
-- Changes requested;
-- Behind;
-- Draft;
-- Checks running;
-- Review required;
-- Ready.
+| Precedence | Verdict | Lane | Tone | Act | Second act |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Conflicts | Needs you | fault | Open on GitHub | — |
+| 2 | Failing checks | Needs you | fault | Re-run failed, when a failed check is a GitHub Actions run; else Open on GitHub | Open on GitHub, after Re-run failed |
+| 3 | Changes requested | Needs you | fault | Open review on GitHub | — |
+| 4 | Behind | Needs you | alert | Update branch | Merge when ready |
+| 5 | Draft | Drafts | quiet | Ready for review | — |
+| 6 | Checks running | Waiting | live | Merge when ready | — |
+| 7 | Review required | Waiting | live | Merge when ready | — |
+| 8 | Ready | Ready to merge | settled | Merge | Update branch, when the branch is behind a base that does not require it |
 
-It is computed from the [pull request status](#pull-request-status) alone. Each verdict places the pull request in a **lane** and offers its **acts**, the [merge commands](#merge-command) that fit it. [One verdict per pull request](features.md#one-verdict-per-pull-request) holds the precedence.
+It is computed from the [pull request status](#pull-request-status) alone. Each verdict places the pull request in a **lane** and offers its **acts**, the [merge commands](#merge-command) that fit it ([One verdict per pull request](features.md#one-verdict-per-pull-request)). Behind sits in Needs you because it waits on nobody else. The tones are the design system's badge tones.
 
-A merged pull request reads Merged and has no act. One closed without merging has no verdict. The pull requests pane, the session card and the task row show the same verdict for the same status.
+A merged pull request reads Merged, in the settled tone, and has no act. One closed without merging has no verdict. The pull requests pane, the session card and the task row show the same verdict for the same status.
 
 ### Stack parent
 

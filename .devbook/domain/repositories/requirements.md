@@ -652,3 +652,498 @@ The system SHALL end an open or draft pull request's marks with "your review" on
 - **Given** an open pull request asking for the viewer's review sits in an archived repository
 - **When** its status is read
 - **Then** it asks for no review
+
+### Requirement: Checks that have not run draw no checks mark
+
+```meta
+type: requirement
+```
+
+The system SHALL draw no checks mark on an open pull request row while no check has run on its head commit.
+
+#### Scenario: No check has run yet
+
+- **Given** #1370 is open and no check has run on its head commit
+- **When** its row is drawn
+- **Then** it shows the approvals mark and no checks mark
+
+### Requirement: A merged pull request reads merged instead of its marks
+
+```meta
+type: requirement
+```
+
+The system SHALL show "merged" in place of the checks and approvals marks on a merged pull request's row.
+
+#### Scenario: A merged pull request
+
+- **Given** #1355 merged with 14 of 14 checks passed
+- **When** its row is drawn
+- **Then** it reads "merged" and shows neither mark
+
+### Requirement: Unreadable branch rules leave the approvals received
+
+```meta
+type: requirement
+```
+
+The system SHALL show only the approvals received, neither short nor met, on a pull request row whose base branch's rules GitHub will not show.
+
+#### Scenario: Rules hidden from the reader
+
+- **Given** #1372 has one approval
+- **And** GitHub will not show the reader the rules of its base branch `release`
+- **When** its row is drawn
+- **Then** the approvals mark reads `1` with no required total
+
+### Requirement: A linked pull request outside the open list shows its recorded state
+
+```meta
+type: requirement
+```
+
+The system SHALL show a task's linked pull request that the open list does not hold by the state the task list recorded, without checks or approvals marks.
+
+#### Scenario: A linked pull request that merged
+
+- **Given** a task links #1301, which merged and is not in the open list
+- **When** the task's side panel is drawn
+- **Then** the card for #1301 shows its recorded state and no marks
+
+## Pull request readiness
+
+```meta
+type: requirements
+related: [.devbook/domain/repositories/features.md#pull-request-readiness, .devbook/domain/repositories/domain.md#readiness-verdict, .devbook/domain/repositories/domain.md#stack-parent]
+```
+
+> What the pull requests pane promises: its rows, filters and lanes, the
+> [readiness verdict](domain.md#readiness-verdict) each row gives, its detail
+> panel, and Re-run failed.
+
+### Requirement: A row shows what the pull request is and what it waits on
+
+```meta
+type: requirement
+```
+
+The system SHALL show on each pane row the repository's identity edge, the number, the verdict chip, the title, the head branch, how long ago it was updated, and its status marks.
+
+#### Scenario: A pull request behind its base
+
+- **Given** #1341 in `backlog` is Behind and was updated two hours ago
+- **When** the pane lists it
+- **Then** its row shows `backlog`'s edge, 1341, the Behind chip, its title, its head branch, "2 hours ago" and its marks
+
+### Requirement: Mine narrows to the reader's own pull requests
+
+```meta
+type: requirement
+```
+
+The system SHALL list under Mine only the reader's own pull requests and those related to one of the reader's tasks.
+
+#### Scenario: Choosing Mine
+
+- **Given** #1341 is the reader's, #1350 is linked to the reader's task and #1358 is neither
+- **When** the reader chooses Mine
+- **Then** the list shows #1341 and #1350 only
+
+### Requirement: A label filter lets through only its labels
+
+```meta
+type: requirement
+```
+
+The system SHALL list only the pull requests carrying one of a repository's filter labels when that repository sets a label filter in Settings.
+
+#### Scenario: A repository filtering on a label
+
+- **Given** `backlog` filters on the label `ready`
+- **And** #1341 carries `ready` while #1350 carries no label
+- **When** the pane lists `backlog`
+- **Then** it shows #1341 and not #1350
+
+### Requirement: A pinned pull request stays in view
+
+```meta
+type: requirement
+```
+
+The system SHALL keep a pinned pull request in a Pinned group at the top of the list, past every filter and lane, until it is unpinned, even after it merges or closes.
+
+#### Scenario: A pinned pull request merges
+
+- **Given** #1341 is pinned and has merged
+- **When** the reader presses the Needs you tile
+- **Then** #1341 still shows in the Pinned group
+
+### Requirement: A stacked pull request names the one it waits on
+
+```meta
+type: requirement
+```
+
+The system SHALL indent a stacked pull request and name its [stack parent](domain.md#stack-parent), in the Pinned group as in the list.
+
+#### Scenario: A pinned stack
+
+- **Given** #1350 is stacked on #1341 and both are pinned
+- **When** the pane is drawn
+- **Then** #1350 is indented in the Pinned group and names #1341
+
+### Requirement: Lane counts match the list
+
+```meta
+type: requirement
+```
+
+The system SHALL count each lane tile over the rows the other filters leave, so a pressed tile lists every pull request it counted.
+
+#### Scenario: Mine and Needs you
+
+- **Given** Mine is chosen and two of the reader's pull requests have conflicts
+- **When** the reader presses Needs you
+- **Then** the tile reads 2 and the list shows those two besides any pinned one
+
+### Requirement: One lane is pressed at a time
+
+```meta
+type: requirement
+```
+
+The system SHALL narrow the list to the lane last pressed, and widen it to every lane when that tile is pressed again.
+
+#### Scenario: Pressing a tile twice
+
+- **Given** Needs you is pressed
+- **When** the reader presses Waiting twice
+- **Then** the list shows every lane's pull requests
+
+### Requirement: Recently merged has no lane tiles
+
+```meta
+type: requirement
+```
+
+The system SHALL show no lane tiles in the Recently merged view, because a merged pull request is in no lane.
+
+#### Scenario: Opening Recently merged
+
+- **Given** #1355 merged yesterday
+- **When** the reader opens Recently merged
+- **Then** #1355 is listed and no lane tile shows
+
+### Requirement: A failed check or a change request decides at once
+
+```meta
+type: requirement
+```
+
+The system SHALL give Failing checks while other checks still run, and Changes requested even where the repository asks for no review.
+
+#### Scenario: One failure among running checks
+
+- **Given** #1344 has one failed check and 11 still running
+- **When** its verdict is given
+- **Then** it is Failing checks
+
+#### Scenario: Changes requested where no review is required
+
+- **Given** `backlog` requires no review
+- **And** a reviewer requested changes on #1350
+- **When** its verdict is given
+- **Then** it is Changes requested
+
+### Requirement: Ready waits on GitHub's mergeable answer
+
+```meta
+type: requirement
+```
+
+The system SHALL offer Merge when ready instead of Merge on a Ready pull request that GitHub still reports not mergeable.
+
+#### Scenario: Not yet mergeable
+
+- **Given** #1341 is Ready and GitHub reports it not mergeable
+- **When** the reader picks it
+- **Then** its banner offers Merge when ready and not Merge
+
+### Requirement: Behind a base that does not require it is still Ready
+
+```meta
+type: requirement
+```
+
+The system SHALL give Ready to a pull request behind a base that does not require an up-to-date branch, with a reason naming how many commits behind it is.
+
+#### Scenario: Three commits behind
+
+- **Given** `backlog` does not require an up-to-date branch
+- **And** #1341 is 3 commits behind with everything else met
+- **When** its verdict is given
+- **Then** it is Ready with a reason naming 3 commits that the base does not require
+
+### Requirement: The first row shown is picked by default
+
+```meta
+type: requirement
+```
+
+The system SHALL show in the detail panel the first row the list shows until the reader picks another, and return to it when the filters hide the pick.
+
+#### Scenario: A lane hides the pick
+
+- **Given** the reader picked #1350
+- **When** a pressed lane hides #1350
+- **Then** the panel shows the first row the list still shows
+
+### Requirement: An auto-merge GitHub holds can be cancelled
+
+```meta
+type: requirement
+```
+
+The system SHALL offer in the banner to cancel an auto-merge GitHub holds for the pull request, beside the acts of its verdict.
+
+#### Scenario: A draft with an auto-merge
+
+- **Given** GitHub holds an auto-merge for #1341, whose verdict is Draft
+- **When** the reader picks it
+- **Then** the banner offers Ready for review and Cancel auto-merge
+
+### Requirement: The mergeable line names conflicts without counting files
+
+```meta
+type: requirement
+```
+
+The system SHALL say on the mergeable line only whether the pull request has conflicts, without a count of conflicted files.
+
+#### Scenario: Conflicts in three files
+
+- **Given** #1350 has conflicts in three files
+- **When** the reader picks it
+- **Then** the mergeable line says it has conflicts and gives no number of files
+
+### Requirement: Checks are listed failures first
+
+```meta
+type: requirement
+```
+
+The system SHALL list a pull request's checks in the detail panel with failures first, then the running ones, showing six and counting the rest.
+
+#### Scenario: Fourteen checks
+
+- **Given** #1344 has 14 checks, one failed and 11 running
+- **When** the reader picks it
+- **Then** the failed check leads six listed checks
+- **And** the other eight are counted
+
+### Requirement: A failure past the first fifty checks is found
+
+```meta
+type: requirement
+```
+
+The system SHALL read every check of the head commit when its counts report a failed check past the first fifty listed.
+
+#### Scenario: The seventieth check failed
+
+- **Given** #1380's head commit has 80 checks and its only failure is the 70th
+- **When** the pane lists it
+- **Then** its verdict is Failing checks and the failed check is listed first
+
+### Requirement: A pull request from a fork has no behind count
+
+```meta
+type: requirement
+```
+
+The system SHALL show no count of commits behind its base for a pull request from a fork.
+
+#### Scenario: A fork's pull request
+
+- **Given** #1390 comes from a fork of `backlog`
+- **When** the reader picks it
+- **Then** its up to date line gives no count of commits behind
+
+### Requirement: Re-run failed asks every failed workflow run once
+
+```meta
+type: requirement
+related: [.devbook/domain/repositories/features.md#re-run-failed]
+```
+
+The system SHALL ask each workflow run behind a failed check to re-run once, go on to the rest when GitHub refuses one, and say how many started again.
+
+#### Scenario: GitHub refuses one run
+
+- **Given** #1344's failed checks belong to three workflow runs
+- **And** GitHub refuses to re-run one of them
+- **When** the reader chooses Re-run failed
+- **Then** the other two start again and the banner says how many did
+
+## Following a repository rename
+
+```meta
+type: requirements
+related: [.devbook/domain/repositories/features.md#following-a-repository-rename, .devbook/domain/repositories/domain.md#rename-record, .devbook/arc42/adr/0060-a-renamed-repository-takes-its-new-name-as-its-alias-and-its-data-follows.md]
+```
+
+> What a rename and a merge promise. Which alias a rename takes is
+> [an invariant of the registry](domain.invariants.md#invariant-a-rename-relabels-only-an-alias-that-is-still-its-old-name).
+
+### Requirement: A rename re-points what was filed against the old name
+
+```meta
+type: requirement
+```
+
+The system SHALL re-point every entry and inbox item naming a renamed repository's old owner and name to the new one, and keep the repository's settings under the new name.
+
+#### Scenario: Renaming a repository
+
+- **Given** `me/old` has a clone directory and two entries filed against it
+- **When** the person renames it to `me/new` on its row
+- **Then** both entries name `me/new`
+- **And** the clone directory is kept
+
+### Requirement: A name changed in the list is a removal beside a new repository
+
+```meta
+type: requirement
+```
+
+The system SHALL read an owner or name changed in the repository list as a removed repository beside a new one, say so, and point at the rename.
+
+#### Scenario: Editing the name in the list
+
+- **Given** `me/old` is registered with an alias of its own
+- **When** the person changes its name to `me/new` in the list
+- **Then** the list says this removes `me/old` and adds `me/new`
+- **And** it points at the rename
+
+### Requirement: An inbox item's routing record stays as written
+
+```meta
+type: requirement
+```
+
+The system SHALL leave an inbox item's record of where it was routed as written when the repository it names is renamed.
+
+#### Scenario: A routed item
+
+- **Given** an inbox item was routed to `me/old`
+- **When** `me/old` is renamed to `me/new`
+- **Then** the item names `me/new`
+- **And** its routing record still names `me/old`
+
+### Requirement: The list reports what a rename did
+
+```meta
+type: requirement
+```
+
+The system SHALL say on the kept repository's card whether a rename renamed or merged, and how many entries and inbox items followed.
+
+#### Scenario: Folding a placeholder
+
+- **Given** a placeholder `me/app` holds three entries and `org/app` is registered
+- **When** the person renames `me/app` to `org/app`
+- **Then** the card of `org/app` says it merged
+- **And** it says three entries followed
+
+### Requirement: A rename to no new coordinate is refused
+
+```meta
+type: requirement
+```
+
+The system SHALL refuse a rename whose new name is not an owner and name, or is the name the repository already has.
+
+#### Scenario: A name without an owner
+
+- **Given** `me/old` is registered
+- **When** the person renames it to `old`
+- **Then** the rename is refused
+- **And** `me/old` keeps its name
+
+## Repository identity colour
+
+```meta
+type: requirements
+related: [.devbook/domain/repositories/features.md#repository-identity-colour, .devbook/design/color-scheme.md#band-identity-tokens]
+```
+
+> Where a repository's identity colour shows, and how it is placed when nobody
+> chose one.
+
+### Requirement: A repository wears its colour everywhere it shows
+
+```meta
+type: requirement
+```
+
+The system SHALL draw a repository's identity colour on the repository filter, its plans, the tasks filed against it and their agent sessions, and its sessions' rows in the Sessions area.
+
+#### Scenario: A task and its session
+
+- **Given** `backlog` has the second identity colour
+- **When** a task filed against `backlog` and its session are shown
+- **Then** both wear the second identity colour
+
+### Requirement: A colour nobody chose is placed automatically
+
+```meta
+type: requirement
+```
+
+The system SHALL give a repository with no chosen colour an identity colour by its position in the registry, stepping over colours other repositories were given and wrapping past the end of the set.
+
+#### Scenario: Stepping over a given colour
+
+- **Given** `app` was given the first identity colour
+- **And** `web`, first in the registry, has no chosen colour
+- **When** the colours are placed
+- **Then** `web` takes the second identity colour
+
+### Requirement: Giving a colour back restores the automatic one
+
+```meta
+type: requirement
+```
+
+The system SHALL return a repository whose chosen colour is given back to its automatic placement rather than leaving it without a colour.
+
+#### Scenario: Giving the choice back
+
+- **Given** `web` was given the third identity colour
+- **When** the person gives the choice back
+- **Then** `web` takes its automatic colour again
+
+## Repository devbook folder settings
+
+```meta
+type: requirements
+related: [.devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/domain/devbook/requirements.md#repository-devbook-areas]
+```
+
+> Which devbook folders a repository is read with. The review folders' rules are
+> [Devbook's](../devbook/requirements.md#repository-devbook-areas); the evidence
+> source has [its own chapter](#evidence-source).
+
+### Requirement: An unreadable devbook folder says why
+
+```meta
+type: requirement
+```
+
+The system SHALL say, for a devbook folder it cannot read, whether the folder is switched off or its location is missing from the clone or branch it reads.
+
+#### Scenario: A location the clone lacks
+
+- **Given** `backlog`'s domain folder points at `docs/domain`, which its clone lacks
+- **When** the person opens its card
+- **Then** the folder's line says its location is missing
