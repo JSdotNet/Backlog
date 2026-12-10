@@ -84,6 +84,30 @@ A merge always moves the renamed row's alias to the kept row's, custom or not.
 
 Enforced at: `GitHubSettingsStore.RenameRelabelsOnlyAnOldNameAlias` (`repositories.repository-registry.rename-relabels-only-an-old-name-alias`), in `GitHubSettingsStore.RenameRepository()`, with `GitHubSettings.UniqueAlias()`
 
+### Invariant: An evidence source git would not take is never saved
+
+```meta
+type: invariant
+related: [.devbook/domain/repositories/requirements.md#requirement-a-branch-or-folder-git-would-not-take-is-refused]
+tests: unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.EvidenceSourceSettingsTests.A_ref_or_prefix_git_would_not_take_is_refused_and_nothing_saved
+```
+
+A repository's evidence branch never holds a name git would not take, such as one with a space, a leading dash or a `..`, and its evidence folder never climbs out of that branch.
+
+Enforced at: `GitHubSettingsStore.SetEvidenceSource()`, which saves nothing when `EvidenceSourceSetting.TryCleanRef()` or `EvidenceSourceSetting.TryCleanPrefix()` refuses the value
+
+### Invariant: Every other registry edit keeps the evidence source
+
+```meta
+type: invariant
+related: [.devbook/domain/repositories/requirements.md#requirement-the-evidence-source-travels-to-a-paired-device]
+tests: unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.EvidenceSourceSettingsTests.Every_other_mutator_keeps_the_source
+```
+
+Only setting the evidence source changes a repository's evidence branch and folder; retyping the list, a colour, a clone, a devbook source, labels or a rename leave them as they were.
+
+Enforced at: `GitHubSettingsStore.SetEvidenceSource()`, the one mutator that writes them, with `GitHubSettingsStore.PreserveExistingRepositorySettings()` carrying them through `SetRepositories()`
+
 ### Invariant: Only a registered repository is scored
 
 ```meta
