@@ -333,6 +333,26 @@ var owner = new OwnerNotifications(_store, new StubDeviceIdentity(new(Owner, "WO
         Assert.Equal([.. waiting.Append(fresh).Order()], handler.Received.Select(answer => answer.NotificationId).Order());
     }
 
+    /// <summary>Nothing ages a question out: no expiry, no default answer. The startup pass is
+    /// the only thing that runs on its own, so the question is held through a day and that pass.</summary>
+    [Fact]
+    public async Task A_question_waits_overnight()
+    {
+        var handler = new RecordingAnswerHandler();
+        var owner = Owner_(handler);
+        var id = Assert.IsType<Ok<Guid>>((await owner.PublishAsync(Question(), TestContext.Current.CancellationToken)).Value).Value;
+
+        _time.Advance(TimeSpan.FromDays(1));
+        await Startup(owner, [handler], new SetProbe("sessions")).RunAsync(TestContext.Current.CancellationToken);
+
+        var waiting = (await _store.GetAsync(id, TestContext.Current.CancellationToken))!;
+        Assert.Equal(NotificationState.Open, waiting.State);
+        Assert.Null(waiting.Answer);
+        Assert.Null(waiting.SettledAt);
+        Assert.Null(Assert.IsType<Ok<NotificationAnswer?>>((await owner.GetAnswerAsync(id, TestContext.Current.CancellationToken)).Value).Value);
+        Assert.Empty(handler.Received);
+    }
+
     // --- Startup subject probes ---------------------------------------------------------
 
     [Fact]

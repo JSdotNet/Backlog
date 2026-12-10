@@ -291,7 +291,7 @@ related: [.devbook/domain/capture/features.md#talk-note]
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.PictureDownscalerTests.The_longest_edge_becomes_1600_and_the_aspect_holds, unit:dotnet:Backlog.Mobile.UI.UnitTests.PictureDownscalerTests.Every_exif_field_but_the_orientation_is_gone, unit:dotnet:Backlog.Mobile.UI.UnitTests.PictureDownscalerTests.A_small_upright_png_is_re_encoded_as_jpeg_at_its_own_size_with_no_exif]
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.PictureDownscalerTests.The_longest_edge_becomes_1600_and_the_aspect_holds, unit:dotnet:Backlog.Mobile.UI.UnitTests.PictureDownscalerTests.Every_exif_field_but_the_orientation_is_gone, unit:dotnet:Backlog.Mobile.UI.UnitTests.PictureDownscalerTests.A_small_upright_png_is_re_encoded_as_jpeg_at_its_own_size_with_no_exif, seam:dotnet:Backlog.Mobile.UI.UnitTests.NoteOutboxTests.A_phone_photo]
 ```
 
 The phone SHALL send a picture on a note as a JPEG at most 1600 pixels on its longest side, with every camera detail but its orientation removed.

@@ -1,12 +1,16 @@
+using System.Buffers.Binary;
 using System.Net;
 using System.Net.Http.Json;
 
 using Backlog.Mobile.UI.Notes;
 using Backlog.Mobile.UI.Outbox;
+using Backlog.Mobile.UI.Recordings;
 using Backlog.Mobile.UI.TalkNotes;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 using Microsoft.Extensions.Time.Testing;
+
+using SkiaSharp;
 
 namespace Backlog.Mobile.UI.UnitTests;
 
@@ -55,6 +59,47 @@ public sealed class NoteOutboxTests : IDisposable
         Assert.False(File.Exists(_files.OutboxPath(photo.Id)));
     }
 
+    /// <summary>The phone reads no connection type: the outbox sends whenever the service
+    /// answers, so mobile data needs no setup here, and a recording goes up like any file.</summary>
+    [Fact]
+    public async Task On_mobile_data()
+    {
+        var note = await _notes.CreateAsync("Standup", "notes", [], Cancellation);
+        await _outbox.WhenIdleAsync();
+        var recording = await PlaceAsync(RecordingNames.Part(1, TimeSpan.FromMinutes(12)), "audio/aac");
+        _service.Calls.Clear();
+
+        _clock.Advance(TimeSpan.FromMinutes(12));
+        await _notes.AttachAsync(note.Id, [recording], Cancellation);
+        await _outbox.WhenIdleAsync();
+
+        Assert.Equal(["PUT " + recording.Id, "POST note"], _service.Calls);
+        Assert.Contains(Assert.Single(_service.Pushed.Skip(1)).Task.Attachments!, file => file.Id == recording.Id);
+    }
+
+    [Fact]
+    public async Task A_phone_photo()
+    {
+        var photo = PhonePhoto(4000, 3000);
+        Assert.Contains(GpsInfoTag, ExifTags.Read(photo).Keys);
+        var picked = await _files.StageAsync(new TestAttachmentPicker().File("IMG_0042.JPG", "image/jpeg", photo), 0, Cancellation);
+        var prepared = await new TalkNoteComposer(_files, _outbox, _clock).PrepareAsync(picked, sendOriginals: false, Cancellation);
+
+        await _notes.CreateAsync("Whiteboard", null, [prepared], Cancellation);
+        await _outbox.WhenIdleAsync();
+
+        Assert.Equal(["PUT " + prepared.Id, "POST note"], _service.Calls);
+        var sent = _service.Uploads[prepared.Id.ToString()];
+        using (var codec = SKCodec.Create(new MemoryStream(sent)))
+        {
+            Assert.Equal(SKEncodedImageFormat.Jpeg, codec.EncodedFormat);
+            Assert.Equal(1600, Math.Max(codec.Info.Width, codec.Info.Height));
+        }
+
+        Assert.Equal([ExifOrientation.Tag], ExifTags.Read(sent).Keys);
+        Assert.Equal("image/jpeg", Assert.Single(_service.Pushed).Task.Attachments!.Single().ContentType);
+    }
+
     [Fact]
     public async Task An_edit_uploads_only_the_file_it_added()
     {
@@ -101,6 +146,54 @@ public sealed class NoteOutboxTests : IDisposable
         Assert.Contains("\"type\":\"note\"", json, StringComparison.Ordinal);
     }
 
+    /// <summary>The EXIF tag that points at the GPS block.</summary>
+    private const ushort GpsInfoTag = 0x8825;
+
+    /// <summary>
+    /// A JPEG of <paramref name="width"/> × <paramref name="height"/> carrying what a phone
+    /// camera writes: an EXIF block with the orientation (6) and a GPS block naming where it
+    /// was taken (38°42'N 9°8'W). Built here because the slide fixture is 3200 pixels wide.
+    /// </summary>
+    private static byte[] PhonePhoto(int width, int height)
+    {
+        using var bitmap = new SKBitmap(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Opaque));
+        bitmap.Erase(SKColors.SteelBlue);
+        using var encoded = bitmap.Encode(SKEncodedImageFormat.Jpeg, 90);
+        var jpeg = encoded.ToArray();
+
+        // A little-endian TIFF: IFD0 (orientation, GPS pointer), the GPS IFD, its rationals.
+        var tiff = new byte[140];
+        var span = tiff.AsSpan();
+        "II"u8.CopyTo(span);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[2..], 42);
+        BinaryPrimitives.WriteUInt32LittleEndian(span[4..], 8);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[8..], 2);
+        Entry(span[10..], ExifOrientation.Tag, 3, 1, 6);
+        Entry(span[22..], GpsInfoTag, 4, 1, 38);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[38..], 4);
+        Entry(span[40..], 0x0001, 2, 2, 'N');
+        Entry(span[52..], 0x0002, 5, 3, 92);
+        Entry(span[64..], 0x0003, 2, 2, 'W');
+        Entry(span[76..], 0x0004, 5, 3, 116);
+        uint[] rationals = [38, 1, 42, 1, 0, 1, 9, 1, 8, 1, 0, 1];
+        for (var index = 0; index < rationals.Length; index++)
+        {
+            BinaryPrimitives.WriteUInt32LittleEndian(span[(92 + (index * 4))..], rationals[index]);
+        }
+
+        byte[] exif = [.. "Exif\0\0"u8.ToArray(), .. tiff];
+        var length = (ushort)(exif.Length + 2);
+        return [0xFF, 0xD8, 0xFF, 0xE1, (byte)(length >> 8), (byte)length, .. exif, .. jpeg[2..]];
+
+        static void Entry(Span<byte> at, ushort tag, ushort type, uint count, uint value)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(at, tag);
+            BinaryPrimitives.WriteUInt16LittleEndian(at[2..], type);
+            BinaryPrimitives.WriteUInt32LittleEndian(at[4..], count);
+            BinaryPrimitives.WriteUInt32LittleEndian(at[8..], value);
+        }
+    }
+
     private async Task<AttachmentMetadata> PlaceAsync(string name, string contentType)
     {
         Directory.CreateDirectory(_files.OutboxFolder);
@@ -119,6 +212,9 @@ public sealed class NoteOutboxTests : IDisposable
 
         public List<string> Calls { get; } = [];
 
+        /// <summary>The bytes each upload carried, by the attachment id it was sent under.</summary>
+        public Dictionary<string, byte[]> Uploads { get; } = [];
+
         public List<TaskChange> Pushed { get; } = [];
 
         public int FailPushes { get; set; }
@@ -127,7 +223,13 @@ public sealed class NoteOutboxTests : IDisposable
         {
             if (request.Method == HttpMethod.Put)
             {
-                lock (_lock) Calls.Add("PUT " + request.RequestUri!.Segments[^1]);
+                var body = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
+                lock (_lock)
+                {
+                    Calls.Add("PUT " + request.RequestUri!.Segments[^1]);
+                    Uploads[request.RequestUri.Segments[^1]] = body;
+                }
+
                 return new HttpResponseMessage(HttpStatusCode.Created);
             }
 
