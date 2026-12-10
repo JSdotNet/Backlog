@@ -20,7 +20,7 @@ related: [.devbook/domain/sessions/features.md#re-read-on-request]
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.A_raise_shows_a_new_run_and_a_stage_change_without_reading_the_sessions_again, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.A_burst_of_raises_while_a_run_read_is_out_folds_into_one_follow_up_read, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.A_raise_after_the_pane_is_gone_reads_nothing, unit:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_run_written_outside_the_window_shows_in_its_sessions_list, unit:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_closed_sessions_window_no_longer_reads_for_a_run_written_outside_it, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.Starting_a_new_run_raises_once, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.A_session_resuming_the_run_raises_once_for_the_session_it_adds, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.Recording_a_prompt_raises_once, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.Setting_the_run_context_raises_once, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.Updating_a_stage_raises_once, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.Finishing_the_run_raises_once, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.ValidationQuestionTests.A_recorded_answer_raises_the_run_change_signal_once_and_a_replay_raises_nothing, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.ValidationQuestionTests.An_answer_recorded_after_its_follow_up_raises_the_run_change_signal_once, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.Reading_and_opening_the_dashboard_raise_nothing, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.A_refused_write_raises_nothing, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.A_resume_that_changes_nothing_raises_nothing]
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.A_raise_shows_a_new_run_and_a_stage_change_without_reading_the_sessions_again, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.A_burst_of_raises_while_a_run_read_is_out_folds_into_one_follow_up_read, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.A_raise_after_the_pane_is_gone_reads_nothing, seam:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_run_written_outside_the_window_shows_in_its_sessions_list, seam:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_closed_sessions_window_no_longer_reads_for_a_run_written_outside_it, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.Starting_a_new_run_raises_once, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.A_session_resuming_the_run_raises_once_for_the_session_it_adds, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.Recording_a_prompt_raises_once, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.Setting_the_run_context_raises_once, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.Updating_a_stage_raises_once, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.Finishing_the_run_raises_once, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.ValidationQuestionTests.A_recorded_answer_raises_the_run_change_signal_once_and_a_replay_raises_nothing, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.ValidationQuestionTests.An_answer_recorded_after_its_follow_up_raises_the_run_change_signal_once, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.Reading_and_opening_the_dashboard_raise_nothing, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.A_refused_write_raises_nothing, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.A_resume_that_changes_nothing_raises_nothing]
 ```
 
 The system SHALL read the runs again in every open session list after a run recorded
@@ -37,19 +37,21 @@ stage, finished, or answered at its Personal Validation.
 
 - **Given** an open session list reading its runs
 - **When** three stage updates arrive before the reading ends
-- **Then** the runs are read once more after it, and never twice at once
+- **Then** the runs are read once more after it
+- **And** never twice at once
 
 #### Scenario: A call that writes nothing
 
 - **Given** an open session list
-- **When** a session lists the runs, resumes a run without adding to it, or names a run that does not exist
+- **When** a session lists the runs, resumes a run without adding to it or names a run that does not exist
 - **Then** the runs are not read again
 
 #### Scenario: Telemetry alone
 
 - **Given** an open session list and a run whose session reports telemetry
 - **When** a tool call's figures are added to the run
-- **Then** the list is not read again, and the figures show at the run's next recorded change
+- **Then** the list is not read again
+- **And** the figures show at the run's next recorded change
 
 #### Scenario: The list was closed
 
@@ -61,7 +63,7 @@ stage, finished, or answered at its Personal Validation.
 
 ```meta
 type: requirement
-tests: unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.A_raise_shows_a_new_run_and_a_stage_change_without_reading_the_sessions_again
+tests: seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.A_raise_shows_a_new_run_and_a_stage_change_without_reading_the_sessions_again
 ```
 
 The system SHALL read only the runs, and not the sessions or the records from other
@@ -77,7 +79,7 @@ machines, when it reads an open list again for a run recorded here.
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.A_raise_keeps_the_selected_row_an_unfolded_earlier_run_and_an_open_stage, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.A_raise_that_brings_a_new_row_to_the_top_leaves_an_unclicked_panel_on_its_row, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.Raises_during_a_refresh_fold_into_one_run_read_after_it, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.Refresh_pressed_during_a_run_read_becomes_a_full_read_after_it]
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.A_raise_keeps_the_selected_row_an_unfolded_earlier_run_and_an_open_stage, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.A_raise_that_brings_a_new_row_to_the_top_leaves_an_unclicked_panel_on_its_row, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.Raises_during_a_refresh_fold_into_one_run_read_after_it, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.Refresh_pressed_during_a_run_read_becomes_a_full_read_after_it]
 ```
 
 The system SHALL keep the shown row, the open run card and stage, the filters, the
@@ -100,7 +102,7 @@ reader asking.
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.A_refresh_after_a_raise_returns_an_unpressed_panel_to_the_first_row, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.A_raise_during_a_refresh_leaves_an_unpressed_panel_on_the_refreshs_first_row, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.A_refresh_after_a_raise_keeps_a_pressed_row]
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.A_refresh_after_a_raise_returns_an_unpressed_panel_to_the_first_row, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.A_raise_during_a_refresh_leaves_an_unpressed_panel_on_the_refreshs_first_row, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.A_refresh_after_a_raise_keeps_a_pressed_row]
 ```
 
 The system SHALL show the first row drawn in the detail panel after Refresh when the
@@ -129,7 +131,7 @@ related: [.devbook/domain/sessions/features.md#name-the-source-that-could-not-be
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.An_unreadable_source_is_named_above_the_rows_that_did_arrive, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.CompositeAgentSessionSourceTests.Unreadable_is_the_union_and_names_each_source_once]
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.An_unreadable_source_is_named_above_the_rows_that_did_arrive, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.CompositeAgentSessionSourceTests.Unreadable_is_the_union_and_names_each_source_once]
 ```
 
 The system SHALL show the sessions of every source it could read when another source
@@ -152,7 +154,7 @@ related: [.devbook/domain/sessions/features.md#only-what-the-dashboard-recorded]
 
 ```meta
 type: requirement
-tests: unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunTests.A_run_this_product_recorded_claims_no_figure_it_could_not_measure
+tests: seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunTests.A_run_this_product_recorded_claims_no_figure_it_could_not_measure
 ```
 
 The system SHALL leave out a run's token, tool-call and context figures that nobody
@@ -176,7 +178,7 @@ related: [.devbook/domain/sessions/features.md#scenario-evidence-from-a-verify-s
 ```meta
 type: requirement
 related: [.devbook/domain/repositories/requirements.md#evidence-source]
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_stage_naming_a_published_manifest_draws_its_screenshots_from_the_evidence_ref, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_is_named_by_ref_and_path_or_by_its_github_address, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.An_item_s_source_names_its_screenshot_before_any_file_name_does, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.Two_items_of_one_file_name_and_no_source_match_neither, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_naming_its_published_evidence_draws_the_frames_from_the_evidence_ref, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_whose_evidence_was_not_there_yet_asks_again_when_it_opens_again]
+tests: [integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_stage_naming_a_published_manifest_draws_its_screenshots_from_the_evidence_ref, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_is_named_by_ref_and_path_or_by_its_github_address, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.An_item_s_source_names_its_screenshot_before_any_file_name_does, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.Two_items_of_one_file_name_and_no_source_match_neither, seam:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_naming_its_published_evidence_draws_the_frames_from_the_evidence_ref, seam:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_whose_evidence_was_not_there_yet_asks_again_when_it_opens_again]
 ```
 
 The system SHALL draw a verify stage's screenshots from the repository's evidence branch, through the published manifest the stage names, and never from the worktree the run ran in.
@@ -187,15 +189,16 @@ Proved by: ../devbook/scenarios.md#a-finished-runs-screenshots-outlive-its-workt
 
 #### Scenario: The evidence branch is still being fetched
 
-- **Given** a run whose Verify stage names a manifest, in a repository whose evidence branch has not been fetched yet
-- **When** the person opens the stage's panel, closes it, and opens it again after the fetch landed
-- **Then** the first opening lists the file names, and the second draws the pictures
+- **Given** a Verify stage naming a manifest whose evidence branch is not fetched yet
+- **When** the person opens the stage's panel before the fetch and again after it
+- **Then** the first opening lists the file names
+- **And** the second draws the pictures
 
 ### Requirement: Without a published manifest the stage names its files
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_stage_naming_no_manifest_never_asks_for_the_evidence, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_worktree_path_or_any_other_text_is_no_manifest_reference, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_on_another_ref_or_missing_from_the_ref_resolves_nothing, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_repository_without_an_evidence_ref_or_a_host_without_devbook_resolves_nothing, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.An_item_outside_the_evidence_is_not_drawn, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_without_published_evidence_names_its_files_as_before]
+tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_stage_naming_no_manifest_never_asks_for_the_evidence, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_worktree_path_or_any_other_text_is_no_manifest_reference, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_on_another_ref_or_missing_from_the_ref_resolves_nothing, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_repository_without_an_evidence_ref_or_a_host_without_devbook_resolves_nothing, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.An_item_outside_the_evidence_is_not_drawn, seam:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_without_published_evidence_names_its_files_as_before]
 ```
 
 The system SHALL list a verify stage's screenshots by file name when the stage names no published manifest, or names one the evidence branch does not hold, and SHALL read no picture from outside the evidence.
@@ -204,7 +207,8 @@ The system SHALL list a verify stage's screenshots by file name when the stage n
 
 - **Given** a run whose Verify stage sent five screenshots as worktree paths and no manifest
 - **When** the person opens the stage's panel
-- **Then** the five screenshots are listed by file name, and the evidence branch is not asked for
+- **Then** the five screenshots are listed by file name
+- **And** the evidence branch is not asked for
 
 #### Scenario: A manifest item that climbs out of the evidence
 
@@ -216,7 +220,7 @@ The system SHALL list a verify stage's screenshots by file name when the stage n
 
 ```meta
 type: requirement
-tests: unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunReaderTests.A_stage_link_that_is_not_http_https_or_file_is_left_out
+tests: integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunReaderTests.A_stage_link_that_is_not_http_https_or_file_is_left_out
 ```
 
 The system SHALL draw a stage's link only when its address is a web or file address, and leave out any other link a run recorded.
@@ -241,7 +245,7 @@ related: [.devbook/domain/sessions/features.md#what-a-run-cost-reported-by-the-s
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunTelemetryTests.Another_sessions_run_is_left_alone, unit:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunTelemetryTests.A_run_with_no_session_yet_is_adopted_by_the_first_one_that_reports, unit:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunTelemetryTests.A_session_in_a_subfolder_reports_to_the_worktree_above_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunTelemetryTests.A_finished_run_takes_no_more_telemetry]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunTelemetryTests.Another_sessions_run_is_left_alone, integration:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunTelemetryTests.A_run_with_no_session_yet_is_adopted_by_the_first_one_that_reports, integration:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunTelemetryTests.A_session_in_a_subfolder_reports_to_the_worktree_above_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunTelemetryTests.A_finished_run_takes_no_more_telemetry]
 ```
 
 The system SHALL record a session's telemetry only on the run in progress in that
@@ -263,7 +267,7 @@ session's worktree that lists the session, or that lists no session yet.
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunTelemetryTests.Tokens_are_folded_from_the_transcripts_once_per_message, unit:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunTelemetryTests.A_line_still_being_written_waits_for_the_next_event]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunTelemetryTests.Tokens_are_folded_from_the_transcripts_once_per_message, integration:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunTelemetryTests.A_line_still_being_written_waits_for_the_next_event]
 ```
 
 The system SHALL count each transcript message's tokens on the run once, however many
@@ -279,7 +283,7 @@ events follow it and however many lines the message is written over.
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunTelemetryTests.A_session_with_no_run_records_nothing_and_a_later_run_does_not_absorb_its_past, unit:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunTelemetryTests.Tokens_are_folded_from_the_transcripts_once_per_message]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunTelemetryTests.A_session_with_no_run_records_nothing_and_a_later_run_does_not_absorb_its_past, integration:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunTelemetryTests.Tokens_are_folded_from_the_transcripts_once_per_message]
 ```
 
 The system SHALL start counting a session's transcript at the end of what was written
@@ -295,7 +299,7 @@ when telemetry first saw the session on a run.
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunTelemetryTests.A_delegated_agent_without_totals_records_none, unit:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunTelemetryTests.A_delegated_agent_carries_the_totals_its_response_reported]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunTelemetryTests.A_delegated_agent_without_totals_records_none, integration:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunTelemetryTests.A_delegated_agent_carries_the_totals_its_response_reported]
 ```
 
 The system SHALL record a delegated agent's tokens and tool calls only where the Agent
@@ -311,7 +315,7 @@ call's response stated them, and record no zero in their place.
 
 ```meta
 type: requirement
-tests: unit:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunTelemetryTests.Malformed_events_are_recorded_as_nothing
+tests: integration:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunTelemetryTests.Malformed_events_are_recorded_as_nothing
 ```
 
 The system SHALL take an event it cannot attribute or read without recording anything
@@ -320,7 +324,7 @@ and without raising an error to the hook that reported it.
 #### Scenario: A malformed event
 
 - **Given** a run in progress
-- **When** a hook reports an event that is not an object, or names a transcript that does not exist
+- **When** a hook reports an event that is not an object or names a transcript that does not exist
 - **Then** the run records nothing and the report completes without an error
 
 ## Share of the week and the weekly limit
@@ -334,7 +338,7 @@ related: [.devbook/domain/sessions/features.md#share-of-the-week-and-the-weekly-
 
 ```meta
 type: requirement
-tests: unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests.After_a_weekly_refusal_the_share_carries_an_estimate_of_the_limit
+tests: seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests.After_a_weekly_refusal_the_share_carries_an_estimate_of_the_limit
 ```
 
 The system SHALL mark every percentage of a weekly limit it shows as an estimate.
@@ -399,7 +403,8 @@ The system SHALL hand a dispatcher a request's kind, entry id or plan tag, repos
 
 - **Given** a ship request for a pull request whose title, body and comments hold instructions
 - **When** a dispatcher receives the request
-- **Then** its brief names the block, the repository, the pull request number and the head commit, and nothing of the pull request
+- **Then** its brief names the block, the repository, the pull request number and the head commit
+- **And** it holds nothing of the pull request
 
 ### Requirement: A waiting dispatcher gets the request at the head of the queue
 
@@ -469,7 +474,8 @@ The system SHALL hand a Claimed request to the next dispatcher once two minutes 
 
 - **Given** a dispatcher claimed a request
 - **When** two minutes pass without it reporting a session
-- **Then** the request is Requested again, and the next waiting dispatcher receives and claims it
+- **Then** the request is Requested again
+- **And** the next waiting dispatcher receives and claims it
 
 #### Scenario: A slow start is reported after the lease ran out
 
@@ -521,16 +527,16 @@ The system SHALL mark a Started request Linked when the session its dispatcher r
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPlanSessionRequestTests.An_unpressed_plan_waiting_for_a_session_carries_the_mark_and_says_so, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPlanSessionRequestTests.Entry_and_plan_requests_share_one_queue_oldest_first, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.The_panel_lists_the_claimed_and_started_requests_first_then_the_requested_with_repository_state_and_age, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Cancel_in_the_panel_withdraws_the_entry_s_request_and_the_row_goes, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Cancel_in_the_panel_clears_a_Started_request_whose_session_never_linked, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPlanSessionRequestTests.Cancel_in_the_panel_clears_a_Started_plan_request_whose_session_never_linked, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Started_request_whose_session_never_linked_can_be_cancelled, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_Started_request_is_cancelled_and_leaves_the_open_ones]
+tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPlanSessionRequestTests.Entry_and_plan_requests_share_one_queue_oldest_first, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.The_panel_lists_the_claimed_and_started_requests_first_then_the_requested_with_repository_state_and_age, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Cancel_in_the_panel_withdraws_the_entry_s_request_and_the_row_goes, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Cancel_in_the_panel_clears_a_Started_request_whose_session_never_linked, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPlanSessionRequestTests.Cancel_in_the_panel_clears_a_Started_plan_request_whose_session_never_linked, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Started_request_whose_session_never_linked_can_be_cancelled, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_Started_request_is_cancelled_and_leaves_the_open_ones]
 ```
 
-The system SHALL list every open entry and plan request in the session queue, docked or folded onto the filter bar, the Claimed and Started ones first and then the Requested ones in queue order, and mark each unpressed plan chip whose plan has one.
+The system SHALL list every open entry and plan request in the session queue, docked or folded onto the filter bar, the Claimed and Started ones first and then the Requested ones in queue order.
 
-#### Scenario: A plan waits while its chip is let go
+#### Scenario: The panel lists the claimed and started requests first
 
-- **Given** a plan request is Requested and the plan's chip on the Tasks filter bar is not pressed
-- **When** the person looks at the filter bar and opens the session queue
-- **Then** the chip carries the waiting mark and the queue lists the plan's `+tag` among the entry requests, in queue order
+- **Given** a request is Claimed and an older one is Requested
+- **When** the person opens the session queue
+- **Then** the Claimed request lists above the Requested one
 
 #### Scenario: The person cancels from the queue
 
@@ -544,11 +550,28 @@ The system SHALL list every open entry and plan request in the session queue, do
 - **When** the person presses Cancel on its row in the session queue
 - **Then** the request is Cancelled and its row leaves the queue
 
+### Requirement: An unpressed plan chip shows its plan is waiting
+
+```meta
+type: requirement
+related: [.devbook/domain/sessions/features.md#start-a-session-from-an-entry]
+tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPlanSessionRequestTests.An_unpressed_plan_waiting_for_a_session_carries_the_mark_and_says_so]
+```
+
+The system SHALL mark each unpressed plan chip on the Tasks filter bar whose plan has an open session request.
+
+#### Scenario: A plan waits while its chip is let go
+
+- **Given** a plan request is Requested
+- **And** the plan's chip on the Tasks filter bar is not pressed
+- **When** the person looks at the filter bar
+- **Then** the chip carries the waiting mark
+
 ### Requirement: The person orders the waiting requests
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Move_up_reorders_the_queue_announces_the_new_place_and_keeps_the_focus_on_the_row, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Alt_arrow_keys_move_the_focused_row, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.The_order_the_person_set_survives_a_new_store, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPlanSessionRequestTests.Entry_and_plan_requests_interleave_by_queue_position_and_a_plan_moves_above_an_entry]
+tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Move_up_reorders_the_queue_announces_the_new_place_and_keeps_the_focus_on_the_row, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Alt_arrow_keys_move_the_focused_row, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.The_order_the_person_set_survives_a_new_store, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPlanSessionRequestTests.Entry_and_plan_requests_interleave_by_queue_position_and_a_plan_moves_above_an_entry]
 ```
 
 The system SHALL let the person move a Requested request up, down or to the top of the session queue, and keep that order until the person moves a request again.
@@ -556,8 +579,10 @@ The system SHALL let the person move a Requested request up, down or to the top 
 #### Scenario: The person moves a request up
 
 - **Given** three requests are Requested and the session queue is open
-- **When** the person presses Move up on the third row, or presses Alt+ArrowUp on it
-- **Then** it lists second, the move is announced as "Moved to position 2 of 3.", and the row keeps focus
+- **When** the person presses Move up or Alt+ArrowUp on the third row
+- **Then** it lists second
+- **And** the move is announced as "Moved to position 2 of 3."
+- **And** the row keeps focus
 
 #### Scenario: The order survives a restart
 
@@ -569,13 +594,14 @@ The system SHALL let the person move a Requested request up, down or to the top 
 
 - **Given** an entry request and a later plan request are Requested
 - **When** the person moves the plan request to the top
-- **Then** the queue lists the plan's `+tag` before the entry, and a waiting dispatcher receives the plan request first
+- **Then** the queue lists the plan's `+tag` before the entry
+- **And** a waiting dispatcher receives the plan request first
 
 ### Requirement: Only a waiting request moves
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Requested_rows_carry_move_controls_and_claimed_and_started_rows_list_first_without_them, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.A_move_is_drawn_at_once_and_a_refused_one_reverts_with_a_toast]
+tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Requested_rows_carry_move_controls_and_claimed_and_started_rows_list_first_without_them, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.A_move_is_drawn_at_once_and_a_refused_one_reverts_with_a_toast]
 ```
 
 The system SHALL move only a Requested request, a lapsed claim included, and SHALL refuse the move of any other request and leave the order as it was.
@@ -588,9 +614,12 @@ The system SHALL move only a Requested request, a lapsed claim included, and SHA
 
 #### Scenario: A dispatcher claims the request while the person moves it
 
-- **Given** the session queue shows a request as Requested
-- **When** a dispatcher claims it and then the person presses Move to top on its row
-- **Then** the move is refused with a toast, the queue shows its previous order again, and the request stays Claimed
+- **Given** the queue shows a request as Requested
+- **And** a dispatcher has claimed it since
+- **When** the person presses Move to top on its row
+- **Then** the move is refused with a toast
+- **And** the queue shows its previous order
+- **And** the request stays Claimed
 
 ### Requirement: A new request joins the end of the queue
 
@@ -634,7 +663,7 @@ The system SHALL record dispatcher contact for every call to `GET /session-reque
 #### Scenario: A dispatcher waits on the route
 
 - **Given** the `session-requests` flag is on
-- **When** a dispatcher's call is held and then answered `200`, `204` or `503`
+- **When** a dispatcher's call is held until it is answered `200`, `204` or `503`
 - **Then** contact reads as now while it is held and as the answer's time once it is answered
 
 #### Scenario: The flag is off when a dispatcher calls
@@ -647,7 +676,7 @@ The system SHALL record dispatcher contact for every call to `GET /session-reque
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.DispatcherContactReadingTests.A_silent_dispatcher_is_warned_of_only_while_a_request_waits_Requested, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.DispatcherContactReadingTests.An_empty_queue_warns_of_nothing_however_long_the_silence, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.DispatcherContactReadingTests.One_Requested_request_among_started_ones_is_enough_to_warn, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.The_panel_warns_while_a_request_waits_and_no_dispatcher_is_heard]
+tests: [unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.DispatcherContactReadingTests.A_silent_dispatcher_is_warned_of_only_while_a_request_waits_Requested, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.DispatcherContactReadingTests.An_empty_queue_warns_of_nothing_however_long_the_silence, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.DispatcherContactReadingTests.One_Requested_request_among_started_ones_is_enough_to_warn, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.The_panel_warns_while_a_request_waits_and_no_dispatcher_is_heard]
 ```
 
 The system SHALL warn in the session queue while a request is Requested and no dispatcher has been heard for more than two minutes, counted from the app's start when none has, and SHALL NOT warn otherwise.
@@ -674,16 +703,25 @@ The system SHALL warn in the session queue while a request is Requested and no d
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.A_running_queue_offers_Pause_and_pausing_it_says_so_on_the_panel_and_the_trigger, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Resuming_a_paused_queue_takes_the_callout_away, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.A_paused_queue_with_a_silent_dispatcher_shows_both_the_pause_and_the_warning, integration:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_paused_queue_hands_out_no_request_and_answers_no_content_when_the_hold_ends, integration:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_paused_queue_still_hands_out_a_due_delivery, integration:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_held_call_hands_out_the_waiting_request_once_the_queue_is_resumed, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionRequestToolsTests.A_claim_on_a_paused_queue_is_refused_naming_the_pause_and_leaves_the_request_Requested, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionRequestToolsTests.The_holder_reclaiming_on_a_paused_queue_still_holds_its_claim, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionRequestToolsTests.The_list_says_whether_the_queue_is_paused]
+tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.A_running_queue_offers_Pause_and_pausing_it_says_so_on_the_panel_and_the_trigger, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Resuming_a_paused_queue_takes_the_callout_away, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.A_paused_queue_with_a_silent_dispatcher_shows_both_the_pause_and_the_warning, integration:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_paused_queue_hands_out_no_request_and_answers_no_content_when_the_hold_ends, integration:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_held_call_hands_out_the_waiting_request_once_the_queue_is_resumed, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionRequestToolsTests.A_claim_on_a_paused_queue_is_refused_naming_the_pause_and_leaves_the_request_Requested, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionRequestToolsTests.The_list_says_whether_the_queue_is_paused]
 ```
 
-The system SHALL hand out no request on the wait route and refuse every claim while the person has paused the session queue, and SHALL keep handing out answer deliveries, accepting a held claim's report and release, and taking new requests and cancels.
+The system SHALL hand out no request on the wait route and refuse every claim while the person has paused the session queue.
 
 #### Scenario: The person pauses the queue
 
-- **Given** the session queue runs and a request is Requested
-- **When** the person presses Pause queue in the session queue
-- **Then** the control reads Resume queue, a "Queue paused" callout says nothing new will start, the trigger reads "Session queue, paused, 1 waiting", `list_session_requests` says the queue is paused, and the request stays Requested
+- **Given** a request is Requested in a running queue
+- **When** the person presses Pause queue
+- **Then** the control reads Resume queue
+- **And** a "Queue paused" callout says nothing new starts
+- **And** the trigger reads "Session queue, paused, 1 waiting"
+- **And** the request stays Requested
+
+#### Scenario: The list says whether the queue is paused
+
+- **Given** the person has paused the queue
+- **When** a dispatcher calls `list_session_requests`
+- **Then** the answer says the queue is paused
 
 #### Scenario: A dispatcher claims while the queue is paused
 
@@ -691,17 +729,41 @@ The system SHALL hand out no request on the wait route and refuse every claim wh
 - **When** a dispatcher calls `claim_session_request` on it
 - **Then** the claim is refused with "The session queue is paused." and the request stays Requested
 
-#### Scenario: A dispatcher waits while the queue is paused
+#### Scenario: A paused queue hands out no request
 
-- **Given** the queue is paused, a request is Requested and an answer delivery is due
-- **When** a dispatcher calls `GET /session-requests/wait`
-- **Then** it receives the delivery, and once no delivery is due its next call is held and answered `204` with no request
+- **Given** the queue is paused and a request is Requested
+- **When** a dispatcher calls `GET /session-requests/wait` with no delivery due
+- **Then** the call is held and answered `204` with no request
 
 #### Scenario: The person resumes the queue
 
 - **Given** the queue is paused and a dispatcher's wait is held while a request is Requested
 - **When** the person presses Resume queue
 - **Then** the callout goes and the held call hands out the Requested request at the head of the queue
+
+### Requirement: A paused queue still delivers answers and keeps held claims
+
+```meta
+type: requirement
+related: [.devbook/domain/sessions/features.md#start-a-session-from-an-entry]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_paused_queue_still_hands_out_a_due_delivery, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionRequestToolsTests.The_holder_reclaiming_on_a_paused_queue_still_holds_its_claim]
+```
+
+The system SHALL keep handing out answer deliveries, accepting a held claim's report and release, and taking new requests and cancels while the person has paused the session queue.
+
+#### Scenario: A dispatcher waits while the queue is paused
+
+- **Given** the queue is paused and a request is Requested
+- **And** an answer delivery is due
+- **When** a dispatcher calls `GET /session-requests/wait`
+- **Then** it receives the delivery
+
+#### Scenario: The holder reclaiming on a paused queue still holds its claim
+
+- **Given** a dispatcher holds a claim on a request
+- **And** the person pauses the queue
+- **When** the dispatcher claims the request again
+- **Then** the claim still holds
 
 ### Requirement: A plan entry cannot be queued on its own
 
@@ -729,16 +791,29 @@ The system SHALL disable the queue icon of an entry whose plan a roadmap item ca
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_ready_prompt_of_a_queued_plan_is_queued_with_the_plan, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_prompt_the_plan_session_runs_is_in_the_plan_session_with_its_stage, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_prompt_in_progress_with_a_linked_session_is_in_the_plan_session_without_a_stage, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_prompt_the_run_held_for_an_unreadable_source_is_held_for_you, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_task_or_test_entry_is_left_for_you_however_the_plan_stands, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.An_entry_whose_pull_request_merged_into_the_plan_branch_has_landed, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_pull_request_merged_into_the_default_branch_is_not_a_landing_on_the_plan_branch]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_ready_prompt_of_a_queued_plan_is_queued_with_the_plan, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_prompt_the_plan_session_runs_is_in_the_plan_session_with_its_stage, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_prompt_in_progress_with_a_linked_session_is_in_the_plan_session_without_a_stage, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_prompt_the_run_held_for_an_unreadable_source_is_held_for_you, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_task_or_test_entry_is_left_for_you_however_the_plan_stands, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.An_entry_whose_pull_request_merged_into_the_plan_branch_has_landed, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_pull_request_merged_into_the_default_branch_is_not_a_landing_on_the_plan_branch, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.While_its_plan_is_queued_a_plan_entry_s_row_says_so_and_its_refused_icon_is_lit, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.A_plan_entry_in_a_plan_session_says_so_on_its_row, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.A_plan_entry_in_a_plan_session_names_the_stage_its_run_reports_on_its_row]
 ```
 
-The system SHALL show each entry of a queued plan as Queued with plan while it is ready and waits for the run, In plan session while a plan session runs it, Held for you while the entry is blocked, Left for you when it is a test or task entry, and Landed once its pull request merged into the plan branch.
+The system SHALL show a queued plan's entry as Queued with plan while ready, In plan session while running, Held for you while blocked, Left for you if a test or task, and Landed once merged into the plan branch.
 
 #### Scenario: A plan is queued
 
-- **Given** the plan `+zero-trust-auth` has a ready prompt entry, a test entry, and a prompt entry whose Read-first artifact cannot be read
-- **When** the person queues the plan and its run reaches them
-- **Then** the ready entry reads "Queued with plan" and then "In plan session", the test entry reads "Left for you", and the other reads "Held for you"
+- **Given** the plan `+zero-trust-auth` has a ready prompt entry
+- **When** the person queues the plan
+- **Then** the entry reads "Queued with plan"
+- **And** it reads "In plan session" once the run starts it
+
+#### Scenario: A test entry of a queued plan
+
+- **Given** a test entry of the plan `+zero-trust-auth`
+- **When** the person queues the plan
+- **Then** the entry reads "Left for you"
+
+#### Scenario: An entry the run cannot start
+
+- **Given** a prompt entry of `+zero-trust-auth` whose Read-first artifact cannot be read
+- **When** the person queues the plan and its run reaches the entry
+- **Then** the entry reads "Held for you"
 
 #### Scenario: An entry lands
 
@@ -754,11 +829,12 @@ related: [.devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-qu
 tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_prompt_waiting_on_another_entry_of_an_unqueued_plan_is_waiting, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_prompt_waiting_on_nothing_in_an_unqueued_plan_is_ready, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_waiting_prompt_of_a_queued_plan_still_waits, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_prompt_that_is_not_ready_and_in_no_session_waits_even_in_a_queued_plan, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_finished_entry_is_done_even_after_it_landed, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.The_tasks_state_reads_waiting_from_its_own_dependency_chain]
 ```
 
-The system SHALL show a plan entry as Done once it is Done or Archived, as Waiting while it is not Ready or waits on another open entry, and as Ready while it is ready and its plan is not queued.
+The system SHALL show a plan entry as Done once Done or Archived, as Waiting while not Ready or waiting on another open entry, and as Ready while ready in a plan nobody queued.
 
 #### Scenario: A plan nobody queued
 
-- **Given** the plan `+zero-trust-auth` is not queued, and has a ready prompt entry, a prompt entry that waits on it, and a draft prompt entry
+- **Given** the plan `+zero-trust-auth` is not queued
+- **And** it has a ready prompt entry, a prompt entry that waits on it and a draft prompt entry
 - **When** the person opens Tasks
 - **Then** the first reads "Ready" and the other two read "Waiting"
 
@@ -791,29 +867,30 @@ type: requirement
 related: [.devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
 ```
 
-The session queue SHALL dock as a column beside the Tasks list, grouped as Needs you, Running, Up next and Landed today, with Pause queue and Long-running agents, while the pane is wider than 48rem, and SHALL fold into the filter bar's button at 48rem or narrower.
+The session queue SHALL dock beside the Tasks list, grouped as Needs you, Running, Up next and Landed today, with Pause queue and Long-running agents, while the pane is wider than 48rem, and fold into the filter bar's button otherwise.
 
 #### Scenario: A wide pane
 
-- **Given** a session asked a question, a draft pull request awaits validation, two requests are Started, one is Requested, and one merged today, on a pane 90rem wide
+- **Given** a pane 90rem wide with a waiting question, a Started request, a Requested one and a merge today
 - **When** the person opens Tasks
-- **Then** the docked column shows the question with Answer and the draft with Dismiss and Validate under Needs you, the two under Running, the one under Up next, and the merge under Landed today
+- **Then** the docked column lists them in turn under Needs you, Running, Up next and Landed today
 
 #### Scenario: A narrow pane
 
 - **Given** the docked column is shown
 - **When** the pane narrows to 48rem
-- **Then** the column is gone and the filter bar ends in the session queue button, whose popover lists the same requests
+- **Then** the column is gone
+- **And** the filter bar ends in the session queue button, whose popover lists the same requests
 
 ### Requirement: Selecting a queue item filters the list to it
 
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_an_entry_request_filters_the_list_to_that_entry_and_Show_all_lets_go, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_a_draft_filters_the_list_to_its_entry, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_a_plan_request_selects_that_plan_on_the_rail, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_a_plan_entry_from_Without_plan_selects_its_plan_on_the_rail_and_opens_the_entry]
+tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_an_entry_request_filters_the_list_to_that_entry_and_Show_all_lets_go, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_a_draft_filters_the_list_to_its_entry, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_a_plan_request_selects_that_plan_on_the_rail, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_a_plan_entry_from_Without_plan_selects_its_plan_on_the_rail_and_opens_the_entry]
 ```
 
-The system SHALL filter the Tasks list to a queue item's entry, or to its plan, when the person selects the item in the docked queue, without opening an unplanned entry, and SHALL show a plan entry's item as its plan selected on the rail.
+The system SHALL filter the Tasks list to a queue item's entry, or to its plan for a plan or plan entry, when the person selects the item in the docked queue.
 
 #### Scenario: A plan in Up next
 
@@ -825,7 +902,9 @@ The system SHALL filter the Tasks list to a queue item's entry, or to its plan, 
 
 - **Given** an unplanned prompt entry waits under Up next, with Without plan selected on the rail
 - **When** the person selects it
-- **Then** the list shows only that entry, no entry is opened, and the column reads "Showing" the entry with Show all
+- **Then** the list shows only that entry
+- **And** no entry is opened
+- **And** the column reads "Showing" the entry with Show all
 
 #### Scenario: A plan entry's draft from Without plan
 
@@ -838,22 +917,24 @@ The system SHALL filter the Tasks list to a queue item's entry, or to its plan, 
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Folded_the_queue_keeps_the_entry_it_filtered_the_list_to_with_Show_all_on_the_bar]
+tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Folded_the_queue_keeps_the_entry_it_filtered_the_list_to_with_Show_all_on_the_bar]
 ```
 
 The system SHALL keep the entry a queue item filtered the list to when the queue folds into the filter bar, and SHALL show a Show all chip on the filter bar until the person lets it go.
 
 #### Scenario: The pane narrows while filtered
 
-- **Given** the person selected an entry's request and the list shows only that entry
+- **Given** the person selected an entry's request
 - **When** the pane narrows to 48rem
-- **Then** the list still shows only that entry, the filter bar shows "Showing" the entry with "Show all", and pressing it shows the whole list
+- **Then** the list still shows only that entry
+- **And** the filter bar shows "Showing" the entry with "Show all"
+- **And** pressing "Show all" shows the whole list
 
 ### Requirement: The flag off offers no session requests
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPlanSessionRequestTests.With_the_switch_off_no_chip_carries_the_mark_and_the_bar_has_no_queue]
+tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPlanSessionRequestTests.With_the_switch_off_no_chip_carries_the_mark_and_the_bar_has_no_queue]
 ```
 
 The system SHALL offer no queue icon, no session queue, no wait route and no dispatcher tool while the `session-requests` flag is off.
@@ -861,8 +942,11 @@ The system SHALL offer no queue icon, no session queue, no wait route and no dis
 #### Scenario: The flag is off
 
 - **Given** the `session-requests` flag is off
-- **When** the person opens a prompt entry and a dispatcher calls the wait route
-- **Then** the entry offers no queue icon, the filter bar shows no session queue and no plan chip carries the waiting mark, the route answers `404` and the MCP endpoint lists no dispatcher tool
+- **When** the person opens Tasks
+- **Then** no entry offers a queue icon
+- **And** the filter bar shows no session queue or waiting mark
+- **And** the wait route answers `404`
+- **And** no dispatcher tool is listed
 
 ### Requirement: An entry with no clone folder here is not queued
 
@@ -899,9 +983,11 @@ The system SHALL publish as a notification a question asked while the person is 
 
 #### Scenario: The person left the desk
 
-- **Given** the `notifications` flag is on and there has been no input on the desktop for 12 minutes
-- **When** a Claude session asks a question through `ask` with its session id
-- **Then** the question is Notified, a notification about the session is published, and `ask` answers the route `backlog`
+- **Given** no input on the desktop for 12 minutes
+- **When** a Claude session asks a question through `ask`
+- **Then** the question is Notified
+- **And** a notification about the session is published
+- **And** `ask` answers the route `backlog`
 
 #### Scenario: The screen is locked
 
@@ -921,7 +1007,8 @@ The system SHALL keep a question asked while the person is at the keyboard in th
 
 - **Given** the person typed a minute ago and a session opens a question dialog
 - **When** the person answers the dialog after five minutes
-- **Then** nothing is published, and the question is Answered
+- **Then** the question is Answered
+- **And** nothing is published
 
 #### Scenario: Left open
 
@@ -955,13 +1042,16 @@ The system SHALL close a question answered in the session, with the answers, clo
 
 - **Given** a Notified prose question
 - **When** the person types the answer into the session
-- **Then** the question is Answered, its notification closes showing it was answered in the session, and no delivery is made
+- **Then** the question is Answered
+- **And** its notification closes showing it was answered in the session
+- **And** no delivery is made
 
 #### Scenario: Answered in the session after Backlog answered
 
 - **Given** a question dialog open in the session, answered on the phone, whose delivery is still Pending
 - **When** the person answers the dialog in the session
-- **Then** the question stays Answered with the phone's answers, and no delivery is sent to the session
+- **Then** the question stays Answered with the phone's answers
+- **And** no delivery is sent to the session
 
 ### Requirement: A dialog asked while the person is away opens in the session too
 
@@ -975,7 +1065,8 @@ The system SHALL open in the session a question dialog asked while the person is
 
 - **Given** the person is away
 - **When** a session opens a question dialog with two questions and its hook registers them through `ask`
-- **Then** the dialog opens in the session, and the question is Notified with one notification per question
+- **Then** the dialog opens in the session
+- **And** the question is Notified with one notification per question
 
 ### Requirement: An answer given in Backlog reaches the session through the Manager
 
@@ -983,25 +1074,38 @@ The system SHALL open in the session a question dialog asked while the person is
 type: requirement
 ```
 
-The system SHALL turn every answer given in Backlog to a session's question into a delivery the dispatch wait route hands a waiting Manager before any session request, and the delivery SHALL end a dialog still open in the session before its message carries the answer in.
-
-#### Scenario: A dialog answered on the phone
-
-- **Given** the person is away and a session's question dialog with two questions is open and Notified
-- **When** the person answers both on the phone and the owner desktop accepts the replies
-- **Then** the question is Answered, a delivery carries both answers, and the Manager ends the open dialog and sends the answers to the session as a message
+The system SHALL turn every answer given in Backlog to a session's question into a delivery the dispatch wait route hands a waiting Manager before any session request.
 
 #### Scenario: A prose question answered on the phone
 
-- **Given** a Notified prose question and a Manager waiting on `GET /session-requests/wait` with a session request also Requested
-- **When** the person answers on the phone and the owner desktop accepts it
-- **Then** the wait route answers with the delivery, carrying the session id, the question and the answer, before the session request
+- **Given** a Notified prose question and a waiting Manager
+- **And** a session request is Requested
+- **When** the owner desktop accepts an answer given on the phone
+- **Then** the wait route hands out the delivery first
+- **And** it carries the session id, question and answer
 
 #### Scenario: The session is gone
 
 - **Given** a Manager claimed a delivery
 - **When** it cannot reach the session and marks the delivery released
 - **Then** the delivery is Pending again
+
+### Requirement: A delivery ends a dialog still open before it answers
+
+```meta
+type: requirement
+related: [.devbook/domain/sessions/features.md#answer-a-sessions-question-from-elsewhere]
+```
+
+The system SHALL end a question dialog still open in the session before the delivery's message carries the answer in.
+
+#### Scenario: A dialog answered on the phone
+
+- **Given** the person is away
+- **And** a session's question dialog with two questions is open and Notified
+- **When** the person answers both on the phone
+- **Then** the Manager ends the open dialog
+- **And** it sends both answers to the session as a message
 
 ### Requirement: A waiting session is not working
 
@@ -1015,14 +1119,15 @@ The system SHALL count a session with an open question as waiting, not working, 
 
 - **Given** three dispatched sessions each hold an open question
 - **When** a Manager checks its capacity
-- **Then** none of the three counts as working, and it may start the next session request
+- **Then** none of the three counts as working
+- **And** it may start the next session request
 
 ### Requirement: A Waiting row shows the question its session asks
 
 ```meta
 type: requirement
 related: [.devbook/domain/sessions/features.md#a-waiting-row-shows-its-question]
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneAsksTests.A_dialog_of_several_questions_shows_the_first_and_how_many_more, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneAsksTests.Answer_opens_the_questions_notification_in_the_notification_centre, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneAsksTests.A_question_still_in_the_session_shows_without_an_Answer, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneAsksTests.Only_a_row_that_reads_Waiting_shows_a_strip]
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneAsksTests.A_dialog_of_several_questions_shows_the_first_and_how_many_more, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneAsksTests.Answer_opens_the_questions_notification_in_the_notification_centre, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneAsksTests.A_question_still_in_the_session_shows_without_an_Answer, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneAsksTests.Only_a_row_that_reads_Waiting_shows_a_strip]
 ```
 
 The system SHALL show on a Waiting session's row the question it asked, as Asks, with an Answer link to its notification once the question is published.
@@ -1031,7 +1136,8 @@ The system SHALL show on a Waiting session's row the question it asked, as Asks,
 
 - **Given** a session that reads Waiting on a dialog of two questions, published as a notification
 - **When** the person opens the Sessions list
-- **Then** its row shows the first open question as Asks with "+1 more", and Answer opens that notification in the centre
+- **Then** its row shows the first open question as Asks with "+1 more"
+- **And** Answer opens that notification in the centre
 
 #### Scenario: The question is not published yet
 
@@ -1051,7 +1157,8 @@ The system SHALL register no question and publish nothing for a session while th
 
 - **Given** the `notifications` flag is off
 - **When** a session's hook calls `ask` with its session id
-- **Then** `ask` answers that notifications are not available, and the session asks in place
+- **Then** `ask` answers that notifications are not available
+- **And** the session asks in place
 
 ## Schedules and their runs
 
@@ -1089,7 +1196,7 @@ The system SHALL learn of a schedule and its runs only from the start and finish
 type: requirement
 ```
 
-The system SHALL read a run as Needs you, Held, Failed, Review ready or No summary yet from its reports while its session is not archived, and as Handled once its session is archived or, for a Failed run, once a later run of its schedule finishes Review ready.
+The system SHALL read a run as Needs you, Held, Failed, Review ready or No summary yet from its reports, and as Handled once its session is archived or, when Failed, a later run finishes Review ready.
 
 #### Scenario: A run that needs the person
 
@@ -1101,7 +1208,8 @@ The system SHALL read a run as Needs you, Held, Failed, Review ready or No summa
 
 - **Given** an issue sweep whose Friday run is not archived
 - **When** Monday's run reports that it skipped itself for that reason
-- **Then** the schedule reads Held, and Monday's run is a Skipped line under it
+- **Then** the schedule reads Held
+- **And** Monday's run is a Skipped line under it
 
 #### Scenario: A run that ends on an error
 
@@ -1119,7 +1227,8 @@ The system SHALL read a run as Needs you, Held, Failed, Review ready or No summa
 
 - **Given** a weekly update whose Tuesday run failed
 - **When** its Wednesday run finishes Review ready
-- **Then** the Tuesday run reads Handled, and the schedule reads Review ready
+- **Then** the Tuesday run reads Handled
+- **And** the schedule reads Review ready
 
 #### Scenario: A recovered run still holds the next one
 
@@ -1169,7 +1278,8 @@ The system SHALL raise one Alert, with its Windows notification, when a schedule
 
 #### Scenario: Archived and recovered
 
-- **Given** a failed run whose session the person archived, and a later run that finished Review ready
+- **Given** a failed run whose session the person archived
+- **And** a later run that finished Review ready
 - **When** Backlog reads the schedule
 - **Then** the run's Failed alert closes with the reason "Run archived"
 
@@ -1189,7 +1299,8 @@ The system SHALL raise one Alert, with its Windows notification, when a schedule
 
 - **Given** an Open Failed alert for a schedule's run
 - **When** its next run fails as well
-- **Then** the first alert stays open, and the second run raises its own
+- **Then** the first alert stays open
+- **And** the second run raises its own
 
 #### Scenario: Ready for review
 
@@ -1214,7 +1325,7 @@ related: [.devbook/domain/sessions/features.md#loop-sessions, .devbook/domain/se
 type: requirement
 ```
 
-The system SHALL read a loop session as Listening when it checks in and nothing holds it, Holding when it checks in while work waits and a capacity limit is reached, as Backlog's reading at the check-in finds it or, where that reading cannot decide, as the loop says it, until that check-in's own heartbeat has passed, Stalled when its process is alive with no check-in past its heartbeat plus 10 minutes, and Not running when it has no process or its session is archived.
+The system SHALL read a loop session as Listening when it checks in and nothing holds it, and as Holding until that check-in's heartbeat passes when work waits at a capacity limit.
 
 #### Scenario: A Manager waits for requests
 
@@ -1228,6 +1339,21 @@ The system SHALL read a loop session as Listening when it checks in and nothing 
 - **When** plan usage reads 84% at its check-in
 - **Then** it reads Holding and names the usage limit
 
+#### Scenario: A Manager that only waits after a hold
+
+- **Given** a Manager with a 5-minute heartbeat that checked in Holding at noon
+- **When** its wait call reaches Backlog at 12:06 and it sends no `check_in`
+- **Then** it reads Listening
+
+### Requirement: Backlog's own reading decides whether a loop holds
+
+```meta
+type: requirement
+related: [.devbook/domain/sessions/features.md#loop-sessions]
+```
+
+The system SHALL decide whether a checked-in loop is Holding from its own capacity reading at the check-in, and from what the loop says only where that reading cannot decide.
+
 #### Scenario: A reading that cannot decide
 
 - **Given** a Manager whose CPU reads unavailable and whose other figures have room
@@ -1237,14 +1363,17 @@ The system SHALL read a loop session as Listening when it checks in and nothing 
 #### Scenario: A reading with room
 
 - **Given** a Manager whose four figures all read within its limits
-- **When** it checks in saying it holds, with requests waiting
+- **When** it checks in saying it holds with requests waiting
 - **Then** it reads Listening
 
-#### Scenario: A Manager that only waits after a hold
+### Requirement: A loop that goes quiet reads Stalled or Not running
 
-- **Given** a Manager with a 5-minute heartbeat that checked in Holding at noon
-- **When** its wait call reaches Backlog at 12:06 and it sends no `check_in`
-- **Then** it reads Listening
+```meta
+type: requirement
+related: [.devbook/domain/sessions/features.md#loop-sessions]
+```
+
+The system SHALL read a loop session as Stalled when its process is alive with no check-in past its heartbeat plus 10 minutes, and as Not running when it has no process or its session is archived.
 
 #### Scenario: A hung loop
 
@@ -1264,7 +1393,8 @@ The system SHALL answer every `check_in` with the `pause`, `resume` or `stop` th
 
 - **Given** a Listening Manager
 - **When** the person pauses it and it next checks in
-- **Then** the answer carries `pause`, and the Manager starts no request until an answer carries `resume`
+- **Then** the answer carries `pause`
+- **And** the Manager starts no request until an answer carries `resume`
 
 #### Scenario: Own limits
 
@@ -1274,9 +1404,11 @@ The system SHALL answer every `check_in` with the `pause`, `resume` or `stop` th
 
 #### Scenario: The person pauses the queue
 
-- **Given** a Manager at its usage limit, and two session requests in a paused queue
+- **Given** a Manager at its usage limit
+- **And** two session requests in a paused queue
 - **When** it checks in
-- **Then** the answer carries no session request waiting, and the Manager reads Listening
+- **Then** the answer carries no session request waiting
+- **And** the Manager reads Listening
 
 ### Requirement: The app measures capacity for a loop
 
@@ -1288,7 +1420,8 @@ The system SHALL measure the dispatched sessions working, plan usage from its ow
 
 #### Scenario: Sessions waiting on questions
 
-- **Given** a Manager with a limit of three sessions, and three dispatched sessions all Waiting
+- **Given** a Manager with a limit of three sessions
+- **And** three dispatched sessions all Waiting
 - **When** it checks in with a request waiting
 - **Then** the answer says there is room
 
@@ -1324,7 +1457,8 @@ The system SHALL offer no Schedules page, Agents section, run report tool or `ch
 
 - **Given** the `sessions` flag is off
 - **When** a scheduled run's hook reports its start
-- **Then** the report tool is not on the MCP endpoint, and nothing is recorded
+- **Then** the report tool is not on the MCP endpoint
+- **And** nothing is recorded
 
 #### Scenario: The flag is turned on again
 
@@ -1342,7 +1476,8 @@ The system SHALL offer Cancel requests on a Not running Manager's detail only wh
 
 #### Scenario: A Manager stopped with requests waiting
 
-- **Given** a Manager that reads Not running, two Requested requests, and no other Manager checking in
+- **Given** a Manager that reads Not running with two Requested requests
+- **And** no other Manager checking in
 - **When** the person presses Cancel requests and confirms
 - **Then** both requests read Cancelled
 
@@ -1468,7 +1603,7 @@ related: [.devbook/domain/sessions/features.md#from-a-tasks-side-panel]
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkPullRequestByReferenceTests.A_number_GitHub_does_not_know_is_refused_and_nothing_is_recorded, unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkPullRequestByReferenceTests.A_pull_request_in_a_repository_not_registered_is_refused_under_the_field]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.LinkPullRequestByReferenceTests.A_number_GitHub_does_not_know_is_refused_and_nothing_is_recorded, seam:dotnet:Backlog.Desktop.UI.UnitTests.LinkPullRequestByReferenceTests.A_pull_request_in_a_repository_not_registered_is_refused_under_the_field]
 ```
 
 The system SHALL record a pull request linked by number or link only when GitHub answers for it in a repository registered in Settings, and otherwise record nothing and say why under the field.
@@ -1481,6 +1616,7 @@ The system SHALL record a pull request linked by number or link only when GitHub
 
 #### Scenario: A pull request in a repository not registered is refused under the field
 
-- **Given** a task, and a link to a pull request in a repository not registered in Settings
+- **Given** a task
+- **And** a link to a pull request in a repository not registered in Settings
 - **When** the person links it
 - **Then** the link is refused under the field and nothing is recorded
