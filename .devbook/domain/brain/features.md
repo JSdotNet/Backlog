@@ -62,7 +62,7 @@ The link lives in the note alone. [Create task](requirements.md#requirement-crea
 
 ```meta
 type: feature
-related: [.devbook/domain/brain/requirements.md#brain-scope, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/design/interaction-guidelines.md#shell-header, .devbook/domain/notifications/context.md#owner-screens]
+related: [.devbook/domain/brain/requirements.md#brain-scope, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/design/interaction-guidelines.md#shell-header, .devbook/domain/notifications/context.md#owner-screens, .devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it]
 ```
 
 Pick the Brain the way a repository is picked, so work filed against no repository has a home. The header's repository scope leads with a teal **Brain** chip, set off by a divider. It stays put and needs no repository, so the scope works for a person who has configured none.
@@ -74,7 +74,7 @@ Pressed alone, Brain narrows the task views and the notification centre to what 
 ```meta
 type: feature
 setting: .devbook/domain/brain/context.md#brain-folder
-related: [.devbook/domain/brain/requirements.md#brain-folder-setup, .devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md, .devbook/domain/brain/domain.md#para-category]
+related: [.devbook/domain/brain/requirements.md#brain-folder-setup, .devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md, .devbook/domain/brain/domain.md#para-category, .devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it]
 ```
 
 Choose where the Brain lives, once, in Settings › Storage: a folder outside every repository, synced by the person's own sync product, OneDrive the expected one. [Brain folder](context.md#brain-folder) says what the field accepts. The Brain card says whether the folder is synced, where its search database lives, and whether the folder's readme and conventions are there.
@@ -85,7 +85,7 @@ Choose where the Brain lives, once, in Settings › Storage: a folder outside ev
 
 ```meta
 type: feature
-related: [.devbook/domain/brain/requirements.md#brain-mode-of-the-devbook-pane, .devbook/domain/devbook/features.md#area-selection-and-scope, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/design/interaction-guidelines.md#shell-header]
+related: [.devbook/domain/brain/requirements.md#brain-mode-of-the-devbook-pane, .devbook/domain/devbook/features.md#area-selection-and-scope, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/design/interaction-guidelines.md#shell-header, .devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it]
 ```
 
 Read and write the Brain in the pane that reads a repository's devbook, so notes and chapters work alike. On the Brain it shows one tab per area, then the [collections](#collections), filtered by the [life lens](#life-lens). **Show hidden** brings back what the Brain hides, and **Setup** lists the note templates, the conventions and the hidden folders.
@@ -213,7 +213,7 @@ The Journal tab opens on today with its days listed, and its entry box adds a li
 ```meta
 type: feature
 depends-on: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
-related: [.devbook/domain/brain/requirements.md#repo-links-and-backlinks, .devbook/domain/brain/domain.md#repo-link, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md]
+related: [.devbook/domain/brain/requirements.md#repo-links-and-backlinks, .devbook/domain/brain/domain.md#repo-link, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it]
 ```
 
 Point a Brain note at the repository chapter it is about. A [repo link](domain.md#repo-link) renders as a chip naming the repository and the chapter. A gold chip opens that chapter; a dashed one says the repository is not on this machine, or the chapter is not in its devbook. An unresolved link is no error, since one Brain is read on machines with different repositories.
