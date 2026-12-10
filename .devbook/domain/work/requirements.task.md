@@ -389,6 +389,48 @@ My Day SHALL list only the tasks and plans the person picked for it, and SHALL s
 - **When** the person opens My Day
 - **Then** My Day lists none of them and shows no suggestion group
 
+### Requirement: Changing one half of an agenda time keeps the other
+
+```meta
+type: requirement
+```
+
+The system SHALL keep an agenda time's duration when the desktop changes its start, and its start when the desktop changes its duration.
+
+#### Scenario: A new start
+
+- **Given** a task in today's My Day with the block 10:45–11:30
+- **When** the person picks 14:00 as its start
+- **Then** the block reads 14:00–14:45
+
+### Requirement: The phone changes only a task open in today's My Day
+
+```meta
+type: requirement
+```
+
+The system SHALL offer a task's steps, Move to tomorrow and Mark done on the phone only while the task is in today's My Day and not yet ticked off.
+
+#### Scenario: A task picked for tomorrow
+
+- **Given** a task picked for tomorrow's My Day
+- **When** the person opens its page on the phone
+- **Then** its steps show locked without Move to tomorrow, Mark done or Focus
+
+### Requirement: Focus is offered only for a timed open task
+
+```meta
+type: requirement
+```
+
+The system SHALL offer Focus on the phone only for a task with an agenda time today that is not yet ticked off.
+
+#### Scenario: An untimed task
+
+- **Given** an untimed task in today's My Day
+- **When** the person opens it from Today
+- **Then** its own page opens with no Focus on this
+
 ## Linked tasks
 
 ```meta
@@ -775,6 +817,35 @@ The roadmap changes only through a person's gesture (local ADR 0013, ruling 3).
 - **When** an issue labelled `+Offline Sync` syncs
 - **Then** its linked task is filed under `+offline-sync`, and the roadmap still has no item for it
 
+### Requirement: A failed sync writes nothing and says why
+
+```meta
+type: requirement
+```
+
+The system SHALL write nothing from a failed sync of a connected target, and show on its card why and when it failed until a later sync succeeds.
+
+#### Scenario: The source cannot be reached
+
+- **Given** a connected target whose source does not answer
+- **When** its sync runs
+- **Then** no task changes and the card says why the sync failed and when
+
+### Requirement: A target connected again keeps its tasks from Delete tasks
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.task.md#deleting-the-tasks-of-a-disconnected-source]
+```
+
+The system SHALL delete none of a disconnected source's tasks when its target was connected again before the person confirmed Delete tasks.
+
+#### Scenario: Reconnected while the dialog is open
+
+- **Given** the confirmation of Delete tasks open for a disconnected source
+- **When** the target is connected again before the person confirms
+- **Then** no task is deleted
+
 ## Projection
 
 ```meta
@@ -782,7 +853,7 @@ type: requirements
 related: [.devbook/domain/work/features.task.md#projection]
 ```
 
-> The policy is not built yet.
+> The policy that opens issues is not built yet; moving an entry to Done when its pull request merges ships.
 
 ### Requirement: Starting work opens one artifact per target repository
 
@@ -813,6 +884,27 @@ When a task is completed, the Projection policy SHALL close every downstream art
 - **Given** an `in_progress` task holding Projection Refs to an open GitHub issue in `backlog` and one in `fincent`
 - **When** the person ticks the task off
 - **Then** both issues are closed
+
+### Requirement: A merge moves a prompt entry to Done once
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.task.md#issue-projection-and-state-read-back, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md#4-tasks-reads-pull-requests-through-its-own-port]
+```
+
+The system SHALL move a prompt entry to Done once per merge of its linked pull request into the repository's default branch or a plan branch, where its lifecycle allows the move.
+
+#### Scenario: A merge into the default branch
+
+- **Given** an in-progress prompt entry linked to an open pull request
+- **When** the pull request merges into the default branch
+- **Then** the entry moves to Done
+
+#### Scenario: A task entry
+
+- **Given** an in-progress task entry linked to an open pull request
+- **When** the pull request merges into the default branch
+- **Then** the entry keeps its status
 
 ## Sub-items and steps
 
@@ -1247,6 +1339,20 @@ A row in the Tasks list SHALL show its status as the same pill selector as any o
 - **When** the person hovers its row
 - **Then** the row shows its "Ready" pill with both badges, and shows the copy button beside its queue button
 
+### Requirement: The selected plan's heading carries its progress and its actions
+
+```meta
+type: requirement
+```
+
+The system SHALL head the selected plan with its name, a progress bar, how many are done and the points left, its plan branch, its run state, a Roadmap link, its copy and its queue toggle.
+
+#### Scenario: Selecting a plan with work left
+
+- **Given** a plan of 24 entries with 8 done and 71 points left
+- **When** the person selects it on the rail
+- **Then** its heading reads "8 of 24 · 71 pts left"
+
 ## Manual ordering
 
 ```meta
@@ -1312,6 +1418,222 @@ When no tag is shared by every task entry of an imported document, the system SH
 - **Given** a document whose task entries all carry `#release` and no `+` tag
 - **When** the person imports it
 - **Then** `#release` is the plan id of every entry
+
+### Requirement: An entry drafted from an inbox item arrives as a draft
+
+```meta
+type: requirement
+```
+
+The system SHALL create the task of an entry drafted from an inbox item at draft, whatever status the entry's text states.
+
+#### Scenario: A drafted entry stating ready
+
+- **Given** an entry drafted from an inbox item whose text states ready
+- **When** the plan is imported
+- **Then** its task is at draft
+
+### Requirement: A stated status is set directly
+
+```meta
+type: requirement
+```
+
+The system SHALL create an imported task at the status its entry states, a settled one included, set directly rather than as a lifecycle step.
+
+#### Scenario: A step finished before import
+
+- **Given** an entry stating done
+- **When** the plan is imported
+- **Then** its task is born done
+
+### Requirement: An entry stating no status arrives ready
+
+```meta
+type: requirement
+```
+
+The system SHALL create the task of an entry that states no status, and was not drafted from an inbox item, at ready.
+
+#### Scenario: An entry with no status
+
+- **Given** an entry with no status word
+- **When** the plan is imported
+- **Then** its task is at ready
+
+### Requirement: An entry stating no type arrives as a task
+
+```meta
+type: requirement
+```
+
+The system SHALL create the task of an entry that states no type as a plain task.
+
+#### Scenario: An entry with no type
+
+- **Given** an entry with no type word
+- **When** the plan is imported
+- **Then** its task has the type task
+
+### Requirement: The plan's order becomes dependencies
+
+```meta
+type: requirement
+```
+
+The system SHALL turn each order a plan declares between its entries into a task dependency between the tasks it creates, with each local entry reference resolved to the real task id.
+
+#### Scenario: One entry after another
+
+- **Given** entry 2 declared after entry 1
+- **When** the plan is imported
+- **Then** entry 2's task waits on entry 1's task
+
+### Requirement: A plan's side steps land as sub-items ahead of their entry
+
+```meta
+type: requirement
+```
+
+The system SHALL write a plan's setup, devbook and manual steps as sub-items of the task they belong to, ordered ahead of the entry they gate.
+
+#### Scenario: A plugin to install first
+
+- **Given** an entry with a setup step to install a plugin
+- **When** the plan is imported
+- **Then** its task's first sub-item is that setup step
+
+### Requirement: A reference across the two levels is unresolved
+
+```meta
+type: requirement
+```
+
+The system SHALL report as unresolved a task entry that waits on a plan entry, and a plan entry that waits on a task entry.
+
+#### Scenario: A task waiting on a plan entry
+
+- **Given** a task entry after a plan entry of the same document
+- **When** the document is imported
+- **Then** the result reports that reference as unresolved
+
+### Requirement: A refused roadmap half leaves the tasks written
+
+```meta
+type: requirement
+```
+
+The system SHALL keep the tasks an import wrote when the roadmap refuses the document's plan entries, and say so in the result.
+
+#### Scenario: Plans waiting on each other in a circle
+
+- **Given** a document whose two plan entries wait on each other and whose task entries are valid
+- **When** it is imported
+- **Then** the tasks are written and the result names the refused plans
+
+### Requirement: Task entries are laid out on the roadmap only on request
+
+```meta
+type: requirement
+```
+
+The system SHALL lay a document of task entries alone out on the roadmap only when the person asks, as one item per plan tag the entries carry.
+
+#### Scenario: Imported without asking
+
+- **Given** a document of task entries under one plan tag
+- **When** it is imported with the roadmap choice off
+- **Then** no roadmap item is created
+
+### Requirement: An unknown repository is registered before its task
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.task.md#repository-resolution-on-import]
+```
+
+The system SHALL register a repository name the registry has not seen, with what the plan states about it, before creating the task that names it.
+
+#### Scenario: A new repository
+
+- **Given** an entry naming a repository the registry has never seen
+- **When** the plan is imported
+- **Then** the registry holds that repository and the task targets it
+
+### Requirement: The batch's target repository fills only the entries naming none
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.task.md#repository-resolution-on-import]
+```
+
+The system SHALL give every entry that names no repository the Import dialog's target repository, and keep each entry's own repository where it names one.
+
+#### Scenario: A mixed batch
+
+- **Given** a target repository filled in and two entries, one naming its own repository
+- **When** the plan is imported
+- **Then** each entry keeps its own repository or takes the target
+
+### Requirement: Re-import replaces the plan's unstarted tasks
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.task.md#re-importing-an-updated-plan]
+```
+
+The system SHALL delete a re-imported plan's draft and ready tasks, those the new version no longer describes included, and write the new version's entries in their place.
+
+#### Scenario: A dropped entry
+
+- **Given** a plan imported once with a ready entry the new version no longer lists
+- **When** the new version is imported
+- **Then** that task is gone
+
+### Requirement: Re-import updates a task under way
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.task.md#re-importing-an-updated-plan]
+```
+
+The system SHALL bring an in-progress task of a re-imported plan up to date from its entry, moving its status only when the new version restates one.
+
+#### Scenario: New instructions
+
+- **Given** an in-progress task whose entry has new instructions and no status
+- **When** the new version is imported
+- **Then** the task has the new instructions and is still in progress
+
+### Requirement: Re-import leaves settled tasks alone
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.task.md#re-importing-an-updated-plan]
+```
+
+The system SHALL skip a re-imported entry whose task is done or archived, a restated status included.
+
+#### Scenario: A restated status on a finished task
+
+- **Given** a done task whose entry now states ready
+- **When** the new version is imported
+- **Then** the task is still done
+
+### Requirement: Re-import touches only the plan's own tasks
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.task.md#re-importing-an-updated-plan]
+```
+
+The system SHALL leave alone a task that carries a re-imported plan's tag but was not created by an import of that plan.
+
+#### Scenario: A hand-tagged task
+
+- **Given** a ready task tagged with the plan by hand
+- **When** the new version is imported
+- **Then** the task is unchanged
 
 ## Filing a follow-up after an entry
 
@@ -1459,6 +1781,20 @@ When the same task was edited on two devices, the system SHALL keep on both the 
 - **When** both devices have synced
 - **Then** both hold the laptop's copy of the task
 
+### Requirement: A synced change waits for the editing to end
+
+```meta
+type: requirement
+```
+
+The system SHALL apply a synced change to an entry being edited only once the editing is done, rather than replace the text under the caret.
+
+#### Scenario: A change arrives mid-edit
+
+- **Given** the person editing a task's body
+- **When** a newer copy of that task arrives
+- **Then** the body under the caret is unchanged until the editing ends
+
 ## Saving one task from two places
 
 ```meta
@@ -1543,3 +1879,507 @@ The system SHALL decide a copy pulled from the replica by [the later edit wins w
 - **Given** a task edited on this device after it was last read
 - **When** a copy stamped later arrives from another device
 - **Then** the pulled copy is written, and a local save based on the earlier read is refused
+
+## Acceptance from scenario parts
+
+```meta
+type: requirements
+related: [.devbook/domain/work/features.task.md#acceptance-from-scenario-parts, .devbook/arc42/adr/0053-a-plan-or-a-task-may-reference-a-brain-note.md]
+```
+
+### Requirement: A part passes only on the journey as it stands
+
+```meta
+type: requirement
+```
+
+The system SHALL read a scenario part a task references as passed only when its last run passed on the journey as it stands now, and show a part passed before an edit as stale.
+
+#### Scenario: A journey edited since its run
+
+- **Given** a part whose last run passed before its journey was edited
+- **When** the open task lists its parts
+- **Then** the part reads stale and shows no step
+
+### Requirement: A proved task keeps its status
+
+```meta
+type: requirement
+```
+
+The system SHALL leave a task's status unchanged when every scenario part it references passes.
+
+#### Scenario: Every part passes
+
+- **Given** an in-progress task whose three parts all pass
+- **When** the person opens it
+- **Then** the checklist reads "3 of 3 passing · proved" and the task is still in progress
+
+### Requirement: A failed part names the step it stopped on
+
+```meta
+type: requirement
+```
+
+The system SHALL show beside a failed scenario part the step its last run stopped on, when the run recorded one.
+
+#### Scenario: A run stopped on step 2
+
+- **Given** a part whose last run failed on step 2
+- **When** the open task lists its parts
+- **Then** the part's line ends "· step 2"
+
+### Requirement: A part reached two ways counts once
+
+```meta
+type: requirement
+```
+
+The system SHALL count a scenario part once when a task references it both directly and through its journey, file or requirement.
+
+#### Scenario: A part and its journey
+
+- **Given** a task referencing a part and the journey holding it
+- **When** the open task counts its parts
+- **Then** the part is counted once
+
+### Requirement: Pressing a part opens its scenarios file there
+
+```meta
+type: requirement
+```
+
+The system SHALL open a pressed scenario part's file in the Devbook pane at that part, and open the file marking nothing when the part is gone.
+
+#### Scenario: A part the file still has
+
+- **Given** an open task listing a part
+- **When** the person presses the part
+- **Then** the Devbook pane shows its scenarios file with the part marked and in view
+
+### Requirement: A Brain reference names a note
+
+```meta
+type: requirement
+```
+
+The system SHALL refuse a Brain reference on a task that names no note.
+
+#### Scenario: A bare Brain address
+
+- **Given** a task's Devbook picker
+- **When** the person enters a Brain address with no note path
+- **Then** the reference is refused
+
+### Requirement: Only the owner sees a Brain note resolved
+
+```meta
+type: requirement
+```
+
+The system SHALL resolve a task's Brain reference only from the viewer's own Brain, and show it unresolved rather than as an error to anyone else.
+
+#### Scenario: Another person's view
+
+- **Given** a task referencing a note in its owner's Brain
+- **When** another person opens the task
+- **Then** the reference shows as its address, with no error
+
+## Bulk editing
+
+```meta
+type: requirements
+related: [.devbook/domain/work/features.task.md#bulk-editing]
+```
+
+### Requirement: A bulk change sets only its field
+
+```meta
+type: requirement
+```
+
+The system SHALL change only the chosen field on each selected task, and count a task already holding the target value as unchanged.
+
+#### Scenario: One task already high
+
+- **Given** three selected tasks, one of them already high priority
+- **When** the person sets the priority to high
+- **Then** two tasks are reported changed and one unchanged
+
+### Requirement: Bulk tags add or withdraw without replacing
+
+```meta
+type: requirement
+```
+
+The system SHALL add the chosen tags to every selected task, or withdraw one named tag from each, and leave each task's other tags as they are.
+
+#### Scenario: Adding a tag
+
+- **Given** two selected tasks with different tags
+- **When** the person adds the tag review
+- **Then** each task holds its own tags and review
+
+### Requirement: A task that fails to save does not stop the batch
+
+```meta
+type: requirement
+```
+
+The system SHALL save every selected task it can and report the ones it could not save beside the count of tasks changed.
+
+#### Scenario: One task changed elsewhere
+
+- **Given** three selected tasks, one changed on another device meanwhile
+- **When** the person sets their status
+- **Then** two tasks change and the outcome names the third as not saved
+
+## Open-work report
+
+```meta
+type: requirements
+related: [.devbook/domain/work/features.task.md#open-work-report]
+```
+
+### Requirement: The open-work total ignores the list's filters
+
+```meta
+type: requirement
+```
+
+The system SHALL count the open-work total over the tasks the repository scope leaves in view, before any status, tag or other filter narrows the list.
+
+#### Scenario: A tag pressed
+
+- **Given** ten open tasks in the repository scope
+- **When** the person presses a tag that three of them carry
+- **Then** the total still counts ten
+
+## Waiting for someone
+
+```meta
+type: requirements
+related: [.devbook/domain/work/features.task.md#waiting-for-someone, .devbook/domain/work/domain.md#waiting-for]
+```
+
+### Requirement: The Waiting scope lists the soonest follow-up first
+
+```meta
+type: requirement
+```
+
+The system SHALL list the open tasks waiting on someone in the Waiting scope by follow-up date, soonest first and undated last.
+
+#### Scenario: Three waiting tasks
+
+- **Given** waiting tasks with follow-ups on the 20th and the 12th and one with none
+- **When** the person turns Waiting on
+- **Then** the task due a follow-up on the 12th leads the list
+
+### Requirement: Clearing who clears the follow-up date
+
+```meta
+type: requirement
+```
+
+The system SHALL clear a task's follow-up date whenever the person clears who the task waits on.
+
+#### Scenario: Clearing who
+
+- **Given** a task waiting on Jansen Roofing with a follow-up date
+- **When** the person clears who it waits on
+- **Then** the task has no follow-up date
+
+## Next actions
+
+```meta
+type: requirements
+related: [.devbook/domain/work/features.task.md#next-actions, .devbook/domain/work/domain.md#context]
+```
+
+### Requirement: Next actions are grouped by their first context
+
+```meta
+type: requirement
+```
+
+The system SHALL list each next action once, under its first Context by name, with the tasks of no context last and rank deciding the order within a group.
+
+#### Scenario: A task with two contexts
+
+- **Given** a ready task with the contexts @phone and @desk
+- **When** the person turns Next actions on
+- **Then** it is listed once, under @desk
+
+## Board view
+
+```meta
+type: requirements
+related: [.devbook/domain/work/features.task.md#board-view]
+```
+
+### Requirement: Columns by plan leave out finished work
+
+```meta
+type: requirement
+```
+
+The system SHALL draw a Board column by plan only for a plan with unfinished work in view, and show no ticked-off or archived task there.
+
+#### Scenario: A finished plan
+
+- **Given** a plan whose tasks are all ticked off
+- **When** the person lays the Board out by plan
+- **Then** the plan has no column
+
+### Requirement: A dropped card takes only a lifecycle move
+
+```meta
+type: requirement
+```
+
+The system SHALL take a card dropped on another status column only when the task lifecycle allows that move, as the task's status picker would make it.
+
+#### Scenario: Ready dropped on Done
+
+- **Given** a ready task on the Board by status
+- **When** the person drops it on Done
+- **Then** the task stays ready
+
+## Tasks on the Calendar
+
+```meta
+type: requirements
+related: [.devbook/domain/work/features.task.md#tasks-on-the-calendar, .devbook/domain/calendar/requirements.md#calendar-view]
+```
+
+### Requirement: A finished task is not overdue on the Calendar
+
+```meta
+type: requirement
+```
+
+The system SHALL show on the Calendar a finished task struck through, and only an open task past its due date as overdue.
+
+#### Scenario: A task finished late
+
+- **Given** a task due yesterday and ticked off today
+- **When** the Calendar shows yesterday
+- **Then** the task is struck through and not overdue
+
+### Requirement: Dragging a task to another day moves its due date
+
+```meta
+type: requirement
+```
+
+The system SHALL set a task's due date to the day it is dropped on in the Calendar.
+
+#### Scenario: A drag to Friday
+
+- **Given** a task due on Tuesday
+- **When** the person drags it to Friday
+- **Then** its due date is Friday
+
+### Requirement: An archived task is not on the Calendar
+
+```meta
+type: requirement
+```
+
+The system SHALL leave an archived task off the Calendar's Tasks layer.
+
+#### Scenario: An archived task
+
+- **Given** an archived task due today
+- **When** the Calendar shows today
+- **Then** the task is not drawn
+
+### Requirement: A recurring task shows on its due date only
+
+```meta
+type: requirement
+```
+
+The system SHALL draw a recurring task on the Calendar on its due date only, and no later occurrence before it is spawned.
+
+#### Scenario: A weekly task
+
+- **Given** a weekly task due Monday
+- **When** the Calendar shows the month
+- **Then** the task is drawn on that Monday only
+
+## Search, filter and organize
+
+```meta
+type: requirements
+related: [.devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md]
+```
+
+### Requirement: The scope narrows to one on the roadmap and Tools
+
+```meta
+type: requirement
+```
+
+The system SHALL let the repository scope hold several repositories while a screen that can show several is in front, and narrow it to one on the roadmap and on Tools.
+
+#### Scenario: Opening the roadmap
+
+- **Given** two repositories in the scope on the Tasks view
+- **When** the person opens the roadmap
+- **Then** the scope holds the first repository chosen
+
+### Requirement: Brain alone shows the tasks with no repository
+
+```meta
+type: requirement
+```
+
+The system SHALL show only the tasks filed against no repository, in every view that reads the scope, while the Brain chip alone is pressed.
+
+#### Scenario: Brain pressed
+
+- **Given** tasks with and without a repository
+- **When** the person presses Brain alone
+- **Then** only the tasks with no repository show
+
+### Requirement: The repository scope is remembered on this device
+
+```meta
+type: requirement
+```
+
+The system SHALL reopen on the repository scope last chosen on this device, in the order chosen, dropping any repository no longer configured.
+
+#### Scenario: A repository removed
+
+- **Given** a remembered scope of two repositories, one since removed
+- **When** the app reopens
+- **Then** the scope holds the remaining one
+
+### Requirement: The view is remembered
+
+```meta
+type: requirement
+```
+
+The system SHALL reopen on the view last chosen in the header's view switch, and on Tasks when none was.
+
+#### Scenario: The Board last
+
+- **Given** the person last chose the Board
+- **When** the app reopens
+- **Then** the Board shows
+
+### Requirement: A pressed plan leads the tag strip with its copy
+
+```meta
+type: requirement
+```
+
+The system SHALL lead the tag strip with the pressed plan, carrying a button that copies its plan tag verbatim, and offer no copy for No plan or a general tag.
+
+#### Scenario: Pressing a plan further along
+
+- **Given** a plan chip at the end of the strip
+- **When** the person presses it
+- **Then** it moves to the front with its copy and keeps the focus
+
+### Requirement: The source and type filters offer only open work
+
+```meta
+type: requirement
+```
+
+The system SHALL offer in the source and type filters only the values with open work in view, plus the one pressed.
+
+#### Scenario: No open ideas
+
+- **Given** no open task of the type idea
+- **When** the person opens the type filter
+- **Then** idea is not offered
+
+## Backup to a repository
+
+```meta
+type: requirements
+related: [.devbook/domain/work/features.task.md#backup-to-a-repository, .devbook/arc42/adr/0010-backup-is-the-database-committed-to-a-repository.md]
+```
+
+### Requirement: A backup with nothing new is skipped
+
+```meta
+type: requirement
+```
+
+The system SHALL skip a backup that would commit exactly what the backup repository already holds.
+
+#### Scenario: No change since the last backup
+
+- **Given** a backlog unchanged since its last backup
+- **When** the scheduled backup runs
+- **Then** no commit is made
+
+### Requirement: A missed backup is taken after the app opens
+
+```meta
+type: requirement
+```
+
+The system SHALL take a scheduled backup missed while the app was closed shortly after the app next opens.
+
+#### Scenario: Closed at backup time
+
+- **Given** a daily backup due at 18:00 and the app closed then
+- **When** the app opens at 20:00
+- **Then** a backup is taken soon after
+
+### Requirement: A backup leaves the local backlog as it is
+
+```meta
+type: requirement
+```
+
+The system SHALL leave the backlog on the machine unchanged when taking or failing a backup.
+
+#### Scenario: A backup runs
+
+- **Given** a backlog with an edit in progress
+- **When** a backup is taken
+- **Then** the local backlog holds the same tasks as before
+
+## Checkpoint before an agent's write
+
+```meta
+type: requirements
+related: [.devbook/domain/work/features.task.md#checkpoint-before-an-agents-write, .devbook/domain/work/context.md]
+```
+
+### Requirement: A failed checkpoint lets the write go on
+
+```meta
+type: requirement
+```
+
+The system SHALL log a checkpoint it cannot take and carry on with the agent's write.
+
+#### Scenario: The disk is full
+
+- **Given** an agent's write due a checkpoint and no room to take it
+- **When** the write runs
+- **Then** the write lands and the failure is logged
+
+### Requirement: A backup carries no checkpoint
+
+```meta
+type: requirement
+```
+
+The system SHALL leave the checkpoints out of every backup.
+
+#### Scenario: Checkpoints on the machine
+
+- **Given** three checkpoints beside the database
+- **When** a backup is taken
+- **Then** the backup holds none of them

@@ -986,7 +986,10 @@ A part is finished when every task it counts is done. When the work hands over t
 another repository and back, that repository has one part per phase.
 
 A part waits on the parts holding the tasks its own tasks wait on, as
-[Roadmap Item Gathering](#roadmap-item-gathering) carries them. The item's window
+[Roadmap Item Gathering](#roadmap-item-gathering) carries them. A wait on work the
+item did not gather is not counted, and a circle of waits between parts is broken
+at the earliest part still waiting, as the gathering breaks one between tasks.
+The item's window
 runs from the earliest part start to the latest part end and is what the item
 stores. Parts are worked out on every reading and never stored. See
 [Placing a plan in time](features.plan.md#placing-a-plan-in-time) for where a part

@@ -161,6 +161,106 @@ The system SHALL list under No goal each task in progress and each open pull req
 - **When** the Goals view is read
 - **Then** #1362 is listed under No goal with its status line in place of its plain number: its number, its checks and approvals and "your review"
 
+### Requirement: Every goal is listed whatever the repository scope
+
+```meta
+type: requirement
+```
+
+The system SHALL list every goal in the Goals view whatever the header's repository scope.
+
+#### Scenario: A goal whose work is in another repository
+
+- **Given** "Customers get paid faster" holds only work filed in `acme/invoicing`
+- **When** the Goals view is read with the header's scope on `backlog`
+- **Then** "Customers get paid faster" is listed
+
+### Requirement: An empty Goals view offers New goal
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.With_no_goals_and_nothing_outside_one_the_view_is_a_real_empty_state]
+```
+
+The system SHALL say the Goals view is empty and offer New goal when no goal is set and nothing is listed under No goal.
+
+#### Scenario: With no goals and nothing outside one the view is a real empty state
+
+- **Given** no goal is set and no task is in progress
+- **When** the Goals view is read
+- **Then** it says there is nothing yet and offers New goal
+
+### Requirement: One goal is open at a time
+
+```meta
+type: requirement
+```
+
+The system SHALL keep one goal open at a time in the Goals view, the first when the view opens, listing what it holds under Plan, Tasks and Pull requests.
+
+#### Scenario: Opening the view
+
+- **Given** the goals "Customers get paid faster" and "Devbook search ships" are set, in that order
+- **When** the Goals view opens
+- **Then** "Customers get paid faster" is open with `+bank-integration` under Plan
+- **Then** "Devbook search ships" is folded
+
+#### Scenario: Opening another goal
+
+- **Given** "Customers get paid faster" is open
+- **When** the person opens "Devbook search ships"
+- **Then** "Devbook search ships" is open and "Customers get paid faster" is folded
+
+### Requirement: A goal's bar says its four amounts in words
+
+```meta
+type: requirement
+```
+
+The system SHALL draw each goal's bar from its items done, in progress, blocked and not started, and say the four amounts in words to a screen reader.
+
+#### Scenario: A goal at five of nine
+
+- **Given** the goal has 5 items done, 2 in progress, 1 blocked and 1 not started
+- **When** a screen reader reads its bar
+- **Then** it hears five done, two in progress, one blocked and one not started
+
+### Requirement: The Goals view follows every change
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.Refresh_reads_the_shell_and_the_view_again, unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.A_change_the_module_reports_reads_the_view_again]
+```
+
+The system SHALL read the Goals view again when it opens, on a change of iteration, on Refresh, after each change made in it, and when goals, impediments or the iteration setting change elsewhere.
+
+#### Scenario: A change the module reports reads the view again
+
+- **Given** the Goals view is open
+- **When** the goal "Devbook search ships", set on a paired desktop, arrives by sync
+- **Then** "Devbook search ships" is listed without a Refresh
+
+#### Scenario: Refresh reads the shell and the view again
+
+- **Given** the Goals view is open
+- **When** the person presses Refresh
+- **Then** the goals, the stand-up and the work under No goal are read again
+
+### Requirement: An attach made in the view shows at once
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.An_attached_item_shows_on_its_goal_before_the_reading_after_it_lands]
+```
+
+The system SHALL show what a goal now holds as soon as an attach, a move or a detach made in the Goals view succeeds, before the view is read again.
+
+#### Scenario: An attached item shows on its goal before the reading after it lands
+
+- **Given** "VAT rate per line item" is under No goal
+- **When** the person attaches it to "Customers get paid faster"
+- **Then** the goal lists it under Tasks before the view is read again
+
 ## Setting a goal
 
 ```meta
@@ -473,6 +573,76 @@ The system SHALL leave a plan, task, pull request or session unchanged when it i
 - **When** the person detaches it
 - **Then** "Credit notes" is still in progress with the same tags and linked pull requests
 
+### Requirement: Attach on a No goal row attaches to the open goal
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.Attaching_from_no_goal_attaches_to_the_open_goal, unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.With_no_goal_open_attach_opens_the_goal_picker_over_the_open_goals]
+```
+
+The system SHALL attach a No goal row's item, on Attach…, to the open goal, or ask which goal in the Attach to goal picker when no goal is open.
+
+#### Scenario: Attaching from no goal attaches to the open goal
+
+- **Given** "Customers get paid faster" is open and "VAT rate per line item" is under No goal
+- **When** the person presses Attach… on "VAT rate per line item"
+- **Then** "Customers get paid faster" holds "VAT rate per line item"
+
+#### Scenario: With no goal open attach opens the goal picker over the open goals
+
+- **Given** every goal is folded
+- **When** the person presses Attach… on "VAT rate per line item"
+- **Then** the Attach to goal picker asks which goal to attach it to
+
+### Requirement: An attached session counts by its linked tasks while the Sessions area is off
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md]
+```
+
+The system SHALL count an attached session by its linked tasks alone while the Sessions area is switched off.
+
+#### Scenario: A session with a linked task
+
+- **Given** the Sessions area is switched off and the goal holds "Session abcd1234" linked to "Quick add by session"
+- **When** the goal is read
+- **Then** it counts "Quick add by session" as its one item
+
+### Requirement: An agent keeps the goals through MCP
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.goals.md#goals-for-agents]
+tests: [unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Update_changes_only_the_fields_it_is_given]
+```
+
+The system SHALL let an agent, through MCP, read, set, change and delete goals, and attach or detach a plan, task or pull request, moving an item another goal holds only when the agent asks to.
+
+#### Scenario: An item another goal holds
+
+- **Given** "Devbook search ships" holds the task "Highlight matches"
+- **When** an agent attaches "Highlight matches" to "Customers get paid faster" without asking to move it
+- **Then** the attach is refused, naming "Devbook search ships"
+
+#### Scenario: Asking to move
+
+- **Given** "Devbook search ships" holds the task "Highlight matches"
+- **When** an agent attaches it to "Customers get paid faster" and asks to move it
+- **Then** "Customers get paid faster" holds "Highlight matches" and "Devbook search ships" no longer does
+
+#### Scenario: Update changes only the fields it is given
+
+- **Given** "Customers get paid faster" has an outcome and is due 30 October
+- **When** an agent changes only its due date to 6 November
+- **Then** the goal is due 6 November and keeps its title and outcome
+
+#### Scenario: A goal without a title
+
+- **Given** an agent sets a goal
+- **When** it gives no title
+- **Then** the goal is refused and nothing is saved
+
 ## Choosing the iteration
 
 ```meta
@@ -635,6 +805,35 @@ The system SHALL tag Planned with the planned items' `effort:` added up, then th
 - **When** the stand-up is read by Day
 - **Then** Planned is tagged `5 / 4 pts`
 
+### Requirement: Without a pace the points tag is the planned points alone
+
+```meta
+type: requirement
+related: [.devbook/domain/work/domain.md#pace]
+```
+
+The system SHALL tag Planned with the planned points alone when the person has no pace.
+
+#### Scenario: No pace yet
+
+- **Given** the person has no pace and the planned items carry 5, 8, 3 and 5 points
+- **When** the stand-up is read
+- **Then** Planned is tagged `21 pts`
+
+### Requirement: The points tag says itself in words
+
+```meta
+type: requirement
+```
+
+The system SHALL title the points tag in words, naming the planned points and what the person usually finishes in the iteration's period.
+
+#### Scenario: A week at 18 points, in words
+
+- **Given** Planned is tagged `21 / 18 pts`, read by Week
+- **When** the person points at the tag
+- **Then** its title reads "21 points planned, you usually finish 18 a week"
+
 ### Requirement: Impediments lists the open ones and counts the resolved
 
 ```meta
@@ -661,6 +860,53 @@ The system SHALL list under Impediments every open impediment, with its state, w
 - **Given** "Bank sandbox down" holds back `acme/invoicing#1358` alone, which the task "Bank import mapping" of "Customers get paid faster" links
 - **When** the stand-up is read
 - **Then** its line names "Customers get paid faster"
+
+#### Scenario: The line names the goal of the first item linked
+
+- **Given** "Bank sandbox down" first held back "Bank import mapping" of "Customers get paid faster" and later "Highlight matches" of "Devbook search ships"
+- **When** the stand-up is read
+- **Then** its line names "Customers get paid faster"
+
+### Requirement: A check-again date takes the age's place
+
+```meta
+type: requirement
+```
+
+The system SHALL show an open impediment's check-again date, such as "check Tue", in place of its age on its stand-up line.
+
+#### Scenario: Checking again on Tuesday
+
+- **Given** "Bank sample files missing" is Escalated to the account manager, with check again on Tuesday 20 October
+- **When** the stand-up is read on Monday 19 October
+- **Then** its line reads "Account manager · check Tue · Customers get paid faster"
+
+### Requirement: A person edits an impediment's note in place
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.An_impediments_note_shows_on_its_row_and_an_edit_is_saved_through_the_module]
+```
+
+The system SHALL let a person add or edit an open impediment's note in place on the desktop stand-up, keeping it on leaving the box, abandoning it on Escape and clearing it when left blank.
+
+#### Scenario: An impediments note shows on its row and an edit is saved through the module
+
+- **Given** "Bank sample files missing" has no note
+- **When** the person presses Add note, types "Asked Jan again" and leaves the box
+- **Then** the note reads "Asked Jan again" under its line on every device
+
+#### Scenario: Abandoning an edit
+
+- **Given** the note reads "Asked Jan again"
+- **When** the person presses Edit note, types "Done" and presses Escape
+- **Then** the note still reads "Asked Jan again"
+
+#### Scenario: Clearing a note
+
+- **Given** the note reads "Asked Jan again"
+- **When** the person empties the box and leaves it
+- **Then** the impediment has no note
 
 ### Requirement: Copy for stand-up copies the four blocks
 
@@ -765,6 +1011,20 @@ The system SHALL record with each move the day it was made and who the impedimen
 - **Given** "Bank sample files missing" was New on 14 October and Reported to bank support on 15 October
 - **When** the person escalates it to the account manager on Friday 16 October
 - **Then** its history reads New Wed 14, Reported · bank support Thu 15, Escalated · account manager Fri 16
+
+### Requirement: A move from the stand-up keeps who it is with
+
+```meta
+type: requirement
+```
+
+The system SHALL keep who an impediment was last with when the person moves it with the stand-up's state picker.
+
+#### Scenario: Handled by the account manager
+
+- **Given** "Bank sample files missing" is Escalated to the account manager
+- **When** the person picks Being handled in its state picker
+- **Then** its history ends on Being handled · account manager
 
 ### Requirement: A person raises an impediment from the stand-up
 
@@ -1013,6 +1273,26 @@ related: [.devbook/domain/work/features.goals.md#the-weekly-review]
 
 > Today is Wednesday 11 November 2026 in these scenarios. The Brain has the PARA
 > default areas, an archive among them.
+>
+> The lines each stage holds, and the actions that answer them. A line names an item or
+> an entry by its title, a note by its path and a plan by its tag. The areas are found by
+> name or folder from the Brain's conventions, the PARA default otherwise.
+>
+> | Stage | A line for | Its action |
+> |---|---|---|
+> | Get clear | each unprocessed Inbox item | **Open the Inbox** |
+> | Get clear | each note in the Brain's inbox area | **Open the note** |
+> | Get clear | each deferred Inbox item due by the sixth day from today, and each deferred with no review date | **Open the Inbox** |
+> | Get current | each plan with open entries and no [next action](features.task.md#next-actions) | **Mark next action** on its first draft step that can move, else **Open the task** of its first open step |
+> | Get current | each roadmap plan no entry carries | **Open the plan** |
+> | Get current | each `projects/` note whose `roadmap` names no plan the roadmap or the backlog carries | **Open the note**, **Move to archive** |
+> | Get current | each finished plan's project note still in `projects/` | **Move to archive** ([as the roadmap's offer does](features.plan.md#archiving-a-finished-plans-project-note)), **Open the note** |
+> | Get current | each open entry whose follow-up date has passed | **Open the task** |
+> | Get current | each open entry whose due date has passed | **Open the task** |
+> | Get current | each goal with open items, past its due date or with an item blocked | **Open Goals** |
+> | Get creative | each note in the `someday` area | **Open the note** |
+> | Get creative | each note whose `review` date has come, or whose value is no date | **Open the note** |
+> | Get creative | each `areas/` note none of whose tasks was created, started or completed in the last 30 days | **Open the note** |
 
 ### Requirement: The weekly review takes the screen beside the Inbox
 
@@ -1126,6 +1406,49 @@ The system SHALL say on the review when the Brain cannot be read, or no goals ar
 - **When** the review opens
 - **Then** it says "Brain unavailable" and still lists the Inbox's items
 
+### Requirement: A failed read draws no stage as done
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewSurfaceTests.A_failed_read_is_said_and_no_stage_reads_done]
+```
+
+The system SHALL say on the weekly review when a read fails, and draw no stage as done.
+
+#### Scenario: A failed read is said and no stage reads done
+
+- **Given** the backlog cannot be read
+- **When** the review opens
+- **Then** it says the read failed and no stage's option reads done
+
+### Requirement: The review checks every entry in the backlog
+
+```meta
+type: requirement
+```
+
+The system SHALL check every entry in the backlog on the weekly review, whatever the header's repository scope.
+
+#### Scenario: An overdue entry in another repository
+
+- **Given** "Taxes" in `home` was due on 1 November
+- **When** the review opens with the header's scope on `backlog`
+- **Then** Get current lists "Taxes"
+
+### Requirement: The review reads again when what it checks moves
+
+```meta
+type: requirement
+```
+
+The system SHALL read the weekly review again when it opens, on Refresh, after an action that writes, and when the Brain's setting moves or its index is rebuilt.
+
+#### Scenario: A note filed while the review is open
+
+- **Given** the review lists `_inbox/plumber.md` under Get clear
+- **When** the note is filed into `areas/` and the Brain's index is rebuilt
+- **Then** Get clear no longer lists it
+
 ## Goals on the phone
 
 ```meta
@@ -1198,6 +1521,21 @@ The system SHALL let the phone change an impediment's state, check-again date an
 - **Given** "Bank sample files missing" is open on the phone
 - **When** the person looks for a way to raise an impediment, or to link or unlink what it holds back
 - **Then** the phone offers none
+
+### Requirement: The phone shows a change until a desktop applies it
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.ImpedimentScreenTests.Choosing_a_state_queues_one_edit_and_shows_it_waiting]
+```
+
+The system SHALL show on the phone's impediment page each change a desktop has not applied yet, marked Waiting while it is still on the phone.
+
+#### Scenario: Choosing a state queues one edit and shows it waiting
+
+- **Given** the phone is offline
+- **When** the person moves "Bank sample files missing" from Escalated to Being handled
+- **Then** its page shows Being handled with Waiting beside it
 
 ## Syncing goals and impediments
 
