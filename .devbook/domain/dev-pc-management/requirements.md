@@ -134,6 +134,80 @@ The system tools pane SHALL reopen on the tab and the host filter it was last le
 - **When** the pane is opened again on this machine
 - **Then** it opens on the Checklist tab with the Copilot filter
 
+### Requirement: The check line says when the catalog was last checked
+
+```meta
+type: requirement
+```
+
+Under the headline the system tools pane SHALL say how long ago the catalog was checked and how many of the tab's entries match, changing only when the pane redraws.
+
+#### Scenario: Minutes ago
+
+- **Given** a catalog checked twelve minutes ago with five of eight plugins matching
+- **When** the reader opens Plugins
+- **Then** the line says twelve minutes ago with five of eight matching
+
+#### Scenario: No timer
+
+- **Given** the pane open on a catalog checked just now
+- **When** ten minutes pass without a redraw
+- **Then** the line still says just now
+
+### Requirement: The pane does not scroll sideways at phone width
+
+```meta
+type: requirement
+```
+
+At phone width the system tools pane SHALL fit its width, scrolling the tab strip on its own row and wrapping group labels, row actions and long notes inside their cards.
+
+#### Scenario: Tab strip
+
+- **Given** a phone-width window
+- **When** the pane opens
+- **Then** the tab strip scrolls on its own row
+
+#### Scenario: Long note
+
+- **Given** a row whose note holds a long registry path
+- **When** the pane opens at phone width
+- **Then** the path breaks inside the card
+
+### Requirement: The keyboard reaches every control
+
+```meta
+type: requirement
+```
+
+The system tools pane SHALL reach every control from the keyboard in reading order, with the arrow keys moving along the host filter and the tab strip.
+
+#### Scenario: Along the strip
+
+- **Given** the keyboard focus on the Plugins tab
+- **When** the reader presses the right arrow
+- **Then** the focus moves to the Marketplaces tab
+
+### Requirement: Escape closes a dialog before the pane
+
+```meta
+type: requirement
+```
+
+Escape in one of the system tools pane's dialogs SHALL close that dialog and leave the pane open, so that only the next Escape closes the pane.
+
+#### Scenario: Dialog open
+
+- **Given** the Add tool dialog open over the pane
+- **When** the reader presses Escape
+- **Then** the dialog closes with the pane still open
+
+#### Scenario: No dialog
+
+- **Given** the pane with no dialog open
+- **When** the reader presses Escape
+- **Then** the pane closes
+
 ## Overview tab
 
 ```meta
@@ -280,3 +354,251 @@ At its foot the Overview SHALL name the catalog this machine reads and, where na
 - **Given** a host that only reads the catalog
 - **When** the pane opens
 - **Then** the footer names the catalog and offers neither Add tool nor Import
+
+### Requirement: A machine with no catalog is offered three ways to start
+
+```meta
+type: requirement
+```
+
+On a machine with no catalog, the Overview SHALL say where the catalog would be written and offer to create it from this machine, import a team catalog or create an empty one.
+
+#### Scenario: Where it would go
+
+- **Given** a machine with no catalog
+- **When** the pane opens
+- **Then** the Overview names the path the catalog would be written to
+
+#### Scenario: Three choices
+
+- **Given** a machine with no catalog
+- **When** the pane opens
+- **Then** it offers Create from this machine, Import a team catalog and an empty catalog
+
+### Requirement: An empty catalog offers to add or import only where the host can write
+
+```meta
+type: requirement
+```
+
+On a catalog with nothing in it, the Overview SHALL offer to add a tool or import a team catalog where the host can write the catalog and say it is read-only elsewhere.
+
+#### Scenario: Writable host
+
+- **Given** an empty catalog on a host that can write it
+- **When** the pane opens
+- **Then** the Overview offers Add tool and Import
+
+#### Scenario: Read-only host
+
+- **Given** an empty catalog on a host that only reads it
+- **When** the pane opens
+- **Then** the Overview says the catalog is read-only here
+
+### Requirement: A hand-installed entry links to its download page
+
+```meta
+type: requirement
+```
+
+The Overview SHALL link a hand-installed entry to its catalog's http or https download page, else to its winget id's winstall.app page or its VS Code extension's Marketplace page, else to its kind's tab.
+
+#### Scenario: Catalog page
+
+- **Given** a missing application installed by hand whose entry names https://example.com/tool
+- **When** the pane opens
+- **Then** its Needs you card links to https://example.com/tool
+
+#### Scenario: Winget id
+
+- **Given** a missing application installed by hand with the winget id Contoso.Tool and no download page
+- **When** the pane opens
+- **Then** its card links to the winstall.app page for Contoso.Tool
+
+#### Scenario: Neither
+
+- **Given** a missing entry installed by hand with no download page and no winget id or extension
+- **When** the pane opens
+- **Then** its card links to its kind's tab
+
+### Requirement: A kind bar opens its tab
+
+```meta
+type: requirement
+```
+
+The Overview SHALL show one bar per kind counting the entries that match, which when pressed opens that kind's tab with the keyboard focus on that tab in the strip.
+
+#### Scenario: Press a bar
+
+- **Given** the Overview with a Plugins bar reading four of five
+- **When** the reader presses that bar
+- **Then** the Plugins tab opens with the focus on it in the strip
+
+## Catalog authoring
+
+```meta
+type: requirements
+related: [.devbook/domain/dev-pc-management/features.md#catalog-authoring]
+```
+
+> The requirements of authoring the tool catalog from the machine.
+
+### Requirement: An import replaces the whole catalog or nothing
+
+```meta
+type: requirement
+```
+
+The system tools pane SHALL replace the whole catalog with a valid imported one, keeping the prior catalog as a backup, and leave the catalog untouched when the import is invalid.
+
+#### Scenario: Valid import
+
+- **Given** a catalog with three entries
+- **When** the reader imports a valid catalog of two entries
+- **Then** the catalog holds those two entries with the prior one kept as a backup
+
+#### Scenario: Invalid import
+
+- **Given** a catalog with three entries
+- **When** the reader pastes text that is not a valid catalog
+- **Then** the import is rejected with the three entries still declared
+
+### Requirement: Removing an entry clears this machine's overrides for it
+
+```meta
+type: requirement
+```
+
+The system tools pane SHALL clear every override this machine recorded against an entry when that entry is removed from the catalog.
+
+#### Scenario: Switched-off plugin
+
+- **Given** a plugin this machine has switched off
+- **When** the reader removes the plugin from the catalog
+- **Then** this machine's choices hold no override for that plugin
+
+### Requirement: Creating a catalog leaves an existing one alone
+
+```meta
+type: requirement
+```
+
+The system tools pane SHALL create a catalog only where none exists, writing over no existing catalog.
+
+#### Scenario: A catalog appears meanwhile
+
+- **Given** a machine offered the choice to create a catalog
+- **When** a catalog appears at that path before the reader chooses
+- **Then** creating leaves the existing catalog as it was
+
+### Requirement: A catalog created from this machine carries no secret
+
+```meta
+type: requirement
+```
+
+The system tools pane SHALL leave every header and environment value out of a catalog created from this machine and say after the write what it left out.
+
+#### Scenario: A server with a token
+
+- **Given** an MCP server registered with Claude with an Authorization header and an API key in its environment
+- **When** the reader creates the catalog from this machine
+- **Then** the server's entry carries neither value
+
+#### Scenario: What was left out
+
+- **Given** a plugin installed for one project only
+- **When** the reader creates the catalog from this machine
+- **Then** the pane says the project plugin was left out
+
+## Local tool enablement and updates
+
+```meta
+type: requirements
+related: [.devbook/domain/dev-pc-management/features.md#local-tool-enablement-and-updates, .devbook/domain/dev-pc-management/features.md#last-run-record]
+```
+
+> The requirements of acting on the tools of the machine the person is at.
+
+### Requirement: Each tool action reports its outcome
+
+```meta
+type: requirement
+```
+
+The system tools pane SHALL report whether each check, update, install and switch on or off succeeded.
+
+#### Scenario: A failed update
+
+- **Given** a plugin whose update fails
+- **When** the reader presses Update on its row
+- **Then** the pane says the update failed
+
+### Requirement: A running Update all shows its progress
+
+```meta
+type: requirement
+```
+
+While an Update all runs, the system tools pane SHALL show how many tools it takes, how many are done and how many are running, and offer no check or update until it ends.
+
+#### Scenario: Progress
+
+- **Given** an Update all of three tools with one done and one running
+- **When** the pane redraws
+- **Then** the header reads Updating with three tools, one done and one running
+
+#### Scenario: Locked
+
+- **Given** an Update all still running
+- **When** the reader looks at the toolbar
+- **Then** Check and Update are unavailable
+
+### Requirement: This run lists every tool the run takes
+
+```meta
+type: requirement
+```
+
+While an Update all runs, the system tools pane SHALL list every tool it takes in order, each with its state, the versions it goes from and to and, once finished, its duration, beside the run's transcript.
+
+#### Scenario: Mid-run
+
+- **Given** an Update all of two plugins whose first finished in eight seconds
+- **When** the pane redraws
+- **Then** This run reads the first done in 8 s with the second running
+
+### Requirement: A failed step returns its tool to needing action
+
+```meta
+type: requirement
+```
+
+The system tools pane SHALL show a tool whose step failed in the last run as needing action, with the reason under its row, until the next run starts.
+
+#### Scenario: Failed step
+
+- **Given** an Update all whose step for one plugin failed with "network unreachable"
+- **When** the run ends
+- **Then** the plugin's row needs action with "network unreachable" under it
+
+#### Scenario: Next run
+
+- **Given** that failed plugin
+- **When** the next run starts
+- **Then** the reason leaves its row
+
+### Requirement: A read-only host's Update all is kept as a failed run
+
+```meta
+type: requirement
+```
+
+On a host that only reads the catalog, the system tools pane SHALL refuse an Update all before any tool is touched and keep it as a failed last run with no tool steps, the refusal as its transcript.
+
+#### Scenario: Read-only host
+
+- **Given** a host that only reads the catalog
+- **When** the reader starts Update all
+- **Then** Last run reads Failed with no tool steps
