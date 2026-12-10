@@ -8,10 +8,8 @@ related: [.devbook/domain/insights/features.md]
 > What this context's features guarantee, one chapter per feature. Each
 > requirement is one SHALL sentence with the scenarios that prove it.
 
-The scenarios use the default working week: Monday to Friday 09:00 to 17:30, 8.5
-hours a day and 42.5 a week. Week 41 runs from Monday 5 to Sunday 11 October
-2026. No weekly usage reset is set or detected, so the dashboard's weeks are
-calendar weeks.
+The scenarios use the default working week, Monday to Friday 09:00 to 17:30, and
+calendar weeks: week 41 runs from Monday 5 to Sunday 11 October 2026.
 
 ## Six tabs and what each answers
 
@@ -20,8 +18,8 @@ type: requirements
 related: [.devbook/domain/insights/features.md#six-tabs-and-what-each-answers]
 ```
 
-> The requirements of the dashboard's tabs. The feature chapter says what each tab
-> answers; this says the order they come in and which one the pane opens on.
+> The order of the dashboard's tabs, the one the pane opens on, and how a tab
+> stands when its source fails.
 
 ### Requirement: The tabs come in a fixed order
 
@@ -147,8 +145,7 @@ type: requirements
 related: [.devbook/domain/insights/features.md#the-header-and-its-controls]
 ```
 
-> The requirements of the pane's header. The feature chapter says what the header
-> holds; this says how its sentence is written and where its controls apply.
+> How the header's sentence is written and where its controls apply.
 
 ### Requirement: Headlines and brief sentences come from templates
 
@@ -241,9 +238,7 @@ type: requirements
 related: [.devbook/domain/insights/features.md#deltas-against-the-previous-window]
 ```
 
-> The requirements of the deltas on the headline figures. The feature chapter says
-> which figures carry one and how each is shown; this says what each is compared with
-> and when it is left out.
+> What each headline figure's delta is compared with, and when it is left out.
 
 ### Requirement: A figure is compared with the window just before it
 
@@ -283,9 +278,9 @@ The system SHALL leave out a figure's delta when its source does not hold the fi
 
 #### Scenario: Session records that begin inside the previous window
 
-- **Given** the earliest activity recorded on any machine is 100 days ago, and the agents were active for 40 hours in the last 12 weeks
+- **Given** the earliest activity recorded on any machine is 100 days ago
 - **When** the person picks the 12-week window
-- **Then** the agent-active time tile shows 40 hours with no delta, because the 12 weeks before began 168 days ago
+- **Then** the agent-active time tile shows its figure with no delta
 
 #### Scenario: An incomplete count of merged pull requests
 
@@ -339,30 +334,28 @@ type: requirements
 related: [.devbook/domain/insights/features.md#what-needs-you]
 ```
 
-> The requirements of Needs you on the Overview. The feature chapter says what each
-> rule reads and how an item reads; this says the order, the rework threshold and the
-> empty list.
+> The order of Needs you, its rework threshold, its empty list and its links.
 
 ### Requirement: Needs you lists its items in rule order
 
 ```meta
 type: requirement
-tests: unit:dotnet:Backlog.Modules.Insights.UnitTests.AttentionInsightsTests.The_items_come_in_rule_order_drift_roadmap_budget_rework
+tests: seam:dotnet:Backlog.Modules.Insights.UnitTests.AttentionInsightsTests.The_items_come_in_rule_order_drift_roadmap_budget_rework
 ```
 
 The system SHALL list the items that need the person in this order: devbook units whose sync failed or whose verdict is conflict, roadmap items behind pace, providers projected past their monthly budget, and rework.
 
 #### Scenario: One item of every kind
 
-- **Given** a devbook unit's last verdict is conflict, a roadmap item is behind pace, Anthropic is projected past its budget, and 5 of 10 reviewed pull requests came back after review
+- **Given** a conflicting devbook unit, a roadmap item behind pace, a provider past its budget and half the reviewed pull requests back
 - **When** the Overview shows Needs you
-- **Then** it lists the devbook unit first, then the roadmap item, then Anthropic, then the rework
+- **Then** it lists the unit, the roadmap item, the provider and the rework, in that order
 
 ### Requirement: Rework needs you above a quarter of the reviewed pull requests
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Insights.UnitTests.AttentionInsightsTests.Rework_needs_you_when_more_than_a_quarter_of_reviewed_pull_requests_came_back_after_review, unit:dotnet:Backlog.Modules.Insights.UnitTests.AttentionInsightsTests.Rework_just_over_a_quarter_needs_you, unit:dotnet:Backlog.Modules.Insights.UnitTests.AttentionInsightsTests.Rework_of_exactly_a_quarter_does_not_need_you, unit:dotnet:Backlog.Modules.Insights.UnitTests.AttentionInsightsTests.Rework_divides_by_reviewed_not_merged_pull_requests, unit:dotnet:Backlog.Modules.Insights.UnitTests.AttentionInsightsTests.Rework_over_no_reviewed_pull_requests_does_not_need_you]
+tests: [seam:dotnet:Backlog.Modules.Insights.UnitTests.AttentionInsightsTests.Rework_needs_you_when_more_than_a_quarter_of_reviewed_pull_requests_came_back_after_review, seam:dotnet:Backlog.Modules.Insights.UnitTests.AttentionInsightsTests.Rework_just_over_a_quarter_needs_you, seam:dotnet:Backlog.Modules.Insights.UnitTests.AttentionInsightsTests.Rework_of_exactly_a_quarter_does_not_need_you, seam:dotnet:Backlog.Modules.Insights.UnitTests.AttentionInsightsTests.Rework_divides_by_reviewed_not_merged_pull_requests, seam:dotnet:Backlog.Modules.Insights.UnitTests.AttentionInsightsTests.Rework_over_no_reviewed_pull_requests_does_not_need_you]
 ```
 
 The system SHALL list rework under Needs you only when more than 25% of the pull requests reviewed in the window came back after review.
@@ -387,9 +380,9 @@ The system SHALL list rework under Needs you only when more than 25% of the pull
 
 #### Scenario: The share is of reviewed, not merged, pull requests
 
-- **Given** 20 pull requests were merged and 24 reviewed in the window, and 6 came back after review
+- **Given** 6 of the 24 pull requests reviewed in the window came back after review, against 20 merged
 - **When** the Overview shows Needs you
-- **Then** it does not list the rework, because 6 of 24 is exactly a quarter
+- **Then** it does not list the rework
 
 #### Scenario: No pull request was reviewed
 
@@ -401,20 +394,20 @@ The system SHALL list rework under Needs you only when more than 25% of the pull
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Insights.UnitTests.AttentionInsightsTests.Nothing_needs_you_when_every_source_answers_clean, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsOverviewTests.Needs_you_says_nothing_needs_you_when_nothing_qualifies, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsOverviewTests.Needs_you_names_the_skipped_sources_under_an_empty_list]
+tests: [seam:dotnet:Backlog.Modules.Insights.UnitTests.AttentionInsightsTests.Nothing_needs_you_when_every_source_answers_clean, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsOverviewTests.Needs_you_says_nothing_needs_you_when_nothing_qualifies, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsOverviewTests.Needs_you_names_the_skipped_sources_under_an_empty_list]
 ```
 
 The system SHALL show "Nothing needs you." in Needs you when no item qualifies.
 
 #### Scenario: Every source answered and nothing qualifies
 
-- **Given** every source Needs you reads answered, and no rule raised an item
+- **Given** every source Needs you reads answered without raising an item
 - **When** the Overview shows Needs you
 - **Then** it shows "Nothing needs you." and nothing else
 
 #### Scenario: A source could not be read
 
-- **Given** the month-end projection could not be read, and no other rule raised an item
+- **Given** no rule raised an item while the month-end projection could not be read
 - **When** the Overview shows Needs you
 - **Then** it shows "Nothing needs you." followed by the reason the projection could not be read
 
@@ -446,9 +439,8 @@ type: requirements
 related: [.devbook/domain/insights/features.md#spend-against-a-monthly-budget]
 ```
 
-> The requirements of the month-end projection. The feature chapter says how the Cost
-> tab shows it; this says how it is worked out. The scenarios are in August 2026, a
-> month of 31 days.
+> How the month-end projection is worked out, shown in August 2026, a month of 31
+> days.
 
 ### Requirement: The month-end projection runs on the last seven days
 
@@ -467,21 +459,21 @@ The system SHALL project a provider's month-end spend as its month-to-date spend
 
 #### Scenario: Fewer than seven days into the month
 
-- **Given** Anthropic reported 500 on 31 July, and 2, nothing, 4 and 6 on 1 to 4 August
+- **Given** Anthropic reported 500 on 31 July and 12 over 1 to 4 August
 - **When** the dashboard projects Anthropic's spend on 4 August
-- **Then** it projects 93: the 12 so far plus an average of 3 a day over the four days for the 27 days left
+- **Then** it projects 93: the 12 so far plus 3 a day for the 27 days left
 
 #### Scenario: Later in the month
 
-- **Given** Anthropic reported 100 on 2 August, 7 on 13 August and 7 on 19 August
+- **Given** Anthropic reported 100 on 2 August and 14 over 13 to 19 August
 - **When** the dashboard projects Anthropic's spend on 19 August
-- **Then** it projects 138: the 114 so far plus an average of 2 a day over 13 to 19 August for the 12 days left
+- **Then** it projects 138: the 114 so far plus 2 a day for the 12 days left
 
 #### Scenario: The last day of the month
 
-- **Given** Anthropic reported 10 on 31 August and has a budget of 5
+- **Given** Anthropic reported 10 on 31 August
 - **When** the dashboard projects Anthropic's spend on 31 August
-- **Then** it projects 10, the spend so far, and says Anthropic will pass its budget
+- **Then** it projects 10, the spend so far
 
 ### Requirement: Each provider's spend stands alone
 
@@ -517,8 +509,7 @@ type: requirements
 related: [.devbook/domain/insights/features.md#the-weekly-brief]
 ```
 
-> The requirements of the weekly brief. The feature chapter says what the brief
-> holds; this says which week it reports and what a week paged back to shows.
+> Which week the brief reports and what a week paged back to shows.
 
 ### Requirement: The brief opens on the last completed week
 
@@ -584,8 +575,7 @@ type: requirements
 related: [.devbook/domain/insights/features.md#the-longest-sessions]
 ```
 
-> The requirements of the longest sessions list. The feature chapter says what a row
-> shows; this says which sessions it holds.
+> Which sessions the longest sessions list holds.
 
 ### Requirement: The longest sessions are the six with the most agent-active time
 
@@ -621,64 +611,67 @@ type: requirements
 related: [.devbook/domain/insights/features.md#hours-worked]
 ```
 
-> The requirements of the dashboard's Hours worked part. The feature chapter
-> says what the part shows and why; this says how it splits the actual hours.
+> How the Hours worked part splits the actual hours.
 
 ### Requirement: Actual hours split at the edges of office hours
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.AgentActivityHoursWorkedSourceTests.A_stretch_past_the_end_of_the_day_splits_at_it
 ```
 
 The system SHALL show for each day in the dashboard's window the person's actual hours split into the time inside that date's office hours and the time outside them, beside the date's planned hours.
 
-#### Scenario: A stretch that runs past the end of the day
+#### Scenario: A stretch past the end of the day splits at it
 
-- **Given** the person worked one stretch from 16:00 to 19:00 on Thursday 8 October, a day worked from 09:00 to 17:30
-- **When** the dashboard shows that day in the Hours worked part
-- **Then** it shows 1.5 hours inside office hours and 1.5 hours outside, against 8.5 hours planned
+- **Given** the person worked from 16:00 to 19:00 on Thursday 8 October
+- **When** the Hours worked part shows that day
+- **Then** it shows 1.5 hours inside office hours and 1.5 outside, against 8.5 planned
 
 ### Requirement: A blocked date counts all its work outside
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.AgentActivityHoursWorkedSourceTests.A_blocked_date_counts_all_its_work_outside_and_plans_nothing
 ```
 
 The system SHALL count every actual hour on a date the person blocked as outside office hours.
 
-#### Scenario: Work on a blocked Friday
+#### Scenario: A blocked date counts all its work outside and plans nothing
 
-- **Given** the person blocked Friday 9 October and worked one stretch from 10:00 to 12:00 on it
-- **When** the dashboard shows that day in the Hours worked part
-- **Then** it shows no time inside office hours and 2 hours outside, against no planned hours
+- **Given** the person worked from 10:00 to 12:00 on Friday 9 October, a date they blocked
+- **When** the Hours worked part shows that day
+- **Then** it shows 2 hours outside office hours, none inside and none planned
 
 ### Requirement: An unblocked date has its weekday's office hours
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.AgentActivityHoursWorkedSourceTests.An_unblocked_saturday_uses_the_stored_saturday_times
 ```
 
 The system SHALL take as the office hours of a date the person unblocked the start and end its weekday stores in the weekly pattern.
 
-#### Scenario: Work on an unblocked Saturday
+#### Scenario: An unblocked Saturday uses the stored Saturday times
 
-- **Given** Saturday stores 10:00 to 14:00, the person unblocked Saturday 10 October, and worked one stretch from 13:00 to 15:00 on it
-- **When** the dashboard shows that day in the Hours worked part
-- **Then** it shows 1 hour inside office hours and 1 hour outside, against 4 hours planned
+- **Given** the person worked from 13:00 to 15:00 on Saturday 10 October, unblocked with Saturday stored as 10:00 to 14:00
+- **When** the Hours worked part shows that day
+- **Then** it shows 1 hour inside office hours and 1 outside, against 4 planned
 
 ### Requirement: A week sums its days
 
 ```meta
 type: requirement
+tests: seam:dotnet:Backlog.Modules.Insights.UnitTests.HoursWorkedInsightsTests.A_week_sums_its_days
 ```
 
 The system SHALL show for each week in the dashboard's window the sum of its days' time inside office hours, time outside them, and planned hours.
 
-#### Scenario: A week with a late day and a blocked day
+#### Scenario: A week sums its days
 
-- **Given** in week 41 the person worked from 16:00 to 19:00 on Thursday 8 October and from 10:00 to 12:00 on Friday 9 October, which they blocked, and worked no other stretch
-- **When** the dashboard shows week 41 in the Hours worked part
-- **Then** it shows 1.5 hours inside office hours and 3.5 hours outside, against 34 hours planned
+- **Given** week 41's only work is 16:00 to 19:00 on Thursday and 10:00 to 12:00 on Friday, which was blocked
+- **When** the Hours worked part shows week 41
+- **Then** it shows 1.5 hours inside office hours and 3.5 outside, against 34 planned
 
 ## Drift at a glance
 
@@ -687,8 +680,7 @@ type: requirements
 related: [.devbook/domain/insights/features.md#drift-at-a-glance]
 ```
 
-> The requirements of the Devbook tab. The feature chapter says what it shows; this
-> says how the drift issues stand beside the units.
+> How the drift issues stand beside the units on the Devbook tab.
 
 ### Requirement: Unreadable issues leave the units standing
 
@@ -739,9 +731,7 @@ type: requirements
 related: [.devbook/domain/insights/features.md#whether-each-plan-will-land-in-its-window]
 ```
 
-> The requirements of the roadmap timeline. The feature chapter draws how an outlook
-> is decided; this says where a finished bar ends, what counts as behind and when a
-> plan has no pace.
+> Where a finished bar ends, what counts as behind and when a plan has no pace.
 
 ### Requirement: A finished plan's bar ends where its work landed
 
@@ -813,8 +803,7 @@ type: requirements
 related: [.devbook/domain/insights/features.md#asking-ai-about-a-part]
 ```
 
-> The requirements of a dashboard part's Ask AI control. The feature chapter says
-> what the assistant reads; this says what the control begins and when it is shown.
+> What a part's Ask AI control begins and when it is shown.
 
 ### Requirement: A part's Ask AI begins a question naming the part
 
