@@ -175,7 +175,7 @@ It is the divisor behind one thing only: an imported plan that states no due
 date gets a **length from its effort**. Each of its repository
 [parts](domain.md#part) is as long as the story points registered by the work
 filed there, divided by that repository's figure, and
-[never shorter than a day](requirements.plan.md#requirement-a-plan-is-never-shorter-than-its-start-day).
+[never shorter than a day](domain.plan.invariants.md#invariant-a-window-sized-by-effort-is-never-shorter-than-its-start-day).
 A plan that does state a due date
 [ends on it](requirements.plan.md#requirement-a-due-date-ends-the-plan-whatever-its-effort),
 and this figure is not consulted.

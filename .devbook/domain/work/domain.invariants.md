@@ -6,6 +6,39 @@ type: invariants
 
 What each domain service and the shared value object on [`domain.md`](domain.md) enforce. The rules of the four aggregates are on [the Task's](domain.task.invariants.md#task), [the Plan's](domain.plan.invariants.md#plan), [the Goal's](domain.goal.invariants.md#goal) and [the Impediment's](domain.impediment.invariants.md#impediment) subpages.
 
+## Occurrence Spawning
+
+```meta
+type: invariants
+related: [.devbook/domain/work/domain.md#occurrence-spawning]
+```
+
+> The rules Occurrence Spawning holds the next occurrence of a repeating task to, whichever save or pull runs it.
+
+### Invariant: The next occurrence carries the repeat and starts fresh
+
+```meta
+type: invariant
+related: [.devbook/domain/work/requirements.task.md#recurring-tasks]
+tests: [unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.RecurringTaskTests.A_successor_carries_the_repeat_and_leaves_the_occurrence_behind, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.RecurringTaskTests.A_successor_points_at_the_same_devbook_chapters, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.RecurringTaskTests.A_completed_repeat_with_no_due_date_spawns_an_undated_successor]
+```
+
+The next occurrence carries what [Occurrence Spawning](domain.md#occurrence-spawning) lists as what the repeat is of, and starts at `ready` with everything about the finished occurrence left empty.
+
+Enforced at: `RecurrencePolicy.NextOccurrence()`
+
+### Invariant: An occurrence has at most one successor
+
+```meta
+type: invariant
+related: [.devbook/domain/work/requirements.task.md#recurring-tasks]
+tests: [unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.RecurringTaskTests.Completing_a_repeating_entry_creates_exactly_one_successor, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.RecurringTaskTests.Unticking_and_ticking_again_keeps_the_one_successor, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskReplicaMergeRecurrenceTests.A_successor_already_pulled_is_not_spawned_again, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskReplicaMergeRecurrenceTests.A_replayed_page_spawns_nothing_more]
+```
+
+Each occurrence of a repeating task gets at most one successor, whichever device spawns it and however many ticks reach it.
+
+Enforced at: `OccurrenceSpawning.SpawnAsync()`, which spawns nothing when a task with `OccurrenceSpawning.SuccessorId()` of the occurrence already exists, live or deleted
+
 ## Plan Sequencing
 
 ```meta

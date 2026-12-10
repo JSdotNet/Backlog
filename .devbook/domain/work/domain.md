@@ -57,7 +57,7 @@ can be taken off again, and the task holds what unlinking does:
 
 ```meta
 type: domain-service
-related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.md#taskcompleted, .devbook/domain/work/domain.md#occurrencespawned, .devbook/domain/work/requirements.task.md#recurring-tasks]
+related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.md#taskcompleted, .devbook/domain/work/domain.md#occurrencespawned, .devbook/domain/work/requirements.task.md#recurring-tasks, .devbook/domain/work/domain.invariants.md#occurrence-spawning]
 ```
 
 **Recurring task occurrences**
@@ -121,8 +121,8 @@ Everything about the occurrence rather than the repeat starts fresh:
   `attachment` are all empty.
 
 That the next occurrence
-[carries the repeat and starts the occurrence fresh](requirements.task.md#requirement-the-next-occurrence-carries-the-repeat-and-starts-the-occurrence-fresh)
-is a requirement. A repeating task accumulates one completed task per occurrence, the
+[carries the repeat and starts fresh](domain.invariants.md#invariant-the-next-occurrence-carries-the-repeat-and-starts-fresh)
+is an invariant. A repeating task accumulates one completed task per occurrence, the
 cost of keeping the record. [Archive and lifecycle](features.task.md#archive-and-lifecycle) bounds it:
 completed occurrences archive out of default views.
 
@@ -133,7 +133,7 @@ another desktop gets its successor.
 [A task that arrives ticked spawns nothing](requirements.task.md#requirement-a-task-that-arrives-ticked-spawns-nothing),
 as a task created ticked spawns nothing: it records something done.
 
-[An occurrence has at most one successor](requirements.task.md#requirement-an-occurrence-has-at-most-one-successor).
+[An occurrence has at most one successor](domain.invariants.md#invariant-an-occurrence-has-at-most-one-successor).
 The successor's id is derived from the id of the occurrence it follows, so every
 desktop spawns the same task and the replica keeps one copy.
 Nothing is created when a task with that id already exists,
