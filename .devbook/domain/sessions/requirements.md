@@ -212,6 +212,21 @@ The system SHALL list a verify stage's screenshots by file name when the stage n
 - **When** the person opens the stage's panel
 - **Then** that item is not drawn
 
+### Requirement: A stage link is drawn only for a web or file address
+
+```meta
+type: requirement
+tests: unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunReaderTests.A_stage_link_that_is_not_http_https_or_file_is_left_out
+```
+
+The system SHALL draw a stage's link only when its address is a web or file address, and leave out any other link a run recorded.
+
+#### Scenario: A stage link that is not http https or file is left out
+
+- **Given** a run whose Verify stage recorded one https link and one link to a script
+- **When** the person opens the stage's panel
+- **Then** the https link is listed under Links and the script link is not
+
 ## What a run cost, reported by the session itself
 
 ```meta
@@ -849,6 +864,20 @@ The system SHALL offer no queue icon, no session queue, no wait route and no dis
 - **When** the person opens a prompt entry and a dispatcher calls the wait route
 - **Then** the entry offers no queue icon, the filter bar shows no session queue and no plan chip carries the waiting mark, the route answers `404` and the MCP endpoint lists no dispatcher tool
 
+### Requirement: An entry with no clone folder here is not queued
+
+```meta
+type: requirement
+```
+
+The system SHALL disable an entry's queue icon, naming the reason, when no repository the prompt names has a clone folder on this machine or the prompt names none.
+
+#### Scenario: No clone folder on this machine
+
+- **Given** the `session-requests` flag is on and a prompt entry names one repository with no clone folder on this machine
+- **When** the person looks at the entry's queue icon
+- **Then** the icon is disabled and its tooltip names the missing clone folder
+
 ## Answer a session's question from elsewhere
 
 ```meta
@@ -1302,3 +1331,156 @@ The system SHALL offer no Schedules page, Agents section, run report tool or `ch
 - **Given** a schedule that reads Needs you, whose alert closed when the `sessions` flag was turned off
 - **When** the person turns the flag on again
 - **Then** one alert that the schedule needs the person is raised again
+
+### Requirement: Cancel requests waits for no other Manager
+
+```meta
+type: requirement
+```
+
+The system SHALL offer Cancel requests on a Not running Manager's detail only while no other Manager checks in, and SHALL ask before it cancels the waiting requests.
+
+#### Scenario: A Manager stopped with requests waiting
+
+- **Given** a Manager that reads Not running, two Requested requests, and no other Manager checking in
+- **When** the person presses Cancel requests and confirms
+- **Then** both requests read Cancelled
+
+## A filter bar over the list
+
+```meta
+type: requirements
+related: [.devbook/domain/sessions/features.md#a-filter-bar-over-the-list]
+```
+
+### Requirement: Every opening starts on the default view
+
+```meta
+type: requirement
+```
+
+The system SHALL open the session list on Live, every other filter on its first option and Group by on When, whatever the reader chose before.
+
+#### Scenario: Reopened after narrowing
+
+- **Given** the reader left the list on All, one machine and Group by Repository
+- **When** the reader closes the list and opens it again
+- **Then** it shows Live, All machines and Group by When
+
+## The detail of one session
+
+```meta
+type: requirements
+related: [.devbook/domain/sessions/features.md#the-detail-of-one-session]
+```
+
+### Requirement: A hidden pressed row hands the panel to the first row
+
+```meta
+type: requirement
+```
+
+The system SHALL show the first row drawn in the detail panel when a filter hides the row the reader pressed.
+
+#### Scenario: The filter hides the pressed row
+
+- **Given** the reader pressed a finished session's row under All
+- **When** the reader switches Show to Live
+- **Then** the detail panel shows the first row Live draws
+
+## Record a run as it happens
+
+```meta
+type: requirements
+related: [.devbook/domain/sessions/features.md#record-a-run-as-it-happens]
+```
+
+### Requirement: Asking to see the runs answers with what the window did
+
+```meta
+type: requirement
+```
+
+The system SHALL answer a session's request to see the runs with whether the window showed the pane, found the area off or had no window open, and with no address.
+
+#### Scenario: No window is open
+
+- **Given** the app runs with no window open
+- **When** a session asks to see the runs
+- **Then** the answer says no window is open and carries no address
+
+## A price table for runs without telemetry
+
+```meta
+type: requirements
+related: [.devbook/domain/sessions/features.md#a-price-table-for-runs-without-telemetry]
+```
+
+### Requirement: A malformed or repeated price row saves nothing
+
+```meta
+type: requirement
+```
+
+The system SHALL refuse a model price row whose rate is not written with a decimal point, or whose model already has a row, and save nothing from it.
+
+#### Scenario: A rate written with a comma
+
+- **Given** the Model prices page with a row for one model
+- **When** the person types a rate of 0,30
+- **Then** the rate is refused, nothing is saved and the headline count does not move
+
+#### Scenario: A second row for the same model
+
+- **Given** the Model prices page with a row for one model
+- **When** the person adds a second row naming that model
+- **Then** the row is refused and nothing is saved
+
+## Lesson cards
+
+```meta
+type: requirements
+related: [.devbook/domain/sessions/features.md#lesson-cards]
+```
+
+### Requirement: A lesson card changes no configuration
+
+```meta
+type: requirement
+```
+
+The system SHALL change no configuration overlay from a lesson card, offering the change only as a request the person copies into a session.
+
+#### Scenario: The person presses a card's button
+
+- **Given** a lesson card that points to a cheaper configuration for Implement
+- **When** the person presses its button
+- **Then** the request is on the clipboard and the overlay is unchanged
+
+## From a task's side panel
+
+```meta
+type: requirements
+related: [.devbook/domain/sessions/features.md#from-a-tasks-side-panel]
+```
+
+### Requirement: A pull request linked by reference is recorded only once GitHub answers for it
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkPullRequestByReferenceTests.A_number_GitHub_does_not_know_is_refused_and_nothing_is_recorded, unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkPullRequestByReferenceTests.A_pull_request_in_a_repository_not_registered_is_refused_under_the_field]
+```
+
+The system SHALL record a pull request linked by number or link only when GitHub answers for it in a repository registered in Settings, and otherwise record nothing and say why under the field.
+
+#### Scenario: A number GitHub does not know is refused and nothing is recorded
+
+- **Given** a task in a registered repository
+- **When** the person links a pull request number GitHub does not know
+- **Then** the field says so and nothing is recorded on the entry
+
+#### Scenario: A pull request in a repository not registered is refused under the field
+
+- **Given** a task, and a link to a pull request in a repository not registered in Settings
+- **When** the person links it
+- **Then** the link is refused under the field and nothing is recorded

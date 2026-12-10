@@ -316,6 +316,71 @@ never reach this one.
 its stages and their sub-agent calls claim, matched as `Cost Attribution` matches them.
 [Nothing reported inside the week is no share](domain.invariants.md#invariant-nothing-reported-inside-the-week-is-no-share).
 
+## Delivery Economics
+
+```meta
+type: domain-service
+related: [.devbook/domain/sessions/features.md#delivery-economics, .devbook/domain/sessions/domain.md#cost-baseline, .devbook/domain/sessions/domain.session-log.md#delivery-run]
+aliases: [DeliveryEconomics, quality measure, phase verdict, lesson card]
+```
+
+Compares a flow's configurations per phase over its finished runs in a window, so the person
+can decide what each phase runs on. It reads the run's quality facts first and a stage's
+latest-pass counts second; it works out no round, blocker or defect itself.
+
+**The tiles** sum the flow up:
+
+| Tile | What it says |
+| --- | --- |
+| Median run | The median whole-run cost, the 90th percentile beneath it, and how many runs were partly priced. |
+| Implement + Review | Their cost over all the runs, as a share of all finished stages' cost, taken over spend, not medians. |
+| Two or more review rounds | How many runs took two or more, among the runs reporting rounds, and their median whole-run cost as a ratio to one-round runs', over fully priced runs only. |
+| Escaped review | The defects Verify found that review had passed, summed over the runs whose Verify reported a count. |
+
+**A phase's share** is its median over the sum of the medians of the phases the latest run
+carries, so the shares add to the whole. A phase only older runs carried has no share.
+
+**The quality measure** is a mean over the runs that reported what it reads; a run that reported
+nothing reads "not reported" and still counts toward cost. A phase is matched by name in any
+casing, so "Build and Test" is Build & Test.
+
+| Phase | Quality measure | Read from |
+| --- | --- | --- |
+| Scope | Share of runs scoped again after Implement started | Scope marked done more than once, over the runs whose Implement started |
+| Implement | Mean review rounds | The most rounds a slice took (quality facts), else Implement's or Review's highest reported round |
+| Review | Blockers per round, and the defects that escaped to Verify | The blockers per round the quality facts list, else Review's latest round; the defects Verify found |
+| Build & Test | Share green first time | Build & Test marked done once |
+| Verify | Share of runs with a defect found | Quality facts' escaped defects under Verify, else Verify's latest pass, over the runs reporting either |
+
+Build & Test reads higher as better, every other measure lower.
+
+**The verdict** is the first rule that holds:
+
+| Verdict | When |
+| --- | --- |
+| Nothing to tune | The phase is under 2% of the run's cost. |
+| Not compared | Only one configuration has run it; its panel suggests a cheaper model or effort through the personal overlay. |
+| Worth it | The dearer configuration lowers the median run cost. |
+| Try cheaper | The cheaper configuration lowers the run cost, within 10% of the dearer one's quality measure. |
+| No call yet | Too few runs for a lesson, an unknown or nil whole-run difference, or a cheaper configuration whose quality falls short or is unreported. |
+
+The two configurations compared are the lesson card's. Within 10% is measured in the measure's
+worse direction, against a tenth of the dearer value or of 1, whichever is larger. A phase with
+no quality measure has nothing to fall short on; a measure unreported on one side is unknown,
+never assumed level.
+
+**A lesson card** is drawn once two configurations of a phase each priced at least five runs of
+it at different medians, the [Cost Baseline](#cost-baseline)'s minimum. Below it there is no
+card, and the phase is never Worth it or Try cheaper. The card points to the dearer
+configuration where its whole runs cost less, else to the cheaper one; one pointing to the
+configuration now copies nothing. Its confidence line reads the smaller side:
+
+| Runs on the smaller side | Confidence line |
+| --- | --- |
+| Under 10 | Not enough to call |
+| 10 to 20 | Keep both running |
+| More than 20 | Fairly confident |
+
 ## Run Attachment
 
 ```meta
