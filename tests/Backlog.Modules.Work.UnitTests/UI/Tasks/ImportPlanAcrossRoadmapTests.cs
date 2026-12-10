@@ -295,6 +295,14 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
             Assert.Null(refusal);
         }
 
+        // The hours were kept, so the window below stands still with them on the task.
+        using (var scope = _provider.CreateScope())
+        {
+            var task = (await scope.ServiceProvider.GetRequiredService<ITaskItems>().ListAsync(TestContext.Current.CancellationToken))
+                .Single(entry => entry.Id == taskId);
+            Assert.Equal(6m, Assert.Single(task.PlannedHours, hours => hours.On == before.Start).Hours);
+        }
+
         var after = Assert.Single((await CalendarPlansAsync(today)).Windows);
         Assert.Equal(before.End, after.End);
         Assert.Equal(before.Start, after.Start);
