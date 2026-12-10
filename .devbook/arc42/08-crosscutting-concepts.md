@@ -52,8 +52,10 @@ Optional cloud sync carries this state between a person's devices. Every kind ri
   kept as one JSON file per repository in `devbook-annotations/` under the storage
   folder, and moves with the backlog. It is never in the generated devbook
   database and never a table in `backlog.db`. A remark carries the branch it was
-  left on, none for the default branch. It also carries a kind: `comment`, `question`,
-  `suggestion` or `flag`. Both travel as optional members of its payload.
+  left on, none for the default branch. It also carries a kind (`comment`, `question`,
+  `suggestion` or `flag`) and a quote of the passage the reader selected, at most
+  1,000 characters. All three travel as optional members of its payload; a tombstone
+  carries no body and no quote.
 - **A devbook subject's workflow state is Devbook's own record too.** The state of
   a change proposal, a decision record or a debt record is kept as one JSON file
   per repository in `devbook-subjects/` under the storage folder. It travels on a
