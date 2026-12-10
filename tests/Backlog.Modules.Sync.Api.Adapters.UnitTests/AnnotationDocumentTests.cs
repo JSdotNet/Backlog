@@ -52,6 +52,19 @@ public class AnnotationDocumentTests
     }
 
     [Fact]
+    public void A_remarks_quote_is_kept_with_the_rest_of_the_payload()
+    {
+        var change = Change() with { Annotation = Change().Annotation with { Quote = "the hash says whether" } };
+
+        var document = AnnotationDocumentFactory.From(Scope, change, new CosmosOptions());
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(document, ReplicaDocumentSerialization.Options));
+        var back = JsonSerializer.Deserialize<AnnotationDocument>(json.RootElement.GetRawText(), ReplicaDocumentSerialization.Options)!;
+
+        Assert.Equal("the hash says whether", json.RootElement.GetProperty("annotation").GetProperty("quote").GetString());
+        Assert.Equal(change.Annotation, AnnotationDocumentFactory.ToRecord(back)!.Change.Annotation);
+    }
+
+    [Fact]
     public void A_document_written_before_kind_and_branch_reads_back_without_them()
     {
         // The same document an older build wrote: the members are absent rather
@@ -69,6 +82,7 @@ public class AnnotationDocumentTests
         Assert.Equal("Say which team owns this.", annotation.Body);
         Assert.Null(annotation.Kind);
         Assert.Null(annotation.Branch);
+        Assert.Null(annotation.Quote);
     }
 
     [Fact]

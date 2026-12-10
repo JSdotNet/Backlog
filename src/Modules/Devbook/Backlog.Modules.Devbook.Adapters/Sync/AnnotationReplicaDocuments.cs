@@ -12,12 +12,15 @@ namespace Backlog.Modules.Devbook.Adapters.Sync;
 public static class AnnotationReplicaDocuments
 {
     /// <summary>The wire shape of one stored annotation, tombstone or live.
-    /// A tombstone travels without its body: a deletion says nothing about what
-    /// the remark said, and a body edited past the service's bound before the
-    /// delete would otherwise keep the deletion off every other device.</summary>
+    /// A tombstone travels without its body or its quote: a deletion says nothing
+    /// about what the remark said or was about, and a body edited past the
+    /// service's bound before the delete would otherwise keep the deletion off
+    /// every other device.</summary>
     public static AnnotationChange ToChange(DevbookAnnotation annotation)
     {
         ArgumentNullException.ThrowIfNull(annotation);
+
+        var live = DevbookAnnotationRules.DeletionCarriesNoBody.Check(annotation);
 
         return new AnnotationChange(
             annotation.Id,
@@ -27,18 +30,20 @@ public static class AnnotationReplicaDocuments
                 annotation.RepositoryAlias,
                 annotation.ChapterPath,
                 annotation.BlockIndex,
-                DevbookAnnotationRules.DeletionCarriesNoBody.Check(annotation) ? annotation.Body : string.Empty,
+                live ? annotation.Body : string.Empty,
                 annotation.Author,
                 annotation.CreatedAt,
                 annotation.Resolved,
                 annotation.BlockHash,
                 DevbookAnnotationKinds.Name(annotation.Kind),
-                annotation.Branch));
+                annotation.Branch,
+                live ? annotation.Quote : null));
     }
 
     /// <summary>The stored record for one arriving change. A payload without a
     /// kind or a branch — an older build's, or one a service deployed before
-    /// them stripped — is a comment on the default branch.</summary>
+    /// them stripped — is a comment on the default branch, and one without a
+    /// quote, or with a blank one, has none.</summary>
     public static DevbookAnnotation ToAnnotation(AnnotationChange change)
     {
         ArgumentNullException.ThrowIfNull(change);
@@ -58,6 +63,7 @@ public static class AnnotationReplicaDocuments
             change.DeletedAt,
             payload.BlockHash,
             DevbookAnnotationKinds.Parse(payload.Kind),
-            DevbookAnnotation.BranchKey(payload.Branch));
+            DevbookAnnotation.BranchKey(payload.Branch),
+            string.IsNullOrWhiteSpace(payload.Quote) ? null : payload.Quote);
     }
 }

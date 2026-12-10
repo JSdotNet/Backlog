@@ -32,5 +32,6 @@ internal static class Projections
         annotation.CreatedAt,
         annotation.UpdatedAt,
         annotation.Resolved,
-        DevbookAnnotationKinds.Name(annotation.Kind));
+        DevbookAnnotationKinds.Name(annotation.Kind),
+        annotation.Quote);
 }

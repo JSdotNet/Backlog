@@ -68,7 +68,8 @@ public sealed class SessionDevbookAnnotationStore : IDevbookAnnotationStore
         string author,
         string? blockHash = null,
         DevbookAnnotationKind kind = DevbookAnnotationKind.Comment,
-        string? branch = null)
+        string? branch = null,
+        string? quote = null)
     {
         var now = _time.GetUtcNow();
 
@@ -87,7 +88,8 @@ public sealed class SessionDevbookAnnotationStore : IDevbookAnnotationStore
             now,
             BlockHash: string.IsNullOrWhiteSpace(blockHash) ? null : blockHash.Trim(),
             Kind: kind,
-            Branch: branch);
+            Branch: branch,
+            Quote: DevbookAnnotation.QuoteOf(quote));
 
         var stored = Put(annotation);
         Changed?.Invoke();

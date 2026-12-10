@@ -60,7 +60,8 @@ public static class DevbookAnnotationComments
             Ago(annotation.CreatedAt, now),
             annotation.Resolved,
             annotation.BlockHash,
-            [.. replies.Select(Reply)]);
+            [.. replies.Select(Reply)],
+            annotation.Quote);
     }
 
     /// <summary>One folded reply as the view draws it: the stored ISO value kept

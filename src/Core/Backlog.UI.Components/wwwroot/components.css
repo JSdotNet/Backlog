@@ -5405,6 +5405,24 @@ button.brain-note-chip__label:focus-visible {
     overflow-wrap: anywhere;
 }
 
+/* The words the reader selected when they left the remark: plain text, in the
+   body's own secondary colour so it keeps AA contrast, made quieter by italics
+   and the rule down its left, which says it is quoted rather than said. Clamped
+   to three lines; the title holds the rest. */
+.md-comment__quote {
+    display: -webkit-box;
+    margin: 0 0 var(--spacing-xs);
+    padding-left: var(--spacing-xs);
+    border-left: var(--border-width-2) solid var(--color-border);
+    color: var(--color-text-secondary);
+    font-style: italic;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    line-clamp: 3;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+}
+
 .md-comment__action {
     margin-top: var(--spacing-2xs);
     padding: 0;

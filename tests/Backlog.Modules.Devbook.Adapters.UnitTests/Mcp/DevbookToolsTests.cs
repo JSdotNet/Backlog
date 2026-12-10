@@ -283,6 +283,34 @@ public sealed class DevbookToolsTests : IDisposable
         Assert.Equal((Backlog.Alias, ChapterPath), Assert.Single(store.Listed));
     }
 
+    /// <summary>A note carries the passage the reader selected when they left it, so an
+    /// agent answering it can see what it was about.</summary>
+    [Fact]
+    public void Listing_annotations_answers_the_passage_each_note_was_left_on()
+    {
+        var quoted = Notes.Note(Backlog.Alias, ChapterPath, blockIndex: 1, body: "Which hash?") with { Quote = "the hash says whether" };
+        var plain = Notes.Note(Backlog.Alias, ChapterPath, blockIndex: 2, body: "Fine.");
+
+        var answer = Tools(out _, out _, quoted, plain).ListAnnotationsOn("JSdotNet/Backlog", ChapterPath);
+
+        Assert.Equal(
+            [("Which hash?", "the hash says whether"), ("Fine.", (string?)null)],
+            answer.Annotations.Select(note => (note.Body, note.Quote)));
+    }
+
+    /// <summary>An orphaned note is the one whose passage changed, which is when the quote
+    /// is all that says what it was about.</summary>
+    [Fact]
+    public async Task An_orphaned_note_keeps_the_passage_it_was_left_on()
+    {
+        var adrift = Notes.Note(Backlog.Alias, ChapterPath, blockIndex: 99, body: "Still true?") with { Quote = "a passage since rewritten" };
+
+        var answer = await Tools(out _, out _, adrift).ReadKnowledgeChapterAsync(
+            "JSdotNet/Backlog", ChapterPath, review: true, TestContext.Current.CancellationToken);
+
+        Assert.Equal("a passage since rewritten", Assert.Single(answer.OrphanedNotes).Quote);
+    }
+
     /// <summary>The review read asks the same one question.</summary>
     [Fact]
     public async Task A_review_read_asks_for_the_notes_once_with_the_chapter_path()

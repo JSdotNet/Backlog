@@ -59,6 +59,12 @@ public interface IDevbookAnnotationStore
     /// otherwise, and <paramref name="branch"/> the branch the chapter was read
     /// from — null for the default branch, as <see cref="List"/> takes it.
     /// </para>
+    /// <para>
+    /// <paramref name="quote"/> is the passage the reader had selected inside that
+    /// block, if any. The store keeps it as <see cref="DevbookAnnotation.QuoteOf"/>
+    /// shapes it, so a blank one is none, and never changes it afterwards: it is
+    /// context for the remark, not part of its anchor.
+    /// </para>
     /// </summary>
     DevbookAnnotation Add(
         string? repositoryAlias,
@@ -67,7 +73,8 @@ public interface IDevbookAnnotationStore
         string author,
         string? blockHash = null,
         DevbookAnnotationKind kind = DevbookAnnotationKind.Comment,
-        string? branch = null);
+        string? branch = null,
+        string? quote = null);
 
     /// <summary>Replaces the body. A no-op for an id the store does not hold.</summary>
     void Edit(Guid id, string body);

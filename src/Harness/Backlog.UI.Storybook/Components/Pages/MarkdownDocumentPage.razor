@@ -67,13 +67,13 @@ All four are read-mode only. Press **Edit**: the author of a chapter is looking 
     </Story>
 
     <Story Name="Commenting on a section"
-           Description="`Comments` are anchored to a block index — not to a character range, which nothing survives — so the record is `MarkdownComment(Id, BlockIndex, Body, Author, Timestamp, Resolved, BlockHash)`. Given a `BlockHash`, the view keeps a remark on the block that still matches it when the chapter is edited above it; without one, the index is the anchor.
+           Description="`Comments` are anchored to a block index — not to a character range, which nothing survives — so the record is `MarkdownComment(Id, BlockIndex, Body, Author, Timestamp, Resolved, BlockHash, Replies, Quote)`. Given a `BlockHash`, the view keeps a remark on the block that still matches it when the chapter is edited above it; without one, the index is the anchor.
 
 A remark whose passage has gone lands in the group at the end, labelled *Passage changed* with a line on what to do: resolve or delete it, or leave a new remark where it belongs now. The body renders as inline Markdown — links, code spans, emphasis — and an author written as a tool's slug, such as `claude/chapter-review`, reads as a name with the slug on its title.
 
-`OnAddComment` hands back the block index a reader asked at. The host answers with an empty-bodied comment, and that emptiness is the whole of the trick: the view opens a comment with nothing said yet straight into its own textarea, so a reader who pressed the affordance can start typing immediately rather than pressing Edit on the placeholder it left behind. `OnEditComment` hands back the whole record with the body already replaced, `OnResolveComment` hands back an id to toggle, and `OnDeleteComment` hands back an id to take away outright — including the fresh draft's own id, when the box is closed with nothing typed into it or by Escape, and a remark's id when its text is cleared and kept.
+`OnAddComment` hands back a `MarkdownCommentStart`: the block index a reader asked at, and the words they had selected inside that block as its `Quote`. The host answers with an empty-bodied comment, and that emptiness is the whole of the trick: the view opens a comment with nothing said yet straight into its own textarea, so a reader who pressed the affordance can start typing immediately rather than pressing Edit on the placeholder it left behind. `OnEditComment` hands back the whole record with the body already replaced, `OnResolveComment` hands back an id to toggle, and `OnDeleteComment` hands back an id to take away outright — including the fresh draft's own id, when the box is closed with nothing typed into it or by Escape, and a remark's id when its text is cleared and kept.
 
-Hover a block for the affordance; a block that already has comments keeps it visible. Or select some words in a block: a comment button floats beside the selection and starts a remark on the block the selection starts in, as does Ctrl+Alt+M. The remark is still anchored to that block; the words are only where the reader pointed."
+Hover a block for the affordance; a block that already has comments keeps it visible. Or select some words in a block: a comment button floats beside the selection and starts a remark on the block the selection starts in, as does Ctrl+Alt+M. The remark is still anchored to that block; the words, clipped to it, are kept as the remark's quote and drawn above its body — muted, three lines at most, the rest on hover — inline, in the margin, on a remark whose passage changed, and while its draft is open."
            Code="@CommentCode"
            Source="@CommentSample">
         <div data-testid="markdown-commented">
@@ -265,21 +265,23 @@ The spacing is measured: a small script (`backlogMarginNotes`) lifts each row's 
 
     private IReadOnlyList<MarkdownComment> _comments =
     [
-        new("c1", 1, "Worth saying which token — the PAT or the app installation?", "Reviewer", "2 hours ago"),
+        // Left with words selected, so the card quotes them above what was said.
+        new("c1", 1, "Worth saying which token — the PAT or the app installation?", "Reviewer", "2 hours ago", Quote: "cannot hold a GitHub token safely"),
         new("c2", 2, "Both bullets are the same point stated twice.", "Reviewer", "yesterday", Resolved: true),
         // Anchored past the end: the block it was written against has gone. A tool's
         // slug author, and a body in inline Markdown, so the orphan group shows both.
-        new("c3", 9, "This was against a paragraph that no longer exists — see [the decision](https://example.com/decisions/0011), the `BlockHash` it carried, and *why* it moved.", "claude/chapter-review", "last week")
+        // Its quote is all that still says what it was about.
+        new("c3", 9, "This was against a paragraph that no longer exists — see [the decision](https://example.com/decisions/0011), the `BlockHash` it carried, and *why* it moved.", "claude/chapter-review", "last week", Quote: "Sync polls GitHub from every desktop head once a minute.")
     ];
 
     /// <summary>Empty, on purpose: the view reads that as a fresh draft and opens
     /// it straight into its own textarea, so the reader types where they pressed
     /// rather than into a placeholder they would have had to find Edit to
     /// reach.</summary>
-    private void AddComment(int blockIndex)
+    private void AddComment(MarkdownCommentStart start)
     {
         var id = $"c{_nextComment++}";
-        _comments = [.. _comments, new MarkdownComment(id, blockIndex, string.Empty, "You", "just now")];
+        _comments = [.. _comments, new MarkdownComment(id, start.BlockIndex, string.Empty, "You", "just now", Quote: start.Quote)];
     }
 
     private void ResolveComment(string id) =>
@@ -297,20 +299,20 @@ The spacing is measured: a small script (`backlogMarginNotes`) lifts each row's 
 
     private IReadOnlyList<MarkdownComment> _marginComments =
     [
-        new("m1", 1, "The same remarks, drawn beside the prose instead of through it.", "Reviewer", "2 hours ago"),
+        new("m1", 1, "The same remarks, drawn beside the prose instead of through it.", "Reviewer", "2 hours ago", Quote: "only the cloud service talks to GitHub"),
         new("m2", 2, "Level with the block it belongs to, so nothing is pushed apart.", "Reviewer", "yesterday"),
         new("m3", 3, "Resolved, and still here.", "Reviewer", "last week", Resolved: true),
         // Its passage was reworded: the digest it carries matches no block, so it is
         // an orphan, drawn in the margin level with the block it last named (1).
-        new("m4", 1, "Left on a sentence that was reworded — compare [the old wording](https://example.com/history), the `## Sync` heading, and **this** line.", "claude/chapter-review", "last week", BlockHash: "digest-of-the-old-wording")
+        new("m4", 1, "Left on a sentence that was reworded — compare [the old wording](https://example.com/history), the `## Sync` heading, and **this** line.", "claude/chapter-review", "last week", BlockHash: "digest-of-the-old-wording", Quote: "The desktop head talks to GitHub directly with the person's token.")
     ];
 
     private int _nextMarginComment = 5;
 
-    private void AddMarginComment(int blockIndex)
+    private void AddMarginComment(MarkdownCommentStart start)
     {
         var id = $"m{_nextMarginComment++}";
-        _marginComments = [.. _marginComments, new MarkdownComment(id, blockIndex, string.Empty, "You", "just now")];
+        _marginComments = [.. _marginComments, new MarkdownComment(id, start.BlockIndex, string.Empty, "You", "just now", Quote: start.Quote)];
     }
 
     private void EditMarginComment(MarkdownComment edited) =>
@@ -389,10 +391,10 @@ The spacing is measured: a small script (`backlogMarginNotes`) lifts each row's 
               </figure>;
     }
 
-    private void AddCrowdedComment(int blockIndex)
+    private void AddCrowdedComment(MarkdownCommentStart start)
     {
         var id = $"d{_nextCrowdedComment++}";
-        _crowdedComments = [.. _crowdedComments, new MarkdownComment(id, blockIndex, string.Empty, "You", "just now")];
+        _crowdedComments = [.. _crowdedComments, new MarkdownComment(id, start.BlockIndex, string.Empty, "You", "just now", Quote: start.Quote)];
     }
 
     private void EditCrowdedComment(MarkdownComment edited) =>
@@ -462,8 +464,8 @@ The spacing is measured: a small script (`backlogMarginNotes`) lifts each row's 
             // Empty, not a placeholder: an empty body is what tells the view
             // this is a fresh draft, so it opens straight into its own textarea
             // instead of a paragraph the reader has to press Edit to reach.
-            private void Add(int blockIndex) =>
-                _comments = [.. _comments, new MarkdownComment(NextId(), blockIndex, "", "You", "just now")];
+            private void Add(MarkdownCommentStart start) =>
+                _comments = [.. _comments, new MarkdownComment(NextId(), start.BlockIndex, "", "You", "just now", Quote: start.Quote)];
 
             private void Delete(string id) => _comments = [.. _comments.Where(c => c.Id != id)];
         }

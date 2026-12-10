@@ -43,6 +43,12 @@ public static class AnnotationRecordLimits
     /// the field a name rather than a place to put anything else.</summary>
     public const int BranchLength = 255;
 
+    /// <summary>The longest quote — the passage the reader selected. The desktop keeps
+    /// at most 300 characters; the bound is looser, on <see cref="BlockHashLength"/>'s
+    /// reasoning, so a desktop that keeps a longer quote needs no service deploy first,
+    /// and tight enough that the field stays a passage rather than a copy of the chapter.</summary>
+    public const int QuoteLength = 1_000;
+
     /// <summary>
     /// devbook's closed set of note kinds, default first — the names an
     /// <c>annotation</c> fence writes. Written down here rather than borrowed from
@@ -104,7 +110,8 @@ public static class AnnotationRecordLimits
             ?? TooLong("author", annotation.Author, AuthorLength)
             ?? TooLong("body", annotation.Body, BodyLength)
             ?? TooLong("block hash", annotation.BlockHash, BlockHashLength)
-            ?? TooLong("branch", annotation.Branch, BranchLength);
+            ?? TooLong("branch", annotation.Branch, BranchLength)
+            ?? TooLong("quote", annotation.Quote, QuoteLength);
     }
 
     private static string? TooLong(string field, string? value, int limit) =>

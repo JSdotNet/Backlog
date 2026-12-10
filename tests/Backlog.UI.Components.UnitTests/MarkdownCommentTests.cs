@@ -453,7 +453,7 @@ public sealed class MarkdownCommentTests
         var view = Render(context, p => p
             .Add(v => v.Blocks, Blocks)
             .Add(v => v.Comments, comments)
-            .Add(v => v.OnAddComment, index => comments.Add(new MarkdownComment("draft", index, string.Empty, "You", "just now")))
+            .Add(v => v.OnAddComment, start => comments.Add(new MarkdownComment("draft", start.BlockIndex, string.Empty, "You", "just now")))
             .Add(v => v.OnEditComment, edited =>
             {
                 var i = comments.FindIndex(c => c.Id == edited.Id);
@@ -490,7 +490,7 @@ public sealed class MarkdownCommentTests
         var view = Render(context, p => p
             .Add(v => v.Blocks, Blocks)
             .Add(v => v.Comments, comments)
-            .Add(v => v.OnAddComment, index => comments.Add(new MarkdownComment("draft", index, string.Empty, "You", "just now")))
+            .Add(v => v.OnAddComment, start => comments.Add(new MarkdownComment("draft", start.BlockIndex, string.Empty, "You", "just now")))
             .Add(v => v.OnEditComment, _ => edits++)
             .Add(v => v.OnDeleteComment, id => deleted = id));
 
@@ -508,6 +508,7 @@ public sealed class MarkdownCommentTests
 
     private const string SelectionAttach = "backlogSelectionComment.attach";
     private const string SelectionDetach = "backlogSelectionComment.detach";
+    private const string SelectionQuote = "backlogSelectionComment.quote";
 
     [Fact]
     public void A_view_that_takes_remarks_hands_itself_to_the_selection_script_by_the_id_it_wears()
@@ -567,7 +568,7 @@ public sealed class MarkdownCommentTests
     {
         using var context = new BunitContext();
         context.JSInterop.SetupVoid(SelectionAttach, _ => true).SetException(new JSException("backlogSelectionComment is not defined"));
-        var added = new List<int>();
+        var added = new List<MarkdownCommentStart>();
 
         var view = context.Render<MarkdownView>(p => p
             .Add(v => v.Blocks, Blocks)
@@ -576,7 +577,7 @@ public sealed class MarkdownCommentTests
         view.Find("[data-testid='markdown-comment-2']").Click();
         view.Render(p => p.Add(v => v.Blocks, Blocks));
 
-        Assert.Equal([2], added);
+        Assert.Equal([new MarkdownCommentStart(2)], added);
         Assert.Single(context.JSInterop.Invocations[SelectionAttach]);
     }
 
@@ -585,7 +586,7 @@ public sealed class MarkdownCommentTests
     {
         using var context = new BunitContext();
         context.JSInterop.SetupVoid(SelectionAttach, _ => true).SetVoidResult();
-        var added = new List<int>();
+        var added = new List<MarkdownCommentStart>();
 
         var view = context.Render<MarkdownView>(p => p
             .Add(v => v.Blocks, Blocks)
@@ -593,7 +594,7 @@ public sealed class MarkdownCommentTests
 
         await view.InvokeAsync(() => view.Instance.CommentOnSelectionAsync(1));
 
-        Assert.Equal([1], added);
+        Assert.Equal([new MarkdownCommentStart(1)], added);
     }
 
     [Theory]
@@ -604,7 +605,7 @@ public sealed class MarkdownCommentTests
     {
         using var context = new BunitContext();
         context.JSInterop.SetupVoid(SelectionAttach, _ => true).SetVoidResult();
-        var added = new List<int>();
+        var added = new List<MarkdownCommentStart>();
 
         var view = context.Render<MarkdownView>(p => p
             .Add(v => v.Blocks, Blocks)
@@ -613,6 +614,129 @@ public sealed class MarkdownCommentTests
         await view.InvokeAsync(() => view.Instance.CommentOnSelectionAsync(index));
 
         Assert.Empty(added);
+    }
+
+    // --- The passage a remark was left on -----------------------------------
+
+    [Fact]
+    public async Task The_selection_button_hands_the_selected_words_over_as_the_quote()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.SetupVoid(SelectionAttach, _ => true).SetVoidResult();
+        var added = new List<MarkdownCommentStart>();
+
+        var view = context.Render<MarkdownView>(p => p
+            .Add(v => v.Blocks, Blocks)
+            .Add(v => v.OnAddComment, added.Add));
+
+        await view.InvokeAsync(() => view.Instance.CommentOnSelectionAsync(1, "A paragraph"));
+
+        Assert.Equal([new MarkdownCommentStart(1, "A paragraph")], added);
+    }
+
+    [Fact]
+    public void The_corner_button_keeps_the_words_selected_in_its_block()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.SetupVoid(SelectionAttach, _ => true).SetVoidResult();
+        context.JSInterop.Setup<string?>(SelectionQuote, invocation => invocation.Arguments[1] is 1).SetResult("A paragraph");
+        var added = new List<MarkdownCommentStart>();
+
+        var view = context.Render<MarkdownView>(p => p
+            .Add(v => v.Blocks, Blocks)
+            .Add(v => v.OnAddComment, added.Add));
+
+        view.Find("[data-testid='markdown-comment-1']").Click();
+
+        Assert.Equal([new MarkdownCommentStart(1, "A paragraph")], added);
+        var asked = Assert.Single(context.JSInterop.Invocations[SelectionQuote]);
+        Assert.Equal(Assert.Single(context.JSInterop.Invocations[SelectionAttach]).Arguments[0], asked.Arguments[0]);
+    }
+
+    [Fact]
+    public void The_corner_button_still_starts_a_remark_when_the_quote_cannot_be_read()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.SetupVoid(SelectionAttach, _ => true).SetVoidResult();
+        context.JSInterop.Setup<string?>(SelectionQuote, _ => true).SetException(new JSException("quote is not a function"));
+        var added = new List<MarkdownCommentStart>();
+
+        var view = context.Render<MarkdownView>(p => p
+            .Add(v => v.Blocks, Blocks)
+            .Add(v => v.OnAddComment, added.Add));
+
+        view.Find("[data-testid='markdown-comment-1']").Click();
+
+        Assert.Equal([new MarkdownCommentStart(1)], added);
+    }
+
+    [Fact]
+    public void A_remark_with_a_quote_shows_it_above_its_body_with_the_whole_on_the_title()
+    {
+        using var context = new BunitContext();
+
+        var view = Render(context, p => p
+            .Add(v => v.Blocks, Blocks)
+            .Add(v => v.Comments, [new MarkdownComment("q", 1, "Which paragraph?", Quote: "A paragraph.")]));
+
+        var card = view.Find("[data-testid='markdown-comment-body-q']");
+        var quote = card.QuerySelector("blockquote.md-comment__quote")!;
+        Assert.Equal("A paragraph.", quote.TextContent);
+        Assert.Equal("A paragraph.", quote.GetAttribute("title"));
+        Assert.Equal("markdown-comment-quote-q", quote.GetAttribute("data-testid"));
+        Assert.True(quote.CompareDocumentPosition(card.QuerySelector(".md-comment__body")!).HasFlag(DocumentPositions.Following));
+    }
+
+    [Fact]
+    public void A_quote_is_plain_text_not_markdown()
+    {
+        using var context = new BunitContext();
+
+        var view = Render(context, p => p
+            .Add(v => v.Blocks, Blocks)
+            .Add(v => v.Comments, [new MarkdownComment("q", 1, "Hm.", Quote: "**not bold** <b>nor this</b>")]));
+
+        var quote = view.Find(".md-comment__quote");
+        Assert.Equal("**not bold** <b>nor this</b>", quote.TextContent);
+        Assert.Empty(quote.Children);
+    }
+
+    [Fact]
+    public void A_remark_without_a_quote_draws_no_quote()
+    {
+        using var context = new BunitContext();
+
+        var view = Render(context, p => p
+            .Add(v => v.Blocks, Blocks)
+            .Add(v => v.Comments, [new MarkdownComment("plain", 1, "Nothing selected.")]));
+
+        Assert.Empty(view.FindAll(".md-comment__quote"));
+    }
+
+    [Fact]
+    public void A_draft_shows_its_quote_above_the_box_being_typed_into()
+    {
+        using var context = new BunitContext();
+
+        var view = Render(context, p => p
+            .Add(v => v.Blocks, Blocks)
+            .Add(v => v.Comments, [new MarkdownComment("draft", 1, string.Empty, "You", "just now", Quote: "A paragraph.")])
+            .Add(v => v.OnEditComment, _ => { }));
+
+        Assert.Single(view.FindAll("[data-testid='markdown-comment-editor-draft']"));
+        Assert.Equal("A paragraph.", view.Find("[data-testid='markdown-comment-quote-draft']").TextContent);
+    }
+
+    [Fact]
+    public void An_orphan_in_the_end_group_keeps_its_quote()
+    {
+        using var context = new BunitContext();
+
+        var view = Render(context, p => p
+            .Add(v => v.Blocks, Blocks)
+            .Add(v => v.Comments, [new MarkdownComment("gone", 9, "Still true?", Quote: "A passage since rewritten.")]));
+
+        Assert.Equal("A passage since rewritten.", view.Find("[data-testid='markdown-comment-quote-gone']").TextContent);
     }
 
     // --- The orphan group -------------------------------------------------

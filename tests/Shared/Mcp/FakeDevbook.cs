@@ -198,7 +198,8 @@ internal sealed class FakeDevbookAnnotationStore(params DevbookAnnotation[] anno
         string author,
         string? blockHash = null,
         DevbookAnnotationKind kind = DevbookAnnotationKind.Comment,
-        string? branch = null)
+        string? branch = null,
+        string? quote = null)
     {
         if (WritesAt is not { } at) throw Written(nameof(Add));
 
@@ -213,7 +214,8 @@ internal sealed class FakeDevbookAnnotationStore(params DevbookAnnotation[] anno
             at,
             BlockHash: blockHash,
             Kind: kind,
-            Branch: DevbookAnnotation.BranchKey(branch));
+            Branch: DevbookAnnotation.BranchKey(branch),
+            Quote: DevbookAnnotation.QuoteOf(quote));
 
         _annotations.Add(added);
         return added;
