@@ -198,6 +198,40 @@ The system SHALL carry a repository's review folders to every device the person'
 - **When** a second device with no clone of `app-defaults` syncs
 - **Then** the second device shows the `defaults` tab, read from the repository's branch
 
+### Requirement: A repository with nothing to browse says so
+
+```meta
+type: requirement
+```
+
+The system SHALL say there is nothing to browse for a repository with no area switched on and no review folder listed, and show each listed review folder's tab even when no area is on.
+
+#### Scenario: Nothing switched on
+
+- **Given** a repository with every area switched off and no review folder
+- **When** the reader opens its devbook
+- **Then** the pane says there is nothing to browse and shows no tab strip
+
+#### Scenario: Only a review folder
+
+- **Given** a repository with every area switched off and the review folder `defaults` listed
+- **When** the reader opens its devbook
+- **Then** the `defaults` tab is shown
+
+### Requirement: A review folder is not searched
+
+```meta
+type: requirement
+```
+
+The system SHALL leave a review folder's files out of every devbook search.
+
+#### Scenario: A word only a review folder holds
+
+- **Given** the review folder `defaults` holds the only file that mentions *retention*
+- **When** the reader searches the repository for *retention*
+- **Then** no result comes from `defaults`
+
 ## Rendered devbook documents
 
 ```meta
@@ -379,6 +413,104 @@ The system SHALL end the source line of a `scenario:` or `shot:` image on the ev
 #### Scenario: A shot from a published run
 
 Proved by: scenarios.md#a-screenshot-names-the-evidence-commit-it-came-from
+
+### Requirement: A written reading order is ignored
+
+```meta
+type: requirement
+```
+
+The system SHALL order an area's documents by the convention alone, each folder's introducing document first, then numbered chapters by number, the usual chapters in place and the rest by name, ignoring any order a file writes down.
+
+#### Scenario: A file that lists an order
+
+- **Given** a folder holding `02-b.md`, `01-a.md` and a file listing `02-b.md` before `01-a.md`
+- **When** the reader opens the area
+- **Then** `01-a.md` is listed before `02-b.md`
+
+### Requirement: Proposals are decided in the Proposals tab
+
+```meta
+type: requirement
+```
+
+The system SHALL list each change proposal in the Instructions area's Proposals tab with its state and who decided it and when, offer Approve and Accept, and show a decision at a fingerprint the change has since left as lapsed.
+
+#### Scenario: A change edited after approval
+
+- **Given** a proposal approved at one fingerprint
+- **When** its change is edited and the reader opens the Proposals tab
+- **Then** its approval reads as lapsed
+
+### Requirement: A click demo shows with its page
+
+```meta
+type: requirement
+```
+
+The system SHALL show a bounded context's click demo with the page it pairs with, by its file name or a chapter's `demo` field, in a frame isolated from the app, with a chip for each place the chapter names.
+
+#### Scenario: A page's own demo
+
+- **Given** a context holding `features.md` and `features.demo.html`
+- **When** the reader opens `features.md`
+- **Then** the demo is offered on that page and on no other
+
+### Requirement: A scenarios file's dot shows its worst journey
+
+```meta
+type: requirement
+```
+
+The system SHALL mark a scenarios file in the menu with one dot reading the first of never run, stale and failed that any of its journeys is, and passed only when every journey passed.
+
+#### Scenario: One journey never run
+
+- **Given** a scenarios file whose journeys passed, failed and never ran
+- **When** the menu is drawn
+- **Then** its dot reads never run
+
+### Requirement: A run that proved another signature is stale
+
+```meta
+type: requirement
+```
+
+The system SHALL show a journey's run as stale when the signature it proved differs from the journey as read now, or when the run proves no signature.
+
+#### Scenario: A journey edited since its run
+
+- **Given** a journey whose run passed
+- **When** a part of the journey is reworded
+- **Then** its run shows as stale
+
+### Requirement: A reference to a part opens the journey there
+
+```meta
+type: requirement
+```
+
+The system SHALL open a journey at the part a reference names, marked and scrolled into view, and keep the mark until the reader picks another chapter.
+
+#### Scenario: A part from a task's checklist
+
+- **Given** a task's acceptance checklist names a journey's third part
+- **When** the reader presses it
+- **Then** the journey opens with its third part marked and in view
+
+### Requirement: A screenshot that cannot be drawn says why
+
+```meta
+type: requirement
+```
+
+The system SHALL show, in place of a `scenario:` or `shot:` image it cannot draw, that the scenarios file is missing, that the label is unknown with the file's labels listed, or that the run never captured it.
+
+#### Scenario: An unknown label
+
+- **Given** a chapter shows `scenario:work/scenarios.md#nope` and the file has the labels `board` and `card`
+- **When** the chapter is drawn
+- **Then** the image says `nope` is unknown and lists `board` and `card`
 
 ## Remarks on a chapter
 
@@ -578,6 +710,20 @@ The system SHALL show no proof mark beside any chapter of a repository whose evi
 - **Given** a repository whose evidence branch holds no `trace.json`
 - **When** the reader opens a requirement that a sweep found aligned
 - **Then** the heading shows the sync verdict badge and no proof mark
+
+### Requirement: A verdict leads to where it is argued
+
+```meta
+type: requirement
+```
+
+The system SHALL open, from a chapter's verdict badge, the pull request or drift issue the sweep opened for that verdict.
+
+#### Scenario: A conflict with an issue
+
+- **Given** a chapter whose verdict is `conflict` and whose sweep opened a drift issue
+- **When** the reader presses the badge
+- **Then** the drift issue opens
 
 ## Choosing where the devbook is read from
 
@@ -1148,12 +1294,28 @@ The system SHALL show beside an ADR or a TDR opened on the surface where it land
 - **When** the reader opens that chapter on the surface
 - **Then** the Containers view is drawn under that section and flags Attachments as in the fence but not in the model
 
+### Requirement: The decision log filters by status
+
+```meta
+type: requirement
+```
+
+The system SHALL head the decision log with an All, Accepted and Proposed filter, each with its count, Accepted keeping the decisions in force and every record that states no status.
+
+#### Scenario: A record with no status
+
+- **Given** three decisions, one proposed, one accepted and one stating no status
+- **When** the reader picks Accepted
+- **Then** two decisions are listed, and the filter reads Accepted 2
+
 ## Technology view
 
 ```meta
 type: requirements
 related: [.devbook/domain/devbook/features.md#technology-view]
 ```
+
+> The agreed design is the artifact <https://claude.ai/artifact/D5xzbYTojBsrWQwaN89QBK>.
 
 ### Requirement: Five views replace the Atlas and Layers tabs
 
@@ -1720,6 +1882,34 @@ The Type lenses board SHALL show one card per type in use, with its lens for the
 - **Given** the reader opens Type lenses
 - **When** the board is drawn
 - **Then** a Lens per type table names, for each lens, the types it serves, what it shows and what it reads
+
+### Requirement: The measures need no devbook database
+
+```meta
+type: requirement
+```
+
+The system SHALL compute every Technology view measure from the layer files' own metadata, so a repository whose devbook database is not built shows the same numbers.
+
+#### Scenario: No database yet
+
+- **Given** a repository whose devbook database has not been built
+- **When** the reader opens the Technology area
+- **Then** each technology shows the measures its `depends-on` gives
+
+### Requirement: The most complex and the widest stand beside the scatter
+
+```meta
+type: requirement
+```
+
+The system SHALL list beside the Complexity scatter the six technologies that rest on the most as Most complex, and the five used by the most as Widest blast radius.
+
+#### Scenario: A stack of twenty
+
+- **Given** a stack of twenty technologies
+- **When** the reader opens Complexity
+- **Then** Most complex lists six and Widest blast radius lists five
 
 ## Domain view by unit
 
