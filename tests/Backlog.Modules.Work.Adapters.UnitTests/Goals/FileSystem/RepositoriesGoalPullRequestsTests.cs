@@ -262,13 +262,16 @@ public sealed class RepositoriesGoalPullRequestsTests
     /// viewer's review would stand for good on a pull request nobody can review: the
     /// answer drops it and keeps the rest of what was kept.</summary>
     [Fact]
-    public async Task An_archived_repositorys_open_pull_request_does_not_ask_for_the_viewers_review()
+    public async Task The_repository_is_archived()
     {
+        // Given
         var contract = new InMemoryPullRequests().Holds(Pull(8) with { RepositoryFullName = "JSdotNet/Almanac", ViewerReviewRequested = true });
         var reader = new RepositoriesGoalPullRequests(() => contract, () => new ArchivedRepositories("jsdotnet/almanac"));
 
+        // When
         var answer = Assert.Single(await reader.ReadAsync([new("JSdotNet/Almanac", "8")], TestContext.Current.CancellationToken));
 
+        // Then
         Assert.Equal((LinkedPullRequestState.Open, true, false), (answer.State, answer.InArchivedRepository, answer.ReviewRequested));
     }
 

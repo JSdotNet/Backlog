@@ -122,31 +122,34 @@ Enforced at: open
 
 ```meta
 type: invariant
+tests: [unit:dotnet:Backlog.Modules.Repositories.UnitTests.EnvironmentsTests.The_no_repository_group_holds_its_own_environments_apart_from_every_repository, unit:dotnet:Backlog.Modules.Repositories.UnitTests.EnvironmentsTests.A_repository_id_names_its_home_whatever_its_case, unit:dotnet:Backlog.Modules.Repositories.UnitTests.EnvironmentsTests.An_environment_is_arranged_only_in_its_own_home]
 ```
 
 Each [Environment](domain.md#environment) belongs to exactly one repository or to the [No-repository Group](domain.md#no-repository-group).
 
-Enforced at: open
+Enforced at: `Environments` (`src/Modules/Repositories/Backlog.Modules.Repositories/Services/Environments.cs`), which keeps each environment under the one `EnvironmentHome` it was added to and finds it only there
 
 ### Invariant: An environment keeps its name and says how to reach it
 
 ```meta
 type: invariant
+tests: [unit:dotnet:Backlog.Modules.Repositories.UnitTests.EnvironmentsTests.An_environment_needs_a_name_and_a_launch_link_that_can_be_opened, unit:dotnet:Backlog.Modules.Repositories.UnitTests.EnvironmentsTests.Arranging_an_environment_leaves_its_name_type_and_launch_link_alone]
 ```
 
 Each [Environment](domain.md#environment) keeps its name for its whole life and has a type and exactly one [Launch Link](domain.md#launch-link).
 
-Enforced at: open
+Enforced at: `Environments.Add()`, which refuses an environment without a name or an openable launch link; no mutator renames one
 
 ### Invariant: Arranging an environment leaves its launch link alone
 
 ```meta
 type: invariant
+tests: unit:dotnet:Backlog.Modules.Repositories.UnitTests.EnvironmentsTests.Arranging_an_environment_leaves_its_name_type_and_launch_link_alone
 ```
 
 Pinning, hiding or reordering an [Environment](domain.md#environment) never changes its launch link.
 
-Enforced at: open
+Enforced at: `Environments.SetPinned()`, `Environments.SetHidden()` and `Environments.Move()`, which change only the pin, the hidden flag and the order
 
 ### Invariant: The registry holds no environment secret
 

@@ -207,6 +207,29 @@ public sealed class DeliveryRunEvidenceFramesTests : IDisposable
         Assert.Equal(evidenceRef, found?.Ref);
     }
 
+    /// <summary>requirements.md#requirement-a-branchs-evidence-is-found-by-either-slug:
+    /// the adapter over a published evidence folder, the row's chip being drawn for any
+    /// evidence it finds (<c>PullRequestsPaneTests.A_branch_with_published_evidence_wears_the_chip_and_its_detail_draws_the_frames</c>).</summary>
+    [Fact]
+    public async Task A_branch_with_an_underscore()
+    {
+        // Given: backlog holds evidence/claude-guest_checkout and no evidence/claude-guest-checkout.
+        const string underscored = "evidence/claude-guest_checkout";
+        PublishOn(underscored, "abc1234/manifest.json", Manifest());
+        var folders = new EvidenceFolders(Evidence()) { Branches = { [underscored] = EvidenceOn(underscored) } };
+
+        // When
+        var found = await new DeliveryRunEvidenceFrames(folders).BranchEvidenceAsync("JSdotNet/Backlog", "claude/guest_checkout", TestContext.Current.CancellationToken);
+
+        // Then
+        Assert.NotNull(found);
+        Assert.Equal(underscored, found.Ref);
+        Assert.Equal(["abc1234/manifest.json"], found.Manifests);
+        Assert.Equal(
+            [("JSdotNet/Backlog", "evidence/claude-guest-checkout"), ("JSdotNet/Backlog", underscored)],
+            folders.BranchesAsked);
+    }
+
     [Theory]
     [InlineData("claude/guest-checkout", new[] { "evidence/claude-guest-checkout" })]
     [InlineData("Feature/Guest_Checkout", new[] { "evidence/feature-guest-checkout", "evidence/Feature-Guest_Checkout" })]
