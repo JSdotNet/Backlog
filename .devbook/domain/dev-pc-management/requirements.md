@@ -270,7 +270,7 @@ The system tools pane SHALL reach every control from the keyboard in reading ord
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Dialog_open, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.No_dialog]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Dialog_open, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.No_dialog]
 ```
 
 Escape in one of the system tools pane's dialogs SHALL close that dialog and leave the pane open.

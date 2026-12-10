@@ -2374,10 +2374,9 @@
 
     /// <summary>"Create from this machine": the catalog written already holds what
     /// the hosts here have installed, so the first check shows the machine as it
-    /// is rather than an empty list to fill by hand.</summary>
-    /// <summary>Keeps what the port said about the catalog it wrote over the re-read's
-    /// "showing tools" line: the counts and what was left out of the catalog
-    /// (dev-pc-management requirements, "Creating a catalog from this machine says what
+    /// is rather than an empty list to fill by hand. Its own message is kept over the
+    /// re-read's "showing tools" line: the counts and what was left out of the
+    /// catalog (dev-pc-management requirements, "Creating a catalog from this machine says what
     /// it left out") are said once, here, and nowhere else.</summary>
     private Task CreateCatalogAsync() => RunCatalogEditAsync(CreateKey, () => DevTools.CreateCatalogFromMachineAsync(), keepMessage: true);
 
