@@ -168,8 +168,8 @@ related: [.devbook/domain/work/domain.plan.md#planning-priority]
 
 Decide what matters most across projects at once, and record it in the plan
 rather than in each project. The plan's priority is its own judgement:
-[a task's priority never overwrites it](domain.plan.invariants.md#invariant-the-task-priority-never-overwrites-the-plan)
-and [setting it never touches the task](domain.plan.invariants.md#invariant-planning-priority-never-touches-the-task),
+[a task's priority does not overwrite it](domain.plan.invariants.md#invariant-the-task-priority-never-overwrites-the-plan)
+and [setting it leaves the task as it was](domain.plan.invariants.md#invariant-planning-priority-never-touches-the-task),
 so reprioritising a quarter does not mean editing a dozen issues.
 
 ## Dependency planning
@@ -200,12 +200,12 @@ Record what has to land before what, between any two things in the plan: item to
 item, item to milestone, milestone to item. The order is stated once, and
 everything read off the plan respects it.
 
-- The three rejections refuse to store: an
+- The three rejections store nothing: an
   [unknown node](domain.plan.invariants.md#invariant-a-dependency-names-a-node-in-the-plan),
   [a node waiting for itself](domain.plan.invariants.md#invariant-nothing-waits-for-itself)
   and [a cycle](domain.plan.invariants.md#invariant-a-cycle-is-refused).
 - The contradiction check
-  [never refuses anything](domain.invariants.md#invariant-a-contradiction-is-reported-never-corrected):
+  [only reports](domain.invariants.md#invariant-a-contradiction-is-reported-never-corrected):
   dates that do not fit are a normal, temporary state, shown by the arrow that
   doubles back through the gutter.
 - Cycle detection walks the whole graph reachable from the target, so the root
@@ -217,8 +217,8 @@ everything read off the plan respects it.
 type: sub-feature
 ```
 
-[A cycle is refused](domain.plan.invariants.md#invariant-a-cycle-is-refused) and
-the reason is reported, because no order could execute a circular plan.
+[A dependency that would close a cycle is not stored](domain.plan.invariants.md#invariant-a-cycle-is-refused)
+and the reason is reported, because no order could execute a circular plan.
 
 ### Surfacing contradictions instead of fixing them
 
@@ -472,7 +472,7 @@ Add planned work, change it, and take it off the plan, from the place the plan i
 read. Dates move, priorities change, and what something waits for turns up late.
 
 An edit submits the whole item (title, window, priority, repositories, lane,
-notes), because a partial edit cannot tell "leave this alone" from "clear this".
+notes), because a partial edit has no way to tell "leave this alone" from "clear this".
 The item's identity survives every edit, so anything waiting on it still is.
 
 Naming a repository is optional: an item saved with none lands in the band for
@@ -487,7 +487,7 @@ related: [.devbook/domain/work/features.plan.md#refusing-a-circular-plan]
 
 Add and remove dependencies while looking at the item that has them. A dependency
 is answered on the spot, not when the rest of the edit is saved, because it can be
-refused for a reason no field explains: it would make the plan circular.
+turned down for a reason no field explains: it would make the plan circular.
 
 ### Refusing an edit rather than half-applying it
 
@@ -495,9 +495,9 @@ refused for a reason no field explains: it would make the plan circular.
 type: sub-feature
 ```
 
-An edit that cannot stand, such as one with no title or with dates that do not
+An edit that does not hold up, such as one with no title or with dates that do not
 make a window, changes nothing. It says why without closing the editor, so a
-refusal never looks like a save.
+turned-down edit does not look like a save.
 
 ## Publishing planned intent for observation
 

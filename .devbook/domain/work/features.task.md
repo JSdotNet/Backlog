@@ -15,7 +15,7 @@ type: feature
 related: [.devbook/domain/inbox/features.md#routing]
 ```
 
-Create tasks manually or from triaged inbox items. New tasks default to `draft`.
+Create tasks manually or from triaged inbox items. New tasks start as drafts.
 A new task captures:
 
 - its title and body;
@@ -133,10 +133,10 @@ under. A task with none is not estimated, which is a normal state. A re-estimate
 the size* changes, not when time passes.
 
 An AI assistant may derive the estimate from the task's content, and a person
-can always set or correct it by hand. The deriving is not built yet. This feature
+sets or corrects it by hand whenever they choose. The deriving is not built yet. This feature
 makes the value **registrable and visible**, so a roadmap item that gathers this task
 [adds up](features.plan.md#gathering-work-under-an-item-and-totalling-its-effort) the points
-registered here. An unestimated task is counted as unestimated there, never as zero.
+registered here. An unestimated task is counted as unestimated there, not as zero.
 
 ## Open-work report
 
@@ -325,7 +325,7 @@ depends-on: [.devbook/domain/work/features.task.md#task-creation]
 related: [.devbook/domain/work/features.task.md#projection]
 ```
 
-Let one task target multiple repositories (`repo_ids[]`) as a
+Let one task target multiple repositories as a
 single source of truth: one item, one priority, one status, in one view across all contexts.
 
 ## Projection
@@ -445,9 +445,9 @@ type: sub-feature
 related: [.devbook/domain/work/domain.plan.md#roadmap-item, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
 ```
 
-Dropped and never built: it would have turned a linked task into a Roadmap Item. The owner decided against it, and the target setting for what happened to the original task was removed. A linked
+Dropped and not built: it would have turned a linked task into a Roadmap Item. The owner decided against it, and the target setting for what happened to the original task was removed. A linked
 task reaches the roadmap only through its [plan label](domain.md#source-label),
-and [a sync never creates a Roadmap Item](requirements.task.md#requirement-a-sync-never-creates-a-roadmap-item).
+and [a sync creates no Roadmap Item](requirements.task.md#requirement-a-sync-never-creates-a-roadmap-item).
 
 ## Search, filter and organize
 
@@ -651,7 +651,7 @@ related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook
 
 Ask questions about the work currently in view and get an answer grounded in it.
 The answer comes from the tasks the active filters leave visible plus
-the loaded backlog knowledge, not the entire backlog. Entries that were opened but never
+the loaded backlog knowledge, not the entire backlog. Entries that were opened but not
 edited are left out. The assembled context is capped so a large backlog
 degrades into a partial answer rather than a failure. AI assistance is opt-in
 and the product stays fully usable with it off.
