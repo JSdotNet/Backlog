@@ -389,6 +389,36 @@ public sealed class SessionsPaneTests
             Assert.Equal("true", second.Find("[data-testid='sessions-view-live']").GetAttribute("aria-pressed")));
     }
 
+    [Fact]
+    public async Task Reopened_after_narrowing()
+    {
+        // Given the reader left the list on All, one machine and Group by Repository
+        using var context = Context(Sample);
+        var first = context.Render<SessionsPane>();
+        ShowAll(first);
+        first.WaitForAssertion(() => Assert.NotEmpty(first.FindAll("[data-testid='sessions-machine-filter'] select")));
+        first.Find("[data-testid='sessions-machine-filter'] select").Change("tower");
+        GroupBy(first, "repository");
+        first.WaitForAssertion(() =>
+        {
+            Assert.Equal("true", first.Find("[data-testid='sessions-view-all']").GetAttribute("aria-pressed"));
+            Assert.Equal("tower", first.Find("[data-testid='sessions-machine-filter'] select").GetAttribute("value"));
+            Assert.Equal("repository", first.Find("[data-testid='sessions-grouping-filter'] select").GetAttribute("value"));
+        });
+
+        // When the reader closes the list and opens it again
+        await context.DisposeComponentsAsync();
+        var second = context.Render<SessionsPane>();
+
+        // Then it shows Live, All machines and Group by When
+        second.WaitForAssertion(() =>
+        {
+            Assert.Equal("true", second.Find("[data-testid='sessions-view-live']").GetAttribute("aria-pressed"));
+            AssertAllEnvironments(second);
+            Assert.Equal("when", second.Find("[data-testid='sessions-grouping-filter'] select").GetAttribute("value"));
+        });
+    }
+
     // --- The environment ---------------------------------------------------
 
     /// <summary>

@@ -144,6 +144,141 @@ public class LoopToolsTests
         Assert.Null(answer.Waiting);
     }
 
+    // --- The sessions requirements, case by case -------------------------------------------
+
+    /// <summary>Three dispatched sessions, each Started by the Manager and reading
+    /// <paramref name="state"/> in the session list.</summary>
+    private StubSessionSource DispatchedSessions(AgentSessionState state)
+    {
+        for (var i = 1; i <= 3; i++)
+        {
+            _requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon.AddHours(-1))
+                with { State = SessionRequestState.Started, ClaimedBy = "manager-session", SessionId = $"local_{i}" });
+        }
+
+        return new StubSessionSource(
+            StubSessionSource.Claude("session-1", "local_1", state: state),
+            StubSessionSource.Claude("session-2", "local_2", state: state),
+            StubSessionSource.Claude("session-3", "local_3", state: state));
+    }
+
+    [Fact]
+    public async Task Three_sessions_wait_on_questions()
+    {
+        // Given three dispatched sessions each hold an open question, so the session list reads
+        // them Waiting, under a Manager whose limit of three they would fill if they counted
+        var sessions = DispatchedSessions(AgentSessionState.Waiting);
+        _requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon));
+        var tools = new LoopTools(_register, _clock, _requests, _questions, new CapacityReader(sessions, _requests, null, null, null, _clock));
+
+        // When a Manager checks its capacity
+        var answer = await tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, maxSessions: 3, cancellationToken: Ct);
+
+        // Then none of the three counts as working
+        Assert.Equal(0, answer.Capacity!.WorkingSessions);
+        // And it may start the next session request
+        Assert.True(answer.Capacity.HasRoom);
+        Assert.Equal(1, answer.Waiting!.SessionRequests);
+    }
+
+    [Fact]
+    public async Task Sessions_waiting_on_questions()
+    {
+        // Given a Manager with a limit of three sessions
+        // And three dispatched sessions all Waiting, on a machine whose load the app measures
+        var sessions = DispatchedSessions(AgentSessionState.Waiting);
+        var tools = new LoopTools(_register, _clock, _requests, _questions, new CapacityReader(sessions, _requests, null, null, new HeldLoad(new MachineLoad(42.5, 7.25)), _clock));
+        _requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon));
+
+        // When it checks in with a request waiting
+        var answer = await tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, maxSessions: 3, cancellationToken: Ct);
+
+        // Then the answer says there is room, from what the app measured against the limit it sent:
+        // no working session of the three dispatched, and the machine's CPU and free memory
+        Assert.True(answer.Capacity!.HasRoom);
+        Assert.Empty(answer.Capacity.HeldBy);
+        Assert.Equal(0, answer.Capacity.WorkingSessions);
+        Assert.Equal(42.5, answer.Capacity.CpuPercent);
+        Assert.Equal(7.25, answer.Capacity.FreeMemoryGb);
+        Assert.Equal(3, answer.Capacity.Limits.Sessions);
+    }
+
+    [Fact]
+    public async Task Own_limits()
+    {
+        // Given a Manager that checks in with a usage limit of 50%
+        _requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon));
+        var tools = new LoopTools(_register, _clock, _requests, _questions, new MeasuredCapacity(working: 0, usage: 60, cpu: 10, free: 16));
+
+        // When plan usage reads 60%
+        var answer = await tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, maxUsagePercent: 50, cancellationToken: Ct);
+
+        // Then the answer says there is no room and names the usage limit
+        Assert.False(answer.Capacity!.HasRoom);
+        Assert.Equal(["usage"], answer.Capacity.HeldBy);
+        Assert.Equal(50, answer.Capacity.Limits.UsagePercent);
+    }
+
+    [Fact]
+    public async Task The_person_pauses_the_queue()
+    {
+        // Given a Manager at its usage limit
+        // And two session requests in a paused queue
+        _requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon));
+        _requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon));
+        await _requests.SetPausedAsync(true, Ct);
+        var tools = new LoopTools(_register, _clock, _requests, _questions, new MeasuredCapacity(working: 0, usage: 84, cpu: 10, free: 16));
+
+        // When it checks in
+        var answer = await tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
+
+        // Then the answer carries no session request waiting
+        Assert.Equal(0, answer.Waiting!.SessionRequests);
+        // And the Manager reads Listening
+        var stored = (await _register.GetAsync("manager-session", Ct))!.CheckIn;
+        Assert.Equal(LoopState.Listening, LoopSessions.StateAt(stored, LoopProcess.Alive, Noon));
+    }
+
+    [Fact]
+    public async Task The_person_pauses_the_Manager()
+    {
+        // Given a Listening Manager, with a session request waiting for it
+        var monitor = new LoopSessionMonitor(_register, clock: _clock);
+        Assert.Null((await _tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct)).Command);
+        _requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon));
+
+        // When the person pauses it and it next checks in
+        await monitor.SetCommandAsync("manager-session", LoopCommand.Pause, Ct);
+        var paused = await _tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
+
+        // Then the answer carries pause
+        Assert.Equal("pause", paused.Command);
+        // And the Manager starts no request until an answer carries resume: the answer that hands
+        // it the waiting request carries pause beside it, and the Manager does no work on pause.
+        // The app holds no request back on pause — obeying it is the Manager's
+        // (LoopSessionView: "it does no work and keeps checking in"); that pause holds on every
+        // check-in until resume is A_paused_Manager_s_check_ins_carry_pause_until_it_is_resumed.
+        Assert.Equal(1, paused.Waiting!.SessionRequests);
+    }
+
+    [Fact]
+    public async Task A_paused_Manager_s_check_ins_carry_pause_until_it_is_resumed()
+    {
+        // Given a Manager the person paused
+        var monitor = new LoopSessionMonitor(_register, clock: _clock);
+        await _tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
+        await monitor.SetCommandAsync("manager-session", LoopCommand.Pause, Ct);
+
+        // When it checks in twice, then the person resumes it and it checks in again
+        var first = await _tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
+        var second = await _tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
+        await monitor.SetCommandAsync("manager-session", LoopCommand.Resume, Ct);
+        var resumed = await _tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
+
+        // Then every check-in before the resume carries pause, and the one after carries resume
+        Assert.Equal(["pause", "pause", "resume"], new[] { first.Command, second.Command, resumed.Command });
+    }
+
     // --- The loop's limits and the app's reading (local ADR 0051 §4) ----------------------
 
     [Fact]
@@ -360,6 +495,12 @@ public class LoopToolsTests
 
             return Task.FromResult(new CapacityReading(working, usage, cpu, free, limits));
         }
+    }
+
+    /// <summary>The machine's load, as measured.</summary>
+    private sealed class HeldLoad(MachineLoad load) : IMachineLoad
+    {
+        public Task<MachineLoad> ReadAsync(CancellationToken cancellationToken = default) => Task.FromResult(load);
     }
 
     /// <summary>A capacity reader whose store fails, breaking its own never-throws contract.</summary>

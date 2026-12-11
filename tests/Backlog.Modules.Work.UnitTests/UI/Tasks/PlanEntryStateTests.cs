@@ -1,5 +1,7 @@
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 
+using Bunit;
+
 namespace Backlog.Modules.Work.UI.UnitTests;
 
 /// <summary>
@@ -272,5 +274,48 @@ public sealed class PlanEntryStateTests
             [(prompt.Id, PlanEntryQueueState.Ready), (check.Id, PlanEntryQueueState.LeftForYou)],
             states.Select(pair => (pair.Row.Id, pair.State.State)));
         Assert.Empty(host.State.PlanEntryStatesOf(" "));
+    }
+
+    // --- The sessions requirements, case by case ---------------------------------
+
+    [Fact]
+    public async Task A_plan_nobody_queued()
+    {
+        // Given the plan +zero-trust-auth is not queued
+        // And it has a ready prompt entry, a prompt entry that waits on it and a draft prompt entry
+        using var host = await TasksPaneHost.CreateAsync("JSdotNet/Backlog");
+        var ready = await host.WriteEntryAsync("# Rotate the keys\n`prompt` `!ready` `+zero-trust-auth`\n\nDo it.\n");
+        var after = await host.WriteEntryAsync($"# Revoke the old keys\n`prompt` `!ready` `+zero-trust-auth` `after:{ready.Id}`\n\nThen this.\n");
+        var draft = await host.WriteEntryAsync("# Audit the tokens\n`prompt` `!draft` `+zero-trust-auth`\n\nLater.\n");
+        await host.State.SelectAsync(null);
+
+        // When the person opens Tasks
+        var pane = host.Context.Render<TasksPane>();
+
+        // Then the first reads "Ready" and the other two read "Waiting"
+        Assert.NotNull(pane.Find("[data-testid='entry-list']"));
+        var states = host.State.PlanEntryStatesOf("+zero-trust-auth");
+        Assert.Equal(
+            [(ready.Id, "Ready"), (after.Id, "Waiting"), (draft.Id, "Waiting")],
+            states.Select(pair => (pair.Row.Id, pair.State.Label)));
+    }
+
+    [Fact]
+    public async Task A_finished_entry_that_landed()
+    {
+        // Given an entry whose pull request merged into plan/zero-trust-auth
+        using var host = await TasksPaneHost.CreateAsync("JSdotNet/Backlog");
+        var row = await host.WriteEntryAsync("# Rotate the keys\n`prompt` `!in-progress` `+zero-trust-auth`\n\nDo it.\n");
+        var pr = new EntryPullRequestLink("JSdotNet/Backlog", 1852);
+        row.PullRequestLinks = [pr];
+        row.PullRequestStatuses = new Dictionary<EntryPullRequestLink, LinkedPullRequest> { [pr] = new(LinkedPullRequestState.Merged) { BaseRefName = "plan/zero-trust-auth" } };
+
+        // When the entry is marked Done
+        host.State.BeginEdit(row);
+        host.State.OnRawTextInput(row, "# Rotate the keys\n`prompt` `!done` `+zero-trust-auth`\n\nDo it.\n");
+        await host.State.EndEditAsync(row);
+
+        // Then it reads "Done", not "Landed"
+        Assert.Equal("Done", host.State.PlanEntryStateOf(row, PlanRun.From(Request))!.Label);
     }
 }

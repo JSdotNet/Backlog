@@ -1,5 +1,8 @@
 using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Sessions.UI;
 using Backlog.Tests;
+using Bunit;
+using Microsoft.Extensions.DependencyInjection;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -90,14 +93,17 @@ public sealed class SessionAlertPublisherTests
     }
 
     [Fact]
-    public async Task Archiving_the_runs_session_closes_its_alert()
+    public async Task The_cause_clears()
     {
+        // Given an Open alert that a weekly update needs the person
         await NeedsYouAsync();
         var publisher = Publisher();
         await publisher.SweepAsync(Ct);
 
+        // When the person archives that run's session
         _sessions.Archive("run-1");
 
+        // Then the alert closes
         Assert.Equal((0, 1), await publisher.SweepAsync(Ct));
         var alert = Assert.Single(_ledger.Views);
         Assert.Equal(NotificationState.Closed, alert.State);
@@ -105,23 +111,25 @@ public sealed class SessionAlertPublisherTests
     }
 
     [Fact]
-    public async Task A_run_that_finishes_review_ready_closes_every_earlier_failed_alert_of_its_schedule_naming_itself()
+    public async Task The_schedule_recovers()
     {
+        // Given an Open Failed alert for a weekly update's Tuesday run (and one for the run before it)
         await FailAsync("run-1");
         await FailAsync("run-2");
         var publisher = Publisher();
         Assert.Equal((2, 0), await publisher.SweepAsync(Ct));
 
+        // When its run that began on Wednesday 11 November at 05:40 finishes Review ready
         await ReportAsync(ScheduledRunEvent.Started, "run-3");
         await ReportAsync(ScheduledRunEvent.Finished, "run-3", "review-ready");
 
+        // Then the alert closes with the reason "Handled: the Wed 11 Nov 05:40 run finished Review ready"
         Assert.Equal((0, 2), await publisher.SweepAsync(Ct));
         Assert.All(_ledger.Views, view =>
         {
             Assert.Equal(NotificationState.Closed, view.State);
             Assert.Equal("Handled: the Wed 11 Nov 05:40 run finished Review ready", view.CloseReason);
         });
-        Assert.Equal((0, 0), await Publisher().SweepAsync(Ct));
     }
 
     [Fact]
@@ -142,14 +150,18 @@ public sealed class SessionAlertPublisherTests
     }
 
     [Fact]
-    public async Task A_later_run_that_fails_again_leaves_the_earlier_failed_alert_open_and_raises_its_own()
+    public async Task The_next_run_fails_too()
     {
+        // Given an Open Failed alert for a schedule's run
         await FailAsync("run-1");
         var publisher = Publisher();
         Assert.Equal((1, 0), await publisher.SweepAsync(Ct));
 
+        // When its next run fails as well
         await FailAsync("run-2");
 
+        // Then the first alert stays open
+        // And the second run raises its own
         Assert.Equal((1, 0), await publisher.SweepAsync(Ct));
         Assert.Equal(
             ["failed:schedule:weekly-update:run-1", "failed:schedule:weekly-update:run-2"],
@@ -157,31 +169,39 @@ public sealed class SessionAlertPublisherTests
     }
 
     [Fact]
-    public async Task Archiving_a_failed_run_still_closes_its_alert_as_archived()
+    public async Task Archived_and_recovered()
     {
+        // Given a failed run whose session the person archived
         await FailAsync("run-1");
         var publisher = Publisher();
         await publisher.SweepAsync(Ct);
-
         _sessions.Archive("run-1");
+        // And a later run that finished Review ready
         await ReportAsync(ScheduledRunEvent.Finished, "run-2", "review-ready");
 
-        Assert.Equal((0, 1), await publisher.SweepAsync(Ct));
+        // When Backlog reads the schedule
+        var swept = await publisher.SweepAsync(Ct);
+
+        // Then the run's Failed alert closes with the reason "Run archived"
+        Assert.Equal((0, 1), swept);
         Assert.Equal("Run archived", Assert.Single(_ledger.Views).CloseReason);
     }
 
     [Fact]
-    public async Task A_held_schedules_next_skip_raises_no_second_alert()
+    public async Task A_held_sweep_skips_again()
     {
+        // Given an issue sweep that reads Held and has raised its alert
         await NeedsYouAsync();
         await ReportAsync(ScheduledRunEvent.Skipped, "run-2");
         var publisher = Publisher();
         await publisher.SweepAsync(Ct);
         var raised = _ledger.Views.Count;
 
+        // When its next run skips itself too
         _time.Advance(TimeSpan.FromDays(7));
         await ReportAsync(ScheduledRunEvent.Skipped, "run-3");
 
+        // Then no second alert is raised
         Assert.Equal((0, 0), await publisher.SweepAsync(Ct));
         Assert.Equal(raised, _ledger.Views.Count);
         Assert.Contains(_ledger.Views, view => view.Title == "Weekly update is held" && view.IsOpen);
@@ -229,8 +249,9 @@ public sealed class SessionAlertPublisherTests
     }
 
     [Fact]
-    public async Task A_dispatcher_archived_while_requests_wait_raises_one_alert_that_counts_them()
+    public async Task The_Manager_stops_with_requests_waiting()
     {
+        // Given a Manager with three session requests waiting
         _sessions.Add("manager-1");
         await CheckInAsync();
         for (var i = 0; i < 3; i++)
@@ -238,8 +259,10 @@ public sealed class SessionAlertPublisherTests
             _requests.Add(new SessionRequest(Guid.NewGuid(), SessionRequestKind.Entry, Guid.NewGuid(), null, "JSdotNet/Backlog", @"D:\Repos\Backlog", SessionRequestState.Requested, null, null, null, Due));
         }
 
+        // When its session is archived
         _sessions.Archive("manager-1");
 
+        // Then one alert says the dispatcher stopped and how many requests wait
         Assert.Equal((1, 0), await Publisher().SweepAsync(Ct));
         var alert = Assert.Single(_ledger.Views);
         Assert.Equal("Session dispatcher stopped", alert.Title);
@@ -287,6 +310,87 @@ public sealed class SessionAlertPublisherTests
 
         Assert.Equal((1, 0), await Publisher().SweepAsync(Ct));
         Assert.StartsWith("1 answer delivery waits for it.", Assert.Single(_ledger.Views).Summary, StringComparison.Ordinal);
+    }
+
+    // --- The alert requirements, case by case ----------------------------------------------
+
+    [Fact]
+    public async Task Another_schedule_s_run()
+    {
+        // Given an Open Failed alert for one schedule
+        await FailAsync("sweep-1", schedule: "nightly-sweep");
+        var publisher = Publisher();
+        Assert.Equal((1, 0), await publisher.SweepAsync(Ct));
+
+        // When another schedule's run finishes Review ready
+        await ReportAsync(ScheduledRunEvent.Started, "run-2");
+        await ReportAsync(ScheduledRunEvent.Finished, "run-2", "review-ready");
+
+        // Then the alert stays open
+        Assert.Equal((0, 0), await publisher.SweepAsync(Ct));
+        Assert.Equal("Nightly sweep failed", Assert.Single(_ledger.Views, view => view.IsOpen).Title);
+    }
+
+    [Fact]
+    public async Task Another_alert_kind()
+    {
+        // Given an Open Needs you alert for a schedule's run
+        await ReportAsync(ScheduledRunEvent.Started, "run-1");
+        await NeedsYouAsync();
+        var publisher = Publisher();
+        Assert.Equal((1, 0), await publisher.SweepAsync(Ct));
+
+        // When a later run of that schedule finishes Review ready
+        _time.Advance(TimeSpan.FromMinutes(5));
+        await ReportAsync(ScheduledRunEvent.Started, "run-2");
+        await ReportAsync(ScheduledRunEvent.Finished, "run-2", "review-ready");
+
+        // Then the Needs you alert stays open
+        Assert.Equal((0, 0), await publisher.SweepAsync(Ct));
+        Assert.Equal("Weekly update needs you", Assert.Single(_ledger.Views, view => view.IsOpen).Title);
+    }
+
+    [Fact]
+    public async Task Ready_for_review()
+    {
+        // Given a run that reported work ready for review
+        await ReportAsync(ScheduledRunEvent.Started, "run-1");
+        await ReportAsync(ScheduledRunEvent.Finished, "run-1", "review-ready");
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddSingleton<IAgentSessionSource>(new StubSessionSource(StubSessionSource.Claude("run-1", "local_run")));
+        context.Services.AddSingleton<IDeliveryRunSource>(new SessionsPaneTests.StubRunSource([], []));
+        context.Services.AddSingleton<TimeProvider>(_time);
+        context.Services.AddSingleton<IScheduleRegister>(_schedules);
+
+        // When the schedule reads Review ready: the alerts are swept and the person opens the Schedules page
+        var swept = await Publisher().SweepAsync(Ct);
+        var pane = context.Render<SessionsPane>();
+        pane.WaitForElement("[data-testid='sessions-open-schedules']").Click();
+
+        // Then the row shows it and no alert is raised
+        pane.WaitForAssertion(() => Assert.Equal(
+            "Review ready",
+            pane.Find("[data-testid='schedules-row'][data-schedule='weekly-update'] [data-testid='schedules-row-chip']").TextContent.Trim()));
+        Assert.Equal((0, 0), swept);
+        Assert.Empty(_ledger.Views);
+    }
+
+    [Fact]
+    public async Task The_Brain_tender_stops_with_nothing_waiting()
+    {
+        // Given a Brain tender with no work waiting
+        _sessions.Add("tender-1");
+        await _loops.CheckInAsync(LoopSessions.CheckIn("tender-1", LoopKind.BrainTender, LoopActivity.Listening, 30, LoopHeldWork.None, _time.GetUtcNow()), Ct);
+
+        // When its process ends
+        _sessions.Finish("tender-1");
+
+        // Then it reads Not running and no alert is raised
+        var reading = Assert.Single(await new LoopSessionMonitor(_loops, _sessions, _time).ReadAsync(Ct));
+        Assert.Equal(LoopState.NotRunning, reading.State);
+        Assert.Equal((0, 0), await Publisher().SweepAsync(Ct));
+        Assert.Empty(_ledger.Views);
     }
 
     // --- the session reading's window (local ADR 0051 §5) ----------------------------------
@@ -409,16 +513,19 @@ public sealed class SessionAlertPublisherTests
     }
 
     [Fact]
-    public async Task Turning_the_sessions_area_back_on_raises_again_an_alert_whose_cause_still_holds()
+    public async Task The_flag_is_turned_on_again()
     {
+        // Given a schedule that reads Needs you, whose alert closed when the sessions flag was turned off
         await NeedsYouAsync();
         var publisher = Publisher();
         await publisher.SweepAsync(Ct);
         _enabled = false;
         await publisher.SweepAsync(Ct);
 
+        // When the person turns the flag on again
         _enabled = true;
 
+        // Then one alert that the schedule needs the person is raised again
         Assert.Equal((1, 0), await publisher.SweepAsync(Ct));
         Assert.Equal((0, 0), await Publisher().SweepAsync(Ct));
         var raised = Assert.Single(_ledger.Views, view => view.IsOpen);
@@ -532,6 +639,13 @@ public sealed class SessionAlertPublisherTests
             {
                 DesktopSessionId = desktopId
             });
+
+        /// <summary>The session's process ends: it reads Finished, not archived.</summary>
+        public void Finish(string id)
+        {
+            var index = _held.FindIndex(session => session.Id == id);
+            _held[index] = _held[index] with { State = AgentSessionState.Finished };
+        }
 
         public void Archive(string id)
         {

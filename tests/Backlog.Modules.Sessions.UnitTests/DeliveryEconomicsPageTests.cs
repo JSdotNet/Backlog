@@ -126,22 +126,27 @@ public sealed class DeliveryEconomicsPageTests
     }
 
     [Fact]
-    public void Pressing_copy_puts_the_request_on_the_clipboard_and_says_so()
+    public void The_person_presses_a_card_s_button()
     {
+        // Given a lesson card that points to a cheaper configuration for Implement
         using var context = Context();
         var copy = context.JSInterop.Setup<bool>("backlogClipboard.copy", _ => true);
         copy.SetResult(true);
         var page = Render(context, Mixed());
-
         page.WaitForAssertion(() => Assert.NotNull(page.Find("[data-testid='economics-lesson-copy-button']")));
+        var before = context.JSInterop.Invocations.Count;
+
+        // When the person presses its button
         page.Find("[data-testid='economics-lesson-copy-button']").Click();
 
+        // Then the request is on the clipboard and the overlay is unchanged: the press does nothing but copy
         page.WaitForAssertion(() =>
         {
             Assert.Equal("Copied", page.Find("[data-testid='economics-lesson-copy-result']").TextContent.Trim());
 
             var request = Assert.Single(copy.Invocations).Arguments[0] as string;
             Assert.StartsWith("Use devbook-config:local to set the Implement phase of flow-code in my personal overlay: its model to sonnet, its effort to high.", request, StringComparison.Ordinal);
+            Assert.All(context.JSInterop.Invocations.Skip(before), call => Assert.Equal("backlogClipboard.copy", call.Identifier));
         });
     }
 

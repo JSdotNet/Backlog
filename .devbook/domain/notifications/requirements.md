@@ -953,7 +953,7 @@ The system SHALL raise an info alert about a remark left on a Devbook chapter on
 ```meta
 type: requirement
 related: [.devbook/domain/sessions/requirements.md#schedules-and-their-runs, .devbook/domain/sessions/requirements.md#loop-sessions]
-tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionAlertPublisherTests.A_dispatcher_archived_while_requests_wait_raises_one_alert_that_counts_them, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionAlertPublisherTests.A_run_that_needs_you_is_published_once_however_many_sweeps_see_it, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionAlertPublisherTests.A_stalled_loop_alerts_once_and_closes_when_it_checks_in_again, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionAlertPublisherTests.Clearing_one_cause_leaves_the_others_open]
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionAlertPublisherTests.The_Manager_stops_with_requests_waiting, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionAlertPublisherTests.A_run_that_needs_you_is_published_once_however_many_sweeps_see_it, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionAlertPublisherTests.A_stalled_loop_alerts_once_and_closes_when_it_checks_in_again, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionAlertPublisherTests.Clearing_one_cause_leaves_the_others_open]
 ```
 
 The system SHALL publish one Alert per cause when a schedule or a loop session needs the person, attributed to "Backlog · &lt;repository&gt; · Schedules" or "Backlog · Sessions", and SHALL close it when Sessions reports the cause cleared.

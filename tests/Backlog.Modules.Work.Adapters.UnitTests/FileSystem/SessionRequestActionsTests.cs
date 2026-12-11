@@ -298,4 +298,66 @@ public sealed class SessionRequestActionsTests : IDisposable
         Assert.False(await actions.IsPausedAsync(Ct));
         await Assert.ThrowsAsync<InvalidOperationException>(() => actions.SetPausedAsync(true, Ct));
     }
+
+    // --- The sessions requirements, case by case ---------------------------------
+
+    [Fact]
+    public async Task No_dispatcher_runs_for_days()
+    {
+        // Given a request was made while no dispatcher was running
+        var store = Store();
+        IEntrySessionRequests actions = new SessionRequestActions(store, clock: _clock);
+        var request = await actions.RequestAsync(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Ct);
+
+        // When a dispatcher starts days later
+        _clock.Advance(TimeSpan.FromDays(4));
+        var received = await Store().NextAsync(Ct);
+
+        // Then it receives that request
+        Assert.NotNull(received);
+        Assert.Equal(request.Id, received.Id);
+    }
+
+    [Fact]
+    public async Task The_person_cancels_a_waiting_request()
+    {
+        // Given a request is Requested
+        var store = Store();
+        IEntrySessionRequests actions = new SessionRequestActions(store, clock: _clock);
+        var request = await actions.RequestAsync(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Ct);
+
+        // When the person cancels it on the entry
+        Assert.True(await actions.CancelAsync(request.Id, Ct));
+
+        // Then the request is Cancelled and no dispatcher receives it
+        Assert.Equal(SessionRequestState.Cancelled, (await store.GetAsync(request.Id, Ct))!.State);
+        Assert.Null(await store.NextAsync(Ct));
+    }
+
+    [Fact]
+    public async Task The_started_session_picks_the_entry_up()
+    {
+        // Given an entry request a dispatcher reported as Started with a session id
+        var store = Store();
+        IEntrySessionRequests actions = new SessionRequestActions(store, clock: _clock);
+        var entryId = Guid.NewGuid();
+        var request = await actions.RequestAsync(entryId, "JSdotNet/Backlog", @"D:\Repos\Backlog", Ct);
+        await store.ClaimAsync(request.Id, "manager", Ct);
+        await store.ReportStartedAsync(request.Id, "manager", "session-1", Ct);
+        var entries = new Mcp.FakeTaskItems(Mcp.Entries.Entry("Fix the parser", id: entryId));
+        var tools = new Backlog.Modules.Work.Adapters.Mcp.TrackerTools(
+            entries,
+            new FakeRepositoryDirectory([new TasksRepositoryRef("backlog", "JSdotNet", "Backlog")]),
+            new Mcp.FakeDevbookReferenceResolver(),
+            sessionRequests: store,
+            features: new FakeAppFeatureSettings(SessionFeatures.SessionRequests));
+
+        // When that session calls link_session on the entry
+        await tools.LinkSessionAsync(entryId, "JSdotNet/Backlog", "session-1", cancellationToken: Ct);
+
+        // Then the request is Linked and the entry shows the session instead of the waiting request
+        Assert.Equal(SessionRequestState.Linked, (await store.GetAsync(request.Id, Ct))!.State);
+        Assert.False((await actions.OpenAsync(Ct)).ContainsKey(entryId));
+        Assert.Contains(entries.Links, link => link.Id == entryId && link.ExternalId == "session-1");
+    }
 }
