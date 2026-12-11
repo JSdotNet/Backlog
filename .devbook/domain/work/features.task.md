@@ -67,7 +67,7 @@ even after the item is renamed. Tags stay free-form.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/requirements.task.md#sub-items-and-steps]
+related: [.devbook/domain/work/scenarios.task.md#fill-a-plan-and-tick-its-work-off, .devbook/domain/work/requirements.task.md#sub-items-and-steps]
 ```
 
 Break a task into ordered [steps](domain.task.md#sub-item), each pending or done,
@@ -474,7 +474,7 @@ device remembers.
 
 ```meta
 type: sub-feature
-related: [.devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md, .devbook/domain/work/requirements.task.md#plans-view, .devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/work/features.task.md#task-dependencies, .devbook/domain/work/features.task.md#import, .devbook/domain/work/features.task.md#my-day, .devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md]
+related: [.devbook/domain/work/scenarios.task.md#fill-a-plan-and-tick-its-work-off, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md, .devbook/domain/work/requirements.task.md#plans-view, .devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/work/features.task.md#task-dependencies, .devbook/domain/work/features.task.md#import, .devbook/domain/work/features.task.md#my-day, .devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md]
 ```
 
 Read the Tasks list by plan, beside a plan rail of **Now, across plans**, each plan
@@ -660,7 +660,7 @@ and the product stays fully usable with it off.
 
 ```meta
 type: feature
-related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/requirements.task.md#archive-and-lifecycle]
+related: [.devbook/domain/work/scenarios.task.md#fill-a-plan-and-tick-its-work-off, .devbook/domain/work/domain.task.md#task, .devbook/domain/work/requirements.task.md#archive-and-lifecycle]
 ```
 
 Move tasks between active and archived; archived tasks leave the default views and
