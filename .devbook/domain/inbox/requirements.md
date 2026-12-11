@@ -1854,10 +1854,7 @@ The system SHALL write an item routed To Brain as a new note in the Brain's inbo
 
 #### Scenario: A capture
 
-- **Given** a captured article titled "Event sourcing in practice" and a Brain under the PARA default
-- **When** the reader routes it To Brain
-- **Then** `_inbox` holds a note with that title and the capture's body
-- **And** the item has left the queue as routed
+Proved by: ../brain/scenarios.md#a-capture-filed-to-brain-is-a-note-in-the-inbox-area
 
 #### Scenario: An Inbox note
 
