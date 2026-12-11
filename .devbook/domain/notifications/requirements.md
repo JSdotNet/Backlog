@@ -29,9 +29,7 @@ The system SHALL let a source on a desktop instance publish an Alert or a Questi
 
 #### Scenario: An agent asks a question
 
-- **Given** a Claude session runs on Desktop A
-- **When** it asks "Run the migration against staging?" with the choices Yes and No
-- **Then** Desktop A owns an Open single-choice question that it shows locally
+Proved by: scenarios.md#an-agents-question-waits-in-the-centre
 
 ### Requirement: A question names its subject
 
@@ -306,10 +304,7 @@ The system SHALL list only the open notifications in the owner's centre until th
 
 #### Scenario: Opening the centre
 
-- **Given** Desktop A holds an open question, an open alert and one answered, one acknowledged and one closed notification
-- **When** the person opens the centre
-- **Then** it lists the question and the alert only
-- **And** Show settled reads 3
+Proved by: scenarios.md#an-agents-question-waits-in-the-centre
 
 #### Scenario: Showing the settled ones
 
@@ -433,9 +428,7 @@ The system SHALL keep a notification the person answers or acknowledges in the c
 
 #### Scenario: Answering in the centre
 
-- **Given** two open questions with Show settled off and the second picked
-- **When** the person presses Not now on it
-- **Then** its row reads Answered with "Not now" and stays picked
+Proved by: scenarios.md#an-answer-given-in-the-centre-stays-in-view
 
 #### Scenario: Picking another
 
@@ -486,10 +479,7 @@ The system SHALL treat a reply from a viewer instance as a proposal, and SHALL s
 
 #### Scenario: Answering from the phone
 
-- **Given** Desktop A owns an Open question the paired phone holds
-- **When** the person taps Yes on the phone
-- **Then** Desktop A accepts the reply as the answer
-- **And** the phone shows "Answered from this phone"
+Proved by: scenarios.md#a-reply-from-the-phone-settles-the-question
 
 #### Scenario: The owner is offline
 
@@ -795,10 +785,7 @@ The system SHALL ask "*run* · Approve or revise", its body the gate handoff wit
 
 #### Scenario: The handoff is the body
 
-- **Given** a delivery run at Personal Validation on Desktop A
-- **When** the stage reports its handoff
-- **Then** Desktop A asks the question with the handoff as its body
-- **And** the body names neither the repository nor what each answer does
+Proved by: scenarios.md#the-run-asks-to-be-approved
 
 #### Scenario: The evidence on earlier stages
 
@@ -853,17 +840,11 @@ The system SHALL ask "*run* · Approve or revise", its body the gate handoff wit
 
 #### Scenario: The phone shows the screenshots
 
-- **Given** a Personal Validation question with two screenshots, pulled by the phone
-- **When** the person opens it
-- **Then** the phone shows both images above the handoff
-- **And** an image it cannot fetch or verify shows its file name
+Proved by: scenarios.md#the-phone-shows-the-runs-screenshots
 
 #### Scenario: Approved from the phone
 
-- **Given** a delivery run on Desktop A reaches Personal Validation
-- **When** Desktop A accepts the person's Approve from the phone
-- **Then** the run records the approval
-- **And** Desktop A's session opens the pull request or marks the draft ready for review
+Proved by: scenarios.md#an-approval-from-the-phone-is-the-runs-decision
 
 #### Scenario: Approved with a follow-up
 
@@ -1059,10 +1040,7 @@ The system SHALL let the source that published a notification close it, and SHAL
 
 #### Scenario: The agent no longer needs the answer
 
-- **Given** an Open question from a Claude session
-- **When** the session closes the question
-- **Then** every viewer shows it as Closed
-- **And** a reply sent afterwards is rejected as closed
+Proved by: scenarios.md#a-question-the-agent-withdraws-reads-closed
 
 ### Requirement: A notification closes when its subject ends
 
