@@ -41,11 +41,16 @@ public sealed record DevbookTraceRow(
     string? Proof,
     IReadOnlyList<DevbookTraceFlag> Flags)
 {
-    /// <summary>Whether the row is a rule chapter the viewer marks: a requirement or
-    /// an invariant. A quality scenario or a chapter that only links a test is not.</summary>
+    /// <summary>Whether the row is a claim the viewer marks: a requirement, an
+    /// invariant or a quality scenario. A chapter that only links a test is not.</summary>
     public bool IsRule =>
         string.Equals(Kind, "requirement", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(Kind, "invariant", StringComparison.OrdinalIgnoreCase);
+        || string.Equals(Kind, "invariant", StringComparison.OrdinalIgnoreCase)
+        || IsQuality;
+
+    /// <summary>Whether the row is a quality scenario: its proof is a measurement
+    /// against a budget rather than a test's verdict alone.</summary>
+    public bool IsQuality => string.Equals(Kind, "quality", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The highest rung the row reached. A failed test ran; a skipped one did
     /// not, and stays linked; only <c>passed</c> climbs past "ran", and only a
@@ -73,8 +78,8 @@ public sealed record DevbookTraceFlag(string Flag, string Severity)
 
 /// <summary>
 /// Devbook's trace table for one run, read from the <c>trace.json</c> its check writes
-/// beside the evidence manifest. The Devbook viewer marks each requirement and
-/// invariant heading with the row the table holds for it; a repository whose evidence
+/// beside the evidence manifest. The Devbook viewer marks each requirement,
+/// invariant and quality scenario heading with the row the table holds for it; a repository whose evidence
 /// carries no table has no marks.
 /// </summary>
 public sealed record DevbookTraceTable(
@@ -90,12 +95,20 @@ public sealed record DevbookTraceTable(
     /// <summary>The file devbook's check writes beside the manifest.</summary>
     public const string FileName = "trace.json";
 
+    /// <summary>The evidence manifest the table was joined from, read from the
+    /// <c>manifest.json</c> beside it; null when the evidence holds none there.</summary>
+    public DevbookEvidenceManifest? Manifest { get; init; }
+
+    /// <summary>The evidence ref the table was read from — <c>evidence/main</c> —
+    /// as the Proof fold's source line names it; null when it was not read from one.</summary>
+    public string? EvidenceRef { get; init; }
+
     /// <summary>The commit as a tooltip names it.</summary>
     public string? ShortCommit => Commit is { Length: > 7 } ? Commit[..7] : Commit;
 
     /// <summary>
     /// The rows of one file, keyed by their heading's anchor, lower-cased — rule
-    /// chapters only. Empty when the table holds no row for the file.
+    /// chapters and quality scenarios only. Empty when the table holds no row for the file.
     /// </summary>
     public IReadOnlyDictionary<string, DevbookTraceRow> ForDocument(
         string documentPath,

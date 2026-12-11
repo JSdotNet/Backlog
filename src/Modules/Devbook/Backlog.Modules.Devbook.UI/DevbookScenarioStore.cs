@@ -497,6 +497,10 @@ public sealed class DevbookScenarioImages(DevbookScenarioStore? store) : IDevboo
 {
     public DevbookScenarioCatalog Catalog { get; set; } = DevbookScenarioCatalog.Empty;
 
+    /// <summary>Where the screenshots are read from, for a host that draws one itself —
+    /// a rule chapter's Proof fold.</summary>
+    public DevbookScenarioStore? Store => store;
+
     public RenderFragment? Image(string target, string caption, string? documentPath)
     {
         if (Catalog.Resolve(target, documentPath) is not { } resolution) return null;

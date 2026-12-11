@@ -91,12 +91,42 @@ public sealed class DevbookProofMarkTests : IDisposable
         Assert.Null(DevbookTraceTable.Parse(json));
 
     [Fact]
-    public void Only_requirement_and_invariant_rows_of_the_document_are_marked()
+    public void Requirement_invariant_and_quality_rows_of_the_document_are_marked()
     {
         var rows = DevbookTraceTable.Parse(Trace)!.ForDocument(Document);
 
         Assert.Equal(["coupon-expires", "guest-pays", "invoice-follows-payment", "total-never-negative"], rows.Keys.Order(StringComparer.Ordinal));
-        Assert.Empty(DevbookTraceTable.Parse(Trace)!.ForDocument(".arc42/10-quality.md"));
+
+        var quality = DevbookTraceTable.Parse(Trace)!.ForDocument(".arc42/10-quality.md");
+        Assert.Equal("search-is-fast", Assert.Single(quality).Key);
+        Assert.True(quality["search-is-fast"].IsQuality);
+
+        // A chapter that only links a test is no claim.
+        var linkedOnly = DevbookTraceTable.Parse(Trace.Replace("\"kind\": \"invariant\"", "\"kind\": \"context\"", StringComparison.Ordinal))!;
+        Assert.DoesNotContain("total-never-negative", linkedOnly.ForDocument(Document).Keys);
+    }
+
+    [Fact]
+    public void Each_traced_heading_carries_its_trace_flags_beside_the_mark_a_blocking_one_first()
+    {
+        using var context = new BunitContext();
+        var view = Render(context, new FakeVerdicts(), DevbookTraceTable.Parse(Trace));
+
+        var coupon = view.FindAll(".md-chapter-head")
+            .Single(head => head.TextContent.Contains("Coupon expires", StringComparison.Ordinal));
+        var flags = coupon.QuerySelectorAll("[data-testid='devbook-proof-flag']");
+
+        Assert.Equal(["failed", "name drift"], flags.Select(flag => flag.TextContent.Trim()));
+        Assert.Equal("true", flags[0].GetAttribute("data-blocks"));
+        Assert.Contains("badge--proof-failed", flags[0].ClassName);
+        Assert.Contains("badge--proof-skipped", flags[1].ClassName);
+
+        var mark = coupon.QuerySelector("[data-testid='devbook-proof-mark']")!;
+        Assert.True(mark.CompareDocumentPosition(flags[0]).HasFlag(AngleSharp.Dom.DocumentPositions.Following));
+
+        var guest = view.FindAll(".md-chapter-head")
+            .Single(head => head.TextContent.Contains("Guest pays", StringComparison.Ordinal));
+        Assert.Empty(guest.QuerySelectorAll("[data-testid='devbook-proof-flag']"));
     }
 
     [Fact]
@@ -184,6 +214,34 @@ public sealed class DevbookProofMarkTests : IDisposable
         Assert.Equal("3f9c2e1aa0b", table?.Commit);
         Assert.Equal(2, source.Fetched.Count);
         Assert.Same(table, store.Peek("backlog"));
+        Assert.Equal(DevbookEvidence.DefaultRef, table?.EvidenceRef);
+        // The chosen run's folder lists no manifest: none is fetched, none is read.
+        Assert.Null(table?.Manifest);
+    }
+
+    [Fact]
+    public async Task The_store_reads_the_manifest_beside_the_chosen_table()
+    {
+        var root = TempDir();
+        Write(root, "3f9c2e1/trace.json", Trace);
+        Write(root, "3f9c2e1/manifest.json", """
+            {
+              "version": 1, "branch": "main", "commit": "3f9c2e1aa0b", "ranAt": "2026-12-06T10:00:00Z", "depth": "full",
+              "items": [
+                { "claim": ".devbook/domain/orders/requirements.md#guest-pays", "kind": "test", "path": "tests/guest.trx", "outcome": "passed" },
+                { "claim": ".devbook/arc42/10-quality.md#search-is-fast", "kind": "perf", "path": "perf/search.json", "outcome": "failed", "value": 412, "budget": 300, "unit": "ms" }
+              ]
+            }
+            """);
+        var source = new EvidenceSource(new DevbookEvidence("backlog", DevbookEvidence.DefaultRef, "e1", root,
+            ["3f9c2e1/trace.json", "3f9c2e1/manifest.json"]));
+
+        var table = await new DevbookTraceStore(source).LoadAsync("backlog", TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, table?.Manifest?.Items.Count);
+        Assert.Contains(source.Fetched, file => file.EndsWith("manifest.json", StringComparison.Ordinal));
+        var perf = Assert.Single(table!.Manifest!.ForChapter(".devbook/arc42/10-quality.md#search-is-fast"));
+        Assert.Equal((412d, 300d, "ms"), (perf.Value, perf.Budget, perf.Unit));
     }
 
     [Fact]
