@@ -9,7 +9,7 @@ type: features
 ```meta
 type: feature
 feature-flag: .devbook/domain/sync/context.md#taking-part-in-sync
-related: [.devbook/arc42/adr/guidelines/0012-authentication-external-identity-providers.md, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md, .devbook/domain/sync/domain.md#device, .devbook/domain/sync/domain.md#pairing-code, .devbook/domain/sync/requirements.md#pairing-a-device, .devbook/domain/work/domain.md#device, .devbook/domain/notifications/context.md]
+related: [.devbook/arc42/adr/guidelines/0012-authentication-external-identity-providers.md, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md, .devbook/domain/sync/domain.md#device, .devbook/domain/sync/domain.md#pairing-code, .devbook/domain/sync/requirements.md#pairing-a-device, .devbook/domain/work/domain.md#device, .devbook/domain/notifications/context.md, .devbook/domain/capture/scenarios.md#capture-on-the-phone-and-find-it-on-the-desktop]
 ```
 
 ```mermaid
@@ -50,7 +50,7 @@ Once the code is redeemed, the desktop that showed it asks its person "Pair
 ```meta
 type: feature
 feature-flag: .devbook/domain/sync/context.md#taking-part-in-sync
-related: [.devbook/domain/sync/requirements.md#syncing-between-devices, .devbook/domain/work/features.task.md#multi-device-sync, .devbook/domain/sessions/features.md#sessions-from-another-machine, .devbook/domain/sync/context.md]
+related: [.devbook/domain/sync/requirements.md#syncing-between-devices, .devbook/domain/work/features.task.md#multi-device-sync, .devbook/domain/sessions/features.md#sessions-from-another-machine, .devbook/domain/sync/context.md, .devbook/domain/capture/scenarios.md#capture-on-the-phone-and-find-it-on-the-desktop]
 depends-on: [.devbook/domain/sync/features.md#pairing-a-device]
 ```
 
