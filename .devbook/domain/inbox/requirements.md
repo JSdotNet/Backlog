@@ -26,10 +26,7 @@ The system SHALL file the text in the header's capture field as the title of a n
 
 #### Scenario: A thought typed at the desk
 
-- **Given** the Inbox pane is open
-- **When** the reader types "Ask about the Cosmos emulator" in the capture field and presses Enter
-- **Then** an item titled "Ask about the Cosmos emulator" lands in the queue with no notes
-- **And** the field is empty
+Proved by: scenarios.md#a-thought-typed-at-the-desk-lands-in-the-queue
 
 ### Requirement: Shift+Enter opens the notes editor
 
@@ -286,9 +283,7 @@ The system SHALL decide the chosen item by a triage key through the same act its
 
 #### Scenario: Archiving by key
 
-- **Given** an unprocessed item is chosen
-- **When** the reader presses a
-- **Then** the item is archived
+Proved by: scenarios.md#an-archived-item-gives-way-to-the-next
 
 #### Scenario: A routed item
 
@@ -322,9 +317,7 @@ In triage mode the system SHALL show one item with its place among the rows show
 
 #### Scenario: Archiving the first of three
 
-- **Given** triage mode is open on the first of three items
-- **When** the reader archives it
-- **Then** the second item is shown
+Proved by: scenarios.md#an-archived-item-gives-way-to-the-next
 
 #### Scenario: Deciding the last row
 
@@ -358,9 +351,7 @@ The system SHALL start triage mode on t, move the focus to the chosen item's tag
 
 #### Scenario: Starting triage
 
-- **Given** the list is shown with an unprocessed item chosen
-- **When** the reader presses t
-- **Then** triage mode opens on that item
+Proved by: scenarios.md#triage-opens-on-the-first-item
 
 #### Scenario: Tagging
 
@@ -371,9 +362,7 @@ The system SHALL start triage mode on t, move the focus to the chosen item's tag
 
 #### Scenario: Undoing by key
 
-- **Given** the reader archived an item a moment ago
-- **When** they press u
-- **Then** the item is open again
+Proved by: scenarios.md#an-archive-is-taken-back
 
 ### Requirement: Triage counts the session
 
@@ -814,10 +803,7 @@ When the Inbox empties after decisions this session, the system SHALL show the s
 
 #### Scenario: The last item decided
 
-- **Given** the reader archived 4 items this session while seven deferred items have review dates
-- **When** the last waiting item is decided
-- **Then** the pane counts the 4 archives
-- **And** it lists the five deferred items coming back soonest
+Proved by: scenarios.md#the-emptied-inbox-reports-the-session
 
 #### Scenario: A slice that was already empty
 
@@ -2930,9 +2916,7 @@ The system SHALL let the reader set a due date or put the task in My Day as part
 
 #### Scenario: Due on Friday
 
-- **Given** an unprocessed item in triage mode
-- **When** the reader picks the due date 2026-11-13 and presses r
-- **Then** the task the item became is due on 2026-11-13
+Proved by: scenarios.md#an-item-becomes-a-task-due-on-friday
 
 #### Scenario: Today
 
