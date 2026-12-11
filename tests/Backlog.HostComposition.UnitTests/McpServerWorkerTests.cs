@@ -615,6 +615,30 @@ public sealed class McpServerWorkerTests : IDisposable
         Assert.NotNull(contact.LastHeardAt);
     }
 
+    [Fact]
+    public async Task A_call_without_the_token()
+    {
+        // Given a request is Requested
+        var queue = new InMemorySessionRequestStore();
+        var request = queue.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", DateTimeOffset.UtcNow));
+        var services = new GatedProvider(new ServiceCollection()
+            .AddSingleton<ISessionRequestStore>(queue)
+            .AddSingleton<IAppFeatureSettings>(new SessionRequestsOn())
+            .BuildServiceProvider());
+        var settings = EscapeHatchSettings(FreePort());
+        using var worker = new McpServerWorker(services, settings);
+        await ListeningAsync(worker, settings.McpServerPort);
+        using var client = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{settings.McpServerPort}") };
+
+        // When a caller on this machine waits on the route without the bearer token
+        using var response = await client.SendAsync(Wait(null), TestContext.Current.CancellationToken);
+
+        // Then the call is refused and the request stays Requested
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal(0, queue.NextCalls);
+        Assert.Equal(SessionRequestState.Requested, (await queue.GetAsync(request.Id, TestContext.Current.CancellationToken))!.State);
+    }
+
     private static HttpRequestMessage Wait(string? token)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, SessionRequestWaitEndpoint.RoutePath);

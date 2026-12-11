@@ -295,6 +295,232 @@ public sealed class SessionsPaneSchedulesTests
         });
     }
 
+    // --- The schedules requirements, case by case ------------------------------------------
+
+    /// <summary>The pane with the Schedules page open, every row drawn.</summary>
+    private static IRenderedComponent<SessionsPane> OpenSchedules(BunitContext context)
+    {
+        var pane = context.Render<SessionsPane>();
+        pane.WaitForElement("[data-testid='sessions-open-schedules']").Click();
+        pane.WaitForElement("[data-testid='schedules-page']");
+
+        return pane;
+    }
+
+    private static string RowState(IRenderedComponent<SessionsPane> pane, string schedule) =>
+        pane.Find($"[data-testid='schedules-row'][data-schedule='{schedule}'] [data-testid='schedules-row-chip']").TextContent.Trim();
+
+    private static void OpenDetail(IRenderedComponent<SessionsPane> pane, string schedule) =>
+        pane.Find($"[data-testid='schedules-row'][data-schedule='{schedule}'] [data-testid='schedules-row-name']").Click();
+
+    private static string RunChip(IRenderedComponent<SessionsPane> pane, string session) =>
+        pane.Find($"[data-testid='schedules-detail-run'][data-session='{session}'] [data-testid='schedules-detail-run-chip']").TextContent.Trim();
+
+    private static Task RecordAsync(InMemoryScheduleRegister register, string schedule, string session, ScheduledRunEvent @event, int minutesAgo, string? verdict = null, IReadOnlyList<string>? needsYou = null, string? heldBy = null) =>
+        register.RecordAsync(
+            new ScheduledRunReport(schedule, schedule == "issue-sweep" ? "Issue sweep" : "Weekly update", "JSdotNet/Backlog", "0 * * * *", session, @event, verdict, needsYou, heldBy),
+            Now.AddMinutes(-minutesAgo));
+
+    [Fact]
+    public async Task A_schedule_s_first_run()
+    {
+        // Given a schedule Backlog has no report of
+        var register = new InMemoryScheduleRegister();
+        Assert.Empty(await register.ListAsync(TestContext.Current.CancellationToken));
+
+        // When its first run reports its start with the schedule's id, title, repository and cron
+        await register.RecordAsync(new ScheduledRunReport("weekly-update", "Weekly update", "JSdotNet/Backlog", "0 * * * *", "mon-run", ScheduledRunEvent.Started), Now.AddMinutes(-2), TestContext.Current.CancellationToken);
+        using var context = Context(register, Session("mon-run", AgentSessionState.Running, 1));
+        var pane = OpenSchedules(context);
+        OpenDetail(pane, "weekly-update");
+
+        // Then the schedule appears on the Schedules page with that run reading No summary yet
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Equal(["weekly-update"], pane.FindAll("[data-testid='schedules-row']").Select(row => row.GetAttribute("data-schedule")));
+            Assert.Equal("No summary yet", RowState(pane, "weekly-update"));
+            Assert.Equal("No summary yet", RunChip(pane, "mon-run"));
+        });
+    }
+
+    [Fact]
+    public void A_schedule_that_never_ran()
+    {
+        // Given a schedule in Claude Desktop that has not fired yet: no run has reported to Backlog.
+        // The pane's ports — the schedule register and the session records — have no way to hold
+        // a schedule's definition: the one file Claude Desktop keeps its schedules in,
+        // scheduled-tasks.json beside the session records, is never read by the session reader
+        // (ClaudeDesktopSessionReaderTests.Only_local_records_are_read_and_never_the_scheduled_tasks_file,
+        // linked beside this test). So what this test can show is that the page lists nothing a
+        // run did not report, while the session records do hold sessions.
+        using var context = Context(new InMemoryScheduleRegister(), Sample);
+
+        // When the person opens the Schedules page
+        var pane = OpenSchedules(context);
+
+        // Then the schedule is not listed
+        pane.WaitForAssertion(() =>
+        {
+            Assert.NotNull(pane.Find("[data-testid='schedules-empty']"));
+            Assert.Empty(pane.FindAll("[data-testid='schedules-row']"));
+        });
+    }
+
+    [Fact]
+    public async Task A_run_that_needs_the_person()
+    {
+        // Given a weekly update run that reported two Needs-you lines
+        var register = new InMemoryScheduleRegister();
+        await RecordAsync(register, "weekly-update", "sun-run", ScheduledRunEvent.Started, 10);
+        await RecordAsync(register, "weekly-update", "sun-run", ScheduledRunEvent.Finished, 5, "needs-you", ["Review two pull requests", "Answer the release question"]);
+        using var context = Context(register, Session("sun-run", AgentSessionState.Finished, 5));
+
+        // When the person opens the Schedules page
+        var pane = OpenSchedules(context);
+
+        // Then the schedule reads Needs you and its card shows the two lines
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Equal("Needs you", RowState(pane, "weekly-update"));
+            var card = pane.Find("[data-testid='schedules-card'][data-schedule='weekly-update']");
+            Assert.Equal(
+                ["Review two pull requests", "Answer the release question"],
+                card.QuerySelectorAll("[data-testid='schedules-card-ask'] li").Select(line => line.TextContent.Trim()));
+        });
+    }
+
+    [Fact]
+    public async Task A_held_schedule()
+    {
+        // Given an issue sweep whose Friday run is not archived
+        var register = new InMemoryScheduleRegister();
+        await RecordAsync(register, "issue-sweep", "fri-run", ScheduledRunEvent.Started, 50);
+        await RecordAsync(register, "issue-sweep", "fri-run", ScheduledRunEvent.Finished, 45, "needs-you", ["Answer the proposals"]);
+
+        // When Monday's run reports that it skipped itself for that reason
+        await RecordAsync(register, "issue-sweep", "mon-run", ScheduledRunEvent.Started, 4);
+        await RecordAsync(register, "issue-sweep", "mon-run", ScheduledRunEvent.Skipped, 3, heldBy: "fri-run");
+        using var context = Context(register, Session("fri-run", AgentSessionState.Finished, 45), Session("mon-run", AgentSessionState.Finished, 3));
+        var pane = OpenSchedules(context);
+        OpenDetail(pane, "issue-sweep");
+
+        // Then the schedule reads Held
+        pane.WaitForAssertion(() => Assert.Equal("Held", RowState(pane, "issue-sweep")));
+        // And Monday's run is a Skipped line under it
+        pane.WaitForAssertion(() => Assert.Equal("Skipped", RunChip(pane, "mon-run")));
+    }
+
+    [Fact]
+    public async Task A_run_that_ends_on_an_error()
+    {
+        // Given a weekly update run whose turn ends on an API error
+        var register = new InMemoryScheduleRegister();
+        await RecordAsync(register, "weekly-update", "sun-run", ScheduledRunEvent.Started, 10);
+        await RecordAsync(register, "weekly-update", "sun-run", ScheduledRunEvent.Failed, 5, "API Error: 529 overloaded");
+        using var context = Context(register, Session("sun-run", AgentSessionState.Finished, 5));
+
+        // When the person opens the Schedules page, and the schedule's detail where its runs are
+        var pane = OpenSchedules(context);
+        OpenDetail(pane, "weekly-update");
+
+        // Then the schedule reads Failed and its latest run shows the error line
+        pane.WaitForAssertion(() => Assert.Equal("Failed", RowState(pane, "weekly-update")));
+        pane.WaitForAssertion(() =>
+            Assert.Equal("Failed: API Error: 529 overloaded", pane.Find("[data-testid='schedules-detail-run'][data-session='sun-run'] [data-testid='schedules-detail-run-note']").TextContent.Trim()));
+    }
+
+    [Fact]
+    public async Task The_person_archives_the_run()
+    {
+        // Given a schedule that reads Needs you
+        var register = new InMemoryScheduleRegister();
+        await RecordAsync(register, "weekly-update", "sun-run", ScheduledRunEvent.Started, 10);
+        await RecordAsync(register, "weekly-update", "sun-run", ScheduledRunEvent.Finished, 5, "needs-you", ["Review two pull requests"]);
+        var source = new StubSessionSource(Session("sun-run", AgentSessionState.Finished, 5));
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddSingleton<IAgentSessionSource>(source);
+        context.Services.AddSingleton<IDeliveryRunSource>(new SessionsPaneTests.StubRunSource([], []));
+        context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(Now));
+        context.Services.AddSingleton<IScheduleRegister>(register);
+        var pane = OpenSchedules(context);
+        OpenDetail(pane, "weekly-update");
+        pane.WaitForAssertion(() => Assert.Equal("Needs you", RowState(pane, "weekly-update")));
+        pane.WaitForAssertion(() => Assert.Equal("Needs you", RunChip(pane, "sun-run")));
+
+        // When the person archives the run's session in Claude Desktop
+        source.Sessions = [Session("sun-run", AgentSessionState.Finished, 5, archived: true)];
+        pane.Find("[data-testid='schedules-refresh']").Click();
+
+        // Then the run reads Handled at the next reading of the session records
+        pane.WaitForAssertion(() => Assert.Equal("Handled", RunChip(pane, "sun-run")));
+    }
+
+    [Fact]
+    public async Task A_later_run_recovers_the_schedule()
+    {
+        // Given a weekly update whose Tuesday run failed
+        var register = new InMemoryScheduleRegister();
+        await RecordAsync(register, "weekly-update", "tue-run", ScheduledRunEvent.Started, 50);
+        await RecordAsync(register, "weekly-update", "tue-run", ScheduledRunEvent.Failed, 45, "gh: authentication required");
+
+        // When its Wednesday run finishes Review ready
+        await RecordAsync(register, "weekly-update", "wed-run", ScheduledRunEvent.Started, 10);
+        await RecordAsync(register, "weekly-update", "wed-run", ScheduledRunEvent.Finished, 5, "review-ready");
+        using var context = Context(register, Session("tue-run", AgentSessionState.Finished, 45), Session("wed-run", AgentSessionState.Finished, 5));
+        var pane = OpenSchedules(context);
+        OpenDetail(pane, "weekly-update");
+
+        // Then the Tuesday run reads Handled
+        pane.WaitForAssertion(() => Assert.Equal("Handled", RunChip(pane, "tue-run")));
+        // And the schedule reads Review ready
+        pane.WaitForAssertion(() => Assert.Equal("Review ready", RowState(pane, "weekly-update")));
+    }
+
+    [Fact]
+    public async Task A_recovered_run_still_holds_the_next_one()
+    {
+        // Given an issue sweep whose failed Friday run a later run recovered, with the Friday session not archived
+        var register = new InMemoryScheduleRegister();
+        await RecordAsync(register, "issue-sweep", "fri-run", ScheduledRunEvent.Started, 50);
+        await RecordAsync(register, "issue-sweep", "fri-run", ScheduledRunEvent.Failed, 45, "gh: authentication required");
+        await RecordAsync(register, "issue-sweep", "sat-run", ScheduledRunEvent.Started, 30);
+        await RecordAsync(register, "issue-sweep", "sat-run", ScheduledRunEvent.Finished, 25, "review-ready");
+
+        // When Monday's run skips itself for the Friday run
+        await RecordAsync(register, "issue-sweep", "mon-run", ScheduledRunEvent.Started, 4);
+        await RecordAsync(register, "issue-sweep", "mon-run", ScheduledRunEvent.Skipped, 3, heldBy: "fri-run");
+        using var context = Context(register, Session("fri-run", AgentSessionState.Finished, 45), Session("sat-run", AgentSessionState.Finished, 25), Session("mon-run", AgentSessionState.Finished, 3));
+        var pane = OpenSchedules(context);
+
+        // Then the schedule reads Held
+        pane.WaitForAssertion(() => Assert.Equal("Held", RowState(pane, "issue-sweep")));
+    }
+
+    [Fact]
+    public async Task The_machine_was_asleep()
+    {
+        // Given a schedule due at 05:30 whose runs have reported before
+        var zone = TimeZoneInfo.Local;
+        var at = new DateTime(2026, 11, 11, 6, 1, 0, DateTimeKind.Unspecified);
+        var now = new DateTimeOffset(at, zone.GetUtcOffset(at));
+        var register = new InMemoryScheduleRegister();
+        await register.RecordAsync(new ScheduledRunReport("weekly-update", "Weekly update", "JSdotNet/Backlog", "30 5 * * *", "tue-run", ScheduledRunEvent.Started), now.AddDays(-1).AddMinutes(-31), TestContext.Current.CancellationToken);
+        await register.RecordAsync(new ScheduledRunReport("weekly-update", null, null, null, "tue-run", ScheduledRunEvent.Finished, "review-ready"), now.AddDays(-1).AddMinutes(-20), TestContext.Current.CancellationToken);
+
+        // When it is 06:01 and no run has reported its start since 05:30
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddSingleton<IAgentSessionSource>(new StubSessionSource(Session("tue-run", AgentSessionState.Finished, 60 * 24)));
+        context.Services.AddSingleton<IDeliveryRunSource>(new SessionsPaneTests.StubRunSource([], []));
+        context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(now));
+        context.Services.AddSingleton<IScheduleRegister>(register);
+        var pane = OpenSchedules(context);
+
+        // Then the schedule reads Missed
+        pane.WaitForAssertion(() => Assert.Equal("Missed", RowState(pane, "weekly-update")));
+    }
+
     private static ShellSurface Registered()
     {
         var services = new ServiceCollection().AddSessionsSurface();

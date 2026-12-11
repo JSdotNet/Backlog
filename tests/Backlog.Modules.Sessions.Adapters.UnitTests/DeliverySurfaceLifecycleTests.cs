@@ -927,6 +927,22 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     }
 
     [Fact]
+    public async Task No_window_is_open()
+    {
+        // Given the app runs with no window open
+        var tools = new Backlog.Modules.Sessions.Adapters.Mcp.SurfaceTools(Surface());
+
+        // When a session asks to see the runs
+        var opened = await tools.OpenDashboardAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+        // Then the answer says no window is open and carries no address
+        Assert.Equal("Unattached", opened.Activation);
+        Assert.StartsWith("Backlog is not showing a window", opened.Answer, StringComparison.Ordinal);
+        Assert.DoesNotContain("http", opened.Answer, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("backlog://", opened.Answer, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task A_run_file_is_never_seen_half_written()
     {
         var surface = Surface();

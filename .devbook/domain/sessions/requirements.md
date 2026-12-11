@@ -369,6 +369,7 @@ related: [.devbook/domain/sessions/features.md#start-a-session-from-an-entry, .d
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.A_person_starts_a_session_on_an_entry, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.An_imported_entry_asks_for_a_session_in_its_text]
 ```
 
 The system SHALL create a session request only when the person queues a session for an entry or a plan in the desktop app.
@@ -389,6 +390,7 @@ The system SHALL create a session request only when the person queues a session 
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_dispatcher_receives_an_entry_request, seam:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_dispatcher_receives_a_ship_request]
 ```
 
 The system SHALL hand a dispatcher a request's kind, entry id or plan tag, repository and clone folder, and nothing an entry says.
@@ -437,6 +439,7 @@ The system SHALL answer a dispatcher waiting on `GET /session-requests/wait` wit
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.HostComposition.UnitTests.McpServerWorkerTests.A_call_without_the_token]
 ```
 
 The system SHALL refuse a call to `GET /session-requests/wait` that does not carry the MCP listener's bearer token.
@@ -451,6 +454,7 @@ The system SHALL refuse a call to `GET /session-requests/wait` that does not car
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionRequestToolsTests.Two_dispatchers_claim_the_same_request]
 ```
 
 The system SHALL let only one dispatcher claim a request at a time.
@@ -493,6 +497,7 @@ The system SHALL hand a Claimed request to the next dispatcher once two minutes 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.SessionRequestActionsTests.No_dispatcher_runs_for_days, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.SessionRequestActionsTests.The_person_cancels_a_waiting_request]
 ```
 
 The system SHALL keep a request until a session answers it or the person cancels it, however long no dispatcher runs.
@@ -513,6 +518,7 @@ The system SHALL keep a request until a session answers it or the person cancels
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.SessionRequestActionsTests.The_started_session_picks_the_entry_up]
 ```
 
 The system SHALL mark a Started request Linked when the session its dispatcher reported calls `link_session` on its entry.
@@ -770,6 +776,7 @@ The system SHALL keep handing out answer deliveries, accepting a held claim's re
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
+tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.A_plan_entry_s_row, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.An_unplanned_prompt]
 ```
 
 The system SHALL disable the queue icon of an entry whose plan a roadmap item carries, and SHALL queue that entry only through its plan's request.
@@ -826,7 +833,7 @@ The system SHALL show a queued plan's entry as Queued with plan while ready, In 
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_prompt_waiting_on_another_entry_of_an_unqueued_plan_is_waiting, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_prompt_waiting_on_nothing_in_an_unqueued_plan_is_ready, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_waiting_prompt_of_a_queued_plan_still_waits, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_prompt_that_is_not_ready_and_in_no_session_waits_even_in_a_queued_plan, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_finished_entry_is_done_even_after_it_landed, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.The_tasks_state_reads_waiting_from_its_own_dependency_chain]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_prompt_waiting_on_another_entry_of_an_unqueued_plan_is_waiting, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_prompt_waiting_on_nothing_in_an_unqueued_plan_is_ready, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_waiting_prompt_of_a_queued_plan_still_waits, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_prompt_that_is_not_ready_and_in_no_session_waits_even_in_a_queued_plan, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_finished_entry_is_done_even_after_it_landed, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.The_tasks_state_reads_waiting_from_its_own_dependency_chain, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_plan_nobody_queued, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_finished_entry_that_landed]
 ```
 
 The system SHALL show a plan entry as Done once Done or Archived, as Waiting while not Ready or waiting on another open entry, and as Ready while ready in a plan nobody queued.
@@ -849,7 +856,7 @@ The system SHALL show a plan entry as Done once Done or Archived, as Waiting whi
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_finished_entry_is_done_even_after_it_landed, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_task_or_test_entry_is_left_for_you_however_the_plan_stands, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_held_prompt_stays_held_while_the_run_reports_a_stage_for_it, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_waiting_prompt_of_a_queued_plan_still_waits]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_finished_entry_is_done_even_after_it_landed, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_task_or_test_entry_is_left_for_you_however_the_plan_stands, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_held_prompt_stays_held_while_the_run_reports_a_stage_for_it, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_waiting_prompt_of_a_queued_plan_still_waits, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.A_held_entry_the_run_reports_on]
 ```
 
 The system SHALL give a plan entry the first state that holds, in the order Done, Landed, Left for you, Held for you, In plan session, Waiting, then Queued with plan or Ready.
@@ -865,6 +872,7 @@ The system SHALL give a plan entry the first state that holds, in the order Done
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
+tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.A_wide_pane, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.A_narrow_pane]
 ```
 
 The session queue SHALL dock beside the Tasks list, grouped as Needs you, Running, Up next and Landed today, with Pause queue and Long-running agents, while the pane is wider than 48rem, and fold into the filter bar's button otherwise.
@@ -953,6 +961,7 @@ The system SHALL offer no queue icon, no session queue, no wait route and no dis
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.No_clone_folder_on_this_machine]
 ```
 
 The system SHALL disable an entry's queue icon, naming the reason, when no repository the prompt names has a clone folder on this machine or the prompt names none.
@@ -978,6 +987,7 @@ related: [.devbook/domain/sessions/features.md#answer-a-sessions-question-from-e
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.QuestionRelayTests.The_person_left_the_desk, seam:dotnet:Backlog.Modules.Sessions.UnitTests.QuestionRelayTests.The_screen_is_locked]
 ```
 
 The system SHALL publish as a notification a question asked while the person is away: no keyboard or mouse input for the away setting, 10 minutes by default, or a locked screen.
@@ -1000,6 +1010,7 @@ The system SHALL publish as a notification a question asked while the person is 
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.QuestionRelayTests.Answered_in_time, seam:dotnet:Backlog.Modules.Sessions.UnitTests.QuestionRelayTests.Left_open]
 ```
 
 The system SHALL keep a question asked while the person is at the keyboard in the session, and publish it only if it is still open after the notify setting, 15 minutes by default.
@@ -1021,6 +1032,7 @@ The system SHALL keep a question asked while the person is at the keyboard in th
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.QuestionRelayTests.Back_at_the_desk]
 ```
 
 The system SHALL keep a Notified question published when the person returns to the keyboard.
@@ -1035,6 +1047,7 @@ The system SHALL keep a Notified question published when the person returns to t
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.QuestionRelayTests.Answered_at_the_desk_after_it_was_notified, seam:dotnet:Backlog.Modules.Sessions.UnitTests.QuestionRelayTests.Answered_in_the_session_after_Backlog_answered]
 ```
 
 The system SHALL close a question answered in the session, with the answers, close each notification it published, and withdraw the delivery of an earlier answer from Backlog not yet sent.
@@ -1058,6 +1071,7 @@ The system SHALL close a question answered in the session, with the answers, clo
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.QuestionRelayTests.Asked_while_away, integration:dotnet:Backlog.Desktop.UI.UnitTests.AskBacklogScriptTests.Pre_with_the_backlog_route_asks_once_and_lets_the_dialog_open_at_once]
 ```
 
 The system SHALL open in the session a question dialog asked while the person is away, as it does at the keyboard, while it publishes the question as a notification.
@@ -1073,6 +1087,7 @@ The system SHALL open in the session a question dialog asked while the person is
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_prose_question_answered_on_the_phone, seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.DeliveryToolsTests.The_session_is_gone]
 ```
 
 The system SHALL turn every answer given in Backlog to a session's question into a delivery the dispatch wait route hands a waiting Manager before any session request.
@@ -1096,6 +1111,7 @@ The system SHALL turn every answer given in Backlog to a session's question into
 ```meta
 type: requirement
 related: [.devbook/domain/sessions/features.md#answer-a-sessions-question-from-elsewhere]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_dialog_answered_on_the_phone]
 ```
 
 The system SHALL end a question dialog still open in the session before the delivery's message carries the answer in.
@@ -1112,6 +1128,7 @@ The system SHALL end a question dialog still open in the session before the deli
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.LoopToolsTests.Three_sessions_wait_on_questions]
 ```
 
 The system SHALL count a session with an open question as waiting, not working, in the dispatch capacity rule.
@@ -1150,6 +1167,7 @@ The system SHALL show on a Waiting session's row the question it asked, as Asks,
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.QuestionRelayTests.The_flag_is_off, integration:dotnet:Backlog.Desktop.UI.UnitTests.AskBacklogScriptTests.Pre_lets_the_dialog_open_when_ask_is_refused]
 ```
 
 The system SHALL register no question and publish nothing for a session while the `notifications` flag is off.
@@ -1175,6 +1193,7 @@ related: [.devbook/domain/sessions/features.md#schedules-and-their-runs, .devboo
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneSchedulesTests.A_schedule_s_first_run, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneSchedulesTests.A_schedule_that_never_ran, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.ClaudeDesktopSessionReaderTests.Only_local_records_are_read_and_never_the_scheduled_tasks_file]
 ```
 
 The system SHALL learn of a schedule and its runs only from the start and finish reports its runs send over MCP, and SHALL read no file Claude Desktop keeps for its schedules or runs.
@@ -1195,6 +1214,7 @@ The system SHALL learn of a schedule and its runs only from the start and finish
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneSchedulesTests.A_run_that_needs_the_person, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneSchedulesTests.A_held_schedule, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneSchedulesTests.A_run_that_ends_on_an_error, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneSchedulesTests.The_person_archives_the_run, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneSchedulesTests.A_later_run_recovers_the_schedule, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneSchedulesTests.A_recovered_run_still_holds_the_next_one]
 ```
 
 The system SHALL read a run as Needs you, Held, Failed, Review ready or No summary yet from its reports, and as Handled once its session is archived or, when Failed, a later run finishes Review ready.
@@ -1241,6 +1261,7 @@ The system SHALL read a run as Needs you, Held, Failed, Review ready or No summa
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneSchedulesTests.The_machine_was_asleep]
 ```
 
 The system SHALL read a schedule as Missed when 30 minutes have passed since its cron's due time and no run reported its start.
@@ -1255,6 +1276,7 @@ The system SHALL read a schedule as Missed when 30 minutes have passed since its
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionAlertPublisherTests.A_held_sweep_skips_again, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionAlertPublisherTests.The_cause_clears, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionAlertPublisherTests.The_schedule_recovers, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionAlertPublisherTests.Archived_and_recovered, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionAlertPublisherTests.Another_schedule_s_run, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionAlertPublisherTests.Another_alert_kind, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionAlertPublisherTests.The_next_run_fails_too, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionAlertPublisherTests.Ready_for_review]
 ```
 
 The system SHALL raise one Alert, with its Windows notification, when a schedule turns Needs you, Held, Failed or Missed, and SHALL close it when its cause clears.
@@ -1324,6 +1346,7 @@ related: [.devbook/domain/sessions/features.md#loop-sessions, .devbook/domain/se
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneAgentsTests.A_Manager_waits_for_requests, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneAgentsTests.Usage_is_over_the_limit, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneAgentsTests.A_Manager_that_only_waits_after_a_hold]
 ```
 
 The system SHALL read a loop session as Listening when it checks in and nothing holds it, and as Holding until that check-in's heartbeat passes when work waits at a capacity limit.
@@ -1351,6 +1374,7 @@ The system SHALL read a loop session as Listening when it checks in and nothing 
 ```meta
 type: requirement
 related: [.devbook/domain/sessions/features.md#loop-sessions]
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneAgentsTests.A_reading_that_cannot_decide, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneAgentsTests.A_reading_with_room]
 ```
 
 The system SHALL decide whether a checked-in loop is Holding from its own capacity reading at the check-in, and from what the loop says only where that reading cannot decide.
@@ -1372,6 +1396,7 @@ The system SHALL decide whether a checked-in loop is Holding from its own capaci
 ```meta
 type: requirement
 related: [.devbook/domain/sessions/features.md#loop-sessions]
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneAgentsTests.A_hung_loop]
 ```
 
 The system SHALL read a loop session as Stalled when its process is alive with no check-in past its heartbeat plus 10 minutes, and as Not running when it has no process or its session is archived.
@@ -1386,6 +1411,7 @@ The system SHALL read a loop session as Stalled when its process is alive with n
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.LoopToolsTests.The_person_pauses_the_Manager, seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.LoopToolsTests.Own_limits, seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.LoopToolsTests.The_person_pauses_the_queue]
 ```
 
 The system SHALL answer every `check_in` with the `pause`, `resume` or `stop` the person last set on the loop, and a dispatcher's with the work waiting for it and the room Backlog measured against the limits that check-in sent.
@@ -1415,6 +1441,7 @@ The system SHALL answer every `check_in` with the `pause`, `resume` or `stop` th
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.LoopToolsTests.Sessions_waiting_on_questions]
 ```
 
 The system SHALL measure the dispatched sessions working, plan usage from its own weekly usage estimate, CPU and free memory, and SHALL count no Waiting session as working.
@@ -1430,6 +1457,7 @@ The system SHALL measure the dispatched sessions working, plan usage from its ow
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionAlertPublisherTests.The_Manager_stops_with_requests_waiting, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionAlertPublisherTests.The_Brain_tender_stops_with_nothing_waiting]
 ```
 
 The system SHALL raise one Alert, with its Windows notification, when a loop turns Stalled, or Not running while work waits for it, and SHALL close it when the loop checks in again.
@@ -1450,6 +1478,7 @@ The system SHALL raise one Alert, with its Windows notification, when a loop tur
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.HostComposition.UnitTests.McpEndpointGateTests.The_flag_is_off, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionAlertPublisherTests.The_flag_is_turned_on_again]
 ```
 
 The system SHALL offer no Schedules page, Agents section, run report tool or `check_in` tool, and raise no schedule or loop alert, while the `sessions` flag is off.
@@ -1471,6 +1500,7 @@ The system SHALL offer no Schedules page, Agents section, run report tool or `ch
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneAgentsTests.A_Manager_stopped_with_requests_waiting]
 ```
 
 The system SHALL offer Cancel requests on a Not running Manager's detail only while no other Manager checks in, and SHALL ask before it cancels the waiting requests.
@@ -1493,6 +1523,7 @@ related: [.devbook/domain/sessions/features.md#a-filter-bar-over-the-list]
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.Reopened_after_narrowing]
 ```
 
 The system SHALL open the session list on Live, every other filter on its first option and Group by on When, whatever the reader chose before.
@@ -1514,6 +1545,7 @@ related: [.devbook/domain/sessions/features.md#the-detail-of-one-session]
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests.The_filter_hides_the_pressed_row]
 ```
 
 The system SHALL show the first row drawn in the detail panel when a filter hides the row the reader pressed.
@@ -1535,6 +1567,7 @@ related: [.devbook/domain/sessions/features.md#record-a-run-as-it-happens]
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.No_window_is_open]
 ```
 
 The system SHALL answer a session's request to see the runs with whether the window showed the pane, found the area off or had no window open, and with no address.
@@ -1556,6 +1589,7 @@ related: [.devbook/domain/sessions/features.md#a-price-table-for-runs-without-te
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.ModelPriceSettingsTests.A_rate_written_with_a_comma, seam:dotnet:Backlog.Modules.Sessions.UnitTests.ModelPriceSettingsTests.A_second_row_for_the_same_model]
 ```
 
 The system SHALL refuse a model price row whose rate is not written with a decimal point, or whose model already has a row, and save nothing from it.
@@ -1583,6 +1617,7 @@ related: [.devbook/domain/sessions/features.md#lesson-cards]
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryEconomicsPageTests.The_person_presses_a_card_s_button]
 ```
 
 The system SHALL change no configuration overlay from a lesson card, offering the change only as a request the person copies into a session.
