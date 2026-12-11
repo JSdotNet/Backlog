@@ -1088,10 +1088,7 @@ The system SHALL show the architecture panel as one surface, opening on the Syst
 
 #### Scenario: A model to draw
 
-- **Given** the repository has a C4 model
-- **When** the reader opens the architecture panel
-- **Then** it shows the zoom bar, a left navigation headed by a find field and the diagram
-- **And** no tabs or menu of the pane stand beside them
+Proved by: scenarios.md#the-surface-opens-on-the-system-context
 
 #### Scenario: No model to draw
 
@@ -1128,10 +1125,7 @@ The system SHALL head the surface with a zoom bar of Context, Containers, Compon
 
 #### Scenario: A container selected
 
-- **Given** the surface shows the Containers view
-- **When** the reader selects Desktop App
-- **Then** step 3 reads Components Desktop App and can be picked
-- **And** step 4 still reads "pick a component"
+Proved by: scenarios.md#a-selected-container-names-its-components-step
 
 #### Scenario: The supplementary views
 
@@ -1150,21 +1144,15 @@ The system SHALL zoom into a drillable element by double-click, its "Zoom in" ch
 
 #### Scenario: Zoom in by double-click
 
-- **Given** the System context view shows Prompt Backlog with a Zoom in chip
-- **When** the reader double-clicks Prompt Backlog
-- **Then** the Containers view of Prompt Backlog opens
+Proved by: scenarios.md#zooming-in-opens-the-containers
 
 #### Scenario: Zoom in by keyboard
 
-- **Given** Desktop App has focus on the Containers view
-- **When** the reader presses Enter
-- **Then** the Components view of Desktop App opens
+Proved by: scenarios.md#enter-opens-the-containers-components
 
 #### Scenario: Zoom out keeps the selection
 
-- **Given** the Components view of Desktop App is open
-- **When** the reader presses Backspace with the diagram focused
-- **Then** the Containers view opens with Desktop App selected
+Proved by: scenarios.md#zooming-out-keeps-the-container-selected
 
 #### Scenario: Zoom out from the bar
 
