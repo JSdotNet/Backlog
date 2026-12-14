@@ -194,6 +194,14 @@ Parts take ramp steps in the order given, so the caller owns the ordinal scale �
         </div>
     </Story>
 
+    <Story Name="MetricBreakdownBar marks"
+           Description="A part can carry a `Mark` over its ramp step: `Hatched` for a part that counts but falls short of where it should be, `Fault` for a part that is a gap rather than an amount. The marks are the one departure from the single-hue ramp, and the label still says what each means in words, on the legend row."
+           Code="@BreakdownMarksCode">
+        <MetricBreakdownBar Parts="ClaimLevels"
+                            Label="Requirements by highest linked level"
+                            TestId="breakdown-bar-marks" />
+    </Story>
+
     <Story Name="MetricRanking"
            Description="Which one took the most: a row per item, each with its own bar, ranked largest first by the component. Not a part-to-whole — the bars are scaled to the leader, not to a total, so rows that overlap (a run's MCP servers and its tool categories) never claim to add up.
 
@@ -422,6 +430,14 @@ A total across two currencies is a wrong number rather than a missing one, so th
         new("Output", 0m)
     ];
 
+    private static readonly IReadOnlyList<MetricPart> ClaimLevels =
+    [
+        new("unit · below its level", 12m, MetricPartMark.Hatched),
+        new("seam", 30m),
+        new("e2e", 9m),
+        new("no test", 5m, MetricPartMark.Fault)
+    ];
+
     private static readonly IReadOnlyList<MetricPart> ProviderSplit =
     [
         new("Claude", 487.20m),
@@ -574,6 +590,18 @@ A total across two currencies is a wrong number rather than a missing one, so th
                                 new("Input (uncached)", tokens.InputTokens),
                                 new("Cache write", tokens.CacheCreationInputTokens),
                                 new("Output", tokens.OutputTokens)
+                            })" />
+        """;
+
+    private const string BreakdownMarksCode = """
+        @* A mark draws over the ramp step; the label says what it means. *@
+        <MetricBreakdownBar Label="Requirements by highest linked level"
+                            Parts="@(new MetricPart[]
+                            {
+                                new("unit · below its level", 12, MetricPartMark.Hatched),
+                                new("seam", 30),
+                                new("e2e", 9),
+                                new("no test", 5, MetricPartMark.Fault)
                             })" />
         """;
 

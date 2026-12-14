@@ -15,6 +15,10 @@
     saturated hue and four distinguishable steps of it — beyond that the legend
     is what tells two parts apart, not the colour, and a fifth invented hue would
     be the second semantic palette components.css forbids.
+
+    A part's Mark is the one departure: Hatched stripes over its ramp step, Fault
+    paints it in the error tone. Both are on the swatch too, and the caller's
+    label says in words what the mark means.
 *@
 
 <div class="@ClassValue" data-testid="@TestId" @attributes="AdditionalAttributes">
@@ -32,7 +36,7 @@
         <div class="@(Part("track"))" aria-hidden="true">
             @foreach (var segment in Segments)
             {
-                <span class="@($"{Part("segment")} {Part("segment")}--{segment.Ramp}")"
+                <span class="@SegmentClass("segment", segment)"
                       style="@($"width: {Width(segment.Share)}%")"
                       title="@($"{segment.Label}: {Format(segment.Value)} ({MetricFormat.Percent(segment.Share)})")"></span>
             }
@@ -44,7 +48,7 @@
                 @foreach (var segment in Segments)
                 {
                     <li class="@(Part("legend-item"))">
-                        <span class="@($"{Part("swatch")} {Part("swatch")}--{segment.Ramp}")" aria-hidden="true"></span>
+                        <span class="@SegmentClass("swatch", segment)" aria-hidden="true"></span>
                         <span class="@(Part("legend-label"))">@segment.Label</span>
                         <span class="@(Part("legend-value"))">@Format(segment.Value)</span>
                         <span class="@(Part("legend-share"))">@MetricFormat.Percent(segment.Share)</span>
@@ -95,7 +99,7 @@
     /// <summary>How many steps the hue ramp has. Beyond this the ramp repeats.</summary>
     private const int RampSteps = 4;
 
-    private sealed record Segment(string Label, decimal Value, decimal Share, int Ramp);
+    private sealed record Segment(string Label, decimal Value, decimal Share, int Ramp, MetricPartMark Mark);
 
     private List<Segment> Segments { get; set; } = [];
 
@@ -118,7 +122,8 @@
                 part.Label,
                 part.Value,
                 part.Value / total,
-                index % RampSteps + 1))
+                index % RampSteps + 1,
+                part.Mark))
         ];
     }
 
@@ -131,6 +136,14 @@
         (share * 100m).ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
 
     private string Part(string name) => $"{BaseClass}__{name}";
+
+    /// <summary>A segment's or swatch's classes: its ramp step, and its mark on top.</summary>
+    private string SegmentClass(string name, Segment segment) => segment.Mark switch
+    {
+        MetricPartMark.Hatched => $"{Part(name)} {Part(name)}--{segment.Ramp} {Part(name)}--hatched",
+        MetricPartMark.Fault => $"{Part(name)} {Part(name)}--{segment.Ramp} {Part(name)}--fault",
+        MetricPartMark.None => $"{Part(name)} {Part(name)}--{segment.Ramp}"
+    };
 
     private string ClassValue =>
         string.IsNullOrWhiteSpace(CssClass) ? BaseClass : $"{BaseClass} {CssClass}";
