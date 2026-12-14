@@ -560,54 +560,6 @@ The system SHALL add the words heard while the person dictates into an answer bo
 - **Then** the box reads "ja" with no reply queued
 - **And** pressing Send queues the reply
 
-### Requirement: A viewer acknowledges an alert through its owner
-
-```meta
-type: requirement
-related: [.devbook/domain/notifications/domain.md#acknowledgement, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md]
-```
-
-The system SHALL let any paired viewer acknowledge an open alert, mark it Acknowledged only when its owner takes the acknowledgement, then move it from every device's open stack to settled.
-
-#### Scenario: Dismissing an alert on the phone
-
-- **Given** Desktop A owns an open alert
-- **When** the person taps Dismiss on it in the phone's pager
-- **Then** Desktop A marks the alert Acknowledged
-- **And** it leaves every device's open notifications
-
-#### Scenario: The owner is offline
-
-- **Given** Desktop A owns an open alert and is asleep
-- **When** the person taps Dismiss on the phone
-- **Then** the phone's detail reads "delivers on wake"
-- **And** Desktop A marks it Acknowledged when it wakes
-
-#### Scenario: The phone is offline
-
-- **Given** the phone has no network
-- **When** the person taps Dismiss on an open alert
-- **Then** the acknowledgement waits in the outbox with the detail reading "Sending"
-
-#### Scenario: The alert closed first
-
-- **Given** an acknowledgement from the phone is on its way
-- **When** the publisher closes the alert before Desktop A takes the acknowledgement
-- **Then** the acknowledgement is rejected as closed
-- **And** every device shows the alert Closed
-
-#### Scenario: Refused by cloud sync
-
-- **Given** an acknowledgement in the phone's outbox
-- **When** cloud sync refuses it
-- **Then** the alert returns to the phone's stack with the reason
-
-#### Scenario: Dismissed on two devices
-
-- **Given** an open alert owned by Desktop A
-- **When** the phone and Desktop B both acknowledge it
-- **Then** Desktop A takes the first and ignores the second
-
 ### Requirement: The owner publishes the repository a notification is about
 
 ```meta
@@ -950,21 +902,6 @@ The system SHALL publish one Alert per cause when a schedule or a loop session n
 - **Given** an Open "Session dispatcher stopped" alert
 - **When** a Manager checks in again
 - **Then** the alert closes on every viewer
-
-### Requirement: An alert's actions stay on its owner
-
-```meta
-type: requirement
-related: [.devbook/domain/notifications/domain.md#alert-action]
-```
-
-The system SHALL offer an alert's actions only on its owner desktop, and only its acknowledgement on every other device.
-
-#### Scenario: A schedule alert on the phone
-
-- **Given** an Open schedule alert that offers Open run and Open Schedules on the owner desktop
-- **When** the person opens it on the paired phone
-- **Then** the phone offers Dismiss alone
 
 ### Requirement: A spec-manager question reaches the person as a question
 
