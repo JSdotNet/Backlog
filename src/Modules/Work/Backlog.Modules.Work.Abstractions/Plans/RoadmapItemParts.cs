@@ -9,9 +9,11 @@ namespace Backlog.Modules.Work.Abstractions.Plans;
 /// 0019 for the counting).
 /// <para>
 /// A part is the gathered work filed in one repository. Each part counts the full points
-/// of every task filed there, so a task filed under two repositories counts in both; a
-/// task filed under none, or under a repository none of the parts stands for, goes to the
-/// first part. A part starts on the first worked day on or after the latest of today,
+/// of every task filed there; a task filed under none, or under a repository none of the
+/// parts stands for, goes to the first part. A <b>shared</b> task — one filed under two
+/// or more parts — counts in full in each of its parts still holding open own tasks, else
+/// in those whose own work ended last, or in all of them when none had own tasks
+/// (<c>.devbook/domain/work/requirements.plan.md#requirement-a-shared-task-counts-where-own-work-is-still-open</c>). A part starts on the first worked day on or after the latest of today,
 /// the item's floor — the day after its predecessors end — and the day after the latest
 /// end among the parts it waits on. The item's window runs from the earliest part start to
 /// the latest part end.
@@ -82,6 +84,8 @@ public static class RoadmapItemParts
             bandsOfTask[link.Key] = filed;
             ordered.Add(link);
         }
+
+        ShareOut(ordered, bandsOfTask);
 
         var placement = PlacementOf(item, ordered, today);
 
@@ -373,6 +377,44 @@ public static class RoadmapItemParts
                     .Distinct()
                     .Order()]))
         ];
+    }
+
+    /// <summary>
+    /// Narrows each shared task to the bands that carry it: of the bands it is filed in,
+    /// those still holding open own tasks; else those whose own work ended last; else, when
+    /// none of them had own tasks, all of them. An own task is one filed in one band only.
+    /// So a band whose own work is done is drawn finished while the shared work goes on
+    /// elsewhere, and shared work left alone stays with the band that worked last.
+    /// </summary>
+    private static void ShareOut(List<RoadmapGatheredLink> ordered, Dictionary<string, List<int>> bandsOfTask)
+    {
+        var own = ordered.Where(link => bandsOfTask[link.Key].Count == 1).ToList();
+        if (own.Count == ordered.Count) return;
+
+        var openOwn = own.Where(link => !link.IsDone).Select(link => bandsOfTask[link.Key][0]).ToHashSet();
+        var ownEnded = own
+            .Where(link => link.IsDone)
+            .GroupBy(link => bandsOfTask[link.Key][0])
+            .ToDictionary(group => group.Key, group => group.Max(link => link.CompletedOn));
+
+        foreach (var link in ordered)
+        {
+            var filed = bandsOfTask[link.Key];
+            if (filed.Count < 2) continue;
+
+            var open = filed.Where(openOwn.Contains).ToList();
+            if (open.Count > 0)
+            {
+                bandsOfTask[link.Key] = open;
+                continue;
+            }
+
+            var ended = filed.Where(ownEnded.ContainsKey).ToList();
+            if (ended.Count == 0) continue;
+
+            var last = ended.Max(band => ownEnded[band]);
+            bandsOfTask[link.Key] = [.. ended.Where(band => ownEnded[band] == last)];
+        }
     }
 
     private static DateOnly Max(DateOnly first, DateOnly second) => first > second ? first : second;
