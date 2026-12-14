@@ -151,20 +151,6 @@ The system SHALL send no plan from a device that has never saved one, so a newly
 - **When** the devices sync
 - **Then** both show the first device's plan
 
-### Requirement: How the plan is looked at stays with the device
-
-```meta
-type: requirement
-```
-
-The system SHALL keep the roadmap's zoom and scroll on the device they were set on.
-
-#### Scenario: Zooming on one device
-
-- **Given** two paired devices with sync on
-- **When** the person zooms the roadmap on the first device
-- **Then** the second device's roadmap keeps its own zoom
-
 ## Carrying the pace with the person
 
 ```meta
@@ -2044,36 +2030,6 @@ The system SHALL put on a plan's bars a ⚠ warning chip titled with the first-r
 type: requirements
 related: [.devbook/domain/work/features.plan.md#reading-a-plans-steps-inside-its-item]
 ```
-
-### Requirement: Steps run in dependency order at their share of the effort
-
-```meta
-type: requirement
-related: [.devbook/domain/work/domain.md#roadmap-item-gathering]
-```
-
-The system SHALL draw the steps a planned item gathers end to end inside its bar, in the order their tasks' dependencies give, ties in the order written, each as wide as its share of the registered effort.
-
-#### Scenario: Two steps, one waiting on the other
-
-- **Given** an item gathering a 2-point task and a 6-point task that waits on it
-- **When** the roadmap draws the item
-- **Then** the 2-point step comes first over a quarter of the bar
-- **And** the 6-point step fills the rest
-
-### Requirement: An unsized step is drawn small and marked
-
-```meta
-type: requirement
-```
-
-The system SHALL draw a step whose task registered no estimate at a fixed small width, marked unsized.
-
-#### Scenario: One unsized step
-
-- **Given** an item gathering a 4-point task and a task with no estimate
-- **When** the roadmap draws the item
-- **Then** the unsized step is drawn at the small width and marked unsized
 
 ### Requirement: The bar fills with the effort done
 

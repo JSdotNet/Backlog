@@ -925,38 +925,7 @@ type: requirements
 related: [.devbook/domain/work/features.task.md#projection]
 ```
 
-> The policy that opens issues is not built yet; moving an entry to Done when its pull request merges ships.
-
-### Requirement: Starting work opens one artifact per target repository
-
-```meta
-type: requirement
-related: [.devbook/domain/work/domain.md#projection]
-```
-
-When a task moves from `ready` to `in_progress`, the Projection policy SHALL open one GitHub issue or Copilot CLI task for each `repo_id` the task targets and record each as a Projection Ref.
-
-#### Scenario: A task that targets two repositories
-
-- **Given** a `ready` task that targets the repositories `backlog` and `fincent` and holds no Projection Ref
-- **When** the task moves to `in_progress`
-- **Then** one GitHub issue is open in `backlog` and one in `fincent`
-- **And** the task holds a Projection Ref to each of them
-
-### Requirement: Completing a task closes its artifacts
-
-```meta
-type: requirement
-related: [.devbook/domain/work/domain.md#projection]
-```
-
-When a task is completed, the Projection policy SHALL close every downstream artifact the task's Projection Refs name.
-
-#### Scenario: A task projected into two repositories is ticked off
-
-- **Given** an `in_progress` task holding Projection Refs to an open GitHub issue in `backlog` and one in `fincent`
-- **When** the person ticks the task off
-- **Then** both issues are closed
+> Moving an entry to Done when its pull request merges ships. The policies that open and close a task's artifacts are not built, so they make no requirement here yet.
 
 ### Requirement: A merge moves a prompt entry to Done once
 
@@ -1378,13 +1347,14 @@ A plan's own view SHALL place each entry one wave after the latest wave of the p
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Hovering_a_row]
 ```
 
 A Tasks list row SHALL show its status as the shared pill selector, keep every badge it carries, and end in a queue button and a copy button shown while hovered or focused.
 
 #### Scenario: Hovering a row
 
-- **Given** a Ready prompt entry with a plan badge and an effort badge, not hovered
+- **Given** a Ready prompt entry with a plan badge and a tag badge, not hovered
 - **When** the person hovers its row
 - **Then** the row shows its "Ready" pill with both badges
 - **And** it shows the copy button beside its queue button
@@ -2042,6 +2012,7 @@ The system SHALL count a scenario part once when a task references it both direc
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_part_the_file_still_has]
 ```
 
 The system SHALL open a pressed scenario part's file in the Devbook pane at that part, and open the file marking nothing when the part is gone.

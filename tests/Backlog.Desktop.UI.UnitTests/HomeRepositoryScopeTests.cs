@@ -929,6 +929,63 @@ public sealed class HomeRepositoryScopeTests
             Assert.Single(harness.Context.JSInterop.Invocations["backlogRevealRow"]).Arguments[0]));
     }
 
+    /// <summary>requirements.task.md#requirement-pressing-a-part-opens-its-scenarios-file-there:
+    /// an open task that lists one part by its own address, the Tasks pane and the
+    /// Devbook pane composed together in the desktop shell.</summary>
+    [Fact]
+    public async Task A_part_the_file_still_has()
+    {
+        // Given: an open task listing a part, which its scenarios file still has.
+        const string Page = ".devbook/domain/work/scenarios.md";
+        const string Part = Page + "#a-card-is-opened";
+        using var clone = new TemporaryDirectory("backlog-listed-part-clone");
+        var work = Path.Combine(clone.Path, ".devbook", "domain", "work");
+        Directory.CreateDirectory(work);
+        File.WriteAllText(Path.Combine(work, "context.md"), "# Work\n\n```meta\nstatus: draft\nindex: root\ntype: context\n```\n\nWork prose.\n");
+        File.WriteAllText(Path.Combine(work, "scenarios.md"),
+            "# Scenarios\n\n```meta\ntype: scenarios\n```\n\n## Plan the week\n\n```meta\ntype: scenario\n```\n\nA planner fills the board.\n\n"
+            + "### The board is filled\n- **Given** an empty board\n\n### A card is opened\n- **When** I open a card\n\n### The card is moved\n- **When** I move the card\n");
+        var devbook = new FakeDevbookReferenceResolver().Scenario(
+            Part,
+            "A card is opened",
+            new Backlog.Modules.Work.Abstractions.Tasks.Services.ScenarioPartEvidence(
+                Part, Page, "Plan the week", "scenarios", "a-card-is-opened", "A card is opened",
+                Backlog.Modules.Work.Abstractions.Tasks.Services.ScenarioPartState.NeverRun, null));
+        using var harness = CreateHarness(
+            configureRepositories: settings => Assert.Null(settings.SetCloneDirectory("backlog", clone.Path)),
+            devbookReferences: devbook);
+        harness.Context.Services.AddSingleton(sp => new DevbookScenarioStore(sp.GetRequiredService<IDevbookFolderSource>()));
+        var component = Render(harness);
+        var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
+        Chips(component)[0].Click();
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindComponents<TasksPane>()));
+        await component.InvokeAsync(async () =>
+        {
+            state.NewRow();
+            var task = state.Rows[^1];
+            state.OnRawTextInput(task, "Open a card");
+            await state.EndEditAsync(task);
+            await state.SetDevbookReferencesAsync(task, [Part]);
+            await state.SelectAsync(task);
+        });
+        var listed = component.WaitForElement("[data-testid='entry-acceptance-part'] button.scenario-checklist__part");
+
+        // When: the person presses the part.
+        await listed.ClickAsync(new MouseEventArgs());
+
+        // Then: the Devbook pane shows its scenarios file with the part marked and in view.
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal("backlog", component.FindComponent<DevbookPane>().Instance.RepositoryAlias);
+            var marked = Assert.Single(component.FindAll("[data-testid='devbook-scenario-part'][aria-current='true']"));
+            Assert.Equal("a-card-is-opened", marked.GetAttribute("data-anchor"));
+            Assert.Contains("devbook-scenario-part--focused", marked.ClassList);
+        }, TimeSpan.FromSeconds(10));
+        component.WaitForAssertion(() => Assert.Equal(
+            "[data-testid='devbook-scenario-part'][aria-current='true']",
+            Assert.Single(harness.Context.JSInterop.Invocations["backlogRevealRow"]).Arguments[0]));
+    }
+
     /// <summary>
     /// An Escape a field inside the Devbook handles stays there: the source field's
     /// Escape clears the field and leaves the Devbook on screen. An Escape on the
