@@ -26,9 +26,9 @@
 // session's reasons, open notes — then its body, and a LINKS row at the foot whose chips open
 // their chapter in the tab, or an entry or the chapter itself in Backlog. A decision or debt record
 // reads as the Adr artboard instead of its Markdown (./adr-view.js, ./adr-artboard.js), and the
-// quality chapter as the Quality artboard (./quality-view.js, ./quality-artboard.js). A Mermaid
-// sequence or state diagram in any other chapter is drawn in place of its source
-// (./diagram-block-view.js).
+// quality chapter as the Quality artboard (./quality-view.js, ./quality-artboard.js), and a model
+// chapter as the Model artboard (./model-view.js, ./model-artboard.js). A Mermaid sequence or state
+// diagram in any other chapter is drawn in place of its source (./diagram-block-view.js).
 
 import { mkdir, readFile } from "fs/promises";
 import { View, div, svg } from "gpui-kit";
@@ -45,6 +45,8 @@ import { recordOf } from "./adr-view.js";
 import { adrArtboard, readRecordFacts, recordTile, recordTitle } from "./adr-artboard.js";
 import { qualityArtboard, readQualityFacts } from "./quality-artboard.js";
 import { isQualityChapter } from "./quality-view.js";
+import { modelArtboard, readModelFacts } from "./model-artboard.js";
+import { isModelChapter } from "./model-view.js";
 import { diagramBody, readDiagramFacts, withDiagramContext } from "./diagram-block-view.js";
 import { hasDrawnBlock, hasOwnView } from "./diagram-blocks.js";
 import { requirementBody, requirementSwitch } from "./requirement-pane.js";
@@ -175,7 +177,7 @@ export default class DevbookTab extends View {
   async refresh() {
     const { root, repository } = await this.placeNow();
     if (root !== this.root || repository !== this.repository) {
-      Object.assign(this, { root, repository, source: null, countsProblem: null, chapters: null, local: null, related: null, delivery: new Map(), verdicts: null, treeAt: 0, open: null, selection: null, said: null, problem: null });
+      Object.assign(this, { root, repository, source: null, countsProblem: null, chapters: null, local: null, related: null, delivery: new Map(), verdicts: null, treeAt: 0, open: null, selection: null, said: null, problem: null, modelState: null });
       if (!root && !repository) return true;
     }
     if ((!root && !repository) || Date.now() - this.treeAt < TREE_MS) return false;
@@ -318,13 +320,16 @@ export default class DevbookTab extends View {
   }
 
   // A decision or debt record's workflow state and merge-base copy (./adr-artboard.js), the
-  // quality chapter's journeys and test references (./quality-artboard.js); null for any other.
+  // quality chapter's journeys and test references (./quality-artboard.js), a model chapter's
+  // invariants pages (./model-artboard.js); null for any other.
   recordFacts(path, markdown) {
     const { backlog, repository, root, related } = this;
     const worktree = this.source === "worktree" ? root : null;
     const facts = recordOf(path)
       ? readRecordFacts({ backlog, repository, root: worktree, related, path, markdown })
-      : readQualityFacts({ root: worktree, models: this.local ?? [], path, markdown });
+      : isModelChapter(chapterOf(path, markdown))
+        ? readModelFacts({ root: worktree, backlog, repository, path, markdown })
+        : readQualityFacts({ root: worktree, models: this.local ?? [], path, markdown });
     return facts.catch(() => null);
   }
 
@@ -730,6 +735,8 @@ export default class DevbookTab extends View {
     if (!ruled && recordOf(path) && this.open.model) view = adrArtboard(this, t, { path, markdown: md, model: this.open.model, facts: this.open.record ?? null, text: view });
     // The quality chapter reads as the Quality artboard, one card per scenario.
     else if (quality) view = qualityArtboard(this, t, { path, markdown: md, model: this.open.model, facts: this.open.record ?? null, text: view });
+    // A model chapter reads as the Model artboard: Diagram, Fields, Invariants and Source.
+    else if (!ruled && !arc42 && isModelChapter(this.open.model)) view = modelArtboard(this, t, { path, markdown: md, facts: this.open.record ?? null, text: view });
     const ruleSwitch = requirementSwitch(this, t, path) ?? (quality ? null : arc42Switch(this, t, path));
     const strip = quality ? null : arc42Strip(this, t, path);
     // An archived repository's devbook is read-only: Backlog refuses a note there. A worktree with
