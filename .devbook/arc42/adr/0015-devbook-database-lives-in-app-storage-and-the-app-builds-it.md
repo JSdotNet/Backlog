@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-11-19
-related: [".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/08-crosscutting-concepts.md#devbook-database", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/tech/tooling.md#devbook-database-writer", ".devbook/domain/devbook/features.md#a-devbook-that-stays-current"]
+related: [".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/domain/devbook/context.md", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/tech/tooling.md#devbook-database-writer", ".devbook/domain/devbook/features.md#a-devbook-that-stays-current"]
 c4: [backlog.desktop.devbook]
 c4-touches: [backlog.mobile, backlog.ide]
 ```

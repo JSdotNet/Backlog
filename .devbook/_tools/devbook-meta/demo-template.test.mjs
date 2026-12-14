@@ -1,7 +1,7 @@
 // demo-template.test.mjs — every demo's managed region against the repository's
 // template: current, stale, and hand-edited under --check, and --refresh
 // rewriting the region and nothing else. Then the shipped template and the
-// sample demo themselves: the sample holds the template's region byte for byte,
+// sample demo themselves: the panel groups by level, the sample holds the template's region byte for byte,
 // neither has a script outside it but its two JSON parts or fetches anything,
 // and every screen, anchor, and walkthrough step resolves against its demo-model.
 //
@@ -294,6 +294,17 @@ for (const [name, html] of [["template", TEMPLATE], ["sample", SAMPLE]]) {
         assert.ok(found.has(m.app.home), "app.home names a screen");
     });
 }
+
+test("the panel groups the model by level from the fields it already reads", () => {
+    const { text } = readRegion(TEMPLATE);
+    for (const name of ["Feature", "Requirements", "Journeys"]) assert.match(text, new RegExp(`level\\("${name}"`), `${name} is a labelled level`);
+    // The level is read from `journey` and `part` alone, so demo-model's documented shape is unchanged.
+    assert.match(text, /const kindOf = \(w\) => \(w\.journey \? "playthrough" : w\.part \? "linked case" : "case"\)/);
+    assert.match(text, /walkthroughs  \[\{"id", "title", "part"\? \| "journey"\?, "signature"\?,/);
+    // A level with nothing in it is not built, and nothing absent reaches the panel.
+    assert.match(text, /return kept\.length \? h\(/);
+    assert.match(text, /body\.replaceChildren\(\.\.\.sections\.filter\(Boolean\)\)/);
+});
 
 test("the sample has a free walkthrough and a playthrough, and each step resolves", () => {
     const m = model(SAMPLE), found = screens(SAMPLE);

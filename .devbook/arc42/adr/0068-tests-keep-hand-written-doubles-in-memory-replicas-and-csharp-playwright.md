@@ -1,8 +1,8 @@
 # ADR 0068: Tests keep hand-written doubles, in-memory replicas and C# Playwright
 
 ```meta
-date: 2026-11-25
-related: [".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0064-data-access-stays-in-infrastructure-adapters-without-ef-core-or-an-outbox.md", ".devbook/arc42/08-crosscutting-concepts.md", ".devbook/tech/testing.md", ".devbook/ai/03-test.md", ".devbook/arc42/09-architecture-decisions.md"]
+date: 2026-12-10
+related: [".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0064-data-access-stays-in-infrastructure-adapters-without-ef-core-or-an-outbox.md", ".devbook/tech/testing.md", ".devbook/ai/03-test.md", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog]
 ```
 
@@ -71,6 +71,29 @@ is not built.
    start` (plan entry 34). Devbook journeys get a C# runner, decided in its own record
    when it is built, not a second suite in TypeScript.
 
+**How the browser suite runs.** Every test lives under `tests/`, as org ADR 0010 asks. Unit,
+architecture and integration tests run without Aspire. The browser suite,
+`tests/Backlog.EndToEndTests`, is the only one that runs through it, from its global setup
+(`E2EAppHost`, an xUnit assembly fixture):
+
+| Step | What the setup does |
+| --- | --- |
+| Before the first test | `aspire start --isolated`, detached, then `aspire wait` until `cosmos`, `storage`, `sync` and the three frontends are healthy, then until `sync` answers from Cosmos rather than 503 |
+| Each test | reads a frontend's URL from `aspire describe`; no port is written down |
+| After the last test | fails on any `aspire otel logs --severity Error` entry of any resource, and on any error line in `aspire logs <frontend>-browser-logs` of the three frontends, that no test declared, then `aspire stop` |
+
+- **Isolated:** Aspire picks the ports and keeps the user secrets apart, so two worktrees
+  can run the suite at once.
+- **Declared errors:** a test that causes an error on purpose declares it by resource,
+  log-id window and message. ConferenceDay stops `sync` while the phone still calls it,
+  so the phone's resilience timeouts in that window are expected. The setup declares the
+  harnesses' retries on the 503 `sync` answers before Cosmos is ready.
+- **Gated:** nothing starts without `BACKLOG_E2E=1`. With `BACKLOG_E2E_ATTACH=1` the suite
+  uses this worktree's running AppHost, counts only new errors, and leaves it running.
+- **Not yet:** only the tracked browser that a `-browser-logs` child opens writes to its
+  stream, and the suite drives its own Chromium, so the browser-log check reads empty
+  streams.
+
 ## Consequences
 
 ```meta
@@ -104,4 +127,5 @@ is not built.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-10 | How the browser suite runs through Aspire moves here from chapter 8's **Testing**, which goes. | Devbook contract 46 keeps chapter 8 to concepts applied alike across contexts, and the owner placed testing with its decision record. |
 | 2026-11-25 | Proposed: keep hand-written doubles, in-memory replicas and the C# Playwright suite; devbook journeys wait for a C# runner. | Step 15 of plan `app-defaults-rollout` (PR #1967) listed the org ADR 0010 differences as XL and L with no local decision. |
