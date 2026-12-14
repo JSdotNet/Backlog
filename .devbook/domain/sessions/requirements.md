@@ -365,18 +365,24 @@ related: [.devbook/domain/sessions/features.md#start-a-session-from-an-entry, .d
 > Local ADR 0072 adds the plan-entry, docked-queue and queue-filter requirements below,
 > built on the plan branch `plan/plan-first-tasks`.
 
-### Requirement: Only a click in the app requests a session
+### Requirement: Only the app or a grant it made requests a session
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.A_person_starts_a_session_on_an_entry, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.An_imported_entry_asks_for_a_session_in_its_text]
+tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.A_person_starts_a_session_on_an_entry, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.An_imported_entry_asks_for_a_session_in_its_text, unit:dotnet:Backlog.Desktop.UI.UnitTests.McpManagerAccessTests.Only_the_grants_the_app_makes_reach_start_session]
 ```
 
-The system SHALL create a session request only when the person queues a session for an entry or a plan in the desktop app.
+The system SHALL create a session request only when the person queues one for an entry or a plan in the desktop app, or when `start_session` queues one for a prompt entry under a grant the app made.
 
 #### Scenario: A person starts a session on an entry
 
 Proved by: scenarios.md#the-entrys-request-waits-in-the-session-queue
+
+#### Scenario: Only the grants the app makes reach start_session
+
+- **Given** any caller of the MCP listener
+- **When** each calls `start_session`
+- **Then** only the callers under the app's two grants are admitted
 
 #### Scenario: An imported entry asks for a session in its text
 

@@ -490,11 +490,12 @@ Enforced at: `SessionRequest`, which has no field for entry text (ADR 0038 §1)
 
 ```meta
 type: invariant
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.McpManagerAccessTests.Only_the_grants_the_app_makes_reach_start_session, unit:dotnet:Backlog.Desktop.UI.UnitTests.McpModAccessTests.The_new_tools_are_refused_to_every_other_grant_the_app_makes, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.EntrySessionToolsTests.An_entry_that_is_not_a_prompt_is_refused, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.EntrySessionToolsTests.An_entry_of_a_roadmap_plan_is_refused_because_a_plan_is_queued_as_a_whole]
 ```
 
-A request is created only when a person presses a queue icon in the desktop app; no MCP tool, import, sync or capture creates one.
+A request is created only by the app, in two ways. The person presses a queue icon in the desktop app, or `start_session` is called under one of the two grants the app makes on start: Herdr mods, for a herdr mod's Start session, and Manager, for a project manager (ADR 0038 §4, local ADR 0058 §4, local ADR 0080 §2). The tool queues on the Start session action's terms. The app also queues a resume or ship request for a run a request started (ADR 0038 §1). No other MCP tool, no grant a person or an agent made, and no import, sync or capture creates one.
 
-Enforced at: `ISessionRequestStore.RequestAsync()`, which no MCP tool calls (ADR 0038 §1)
+Enforced at: `McpToolScopes`, which places `start_session` under `herdr:mods`, a scope only the app's Herdr mods grant holds; `McpManagerAccess.Admits()`, which admits it for the app's own Manager grant alone; and `SessionStartRules`, the terms the tool and the Start session action share. `EntrySessionTools.StartSessionAsync()` is the only MCP tool that calls `IEntrySessionRequests.RequestAsync()`
 
 ### Invariant: One open request per entry or plan
 
