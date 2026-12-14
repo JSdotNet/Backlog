@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.DevPc.UI;
 using Backlog.Modules.Work.Adapters.FileSystem;
@@ -234,8 +235,18 @@ public sealed class ToolsPaneRequirementCaseTests : IDisposable
             DevPc);
     }
 
-    /// <summary>The desktop head's tools adapter, with no catalog yet, reading the hosts'
-    /// manifests from a temporary home rather than the machine the suite runs on.</summary>
+    /// <summary>
+    /// The desktop head's tools adapter, with no catalog yet, reading the hosts'
+    /// manifests from a temporary home rather than the machine the suite runs on.
+    /// <para>
+    /// Its processes go through <see cref="NoCli"/> for the same reason. Creating the
+    /// catalog re-lists it, and the pane renders again only once that listing is
+    /// done, which is when bUnit next checks a wait. Over the real runner the listing
+    /// asked this machine's own <c>claude</c> and <c>copilot</c>, so a wait for the
+    /// written file lasted as long as those CLIs took to answer — past ten seconds on
+    /// the CI runner.
+    /// </para>
+    /// </summary>
     private (DevToolService Tools, string CatalogPath) OverManifests(
         string? claudeUserConfig = null,
         string? claudeInstalledPlugins = null,
@@ -250,7 +261,27 @@ public sealed class ToolsPaneRequirementCaseTests : IDisposable
 
         var paths = DevToolConfigurationPaths.FromStorageRoot(_temp.Combine("repo"), DevPc);
 
-        return (new DevToolService(configPath: paths.CatalogPath) { HostManifestPaths = manifests, Machine = DevPc }, paths.CatalogPath);
+        var tools = new DevToolService(
+            paths.CatalogPath,
+            NoCli.Instance,
+            DevToolService.DefaultConcurrency,
+            claudeDesktopConfigPaths: [Path.Combine(home, "claude-desktop", "claude_desktop_config.json")])
+        {
+            HostManifestPaths = manifests,
+            Machine = DevPc
+        };
+
+        return (tools, paths.CatalogPath);
+    }
+
+    /// <summary>A machine with none of the CLIs a listing asks: every launch fails to
+    /// start, which the adapter reads as "not found".</summary>
+    private sealed class NoCli : IDevToolProcessRunner
+    {
+        public static NoCli Instance { get; } = new();
+
+        public Task<DevToolProcessResult> RunAsync(DevToolProcessLaunch launch, CancellationToken ct) =>
+            throw new Win32Exception(2, $"An error occurred trying to start process '{launch.FileName}'.");
     }
 
     private static void Write(string path, string text)

@@ -31,10 +31,7 @@ The system SHALL offer Archive on the row of an active repository and Unarchive 
 
 #### Scenario: Archiving a retired repository
 
-- **Given** `backlog` and `budgetbeheer` are configured and both are active
-- **When** the person opens the row of `budgetbeheer` and chooses Archive
-- **Then** the row stays in the list, marked Archived
-- **And** it offers Unarchive
+Proved by: scenarios.md#the-repository-reads-archived
 
 #### Scenario: The last active repository
 
@@ -100,16 +97,11 @@ The system SHALL hide, while show archived is off, an archived repository from t
 
 #### Scenario: The repository scope
 
-- **Given** `backlog` is active, `budgetbeheer` is archived and show archived is off
-- **When** the desktop shell opens
-- **Then** the scope shows the Brain chip and `backlog`
-- **And** no chip for `budgetbeheer`
+Proved by: scenarios.md#its-chip-leaves-the-scope
 
 #### Scenario: Show archived is on
 
-- **Given** `budgetbeheer` is archived
-- **When** the person turns show archived on
-- **Then** the scope, the Board's columns and the pickers offer `budgetbeheer`, marked Archived
+Proved by: scenarios.md#show-archived-offers-it-marked-archived
 
 #### Scenario: The Board by repository
 
@@ -316,16 +308,11 @@ The system SHALL open the devbook of an archived repository for reading only, wi
 
 #### Scenario: A clone of an archived repository
 
-- **Given** `budgetbeheer` is archived and has a local clone with a devbook
-- **When** the person opens a chapter of its devbook
-- **Then** the chapter reads
-- **And** no edit, remark or update control is offered
+Proved by: scenarios.md#its-devbook-reads-without-remarks
 
 #### Scenario: Unarchived again
 
-- **Given** `budgetbeheer` was archived and has a local clone
-- **When** the person unarchives it and opens a chapter of its devbook
-- **Then** the chapter is editable again, as a clone's is
+Proved by: scenarios.md#unarchived-its-devbook-takes-remarks-again
 
 ### Requirement: No devbook snapshot is fetched for an archived repository
 

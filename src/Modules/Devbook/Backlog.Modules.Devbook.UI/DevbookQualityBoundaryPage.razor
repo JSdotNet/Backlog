@@ -1,0 +1,201 @@
+@using Backlog.Modules.Devbook.Quality
+
+@*
+    One boundary of the Quality tab: a summary, then its claims.
+
+    The summary opens on the headline — how many claims block the next testing level,
+    the count the menu badges the boundary with — then one stacked bar per kind of
+    claim by its highest linked level, a level below the kind's own hatched and the
+    claims with no test in the fault tone; the shape its levels make; and the testing-
+    level ladder saying what blocks each level above the repository's.
+
+    Then the claims, grouped under the first flag that blocks each, one row a claim:
+    its kind, its title, its level chips, how far its proof reached, and its flags
+    tagged with the level they block from. A claim has no page here: its title and
+    "Proof on the chapter →" open the chapter with its Proof fold open. Without a
+    trace a row shows linked or no test, never ran, passed or proven.
+*@
+<section class="devbook-quality-page" data-testid="devbook-quality-page" data-boundary="@Boundary.Key" aria-label="@($"Quality of {Boundary.Label}")">
+    <p class="devbook-quality-page__source" data-testid="devbook-quality-source">@Reading.SourceLine</p>
+
+    <h2 class="devbook-quality-page__headline" data-testid="devbook-quality-headline" data-count="@Boundary.BlockingCount">@Headline</h2>
+
+    @if (Boundary.Claims.Count == 0)
+    {
+        <EmptyState Title="@($"No claim in {Boundary.Label}")"
+                    Description="@(Boundary.Key == DevbookQuality.ArchitectureKey ? "arc42's quality chapter holds no quality scenario with a measurement linked." : "This context's requirements and invariants files hold no rule chapter.")"
+                    TestId="devbook-quality-no-claims" />
+    }
+    else
+    {
+        <div class="devbook-quality-page__summary">
+            <div class="devbook-quality-page__kinds" data-testid="devbook-quality-kinds">
+                @foreach (var bar in Boundary.KindLevels)
+                {
+                    <MetricBreakdownBar Label="@($"{KindPlural(bar.Kind)} by highest linked level")"
+                                        Parts="@Parts(bar)"
+                                        FormatValue="@(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture))"
+                                        CssClass="devbook-quality-page__kind"
+                                        TestId="@($"devbook-quality-kind-{bar.Kind.ToString().ToLowerInvariant()}")" />
+                }
+            </div>
+
+            <Card Title="@($"Shape: {Shape.Name}")" Compact="true" CssClass="devbook-quality-page__shape" TestId="devbook-quality-shape" data-shape="@Shape.Kind.ToString().ToLowerInvariant()">
+                <p class="devbook-quality-page__shape-text">@Shape.Explanation</p>
+            </Card>
+
+            <Card Title="Testing level" Compact="true" CssClass="devbook-quality-page__ladder" TestId="devbook-quality-ladder">
+                <ol class="devbook-quality-ladder">
+                    @foreach (var step in Ladder)
+                    {
+                        <li class="@($"devbook-quality-ladder__step devbook-quality-ladder__step--{step.State.ToString().ToLowerInvariant()}")"
+                            data-testid="devbook-quality-ladder-step"
+                            data-level="@step.Level"
+                            data-state="@step.State.ToString().ToLowerInvariant()">
+                            <span class="devbook-quality-ladder__name">L@(step.Level) @step.Name</span>
+                            <Badge Kind="tone" Slug="@StateSlug(step.State)" CssClass="devbook-quality-ladder__tag">@StateWord(step.State)</Badge>
+                            @if (step.Blockers.Count > 0)
+                            {
+                                <span class="devbook-quality-ladder__blockers" data-testid="devbook-quality-ladder-blockers">
+                                    blocked by @string.Join(", ", step.Blockers.Select(blocker => $"{blocker.Flag} ({blocker.Count})"))
+                                </span>
+                            }
+                            else if (step.State is DevbookQualityLevelState.Next or DevbookQualityLevelState.Ahead)
+                            {
+                                <span class="devbook-quality-ladder__blockers">nothing blocks it here</span>
+                            }
+                        </li>
+                    }
+                </ol>
+            </Card>
+        </div>
+
+        @foreach (var group in Boundary.Groups)
+        {
+            <section class="devbook-quality-group" data-testid="devbook-quality-group" data-flag="@(group.Flag ?? "none")">
+                <h3 class="devbook-quality-group__heading">
+                    @if (group.BlocksFrom is { } blocksFrom)
+                    {
+                        <span>L@(blocksFrom) · @group.Label</span>
+                    }
+                    else
+                    {
+                        <span>Nothing blocks the next level</span>
+                    }
+                    <Badge Kind="tone" Slug="quiet" CssClass="devbook-quality-group__total">@group.Claims.Count</Badge>
+                </h3>
+                <ul class="devbook-quality-group__claims">
+                    @foreach (var claim in group.Claims)
+                    {
+                        <li class="devbook-quality-claim" data-testid="devbook-quality-claim" data-address="@claim.Address" @key="claim.Address">
+                            <Badge Kind="tone" Slug="quiet" CssClass="devbook-quality-claim__kind" TestId="devbook-quality-claim-kind">@KindWord(claim.Kind)</Badge>
+                            <AppButton Variant="ButtonVariant.Ghost"
+                                       CssClass="devbook-quality-claim__title"
+                                       TestId="devbook-quality-claim-title"
+                                       title="Open the chapter with its proof"
+                                       OnClick="() => OpenAsync(claim)">@claim.Title</AppButton>
+                            <span class="devbook-quality-claim__levels" data-testid="devbook-quality-claim-levels">
+                                @if (claim.Levels.Count == 0)
+                                {
+                                    <Badge Kind="proof" Slug="unlinked" TestId="devbook-quality-claim-level">no test</Badge>
+                                }
+                                @foreach (var level in claim.Levels)
+                                {
+                                    <Badge Kind="proof" Slug="linked" CssClass="devbook-quality-claim__level" TestId="devbook-quality-claim-level">@level</Badge>
+                                }
+                                @if (claim.IsBelowLevel)
+                                {
+                                    <Badge Kind="tone" Slug="alert" TestId="devbook-quality-claim-below">below its level</Badge>
+                                }
+                            </span>
+                            @if (Reading.Rows.TryGetValue(claim.Address, out var row))
+                            {
+                                <DevbookProofMark Row="@row" Table="@Reading.Trace" />
+                            }
+                            else
+                            {
+                                <Badge Kind="proof"
+                                       Slug="@(claim.IsLinked ? "linked" : "unlinked")"
+                                       Title="No trace speaks for this claim: ran, passed and proven show once a run traces it"
+                                       TestId="devbook-quality-claim-untraced">@(claim.IsLinked ? "linked" : "no test")</Badge>
+                            }
+                            <DevbookProofFlags Flags="@claim.Flags" LevelTags="true" TestId="devbook-quality-claim-flags" />
+                            <AppButton Variant="ButtonVariant.Ghost"
+                                       CssClass="devbook-quality-claim__proof"
+                                       TestId="devbook-quality-claim-proof"
+                                       OnClick="() => OpenAsync(claim)">Proof on the chapter →</AppButton>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+    }
+</section>
+
+@code {
+    /// <summary>The boundary drawn.</summary>
+    [Parameter, EditorRequired]
+    public DevbookQualityBoundary Boundary { get; set; } = default!;
+
+    /// <summary>The reading the boundary came from: its source line, testing level and trace rows.</summary>
+    [Parameter, EditorRequired]
+    public DevbookQualityReading Reading { get; set; } = default!;
+
+    /// <summary>Raised with the claim whose title or proof link the reader pressed.</summary>
+    [Parameter]
+    public EventCallback<DevbookQualityClaim> OnOpenClaim { get; set; }
+
+    private DevbookQualityShape Shape => DevbookQualityShape.Of(Boundary);
+
+    private IReadOnlyList<DevbookQualityLadderStep> Ladder => DevbookQualityLadder.For(Boundary, Reading.TestingLevel);
+
+    private string Headline
+    {
+        get
+        {
+            var count = Boundary.BlockingCount;
+            var level = $"L{Boundary.NextLevel} {DevbookQualityLevels.Name(Boundary.NextLevel)}";
+            if (Boundary.NextLevel == Boundary.TestingLevel) return $"{count} {(count == 1 ? "claim blocks" : "claims block")} {level}, the repository's level";
+            return $"{count} {(count == 1 ? "claim blocks" : "claims block")} {level}";
+        }
+    }
+
+    private Task OpenAsync(DevbookQualityClaim claim) => OnOpenClaim.InvokeAsync(claim);
+
+    private static IReadOnlyList<MetricPart> Parts(DevbookQualityKindLevels bar) =>
+    [
+        .. bar.Segments.Select(segment => new MetricPart(
+            segment.NoTest ? "no test" : segment.BelowLevel ? $"{segment.Level} · below its level" : segment.Level,
+            segment.Count,
+            segment.NoTest ? MetricPartMark.Fault : segment.BelowLevel ? MetricPartMark.Hatched : MetricPartMark.None))
+    ];
+
+    private static string KindWord(DevbookQualityKind kind) => kind switch
+    {
+        DevbookQualityKind.Requirement => "requirement",
+        DevbookQualityKind.Invariant => "invariant",
+        _ => "quality"
+    };
+
+    private static string KindPlural(DevbookQualityKind kind) => kind switch
+    {
+        DevbookQualityKind.Requirement => "Requirements",
+        DevbookQualityKind.Invariant => "Invariants",
+        _ => "Quality scenarios"
+    };
+
+    private static string StateWord(DevbookQualityLevelState state) => state switch
+    {
+        DevbookQualityLevelState.Reached => "reached",
+        DevbookQualityLevelState.Current => "current",
+        DevbookQualityLevelState.Next => "next",
+        _ => "ahead"
+    };
+
+    private static string StateSlug(DevbookQualityLevelState state) => state switch
+    {
+        DevbookQualityLevelState.Reached or DevbookQualityLevelState.Current => "settled",
+        DevbookQualityLevelState.Next => "live",
+        _ => "quiet"
+    };
+}

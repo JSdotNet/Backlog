@@ -11,6 +11,7 @@ type: features
 
 ```meta
 type: feature
+related: [.devbook/domain/repositories/scenarios.md#retire-a-repository-and-bring-it-back]
 ```
 
 Register the repositories the product works with:
@@ -59,7 +60,7 @@ sequenceDiagram
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/domain/repositories/domain.md#archived-repository, .devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md]
+related: [.devbook/domain/repositories/scenarios.md#retire-a-repository-and-bring-it-back, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/domain/repositories/domain.md#archived-repository, .devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md]
 ```
 
 Quiet a repository nobody works on any more without forgetting it, as removal would. An [archived repository](domain.md#archived-repository) keeps its identity, settings, tasks and devbook, and leaves GitHub reads, the scope and the pickers until Unarchive. A person [archives it from its row](requirements.md#requirement-archive-and-unarchive-are-offered-on-the-repositorys-row) and [settles its open tasks](requirements.md#requirement-archiving-offers-to-move-or-drop-the-open-tasks).

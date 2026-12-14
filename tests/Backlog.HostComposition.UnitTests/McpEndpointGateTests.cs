@@ -562,6 +562,28 @@ public class McpEndpointGateTests
         Assert.Equal(0, register.Recorded);
     }
 
+    [Fact]
+    public async Task The_flag_is_off()
+    {
+        // Given the sessions flag is off
+        var register = new InMemoryScheduleRegister();
+        await using var harness = new Harness(sessions: false, schedules: register);
+        using var client = harness.CreateClient();
+
+        // When a scheduled run's hook reports its start
+        using var content = new StringContent(
+            """{"scheduleId":"weekly-update","sessionId":"run-1","event":"started","cron":"30 5 * * 3"}""",
+            System.Text.Encoding.UTF8,
+            "application/json");
+        using var response = await client.PostAsync(ScheduleRunReportEndpoint.RoutePath, content, TestContext.Current.CancellationToken);
+
+        // Then the report tool is not on the MCP endpoint
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.DoesNotContain($"\"{SessionsMcpTools.Schedules.ToolNames.Single()}\"", await ListToolsAsync(client), StringComparison.Ordinal);
+        // And nothing is recorded
+        Assert.Equal(0, register.Recorded);
+    }
+
     /// <summary>And behind the harness's loopback Origin check, as <c>/mcp</c> is.</summary>
     [Fact]
     public async Task The_harness_report_route_refuses_a_cross_origin_call()

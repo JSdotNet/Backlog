@@ -92,7 +92,7 @@
   "policy": {
     "qa.ceiling": "full",
     "testing.level": 1,
-    "prose.level": 1
+    "prose.level": 2
   },
   "gates": [
     {

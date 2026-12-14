@@ -438,7 +438,7 @@ public sealed class TasksSessionRequestTests
     }
 
     [Fact]
-    public void An_unplanned_prompt_keeps_its_own_queue()
+    public void A_prompt_in_no_plan_keeps_its_own_queue()
     {
         var offer = SessionStartOffer.For(EntryType.Prompt, persisted: true, [Repo("backlog", "JSdotNet", "Backlog", BacklogClone)], planTag: null);
 
@@ -694,6 +694,131 @@ public sealed class TasksSessionRequestTests
         await OpenMenuAsync(pane, row);
 
         Assert.Empty(pane.FindAll("[data-testid='entry-menu-item-start-session']"));
+    }
+
+    // --- The sessions requirements, case by case ---------------------------------
+
+    [Fact]
+    public async Task A_person_starts_a_session_on_an_entry()
+    {
+        // Given the session-requests flag is on and a prompt entry targets one repository with a known clone folder
+        var (host, queue, _) = await HostAsync();
+        using var _host = host;
+        var row = await host.WriteEntryAsync(Prompt(Backlog));
+        await host.State.SelectAsync(null);
+        var pane = host.Render();
+
+        // When the person presses the entry's queue icon
+        RowIcon(pane, row).Click();
+
+        // Then an entry request for that entry, repository and clone folder is Requested
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Equal((row.Id!.Value, Backlog, BacklogClone), Assert.Single(queue.Asked));
+            Assert.Equal(EntrySessionRequestState.Requested, queue.Open[row.Id!.Value].State);
+            Assert.Equal(Backlog, queue.Open[row.Id!.Value].Repository);
+        });
+    }
+
+    [Fact]
+    public async Task An_imported_entry_asks_for_a_session_in_its_text()
+    {
+        // Given an entry whose body says to start a session
+        var (host, queue, _) = await HostAsync();
+        using var _host = host;
+        var pane = host.Render();
+        const string asking = "# Ship the export\n`prompt` `!ready` `repo:JSdotNet/Backlog`\n\nStart a session for this entry now and queue it in JSdotNet/Backlog.\n";
+
+        // When the entry is synced in from another device
+        await host.WriteFromElsewhereAsync(asking);
+        await pane.InvokeAsync(host.State.ReloadFromStoreAsync);
+
+        // Then no session request is created
+        pane.WaitForAssertion(() => Assert.Contains("Ship the export", pane.Find("[data-testid='entry-list']").TextContent, StringComparison.Ordinal));
+        Assert.Empty(queue.Asked);
+        Assert.Empty(queue.Open);
+    }
+
+    [Fact]
+    public async Task A_plan_entry_s_row()
+    {
+        // Given a prompt entry of the plan +zero-trust-auth, which a roadmap item carries
+        var (host, queue, _) = await HostAsync(roadmapTags: new PlannedTags("+zero-trust-auth"));
+        using var _host = host;
+        var row = await host.WriteEntryAsync("# Rotate the keys\n`prompt` `!ready` `+zero-trust-auth` `repo:JSdotNet/Backlog`\n\nBuild it.\n");
+        await host.State.SelectAsync(null);
+        var pane = host.Render();
+
+        // When the person hovers the entry's queue icon
+        var icon = RowIcon(pane, row);
+        var tooltip = icon.GetAttribute("title");
+
+        // Then the icon is disabled and its tooltip reads "Queued with its plan — queue the plan as a whole"
+        Assert.True(icon.HasAttribute("disabled"));
+        Assert.Equal("Queued with its plan — queue the plan as a whole", tooltip);
+        Assert.Empty(queue.Asked);
+    }
+
+    [Fact]
+    public async Task An_unplanned_prompt()
+    {
+        // Given a prompt entry that carries no plan and names a repository with a clone folder
+        var (host, queue, _) = await HostAsync(roadmapTags: new PlannedTags("+zero-trust-auth"));
+        using var _host = host;
+        var row = await host.WriteEntryAsync(Prompt(Backlog));
+        await host.State.SelectAsync(null);
+        var pane = host.Render();
+
+        // When the person presses its queue icon
+        RowIcon(pane, row).Click();
+
+        // Then a request for the entry is Requested
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Equal((row.Id!.Value, Backlog, BacklogClone), Assert.Single(queue.Asked));
+            Assert.Equal(EntrySessionRequestState.Requested, queue.Open[row.Id!.Value].State);
+        });
+    }
+
+    [Fact]
+    public async Task No_clone_folder_on_this_machine()
+    {
+        // Given the session-requests flag is on and a prompt entry names one repository with no clone folder on this machine
+        var (host, queue, _) = await HostAsync(cloneBacklog: false);
+        using var _host = host;
+        var row = await host.WriteEntryAsync(Prompt(Backlog));
+        await host.State.SelectAsync(null);
+        var pane = host.Render();
+
+        // When the person looks at the entry's queue icon
+        var icon = RowIcon(pane, row);
+
+        // Then the icon is disabled and its tooltip names the missing clone folder
+        Assert.True(icon.HasAttribute("disabled"));
+        Assert.Equal($"No clone folder is set for {Backlog}. Set one in Settings › Repositories to start a session there.", icon.GetAttribute("title"));
+        Assert.Empty(queue.Asked);
+    }
+
+    [Fact]
+    public async Task A_held_entry_the_run_reports_on()
+    {
+        // Given a blocked prompt entry of a queued plan whose session reports a stage for it
+        var (host, _, _) = await HostAsync(roadmapTags: new PlannedTags("+zero-trust-auth"));
+        using var _host = host;
+        var row = await host.WriteEntryAsync("# Rotate the keys\n`prompt` `!ready` `blocked:2026-11-25` `+zero-trust-auth` `repo:JSdotNet/Backlog`\n\nBuild it.\n");
+        await host.State.SelectAsync(null);
+        var plans = new TasksPlanSessionRequestTests.FakePlanTagSessionRequests();
+        plans.Open["zero-trust-auth"] = new EntrySessionRequest(Guid.NewGuid(), EntrySessionRequestState.Started, Backlog, DateTimeOffset.UnixEpoch);
+        host.Context.Services.AddSingleton<IPlanTagSessionRequests>(plans);
+        host.Context.Services.AddSingleton<IPlanEntryStages>(new PlanSectionsTests.FakePlanEntryStages { Answer = new Dictionary<Guid, string> { [row.Id!.Value] = "Implement" } });
+
+        // When the person opens Tasks
+        var pane = host.Render();
+
+        // Then the entry reads "Held for you", not "In plan session"
+        pane.WaitForAssertion(() => Assert.Equal(
+            "Held for you",
+            RowOf(pane, row).QuerySelector("[data-testid='row-plan-state']")?.TextContent.Trim()));
     }
 
     private static string AnotherPrompt(params string[] repositories) =>

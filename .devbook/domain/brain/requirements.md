@@ -148,10 +148,7 @@ The system SHALL label the Brain chip **Set up your Brain** while no Brain folde
 
 #### Scenario: First use
 
-- **Given** no Brain folder is set
-- **When** the reader presses the chip reading Set up your Brain
-- **Then** only the tasks with no repository are listed
-- **And** the Devbook pane on the Brain asks for a folder
+Proved by: scenarios.md#the-brain-asks-for-a-folder-on-first-use
 
 ## Brain folder setup
 
@@ -203,11 +200,7 @@ The system SHALL, on **Create conventions**, write `README.md` marked `index: ro
 
 #### Scenario: An empty folder
 
-- **Given** an empty Brain folder
-- **When** the reader presses Create conventions
-- **Then** the folder holds `README.md`, `CONVENTIONS.md` and the folders `_inbox`, `projects`, `areas`, `resources`, `someday` and `archive`
-- **And** `CONVENTIONS.md` ignores `_templates` and `archive/processed`
-- **And** `_templates/` holds `meeting-note.md`, `book.md` and `journal.md`
+Proved by: scenarios.md#create-conventions-scaffolds-the-folder
 
 #### Scenario: A note template already there
 
@@ -705,9 +698,7 @@ The system SHALL open the named repository's devbook at the named chapter when t
 
 #### Scenario: A configured alias
 
-- **Given** a Brain note linking `repo:backlog/.devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md`
-- **When** the reader follows the gold chip
-- **Then** the Devbook pane shows that chapter of `backlog`
+Proved by: scenarios.md#a-repo-link-opens-the-repository-chapter
 
 ### Requirement: The Brain chip brings the Brain back after a repo link
 
@@ -720,9 +711,7 @@ The system SHALL show the Brain in the Devbook pane again when the reader presse
 
 #### Scenario: Back from the repository chapter
 
-- **Given** Brain is pressed and the reader followed a note's repo link into `backlog`
-- **When** the reader presses the Brain chip
-- **Then** the pane shows the Brain again
+Proved by: scenarios.md#the-brain-chip-brings-the-brain-back
 
 #### Scenario: Nothing was pressed
 
