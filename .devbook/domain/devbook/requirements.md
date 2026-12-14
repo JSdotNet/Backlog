@@ -173,18 +173,18 @@ The system SHALL offer no edit on a review folder's file, even when the reposito
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/domain/devbook/domain.md#devbook-subject]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.Any_other_file]
+related: [.devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/arc42/adr/0077-review-folders-are-read-only-areas-beside-the-devbook-sections.md, .devbook/domain/devbook/domain.md#devbook-subject]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_decision_record_in_a_review_folder, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.Any_other_file]
 ```
 
-While [Devbook status](context.md#devbook-status) is on, the system SHALL offer a decision record's state on a Markdown file directly in a review folder's `adr/` folder, a debt record's state directly in `tdr/`, and no state elsewhere.
+While [Devbook status](context.md#devbook-status) is on, the system SHALL show a decision record's state on a Markdown file directly in a review folder's `adr/` folder, offer a debt record's state directly in `tdr/`, and show no state elsewhere.
 
 #### Scenario: A decision record in a review folder
 
 - **Given** Devbook status is on
 - **And** `app-defaults` lists the review folder `defaults`
 - **When** the reader opens `defaults/arc42/adr/0001-tokens.md` in the review folder's tab
-- **Then** the record's decision state is shown and can be set
+- **Then** the record's decision state is shown and cannot be set there
 
 #### Scenario: Any other file
 
@@ -1757,16 +1757,16 @@ The system SHALL fill a type lens only from the technology chapter's metadata an
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.A_source_that_cannot_be_written]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.Adopting_a_trial, integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.A_source_that_cannot_be_written]
 ```
 
-The system SHALL let the reader change a technology's status from the inspector and write the new status into that technology's chapter in its layer file.
+The system SHALL let the reader change a technology's status from the inspector and write the new status into that technology's chapter in its layer file, as the chapter's `rating`.
 
 #### Scenario: Adopting a trial
 
 - **Given** Azure Cosmos DB is `trial` in `.devbook/tech/cloud.md`
 - **When** the reader sets its status to `adopted` in the inspector
-- **Then** the Azure Cosmos DB chapter in `cloud.md` reads `status: adopted`
+- **Then** the Azure Cosmos DB chapter in `cloud.md` reads `rating: adopted`
 - **And** the views draw it filled
 
 #### Scenario: A source that cannot be written

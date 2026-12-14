@@ -143,16 +143,21 @@ public sealed class ReviewFolderDevbookTests : IDisposable
         component.WaitForAssertion(() => Assert.Equal("planned", subjects.Get("backlog", DevbookSubject.Debt(DebtRecord))?.State));
     }
 
+    /// <summary>requirements.md#requirement-only-a-record-in-adr-or-tdr-carries-a-state.
+    /// A decision record's state is read-only in the panel (ADR 0077 §3, ADR 0044 §5).</summary>
     [Fact]
-    public void A_decision_record_in_a_review_folder_shows_its_state_and_offers_none()
+    public void A_decision_record_in_a_review_folder()
     {
-        using var context = Panel(out var subjects);
+        // Given: Devbook status is on, app-defaults lists the review folder defaults, and its decision record has a state.
+        using var context = Panel(out var subjects, alias: AppDefaults);
         var at = new DateTimeOffset(2026, 11, 2, 12, 0, 0, TimeSpan.Zero);
         var decision = DevbookSubject.Decision(DecisionRecord, 42);
-        subjects.Apply(new DevbookSubjectState(DevbookSubject.IdFor("backlog", decision), "backlog", decision, "accepted", "someone", at, null, null, at));
+        subjects.Apply(new DevbookSubjectState(DevbookSubject.IdFor(AppDefaults, decision), AppDefaults, decision, "accepted", "someone", at, null, null, at));
 
-        var component = Render(context, "adr/0001-use-sqlite.md");
+        // When: the reader opens the decision record in the review folder's tab.
+        var component = Render(context, "adr/0001-use-sqlite.md", AppDefaults);
 
+        // Then: its decision state is shown and cannot be set there.
         component.WaitForAssertion(() => Assert.Equal("accepted", component.Find("[data-testid='devbook-subject-state']").TextContent.Trim()));
         Assert.Empty(component.FindAll("[data-testid='devbook-subject-state-select']"));
     }

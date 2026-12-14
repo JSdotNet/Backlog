@@ -1093,7 +1093,7 @@ The system SHALL ask each workflow run behind a failed check to re-run once, go 
 - **Given** #1344's failed checks belong to three workflow runs
 - **And** GitHub refuses to re-run one of them
 - **When** the reader chooses Re-run failed
-- **Then** the other two start again and the banner says how many did
+- **Then** the other two start again and a toast says how many did
 
 ## Following a repository rename
 

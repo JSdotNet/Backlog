@@ -368,13 +368,11 @@ public sealed class TechnologyViewTests : IDisposable
 
     // ---- Status is changed from the inspector ----
 
-    /// <summary>What the inspector's status change does today. The scenario
-    /// "Adopting a trial" says the chapter then reads <c>status: adopted</c>; the
-    /// write lands as <c>rating: adopted</c>, because the folder's contract renames a
-    /// legacy <c>status</c> line as it writes (TechnologyDevbookTests) — so this test
-    /// proves the product's behaviour and is not linked to that scenario.</summary>
+    /// <summary>requirements.md#requirement-status-is-changed-from-the-inspector.
+    /// The status the reader picks lands in the chapter as <c>rating</c>, the field
+    /// devbook contract 38 gives <c>tech/</c> (DevbookMarkdownRatingWriter).</summary>
     [Fact]
-    public async Task Setting_a_trial_to_adopted_writes_its_rating_and_draws_it_filled()
+    public async Task Adopting_a_trial()
     {
         // Given: Azure Cosmos DB is trial in cloud.md.
         await using var harness = CreateHarness(
