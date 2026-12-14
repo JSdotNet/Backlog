@@ -107,6 +107,46 @@ public sealed class DevbookMenuTreeViewTests
         Assert.Equal("Scenario never run", mark.QuerySelector("[data-testid='devbook-scenario-dot']")!.GetAttribute("aria-label"));
     }
 
+    /// <summary>requirements.md#requirement-a-scenarios-files-dot-shows-its-worst-journey.</summary>
+    [Fact]
+    public void One_journey_never_run()
+    {
+        // Given: a scenarios file whose journeys passed, failed and never ran.
+        using var context = new BunitContext();
+        var root = BuildDomainTree();
+        var file = Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios.ScenarioPageParser.ParseFile(
+            "# Specs\n\n## Done\n\n```meta\ntype: scenario\n```\n\n### Done\n- **Then** it is done\n\n" +
+            "## Broken\n\n```meta\ntype: scenario\n```\n\n### Broken\n- **Then** it breaks\n\n" +
+            "## Undone\n\n```meta\ntype: scenario\n```\n\n### Undone\n- **Then** it is undone\n",
+            ".devbook/domain/intake/specs/spec.md");
+        var catalog = new DevbookScenarioCatalog(
+        [
+            new DevbookScenario(file.Scenarios[0], "intake/specs/spec.md", "00000000", null, Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios.ScenarioState.Passed, "unused"),
+            new DevbookScenario(file.Scenarios[1], "intake/specs/spec.md", "00000000", null, Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios.ScenarioState.Failed, "unused"),
+            new DevbookScenario(file.Scenarios[2], "intake/specs/spec.md", "00000000", null, Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios.ScenarioState.NeverRun, "unused")
+        ]);
+
+        // When
+        var component = context.Render<DevbookMenuTreeView>(parameters => parameters
+            .Add(view => view.HeadingLabel, "Domain")
+            .Add(view => view.RootFolder, root)
+            .Add(view => view.Nodes, root.Children)
+            .Add(view => view.IsNodeExpanded, node => node.Kind == DevbookMenuNodeKind.Folder)
+            .Add(view => view.NodeMark, node => catalog.ForPath(node.Path) is { Count: > 0 } found && node.Kind != DevbookMenuNodeKind.Folder
+                ? builder =>
+                {
+                    builder.OpenComponent<DevbookScenarioMark>(0);
+                    builder.AddComponentParameter(1, nameof(DevbookScenarioMark.Journeys), found);
+                    builder.CloseComponent();
+                }
+                : null));
+
+        // Then
+        var dot = Assert.Single(component.FindAll("[data-testid='devbook-scenario-dot']"));
+        Assert.Equal("never-run", dot.GetAttribute("data-state"));
+        Assert.Equal("Scenario never run", dot.GetAttribute("aria-label"));
+    }
+
     /// <summary>A kind row in the Domain menu shows how many pages it holds
     /// at its far edge, read as part of its name.</summary>
     [Fact]

@@ -65,6 +65,38 @@ public sealed class DevbookScenarioImageSourcesTests : IDisposable
         Assert.Contains("No scenarios file with a journey is named billing/scenarios.md", Source(3), StringComparison.Ordinal);
     }
 
+    /// <summary>requirements.md#requirement-a-screenshot-that-cannot-be-drawn-says-why.</summary>
+    [Fact]
+    public async Task An_unknown_label()
+    {
+        // Given: a chapter shows scenario:work/scenarios.md#nope, and the file has the labels board and card.
+        await using var harness = CreateHarness();
+        var work = Path.Combine(harness.Root, ".domain", "work");
+        Directory.CreateDirectory(work);
+        File.WriteAllText(Path.Combine(work, "context.md"), "# Work\n\n```meta\nstatus: draft\nindex: root\ntype: context\n```\n\nWork prose.\n");
+        File.WriteAllText(Path.Combine(work, "scenarios.md"),
+            "# Scenarios\n\n## Plan the week\n\n```meta\ntype: scenario\n```\n\n### The board is filled\n- **Given** an empty board\n\n![The board](shot:board)\n\n"
+            + "### A card is opened\n- **When** I open a card\n\n![The card](shot:card)\n");
+        var store = harness.Context.Services.GetRequiredService<DevbookScenarioStore>();
+        using var sources = new DevbookScenarioImageSources(store);
+        var loaded = new TaskCompletionSource();
+        sources.Changed += () => loaded.TrySetResult();
+        var source = sources.For(harness.RepositoryAlias);
+        await loaded.Task.WaitAsync(Wait, TestContext.Current.CancellationToken);
+
+        // When
+        var component = harness.Context.Render<CascadingValue<Backlog.UI.Components.Devbook.IDevbookImageSource>>(parameters => parameters
+            .Add(cascade => cascade.Value, source)
+            .Add(cascade => cascade.IsFixed, true)
+            .AddChildContent<MarkdownView>(view => view.Add(v => v.Blocks, MarkdownPreview.Parse("![Nope](scenario:work/scenarios.md#nope)\n"))));
+
+        // Then
+        Assert.Equal("unknown-label", component.Find("[data-testid='devbook-scenario-shot']").GetAttribute("data-kind"));
+        var said = component.Find("[data-testid='devbook-scenario-shot-source']").TextContent;
+        Assert.Contains("work/scenarios.md has no screenshot nope", said, StringComparison.Ordinal);
+        Assert.Contains("labels: board, card", said, StringComparison.Ordinal);
+    }
+
     /// <summary>
     /// A catalog that lands after the entry was drawn — a page written since, the
     /// folder change announced — raises <c>Changed</c>, and the redraw the shell
