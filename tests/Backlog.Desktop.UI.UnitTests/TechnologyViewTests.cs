@@ -1165,6 +1165,7 @@ public sealed class TechnologyViewTests : IDisposable
 
     /// <summary>The clone's folder, answered as the branch snapshot it would be read
     /// from on a device without one.</summary>
+    // Differs from StubFolderSource: it wraps the real source over the clone, keeping its folders and paths, and restamps only the source as branch `main`.
     internal sealed class BranchSnapshotFolderSource(IDevbookFolderSource inner) : IDevbookFolderSource
     {
         public event Action? Changed
