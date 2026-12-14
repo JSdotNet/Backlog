@@ -12,6 +12,9 @@
     the flags, the linked tests with the results the manifest holds, the journey parts
     the chapter's Proved by: lines name with their screenshot, and for a quality
     scenario each measurement against its budget.
+
+    A claim opened from the Quality tab (DevbookProofOpening, cascaded by the pane)
+    opens its own fold; every other stays folded.
 *@
 <FoldControl Label="Proof"
              AriaLabel="@($"Proof of {Proof.Title}")"
@@ -119,6 +122,7 @@
 
 @code {
     private bool _expanded;
+    private int _openingSeen;
 
     /// <summary>What the fold shows, as <see cref="DevbookProof.For"/> read it.</summary>
     [Parameter, EditorRequired]
@@ -127,6 +131,20 @@
     /// <summary>Where a journey's screenshot is read from; null draws its placeholder.</summary>
     [Parameter]
     public DevbookScenarioStore? Store { get; set; }
+
+    /// <summary>A claim the reader opened from the Quality tab: when it names this
+    /// chapter, the fold opens itself once per request. Folded otherwise.</summary>
+    [CascadingParameter]
+    public DevbookProofOpening? Opening { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (Opening is { } opening && opening.Sequence != _openingSeen && opening.Opens(Proof.Address))
+        {
+            _openingSeen = opening.Sequence;
+            _expanded = true;
+        }
+    }
 
     private static string OutcomeSlug(string outcome) => outcome switch
     {
