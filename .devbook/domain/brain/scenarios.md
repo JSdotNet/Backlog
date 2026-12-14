@@ -41,7 +41,7 @@ the person keeps outside a repository has a home.
 - **Given** the Inbox holds a captured article titled "Event sourcing in practice"
 - **When** the person routes it To Brain
 - **Then** the item leaves the queue as routed
-- **And** the Brain's `_inbox` area lists a note with that title and the capture's body
+- **And** the Brain's `_inbox` area lists a note with that title
 
 ![The Brain's inbox area holding the filed note](shot:filed-to-brain)
 
