@@ -31,23 +31,15 @@ The capture sheet SHALL file a saved thought where the reader chose: Inbox as an
 
 #### Scenario: Inbox
 
-- **Given** the capture sheet is open from the launcher's Capture shortcut with Inbox chosen
-- **When** the reader saves a thought with Add to inbox
-- **Then** the synced desktop Inbox shows it as a text item from Mobile
+Proved by: scenarios.md#a-thought-saved-to-the-inbox-reaches-the-desktop
 
 #### Scenario: Note
 
-- **Given** the capture sheet is open from the launcher's Capture shortcut with Note chosen
-- **When** the reader saves a thought with Save note
-- **Then** the phone Inbox's Notes chip lists the note
-- **And** the synced desktop Inbox shows it as a note from Mobile
+Proved by: scenarios.md#a-thought-saved-as-a-note-reaches-the-desktop-as-a-note
 
 #### Scenario: Today
 
-- **Given** the capture sheet is open from the launcher's Capture shortcut with Today chosen
-- **When** the reader saves a thought with Add to today
-- **Then** the synced desktop's My Day shows a new task
-- **And** the phone lists it untimed in Today's open list
+Proved by: scenarios.md#a-thought-saved-for-today-is-in-my-day
 
 ### Requirement: A save leaves the sheet open for the next thought
 
@@ -60,21 +52,15 @@ The capture sheet SHALL stay open and cleared after each save, with a line namin
 
 #### Scenario: Inbox
 
-- **Given** the capture sheet is open from the launcher's Capture shortcut with Inbox chosen
-- **When** the reader saves a thought
-- **Then** the sheet stays open with an empty field and reads "Added to inbox — capture another"
+Proved by: scenarios.md#a-thought-saved-to-the-inbox-reaches-the-desktop
 
 #### Scenario: Note
 
-- **Given** the capture sheet is open from the launcher's Capture shortcut with Note chosen
-- **When** the reader saves a thought
-- **Then** the sheet stays open with an empty field and reads "Note saved — capture another"
+Proved by: scenarios.md#a-thought-saved-as-a-note-reaches-the-desktop-as-a-note
 
 #### Scenario: Today
 
-- **Given** the capture sheet is open from the launcher's Capture shortcut with Today chosen
-- **When** the reader saves a thought
-- **Then** the sheet stays open with an empty field and reads "Added to today — capture another"
+Proved by: scenarios.md#a-thought-saved-for-today-is-in-my-day
 
 ## Speech-to-text capture
 
@@ -269,9 +255,7 @@ The phone SHALL send its waiting captures oldest first, holding the ones behind 
 
 #### Scenario: Back online
 
-- **Given** three captures were made with no network
-- **When** the network comes back
-- **Then** the phone sends them oldest first
+Proved by: scenarios.md#captures-made-offline-arrive-once-the-phone-is-back
 
 #### Scenario: A capture waiting for a tap
 
