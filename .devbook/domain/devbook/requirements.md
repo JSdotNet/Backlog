@@ -601,6 +601,7 @@ With remarks in the margin, the read view SHALL keep each block as tall as its o
 ```meta
 type: requirement
 related: [.devbook/domain/devbook/features.md#remarks-on-a-chapter, .devbook/domain/devbook/domain.md#remark]
+tests: [e2e:dotnet:Backlog.EndToEndTests.DevbookRemarkNarrowTests.A_narrow_window]
 ```
 
 Below the narrow breakpoint, the read view SHALL stack each block's margin remarks under that block.
@@ -803,6 +804,7 @@ The system SHALL show no proof mark beside any chapter of a repository whose evi
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSyncVerdictBadgeTests.A_conflict_with_an_issue]
 ```
 
 The system SHALL open, from a chapter's verdict badge, the pull request or drift issue the sweep opened for that verdict.
@@ -2181,24 +2183,10 @@ type: requirements
 related: [.devbook/domain/devbook/features.md#domain-view-by-unit, .devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md]
 ```
 
-> The requirements of the Domain area read by unit, behind the
-> [New domain view](context.md#new-domain-view) switch (local ADR 0047): the
+> The requirements of the Domain area read by unit (local ADR 0047), the only
+> Domain view since the [New domain view](context.md#new-domain-view) switch was retired: the
 > Context map, a context's page with its neighbours and its Overview, Domain,
 > Features, Requirements, Model, the Glossary and the Brain and task links.
-
-### Requirement: The flag off keeps today's Domain view
-
-```meta
-type: requirement
-```
-
-The system SHALL show the Domain area exactly as it reads today while the `devbook-domain-view` switch is off.
-
-#### Scenario: A fresh install
-
-- **Given** the `devbook-domain-view` switch has never been changed
-- **When** the reader opens the Domain area of a repository's Devbook
-- **Then** the Domain area reads as it did before the switch existed
 
 ### Requirement: The menu lists the files in reading order
 
