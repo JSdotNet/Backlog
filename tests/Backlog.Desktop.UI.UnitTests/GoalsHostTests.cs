@@ -378,16 +378,19 @@ public sealed class GoalsHostTests : IDisposable
     }
 
     [Fact]
-    public void Picking_a_state_moves_the_impediment_with_no_person()
+    public void Handled_by_the_account_manager()
     {
+        // Given "Bank sample files missing" is Escalated to the account manager
         var host = Render();
         var picker = $"[data-testid='goals-board-stand-up-impediment-{BankId}-state'] select";
         host.WaitForAssertion(() => host.Find(picker));
 
+        // When the person picks Being handled in its state picker
         host.Find(picker).Change(nameof(StandUpImpedimentState.BeingHandled));
 
+        // Then its history ends on Being handled · account manager
         host.WaitForAssertion(() =>
-            Assert.Equal((BankId, ImpedimentState.BeingHandled, (string?)null), Assert.Single(_impediments.Moves)));
+            Assert.Equal((BankId, ImpedimentState.BeingHandled, (string?)"Account manager"), Assert.Single(_impediments.Moves)));
     }
 
     [Fact]
