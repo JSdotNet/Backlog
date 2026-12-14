@@ -64,6 +64,7 @@ public sealed class AppFeatureSettingsStoreTests
                 DevbookFeatures.SemanticSearch,
                 DevbookFeatures.Editing,
                 DevbookFeatures.Status,
+                DevbookFeatures.BehaviourView,
                 DevPcFeatures.SystemTools,
                 SessionFeatures.Sessions,
                 RepositoriesFeatures.PullRequests,
@@ -124,6 +125,21 @@ public sealed class AppFeatureSettingsStoreTests
 
         Assert.Equal(persisted, key);
         Assert.Equal(AppFeatureStatus.Released, feature.Status);
+        Assert.False(feature.EnabledByDefault);
+        Assert.Equal(AppFeatureGroup.Domain, feature.Group);
+    }
+
+    /// <summary>The Behaviour view is still being built: one Domain row per context that reads
+    /// features, requirements and journeys as one graph, marked Dev and off until a person asks
+    /// for it, so the Features and Requirements rows stay as they are by default. The key is a
+    /// persisted value and is pinned as a literal.</summary>
+    [Fact]
+    public void The_behaviour_view_is_a_dev_product_area_that_starts_off()
+    {
+        var feature = Assert.Single(AppFeatures.All, feature => feature.Key == DevbookFeatures.BehaviourView);
+
+        Assert.Equal("behaviour-view", feature.Key);
+        Assert.Equal(AppFeatureStatus.Dev, feature.Status);
         Assert.False(feature.EnabledByDefault);
         Assert.Equal(AppFeatureGroup.Domain, feature.Group);
     }

@@ -98,6 +98,12 @@ public static class AppFeatures
             "Show the status every devbook file and each of its chapters state, Brain notes included, beside the file's name and beside each heading, with who signed it off. Off, no status or decision state is shown there; a chapter's other fields still are, and the AI loop's usage pills and the atlas badges are not affected.",
             EnabledByDefault: false),
         new(
+            DevbookFeatures.BehaviourView,
+            "Behaviour view",
+            "Read a domain context's features, requirements and journeys as one graph: one Behaviour row per context replaces its Features and Requirements rows, and opens a page you can read from any of the three, each with how far its proof reached. Off, the Features and Requirements rows stay as they are.",
+            EnabledByDefault: false,
+            Status: AppFeatureStatus.Dev),
+        new(
             DevPcFeatures.SystemTools,
             "System tools",
             "Check, update, enable, and disable what this machine is configured to have: Copilot and Claude plugins, marketplaces, MCP servers, and the applications and checks the setup guide asks for.",

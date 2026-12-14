@@ -33467,3 +33467,376 @@ g.c4-diagram__edge-label.c4-diagram__edge--related text {
     height: auto;
     min-height: 20rem;
 }
+
+/*
+  DomainBehaviourView: the Behaviour view of a bounded context
+  (.devbook/domain/devbook/features.md#behaviour-view). One graph read from three
+  roots; every node a fold whose trigger is its first line. The level letters take
+  the domain view's element tones (color-scheme.md#domain-view-element-tones), the
+  marks the proof badge's tones (color-scheme.md#badge-and-chip-tones).
+*/
+.domain-behaviour {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    min-width: 0;
+}
+
+.domain-behaviour__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+}
+
+.domain-behaviour__title {
+    margin: 0;
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-lg);
+}
+
+.domain-behaviour__tally {
+    margin-left: var(--spacing-xs);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.domain-behaviour__chips {
+    flex-wrap: wrap;
+}
+
+/* The two chips that name a fault keep the fault's tone whether pressed or not:
+   the fault's surface behind the words, as a banner carries it. A border in the
+   surface token alone vanished on the dark background. Danger has a sanctioned
+   foreground and takes it for its words and edge; warning has none, so its
+   words stay primary on the warning surface. Pressed still shows as the
+   primary edge every pressed toggle draws. */
+.btn.domain-behaviour__chip--warning {
+    border-color: var(--color-border-strong);
+    background: var(--color-warning);
+    color: var(--color-text-primary);
+}
+
+.btn.domain-behaviour__chip--danger {
+    border-color: var(--color-error-text);
+    background: var(--color-error);
+    color: var(--color-error-text);
+}
+
+.btn.domain-behaviour__chip--warning.btn--pressed,
+.btn.domain-behaviour__chip--danger.btn--pressed {
+    border-color: var(--color-primary);
+}
+
+.domain-behaviour__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+/* A split features file's caption, its name and its counts at either end, and a
+   requirement list's feature caption, both set as section labels. */
+.domain-behaviour__file,
+.domain-behaviour__caption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+    margin: var(--spacing-sm) 0 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.domain-behaviour__node {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-raised);
+}
+
+.domain-behaviour__body .domain-behaviour__node {
+    background: transparent;
+}
+
+.domain-behaviour__line {
+    display: flex;
+    align-items: baseline;
+    gap: var(--spacing-sm);
+    min-width: 0;
+    width: 100%;
+}
+
+.domain-behaviour__text {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.domain-behaviour__name {
+    font-weight: var(--font-weight-semibold);
+}
+
+.domain-behaviour__first {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.domain-behaviour__test {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+}
+
+.domain-behaviour__seam {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    font-style: italic;
+}
+
+.domain-behaviour__side {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: var(--spacing-xs);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.domain-behaviour__level {
+    flex: 0 0 auto;
+    min-width: 1.25rem;
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    text-align: center;
+    border-radius: var(--border-radius-sm);
+}
+
+/* Each level's letter in a semantic tone, never the band set: that set is the
+   repository's identity and only its listed consumers may paint with it. Info
+   and success are surfaces, so F and P sit on theirs as a badge. */
+.domain-behaviour__level--f {
+    background: var(--color-info);
+    color: var(--color-text-primary);
+}
+
+.domain-behaviour__level--r { color: var(--color-domain-requirement); }
+
+.domain-behaviour__level--c { color: var(--color-text-secondary); }
+
+.domain-behaviour__level--j { color: var(--color-success-text); }
+
+.domain-behaviour__level--p {
+    background: var(--color-success);
+    color: var(--color-success-text);
+}
+
+.domain-behaviour__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    padding: var(--spacing-xs) 0 var(--spacing-xs) var(--spacing-lg);
+}
+
+.domain-behaviour__lead,
+.domain-behaviour__proof-line {
+    margin: 0;
+}
+
+.domain-behaviour__crumb {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.domain-behaviour__mark-level {
+    margin-left: var(--spacing-xs);
+    font-family: var(--font-family-mono);
+}
+
+.domain-behaviour__steps {
+    margin: 0;
+    padding-left: var(--spacing-md);
+    font-size: var(--font-size-sm);
+}
+
+.domain-behaviour__proof,
+.domain-behaviour__part {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--spacing-md);
+}
+
+.domain-behaviour__proof-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-xs);
+    flex: 1 1 12rem;
+    font-size: var(--font-size-sm);
+}
+
+.domain-behaviour__proves {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    padding-top: var(--spacing-xs);
+    border-top: var(--border-width) solid var(--color-border);
+}
+
+.domain-behaviour__proves-title {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    text-transform: uppercase;
+}
+
+.domain-behaviour__filmstrip {
+    display: flex;
+    gap: var(--spacing-xs);
+    overflow-x: auto;
+    padding-left: var(--spacing-lg);
+}
+
+/* The marks: the proof badge's tones, with the two faults Behaviour adds. */
+.badge--behaviour {
+    gap: var(--spacing-xs);
+    border: var(--border-width) solid transparent;
+}
+
+/* Proven and passed share the success surface; proven alone is set heavier. */
+.badge--behaviour-passed {
+    background: var(--color-success);
+    border-color: var(--color-border-strong);
+    color: var(--color-text-primary);
+}
+
+.badge--behaviour-proven {
+    background: var(--color-success);
+    border-color: var(--color-border-strong);
+    color: var(--color-text-primary);
+    font-weight: var(--font-weight-semibold);
+}
+
+.badge--behaviour-unit-only {
+    background: var(--color-warning);
+    border-color: var(--color-border-strong);
+    color: var(--color-text-primary);
+}
+
+.badge--behaviour-failed,
+.badge--behaviour-no-test {
+    background: var(--color-error);
+    border-color: var(--color-border-strong);
+    color: var(--color-text-primary);
+}
+
+.badge--behaviour-linked {
+    background: var(--color-background-raised);
+    color: var(--color-text-secondary);
+}
+
+/* A journey's last run: passed, failed, stale since the journey changed, never run. */
+.badge--behaviour-run {
+    border: var(--border-width) solid transparent;
+}
+
+.badge--behaviour-run-passed {
+    background: var(--color-success);
+    color: var(--color-text-primary);
+}
+
+.badge--behaviour-run-failed {
+    background: var(--color-error);
+    color: var(--color-text-primary);
+}
+
+.badge--behaviour-run-stale,
+.badge--behaviour-run-committed {
+    background: var(--color-warning);
+    color: var(--color-text-primary);
+}
+
+.badge--behaviour-run-never-run {
+    background: transparent;
+    border-color: var(--color-border-strong);
+    color: var(--color-text-secondary);
+}
+
+/* DomainBehaviourShot: one screenshot, a filmstrip frame when small. */
+.domain-behaviour-shot {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    width: 16rem;
+    margin: 0;
+}
+
+.domain-behaviour-shot--small {
+    flex: 0 0 auto;
+    width: 6rem;
+}
+
+.domain-behaviour-shot__frame {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-sm);
+    background: var(--color-background-raised);
+}
+
+.domain-behaviour-shot__image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top left;
+}
+
+.domain-behaviour-shot--stale .domain-behaviour-shot__image {
+    filter: grayscale(1);
+    opacity: 0.6;
+}
+
+.domain-behaviour-shot--not-run .domain-behaviour-shot__frame {
+    border-style: dashed;
+    background: repeating-linear-gradient(135deg, transparent 0 6px, var(--color-border) 6px 7px);
+}
+
+.domain-behaviour-shot__placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.domain-behaviour-shot__stale,
+.domain-behaviour-shot__committed {
+    position: absolute;
+    top: var(--spacing-xs);
+    right: var(--spacing-xs);
+}
+
+.domain-behaviour-shot__caption {
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+}

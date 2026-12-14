@@ -306,6 +306,28 @@ the lifecycle's own style, and the Domain page's Glossary lists the context's te
 The flag is retired when the old Domain view is removed, which a later plan does.
 The new view then always shows.
 
+## Behaviour view
+
+```meta
+type: feature-flag
+key: behaviour-view
+default: off
+related: [".devbook/domain/devbook/features.md#behaviour-view", ".devbook/domain/devbook/requirements.md#requirement-the-flag-off-keeps-the-features-and-requirements-rows"]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.AppFeatureSettingsStoreTests.The_behaviour_view_is_a_dev_product_area_that_starts_off, unit:dotnet:Backlog.Desktop.UI.UnitTests.AppFeatureSettingsStoreTests.Features_are_listed_in_settings_order]
+```
+
+Turning it on replaces a context's Features and Requirements rows in the Domain
+area's menu with one Behaviour row, between Actors and Skills. Its page reads the
+context's features, requirements and journeys as one graph; see
+[Behaviour view](features.md#behaviour-view). A reference to a features or
+requirements file then opens that page on the node it names. Off, the menu lists
+Features and Requirements as before.
+
+It ships off and marked `DEV` while the owner tries the graph against the two pages
+it replaces. Only the Domain area's menu and its pages read it. The menu is drawn
+again when it changes, with no restart. The flag is retired when the owner decides
+whether the graph replaces the two pages or is removed.
+
 ## Over MCP
 
 Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0073 §6).

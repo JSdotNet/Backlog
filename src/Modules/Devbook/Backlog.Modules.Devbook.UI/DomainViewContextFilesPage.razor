@@ -112,13 +112,21 @@ else if (_read?.Problem is { } problem)
         var relative = (selectedPath ?? string.Empty).Replace('\\', '/').Trim('/');
         var slug = relative.Split('/')[0];
         var context = view.Contexts.FirstOrDefault(c => string.Equals(c.Slug, slug, StringComparison.OrdinalIgnoreCase));
-        var document = context?.Documents.FirstOrDefault(d =>
-            string.Equals(d.Path, ".domain/" + relative, StringComparison.OrdinalIgnoreCase));
+
+        // The Behaviour row names no file of its own: it reads the context's first
+        // features file, else its first requirements file, and its scenarios files too.
+        var behaviour = DevbookMenu.IsBehaviourRowPath(relative);
+        var document = behaviour
+            ? context?.Documents.FirstOrDefault(d => d.Kind == DomainDevbookDocumentKind.Features)
+                ?? context?.Documents.FirstOrDefault(d => d.Kind == DomainDevbookDocumentKind.Requirements)
+            : context?.Documents.FirstOrDefault(d =>
+                string.Equals(d.Path, ".domain/" + relative, StringComparison.OrdinalIgnoreCase));
 
         if (context is null || document is null) return DomainViewContextRead.Failed($"No file at {relative}.");
 
         var files = context.Documents
-            .Where(d => ContextKinds.Contains(d.Kind) || ReferenceEquals(d, document))
+            .Where(d => ContextKinds.Contains(d.Kind) || ReferenceEquals(d, document)
+                || (behaviour && ScenarioPageParser.IsScenariosFileName(d.Path)))
             .Select(d => DomainUnits.Parse(DomainDevbookStore.ReadText(view, d), d.Path))
             .ToList();
         var page = files.First(file => string.Equals(file.Path, document.Path, StringComparison.OrdinalIgnoreCase));
