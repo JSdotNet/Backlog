@@ -1,0 +1,122 @@
+@implements IDisposable
+@inject IServiceProvider Services
+@using Backlog.Modules.Devbook.Quality
+
+@*
+    The Quality tab of a repository's Devbook: which claims stop the repository
+    reaching its next testing level, per boundary. Not a folder: it reads the domain
+    folder's requirements and invariants files and arc42's quality chapter, joined
+    with the trace and manifest on evidence/main, and draws its own left navigation —
+    Architecture first, then each bounded context, each badged with its blocking count.
+
+    The reading is done off the render thread and again when the trace store says the
+    evidence moved. Without a trace the claims, their links and the check's flags
+    still show; ran, passed and proven do not.
+*@
+<div class="devbook-quality" data-testid="devbook-quality">
+    @if (_reading is null && _error is null)
+    {
+        <Spinner Label="Reading the claims and their proof" TestId="devbook-quality-loading" />
+    }
+    else if (_error is not null)
+    {
+        <Alert Message="@_error" Role="alert" TestId="devbook-quality-error" />
+    }
+    else if (_reading is { } reading)
+    {
+        <DevbookQualityBoard Reading="@reading" OnOpenClaim="OnOpenClaim" />
+    }
+</div>
+
+@code {
+    /// <summary>The tab's key in the pane's section strip. Not a folder of the
+    /// area catalog: the pane appends it after the folders it reads from.</summary>
+    public const string Key = "quality";
+
+    public const string Label = "Quality";
+
+    [Parameter]
+    public string? RepositoryAlias { get; set; }
+
+    /// <summary>Raised with the claim whose title or proof link the reader pressed:
+    /// the pane opens its chapter with the Proof fold open.</summary>
+    [Parameter]
+    public EventCallback<DevbookQualityClaim> OnOpenClaim { get; set; }
+
+    private DomainDevbookStore? _store;
+    private DevbookTraceStore? _traces;
+    private DevbookScenarioStore? _scenarios;
+    private IDevbookFolderSource? _folders;
+    private DevbookQualityReading? _reading;
+    private string? _error;
+    private string? _loadedFor;
+    private bool _loadedOnce;
+    private CancellationTokenSource? _loading;
+
+    protected override void OnInitialized()
+    {
+        _store = Services.GetService<DomainDevbookStore>();
+        _traces = Services.GetService<DevbookTraceStore>();
+        _scenarios = Services.GetService<DevbookScenarioStore>();
+        _folders = Services.GetService<IDevbookFolderSource>();
+        if (_traces is not null) _traces.Changed += OnSourceChanged;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedOnce && string.Equals(_loadedFor, RepositoryAlias, StringComparison.OrdinalIgnoreCase)) return;
+
+        _loadedOnce = true;
+        _loadedFor = RepositoryAlias;
+        await LoadAsync();
+    }
+
+    private void OnSourceChanged() => _ = InvokeAsync(async () =>
+    {
+        await LoadAsync();
+        StateHasChanged();
+    });
+
+    private async Task LoadAsync()
+    {
+        _loading?.Cancel();
+        _loading?.Dispose();
+        _loading = new CancellationTokenSource();
+        var cancellationToken = _loading.Token;
+        var alias = RepositoryAlias;
+
+        if (_store is null)
+        {
+            _error = "The Quality tab needs the domain folder's reader, which this host does not provide.";
+            return;
+        }
+
+        try
+        {
+            var trace = _traces is null ? null : await _traces.LoadAsync(alias, cancellationToken);
+            var view = await _store.LoadAsync(alias, cancellationToken);
+            var catalog = _scenarios is null ? null : await _scenarios.LoadAsync(alias, cancellationToken);
+            var folders = _folders?.Folders(alias);
+            var reading = await Task.Run(() => DevbookQualityReading.Read(view, trace, catalog, folders), cancellationToken);
+            if (cancellationToken.IsCancellationRequested) return;
+
+            _reading = reading;
+            _error = view.IsReady ? null : view.Error;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            _reading = null;
+            _error = $"The claims could not be read: {exception.Message}";
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_traces is not null) _traces.Changed -= OnSourceChanged;
+        _loading?.Cancel();
+        _loading?.Dispose();
+    }
+}

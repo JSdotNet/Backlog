@@ -413,6 +413,14 @@ else
         if (Focus is { } focus && focus.Sequence != _focusSeen && SelectedPath is { } path)
         {
             _focusSeen = focus.Sequence;
+
+            // A claim opened from the Quality tab: only As written draws its Proof fold.
+            if (focus.OpenProof && !_asWritten)
+            {
+                _writtenSince = focus.Sequence - 1;
+                _asWritten = true;
+            }
+
             var followed = _followed;
             _followed = null;
             if (followed is not null

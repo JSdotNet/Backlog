@@ -11,7 +11,7 @@ type: features
 
 ```meta
 type: feature
-related: [".devbook/arc42/05-building-block-view.md#mobile-app"]
+related: [".devbook/arc42/05-building-block-view.md#mobile-app", .devbook/domain/capture/scenarios.md#capture-on-the-phone-and-find-it-on-the-desktop]
 ```
 
 Frictionless capture from a phone while away from the desktop, offline first.
@@ -32,7 +32,7 @@ and [Notes](#talk-note) use the files.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/capture/requirements.md#one-tap-entry]
+related: [.devbook/domain/capture/requirements.md#one-tap-entry, .devbook/domain/capture/scenarios.md#capture-on-the-phone-and-find-it-on-the-desktop]
 ```
 
 Set a thought down in a few taps and carry on. The capture sheet opens from the
@@ -71,7 +71,7 @@ transcribed, so the person opts into it under Settings › Dictation.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/capture/requirements.md#offline-first-sync]
+related: [.devbook/domain/capture/requirements.md#offline-first-sync, .devbook/domain/capture/scenarios.md#capture-on-the-phone-and-find-it-on-the-desktop]
 ```
 
 ```mermaid

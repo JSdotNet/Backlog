@@ -16,4 +16,9 @@ public sealed record DevbookFocus(string Anchor, int Sequence)
     /// anchor still names a heading of the file the reference named. Null when the
     /// anchor is the selected file's own.</summary>
     public string? File { get; init; }
+
+    /// <summary>Whether the reader asked for the chapter's proof — a claim opened from
+    /// the Quality tab — so a page that draws no Proof fold opens the file as written,
+    /// where the fold is.</summary>
+    public bool OpenProof { get; init; }
 }

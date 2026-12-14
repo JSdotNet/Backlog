@@ -248,7 +248,7 @@
         @* On the Brain too: one map of the whole Brain, its notes and the
            repository chapters they link into (local ADR 0027 §6). A Brain has one
            reading, so it offers no "All knowledge" widening. *@
-        @if (VisibleAreas.Count > 0 && !IsSectionActive("tech") && !_searchOpen && !_reviewOpen)
+        @if (VisibleAreas.Count > 0 && !IsSectionActive("tech") && !IsSectionActive(DevbookQualityView.Key) && !_searchOpen && !_reviewOpen)
         {
             @if (_atlasOpen && !BrainMode)
             {
@@ -440,7 +440,9 @@
                                `scenario:<stem>#<label>` image through the same
                                catalog the menu marks its pages from. *@
                             <CascadingValue TValue="IDevbookImageSource" Value="@_scenarioImages" IsFixed="true">
-                                @RenderSection(area.Key)
+                                <CascadingValue TValue="DevbookProofOpening" Value="@_proofOpening">
+                                    @RenderSection(area.Key)
+                                </CascadingValue>
                             </CascadingValue>
 
                             @* The mode's notes linking to the chapter on screen, for
@@ -1371,7 +1373,19 @@
     /// behind it can have moved.
     /// </para>
     /// </summary>
-    private IReadOnlyList<DevbookArea> VisibleAreas => _visibleAreas ??= BrainMode ? _brainAreas : Scope.VisibleAreas(RepositoryAlias);
+    private IReadOnlyList<DevbookArea> VisibleAreas => _visibleAreas ??= BrainMode ? _brainAreas : WithQuality(Scope.VisibleAreas(RepositoryAlias));
+
+    /// <summary>A repository's folders, then the Quality tab when Domain or
+    /// Architecture is among them: it reads their rule chapters, so it shows whenever
+    /// either does. It is no folder — the menu, the atlas and the folder button leave
+    /// it out.</summary>
+    private static IReadOnlyList<DevbookArea> WithQuality(IReadOnlyList<DevbookArea> areas) =>
+        areas.Any(area => area.Key is "domain" or "arc42")
+            ? [.. areas, new DevbookArea(DevbookQualityView.Key, DevbookQualityView.Label)]
+            : areas;
+
+    /// <summary>The folder sections: every visible one but the Quality tab.</summary>
+    private IEnumerable<DevbookArea> FolderAreas => VisibleAreas.Where(area => area.Key != DevbookQualityView.Key);
 
     private IReadOnlyList<DevbookArea>? _visibleAreas;
 
@@ -1942,7 +1956,7 @@
         ? PersonalSource is not null
         : DevbookUpdate.Repository(ActiveRepositoryAlias)?.DevbookSource is not DevbookSourceKind.Branch;
 
-    private bool SectionUsesMenu => !string.Equals(EffectiveSection, "tech", StringComparison.Ordinal);
+    private bool SectionUsesMenu => EffectiveSection is not ("tech" or DevbookQualityView.Key);
 
     /// <summary>Whether the chapter tree sits beside the body. The map and the
     /// search results are both readings of the whole area rather than of the one
@@ -2039,7 +2053,7 @@
     private IReadOnlyList<DevbookAtlasScope> AtlasScopes =>
     [
         DevbookAtlasScope.All,
-        .. VisibleAreas
+        .. FolderAreas
             .Where(area => !string.Equals(area.Key, "instructions", StringComparison.Ordinal))
             .Select(DevbookAtlasScope.ForArea)
             .OfType<DevbookAtlasScope>()
@@ -2177,8 +2191,26 @@
     /// the newer request.</summary>
     private DevbookChapterLink? _pendingChapter;
 
+    /// <summary>The claim last opened from the Quality tab, whose Proof fold opens
+    /// itself; dropped whenever the reader picks another chapter.</summary>
+    private DevbookProofOpening? _proofOpening;
+    private int _proofOpeningSequence;
+
+    /// <summary>A claim pressed on the Quality tab: its chapter opens at its heading
+    /// with the Proof fold open — a Domain file as written, since only that reading
+    /// draws the fold. A claim has no page of its own.</summary>
+    private void OpenClaim(Backlog.Modules.Devbook.Quality.DevbookQualityClaim claim)
+    {
+        if (DevbookQualityReading.LinkFor(claim) is not { } target) return;
+
+        SelectChapter(target);
+        _proofOpening = new DevbookProofOpening(claim.Address, ++_proofOpeningSequence);
+        if (_focus is { } focus) _focus = focus with { Focus = focus.Focus with { OpenProof = true } };
+    }
+
     private void SelectChapter(DevbookChapterLink target)
     {
+        _proofOpening = null;
         if (target is null) return;
 
         _openFile = null;
@@ -2580,7 +2612,7 @@
 
         var repositoryAlias = ActiveRepositoryAlias;
         var brain = BrainMode;
-        var visibleKeys = VisibleAreas.Select(area => area.Key).ToArray();
+        var visibleKeys = FolderAreas.Select(area => area.Key).ToArray();
 
         // The Brain's folder is part of what was loaded: a setting moved to
         // another Brain with the same areas is a different set of notes.
@@ -2803,6 +2835,9 @@
                                      OnOpenTask="OnOpenTask"
                                      OnOpenNote="@(OpenSearchResultElsewhere.HasDelegate ? _openBacklinkNote : default)" />,
             "tech" => @<TechnologyDevbookPanel RepositoryAlias="@ActiveRepositoryAlias" OnNavigateToChapter="SelectChapter" />,
+            @* Not a folder: the claims of Domain and Architecture against the testing
+               level, each opening its chapter with the Proof fold open. *@
+            DevbookQualityView.Key => @<DevbookQualityView RepositoryAlias="@ActiveRepositoryAlias" OnOpenClaim="OpenClaim" />,
             "instructions" => @<InstructionsDevbookPanel RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" OnNavigateToChapter="SelectChapter" />,
             @* A review folder (local ADR 0077 §2): a plain folder read for review,
                never edited, in a panel of its own rather than any area's. *@

@@ -133,18 +133,41 @@ public sealed class DevbookTraceStore
 
         await _source.PrepareEvidenceFilesAsync(evidence, files, cancellationToken).ConfigureAwait(false);
 
-        var tables = new List<DevbookTraceTable>();
+        var tables = new List<(DevbookTraceTable Table, string File)>();
         foreach (var file in files)
         {
-            if (await DevbookTraceFiles.ReadAsync(file, cancellationToken).ConfigureAwait(false) is { } table) tables.Add(table);
+            if (await DevbookTraceFiles.ReadAsync(file, cancellationToken).ConfigureAwait(false) is { } table) tables.Add((table, file));
         }
 
         // A table that names a default branch wins; one that names another branch is
         // never the default branch's proof. Among the rest, the latest run.
-        var main = tables.Where(table => DefaultBranches.Contains(table.Branch ?? "", StringComparer.OrdinalIgnoreCase)).ToList();
-        return (main.Count > 0 ? main : tables.Where(table => string.IsNullOrWhiteSpace(table.Branch)).ToList())
-            .OrderByDescending(table => table.RanAt ?? DateTimeOffset.MinValue)
+        var main = tables.Where(entry => DefaultBranches.Contains(entry.Table.Branch ?? "", StringComparer.OrdinalIgnoreCase)).ToList();
+        var chosen = (main.Count > 0 ? main : tables.Where(entry => string.IsNullOrWhiteSpace(entry.Table.Branch)).ToList())
+            .OrderByDescending(entry => entry.Table.RanAt ?? DateTimeOffset.MinValue)
             .FirstOrDefault();
+        if (chosen.Table is null) return null;
+        var read = chosen.Table with { EvidenceRef = evidence.Ref };
+
+        // The manifest the table was joined from sits beside it: what the Proof fold
+        // lists under a chapter. Fetched only for the table chosen, and only when the
+        // evidence lists one there.
+        var manifest = Path.Combine(Path.GetDirectoryName(chosen.File)!, DevbookEvidenceManifest.FileName);
+        if (!evidence.Files.Any(file => string.Equals(evidence.Relative(manifest), file.Replace('\\', '/').Trim('/'), StringComparison.OrdinalIgnoreCase)))
+        {
+            return read;
+        }
+
+        try
+        {
+            await _source.PrepareEvidenceFilesAsync(evidence, [manifest], cancellationToken).ConfigureAwait(false);
+            return read with { Manifest = await DevbookTraceFiles.ReadManifestAsync(manifest, cancellationToken).ConfigureAwait(false) };
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
+        {
+            // The manifest is what the folds list, not what the marks stand on: a fetch
+            // or read that failed keeps the table, and the folds show the trace alone.
+            return read;
+        }
     }
 
     private sealed record Entry(DevbookTraceTable? Table, DateTimeOffset ReadAt, bool Reading);

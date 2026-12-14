@@ -706,10 +706,10 @@ The system SHALL show a verdict in the sweep's own word, and show a word outside
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofMarkTests.Each_traced_heading_carries_its_mark_beside_the_sync_verdict_badge, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofMarkTests.The_failing_flag_is_the_tooltip_and_leads_it]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofMarkTests.Each_traced_heading_carries_its_mark_beside_the_sync_verdict_badge, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofMarkTests.The_failing_flag_is_the_tooltip_and_leads_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofMarkTests.Each_traced_heading_carries_its_trace_flags_beside_the_mark_a_blocking_one_first, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofMarkTests.Requirement_invariant_and_quality_rows_of_the_document_are_marked]
 ```
 
-The system SHALL show beside a requirement's or an invariant's heading the highest rung its proof reached in the trace table on the repository's evidence source, with the flags the trace raised as its tooltip.
+The system SHALL show beside a requirement's, an invariant's or a quality scenario's heading the highest rung its proof reached in the trace table, and beside it each flag the trace raised, a blocking flag first.
 
 #### Scenario: A requirement whose tests passed
 
@@ -717,10 +717,54 @@ Proved by: scenarios.md#a-requirement-shows-how-far-its-proof-reached
 
 #### Scenario: A requirement whose test failed
 
-- **Given** the trace table holds a requirement whose linked test failed, flagged `failed` and `name drift`
+- **Given** the trace flags a requirement's test `failed` and `name drift`
 - **When** the reader opens the chapter
 - **Then** its mark stops at `ran` in the fault tone
-- **And** its tooltip names `failed` first
+- **And** `failed` leads the flags beside it and its tooltip
+
+### Requirement: A rule chapter folds its proof under it
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.A_traced_requirement_folds_its_tests_results_journey_and_verdict_under_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.The_fold_is_closed_until_the_reader_opens_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.A_quality_scenario_shows_its_value_against_its_budget, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.Only_a_rule_chapter_carries_a_fold, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofMarkTests.The_store_reads_the_manifest_beside_the_chosen_table]
+```
+
+The system SHALL fold under a rule chapter's heading a Proof holding its linked tests and results, its journey parts with run and screenshot, its proof verdict, and a quality scenario's value against its budget.
+
+#### Scenario: A requirement proved through a journey
+
+- **Given** `evidence/main` traces a requirement as passed and PROVEN through a journey part
+- **When** the reader opens its Proof fold
+- **Then** it reads "Proof from evidence/main"
+- **And** it lists the test's result, the part's screenshot and PROVEN
+
+#### Scenario: A quality scenario over its budget
+
+- **Given** the manifest holds a failed `perf` item for a quality scenario measuring 412 ms against a 300 ms budget
+- **When** the reader opens its Proof fold
+- **Then** it reads 412 ms against a budget of 300 ms, failed
+
+### Requirement: Without a trace the fold keeps the links and hides the ladder
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.Without_a_trace_the_run_committed_beside_scenarios_is_the_source_and_ran_passed_proven_are_hidden, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.Without_a_trace_or_a_run_the_fold_shows_the_links_and_the_checks_flags, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.A_trace_with_no_row_for_the_chapter_says_so_rather_than_that_there_is_no_trace, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.A_journey_the_catalog_does_not_hold_yet_raises_no_run_flag]
+```
+
+The system SHALL, when no trace row speaks for a rule chapter, show in its Proof fold the chapter's links and own flags, the journey run committed beside `scenarios.md`, and no ran, passed or proven.
+
+#### Scenario: The run committed beside scenarios.md
+
+- **Given** an untraced requirement whose journey has a run committed beside `scenarios.md`
+- **When** the reader opens its Proof fold
+- **Then** it reads "Proof from the run committed beside scenarios.md"
+- **And** it shows no proof mark and no result
+
+#### Scenario: Nothing run yet
+
+- **Given** an untraced, unrun requirement that links no test
+- **When** the reader opens its Proof fold
+- **Then** it reads "No trace yet" and carries the flag `no test linked`
 
 ### Requirement: No trace table, no mark
 
@@ -750,6 +794,93 @@ The system SHALL open, from a chapter's verdict badge, the pull request or drift
 - **Given** a chapter whose verdict is `conflict` and whose sweep opened a drift issue
 - **When** the reader presses the badge
 - **Then** the drift issue opens
+
+## The Quality tab
+
+```meta
+type: requirements
+related: [.devbook/domain/devbook/features.md#the-quality-tab]
+```
+
+### Requirement: Quality counts per boundary the claims that block the next level
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.The_menu_lists_Architecture_first_then_each_context_with_its_blocking_count, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBranchOverviewTests.The_Quality_tab_follows_the_folders_when_Architecture_is_visible, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookQualityBoundaryTests.Architecture_comes_first_then_the_contexts_in_the_order_given, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookQualityBoundaryTests.A_claim_blocks_the_next_level_when_a_flag_blocks_from_it_or_below, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookQualityBoundaryTests.The_next_level_is_one_above_the_testing_level_and_never_above_guarded]
+```
+
+The system SHALL list on a repository's Quality tab Architecture first, then each bounded context, each with how many of its claims carry a flag that blocks the repository's next testing level.
+
+#### Scenario: A context with two blocked claims
+
+- **Given** a repository at testing level 1 whose `orders` context holds one requirement with no test and one linked only at unit
+- **When** the reader opens the Quality tab
+- **Then** it lists Architecture first and `orders` second
+- **And** `orders` counts 2
+
+### Requirement: A boundary opens on its summary
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_boundary_opens_on_its_blocking_count_kinds_by_level_shape_and_ladder, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookQualityKindLevelsTests.A_requirement_counts_at_its_highest_linked_level_and_unit_alone_is_below_its_level, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookQualityShapeTests.An_ice_cream_cone_wins_over_an_hourglass_and_repeat_proof, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookQualityLadderTests.Each_level_above_the_current_lists_the_flags_that_block_it_with_their_counts, integration:dotnet:Backlog.UI.Components.UnitTests.MetricBreakdownBarTests.A_marked_part_is_hatched_or_in_the_fault_tone_on_the_bar_and_its_swatch]
+```
+
+The system SHALL open a boundary on its blocking count, a bar per kind of claim by highest linked level with below-level parts hatched and untested ones in the fault tone, its shape, and the testing-level ladder.
+
+#### Scenario: What blocks Traceable
+
+- **Given** a level-1 boundary with one requirement linking no test, one linked only at unit
+- **When** the reader opens it
+- **Then** its bar hatches unit and shows "no test" in the fault tone
+- **And** its ladder marks L2 Traceable next, blocked by both
+
+### Requirement: A boundary lists its claims by what blocks them first
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.Claims_are_grouped_by_their_first_blocking_flag_each_row_with_its_parts_and_level_tagged_flags, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookQualityBoundaryTests.Claims_are_grouped_under_their_first_blocking_flag_in_blocks_from_order, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookQualityBoundaryTests.The_group_of_claims_nothing_blocks_names_no_flag_and_comes_last]
+```
+
+The system SHALL list a boundary's claims under the first flag that blocks each, one row a claim with its kind, title, level chips, proof mark and flags tagged with the level they block from.
+
+#### Scenario: A requirement linked only at unit
+
+- **Given** a requirement linked only at unit, flagged `wrong level` and `no run`
+- **When** the reader opens its boundary
+- **Then** its row stands under `wrong level`
+- **And** it carries a `unit` chip and the flags `L2 · wrong level` and `L3 · no run`
+
+### Requirement: A claim's proof is read on its chapter
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_claims_title_and_proof_link_open_its_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_claim_opened_from_Quality_opens_its_Proof_fold_and_every_other_stays_folded, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_fold_stays_folded_when_no_claim_was_opened]
+```
+
+The system SHALL open, from a claim's title or its "Proof on the chapter →" link, the claim's chapter with that chapter's Proof fold open, and give a claim no page of its own on the Quality tab.
+
+#### Scenario: Opening a claim from Quality
+
+- **Given** the Quality tab lists the requirement "Invoice follows payment"
+- **When** the reader presses "Proof on the chapter →" on its row
+- **Then** its requirements file opens as written at that heading
+- **And** that requirement's Proof fold is open and every other is folded
+
+### Requirement: Without a trace Quality keeps the claims and their check flags
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.Without_a_trace_the_claims_keep_their_links_and_check_flags_and_hide_ran_passed_proven, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookQualityBoundaryTests.Without_a_trace_the_check_flags_alone_count_and_group, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookQualityLevelsTests.A_claim_with_no_link_and_no_journey_has_no_test_linked, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookQualityLevelsTests.A_quality_scenario_is_held_to_no_level_so_the_check_flags_none_of_its_links]
+```
+
+The system SHALL, when `evidence/main` holds no trace, list each claim with its linked levels and the flags the check raises on its chapter, and show no ran, passed or proven.
+
+#### Scenario: A repository that publishes no trace
+
+- **Given** `evidence/main` holds no `trace.json`
+- **When** the reader opens a context on the Quality tab
+- **Then** it reads "No trace on evidence/main"
+- **And** each row shows linked or no test, its check flags, and no proof mark
 
 ## Choosing where the devbook is read from
 
