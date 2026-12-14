@@ -264,10 +264,10 @@ Below, one comment and one proposal both point at a block index the document doe
         _echo = $"OnRewriteBlock raised with block index {blockIndex}. The host produced {proposal.Id}.";
     }
 
-    private void AddComment(int blockIndex)
+    private void AddComment(MarkdownCommentStart start)
     {
-        _comments = [.. _comments, new MarkdownComment($"comment-live-{_next++}", blockIndex, "A new remark.", "You", "just now")];
-        _echo = $"OnAddComment raised with block index {blockIndex}.";
+        _comments = [.. _comments, new MarkdownComment($"comment-live-{_next++}", start.BlockIndex, "A new remark.", "You", "just now", Quote: start.Quote)];
+        _echo = $"OnAddComment raised with block index {start.BlockIndex}.";
     }
 
     private void ResolveComment(string id)
@@ -349,10 +349,10 @@ Below, one comment and one proposal both point at a block index the document doe
     private void RejectThread(AiProposal proposal) =>
         _threadProposals = [.. _threadProposals.Select(open => open.Id == proposal.Id ? open with { State = AiProposalState.Rejected } : open)];
 
-    private void AddOfflineComment(int blockIndex)
+    private void AddOfflineComment(MarkdownCommentStart start)
     {
-        _offlineComments = [.. _offlineComments, new MarkdownComment($"comment-offline-{_next++}", blockIndex, "Written with no network.", "You", "just now")];
-        _offlineEcho = $"Commented on block {blockIndex} while every AI act was unavailable.";
+        _offlineComments = [.. _offlineComments, new MarkdownComment($"comment-offline-{_next++}", start.BlockIndex, "Written with no network.", "You", "just now", Quote: start.Quote)];
+        _offlineEcho = $"Commented on block {start.BlockIndex} while every AI act was unavailable.";
     }
 
     private void ResolveOfflineComment(string id)

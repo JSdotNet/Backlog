@@ -189,7 +189,7 @@ public sealed class MarkdownViewMetaFenceTests
 
         var view = Render(context, Document, parameters => parameters
             .Add(v => v.RenderDevbookMetadata, true)
-            .Add(v => v.OnAddComment, EventCallback.Factory.Create<int>(this, _ => { })));
+            .Add(v => v.OnAddComment, EventCallback.Factory.Create<MarkdownCommentStart>(this, _ => { })));
 
         Assert.NotNull(view.Find("[data-block='0'] .devbook-record__headline p.md-heading"));
         Assert.Empty(view.FindAll("pre.md-code"));

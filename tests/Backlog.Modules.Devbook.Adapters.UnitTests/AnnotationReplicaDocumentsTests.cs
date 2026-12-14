@@ -23,7 +23,8 @@ public class AnnotationReplicaDocumentsTests
         Resolved: true,
         BlockHash: "sha256:0123abcd",
         Kind: DevbookAnnotationKind.Question,
-        Branch: "claude/annotation-port");
+        Branch: "claude/annotation-port",
+        Quote: "the index says where to look");
 
     [Fact]
     public void The_wire_shape_round_trips_the_stored_record()
@@ -32,13 +33,38 @@ public class AnnotationReplicaDocumentsTests
     }
 
     [Fact]
-    public void A_tombstone_travels_without_its_body()
+    public void The_passage_selected_travels_with_a_live_remark()
+    {
+        Assert.Equal("the index says where to look", AnnotationReplicaDocuments.ToChange(Remark).Annotation.Quote);
+    }
+
+    [Fact]
+    public void A_tombstone_travels_without_its_body_or_its_quote()
     {
         var deleted = Remark with { DeletedAt = Noon.AddMinutes(5) };
 
         var change = AnnotationReplicaDocuments.ToChange(deleted);
 
         Assert.Equal(string.Empty, change.Annotation.Body);
-        Assert.Equal(deleted with { Body = string.Empty }, AnnotationReplicaDocuments.ToAnnotation(change));
+        Assert.Null(change.Annotation.Quote);
+        Assert.Equal(deleted with { Body = string.Empty, Quote = null }, AnnotationReplicaDocuments.ToAnnotation(change));
+    }
+
+    [Fact]
+    public void A_payload_without_a_quote_reads_as_no_quote()
+    {
+        var change = AnnotationReplicaDocuments.ToChange(Remark);
+        var older = change with { Annotation = change.Annotation with { Quote = null } };
+
+        Assert.Null(AnnotationReplicaDocuments.ToAnnotation(older).Quote);
+    }
+
+    [Fact]
+    public void A_blank_quote_on_the_wire_reads_as_no_quote()
+    {
+        var change = AnnotationReplicaDocuments.ToChange(Remark);
+        var blank = change with { Annotation = change.Annotation with { Quote = "  " } };
+
+        Assert.Null(AnnotationReplicaDocuments.ToAnnotation(blank).Quote);
     }
 }

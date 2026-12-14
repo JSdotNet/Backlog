@@ -752,6 +752,23 @@ public sealed class DecisionToolsTests
         Assert.Equal(["notes"], [.. document.RootElement.EnumerateObject().Select(property => property.Name)]);
     }
 
+    /// <summary><c>devbook.decision@1</c> gains <c>quote</c> ahead of upstream, as an optional
+    /// key: a note with a passage answers it, and one without answers the eight keys it
+    /// always did.</summary>
+    [Fact]
+    public void Listing_answers_the_passage_a_note_was_left_on_and_omits_it_when_none()
+    {
+        var quoted = Notes.Note("backlog", ChangeProposal, 0, body: "Why this fee?") with { Quote = "the fee is ours" };
+        var plain = Notes.Note("backlog", ChangeProposal, 0, body: "Reads well.", createdAt: Now.AddMinutes(1));
+        var tools = Tools(out _, out _, seeded: [quoted, plain]);
+
+        using var document = JsonDocument.Parse(JsonSerializer.Serialize(tools.ListNotesOn(Repository, ChangeProposal), McpJsonUtilities.DefaultOptions));
+        var notes = document.RootElement.GetProperty("notes").EnumerateArray().ToArray();
+
+        Assert.Equal("the fee is ours", notes[0].GetProperty("quote").GetString());
+        Assert.False(notes[1].TryGetProperty("quote", out _));
+    }
+
     [Fact]
     public void Resolving_a_note_answers_it_resolved()
     {

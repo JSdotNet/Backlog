@@ -62,7 +62,8 @@ internal sealed class InMemoryDevbookAnnotationStore : IDevbookAnnotationStore
         string author,
         string? blockHash = null,
         DevbookAnnotationKind kind = DevbookAnnotationKind.Comment,
-        string? branch = null) =>
+        string? branch = null,
+        string? quote = null) =>
         throw new NotSupportedException("Seed the store instead.");
 
     public void Edit(Guid id, string body) => throw new NotSupportedException();
