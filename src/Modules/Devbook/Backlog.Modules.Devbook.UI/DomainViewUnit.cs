@@ -29,6 +29,10 @@ public enum DomainViewPage
     /// <summary><c>model.md</c>: Diagram, Fields and Events.</summary>
     Model,
 
+    /// <summary>A context's Behaviour row, with the Behaviour view on: its features,
+    /// requirements and journeys read as one graph, from any of the three.</summary>
+    Behaviour,
+
     /// <summary>Any other file the menu lists — <c>actors.md</c>, <c>skills.md</c>, a
     /// page the convention does not name, a legacy <c>index.md</c> or <c>flow.md</c>
     /// (devbook contract 37 retired the Flow page, local ADR 0047): the file as
@@ -51,6 +55,8 @@ public static class DomainViewUnit
 
         var path = selectedPath.Replace('\\', '/').Trim('/');
         if (path.Length == 0) return DomainViewPage.None;
+
+        if (DevbookMenu.IsBehaviourRowPath(path)) return DomainViewPage.Behaviour;
 
         // A row without a file name is a context's folder, which opens the context.
         if (!path.EndsWith(".md", StringComparison.OrdinalIgnoreCase)) return DomainViewPage.Context;
@@ -125,6 +131,7 @@ public static class DomainViewUnit
         DomainViewPage.Features => "Features",
         DomainViewPage.Requirements => "Requirements",
         DomainViewPage.Model => "Model",
+        DomainViewPage.Behaviour => "Behaviour",
         _ => "Page"
     };
 
@@ -139,6 +146,7 @@ public static class DomainViewUnit
         DomainViewPage.Features => "The features and their sub-features.",
         DomainViewPage.Requirements => "Each requirement and its scenarios.",
         DomainViewPage.Model => "Diagram, Fields and Events.",
+        DomainViewPage.Behaviour => "Features, requirements and journeys, read as one graph.",
         _ => "The file as written."
     };
 }

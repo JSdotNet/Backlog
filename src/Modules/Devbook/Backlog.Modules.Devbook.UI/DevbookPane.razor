@@ -1019,6 +1019,31 @@
         }
         _review = Services.GetService<DevbookBranchReview>();
         _overview = Services.GetService<DevbookBranchOverview>();
+
+        // The Behaviour view switch reshapes the Domain menu, so flipping it redraws
+        // the menu without the pane being reopened; any other switch leaves the
+        // fingerprint where it was and the menu is not read again.
+        Scope.SwitchesChanged += OnSwitchesChanged;
+    }
+
+    private async void OnSwitchesChanged()
+    {
+        if (_disposed) return;
+
+        try
+        {
+            await InvokeAsync(async () =>
+            {
+                if (_disposed) return;
+                await RefreshMenuAsync();
+                StateHasChanged();
+            });
+        }
+        catch (Exception)
+        {
+            // An async void handler, as OnDevbookChanged's: a menu that failed to
+            // redraw here is read again on the next change or render.
+        }
     }
 
     /// <summary>
@@ -1211,6 +1236,7 @@
         _disposed = true;
         CancelMenuLoad();
         DevbookMenu.Changed -= OnDevbookChanged;
+        Scope.SwitchesChanged -= OnSwitchesChanged;
         if (_scenarioStore is not null) _scenarioStore.Changed -= OnScenariosChanged;
         if (_mode is not null)
         {
@@ -1320,6 +1346,8 @@
     private (string Anchor, string? Path)? HeadingToReveal()
     {
         if (_focus is not { } focus || focus.Focus.Sequence == _revealedFocusSequence) return null;
+        // A focus naming only its file has no heading to bring into view.
+        if (focus.Focus.Anchor.Length == 0) return null;
         if (_menuLoading || _atlasOpen || _searchOpen) return null;
         if (PanelRevealsItsOwnHeading(EffectiveSection)) return null;
         if (FocusFor(EffectiveSection, SelectedChapterPath) is null) return null;
@@ -2274,9 +2302,13 @@
         // The heading the reference named, kept with the chapter it is in; each
         // followed reference is a new request, so the same part asked for twice is
         // scrolled to twice. One naming no heading leaves nothing focused.
+        // A Behaviour row opens on the root the file names, so a reference to a
+        // features or requirements file with no heading still carries its file.
         _focus = anchor is { Length: > 0 } heading
             ? new ChapterFocus(ActiveRepositoryAlias, target.AreaKey, relativePath, new DevbookFocus(heading, ++_focusSequence) { File = anchorFile })
-            : null;
+            : anchorFile is not null && DevbookMenu.IsBehaviourRowPath(relativePath)
+                ? new ChapterFocus(ActiveRepositoryAlias, target.AreaKey, relativePath, new DevbookFocus(string.Empty, ++_focusSequence) { File = anchorFile })
+                : null;
     }
 
     /// <summary>The heading a followed reference named, in the repository and the
@@ -2616,9 +2648,12 @@
 
         // The Brain's folder is part of what was loaded: a setting moved to
         // another Brain with the same areas is a different set of notes.
+        // So is the Behaviour view switch: on, a context lists one Behaviour row
+        // where it listed Features and Requirements.
+        var behaviourView = !brain && Scope.BehaviourViewOffered;
         var fingerprint = brain
             ? $"brain:{_brainRoot}|{string.Join("|", visibleKeys)}"
-            : string.Join("|", visibleKeys);
+            : string.Join("|", visibleKeys) + (behaviourView ? "|behaviour" : string.Empty);
         if (string.Equals(_loadedMenuRepositoryAlias, repositoryAlias, StringComparison.Ordinal)
             && string.Equals(_loadedMenuVisibleKeyFingerprint, fingerprint, StringComparison.Ordinal))
         {
@@ -2652,7 +2687,7 @@
         {
             var tree = brain && PersonalSource is not null
                 ? await DevbookMenu.LoadBrainAsync(PersonalSource, ShowHidden, cancellationToken, _mode?.NoteFilter)
-                : await DevbookMenu.LoadAsync(visibleKeys, repositoryAlias, cancellationToken);
+                : await DevbookMenu.LoadAsync(visibleKeys, repositoryAlias, cancellationToken, behaviourView);
             if (load != _menuLoadSequence) return;
 
             _menuTree = tree;

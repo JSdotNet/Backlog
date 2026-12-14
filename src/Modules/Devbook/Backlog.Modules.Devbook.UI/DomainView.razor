@@ -37,7 +37,7 @@
 {
     @Modes("domain-view__modes")
 }
-@if (_asWritten && Page != DomainViewPage.None)
+@if (_asWritten && Page is not (DomainViewPage.None or DomainViewPage.Behaviour))
 {
     <DomainViewAsWritten @key="SelectedPath" RepositoryAlias="@RepositoryAlias" SelectedPath="@DomainViewUnit.WrittenFile(SelectedPath)" Focus="@WrittenFocus" OnNavigateToChapter="OnNavigateToChapter" />
 }
@@ -82,6 +82,10 @@ else
                                     OnOpenAlwaysTrue="OpenAlwaysTrueAsync"
                                     AriaLabel="@($"Requirements of {context.ContextName}")" />
         </DomainViewContextFilesPage>
+    }
+    else if (Page == DomainViewPage.Behaviour)
+    {
+        <DomainViewBehaviourPage @key="PageInstance" RepositoryAlias="@RepositoryAlias" SelectedPath="@SelectedPath" Open="@BehaviourOpen" />
     }
     else if (Page == DomainViewPage.Context)
     {
@@ -193,8 +197,21 @@ else
         </ButtonGroup>;
 
     /// <summary>Whether the group heads the page on a row of its own: on every page
-    /// but Context map read by unit, whose page ends its Map | List row with it.</summary>
-    private bool ModesOnTop => Page != DomainViewPage.None && !(Page == DomainViewPage.ContextMap && !_asWritten);
+    /// but Context map read by unit, whose page ends its Map | List row with it, and
+    /// Behaviour, which reads several files as one graph and has no file to show as
+    /// written.</summary>
+    private bool ModesOnTop => Page is not (DomainViewPage.None or DomainViewPage.Behaviour) && !(Page == DomainViewPage.ContextMap && !_asWritten);
+
+    /// <summary>The node a reference followed to a features or requirements file
+    /// asks the Behaviour page to open: the file the focus names, with its anchor.
+    /// One with no anchor still names the file, so the page opens on its root —
+    /// Requirements for a requirements file.</summary>
+    private string? BehaviourOpen => Focus switch
+    {
+        { File: { } file, Anchor.Length: > 0 } focus => $"{DomainUnits.Normalize(file)}#{focus.Anchor}",
+        { File: { } file } => DomainUnits.Normalize(file),
+        _ => null
+    };
 
     private ToggleButton? _unitsMode;
     private ToggleButton? _writtenMode;

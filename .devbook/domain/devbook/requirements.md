@@ -3143,3 +3143,259 @@ The system SHALL head a unit's events *What the rest of ‹domain› hears*, ‹
 - **Given** a context map headed *Backlog* and a Tasks `domain.md` saying *This context publishes no domain events yet.*
 - **When** the reader opens Task's About
 - **Then** the events read under *What the rest of Backlog hears*, with one *Not sent yet.* under the list
+
+## Behaviour view
+
+```meta
+type: requirements
+related: [.devbook/domain/devbook/features.md#behaviour-view]
+```
+
+> The requirements of the Behaviour page, behind the
+> [Behaviour view](context.md#behaviour-view) switch: one menu row for a context's
+> features and requirements, a graph read from three roots, each requirement's
+> proof, and where that proof came from.
+
+### Requirement: The flag off keeps the Features and Requirements rows
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBehaviourPageTests.With_the_flag_off_the_menu_lists_Features_and_Requirements_as_before]
+```
+
+The system SHALL list a context's Features and Requirements rows as before while the `behaviour-view` switch is off.
+
+#### Scenario: With the flag off the menu lists Features and Requirements as before
+
+- **Given** the `behaviour-view` switch is off
+- **When** the reader opens a context holding `features.md` and `requirements.md`
+- **Then** the menu lists a Features row and a Requirements row
+- **And** it lists no Behaviour row
+
+### Requirement: One Behaviour row replaces Features and Requirements
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBehaviourRowTests.One_Behaviour_row_replaces_the_Features_and_Requirements_rows_in_reading_order, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBehaviourPageTests.With_the_flag_on_the_Behaviour_row_opens_the_graph_on_the_Features_root, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBehaviourPageTests.Switching_the_flag_on_while_the_pane_is_open_draws_the_menu_again]
+```
+
+The system SHALL list one Behaviour row in place of a context's Features and Requirements rows while the `behaviour-view` switch is on, between Actors and Skills.
+
+#### Scenario: One Behaviour row replaces the Features and Requirements rows in reading order
+
+- **Given** the `behaviour-view` switch is on
+- **When** the reader opens a context holding domain, actors, features, requirements, skills and model files
+- **Then** the menu lists Domain, Actors, Behaviour, Skills and Model in that order
+
+#### Scenario: With the flag on the Behaviour row opens the graph on the Features root
+
+- **Given** the `behaviour-view` switch is on
+- **When** the reader picks a context's Behaviour row
+- **Then** the Behaviour page opens on the Features root
+- **And** no Unit view or As written choice is drawn
+
+#### Scenario: Switching the flag on while the pane is open draws the menu again
+
+- **Given** the reader has a context open with the switch off
+- **When** the reader turns the `behaviour-view` switch on
+- **Then** the menu lists a Behaviour row
+- **And** the Features row is gone
+
+### Requirement: A followed features or requirements reference opens Behaviour
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBehaviourPageTests.A_followed_requirement_opens_the_Requirements_root_unfolded_to_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBehaviourPageTests.A_followed_file_with_no_heading_opens_the_root_it_names]
+```
+
+The system SHALL open the Behaviour page on the root that lists a followed features or requirements reference, unfolded down to the node it names, while the switch is on.
+
+#### Scenario: A followed requirement opens the Requirements root unfolded to it
+
+- **Given** the `behaviour-view` switch is on
+- **When** the reader follows a reference to a requirement in `requirements.md`
+- **Then** the Behaviour page opens on the Requirements root
+- **And** that requirement is unfolded
+
+#### Scenario: A followed file with no heading opens the root it names
+
+- **Given** the `behaviour-view` switch is on
+- **When** the reader follows a reference to `requirements.md` with no heading
+- **Then** the Behaviour page opens on the Requirements root
+
+### Requirement: The graph reads from three roots with their counts
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.The_root_switch_offers_three_roots_with_their_counts_one_pressed]
+```
+
+The system SHALL offer the Features, Requirements and Journeys roots as one choice, each with how many nodes it lists.
+
+#### Scenario: The root switch offers three roots with their counts one pressed
+
+- **Given** a context with two features, three requirements and one journey
+- **When** the reader opens its Behaviour page
+- **Then** the switch reads Features 2, Requirements 3 and Journeys 1
+- **And** Features is pressed
+
+### Requirement: Every node opens folded on its first line
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.Every_node_starts_folded_showing_its_first_line]
+```
+
+The system SHALL draw every feature, requirement, case, journey and part folded, showing only its first line until the reader unfolds it.
+
+#### Scenario: Every node starts folded showing its first line
+
+- **Given** a feature *Capture* with two requirements
+- **When** the reader opens the Features root
+- **Then** *Capture* shows its title, its first sentence and its weakest mark
+- **And** its requirements are hidden until it is unfolded
+
+### Requirement: The graph joins features, requirements, cases and journeys
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.DomainBehaviourGraphTests.A_requirement_naming_no_feature_lands_under_No_feature, seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.A_case_a_part_walks_shows_Proved_by_and_the_part_s_shot_instead_of_its_steps, seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.A_part_lists_the_cases_it_proves]
+```
+
+The system SHALL hang each requirement under the feature its `related` names, each case under the part its `Proved by:` line names, and each journey under the features its `related` names.
+
+#### Scenario: A case a part walks shows Proved by and the part's shot instead of its steps
+
+- **Given** a case whose `Proved by:` line names part 1 of *Capture a task*
+- **When** the reader unfolds that case
+- **Then** it reads *Proved by: Capture a task › 1. Write it down*
+- **And** it shows that part's shot instead of steps
+
+#### Scenario: A requirement naming no feature lands under No feature
+
+- **Given** a requirement whose group's `related` names no feature
+- **When** the reader opens the Requirements root
+- **Then** that requirement is listed under *No feature*
+
+#### Scenario: A part lists the cases it proves
+
+- **Given** a part that one case's `Proved by:` line names
+- **When** the reader unfolds that part on the Journeys root
+- **Then** its Proves list names the case and its requirement's SHALL sentence
+
+### Requirement: A requirement's mark says how far its proof reached
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.DomainBehaviourGraphTests.A_requirement_linked_only_at_the_unit_level_reads_unit_only_whatever_its_result, seam:dotnet:Backlog.Desktop.UI.UnitTests.DomainBehaviourGraphTests.A_test_that_ran_and_did_not_pass_reads_failed, seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.A_chip_shows_only_the_requirements_on_its_rung_and_the_faults_carry_their_tone]
+```
+
+The system SHALL mark each requirement proven, passed, failed, linked, unit only or no test, with its highest linked level, and filter the Requirements root by one mark at a time.
+
+#### Scenario: A requirement linked only at the unit level reads unit only whatever its result
+
+- **Given** a requirement whose only linked test is a unit test
+- **And** that test passed
+- **When** the reader opens the Requirements root
+- **Then** the requirement's mark reads *unit only*
+
+#### Scenario: A test that ran and did not pass reads failed
+
+- **Given** a requirement whose linked seam test ran on the evidence ref
+- **And** that test failed
+- **When** the reader opens the Requirements root
+- **Then** the requirement's mark reads *failed*
+
+#### Scenario: A chip shows only the requirements on its rung and the faults carry their tone
+
+- **Given** a context with one requirement that has no test
+- **When** the reader presses the *no test* chip
+- **Then** only that requirement is listed
+- **And** the chip keeps the error tone
+
+### Requirement: A stale journey proves nothing past passed
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.DomainBehaviourGraphTests.A_stale_journey_drops_the_cases_its_parts_prove_and_their_requirement_from_proven_to_passed, seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.A_stale_journey_reads_stale_with_its_date_and_greys_its_shots]
+```
+
+The system SHALL read a journey that changed since its run as stale with its run's date, grey its shots, and drop the requirements its parts prove from proven to passed.
+
+#### Scenario: A stale journey reads stale with its date and greys its shots
+
+- **Given** a journey whose steps changed after its run on 3 December
+- **When** the reader opens the Journeys root
+- **Then** the journey's run reads *stale · ran 3 Dec*
+- **And** its shots are greyed
+
+#### Scenario: A stale journey drops the cases its parts prove and their requirement from proven to passed
+
+- **Given** a requirement the trace marks proven
+- **And** the journey part that proves it changed since its run
+- **When** the reader opens the Requirements root
+- **Then** the requirement's mark reads *passed*
+
+### Requirement: The source line names where the proof came from
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.DomainBehaviourGraphTests.A_trace_table_makes_the_evidence_the_source, seam:dotnet:Backlog.Desktop.UI.UnitTests.DomainBehaviourGraphTests.Without_a_trace_a_committed_run_is_the_source, seam:dotnet:Backlog.Desktop.UI.UnitTests.DomainBehaviourGraphTests.Without_a_trace_runs_published_on_the_evidence_ref_keep_the_evidence_the_source, seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.The_source_line_says_where_the_proof_came_from_in_its_tone, seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.A_committed_run_badges_its_shots, seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.With_no_source_the_shots_read_not_run_yet]
+```
+
+The system SHALL name under the page's header whether its proof came from the evidence ref's trace, from the run committed beside `scenarios.md`, or from nothing yet.
+
+#### Scenario: Without a trace a committed run is the source
+
+- **Given** the evidence ref holds no trace table
+- **And** a run is committed beside `scenarios.md`
+- **When** the reader opens the Behaviour page
+- **Then** the source line names the committed run in the warning tone
+
+#### Scenario: A trace table makes the evidence the source
+
+- **Given** the evidence ref holds a trace table
+- **When** the reader opens the Behaviour page
+- **Then** the source line names the evidence ref, the trace's commit and its testing level
+
+#### Scenario: Without a trace runs published on the evidence ref keep the evidence the source
+
+- **Given** the evidence ref holds the journeys' runs but no readable trace table
+- **When** the reader opens the Behaviour page
+- **Then** the source line names the evidence ref, not a committed run
+
+#### Scenario: The source line says where the proof came from in its tone
+
+- **Given** the proof came from the evidence ref or from a committed run
+- **When** the reader opens the Behaviour page
+- **Then** the source line reads *Proof from* and names that source
+- **And** only a committed run takes the warning tone
+
+#### Scenario: A committed run badges its shots
+
+- **Given** the source is the run committed beside `scenarios.md`
+- **When** the reader opens the Journeys root
+- **Then** each shot carries a *committed run* badge
+
+#### Scenario: With no source the shots read not run yet
+
+- **Given** no trace and no run
+- **When** the reader opens the Behaviour page
+- **Then** each shot is a hatched *not run yet* frame
+- **And** no mark reaches past linked
+
+### Requirement: A context with no journeys says so
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.A_context_with_no_journeys_says_so_and_offers_the_Requirements_root]
+```
+
+The system SHALL say on the Journeys root that a context has no journeys yet, and offer to read it from the Requirements root instead.
+
+#### Scenario: A context with no journeys says so and offers the Requirements root
+
+- **Given** a context *Tasks* with no scenarios file
+- **When** the reader opens the Journeys root
+- **Then** it reads *No journeys in Tasks yet*
+- **And** it offers to read from Requirements

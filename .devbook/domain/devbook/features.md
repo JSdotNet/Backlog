@@ -307,6 +307,19 @@ context does reads its functional pages in the chapters' own words; a reader who
 wants field types reads Model. Each page also shows the Brain notes and tasks that
 link to it.
 
+### Behaviour view
+
+```meta
+type: sub-feature
+feature-flag: .devbook/domain/devbook/context.md#behaviour-view
+related: [.devbook/domain/devbook/requirements.md#behaviour-view, .devbook/domain/devbook/scenarios.md, .devbook/design/interaction-guidelines.md#group-shape-says-cardinality]
+```
+
+Read a context's features, requirements and journeys as one graph from one menu
+row. Start from a feature, a requirement or a journey; every node unfolds from its
+first line. Each requirement shows how far its proof reached, and a case a journey
+walks shows that part's screenshot instead of its steps.
+
 ## Instruction optimization
 
 ```meta
