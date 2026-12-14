@@ -706,10 +706,10 @@ The system SHALL show a verdict in the sweep's own word, and show a word outside
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofMarkTests.Each_traced_heading_carries_its_mark_beside_the_sync_verdict_badge, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofMarkTests.The_failing_flag_is_the_tooltip_and_leads_it]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofMarkTests.Each_traced_heading_carries_its_mark_beside_the_sync_verdict_badge, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofMarkTests.The_failing_flag_is_the_tooltip_and_leads_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofMarkTests.Each_traced_heading_carries_its_trace_flags_beside_the_mark_a_blocking_one_first, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofMarkTests.Requirement_invariant_and_quality_rows_of_the_document_are_marked]
 ```
 
-The system SHALL show beside a requirement's or an invariant's heading the highest rung its proof reached in the trace table on the repository's evidence source, with the flags the trace raised as its tooltip.
+The system SHALL show beside a requirement's, an invariant's or a quality scenario's heading the highest rung its proof reached in the trace table on the repository's evidence source, and beside it each flag the trace raised, a blocking flag first.
 
 #### Scenario: A requirement whose tests passed
 
@@ -720,7 +720,52 @@ Proved by: scenarios.md#a-requirement-shows-how-far-its-proof-reached
 - **Given** the trace table holds a requirement whose linked test failed, flagged `failed` and `name drift`
 - **When** the reader opens the chapter
 - **Then** its mark stops at `ran` in the fault tone
+- **And** the flags `failed` and `name drift` sit beside it, `failed` first in the fault tone
 - **And** its tooltip names `failed` first
+
+### Requirement: A rule chapter folds its proof under it
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.A_traced_requirement_folds_its_tests_results_journey_and_verdict_under_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.The_fold_is_closed_until_the_reader_opens_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.A_quality_scenario_shows_its_value_against_its_budget, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.Only_a_rule_chapter_carries_a_fold, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofMarkTests.The_store_reads_the_manifest_beside_the_chosen_table]
+```
+
+The system SHALL fold under a requirement's, an invariant's or a quality scenario's heading a Proof that holds its linked tests with their results, the journey parts its `Proved by:` lines name with their run and screenshot, its proof verdict, and for a quality scenario each value against its budget, read from the trace table and the manifest beside it on the evidence source, under a source line naming the trace.
+
+#### Scenario: A requirement proved through a journey
+
+- **Given** the trace on `evidence/main` holds a passed, PROVEN row for a requirement whose `Proved by:` names a journey part that passed with a screenshot
+- **When** the reader opens the requirement's Proof fold
+- **Then** it reads "Proof from evidence/main" with the trace's commit and testing level
+- **And** it lists the linked test, the manifest's result for it, the journey part with its screenshot, and the verdict PROVEN
+
+#### Scenario: A quality scenario over its budget
+
+- **Given** the manifest holds a failed `perf` item for a quality scenario measuring 412 ms against a 300 ms budget
+- **When** the reader opens its Proof fold
+- **Then** it reads 412 ms against a budget of 300 ms, failed
+
+### Requirement: Without a trace the fold keeps the links and hides the ladder
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.Without_a_trace_the_run_committed_beside_scenarios_is_the_source_and_ran_passed_proven_are_hidden, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.Without_a_trace_or_a_run_the_fold_shows_the_links_and_the_checks_flags, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.A_trace_with_no_row_for_the_chapter_says_so_rather_than_that_there_is_no_trace, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.A_journey_the_catalog_does_not_hold_yet_raises_no_run_flag]
+```
+
+The system SHALL, when no trace row speaks for a rule chapter, show in its Proof fold the chapter's links and the flags the chapter raises on its own, take the journey run from the one committed beside `scenarios.md` with a source line saying so, and show no ran, passed or proven.
+
+#### Scenario: The run committed beside scenarios.md
+
+- **Given** `evidence/main` holds no trace and the journey a requirement names has a run committed beside `scenarios.md`
+- **When** the reader opens the requirement's Proof fold
+- **Then** it reads "Proof from the run committed beside scenarios.md"
+- **And** it lists the linked test and the journey run, with no proof mark and no result
+
+#### Scenario: Nothing run yet
+
+- **Given** no trace and no run, and a requirement that links no test
+- **When** the reader opens its Proof fold
+- **Then** it reads "No trace yet" and carries the flag `no test linked`
 
 ### Requirement: No trace table, no mark
 

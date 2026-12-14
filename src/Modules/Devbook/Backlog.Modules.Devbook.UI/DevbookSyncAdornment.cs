@@ -7,9 +7,10 @@ namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
 /// The sync verdict badges a Devbook pane hangs beside each chapter heading of the
-/// document it shows, and beside them the proof mark of a requirement or invariant
-/// the repository's trace table holds a row for (<see cref="DevbookProofMark"/>), as
-/// the callback <c>FileView.ChapterAdornment</c> takes.
+/// document it shows, and beside them the proof mark of a requirement, invariant or
+/// quality scenario the repository's trace table holds a row for
+/// (<see cref="DevbookProofMark"/>) with the flags the trace raised on it
+/// (<see cref="DevbookProofFlags"/>), as the callback <c>FileView.ChapterAdornment</c> takes.
 /// <para>
 /// Read once per document rather than once per heading: the verdicts of one file are
 /// fetched when the callback is built, grouped by anchor, and each heading looks its
@@ -64,6 +65,10 @@ internal static class DevbookSyncAdornment
                     builder.OpenComponent<DevbookProofMark>(2);
                     builder.AddComponentParameter(3, nameof(DevbookProofMark.Row), row);
                     builder.AddComponentParameter(4, nameof(DevbookProofMark.Table), trace);
+                    builder.CloseComponent();
+
+                    builder.OpenComponent<DevbookProofFlags>(5);
+                    builder.AddComponentParameter(6, nameof(DevbookProofFlags.Flags), row.Flags);
                     builder.CloseComponent();
                 }
             };

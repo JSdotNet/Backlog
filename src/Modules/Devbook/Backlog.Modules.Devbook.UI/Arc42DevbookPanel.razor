@@ -199,7 +199,7 @@
                           DevbookFolder="DevbookFolder.Arc42"
                           DevbookDocumentPath="@SurfacePath(DocumentPath(_selected))"
                           ChapterAdornment="@DevbookSyncAdornment.For(_syncVerdicts, Folders, RepositoryAlias, DocumentPath(_selected), _traces?.Peek(RepositoryAlias))"
-                          ChapterInsert="@ChapterC4Views()"
+                          ChapterInsert="@DevbookProofInsert.Combine(ChapterC4Views(), ChapterProofs())"
                           CanEditDevbookStatus="false"
                           ShowDevbookStatus="@StatusShown"
                           DevbookSubject="@SubjectState(_selected)"
@@ -1102,6 +1102,16 @@
     /// changed: the file view asks once per heading on every render.
     /// </para>
     /// </summary>
+    /// <summary>
+    /// The Proof folds under the selected chapter's rule chapters — its quality
+    /// scenarios — once the chapter's own text has landed, for the reason
+    /// <see cref="ChapterC4Views"/> waits for it.
+    /// </summary>
+    private Func<int, string, int, RenderFragment?>? ChapterProofs() =>
+        _selected is not null && string.Equals(_chapterPath, _selected.Path, StringComparison.OrdinalIgnoreCase)
+            ? DevbookProofInsert.For(Folders, RepositoryAlias, DocumentPath(_selected), _chapter.Text, _traces?.Peek(RepositoryAlias), PaneImages)
+            : null;
+
     private Func<int, string, int, RenderFragment?>? ChapterC4Views()
     {
         if (_selected is null) return null;

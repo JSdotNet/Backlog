@@ -1,0 +1,31 @@
+@using Backlog.Modules.Devbook.Abstractions
+
+@*
+    The flags the trace raised on a claim, one badge each: why it stopped on its rung.
+    A flag the repository's testing level makes block wears the fault tone, one that
+    only warns the alert tone, and a blocking flag leads. Beside the proof mark at the
+    heading, and again in the Proof fold under it.
+*@
+@if (Flags.Count > 0)
+{
+    <span class="devbook-proof-flags" data-testid="@TestId">
+        @foreach (var flag in Flags.OrderByDescending(flag => flag.Blocks))
+        {
+            <Badge Kind="proof"
+                   Slug="@(flag.Blocks ? "failed" : "skipped")"
+                   Title="@(flag.Blocks ? $"{flag.Flag}: blocks the check at this testing level" : $"{flag.Flag}: warns at this testing level")"
+                   CssClass="devbook-proof-flag"
+                   TestId="devbook-proof-flag"
+                   data-blocks="@(flag.Blocks ? "true" : "false")">@flag.Flag</Badge>
+        }
+    </span>
+}
+
+@code {
+    /// <summary>The flags, as the trace row or the check gave them.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<DevbookTraceFlag> Flags { get; set; } = [];
+
+    [Parameter]
+    public string TestId { get; set; } = "devbook-proof-flags";
+}

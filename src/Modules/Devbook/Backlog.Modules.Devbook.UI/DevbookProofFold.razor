@@ -1,0 +1,163 @@
+@using System.Globalization
+@using Backlog.Modules.Devbook.Abstractions
+
+@*
+    The Proof fold under a rule chapter: a claim's page is its chapter, so what proves
+    it is read where it is written. Folded by default, the heading's mark already says
+    how far the proof reached; unfolded, it says why.
+
+    The source line leads: the trace on the evidence ref, or — with none there — the
+    journey run committed beside scenarios.md, or nothing run yet. Then the verdict
+    (the ladder and the proof verdict, shown only when a trace speaks for the chapter),
+    the flags, the linked tests with the results the manifest holds, the journey parts
+    the chapter's Proved by: lines name with their screenshot, and for a quality
+    scenario each measurement against its budget.
+*@
+<FoldControl Label="Proof"
+             AriaLabel="@($"Proof of {Proof.Title}")"
+             Expanded="@_expanded"
+             ExpandedChanged="expanded => _expanded = expanded"
+             CssClass="devbook-proof-fold"
+             TestId="devbook-proof-fold-toggle"
+             data-chapter="@Proof.Address">
+    <div class="devbook-proof-fold__body" data-testid="devbook-proof-fold" data-source="@Proof.Source.ToString().ToLowerInvariant()">
+        <p class="devbook-proof-fold__source" data-testid="devbook-proof-fold-source">@Proof.SourceLine</p>
+
+        @if (Proof.Row is { } row)
+        {
+            <div class="devbook-proof-fold__verdict" data-testid="devbook-proof-fold-verdict">
+                <DevbookProofMark Row="@row" Table="@Proof.Table" />
+                @if (Proof.Verdict is { } verdict)
+                {
+                    <Badge Kind="proof"
+                           Slug="@(string.Equals(verdict, "PROVEN", StringComparison.OrdinalIgnoreCase) ? "proven" : string.Equals(verdict, "not run", StringComparison.OrdinalIgnoreCase) ? "linked" : "failed")"
+                           TestId="devbook-proof-fold-proof">proof @verdict</Badge>
+                }
+            </div>
+        }
+
+        <DevbookProofFlags Flags="@Proof.Flags" TestId="devbook-proof-fold-flags" />
+
+        <h4 class="devbook-proof-fold__heading">Linked tests</h4>
+        @if (Proof.Links.Count == 0)
+        {
+            <EmptyState Title="No test linked" BaseClass="devbook-proof-fold__none" TitleCssClass="devbook-proof-fold__none-title" TestId="devbook-proof-fold-no-links" />
+        }
+        else
+        {
+            <ul class="devbook-proof-fold__list" data-testid="devbook-proof-fold-links">
+                @foreach (var link in Proof.Links)
+                {
+                    <li data-testid="devbook-proof-fold-link">
+                        @if (link.Level.Length > 0)
+                        {
+                            <Badge Kind="proof" Slug="linked" CssClass="devbook-proof-fold__level">@link.Level</Badge>
+                        }
+                        <code class="devbook-proof-fold__test" title="@link.Raw">@link.Name</code>
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (Proof.Traced && Proof.Results.Count > 0)
+        {
+            <ul class="devbook-proof-fold__list" data-testid="devbook-proof-fold-results">
+                @foreach (var result in Proof.Results)
+                {
+                    <li data-testid="devbook-proof-fold-result">
+                        <Badge Kind="proof" Slug="@OutcomeSlug(result.Outcome)" TestId="devbook-proof-fold-outcome">@result.Outcome</Badge>
+                        <span>@result.Kind</span>
+                        <code class="devbook-proof-fold__test">@result.Path</code>
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (Proof.Journeys.Count > 0)
+        {
+            <h4 class="devbook-proof-fold__heading">Journey run</h4>
+            <ul class="devbook-proof-fold__list" data-testid="devbook-proof-fold-journeys">
+                @foreach (var journey in Proof.Journeys)
+                {
+                    <li class="devbook-proof-fold__journey" data-testid="devbook-proof-fold-journey">
+                        <span class="devbook-proof-fold__journey-line">
+                            <DevbookScenarioDot State="@journey.State" TestId="devbook-proof-fold-journey-dot" />
+                            <span>@(journey.Scenario is { } scenario ? $"{scenario.Title} › {journey.PartTitle}" : journey.Target)</span>
+                            <span class="devbook-proof-fold__run">@RunLine(journey)</span>
+                        </span>
+                        @if (journey.Scenario is { } shown && journey.ShotLabel is { } label)
+                        {
+                            <DevbookScenarioShot Resolution="@Shot(shown, label)" Caption="@($"shot: {label}")" Store="@Store" />
+                        }
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (Proof.IsQuality && Proof.Traced)
+        {
+            <h4 class="devbook-proof-fold__heading">Against its budget</h4>
+            @if (Proof.Measurements.Count == 0)
+            {
+                <EmptyState Title="No measurement in this run" BaseClass="devbook-proof-fold__none" TitleCssClass="devbook-proof-fold__none-title" TestId="devbook-proof-fold-no-measurement" />
+            }
+            else
+            {
+                <ul class="devbook-proof-fold__list" data-testid="devbook-proof-fold-measurements">
+                    @foreach (var measurement in Proof.Measurements)
+                    {
+                        <li data-testid="devbook-proof-fold-measurement">
+                            <Badge Kind="proof" Slug="@OutcomeSlug(measurement.Outcome)">@measurement.Outcome</Badge>
+                            <span>@Budget(measurement)</span>
+                        </li>
+                    }
+                </ul>
+            }
+        }
+    </div>
+</FoldControl>
+
+@code {
+    private bool _expanded;
+
+    /// <summary>What the fold shows, as <see cref="DevbookProof.For"/> read it.</summary>
+    [Parameter, EditorRequired]
+    public DevbookProof Proof { get; set; } = default!;
+
+    /// <summary>Where a journey's screenshot is read from; null draws its placeholder.</summary>
+    [Parameter]
+    public DevbookScenarioStore? Store { get; set; }
+
+    private static string OutcomeSlug(string outcome) => outcome switch
+    {
+        "passed" or "captured" => "passed",
+        "skipped" => "skipped",
+        _ => "failed"
+    };
+
+    private static string RunLine(DevbookProofJourney journey)
+    {
+        if (journey.Scenario is not { } scenario) return "no journey in the catalog";
+        if (scenario.Run is not { } run) return "never run";
+
+        var parts = new List<string> { ScenarioEvidence.Label(journey.State).ToLowerInvariant() };
+        if (run.RanAt is { } at) parts.Add(DevbookScenarioFormat.Time(at));
+        parts.Add(scenario.Evidence is { } evidence ? $"{evidence.Ref} @{evidence.ShortCommit}" : "committed beside scenarios.md");
+        return string.Join(" · ", parts);
+    }
+
+    private static DevbookScenarioShotResolution Shot(DevbookScenario scenario, string label) =>
+        new(scenario.ShotFile(label) is null ? DevbookScenarioShotKind.NotCaptured : DevbookScenarioShotKind.Shown,
+            scenario.DomainPath,
+            label,
+            scenario,
+            scenario.Journey.Labels);
+
+    private static string Budget(DevbookEvidenceItem item)
+    {
+        var unit = item.Unit is { Length: > 0 } named ? $" {named}" : string.Empty;
+        var value = item.Value is { } measured ? measured.ToString("0.##", CultureInfo.InvariantCulture) + unit : "not measured";
+        var budget = item.Budget is { } most ? most.ToString("0.##", CultureInfo.InvariantCulture) + unit : "no budget";
+        return $"{value} against a budget of {budget}";
+    }
+}
