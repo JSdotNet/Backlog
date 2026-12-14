@@ -101,8 +101,8 @@ it is online, because
 
 On the phone, the Notifications screen pages through what waits, one card at a
 time. A card draws the body and takes the answer, typed or dictated, and a reply
-made offline goes once the phone is back online. Dismiss
-[acknowledges an alert through its owner](requirements.md#requirement-a-viewer-acknowledges-an-alert-through-its-owner).
+made offline goes once the phone is back online. An alert
+[has no Dismiss yet](../../arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md#history).
 [Two filters narrow the pager](requirements.md#requirement-the-phone-filters-its-notifications-by-system-and-repository).
 A push brings each new or changed notification to the tray, where a short question
 is answered in place. The phone's screens are in [Owner screens](context.md#owner-screens).
