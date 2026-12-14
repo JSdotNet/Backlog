@@ -327,7 +327,7 @@ The system SHALL store nothing for the Calendar but its range and its layer choi
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.Dragging_a_chip_to_another_day_writes_its_due_date_through_the_port_and_a_refusal_is_toasted, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.Dropping_a_shelf_plan_on_a_day_starts_its_window_there_through_the_port]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.A_due_date_moves_through_Tasks, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.Dropping_a_shelf_plan_on_a_day_starts_its_window_there_through_the_port]
 ```
 
 The system SHALL write every change made on the Calendar through the context that owns what changes.

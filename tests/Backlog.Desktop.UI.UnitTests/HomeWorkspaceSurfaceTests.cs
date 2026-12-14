@@ -20,6 +20,8 @@ using Backlog.Modules.Insights.UI;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sessions.UI;
 using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.Modules.Work.UI.Goals;
 using Backlog.Modules.Work.UI.Tasks;
@@ -1230,6 +1232,36 @@ public sealed class HomeWorkspaceSurfaceTests
         });
     }
 
+    /// <summary>Requirement "The view is remembered",
+    /// .devbook/domain/work/requirements.task.md.</summary>
+    [Fact]
+    public void The_Board_last()
+    {
+        // Given the person last chose the Board in the header's view switch
+        using var temp = new TemporaryDirectory("backlog-workspace-surface-tests");
+        var path = temp.Combine("shell", "shell-navigation.json");
+        var shellNavigation = new ShellNavigationStore(path);
+        using (var harness = CreateHarness(shellNavigation: shellNavigation))
+        {
+            var component = Render(harness);
+            component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='board-view-option']")));
+            component.Find("[data-testid='board-view-option']").Click();
+            component.WaitForAssertion(() => Assert.Equal("board", shellNavigation.LastView));
+        }
+
+        // When the app reopens
+        using var reopened = CreateHarness(shellNavigation: new ShellNavigationStore(path));
+        var again = Render(reopened);
+
+        // Then the Board shows
+        again.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(again.FindAll("[data-testid='backlog-pane'] [data-testid='task-board']"));
+            Assert.Empty(again.FindAll("[data-testid='entry-list']"));
+            Assert.Equal("true", again.Find("[data-testid='board-view-option']").GetAttribute("aria-pressed"));
+        });
+    }
+
     /// <summary>
     /// A non-default view has to survive a takeover. The Board is picked first
     /// precisely so the assertion is about the reader's choice rather than about the
@@ -2190,6 +2222,109 @@ public sealed class HomeWorkspaceSurfaceTests
             Assert.Empty(component.FindAll("[data-testid='weekly-review-surface']"));
             Assert.NotEmpty(component.FindAll("[data-testid='workspace']"));
         });
+    }
+
+    /// <summary>Requirements scenario "An overdue entry in another repository": the review
+    /// reads the window's whole task list, not the header's repository scope.</summary>
+    [Fact]
+    public async Task An_overdue_entry_in_another_repository()
+    {
+        // Given "Taxes" in home was due on 1 November, and the header's scope is on backlog
+        using var harness = CreateHarness(
+            features => features.SetEnabled(GoalsFeatures.WeeklyReview, true),
+            seed: "# Taxes\n`task` `!ready` `repo:home` `due:2026-11-01`\n",
+            moreSeeds: ["# Wire the importer\n`task` `!ready` `repo:backlog`\n"]);
+        var component = Render(harness);
+        var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
+        component.WaitForAssertion(() => Assert.Equal(2, state.Rows.Count(row => row.IsPersisted)));
+        await component.InvokeAsync(() => state.SetRepositoryFilter("backlog"));
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal(["backlog"], state.SelectedRepositoryAliases);
+            Assert.DoesNotContain(state.FilteredRows, row => row.PreviewTitle.StartsWith("Taxes", StringComparison.Ordinal));
+        });
+
+        // When the review opens with the header's scope on backlog
+        component.Find("[data-testid='weekly-review-option']").Click();
+        component.WaitForAssertion(() => component.Find("[data-testid='weekly-review-stage-get-current']"));
+        component.Find("[data-testid='weekly-review-stage-get-current']").Click();
+
+        // Then Get current lists "Taxes"
+        component.WaitForAssertion(() => Assert.Contains(
+            component.FindAll("[data-testid='weekly-review-line']"),
+            line => line.TextContent.Contains("Taxes", StringComparison.Ordinal)));
+    }
+
+    /// <summary>Requirements scenario "A note filed while the review is open": a Brain whose
+    /// inbox note moves to <c>areas/</c> and whose index is rebuilt says it changed, and the
+    /// review reads again.</summary>
+    [Fact]
+    public void A_note_filed_while_the_review_is_open()
+    {
+        // Given the review lists _inbox/plumber.md under Get clear
+        var brain = new ScriptedBrain();
+        var notes = new ScriptedBrainNotes { Notes = [new RoadmapBrainNote("_inbox/plumber.md", null, "Call the plumber", null, [])] };
+        using var harness = CreateHarness(
+            features => features.SetEnabled(GoalsFeatures.WeeklyReview, true),
+            configureServices: services =>
+            {
+                services.AddSingleton<Backlog.Modules.Brain.Abstractions.IBrainFolderSource>(brain);
+                services.AddSingleton<IRoadmapBrainNotes>(notes);
+            });
+        var component = Render(harness);
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='weekly-review-option']")));
+        component.Find("[data-testid='weekly-review-option']").Click();
+        component.WaitForAssertion(() => Assert.Contains(
+            component.FindAll("[data-testid='weekly-review-line']"),
+            line => line.TextContent.Contains("_inbox/plumber.md", StringComparison.Ordinal)));
+
+        // When the note is filed into areas/ and the Brain's index is rebuilt
+        notes.Notes = [new RoadmapBrainNote("areas/plumber.md", null, "Call the plumber", null, [])];
+        brain.RaiseChanged();
+
+        // Then Get clear no longer lists it
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal("get-clear", component.Find("[data-testid='weekly-review-stage']").GetAttribute("data-stage"));
+            Assert.DoesNotContain(
+                component.FindAll("[data-testid='weekly-review-line']"),
+                line => line.TextContent.Contains("plumber", StringComparison.Ordinal));
+        });
+    }
+
+    /// <summary>A Brain folder with the PARA default areas that says it changed when the
+    /// test says so.</summary>
+    private sealed class ScriptedBrain : Backlog.Modules.Brain.Abstractions.IBrainFolderSource
+    {
+        public string? BrainRoot => "brain";
+
+        public bool BrainFolderPresent() => true;
+
+        public IReadOnlyList<Backlog.Modules.Brain.Abstractions.BrainArea> Areas() =>
+        [
+            new("Inbox", "_inbox", 0),
+            new("Projects", "projects", 1),
+            new("Areas", "areas", 2),
+            new("Someday", "someday", 3),
+            new("Archive", "archive", 4),
+        ];
+
+        public IReadOnlyList<Backlog.Modules.Brain.Abstractions.BrainArea> HiddenAreas() => [];
+
+        public IReadOnlyList<Backlog.Modules.Brain.Abstractions.BrainConflictCopy> ConflictCopies() => [];
+
+        public event Action? Changed;
+
+        public void RaiseChanged() => Changed?.Invoke();
+    }
+
+    /// <summary>The Brain's notes as its index reads them.</summary>
+    private sealed class ScriptedBrainNotes : IRoadmapBrainNotes
+    {
+        public IReadOnlyList<RoadmapBrainNote> Notes { get; set; } = [];
+
+        public Task<IReadOnlyList<RoadmapBrainNote>?> ReadAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<RoadmapBrainNote>?>(Notes);
     }
 
     /// <summary>A permanent area is the ordinary case and the header stays quiet

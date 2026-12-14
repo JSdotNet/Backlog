@@ -100,20 +100,59 @@ public sealed class FocusScreenTests
         Assert.NotNull(app.Find("[data-testid='focus-step-done']"));
     }
 
+    /// <summary>Requirement "Focus counts down to the end of the block",
+    /// .devbook/domain/work/requirements.task.md.</summary>
     [Fact]
-    public void Step_done_ticks_the_current_step_and_moves_to_the_next()
+    public void Opening_Focus_during_the_block()
     {
+        // Given a task with the block 10:00–12:00 and three open steps, and it is 11:31:20
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 10, 7, 11, 31, 20, TimeSpan.Zero));
+        var change = Sample();
+        change = change with
+        {
+            Task = change.Task with
+            {
+                AgendaAt = "10:00",
+                AgendaMinutes = 120,
+                ContentMd = StepsBody(doneSteps: 0),
+                SubItems = [.. change.Task.SubItems.Select(step => step with { Status = "pending" })]
+            }
+        };
+        var tasks = new ScriptedTaskService(change);
+        using var host = ShellHost.Paired(clock: clock, tasks: tasks);
+
+        // When the reader opens Focus on it
+        var app = host.Open($"tasks/{Id}/focus");
+
+        // Then the ring reads 28:40 and counts down every second, and the current step
+        // reads "Step 1 of 3 · now"
+        app.WaitForAssertion(() => Assert.Equal("28:40", app.Find("[data-testid='focus-time']").TextContent));
+        Assert.Equal("Step 1 of 3 · now", app.Find("[data-testid='focus-step-number']").TextContent);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        app.WaitForAssertion(() => Assert.Equal("28:39", app.Find("[data-testid='focus-time']").TextContent));
+        clock.Advance(TimeSpan.FromSeconds(1));
+        app.WaitForAssertion(() => Assert.Equal("28:38", app.Find("[data-testid='focus-time']").TextContent));
+    }
+
+    /// <summary>Requirement "A step ticked on the phone ticks the task's sub-item",
+    /// .devbook/domain/work/requirements.task.md.</summary>
+    [Fact]
+    public void From_Focus()
+    {
+        // Given Focus is open on that task, reading "Step 2 of 3 · now"
         var tasks = new ScriptedTaskService(Timed(Sample()));
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now), tasks: tasks);
         var app = host.Open($"tasks/{Id}/focus");
 
-        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='focus-step-done']")));
+        app.WaitForAssertion(() => Assert.Equal("Step 2 of 3 · now", app.Find("[data-testid='focus-step-number']").TextContent));
 
         // Offline from here, so the edit waits in the outbox where it can be seen.
         tasks.State = InboxServiceState.Unreachable;
 
+        // When the reader presses Step done — next
         app.Find("[data-testid='focus-step-done']").Click();
 
+        // Then Focus reads "Step 3 of 3 · now", the step written to the task's sub-item
         app.WaitForAssertion(() =>
         {
             Assert.Equal("Step 3 of 3 · now", app.Find("[data-testid='focus-step-number']").TextContent);
@@ -128,6 +167,41 @@ public sealed class FocusScreenTests
         // Still on Focus: a step is not the task finished.
         Assert.EndsWith($"tasks/{Id}/focus", host.Navigation.Uri, StringComparison.Ordinal);
         Assert.Null(row.Task.CompletedOn);
+    }
+
+    /// <summary>Requirement "Focus completes the task once its steps are done",
+    /// .devbook/domain/work/requirements.task.md.</summary>
+    [Fact]
+    public void The_last_step()
+    {
+        // Given Focus is open on a task with three steps, two of them ticked off
+        var change = Timed(Sample());
+        change = change with
+        {
+            Task = change.Task with
+            {
+                ContentMd = StepsBody(doneSteps: 2),
+                SubItems = [.. change.Task.SubItems.Select(step => step.Id == Third ? step : step with { Status = "done" })]
+            }
+        };
+        var tasks = new ScriptedTaskService(change);
+        using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now), tasks: tasks);
+        var app = host.Open($"tasks/{Id}/focus");
+
+        app.WaitForAssertion(() => Assert.Equal("Step 3 of 3 · now", app.Find("[data-testid='focus-step-number']").TextContent));
+        Assert.Empty(app.FindAll("[data-testid='focus-complete']"));
+        tasks.State = InboxServiceState.Unreachable;
+
+        // When the reader presses Step done — next
+        app.Find("[data-testid='focus-step-done']").Click();
+
+        // Then Focus reads "All 3 steps done" and offers Complete task
+        app.WaitForAssertion(() =>
+        {
+            Assert.Equal("All 3 steps done", app.Find("[data-testid='focus-step-number']").TextContent);
+            Assert.Equal("Complete task", app.Find("[data-testid='focus-complete']").TextContent.Trim());
+        });
+        Assert.Empty(app.FindAll("[data-testid='focus-step-done']"));
     }
 
     [Fact]
@@ -490,6 +564,14 @@ public sealed class FocusScreenTests
             ]);
 
         return change with { Task = change.Task with { Area = "Sync" } };
+    }
+
+    /// <summary>The sample's three step headings with the first <paramref name="doneSteps"/>
+    /// of them marked done, as the desktop writes them.</summary>
+    private static string StepsBody(int doneSteps)
+    {
+        string[] titles = ["List the conflict cases", "Cover the offline-edit case", "Run the suite"];
+        return string.Join("\n\n", titles.Select((title, index) => index < doneSteps ? $"## {title}\n`task` `!done`" : $"## {title}"));
     }
 
     /// <summary>The capture sheet as Focus's Capture a thought opens it.</summary>

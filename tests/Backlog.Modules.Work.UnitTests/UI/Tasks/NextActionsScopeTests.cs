@@ -98,6 +98,28 @@ public sealed class NextActionsScopeTests
         }
     }
 
+    /// <summary>Requirement "Next actions are grouped by their first context",
+    /// .devbook/domain/work/requirements.task.md. First by name: @desk sorts before
+    /// @phone, whichever was written first.</summary>
+    [Fact]
+    public async Task A_task_with_two_contexts()
+    {
+        // Given a ready task with the contexts @phone and @desk, beside one with @phone alone
+        using var host = await TasksPaneHost.CreateAsync();
+        var both = await host.WriteEntryAsync("# Confirm the booking\n`task` `!ready` `#@phone` `#@desk`\n");
+        var phone = await host.WriteEntryAsync("# Ring the garage\n`task` `!ready` `#@phone`\n");
+        await host.State.SelectAsync(null);
+        var pane = host.Render();
+
+        // When the person turns Next actions on
+        await pane.Find(Chip).ClickAsync(new());
+
+        // Then it is listed once, under @desk
+        Assert.Equal([both, phone], host.State.FilteredRows);
+        Assert.Equal(["@desk", "@phone"], pane.FindAll("[data-testid='entry-list-section']").Select(heading => heading.TextContent.Trim()));
+        Assert.Single(pane.FindAll($"[data-testid='{RowTestId(both)}']"));
+    }
+
     [Fact]
     public async Task Pressing_it_again_shows_everything_in_rank_order_with_no_headings()
     {

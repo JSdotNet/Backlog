@@ -57,10 +57,13 @@ public sealed class TasksCalendarTasksTests
         Assert.Equal(["First", "Last"], read.Tasks.Select(task => task.Title));
     }
 
-    /// <summary>An archived task leaves the Calendar, its hours with it (local ADR 0029).</summary>
+    /// <summary>Requirement "An archived task is not on the Calendar",
+    /// .devbook/domain/work/requirements.task.md: an archived task leaves the Calendar,
+    /// its hours with it (local ADR 0029).</summary>
     [Fact]
-    public async Task An_archived_task_and_its_hours_are_left_out()
+    public async Task An_archived_task()
     {
+        // Given an archived task due today, with hours planned today
         var items = new FakeTaskItems(Entry(
             "Archived",
             dueOn: Monday,
@@ -68,10 +71,30 @@ public sealed class TasksCalendarTasksTests
             hours: [new PlannedHoursDto(Monday, 2m)]));
         using var calendar = new TasksCalendarTasks(items);
 
-        var read = await calendar.ReadAsync(TheWeek, Ct);
+        // When the Calendar shows today
+        var read = await calendar.ReadAsync(new CalendarWindow(Monday, Monday), Ct);
 
+        // Then the task is not drawn
         Assert.Empty(read.Tasks);
         Assert.Empty(read.Hours);
+    }
+
+    /// <summary>Requirement "A recurring task shows on its due date only",
+    /// .devbook/domain/work/requirements.task.md: no later occurrence is drawn before it is
+    /// spawned.</summary>
+    [Fact]
+    public async Task A_weekly_task()
+    {
+        // Given a weekly task due Monday 16 November
+        var weekly = Entry("Weekly review", dueOn: Monday, recurrence: new Recurrence(1, RecurrenceUnit.Week));
+        using var calendar = new TasksCalendarTasks(new FakeTaskItems(weekly));
+
+        // When the Calendar shows the month
+        var read = await calendar.ReadAsync(new CalendarWindow(new DateOnly(2026, 10, 26), new DateOnly(2026, 12, 6)), Ct);
+
+        // Then the task is drawn on that Monday only
+        var drawn = Assert.Single(read.Tasks);
+        Assert.Equal((weekly.Id, Monday, true), (drawn.Id, drawn.DueOn, drawn.Repeats));
     }
 
     [Theory]

@@ -492,9 +492,12 @@ public sealed class HomeRepositoryScopeTests
     // the scope to the anchor, and without the list a modified press is an ordinary
     // press.
 
+    /// <summary>Requirement "The scope narrows to one on the roadmap and Tools",
+    /// .devbook/domain/work/requirements.task.md.</summary>
     [Fact]
-    public void Going_to_the_roadmap_in_place_of_the_list_narrows_the_scope_to_the_anchor()
+    public void Opening_the_roadmap()
     {
+        // Given two repositories in the scope on the Tasks view, docs chosen first
         using var harness = CreateHarness();
         var component = Render(harness);
         var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
@@ -503,9 +506,10 @@ public sealed class HomeRepositoryScopeTests
         Chips(component)[0].Click(new MouseEventArgs { CtrlKey = true });
         Assert.Equal(["docs", "backlog"], state.SelectedRepositoryAliases);
 
+        // When the person opens the roadmap
         GoToTheRoadmap(component);
 
-        // The anchor, not the latest: docs was taken first.
+        // Then the scope holds the first repository chosen — the anchor, not the latest
         component.WaitForAssertion(() => Assert.Equal(["docs"], state.SelectedRepositoryAliases));
     }
 
@@ -1304,15 +1308,21 @@ public sealed class HomeRepositoryScopeTests
             Assert.Equal("docs", component.FindComponent<DevbookPane>().Instance.RepositoryAlias));
     }
 
-    /// <summary>The file outlives Settings. A repository removed since the scope was
-    /// written is dropped on the way back in, and the rest keep their order.</summary>
+    /// <summary>Requirement "The repository scope is remembered on this device",
+    /// .devbook/domain/work/requirements.task.md. The file outlives Settings: a repository
+    /// removed since the scope was written is dropped on the way back in, and the rest keep
+    /// their order.</summary>
     [Fact]
-    public void A_remembered_repository_no_longer_configured_is_dropped()
+    public void A_repository_removed()
     {
+        // Given a remembered scope of two repositories, one (retired) since removed
         using var harness = CreateHarness(remembered: shell => shell.SetRepositoryScope(["retired", "docs"]));
+
+        // When the app reopens
         var component = Render(harness);
         var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
 
+        // Then the scope holds the remaining one
         component.WaitForAssertion(() =>
         {
             Assert.Equal(["docs"], state.SelectedRepositoryAliases);

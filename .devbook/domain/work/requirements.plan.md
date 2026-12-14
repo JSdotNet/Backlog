@@ -96,7 +96,7 @@ The system SHALL draw a plan completed by hand over its planned window, locked a
 ```meta
 type: requirement
 related: [.devbook/domain/insights/features.md#whether-each-plan-will-land-in-its-window]
-tests: [unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.RoadmapPlanProgressSourceTests.A_task_less_item_completed_by_hand_crosses_as_finished_on_the_day_it_was_completed, unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.RoadmapPlanProgressSourceTests.An_item_its_tasks_carry_crosses_by_its_tasks_whatever_day_was_set_by_hand]
+tests: [unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.RoadmapPlanProgressSourceTests.A_task_less_item_completed_by_hand_crosses_as_finished_on_the_day_it_was_completed, unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.RoadmapPlanProgressSourceTests.An_item_its_tasks_carry_crosses_by_its_tasks_whatever_day_was_set_by_hand, seam:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.PlanOutlookCompletedByHandTests.The_outlook_after_completing, seam:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.PlanOutlookCompletedByHandTests.A_task_filed_after_completing]
 ```
 
 The system SHALL report a plan completed by hand as Finished in the dashboard's plan outlook, with its completion date as the day it landed.
@@ -124,6 +124,7 @@ related: [.devbook/domain/work/features.plan.md#syncing-the-plan-between-devices
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.RoadmapSyncBetweenDevicesTests.Both_devices_saved]
 ```
 
 The system SHALL replace a synced plan whole with the newer of two saves on every paired device, rather than merge the two item by item.
@@ -138,6 +139,7 @@ The system SHALL replace a synced plan whole with the newer of two saves on ever
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.RoadmapSyncBetweenDevicesTests.Pairing_a_new_machine]
 ```
 
 The system SHALL send no plan from a device that has never saved one, so a newly paired device shows the plan another device holds.
@@ -174,6 +176,7 @@ related: [.devbook/domain/work/features.plan.md#carrying-the-pace-with-the-perso
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.RoadmapSyncBetweenDevicesTests.A_blocked_day_reaches_the_other_device, integration:dotnet:Backlog.Desktop.UI.UnitTests.RoadmapSyncBetweenDevicesTests.A_newer_change_to_the_week_wins_with_its_overrides]
 ```
 
 The system SHALL carry day overrides inside the working week of the synced pace document, under that week's own change stamp, so the newer change to the week wins with its overrides.
@@ -195,6 +198,7 @@ The system SHALL carry day overrides inside the working week of the synced pace 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.RoadmapSyncBetweenDevicesTests.A_pace_saved_before_overrides_existed]
 ```
 
 The system SHALL read a working week that carries no overrides list as one with no day overrides.
@@ -209,6 +213,7 @@ The system SHALL read a working week that carries no overrides list as one with 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.RoadmapSyncBetweenDevicesTests.Pace_on_one_device_plan_on_the_other]
 ```
 
 The system SHALL sync the pace and the working week apart from the plan, so a pace changed on one device and the plan edited on another both survive.
@@ -223,6 +228,7 @@ The system SHALL sync the pace and the working week apart from the plan, so a pa
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.RoadmapSyncBetweenDevicesTests.Pairing_a_device_with_no_pace]
 ```
 
 The system SHALL send no pace from a device on which no pace was ever set, so that device reads the pace another paired device sends instead of seven points a week.
@@ -245,6 +251,7 @@ related: [.devbook/domain/work/features.plan.md#reading-the-near-term-closely]
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapDayToggleAxisTests.A_blocked_Friday, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapDayToggleAxisTests.An_unblocked_Saturday]
 ```
 
 The system SHALL draw the head and column of every date counting no hours, unworked weekday or blocked, in a pattern weekend's colours and hatching, and every other date as an ordinary head.
@@ -265,6 +272,7 @@ The system SHALL draw the head and column of every date counting no hours, unwor
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapDayToggleAxisTests.The_axis_at_rest]
 ```
 
 The system SHALL draw a day head with the same border, fill and text it had before heads became toggles, so nothing but keyboard focus sets it apart from the original axis.
@@ -285,6 +293,7 @@ The system SHALL draw a day head with the same border, fill and text it had befo
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapDayToggleAxisTests.One_blocked_date_among_a_pattern_week, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapDayToggleAxisTests.One_unblocked_weekend_date]
 ```
 
 The system SHALL put a small marker on the head of every date that carries a day override, and on no other head, without changing the look its worked or not-worked state gives it.
@@ -306,6 +315,7 @@ The system SHALL put a small marker on the head of every date that carries a day
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapDayToggleAxisTests.A_week_with_one_blocked_and_one_unblocked_date]
 ```
 
 The system SHALL count as each week head's planned hours the sum of the working hours of its seven dates, day overrides included.
@@ -320,6 +330,7 @@ The system SHALL count as each week head's planned hours the sum of the working 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandWorkingDayTests.Turning_the_hours_off, integration:dotnet:Backlog.Desktop.UI.UnitTests.RoadmapSyncBetweenDevicesTests.The_choice_stays_on_the_device]
 ```
 
 The system SHALL put one Hours switch on the roadmap toolbar, on by default and remembered on the device without syncing, and show no hours on any head while it
@@ -343,6 +354,7 @@ is off.
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapDayToggleAxisTests.A_past_day, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapDayToggleAxisTests.A_past_worked_day_with_no_stretches, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandWorkingDayTests.A_past_day_not_worked, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapDayToggleAxisTests.Today, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapDayToggleAxisTests.The_current_week, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapDayToggleAxisTests.A_day_still_to_come]
 ```
 
 The system SHALL show only actual hours up to now on each begun day and week head, today and the current week included, and only planned hours on each head still to come.
@@ -388,6 +400,7 @@ The system SHALL show only actual hours up to now on each begun day and week hea
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.Two_turns_20_minutes_apart_join, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.Two_turns_40_minutes_apart_stay_apart, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.The_pause_counts_from_the_end_of_the_answer, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.Moving_between_sessions_within_half_an_hour, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.An_evening_past_midnight_counts_on_its_own_date, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.A_stretch_across_four_in_the_morning_counts_toward_both_dates, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.An_open_stretch_counts_up_to_now, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.A_stretch_ends_at_the_end_of_the_reply, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.Overnight_subagent_work_adds_nothing, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.Overlapping_stretches_count_once]
 ```
 
 The system SHALL count as a date's actual hours the time the person's working stretches cover on that date, over every session on every paired machine, counting overlapping time once.
@@ -461,6 +474,7 @@ The system SHALL count as a date's actual hours the time the person's working st
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.A_hand_back_or_a_task_notification_is_not_a_human_turn, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.An_answer_to_the_agent_s_question_is_a_human_turn, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.A_session_that_does_not_record_who_made_a_turn]
 ```
 
 The system SHALL start or extend a working stretch only at a human turn.
@@ -489,6 +503,7 @@ The system SHALL start or extend a working stretch only at a human turn.
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandWorkingDayTests.Checking_a_day_s_figure, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandWorkingDayTests.The_day_head_still_toggles]
 ```
 
 The system SHALL let the person open, from the hours on a begun day or week head, the working days of its week with each day's total and the working stretches it adds up from.
@@ -511,6 +526,7 @@ The system SHALL let the person open, from the hours on a begun day or week head
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandWorkingDayTests.Session_activity_is_unreadable]
 ```
 
 The system SHALL show no hours on a head that has begun when the actual hours cannot be read, because a planned figure there would read as hours worked.
@@ -527,6 +543,7 @@ The system SHALL show no hours on a head that has begun when the actual hours ca
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapNearTermAxisTests.Reading_the_roadmap_on_Monday_12_October]
 ```
 
 The system SHALL rule the axis a column a day over last, this and next week, a column a week over the three weeks either side, then months for about a quarter, then quarters.
@@ -542,6 +559,7 @@ The system SHALL rule the axis a column a day over last, this and next week, a c
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapNearTermAxisTests.Nothing_before_September]
 ```
 
 The system SHALL always rule the four weeks before this one, and rule earlier months and quarters only when something drawn reaches that far back.
@@ -556,6 +574,7 @@ The system SHALL always rule the four weeks before this one, and rule earlier mo
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapNearTermAxisTests.A_short_plan]
 ```
 
 The system SHALL widen every column by one factor until the chart from last week on fills the width it is given, and open the chart scrolled to last week.
@@ -571,6 +590,7 @@ The system SHALL widen every column by one factor until the chart from last week
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0019-roadmap-counts-the-working-week.md]
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapNearTermAxisTests.A_weekend_column]
 ```
 
 The system SHALL draw a date the person does not work as wide as a worked date, so a drag of the same distance moves a bar by the same number of days.
@@ -592,6 +612,7 @@ related: [.devbook/domain/work/features.plan.md#blocking-and-unblocking-a-day]
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapDayToggleAxisTests.The_names_of_a_worked_and_a_day_off]
 ```
 
 The system SHALL make each day column's head a button that pointer, Enter or Space presses, named "Block" plus the date on a worked date and "Unblock" plus the date on any other.
@@ -612,6 +633,7 @@ The system SHALL make each day column's head a button that pointer, Enter or Spa
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandWorkingDayTests.Blocking_a_Friday]
 ```
 
 The system SHALL count no working hours on a date the person blocked.
@@ -626,6 +648,7 @@ The system SHALL count no working hours on a date the person blocked.
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandWorkingDayTests.Unblocking_a_Saturday]
 ```
 
 The system SHALL count on a date the person unblocked the hours from the start to the end its weekday stores in the weekly pattern.
@@ -640,6 +663,7 @@ The system SHALL count on a date the person unblocked the hours from the start t
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandWorkingDayTests.Unblocking_a_blocked_Friday]
 ```
 
 The system SHALL remove a date's day override when a press makes the date match its weekday's pattern again.
@@ -654,6 +678,7 @@ The system SHALL remove a date's day override when a press makes the date match 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandWorkingDayTests.Blocking_last_Friday]
 ```
 
 The system SHALL let the person block or unblock a date that has passed as they would a date to come.
@@ -675,6 +700,7 @@ related: [.devbook/domain/work/features.plan.md#setting-days-off-in-a-list]
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapDaysOffDialogTests.Opening_the_dialog]
 ```
 
 The system SHALL put a Days off button on the roadmap toolbar that opens the Days off dialog.
@@ -689,6 +715,7 @@ The system SHALL put a Days off button on the roadmap toolbar that opens the Day
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapDaysOffDialogTests.Future_overrides_first_past_ones_hidden, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapDaysOffDialogTests.Showing_the_past]
 ```
 
 The Days off dialog SHALL list every day override with its date, weekday and blocked or unblocked state, dates to come first and soonest first, and past dates only once the person asks.
@@ -711,6 +738,7 @@ The Days off dialog SHALL list every day override with its date, weekday and blo
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapDaysOffDialogTests.Two_weeks_off, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapDaysOffDialogTests.A_range_over_a_date_already_blocked, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapDaysOffDialogTests.A_range_over_an_unblocked_Saturday]
 ```
 
 A range added in the Days off dialog SHALL block each date the weekly pattern works, add no override where it leaves one off, and remove any unblocked override, making every date a day off.
@@ -739,6 +767,7 @@ A range added in the Days off dialog SHALL block each date the weekly pattern wo
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapDaysOffDialogTests.Working_a_Saturday]
 ```
 
 The system SHALL unblock a single date the person adds as worked in the Days off dialog when the weekly pattern leaves it off, and add no override when the pattern already works it.
@@ -759,6 +788,7 @@ The system SHALL unblock a single date the person adds as worked in the Days off
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapDaysOffDialogTests.Removing_a_blocked_Friday]
 ```
 
 The system SHALL remove a date's day override when the person removes its entry from the Days off dialog.
@@ -773,6 +803,7 @@ The system SHALL remove a date's day override when the person removes its entry 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapDaysOffDialogTests.The_head_shows_a_date_blocked_in_the_dialog, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapDaysOffDialogTests.A_plan_moves_at_once, integration:dotnet:Backlog.Desktop.UI.UnitTests.RoadmapSyncBetweenDevicesTests.A_range_reaches_the_other_device]
 ```
 
 The system SHALL record each Days off dialog change as the same day override a press on the date's head records, and lay the bars out again as soon as it is made.
@@ -833,6 +864,7 @@ The system SHALL put one Completed switch on the roadmap toolbar beside Hours, o
 ```meta
 type: requirement
 related: [.devbook/domain/work/domain.md#roadmap-item-gathering]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.A_plan_that_finished_early, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.No_completion_is_known]
 ```
 
 The system SHALL draw a plan whose gathered tasks are all done from its earliest task start to its latest completion, or to its planned end but not after today when no completion is known.
@@ -854,6 +886,7 @@ The system SHALL draw a plan whose gathered tasks are all done from its earliest
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.plan.md#forecasting-work-in-flight]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.Dragging_a_finished_plan, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.Opening_a_plan_in_flight]
 ```
 
 The system SHALL keep the bar of a plan whose dates are read off its work, finished or in flight, from being dragged, while opening it still edits the stored item.
@@ -969,6 +1002,7 @@ related: [.devbook/domain/work/features.plan.md#forecasting-work-in-flight]
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.A_finished_plan_looking_back]
 ```
 
 The system SHALL draw a part whose counted tasks are all done in a done style that tells it apart from an unfinished part by more than its lock and its full fill.
@@ -992,6 +1026,7 @@ The system SHALL draw a part whose counted tasks are all done in a done style th
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.plan.md#forecasting-work-in-flight]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.A_repository_holding_none_of_the_plan_s_tasks]
 ```
 
 The system SHALL draw a part that counts no task in the done style only when the whole plan is finished.
@@ -1007,6 +1042,7 @@ The system SHALL draw a part that counts no task in the done style only when the
 ```meta
 type: requirement
 related: [.devbook/domain/work/domain.md#roadmap-item-gathering]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.Work_begun_before_a_hand_placed_window]
 ```
 
 The system SHALL start a forecast part whose work has begun on the earliest start of its begun tasks, before or after the plan's planned start, for a plan placed by hand too.
@@ -1021,6 +1057,7 @@ The system SHALL start a forecast part whose work has begun on the earliest star
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.Two_unsized_tasks]
 ```
 
 The system SHALL count each open task that registered no estimate as one point when forecasting how long a part's open work takes.
@@ -1035,6 +1072,7 @@ The system SHALL count each open task that registered no estimate as one point w
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.Pinning_a_plan_of_two_parts]
 ```
 
 The system SHALL end every part tied for a plan's latest forecast end on its pinned end, not before the first day its open work can be drawn on, and leave every other part on its forecast.
@@ -1050,6 +1088,7 @@ The system SHALL end every part tied for a plan's latest forecast end on its pin
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.Pulling_the_first_part]
 ```
 
 The system SHALL pin a plan's end as many days later as a pull on an earlier part's end moved that part, and show the forecast with its pace in the detail of each part the pin moved.
@@ -1124,6 +1163,7 @@ The system SHALL end the window of a plan laid out in parts on the latest part e
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.A_task_filed_under_two_repositories_counts_in_both, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.Open_shared_tasks_count_where_own_work_is_still_open]
 ```
 
 The system SHALL count a shared task in full in each of its bands still holding open own tasks, else in those whose own work ended last, or in all when none had own tasks.
@@ -1162,6 +1202,7 @@ The system SHALL count a shared task in full in each of its bands still holding 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandWorkingDayTests.A_blocked_day_in_the_window, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandWorkingDayTests.An_unblocked_day_in_the_window]
 ```
 
 The system SHALL count an effort-sized window forward over each date's working hours, giving a blocked date none and an unblocked date its weekday's hours, and re-place it as soon as a date is toggled.
@@ -1183,6 +1224,7 @@ The system SHALL count an effort-sized window forward over each date's working h
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningPaceTests.A_two_week_stretch_with_a_blocked_Friday, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningPaceTests.A_stretch_with_no_overrides]
 ```
 
 The system SHALL measure a pace as the points finished in its measuring period, divided by the working hours that period holds with its day overrides, times the weekly pattern's total hours.
@@ -1303,6 +1345,7 @@ The system SHALL refuse a typed pace of zero or less, finer than 0.0001, or with
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.Waiting_on_a_plan_that_ends_on_a_Friday]
 ```
 
 The system SHALL move the start of a plan or part sized by its effort that falls on a day the person does not work to their next working day.
@@ -1318,6 +1361,7 @@ The system SHALL move the start of a plan or part sized by its effort that falls
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.plan.md#surfacing-contradictions-instead-of-fixing-them]
+tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.Due_before_what_it_waits_on_ends]
 ```
 
 The system SHALL keep a due date that falls before the plan could start, place the plan on that one day, and report the contradiction.
@@ -1333,6 +1377,7 @@ The system SHALL keep a due date that falls before the plan could start, place t
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.Unsized_tasks_only]
 ```
 
 The system SHALL give a plan or part with no due date whose gathered work registered no effort one working week.
@@ -1347,6 +1392,7 @@ The system SHALL give a plan or part with no due date whose gathered work regist
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.Documentation_named_no_task_filed]
 ```
 
 The system SHALL draw the part of a repository the plan names but files none of its tasks under over the plan's own window.
@@ -1361,6 +1407,7 @@ The system SHALL draw the part of a repository the plan names but files none of 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.The_plan_it_waits_on_moves_later, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.Waiting_work_placed_by_hand]
 ```
 
 The system SHALL move work that waits on a moved plan to start the day after it ends, keeping its length, while that work is unstarted and its window is still sized by its effort.
@@ -1383,6 +1430,7 @@ The system SHALL move work that waits on a moved plan to start the day after it 
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md#5-placed_by_import-and-what-a-re-import-may-touch]
+tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.A_renamed_plan]
 ```
 
 The system SHALL bring a planned item's title, repositories, priority and dependencies up to date from the entry carrying its tag in a re-imported roadmap document, keeping the item's identity.
@@ -1397,6 +1445,7 @@ The system SHALL bring a planned item's title, repositories, priority and depend
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.A_plan_dropped_from_the_document]
 ```
 
 The system SHALL keep on the plan every item a re-imported roadmap document no longer describes.
@@ -1411,6 +1460,7 @@ The system SHALL keep on the plan every item a re-imported roadmap document no l
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.A_plan_entry_with_no_tag, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.A_tag_two_items_carry]
 ```
 
 The system SHALL skip a plan entry with no tag, drop a dependency that names nothing, and update only the first of several items sharing a tag, naming each in the import's report.
@@ -1434,6 +1484,7 @@ The system SHALL skip a plan entry with no tag, drop a dependency that names not
 ```meta
 type: requirement
 related: [.devbook/domain/work/domain.plan.invariants.md#invariant-a-cycle-is-refused]
+tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.Two_entries_waiting_on_each_other]
 ```
 
 The system SHALL refuse a roadmap document whose dependencies would make the plan circular, creating and revising nothing, and name the dependency that did not fit.
@@ -1456,7 +1507,7 @@ related: [.devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-ti
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.A_gesture_that_travelled_no_whole_week_reports_nothing, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.An_edge_that_clamps_back_to_where_it_started_reports_nothing]
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.A_gesture_that_travelled_no_whole_week_reports_nothing, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.An_edge_that_clamps_back_to_where_it_started_reports_nothing, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.Picked_up_and_put_back, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.An_edge_pulled_past_the_other_edge]
 ```
 
 The system SHALL propose no plan change when a bar is dropped on its own lane less than half a week from its pick-up point, or a pulled edge clamps back to its previous date.
@@ -1511,7 +1562,7 @@ While a plan's latest-ending bar is hovered or focused, its end SHALL show Open 
 
 ```meta
 type: requirement
-tests: unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.OnceTasksCarryAnItemCompletedByHand_TheTasksWin_AndItsPassedWindowIsOverdue
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.OnceTasksCarryAnItemCompletedByHand_TheTasksWin_AndItsPassedWindowIsOverdue, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.A_plan_left_open_past_its_window, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.A_plan_whose_tasks_are_all_done, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.A_plan_still_inside_its_window]
 ```
 
 The system SHALL draw a bar whose window ended before today while its work is open with an error-red outline and a "!" chip in the fault tone, and open its detail with "Overdue: ended" and the end date.
@@ -1769,7 +1820,7 @@ The system SHALL release a pinned trace when the bar or milestone it is on is no
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.An_arrow_alone_in_its_corridor_keeps_exactly_the_plain_path, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Elbows_turning_in_one_column_are_drawn_in_columns_of_their_own, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Detours_returning_along_one_channel_are_drawn_along_channels_of_their_own, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Runs_that_share_a_column_without_overlapping_keep_their_plain_paths, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Returns_that_share_a_channel_without_overlapping_keep_their_plain_paths, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Elbows_with_little_room_take_every_free_column_before_any_two_share_one]
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.An_arrow_alone_in_its_corridor_keeps_exactly_the_plain_path, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Elbows_turning_in_one_column_are_drawn_in_columns_of_their_own, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Detours_returning_along_one_channel_are_drawn_along_channels_of_their_own, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Runs_that_share_a_column_without_overlapping_keep_their_plain_paths, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Returns_that_share_a_channel_without_overlapping_keep_their_plain_paths, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Elbows_with_little_room_take_every_free_column_before_any_two_share_one, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineCorridorTests.Two_elbows_turning_in_one_column, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineCorridorTests.Two_detours_returning_along_one_channel, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineCorridorTests.Sharing_without_overlapping, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineCorridorTests.An_arrow_alone, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineCorridorTests.Little_room]
 ```
 
 The system SHALL draw arrows whose vertical runs or return detours would overlap in one column or channel in a column or channel each while a free one is left, and draw every other arrow along its plain path.
@@ -1808,7 +1859,7 @@ The system SHALL draw arrows whose vertical runs or return detours would overlap
 
 ```meta
 type: requirement
-tests: unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Detours_under_their_own_row_step_down_only_and_never_through_a_bar
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Detours_under_their_own_row_step_down_only_and_never_through_a_bar, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineCorridorTests.Several_detours_in_one_row]
 ```
 
 The system SHALL draw each arrow that doubles back within one row returning under that row's bar, each overlapping return lower while room is left above the next row, never up through the bar it left.
@@ -1826,6 +1877,7 @@ The system SHALL draw each arrow that doubles back within one row returning unde
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.Escape_in_the_roadmap, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.Closing_the_Inbox]
 ```
 
 The system SHALL keep the roadmap as the main view until the person picks another view, and return to it when the Inbox, the Devbook, Insights, Tools, the session list or the pull requests list opened over it closes.
@@ -1847,6 +1899,7 @@ The system SHALL keep the roadmap as the main view until the person picks anothe
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.plan.md#reading-the-plan-by-repository, .devbook/domain/work/domain.md#band]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandTests.Every_item_has_a_repository, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandPlaceHereTests.Planning_the_next_project]
 ```
 
 The system SHALL always draw the band for work under no configured repository, unnamed and uncoloured, announced as "No repository", with one empty "Planned" lane when nothing is filed there.
@@ -2026,6 +2079,7 @@ The system SHALL draw a step whose task registered no estimate at a fixed small 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandStepsTests.Half_the_effort_done]
 ```
 
 The system SHALL fill a planned item's bar with the effort done over the effort registered, with the count of unsized steps beside it.
@@ -2049,6 +2103,7 @@ related: [.devbook/domain/work/features.plan.md#laying-out-a-plan-whose-tasks-ar
 ```meta
 type: requirement
 related: [.devbook/domain/work/domain.md#plan-sigil]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandShelfTests.A_plan_imported_as_tasks, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandShelfTests.A_general_tag]
 ```
 
 The system SHALL list on a shelf beside the timeline, one card each, every plan tag written with the plan sigil that tasks carry and no planned item holds, and draw no shelf when there is none.
@@ -2070,6 +2125,7 @@ The system SHALL list on a shelf beside the timeline, one card each, every plan 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandShelfTests.Planning_a_shelved_plan]
 ```
 
 The system SHALL create, on Plan it, an item titled from the card's tag, filed under its tasks' repositories and placed from their registered effort, and take the card off the shelf.
@@ -2085,6 +2141,7 @@ The system SHALL create, on Plan it, an item titled from the card's tag, filed u
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.ImportPlanAcrossRoadmapTests.Refreshing_a_plan_s_tasks]
 ```
 
 The system SHALL create an item per plan tag of an imported document holding no plan entry only while the Import dialog's option for it, off by default, is on.

@@ -741,28 +741,83 @@ public sealed class CalendarSurfaceTests
         surface.WaitForAssertion(() => Assert.Contains("task-calendar__plan--band-1", surface.FindAll($"[data-testid='{PlanTestId}']")[0].ClassName));
     }
 
-    /// <summary>A chip dropped on another day writes its due date through the port; a
-    /// refusal is said in a toast (ADR 0056 Verification 6).</summary>
+    /// <summary>Requirement "Dragging a task to another day moves its due date",
+    /// .devbook/domain/work/requirements.task.md: a chip dropped on another day writes its
+    /// due date through the port (ADR 0056 Verification 6).</summary>
     [Fact]
-    public async Task Dragging_a_chip_to_another_day_writes_its_due_date_through_the_port_and_a_refusal_is_toasted()
+    public async Task A_drag_to_Friday()
     {
+        // Given a task due on Tuesday of this week
+        var monday = Today.AddDays(-(((int)Today.DayOfWeek + 6) % 7));
+        var tuesday = monday.AddDays(1);
+        var friday = monday.AddDays(4);
+        using var host = await TasksPaneHost.CreateAsync();
+        var tasks = new FakeCalendarTasks();
+        tasks.Tasks.Add(new CalendarTaskDto(ShipId, "Ship the calendar", tuesday, CalendarTaskStatus.Ready, false, ["backlog"]));
+        host.Context.Services.AddSingleton<ICalendarTasks>(tasks);
+        var surface = host.WithCalendarSurface().RenderCalendarSurface();
+        surface.WaitForAssertion(() =>
+            Assert.NotNull(surface.Find($"[data-calendar-day='{Iso(tuesday)}']").QuerySelector($"[data-testid='{ChipTestId(ShipId)}']")));
+        var grid = surface.FindComponent<CalendarGrid>();
+
+        // When the person drags it to Friday
+        await grid.InvokeAsync(() => grid.Instance.DropOnDay(ShipId.ToString(), Iso(friday)));
+
+        // Then its due date is Friday
+        Assert.Equal([(ShipId, friday)], tasks.DueWrites);
+        surface.WaitForAssertion(() =>
+        {
+            Assert.NotNull(surface.Find($"[data-calendar-day='{Iso(friday)}']").QuerySelector($"[data-testid='{ChipTestId(ShipId)}']"));
+            Assert.Null(surface.Find($"[data-calendar-day='{Iso(tuesday)}']").QuerySelector($"[data-testid='{ChipTestId(ShipId)}']"));
+        });
+        Assert.Empty(host.Toasts.Visible);
+    }
+
+    /// <summary>Requirement "A change is written through the context that owns it",
+    /// .devbook/domain/calendar/requirements.md, scenario "A due date moves through Tasks":
+    /// the drop goes to the Tasks port, which writes the new due date.</summary>
+    [Fact]
+    public async Task A_due_date_moves_through_Tasks()
+    {
+        // Given a task is due on Monday
+        var monday = Today.AddDays(-(((int)Today.DayOfWeek + 6) % 7));
+        var wednesday = monday.AddDays(2);
+        using var host = await TasksPaneHost.CreateAsync();
+        var tasks = new FakeCalendarTasks();
+        tasks.Tasks.Add(new CalendarTaskDto(ShipId, "Ship the calendar", monday, CalendarTaskStatus.Ready, false, ["backlog"]));
+        host.Context.Services.AddSingleton<ICalendarTasks>(tasks);
+        var surface = host.WithCalendarSurface().RenderCalendarSurface();
+        surface.WaitForAssertion(() =>
+            Assert.NotNull(surface.Find($"[data-calendar-day='{Iso(monday)}']").QuerySelector($"[data-testid='{ChipTestId(ShipId)}']")));
+        var grid = surface.FindComponent<CalendarGrid>();
+
+        // When the person drags its chip to Wednesday
+        await grid.InvokeAsync(() => grid.Instance.DropOnDay(ShipId.ToString(), Iso(wednesday)));
+
+        // Then Tasks writes Wednesday as its due date
+        Assert.Equal([(ShipId, wednesday)], tasks.DueWrites);
+    }
+
+    /// <summary>A refused drop is said in a toast, and the chip stays on its day (ADR 0056
+    /// Verification 6).</summary>
+    [Fact]
+    public async Task A_refused_drop_is_said_in_a_toast_and_the_chip_stays_on_its_day()
+    {
+        // Given a chip on a day, and a port that refuses the next due-date write
         using var host = await TasksPaneHost.CreateAsync();
         var tasks = OneTask(host);
-
         var surface = host.WithCalendarSurface().RenderCalendarSurface();
         surface.WaitForAssertion(() => Assert.NotEmpty(surface.FindAll($"[data-testid='{ChipTestId(ShipId)}']")));
         var grid = surface.FindComponent<CalendarGrid>();
-
         await grid.InvokeAsync(() => grid.Instance.DropOnDay(ShipId.ToString(), Iso(Day)));
-
-        Assert.Equal([(ShipId, Day)], tasks.DueWrites);
         surface.WaitForAssertion(() =>
             Assert.NotNull(surface.Find($"[data-calendar-day='{Iso(Day)}']").QuerySelector($"[data-testid='{ChipTestId(ShipId)}']")));
-        Assert.Empty(host.Toasts.Visible);
-
         tasks.Refusal = "the entry is read-only";
+
+        // When the person drops the chip on today
         await grid.InvokeAsync(() => grid.Instance.DropOnDay(ShipId.ToString(), Iso(Today)));
 
+        // Then the refusal is said in a toast and the chip stays on its day
         Assert.Contains(host.Toasts.Visible, toast =>
             toast.Message.Contains("the entry is read-only", StringComparison.Ordinal)
             && toast.TestId == CalendarSurface.DueRefusedTestId);
@@ -838,21 +893,29 @@ public sealed class CalendarSurfaceTests
         });
     }
 
+    /// <summary>Requirement "A finished task is not overdue on the Calendar",
+    /// .devbook/domain/work/requirements.task.md. The port answers a task ticked off as
+    /// Done whatever its status (TasksCalendarTasksTests.A_ticked_task_or_one_done_is_done);
+    /// here the grid draws it.</summary>
     [Fact]
-    public async Task Overdue_and_done_tasks_are_drawn_apart()
+    public async Task A_task_finished_late()
     {
+        // Given a task due yesterday and ticked off today — answered Done by the port —
+        // beside one due yesterday and still open, which is overdue
         using var host = await TasksPaneHost.CreateAsync();
         var tasks = new FakeCalendarTasks();
         tasks.Tasks.Add(new CalendarTaskDto(ShipId, "Late one", Today.AddDays(-1), CalendarTaskStatus.Ready, false, []));
         tasks.Tasks.Add(new CalendarTaskDto(DocsId, "Finished one", Today.AddDays(-1), CalendarTaskStatus.Done, false, []));
         host.Context.Services.AddSingleton<ICalendarTasks>(tasks);
 
+        // When the Calendar shows yesterday
         var surface = host.WithCalendarSurface().RenderCalendarSurface();
 
         // On the 1st, yesterday is in the month before, which a grid that opens on a
         // Monday the 1st does not reach; step back to it.
         if (Today.Day == 1) surface.Find("[data-testid='task-calendar-previous']").Click();
 
+        // Then the task is struck through and not overdue
         surface.WaitForAssertion(() =>
         {
             Assert.Contains("task-calendar__chip--overdue", surface.Find($"[data-testid='{ChipTestId(ShipId)}']").ClassName);

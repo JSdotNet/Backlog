@@ -7,6 +7,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Insights\Backlog.Modules.Insights.Adapters\Backlog.Modules.Insights.Adapters.csproj" />
+    <!-- The Insights module, so the plan outlook can be read as the dashboard reads it:
+         the module's own verdict over this project's adapter. -->
+    <ProjectReference Include="..\..\src\Modules\Insights\Backlog.Modules.Insights\Backlog.Modules.Insights.csproj" />
     <!-- Work's roadmap hours, which the hours worked must add up to. -->
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
   </ItemGroup>
