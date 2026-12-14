@@ -14857,6 +14857,27 @@ body.is-resizing-pane .split-pane--vertical > .split-pane__separator > .pane-res
     background: var(--chart-ramp-4);
 }
 
+/* A part's mark (MetricPartMark), the one sanctioned departure from the single-hue
+   ramp (.devbook/design/color-scheme.md#chart-roles). Hatched keeps the ramp step
+   and stripes the chart surface over it: still an amount, short of where it should
+   be. Fault leaves the ramp for the error surface, ringed in the error foreground:
+   a gap, not an amount. The legend label carries both in words. */
+.metric-breakdown-bar__segment--hatched,
+.metric-breakdown-bar__swatch--hatched {
+    background-image: repeating-linear-gradient(
+        45deg,
+        transparent 0,
+        transparent var(--border-width-2),
+        var(--chart-surface) var(--border-width-2),
+        var(--chart-surface) calc(var(--border-width-2) * 2));
+}
+
+.metric-breakdown-bar__segment--fault,
+.metric-breakdown-bar__swatch--fault {
+    background: var(--color-error);
+    box-shadow: inset 0 0 0 var(--border-width-2) var(--color-error-text);
+}
+
 .metric-breakdown-bar__legend {
     display: grid;
     gap: var(--spacing-xs);

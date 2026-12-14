@@ -720,6 +720,32 @@ public sealed class MetricBreakdownBarTests
     }
 
     [Fact]
+    public void A_marked_part_is_hatched_or_in_the_fault_tone_on_the_bar_and_its_swatch()
+    {
+        // The mark sits on top of the part's ramp step, so the ordinal scale holds;
+        // the legend label is still what says what the part is.
+        using var context = new BunitContext();
+
+        var bar = context.Render<MetricBreakdownBar>(parameters => parameters
+            .Add(b => b.Parts,
+            [
+                new MetricPart("unit · below its level", 2m, MetricPartMark.Hatched),
+                new MetricPart("seam", 3m),
+                new MetricPart("no test", 1m, MetricPartMark.Fault)
+            ]));
+
+        var segments = bar.FindAll(".metric-breakdown-bar__segment");
+        var swatches = bar.FindAll(".metric-breakdown-bar__swatch");
+
+        Assert.Contains("metric-breakdown-bar__segment--hatched", segments[0].ClassList);
+        Assert.Contains("metric-breakdown-bar__swatch--hatched", swatches[0].ClassList);
+        Assert.DoesNotContain(segments[1].ClassList, name => name.EndsWith("--hatched", StringComparison.Ordinal) || name.EndsWith("--fault", StringComparison.Ordinal));
+        Assert.Contains("metric-breakdown-bar__segment--fault", segments[2].ClassList);
+        Assert.Contains("metric-breakdown-bar__swatch--fault", swatches[2].ClassList);
+        Assert.Contains("metric-breakdown-bar__segment--1", segments[0].ClassList);
+    }
+
+    [Fact]
     public void A_part_worth_nothing_is_not_a_part()
     {
         using var context = new BunitContext();

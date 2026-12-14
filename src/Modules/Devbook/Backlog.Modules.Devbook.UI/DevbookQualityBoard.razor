@@ -1,0 +1,42 @@
+@using Backlog.Modules.Devbook.Quality
+
+@*
+    The Quality tab once read: a left navigation with one item per boundary —
+    Architecture first, then each bounded context — each badged with how many of its
+    claims block the next testing level, and the selected boundary's page beside it.
+    It opens on the first boundary with a claim, or Architecture when none has one.
+*@
+<div class="devbook-quality-board" data-testid="devbook-quality-board">
+    <ListNav Ungrouped="@Entries"
+             SelectedId="@Selected?.Key"
+             OnSelect="Select"
+             AriaLabel="Quality boundaries"
+             CssClass="devbook-quality-board__nav"
+             TestId="devbook-quality-nav" />
+    @if (Selected is { } boundary)
+    {
+        <DevbookQualityBoundaryPage @key="boundary.Key" Boundary="@boundary" Reading="@Reading" OnOpenClaim="OnOpenClaim" />
+    }
+</div>
+
+@code {
+    /// <summary>The boundaries and their claims.</summary>
+    [Parameter, EditorRequired]
+    public DevbookQualityReading Reading { get; set; } = default!;
+
+    /// <summary>Raised with the claim whose title or proof link the reader pressed.</summary>
+    [Parameter]
+    public EventCallback<DevbookQualityClaim> OnOpenClaim { get; set; }
+
+    private string? _selected;
+
+    private IReadOnlyList<ListNavEntry> Entries =>
+        [.. Reading.Boundaries.Select(boundary => new ListNavEntry(boundary.Key, boundary.Label, boundary.BlockingCount))];
+
+    private DevbookQualityBoundary? Selected =>
+        Reading.Boundaries.FirstOrDefault(boundary => string.Equals(boundary.Key, _selected, StringComparison.OrdinalIgnoreCase))
+        ?? Reading.Boundaries.FirstOrDefault(boundary => boundary.Claims.Count > 0)
+        ?? Reading.Boundaries.FirstOrDefault();
+
+    private void Select(string key) => _selected = key;
+}

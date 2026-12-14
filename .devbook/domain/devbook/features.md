@@ -141,6 +141,18 @@ the sweep did, each leading to the pull request or drift issue where it is argue
 A requirement or invariant also shows how far its proof reached in the last
 published run.
 
+### The Quality tab
+
+```meta
+type: sub-feature
+related: [.devbook/domain/devbook/requirements.md#the-quality-tab, .devbook/domain/devbook/features.md#sync-verdicts-beside-a-chapter]
+```
+
+See, per boundary, which claims stop the repository reaching its next testing
+level: Architecture first, then each bounded context, each with that count. A
+boundary opens on how its proof is shaped and the level ladder, then lists its
+claims by what blocks them, each leading to its chapter's proof.
+
 ### A devbook that stays current
 
 ```meta

@@ -14,7 +14,22 @@ public sealed record MoneyAmount(decimal Amount, string Currency);
 /// <summary>One segment of a part-to-whole bar. Order is meaning: parts render in
 /// the order given and take ramp steps 1..4 in that order, so the caller decides
 /// the ordinal scale — for AI tokens, unit price, cheapest first.</summary>
-public sealed record MetricPart(string Label, decimal Value);
+/// <param name="Mark">Draws over the part's ramp step without changing it. The label
+/// still says what the part is: a pattern or a tone is never the only carrier.</param>
+public sealed record MetricPart(string Label, decimal Value, MetricPartMark Mark = MetricPartMark.None);
+
+/// <summary>How a part of a part-to-whole bar is set apart from the ramp.</summary>
+public enum MetricPartMark
+{
+    /// <summary>Its ramp step alone.</summary>
+    None,
+
+    /// <summary>Hatched over its ramp step: a part that counts, but falls short of where it should be.</summary>
+    Hatched,
+
+    /// <summary>In the fault tone instead of its ramp step: a part that is a gap, not an amount.</summary>
+    Fault
+}
 
 /// <summary>One row of a ranking. <c>Value</c> is what the rows are ordered and
 /// scaled by; <c>Detail</c> is the rest of what a reader wants beside it — "74
