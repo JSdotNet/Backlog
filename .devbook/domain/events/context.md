@@ -11,6 +11,8 @@ code: [src/Modules/Events]
 Events keeps the knowledge events a person attends to learn something: what they
 are, whether to go, and what was learned there.
 
+It has no journey: the backlog works without knowledge events, an optional area, so its requirements are proved below the end-to-end level.
+
 Inside the boundary:
 
 - each [Knowledge Event](domain.md#knowledge-event): its dates, place, link, key

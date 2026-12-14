@@ -63,6 +63,10 @@ tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.DevicePairingTests.A_code_pai
 
 The sync service SHALL accept a pairing code once and refuse every later redemption of it.
 
+#### Scenario: A code entered once
+
+Proved by: scenarios.md#the-phone-joins-the-desktops-backlog
+
 #### Scenario: A code entered twice
 
 - **Given** a pairing code a second device has already redeemed
@@ -208,6 +212,23 @@ The sync service SHALL refuse a [Device token](domain.md#device-token) after its
 type: requirements
 related: [.devbook/domain/sync/features.md#syncing-between-devices]
 ```
+
+### Requirement: A change made on one device reaches the other
+
+```meta
+type: requirement
+related: [.devbook/domain/sync/domain.md#change-precedence]
+```
+
+The system SHALL bring a change to a task made on one paired device to the owner's other devices on their next pull.
+
+#### Scenario: From the desktop to the phone
+
+Proved by: scenarios.md#a-step-added-on-the-desktop-is-on-the-phone
+
+#### Scenario: From the phone to the desktop
+
+Proved by: scenarios.md#a-step-ticked-on-the-phone-is-done-on-the-desktop
 
 ### Requirement: Every sync call is scoped to the token's owner
 

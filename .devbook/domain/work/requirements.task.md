@@ -1847,9 +1847,7 @@ When the same task was edited on two devices, the system SHALL keep on both the 
 
 #### Scenario: Two edits to one task
 
-- **Given** a task renamed on the desktop at ten and renamed again on the laptop at eleven
-- **When** both devices have synced
-- **Then** both hold the laptop's copy of the task
+Proved by: ../sync/scenarios.md#two-edits-made-apart-end-on-the-later-one
 
 ### Requirement: A synced change waits for the editing to end
 

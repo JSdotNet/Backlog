@@ -695,7 +695,7 @@ sharing, not in the staleness.
 
 ```meta
 type: feature
-related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/sync/context.md, .devbook/arc42/07-deployment-view.md#cloud-deployment-azure, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md, .devbook/domain/work/requirements.task.md#multi-device-sync, .devbook/domain/sync/features.md#syncing-between-devices]
+related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/sync/context.md, .devbook/arc42/07-deployment-view.md#cloud-deployment-azure, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md, .devbook/domain/work/requirements.task.md#multi-device-sync, .devbook/domain/sync/features.md#syncing-between-devices, .devbook/domain/sync/scenarios.md#keep-one-backlog-on-the-desktop-and-the-phone]
 depends-on: [.devbook/domain/work/features.task.md#task-creation]
 ```
 
