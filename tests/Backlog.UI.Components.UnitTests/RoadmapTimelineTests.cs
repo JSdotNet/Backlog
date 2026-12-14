@@ -351,6 +351,65 @@ public sealed class RoadmapTimelineTests
         Assert.Null(RoadmapChange.For(tail, RoadmapDrag.ResizeEnd, -1, null, DayOfWeek.Monday));
     }
 
+    /// <summary>The fourth quarter of 2026, for the scenarios that name its dates.</summary>
+    private static readonly RoadmapWindow Q4 = new(new DateOnly(2026, 10, 1), new DateOnly(2026, 12, 31));
+
+    private static IRenderedComponent<RoadmapTimeline> ChartOf(
+        BunitContext context,
+        RoadmapBar bar,
+        List<RoadmapChange> proposed)
+    {
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        return context.Render<RoadmapTimeline>(parameters => parameters
+            .Add(timeline => timeline.Groups, Plan)
+            .Add(timeline => timeline.Bars, [bar])
+            .Add(timeline => timeline.Window, Q4)
+            .Add(timeline => timeline.TestId, "rm")
+            .Add(timeline => timeline.OnBarChanged, (RoadmapChange change) => proposed.Add(change)));
+    }
+
+    /// <summary>Requirement "A drop that moves nothing proposes nothing": the pointer
+    /// script reports a drag in whole weeks, rounded, so a drop less than half a week from
+    /// where the bar was picked up arrives as no week and no row at all.</summary>
+    [Fact]
+    public void Picked_up_and_put_back()
+    {
+        // Given a bar from Wednesday 7 to Friday 9 October
+        using var context = new BunitContext();
+        var proposed = new List<RoadmapChange>();
+        var view = ChartOf(context, new RoadmapBar("alpha", "build", "Alpha", new DateOnly(2026, 10, 7), new DateOnly(2026, 10, 9)), proposed);
+
+        // When the person drags it less than half a week along its own lane and drops it
+        view.InvokeAsync(() => view.Instance.DragBegin("alpha", "move"));
+        view.InvokeAsync(() => view.Instance.DragPreview(0, 0));
+        view.InvokeAsync(() => view.Instance.DragCommit());
+
+        // Then no change is proposed and the plan is not saved
+        Assert.Empty(proposed);
+    }
+
+    /// <summary>Requirement "A drop that moves nothing proposes nothing": a start pulled
+    /// a week on, past the end, clamps back to the date it had.</summary>
+    [Fact]
+    public void An_edge_pulled_past_the_other_edge()
+    {
+        // Given a bar from Monday 5 to Thursday 8 October
+        using var context = new BunitContext();
+        var proposed = new List<RoadmapChange>();
+        var view = ChartOf(context, new RoadmapBar("alpha", "build", "Alpha", new DateOnly(2026, 10, 5), new DateOnly(2026, 10, 8)), proposed);
+        var before = view.Find("[data-testid='rm-bar-alpha']").GetAttribute("style");
+
+        // When the person drags its start one week later, past its end
+        view.InvokeAsync(() => view.Instance.DragBegin("alpha", "start"));
+        view.InvokeAsync(() => view.Instance.DragPreview(1, 0));
+        view.InvokeAsync(() => view.Instance.DragCommit());
+
+        // Then the start stays on Monday 5 October and no change is proposed
+        Assert.Equal(before, view.Find("[data-testid='rm-bar-alpha']").GetAttribute("style"));
+        Assert.Empty(proposed);
+    }
+
     // --- Filtering ------------------------------------------------------------
 
     [Fact]

@@ -28,59 +28,169 @@ public sealed class RoadmapActualHoursTests
 
     private static readonly DateOnly Monday = new(2026, 9, 28);
 
+    /// <summary>Monday 12 October 2026, 14:00 in Amsterdam: "now" in the scenarios of
+    /// .devbook/domain/work/requirements.plan.md, which read Wednesday 7 and Thursday 8
+    /// October.</summary>
+    private static readonly DateTimeOffset ScenarioNow = At(2026, 10, 12, 14);
+
+    private static readonly DateOnly Monday12 = new(2026, 10, 12);
+
+    private static readonly DateOnly Wednesday7 = new(2026, 10, 7);
+
+    private static readonly DateOnly Thursday8 = new(2026, 10, 8);
+
     [Fact]
-    public async Task Turns_twenty_minutes_apart_join_and_the_gap_between_them_counts()
+    public async Task Two_turns_20_minutes_apart_join()
     {
-        // 10:00 prompt, answered until 10:05; 10:20 prompt, answered until 10:30.
+        // Given the person prompted at 10:00 and the agent answered until 10:05, and
+        // prompted again at 10:20 and the agent answered until 10:30
         var source = new StubActivity(Log(
             Session(
                 "joined",
-                turns: [On(Thursday, 10), On(Thursday, 10, 20)],
-                Run(On(Thursday, 10), On(Thursday, 10, 5)),
-                Run(On(Thursday, 10, 20), On(Thursday, 10, 30)))));
+                turns: [On(Thursday8, 10), On(Thursday8, 10, 20)],
+                Run(On(Thursday8, 10), On(Thursday8, 10, 5)),
+                Run(On(Thursday8, 10, 20), On(Thursday8, 10, 30)))));
 
-        var hours = await Read(source, Monday, Today);
+        // When the axis shows Thursday 8 October
+        var stretches = await StretchesOn(source, Thursday8);
 
-        Assert.Equal(TimeSpan.FromMinutes(30), hours[Thursday]);
+        // Then its actual hours are one stretch from 10:00 to 10:30
+        Assert.Equal([(On(Thursday8, 10), On(Thursday8, 10, 30))], stretches);
     }
 
     [Fact]
-    public async Task Turns_forty_minutes_apart_stay_apart_and_the_gap_counts_nothing()
+    public async Task Two_turns_40_minutes_apart_stay_apart()
     {
-        // 10:00 prompt, answered until 10:05; 10:40 prompt, answered until 10:45.
+        // Given the person prompted at 10:00 and the agent answered until 10:05, and
+        // prompted again at 10:40 and the agent answered until 10:45
         var source = new StubActivity(Log(
             Session(
                 "apart",
-                turns: [On(Thursday, 10), On(Thursday, 10, 40)],
-                Run(On(Thursday, 10), On(Thursday, 10, 5)),
-                Run(On(Thursday, 10, 40), On(Thursday, 10, 45)))));
+                turns: [On(Thursday8, 10), On(Thursday8, 10, 40)],
+                Run(On(Thursday8, 10), On(Thursday8, 10, 5)),
+                Run(On(Thursday8, 10, 40), On(Thursday8, 10, 45)))));
 
-        var hours = await Read(source, Monday, Today);
+        // When the axis shows Thursday 8 October
+        var stretches = await StretchesOn(source, Thursday8);
 
-        Assert.Equal(TimeSpan.FromMinutes(10), hours[Thursday]);
+        // Then its actual hours are two 5-minute stretches
+        Assert.Equal(
+            [(On(Thursday8, 10), On(Thursday8, 10, 5)), (On(Thursday8, 10, 40), On(Thursday8, 10, 45))],
+            stretches);
     }
 
     [Fact]
-    public async Task A_stretch_ends_when_the_reply_to_its_last_turn_ends()
+    public async Task The_pause_counts_from_the_end_of_the_answer()
     {
+        // Given the person prompted at 09:00 and the agent answered until 09:40, and
+        // prompted again at 09:45 and the agent answered until 09:50 — 45 minutes after
+        // the first prompt, so a pause counted from the prompt would split them
         var source = new StubActivity(Log(
-            Session("answered", turns: [On(Thursday, 11)], Run(On(Thursday, 11), On(Thursday, 11, 45)))));
+            Session(
+                "long-answer",
+                turns: [On(Thursday8, 9), On(Thursday8, 9, 45)],
+                Run(On(Thursday8, 9), On(Thursday8, 9, 40)),
+                Run(On(Thursday8, 9, 45), On(Thursday8, 9, 50)))));
 
-        var hours = await Read(source, Monday, Today);
+        // When the axis shows Thursday 8 October
+        var stretches = await StretchesOn(source, Thursday8);
 
-        Assert.Equal(TimeSpan.FromMinutes(45), hours[Thursday]);
+        // Then its actual hours are one stretch from 09:00 to 09:50
+        Assert.Equal([(On(Thursday8, 9), On(Thursday8, 9, 50))], stretches);
     }
 
     [Fact]
-    public async Task Overnight_subagents_with_no_human_turn_behind_them_add_nothing()
+    public async Task Moving_between_sessions_within_half_an_hour()
     {
-        // The person started an orchestration at 22:00 and left it; the agents it spawned
-        // worked until six in the morning, and the session answered their hand-backs.
+        // Given on Thursday 8 October a stretch from 10:00 to 10:20 in one session and a
+        // stretch from 10:40 to 11:00 in another
+        var source = new StubActivity(Log(
+            Session("one", turns: [On(Thursday8, 10)], Run(On(Thursday8, 10), On(Thursday8, 10, 20))),
+            Session("two", turns: [On(Thursday8, 10, 40)], Run(On(Thursday8, 10, 40), On(Thursday8, 11)))));
+
+        // When the axis shows that day
+        var hours = await HoursOn(source, Thursday8, Thursday8);
+        var stretches = await StretchesOn(source, Thursday8);
+
+        // Then its actual hours are one hour, from 10:00 to 11:00
+        Assert.Equal(TimeSpan.FromHours(1), hours[Thursday8]);
+        Assert.Equal([(On(Thursday8, 10), On(Thursday8, 11))], stretches);
+    }
+
+    [Fact]
+    public async Task An_evening_past_midnight_counts_on_its_own_date()
+    {
+        // Given one stretch from 23:00 on Wednesday 7 October to 02:00 on Thursday 8 October
+        var source = new StubActivity(Log(
+            Session("late", turns: [On(Wednesday7, 23)], Run(On(Wednesday7, 23), On(Thursday8, 2)))));
+
+        // When the axis shows both days
+        var hours = await HoursOn(source, Wednesday7, Thursday8);
+
+        // Then Wednesday 7 October's actual hours are 3 hours and Thursday 8 October gains none
+        Assert.Equal(TimeSpan.FromHours(3), hours[Wednesday7]);
+        Assert.Equal(TimeSpan.Zero, hours.GetValueOrDefault(Thursday8));
+    }
+
+    [Fact]
+    public async Task A_stretch_across_four_in_the_morning_counts_toward_both_dates()
+    {
+        // Given one stretch from 03:00 to 05:00 on Thursday 8 October
+        var source = new StubActivity(Log(
+            Session("all-night", turns: [On(Thursday8, 3)], Run(On(Thursday8, 3), On(Thursday8, 5)))));
+
+        // When the axis shows both days
+        var hours = await HoursOn(source, Wednesday7, Thursday8);
+
+        // Then Wednesday 7 October gains 1 hour and Thursday 8 October gains 1 hour
+        Assert.Equal(TimeSpan.FromHours(1), hours[Wednesday7]);
+        Assert.Equal(TimeSpan.FromHours(1), hours[Thursday8]);
+    }
+
+    [Fact]
+    public async Task An_open_stretch_counts_up_to_now()
+    {
+        // Given it is 14:00 on Monday 12 October and the agent has been answering the
+        // person's 13:30 turn since then — its last event two minutes ago, inside the gap
+        // that ends a run, so the answer may still be running
+        var source = new StubActivity(Log(
+            Session("open", turns: [On(Monday12, 13, 30)], Run(On(Monday12, 13, 30), On(Monday12, 13, 58)))));
+
+        // When the axis shows today
+        var hours = await HoursOn(source, Monday12, Monday12);
+
+        // Then today's actual hours are 30 minutes
+        Assert.Equal(TimeSpan.FromMinutes(30), hours[Monday12]);
+    }
+
+    [Fact]
+    public async Task A_stretch_ends_at_the_end_of_the_reply()
+    {
+        // Given the person prompted at 11:00, the agent answered until 11:45, and the
+        // person made no turn after it
+        var source = new StubActivity(Log(
+            Session("answered", turns: [On(Thursday8, 11)], Run(On(Thursday8, 11), On(Thursday8, 11, 45)))));
+
+        // When the axis shows Thursday 8 October
+        var stretches = await StretchesOn(source, Thursday8);
+
+        // Then its actual hours are one stretch of 45 minutes, from 11:00 to 11:45
+        var stretch = Assert.Single(stretches);
+        Assert.Equal((On(Thursday8, 11), On(Thursday8, 11, 45)), stretch);
+        Assert.Equal(TimeSpan.FromMinutes(45), stretch.End - stretch.Start);
+    }
+
+    [Fact]
+    public async Task Overnight_subagent_work_adds_nothing()
+    {
+        // Given the reply to the person's last turn on Wednesday 7 October ended at 22:10,
+        // and subagents worked on until 06:00 on Thursday 8 October with no human turn —
+        // the session answering their hand-backs all night
         var log = Log(Session(
             "orchestrator",
-            turns: [On(Thursday, 22)],
-            Run(On(Thursday, 22), On(Thursday, 22, 10)),
-            Run(On(Thursday, 23), At(2026, 10, 2, 6)))) with
+            turns: [On(Wednesday7, 22)],
+            Run(On(Wednesday7, 22), On(Wednesday7, 22, 10)),
+            Run(On(Wednesday7, 23), On(Thursday8, 6)))) with
         {
             Subagents =
             [
@@ -90,97 +200,42 @@ public sealed class RoadmapActualHoursTests
                     AgentSessionKind.Claude,
                     "tower",
                     "DEV-TOWER",
-                    [Run(On(Thursday, 22, 10), At(2026, 10, 2, 6))])
+                    [Run(On(Wednesday7, 22, 10), On(Thursday8, 6))])
             ]
         };
 
-        var hours = await Read(new StubActivity(log), Monday, Today);
+        // When the axis shows Thursday 8 October
+        var hours = await HoursOn(new StubActivity(log), Wednesday7, Thursday8);
 
-        Assert.Equal(TimeSpan.FromMinutes(10), hours[Thursday]);
-        Assert.False(hours.ContainsKey(new DateOnly(2026, 10, 2)));
+        // Then the subagent work adds no actual hours
+        Assert.Equal(TimeSpan.FromMinutes(10), hours[Wednesday7]);
+        Assert.Equal(TimeSpan.Zero, hours.GetValueOrDefault(Thursday8));
     }
 
     [Fact]
-    public async Task Overlapping_stretches_of_two_sessions_count_once()
+    public async Task Overlapping_stretches_count_once()
     {
+        // Given on Thursday 8 October a stretch from 14:00 to 15:00 on one paired machine
+        // and a stretch from 14:30 to 15:30 on the other
         var source = new StubActivity(Log(
-            Session("one", turns: [On(Thursday, 9)], Run(On(Thursday, 9), On(Thursday, 11))),
-            Session("two", turns: [On(Thursday, 10)], Run(On(Thursday, 10), On(Thursday, 12)))));
+            Session("here", turns: [On(Thursday8, 14)], Run(On(Thursday8, 14), On(Thursday8, 15))),
+            new AgentSessionActivity(
+                "laptop",
+                AgentSessionKind.Claude,
+                "laptop",
+                "DEV-LAPTOP",
+                [Run(On(Thursday8, 14, 30), On(Thursday8, 15, 30))],
+                [])
+            {
+                HumanTurns = [On(Thursday8, 14, 30)],
+                Origin = AgentSessionOrigin.Replicated
+            }));
 
-        var hours = await Read(source, Monday, Today);
+        // When the axis shows that day
+        var hours = await HoursOn(source, Thursday8, Thursday8);
 
-        Assert.Equal(TimeSpan.FromHours(3), Assert.Single(hours).Value);
-    }
-
-    [Fact]
-    public async Task A_task_notification_neither_starts_nor_extends_a_stretch()
-    {
-        // The fold never marks a notification as a human turn, so the run it caused at
-        // 10:20 has no turn behind it.
-        var source = new StubActivity(Log(
-            Session(
-                "notified",
-                turns: [On(Thursday, 10)],
-                Run(On(Thursday, 10), On(Thursday, 10, 5)),
-                Run(On(Thursday, 10, 20), On(Thursday, 10, 40)))));
-
-        var hours = await Read(source, Monday, Today);
-
-        Assert.Equal(TimeSpan.FromMinutes(5), hours[Thursday]);
-    }
-
-    [Fact]
-    public async Task An_answer_to_the_agents_question_extends_the_stretch()
-    {
-        // Prompted at 10:00; the agent asked at 10:10; the person answered at 10:25 and
-        // the agent worked until 10:35.
-        var source = new StubActivity(Log(
-            Session(
-                "asked",
-                turns: [On(Thursday, 10), On(Thursday, 10, 25)],
-                Run(On(Thursday, 10), On(Thursday, 10, 10)),
-                Run(On(Thursday, 10, 25), On(Thursday, 10, 35)))));
-
-        var hours = await Read(source, Monday, Today);
-
-        Assert.Equal(TimeSpan.FromMinutes(35), hours[Thursday]);
-    }
-
-    [Fact]
-    public async Task An_evening_past_midnight_counts_on_the_day_it_began()
-    {
-        var source = new StubActivity(Log(
-            Session("late", turns: [At(2026, 9, 30, 23)], Run(At(2026, 9, 30, 23), At(2026, 10, 1, 2)))));
-
-        var hours = await Read(source, Monday, Today);
-
-        Assert.Equal(TimeSpan.FromHours(3), Assert.Single(hours).Value);
-        Assert.Equal(new DateOnly(2026, 9, 30), Assert.Single(hours).Key);
-    }
-
-    [Fact]
-    public async Task A_stretch_across_four_in_the_morning_counts_toward_each_date_for_its_own_part()
-    {
-        var source = new StubActivity(Log(
-            Session("all-night", turns: [At(2026, 10, 1, 3)], Run(At(2026, 10, 1, 3), At(2026, 10, 1, 5)))));
-
-        var hours = await Read(source, Monday, Today);
-
-        Assert.Equal(TimeSpan.FromHours(1), hours[new DateOnly(2026, 9, 30)]);
-        Assert.Equal(TimeSpan.FromHours(1), hours[Thursday]);
-    }
-
-    [Fact]
-    public async Task Moving_between_sessions_within_half_an_hour_counts_the_time_between()
-    {
-        // 10:00 to 10:20 in one session, 10:40 to 11:00 in another.
-        var source = new StubActivity(Log(
-            Session("one", turns: [On(Thursday, 10)], Run(On(Thursday, 10), On(Thursday, 10, 20))),
-            Session("two", turns: [On(Thursday, 10, 40)], Run(On(Thursday, 10, 40), On(Thursday, 11)))));
-
-        var hours = await Read(source, Monday, Today);
-
-        Assert.Equal(TimeSpan.FromHours(1), hours[Thursday]);
+        // Then its actual hours are 1.5 hours
+        Assert.Equal(TimeSpan.FromHours(1.5), hours[Thursday8]);
     }
 
     [Fact]
@@ -199,6 +254,45 @@ public sealed class RoadmapActualHoursTests
     }
 
     [Fact]
+    public async Task A_hand_back_or_a_task_notification_is_not_a_human_turn()
+    {
+        // Given the person prompted at 10:00 and the agent answered until 10:05, and at
+        // 10:20 a task notification and a hand-back made the agent answer until 10:40 —
+        // the fold never marks either as a human turn, so that run has no turn behind it
+        var source = new StubActivity(Log(
+            Session(
+                "notified",
+                turns: [On(Thursday8, 10)],
+                Run(On(Thursday8, 10), On(Thursday8, 10, 5)),
+                Run(On(Thursday8, 10, 20), On(Thursday8, 10, 40)))));
+
+        // When the axis shows Thursday 8 October
+        var stretches = await StretchesOn(source, Thursday8);
+
+        // Then its actual hours are one stretch from 10:00 to 10:05
+        Assert.Equal([(On(Thursday8, 10), On(Thursday8, 10, 5))], stretches);
+    }
+
+    [Fact]
+    public async Task An_answer_to_the_agent_s_question_is_a_human_turn()
+    {
+        // Given the person prompted at 10:00 and the agent asked a question at 10:10, and
+        // the person answered at 10:25 and the agent answered until 10:35
+        var source = new StubActivity(Log(
+            Session(
+                "asked",
+                turns: [On(Thursday8, 10), On(Thursday8, 10, 25)],
+                Run(On(Thursday8, 10), On(Thursday8, 10, 10)),
+                Run(On(Thursday8, 10, 25), On(Thursday8, 10, 35)))));
+
+        // When the axis shows Thursday 8 October
+        var stretches = await StretchesOn(source, Thursday8);
+
+        // Then its actual hours are one stretch from 10:00 to 10:35
+        Assert.Equal([(On(Thursday8, 10), On(Thursday8, 10, 35))], stretches);
+    }
+
+    [Fact]
     public async Task Today_counts_up_to_now()
     {
         // A source that reports a reply running past now, so the clip is what keeps
@@ -212,34 +306,24 @@ public sealed class RoadmapActualHoursTests
     }
 
     [Fact]
-    public async Task An_open_stretch_counts_up_to_now()
+    public async Task A_session_that_does_not_record_who_made_a_turn()
     {
-        // The reply's last event was two minutes ago, inside the gap that ends a run, so
-        // the agent may still be answering and the person is still at it.
-        var source = new StubActivity(Log(
-            Session("open", turns: [On(Today, 13, 30)], Run(On(Today, 13, 30), On(Today, 13, 58)))));
-
-        var hours = await Read(source, Today, Today);
-
-        Assert.Equal(TimeSpan.FromMinutes(30), hours[Today]);
-    }
-
-    [Fact]
-    public async Task A_copilot_session_contributes_no_hours()
-    {
-        // Copilot's stream cannot say who made a turn, so its record carries none.
+        // Given a Copilot session ran from 09:00 to 12:00 on Thursday 8 October — its
+        // stream cannot say who made a turn, so its record carries none
         var source = new StubActivity(Log(
             new AgentSessionActivity(
                 "copilot",
                 AgentSessionKind.Copilot,
                 "tower",
                 "DEV-TOWER",
-                [Run(On(Thursday, 9), On(Thursday, 12))],
+                [Run(On(Thursday8, 9), On(Thursday8, 12))],
                 [])));
 
-        var hours = await Read(source, Monday, Today);
+        // When the axis shows that day
+        var hours = await HoursOn(source, Thursday8, Thursday8);
 
-        Assert.Empty(hours);
+        // Then that session adds no actual hours
+        Assert.Equal(TimeSpan.Zero, hours.GetValueOrDefault(Thursday8));
     }
 
     [Fact]
@@ -439,6 +523,31 @@ public sealed class RoadmapActualHoursTests
             .ReadDaysAsync(Monday, Today, TestContext.Current.CancellationToken);
 
         Assert.Null(days);
+    }
+
+    /// <summary>The working stretches the report draws on a date, as of <see cref="ScenarioNow"/>.</summary>
+    private static async Task<IReadOnlyList<(DateTimeOffset Start, DateTimeOffset End)>> StretchesOn(
+        IAgentActivitySource source,
+        DateOnly date)
+    {
+        var days = await new RoadmapActualHours(source, Clock(ScenarioNow))
+            .ReadDaysAsync(date, date, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(days);
+        return [.. Assert.Single(days).Stretches.Select(stretch => (stretch.Start, stretch.End))];
+    }
+
+    /// <summary>The actual hours the heads read over a range, as of <see cref="ScenarioNow"/>.</summary>
+    private static async Task<IReadOnlyDictionary<DateOnly, TimeSpan>> HoursOn(
+        IAgentActivitySource source,
+        DateOnly from,
+        DateOnly through)
+    {
+        var hours = await new RoadmapActualHours(source, Clock(ScenarioNow))
+            .ReadAsync(from, through, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(hours);
+        return hours;
     }
 
     private static AgentSession Named(string id, string title, string? repository) =>

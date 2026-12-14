@@ -1,6 +1,7 @@
 using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Work.UI.Roadmap;
+using Backlog.UI.Components.Roadmap;
 
 using Bunit;
 
@@ -196,6 +197,108 @@ public sealed class RoadmapBandShelfTests : RoadmapBandHarness
 
         band.WaitForAssertion(() => Assert.Empty(band.FindAll("[data-testid=\"roadmap-shelf\"]")));
         Assert.Equal("Planned +shelf on the roadmap.", band.Find("[data-testid=\"roadmap-shelf-news\"]").TextContent);
+    }
+
+    /// <summary>The shelf over the real backlog, counting its reads: a test that waits for
+    /// a read has waited for the load, so it can say what is <em>not</em> on screen.</summary>
+    private sealed class CountedImportedPlans(IImportedPlanSource inner) : IImportedPlanSource
+    {
+        public int Reads { get; private set; }
+
+        public async Task<IReadOnlyList<ImportedPlanDto>> ListAsync(CancellationToken cancellationToken = default)
+        {
+            var plans = await inner.ListAsync(cancellationToken);
+            Reads++;
+            return plans;
+        }
+    }
+
+    private async Task WrittenAsync(string text)
+    {
+        var written = await TasksTestHost.EntriesFor(Settings).ImportPlanAsync(text, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.IsNotType<Error>(written.Value);
+    }
+
+    /// <summary>Requirement "The shelf lists the plan tags no item holds", scenario "A plan
+    /// imported as tasks", over the real backlog and the real shelf source.</summary>
+    [Fact]
+    public async Task A_plan_imported_as_tasks()
+    {
+        // Given two 4-point tasks and one unsized task tagged +payments-export, and no item
+        // tagged payments-export
+        await WrittenAsync(
+            "# One\n`task` `+payments-export` `effort:4`\n\n# Two\n`task` `+payments-export` `effort:4`\n\n# Three\n`task` `+payments-export`\n");
+        Assert.Empty((await Planning.GetPlanAsync(TestContext.Current.CancellationToken)).Items);
+
+        // When the roadmap opens
+        using var context = Context();
+        var band = context.Render<RoadmapBand>();
+
+        // Then the shelf holds a card reading +payments-export, 3 tasks, 8 points, 1 unsized
+        var shelf = band.WaitForElement("[data-testid=\"roadmap-shelf\"]");
+        var card = Assert.Single(shelf.QuerySelectorAll(".roadmap-shelf__row"));
+        Assert.Equal("roadmap-shelf-row-payments-export", card.GetAttribute("data-testid"));
+        Assert.Contains("+payments-export", card.TextContent);
+        Assert.Equal("3 tasks · 8 points · 1 unestimated", card.QuerySelector(".roadmap-shelf__summary")!.TextContent);
+    }
+
+    /// <summary>Requirement "The shelf lists the plan tags no item holds", scenario "A
+    /// general tag": the same tasks under the general sigil put nothing on a shelf.</summary>
+    [Fact]
+    public async Task A_general_tag()
+    {
+        // Given tasks tagged #payments-export and no item tagged payments-export
+        await WrittenAsync(
+            "# One\n`task` `#payments-export` `effort:4`\n\n# Two\n`task` `#payments-export` `effort:4`\n");
+        Assert.Empty((await Planning.GetPlanAsync(TestContext.Current.CancellationToken)).Items);
+
+        using var context = Context();
+        var source = new CountedImportedPlans(TasksTestHost.ImportedPlansFor(Settings));
+        context.Services.AddSingleton<IImportedPlanSource>(source);
+
+        // When the roadmap opens
+        var band = context.Render<RoadmapBand>();
+        band.WaitForAssertion(() => Assert.True(source.Reads > 0));
+        band.WaitForElement("[data-testid=\"roadmap-band-empty-state\"]");
+
+        // Then no shelf is drawn
+        Assert.Empty(band.FindAll("[data-testid=\"roadmap-shelf\"]"));
+    }
+
+    /// <summary>Requirement "Plan it lays the plan out from its tasks' effort", scenario
+    /// "Planning a shelved plan", over the real backlog, shelf source and plan, the
+    /// backlog naming repositories through the configured ones as the host composes it.</summary>
+    [Fact]
+    public async Task Planning_a_shelved_plan()
+    {
+        // Given the shelf holds a card for +payments-export, whose tasks are filed under app
+        Configure("JSdotNet/Backlog", "JSdotNet/App");
+        var directory = new Backlog.Modules.Work.UI.Tasks.SettingsRepositoryDirectory(RepositorySettings);
+        var entries = TasksTestHost.EntriesFor(TasksTestHost.RepositoryFor(Settings), directory);
+        var written = await entries.ImportPlanAsync(
+            "# One\n`task` `+payments-export` `repo:app` `effort:4`\n\n# Two\n`task` `+payments-export` `repo:app` `effort:4`\n",
+            cancellationToken: TestContext.Current.CancellationToken);
+        Assert.IsNotType<Error>(written.Value);
+        using var context = Context();
+        context.Services.AddSingleton<IImportedPlanSource>(new Backlog.Modules.Work.Services.ImportedPlanSource(entries, directory));
+        var band = context.Render<RoadmapBand>();
+        var planIt = band.WaitForElement("[data-testid=\"roadmap-shelf-plan-payments-export\"]");
+
+        // When the person presses Plan it
+        planIt.Click();
+
+        // Then an item tagged payments-export is placed in app's band
+        band.WaitForAssertion(() => Assert.Contains(
+            band.FindComponent<RoadmapTimeline>().Instance.Bars,
+            drawn => drawn.Title == "Payments export"));
+        var item = Assert.Single((await Planning.GetPlanAsync(TestContext.Current.CancellationToken)).Items);
+        Assert.Equal("payments-export", item.Tag);
+        Assert.Equal(["app"], item.RepositoryAliases);
+        var bar = Assert.Single(band.FindComponent<RoadmapTimeline>().Instance.Bars, drawn => drawn.Title == item.Title);
+        Assert.StartsWith("app::", bar.RowId, StringComparison.Ordinal);
+
+        // And the card leaves the shelf
+        Assert.Empty(band.FindAll("[data-testid=\"roadmap-shelf-row-payments-export\"]"));
     }
 
     [Theory]

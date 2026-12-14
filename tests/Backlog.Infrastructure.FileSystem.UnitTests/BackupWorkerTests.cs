@@ -145,27 +145,121 @@ public sealed class BackupWorkerTests : IDisposable
         Assert.Equal(new DateTimeOffset(2026, 9, 16, 18, 0, 0, TimeSpan.Zero), worker.NextDue);
     }
 
-    /// <summary>A slot that went by while the app was closed is owed, and taken
-    /// shortly after start rather than at the next slot.</summary>
+    /// <summary>Requirement "A missed backup is taken after the app opens",
+    /// .devbook/domain/work/requirements.task.md: a slot that went by while the app was
+    /// closed is owed, and taken shortly after start rather than at the next slot.</summary>
     [Fact]
-    public async Task A_slot_missed_while_closed_is_caught_up_shortly_after_start()
+    public async Task Closed_at_backup_time()
     {
+        // Given a daily backup due at 18:00, last taken yesterday at 18:00, and the app
+        // closed at 18:00 today
         await SeedDatabaseAsync();
         _settings.TrySetRepository("JSdotNet/Notes");
         _settings.SetBackupSchedule(DailyAtSix);
-        _state.Save(new BackupState(_time.GetUtcNow().AddDays(-2), _time.GetUtcNow().AddDays(-2), true, null));
+        var yesterdayAtSix = new DateTimeOffset(2026, 9, 14, 18, 0, 0, TimeSpan.Zero);
+        _state.Save(new BackupState(yesterdayAtSix, yesterdayAtSix, true, null));
+        _time.Advance(TimeSpan.FromHours(11));
+
+        // When the app opens at 20:00
         using var worker = Worker();
-
-        Assert.Equal(_time.GetLocalNow() + BackupWorker.CatchUpDelay, worker.NextDue);
-
         await RunToEndAsync(worker, () =>
         {
             _time.Advance(BackupWorker.CatchUpDelay + TimeSpan.FromSeconds(2));
             return Task.CompletedTask;
         });
 
+        // Then a backup is taken soon after
         Assert.Single(_gitHub.Commits);
-        Assert.Equal(new DateTimeOffset(2026, 9, 15, 18, 0, 0, TimeSpan.Zero), worker.NextDue);
+        Assert.Equal(new DateTimeOffset(2026, 9, 15, 20, 0, 0, TimeSpan.Zero) + BackupWorker.CatchUpDelay + TimeSpan.FromSeconds(2), worker.Last.SucceededAt);
+    }
+
+    /// <summary>Requirement "A backup with nothing new is skipped",
+    /// .devbook/domain/work/requirements.task.md: the backup goes out through the real
+    /// GitHub client, whose transport alone is faked as a repository that keeps the file.</summary>
+    [Fact]
+    public async Task No_change_since_the_last_backup()
+    {
+        // Given a backlog unchanged since its last backup
+        await SeedDatabaseAsync();
+        _settings.TrySetRepository("JSdotNet/Notes");
+        var repository = new ContentsRepository();
+        using var worker = new BackupWorker(_settings, new GitHubClient(repository), _state, _time);
+        await RunToEndAsync(worker, worker.RequestBackupAsync);
+        Assert.Equal(1, repository.Commits);
+        _settings.SetBackupSchedule(DailyAtSix);
+
+        // When the scheduled backup runs
+        await RunToEndAsync(worker, () =>
+        {
+            _time.Advance(TimeSpan.FromHours(9) + TimeSpan.FromSeconds(2));
+            return Task.CompletedTask;
+        });
+
+        // Then no commit is made
+        Assert.Equal(1, repository.Commits);
+        Assert.False(worker.Last.Committed);
+        Assert.Null(worker.Last.Error);
+    }
+
+    /// <summary>Requirement "A backup leaves the local backlog as it is",
+    /// .devbook/domain/work/requirements.task.md.</summary>
+    [Fact]
+    public async Task A_backup_runs()
+    {
+        // Given a backlog with an edit in progress: an edit saved under a change set that
+        // is still open
+        var tasks = new SqliteTaskRepository(_settings.RootDirectory);
+        var edited = new TaskItem("Draft the brief", "First go.", EntryType.Task);
+        await tasks.SaveAsync(new TaskItem("Water the plants", string.Empty, EntryType.Task), TestContext.Current.CancellationToken);
+        await tasks.SaveAsync(edited, TestContext.Current.CancellationToken);
+        _settings.TrySetRepository("JSdotNet/Notes");
+        using var worker = Worker();
+        using var editing = ChangeContext.Enter(ChangeSet.Start(ChangeActor.Person, "Edit the brief"));
+        edited.UpdateContent("Second go, half written.");
+        await tasks.SaveAsync(edited, TestContext.Current.CancellationToken);
+        var before = (await tasks.ListAsync(TestContext.Current.CancellationToken))
+            .Select(task => (task.Id, task.Title, task.ContentMd, task.UpdatedAt)).ToList();
+        SqliteConnection.ClearAllPools();
+        var revisions = await CountAsync(_settings.DatabasePath, "revisions");
+
+        // When a backup is taken
+        await RunToEndAsync(worker, worker.RequestBackupAsync);
+
+        // Then the local backlog holds the same tasks as before
+        Assert.Single(_gitHub.Commits);
+        Assert.Equal(before, (await tasks.ListAsync(TestContext.Current.CancellationToken))
+            .Select(task => (task.Id, task.Title, task.ContentMd, task.UpdatedAt)).ToList());
+        SqliteConnection.ClearAllPools();
+        Assert.Equal(revisions, await CountAsync(_settings.DatabasePath, "revisions"));
+    }
+
+    /// <summary>Requirement "A backup carries no checkpoint",
+    /// .devbook/domain/work/requirements.task.md.</summary>
+    [Fact]
+    public async Task Checkpoints_on_the_machine()
+    {
+        // Given three checkpoints beside the database
+        await SeedDatabaseAsync();
+        var checkpoints = new AgentCheckpoints(() => _settings.RootDirectory, _time);
+        for (var i = 0; i < 3; i++)
+        {
+            Assert.True(checkpoints.TakeIfDue());
+            _time.Advance(AgentCheckpoints.MinimumInterval);
+        }
+
+        Assert.Equal(3, checkpoints.List().Count);
+        SqliteConnection.ClearAllPools();
+        _settings.TrySetRepository("JSdotNet/Notes");
+        using var worker = Worker();
+
+        // When a backup is taken
+        await RunToEndAsync(worker, worker.RequestBackupAsync);
+
+        // Then the backup holds none of them: one file, the database itself
+        var commit = Assert.Single(_gitHub.Commits);
+        Assert.Equal(BackupWorker.RepositoryPath, commit.Path);
+        Assert.DoesNotContain(AgentCheckpoints.FolderName, commit.Path, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("SQLite format 3\0", System.Text.Encoding.ASCII.GetString(commit.Content, 0, 16));
     }
 
     /// <summary>A machine that already took yesterday's slot owes nothing this
@@ -538,6 +632,53 @@ public sealed class BackupWorkerTests : IDisposable
         await using var command = connection.CreateCommand();
         command.CommandText = $"SELECT count(*) FROM {table};";
         return (long)(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;
+    }
+
+    /// <summary>The Contents API of one repository that keeps the files committed to it:
+    /// a GET answers the file's git blob sha, or not found before its first commit; a PUT
+    /// keeps the bytes and is counted.</summary>
+    private sealed class ContentsRepository : IGitHubTransport
+    {
+        private readonly Dictionary<string, byte[]> _files = new(StringComparer.Ordinal);
+
+        public int Commits { get; private set; }
+
+        public string Description => "In-memory repository";
+
+        public Task<bool> IsAvailableAsync(CancellationToken cancellationToken = default) => Task.FromResult(true);
+
+        public Task<System.Text.Json.JsonElement> SendAsync(
+            HttpMethod method, string path, object? body = null, string? apiVersion = null, CancellationToken cancellationToken = default)
+        {
+            if (method == HttpMethod.Get)
+            {
+                if (!_files.TryGetValue(path, out var held))
+                    throw new GitHubException("Not Found") { Status = System.Net.HttpStatusCode.NotFound };
+
+                return Task.FromResult(Json($$"""{ "sha": "{{BlobSha(held)}}" }"""));
+            }
+
+            var payload = Assert.IsType<Dictionary<string, object?>>(body);
+            var content = Convert.FromBase64String((string)payload["content"]!);
+            _files[path] = content;
+            Commits++;
+            return Task.FromResult(Json($$"""{ "content": { "sha": "{{BlobSha(content)}}" } }"""));
+        }
+
+        private static System.Text.Json.JsonElement Json(string json)
+        {
+            using var document = System.Text.Json.JsonDocument.Parse(json);
+            return document.RootElement.Clone();
+        }
+
+        /// <summary>The id git gives a blob: SHA-1 over <c>blob {length}\0</c> and the bytes.</summary>
+        private static string BlobSha(byte[] content)
+        {
+            using var sha1 = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA1);
+            sha1.AppendData(System.Text.Encoding.ASCII.GetBytes($"blob {content.Length}\0"));
+            sha1.AppendData(content);
+            return Convert.ToHexStringLower(sha1.GetHashAndReset());
+        }
     }
 
     // Differs from StubGitHubClient: records each backup commit and can hold one open.

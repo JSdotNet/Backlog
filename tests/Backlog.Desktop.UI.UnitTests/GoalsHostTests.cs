@@ -1013,6 +1013,145 @@ public sealed class GoalsHostTests : IDisposable
         Assert.Empty(host.FindAll(PaidQuickAdd));
     }
 
+    // ---- What the attach and Link… searches offer --------------------------------------
+    //
+    // The shell hands in its entries as candidates, done and archived alike reading Done
+    // (GoalsCandidateSource), and the plan tags it knows.
+
+    private static readonly Guid MappingId = Guid.Parse("00000000-0000-0000-0000-000000000011");
+
+    private static GoalsCandidates BankEntries(params (string Title, GoalTaskStatus Status)[] entries) =>
+        new(
+            [.. entries.Select((entry, i) => new GoalsTaskCandidate(
+                i == 0 ? MappingId : Guid.NewGuid(), entry.Title, entry.Status, ["+bank-integration"], [], true))],
+            ["bank-integration"],
+            []);
+
+    private static string PaidAttachSearch => $"[data-testid='goals-board-goal-{PaidId}-attach'] input";
+
+    private static string PaidMatch(string key) => $"[data-testid='goals-board-goal-{PaidId}-match-{key}']";
+
+    private const string BankPlan = "plan:bank-integration";
+
+    /// <summary>Requirements scenario "A plan with every entry over, in the attach search".</summary>
+    [Fact]
+    public void A_plan_with_every_entry_over_in_the_attach_search()
+    {
+        // Given every entry +bank-integration gathers is done or archived
+        _candidates = BankEntries(("Bank import mapping", GoalTaskStatus.Done), ("Bank sandbox setup", GoalTaskStatus.Done));
+        var host = Render();
+        host.WaitForAssertion(() => host.Find(PaidAttachSearch));
+
+        // When the person types "bank" in the attach search of "Customers get paid faster"
+        host.Find(PaidAttachSearch).Input("bank");
+
+        // Then +bank-integration is not offered
+        host.WaitForAssertion(() =>
+        {
+            Assert.Equal("bank", host.Find(PaidAttachSearch).GetAttribute("value"));
+            Assert.Empty(host.FindAll(PaidMatch(BankPlan)));
+        });
+    }
+
+    /// <summary>Requirements scenario "A plan with every entry over, in Link…".</summary>
+    [Fact]
+    public void A_plan_with_every_entry_over_in_Link()
+    {
+        // Given every entry +bank-integration gathers is done or archived
+        _candidates = BankEntries(("Bank import mapping", GoalTaskStatus.Done), ("Bank sandbox setup", GoalTaskStatus.Done));
+        var host = Render();
+        var row = $"goals-board-stand-up-impediment-{BankId}";
+        host.WaitForAssertion(() => host.Find($"[data-testid='{row}-link']"));
+        host.Find($"[data-testid='{row}-link']").Click();
+
+        // When the person types "bank" in an impediment's Link… search
+        host.Find($"[data-testid='{row}-link-search-box'] input").Input("bank");
+
+        // Then +bank-integration is not offered
+        host.WaitForAssertion(() =>
+        {
+            Assert.Equal("bank", host.Find($"[data-testid='{row}-link-search-box'] input").GetAttribute("value"));
+            Assert.Empty(host.FindAll($"[data-testid='{row}-link-search-match-{BankPlan}']"));
+        });
+    }
+
+    /// <summary>Requirements scenario "A plan with an open entry".</summary>
+    [Fact]
+    public void A_plan_with_an_open_entry()
+    {
+        // Given +bank-integration gathers one done entry and "Bank import mapping", which is in progress
+        _candidates = BankEntries(("Bank import mapping", GoalTaskStatus.Doing), ("Bank sandbox setup", GoalTaskStatus.Done));
+        var host = Render();
+        host.WaitForAssertion(() => host.Find(PaidAttachSearch));
+
+        // When the person types "bank" in the attach search of "Customers get paid faster"
+        host.Find(PaidAttachSearch).Input("bank");
+
+        // Then +bank-integration is offered
+        host.WaitForAssertion(() => Assert.Single(host.FindAll(PaidMatch(BankPlan))));
+    }
+
+    /// <summary>Requirements scenario "A plan with no entries".</summary>
+    [Fact]
+    public void A_plan_with_no_entries()
+    {
+        // Given +bank-integration gathers no entry
+        _candidates = BankEntries() with
+        {
+            Tasks = [new GoalsTaskCandidate(Guid.NewGuid(), "Bank holiday calendar", GoalTaskStatus.Done, ["+holidays"], [], true)]
+        };
+        var host = Render();
+        host.WaitForAssertion(() => host.Find(PaidAttachSearch));
+
+        // When the person types "bank" in the attach search of "Customers get paid faster"
+        host.Find(PaidAttachSearch).Input("bank");
+
+        // Then +bank-integration is offered
+        host.WaitForAssertion(() => Assert.Single(host.FindAll(PaidMatch(BankPlan))));
+    }
+
+    /// <summary>Requirements scenario "A done task".</summary>
+    [Fact]
+    public void A_done_task()
+    {
+        // Given the task "Bank import mapping" is done
+        _candidates = new GoalsCandidates([new GoalsTaskCandidate(MappingId, "Bank import mapping", GoalTaskStatus.Done, [], [], true)], [], []);
+        var host = Render();
+        host.WaitForAssertion(() => host.Find(PaidAttachSearch));
+
+        // When the person types "bank import" in the attach search of "Customers get paid faster"
+        host.Find(PaidAttachSearch).Input("bank import");
+
+        // Then "Bank import mapping" is not offered
+        host.WaitForAssertion(() =>
+        {
+            Assert.Equal("bank import", host.Find(PaidAttachSearch).GetAttribute("value"));
+            Assert.Empty(host.FindAll(PaidMatch($"task:{MappingId}")));
+        });
+    }
+
+    /// <summary>Requirements scenario "Reopening an entry": the shell's task list moved, so
+    /// it raises its revision and the last reading is mapped again over its candidates.</summary>
+    [Fact]
+    public void Reopening_an_entry()
+    {
+        // Given every entry +bank-integration gathers is done or archived, and +bank-integration is not offered
+        _candidates = BankEntries(("Bank import mapping", GoalTaskStatus.Done), ("Bank sandbox setup", GoalTaskStatus.Done));
+        var host = Render();
+        host.WaitForAssertion(() => host.Find(PaidAttachSearch));
+        host.Find(PaidAttachSearch).Input("bank");
+        host.WaitForAssertion(() => Assert.Empty(host.FindAll(PaidMatch(BankPlan))));
+        host.Find(PaidAttachSearch).Input("");
+
+        // When the person reopens its entry "Bank import mapping" and types "bank" in the attach search
+        _candidates = BankEntries(("Bank import mapping", GoalTaskStatus.ToDo), ("Bank sandbox setup", GoalTaskStatus.Done));
+        host.Render(parameters => parameters.Add(view => view.Revision, 1));
+        host.Find(PaidAttachSearch).Input("bank");
+
+        // Then +bank-integration is offered
+        host.WaitForAssertion(() => Assert.Single(host.FindAll(PaidMatch(BankPlan))));
+    }
+
     // ---- What a write draws before the reading after it lands --------------------------
 
     /// <summary>The module answers each attach and detach after a yield, and the reading

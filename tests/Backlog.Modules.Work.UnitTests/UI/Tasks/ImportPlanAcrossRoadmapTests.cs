@@ -164,18 +164,29 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
         Assert.Equal(["First step", "Second step"], await StepTitlesAsync(item));
     }
 
+    /// <summary>Requirement "A refused roadmap half leaves the tasks written",
+    /// .devbook/domain/work/requirements.task.md.</summary>
     [Fact]
-    public async Task A_cycle_between_plan_entries_is_reported_and_the_tasks_are_kept()
+    public async Task Plans_waiting_on_each_other_in_a_circle()
     {
-        var result = await ImportAsync(
+        // Given a document whose two plan entries wait on each other and whose task
+        // entries are valid
+        const string document =
             "# Plan a\n`plan` `+plan-a` `after:plan-b`\n\n"
             + "# Plan b\n`plan` `+plan-b` `after:plan-a`\n\n"
-            + TaskDocument);
+            + TaskDocument;
 
+        // When it is imported
+        var result = await ImportAsync(document);
+
+        // Then the tasks are written and the result names the refused plans
         Assert.Equal(2, result.Created);
-        Assert.NotNull(result.Roadmap!.Refusal);
-        Assert.Empty((await PlanAsync()).Items);
         Assert.Equal(2, (await TaskIdsAsync()).Count);
+        Assert.Empty((await PlanAsync()).Items);
+        var refusal = result.Roadmap!.Refusal;
+        Assert.NotNull(refusal);
+        Assert.Contains("Plan a", refusal, StringComparison.Ordinal);
+        Assert.Contains("Plan b", refusal, StringComparison.Ordinal);
     }
 
     /// <summary>AC3 through the intake: the importer reads each plan's work back through
@@ -351,6 +362,25 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
             Paces = paces,
             Windows = calendar.Windows
         });
+    }
+
+    /// <summary>Requirement "An import lays out task-only plans only when asked"
+    /// (.devbook/domain/work/requirements.plan.md): the Import dialog's option, off by
+    /// default, left off.</summary>
+    [Fact]
+    public async Task Refreshing_a_plan_s_tasks()
+    {
+        // Given a document of task entries tagged +payments-export and no plan entry
+        const string document =
+            "# Export the payments\n`prompt` `+payments-export` `id:export` `effort:4`\n\n"
+            + "# Send the files\n`prompt` `+payments-export` `id:send` `after:export` `effort:4`\n";
+
+        // When it is imported with the option left off
+        var result = await ImportAsync(document, layOut: false);
+
+        // Then no planned item is created
+        Assert.Equal(2, result.Created);
+        Assert.Empty((await PlanAsync()).Items);
     }
 
     [Fact]

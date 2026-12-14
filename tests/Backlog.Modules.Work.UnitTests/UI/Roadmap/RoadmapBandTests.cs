@@ -321,4 +321,28 @@ public class RoadmapBandTests : RoadmapBandHarness
         Assert.Equal(build.Id.ToString(), link.ToId);
     }
 
+    /// <summary>Requirement "The band for work under no repository is always drawn",
+    /// scenario "Every item has a repository".</summary>
+    [Fact]
+    public async Task Every_item_has_a_repository()
+    {
+        // Given a plan whose items are all filed under configured repositories
+        Configure("JSdotNet/Backlog", "JSdotNet/Site");
+        await Planning.AddItemAsync("Design", new DateOnly(2026, 1, 5), new DateOnly(2026, 1, 9), repositoryAliases: ["backlog"], cancellationToken: TestContext.Current.CancellationToken);
+        await Planning.AddItemAsync("Publish", new DateOnly(2026, 1, 12), new DateOnly(2026, 1, 16), repositoryAliases: ["site"], cancellationToken: TestContext.Current.CancellationToken);
+        using var context = Context();
+
+        // When the roadmap draws it
+        var band = Drawn(context);
+
+        // Then a last band with one empty "Planned" lane is drawn
+        var rows = band.FindAll("[data-roadmap-row]");
+        var last = rows[^1];
+        Assert.Equal($"{RoadmapPlanView.NoRepositoryGroupId}::Planned", last.GetAttribute("data-roadmap-row"));
+        Assert.Single(rows, row => row.GetAttribute("data-roadmap-row")!.StartsWith($"{RoadmapPlanView.NoRepositoryGroupId}::", StringComparison.Ordinal));
+        Assert.Empty(last.QuerySelectorAll(".roadmap-bar"));
+
+        // And a screen reader calls it "No repository"
+        Assert.Equal("No repository", last.GetAttribute("aria-label"));
+    }
 }

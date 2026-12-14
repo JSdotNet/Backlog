@@ -290,6 +290,67 @@ public sealed class EntryDevbookReferencesTests
         pane.WaitForAssertion(() => Assert.Equal(new DevbookReferenceRequest("docs", TaskChapter), asked));
     }
 
+    /// <summary>Requirement "A Brain reference names a note",
+    /// .devbook/domain/work/requirements.task.md.</summary>
+    [Fact]
+    public async Task A_bare_Brain_address()
+    {
+        // Given a task's Devbook picker
+        var devbook = new FakeDevbookReferenceResolver().Chapter(TaskChapter, "Task");
+        using var host = await TasksPaneHost.CreateAsync(devbook, Repositories);
+        var row = await host.WriteEntryAsync(Entry);
+        await host.State.SetDevbookReferencesAsync(row, [TaskChapter]);
+        var pane = host.Render();
+        await pane.Find("[data-testid='entry-action-devbook-set']").ClickAsync(new());
+        var input = pane.Find("[data-testid='entry-devbook-select'] input");
+        await input.FocusAsync(new());
+
+        // When the person enters a Brain address with no note path
+        await input.InputAsync(new ChangeEventArgs { Value = "#brain:" });
+        await pane.Find("[data-testid='entry-devbook-select'] input").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
+
+        // Then the reference is refused
+        pane.WaitForAssertion(() => Assert.NotEmpty(pane.Find("[data-testid='entry-devbook-error']").TextContent.Trim()));
+        Assert.Contains(host.Toasts.Visible, toast => toast.TestId == "entry-devbook-refused");
+        Assert.Equal([TaskChapter], row.DevbookReferences);
+        var stored = (await host.EntriesElsewhere().ListAsync(TestContext.Current.CancellationToken)).Single(entry => entry.Id == row.Id);
+        Assert.Equal([TaskChapter], stored.DevbookReferences);
+    }
+
+    /// <summary>Requirement "Only the owner sees a Brain note resolved",
+    /// .devbook/domain/work/requirements.task.md. A device that is not the owner's has
+    /// no Brain to read the note from, so the composed resolver leaves the reference
+    /// unverified (BrainDevbookReferenceResolver); the entry shows it as its address,
+    /// not as a note this Brain lacks.</summary>
+    [Fact]
+    public async Task Another_person_s_view()
+    {
+        // Given a task referencing a note in its owner's Brain, read on a device with no
+        // Brain of that owner's — the note's title known only to the owner
+        const string note = "#brain:projects/sync.md";
+        var devbook = new FakeDevbookReferenceResolver().BrainNote(note, DevbookReferenceState.Unverified, "Sync rework");
+        using var host = await TasksPaneHost.CreateAsync(devbook, Repositories);
+        var row = await host.WriteEntryAsync(Entry);
+        await host.State.SetDevbookReferencesAsync(row, [note]);
+        await host.State.SelectAsync(null);
+
+        // When another person opens the task
+        await host.OpenAsync(row);
+        var pane = host.Render();
+
+        // Then the reference shows as its address, with no error
+        pane.WaitForAssertion(() =>
+        {
+            var chip = pane.Find("[data-testid='entry-devbook-brain-reference']");
+            Assert.Equal(note, chip.QuerySelector(".brain-note-chip__label")!.TextContent.Trim());
+            Assert.Equal(Backlog.UI.Components.Brain.BrainNoteChip.NotInYourBrain,
+                chip.QuerySelector(".brain-note-chip__unresolved")!.GetAttribute("aria-label"));
+        });
+        Assert.Empty(pane.FindAll("[data-testid='entry-devbook-error']"));
+        Assert.Empty(pane.FindAll(".devbook-chip__broken"));
+        Assert.NotEqual(AppSaveState.Error, host.State.SaveState);
+    }
+
     // --- the acceptance checklist ----------------------------------------------
 
     private const string ScenarioPage = ".devbook/domain/work/set-up-and-fill-the-backlog.md";
@@ -337,35 +398,72 @@ public sealed class EntryDevbookReferencesTests
         });
     }
 
-    /// <summary>Proved is a signal: every part passed, the entry says so, and its
-    /// status stays where it was.</summary>
+    /// <summary>Requirement "A proved task keeps its status",
+    /// .devbook/domain/work/requirements.task.md. Proved is a signal: every part
+    /// passed, the entry says so, and its status stays where it was.</summary>
     [Fact]
-    public async Task Every_part_passing_says_proved_and_leaves_the_status_alone()
+    public async Task Every_part_passes()
     {
+        // Given an in-progress task whose three parts all pass
         var devbook = new FakeDevbookReferenceResolver()
             .Scenario(ScenarioPage, "Set up and fill the backlog",
                 Part("statuses-are-set-up", "Statuses are set up", ScenarioPartState.Passed),
-                Part("an-item-is-moved", "An item is moved", ScenarioPartState.Passed));
+                Part("an-item-is-moved", "An item is moved", ScenarioPartState.Passed),
+                Part("a-new-item-lands-in-backlog", "A new item lands in Backlog", ScenarioPartState.Passed));
         using var host = await TasksPaneHost.CreateAsync(devbook, Repositories);
-        var row = await host.WriteEntryAsync(Entry);
+        var row = await host.WriteEntryAsync("# Link the chapter\n`task` `!in-progress` `repo:backlog`\n\nPoint at the spec.\n");
         await host.State.SetDevbookReferencesAsync(row, [ScenarioPage]);
-        var before = row.Status;
+        await host.State.SelectAsync(null);
 
+        // When the person opens it
+        await host.OpenAsync(row);
         var pane = host.Render();
 
+        // Then the checklist reads "3 of 3 passing · proved" and the task is still in progress
         pane.WaitForAssertion(() =>
         {
-            Assert.Equal("2 of 2 passing · proved", pane.Find("[data-testid='entry-acceptance-count']").TextContent.Trim());
+            Assert.Equal("3 of 3 passing · proved", pane.Find("[data-testid='entry-acceptance-count']").TextContent.Trim());
             Assert.NotNull(pane.Find("[data-testid='entry-acceptance-proved']"));
         });
-        Assert.Equal(before, row.Status);
+        Assert.Equal(EntryStatus.InProgress, row.PreviewStatus);
     }
 
-    /// <summary>A failed part says which step its run stopped on, so the row
-    /// names where it broke without opening the run.</summary>
+    /// <summary>Requirement "A part reached two ways counts once",
+    /// .devbook/domain/work/requirements.task.md.</summary>
     [Fact]
-    public async Task A_failed_part_names_the_step_its_run_stopped_on()
+    public async Task A_part_and_its_journey()
     {
+        // Given a task referencing a part and the journey holding it
+        const string journey = ScenarioPage + "#set-up-and-fill-the-backlog";
+        var devbook = new FakeDevbookReferenceResolver()
+            .Scenario($"{ScenarioPage}#statuses-are-set-up", "Statuses are set up",
+                Part("statuses-are-set-up", "Statuses are set up", ScenarioPartState.Passed))
+            .Scenario(journey, "Set up and fill the backlog",
+                Part("statuses-are-set-up", "Statuses are set up", ScenarioPartState.Passed),
+                Part("an-item-is-moved", "An item is moved", ScenarioPartState.Failed));
+        using var host = await TasksPaneHost.CreateAsync(devbook, Repositories);
+        var row = await host.WriteEntryAsync(Entry);
+        await host.State.SetDevbookReferencesAsync(row, [$"{ScenarioPage}#statuses-are-set-up", journey]);
+
+        // When the open task counts its parts
+        var pane = host.Render();
+
+        // Then the part is counted once
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Equal("1 of 2 passing · not proved", pane.Find("[data-testid='entry-acceptance-count']").TextContent.Trim());
+            Assert.Equal(["Statuses are set up", "An item is moved"],
+                pane.FindAll("[data-testid='entry-acceptance-part']").Select(part => part.QuerySelector(".scenario-checklist__part")!.TextContent.Trim()));
+        });
+    }
+
+    /// <summary>Requirement "A failed part names the step it stopped on",
+    /// .devbook/domain/work/requirements.task.md. A failed part says which step its
+    /// run stopped on, so the row names where it broke without opening the run.</summary>
+    [Fact]
+    public async Task A_run_stopped_on_step_2()
+    {
+        // Given a part whose last run failed on step 2
         var devbook = new FakeDevbookReferenceResolver()
             .Scenario(ScenarioPage, "Set up and fill the backlog",
                 Part("statuses-are-set-up", "Statuses are set up", ScenarioPartState.Passed),
@@ -374,8 +472,10 @@ public sealed class EntryDevbookReferencesTests
         var row = await host.WriteEntryAsync(Entry);
         await host.State.SetDevbookReferencesAsync(row, [ScenarioPage]);
 
+        // When the open task lists its parts
         var pane = host.Render();
 
+        // Then the part's line ends "· step 2"
         pane.WaitForAssertion(() =>
         {
             var rows = pane.FindAll("[data-testid='entry-acceptance-part']");

@@ -62,6 +62,7 @@ Today's quick add SHALL add the words as a task in today's My Day, moving a cloc
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.MyDayPhoneAndDesktopTests.Ticking_a_task_off, integration:dotnet:Backlog.Desktop.UI.UnitTests.MyDayPhoneAndDesktopTests.Unticking_a_task]
 ```
 
 The system SHALL write a phone tick or untick on a task in today's My Day the way the desktop's checkbox writes it, so an untick clears the tick and leaves its status alone.
@@ -83,6 +84,7 @@ The system SHALL write a phone tick or untick on a task in today's My Day the wa
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.MyDayPhoneAndDesktopTests.Ticking_a_repeating_task_off, integration:dotnet:Backlog.Desktop.UI.UnitTests.MyDayPhoneAndDesktopTests.Pulling_the_tick_again, integration:dotnet:Backlog.Desktop.UI.UnitTests.MyDayPhoneAndDesktopTests.Unticking_after_the_next_occurrence_exists]
 ```
 
 The desktop SHALL give a repeating task ticked off on the phone exactly one next occurrence, as its own tick does, however often the tick is pulled and however many desktops pull it.
@@ -112,6 +114,7 @@ The desktop SHALL give a repeating task ticked off on the phone exactly one next
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.TaskPageStepTests.From_the_task_s_page, seam:dotnet:Backlog.Mobile.UI.UnitTests.FocusScreenTests.From_Focus, integration:dotnet:Backlog.Desktop.UI.UnitTests.MyDayPhoneAndDesktopTests.On_the_desktop]
 ```
 
 The system SHALL write a step the phone ticks off, from the task's own page or from Focus, as the status of that step's Sub-Item on the task.
@@ -138,6 +141,7 @@ The system SHALL write a step the phone ticks off, from the task's own page or f
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.MyDayPhoneAndDesktopTests.Moving_a_task_from_its_page]
 ```
 
 The system SHALL take a task the phone moves to tomorrow out of today's My Day on the phone and on the desktop.
@@ -154,6 +158,7 @@ The system SHALL take a task the phone moves to tomorrow out of today's My Day o
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.FocusScreenTests.Opening_Focus_during_the_block]
 ```
 
 Focus SHALL count down every second to the end of the task's block, with the first step not yet ticked off shown as the current step.
@@ -170,6 +175,7 @@ Focus SHALL count down every second to the end of the task's block, with the fir
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.FocusScreenTests.The_last_step, integration:dotnet:Backlog.Desktop.UI.UnitTests.MyDayPhoneAndDesktopTests.Completing_the_task]
 ```
 
 Focus SHALL offer Complete task once every step of the task is ticked off, a press that ticks the task off and returns to Today.
@@ -191,6 +197,7 @@ Focus SHALL offer Complete task once every step of the task is ticked off, a pre
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.MyDayCarryOverBetweenDevicesTests.Yesterday_s_open_task_on_both_heads, integration:dotnet:Backlog.Desktop.UI.UnitTests.MyDayCarryOverBetweenDevicesTests.The_same_task_with_the_switch_on, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.MyDayScopeTests.Taking_a_carried_task_out, seam:dotnet:Backlog.Mobile.UI.UnitTests.CarriedTaskScreenTests.Finishing_a_carried_task_on_the_phone]
 ```
 
 With Clear My Day overnight off, the system SHALL keep an unfinished task picked for an earlier day in today's My Day on every paired device.
@@ -225,6 +232,7 @@ With Clear My Day overnight off, the system SHALL keep an unfinished task picked
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.CarriedTaskScreenTests.Ticked_off_today, integration:dotnet:Backlog.Desktop.UI.UnitTests.MyDayCarryOverBetweenDevicesTests.Ticked_off_yesterday]
 ```
 
 With Clear My Day overnight off, the system SHALL list a task picked for an earlier day under Done today when it was ticked off today, and leave it out when ticked off before today.
@@ -245,6 +253,7 @@ With Clear My Day overnight off, the system SHALL list a task picked for an earl
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.MyDayCarryOverBetweenDevicesTests.Moved_to_tomorrow_with_the_switch_off]
 ```
 
 The system SHALL leave a task picked for a later day out of today's My Day, whatever Clear My Day overnight says.
@@ -259,6 +268,7 @@ The system SHALL leave a task picked for a later day out of today's My Day, what
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.MyDayCarryOverBetweenDevicesTests.Yesterday_s_block]
 ```
 
 The system SHALL show no agenda time for a carried task, on the desktop or the phone.
@@ -275,6 +285,7 @@ The system SHALL show no agenda time for a carried task, on the desktop or the p
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.MyDayCarryOverBetweenDevicesTests.Turning_it_off_on_one_desktop, integration:dotnet:Backlog.Desktop.UI.UnitTests.MyDayCarryOverBetweenDevicesTests.Two_flips_between_syncs]
 ```
 
 The system SHALL bring a change to Clear My Day overnight made on one desktop to every paired device on that device's next pull.
@@ -295,6 +306,7 @@ The system SHALL bring a change to Clear My Day overnight made on one desktop to
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.MyDayPreferencesSyncBetweenDevicesTests.A_newly_paired_desktop, seam:dotnet:Backlog.Mobile.UI.UnitTests.CarriedTaskScreenTests.A_phone_before_any_choice_arrives]
 ```
 
 A device that never set Clear My Day overnight SHALL read it as on and send nothing for it.
@@ -401,6 +413,7 @@ The phone's Today SHALL show each plan in today's My Day as one line heading the
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanMyDayTests.Ready_work_not_picked]
 ```
 
 My Day SHALL list only the tasks and plans the person picked for it, and SHALL suggest none.
@@ -415,6 +428,7 @@ My Day SHALL list only the tasks and plans the person picked for it, and SHALL s
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryScheduleControlsTests.A_new_start]
 ```
 
 The system SHALL keep an agenda time's duration when the desktop changes its start, and its start when the desktop changes its duration.
@@ -429,6 +443,7 @@ The system SHALL keep an agenda time's duration when the desktop changes its sta
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.TaskScreenTests.A_task_picked_for_tomorrow]
 ```
 
 The system SHALL offer a task's steps, Move to tomorrow and Mark done on the phone only while the task is in today's My Day and not yet ticked off.
@@ -443,6 +458,7 @@ The system SHALL offer a task's steps, Move to tomorrow and Mark done on the pho
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.TaskScreenTests.An_untimed_task]
 ```
 
 The system SHALL offer Focus on the phone only for a task with an agenda time today that is not yet ticked off.
@@ -466,6 +482,7 @@ related: [.devbook/domain/work/features.task.md#linked-tasks, .devbook/domain/wo
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.A_GitHub_repository_with_another_repository_set, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.A_spec_manager_product_with_a_repository, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.A_task_brought_in_before_the_repository_was_set]
 ```
 
 The sync SHALL file a target's new linked tasks, and its tasks filed under no repository, under the repository set on that target.
@@ -495,6 +512,7 @@ The sync SHALL file a target's new linked tasks, and its tasks filed under no re
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.The_person_filed_the_task_elsewhere]
 ```
 
 The sync SHALL leave a linked task that is filed under a repository under that repository, whatever repository its target names.
@@ -510,6 +528,7 @@ The sync SHALL leave a linked task that is filed under a repository under that r
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.LinkedTaskFilingByTargetTests.A_GitHub_repository, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.LinkedTaskFilingByTargetTests.A_spec_manager_product]
 ```
 
 The sync SHALL file the linked tasks of a target with no repository set under the target itself when the target is a repository, and under no repository otherwise.
@@ -532,6 +551,7 @@ The sync SHALL file the linked tasks of a target with no repository set under th
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.A_refined_item_on_a_product_with_no_work_status]
 ```
 
 The sync SHALL give a linked task the task status its target's status map holds for the item's source status name, compared without regard to case.
@@ -547,6 +567,7 @@ The sync SHALL give a linked task the task status its target's status map holds 
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.A_status_the_person_left_on_Default]
 ```
 
 The sync SHALL give a linked task whose source status name its target's status map does not hold the status the fixed map gives the item's normalised state.
@@ -562,6 +583,7 @@ The sync SHALL give a linked task whose source status name its target's status m
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.An_archived_item_keeps_its_last_status_name]
 ```
 
 The sync SHALL archive the task of a dropped item, whatever its target's status map holds for the item's source status name.
@@ -577,6 +599,7 @@ The sync SHALL archive the task of a dropped item, whatever its target's status 
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.From_refined_to_in_development]
 ```
 
 The sync SHALL move a linked task when its item moves between two source statuses that its target's status map resolves to different task statuses, even when both normalise to the same state.
@@ -593,6 +616,7 @@ The sync SHALL move a linked task when its item moves between two source statuse
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.Mapping_a_status_that_tasks_are_already_in]
 ```
 
 The sync SHALL leave the status of a linked task whose item has not moved at the source as it is after the person edits its target's status map.
@@ -608,6 +632,7 @@ The sync SHALL leave the status of a linked task whose item has not moved at the
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.A_status_mapped_to_Done_then_reopened]
 ```
 
 The sync SHALL treat a Done that its target's status map gives as the source's Done, so the task is not flagged as finished locally and follows its item's next move at the source.
@@ -622,6 +647,7 @@ The sync SHALL treat a Done that its target's status map gives as the source's D
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.Finished_here_while_the_item_is_refined]
 ```
 
 The sync SHALL leave a linked task the person finished here Done, flagging it done here and open at the source, while its target's status map gives its item's source status anything but Done.
@@ -865,6 +891,7 @@ A sync SHALL file a linked task under the plan its plan label names, and SHALL N
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.LinkedTaskSyncFailureCardTests.The_source_cannot_be_reached]
 ```
 
 The system SHALL write nothing from a failed sync of a connected target, and show on its card why and when it failed until a later sync succeeds.
@@ -880,6 +907,7 @@ The system SHALL write nothing from a failed sync of a connected target, and sho
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.task.md#deleting-the-tasks-of-a-disconnected-source]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.TaskConnectorSettingsTests.Reconnected_while_the_dialog_is_open]
 ```
 
 The system SHALL delete none of a disconnected source's tasks when its target was connected again before the person confirmed Delete tasks.
@@ -935,6 +963,7 @@ When a task is completed, the Projection policy SHALL close every downstream art
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.task.md#issue-projection-and-state-read-back, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md#4-tasks-reads-pull-requests-through-its-own-port]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.GitHubPushFlowTests.A_merge_into_the_default_branch, seam:dotnet:Backlog.Desktop.UI.UnitTests.GitHubPushFlowTests.A_task_entry]
 ```
 
 The system SHALL move a prompt entry to Done once per merge of its linked pull request into the repository's default branch or a plan branch, where its lifecycle allows the move.
@@ -1041,6 +1070,7 @@ The system SHALL create no next occurrence for a repeating task that is created 
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.RecurringTaskTests.The_person_stops_a_repeat]
 ```
 
 The system SHALL create no next occurrence for a ticked occurrence whose successor the person deleted.
@@ -1444,6 +1474,7 @@ When no tag is shared by every task entry of an imported document, the system SH
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.SourceInboxIdTests.A_drafted_entry_stating_ready]
 ```
 
 The system SHALL create the task of an entry drafted from an inbox item at draft, whatever status the entry's text states.
@@ -1458,6 +1489,7 @@ The system SHALL create the task of an entry drafted from an inbox item at draft
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.ImportPlanTests.A_step_finished_before_import]
 ```
 
 The system SHALL create an imported task at the status its entry states, a settled one included, set directly rather than as a lifecycle step.
@@ -1472,6 +1504,7 @@ The system SHALL create an imported task at the status its entry states, a settl
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.ImportPlanTests.An_entry_with_no_status]
 ```
 
 The system SHALL create the task of an entry that states no status, and was not drafted from an inbox item, at ready.
@@ -1486,6 +1519,7 @@ The system SHALL create the task of an entry that states no status, and was not 
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.ImportPlanTests.An_entry_with_no_type]
 ```
 
 The system SHALL create the task of an entry that states no type as a plain task.
@@ -1500,6 +1534,7 @@ The system SHALL create the task of an entry that states no type as a plain task
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.ImportPlanTests.One_entry_after_another]
 ```
 
 The system SHALL turn each order a plan declares between its entries into a task dependency between the tasks it creates, with each local entry reference resolved to the real task id.
@@ -1514,6 +1549,7 @@ The system SHALL turn each order a plan declares between its entries into a task
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.ImportPlanTests.A_plugin_to_install_first]
 ```
 
 The system SHALL write a plan's setup, devbook and manual steps as sub-items of the task they belong to, ordered ahead of the entry they gate.
@@ -1528,6 +1564,7 @@ The system SHALL write a plan's setup, devbook and manual steps as sub-items of 
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.ImportPlanRoadmapIntakeTests.A_task_waiting_on_a_plan_entry]
 ```
 
 The system SHALL report as unresolved a task entry that waits on a plan entry, and a plan entry that waits on a task entry.
@@ -1542,6 +1579,7 @@ The system SHALL report as unresolved a task entry that waits on a plan entry, a
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.ImportPlanAcrossRoadmapTests.Plans_waiting_on_each_other_in_a_circle]
 ```
 
 The system SHALL keep the tasks an import wrote when the roadmap refuses the document's plan entries, and say so in the result.
@@ -1556,6 +1594,7 @@ The system SHALL keep the tasks an import wrote when the roadmap refuses the doc
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.ImportPlanRoadmapIntakeTests.Imported_without_asking]
 ```
 
 The system SHALL lay a document of task entries alone out on the roadmap only when the person asks, as one item per plan tag the entries carry.
@@ -1571,6 +1610,7 @@ The system SHALL lay a document of task entries alone out on the roadmap only wh
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.task.md#repository-resolution-on-import]
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.ImportPlanTests.A_new_repository]
 ```
 
 The system SHALL register a repository name the registry has not seen, with what the plan states about it, before creating the task that names it.
@@ -1586,6 +1626,7 @@ The system SHALL register a repository name the registry has not seen, with what
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.task.md#repository-resolution-on-import]
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.ImportPlanTests.A_mixed_batch]
 ```
 
 The system SHALL give every entry that names no repository the Import dialog's target repository, and keep each entry's own repository where it names one.
@@ -1601,6 +1642,7 @@ The system SHALL give every entry that names no repository the Import dialog's t
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.task.md#re-importing-an-updated-plan]
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.ImportPlanTests.A_dropped_entry]
 ```
 
 The system SHALL delete a re-imported plan's draft and ready tasks, those the new version no longer describes included, and write the new version's entries in their place.
@@ -1616,6 +1658,7 @@ The system SHALL delete a re-imported plan's draft and ready tasks, those the ne
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.task.md#re-importing-an-updated-plan]
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.ImportPlanTests.New_instructions]
 ```
 
 The system SHALL bring an in-progress task of a re-imported plan up to date from its entry, moving its status only when the new version restates one.
@@ -1631,6 +1674,7 @@ The system SHALL bring an in-progress task of a re-imported plan up to date from
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.task.md#re-importing-an-updated-plan]
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.ImportPlanTests.A_restated_status_on_a_finished_task]
 ```
 
 The system SHALL skip a re-imported entry whose task is done or archived, a restated status included.
@@ -1646,6 +1690,7 @@ The system SHALL skip a re-imported entry whose task is done or archived, a rest
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.task.md#re-importing-an-updated-plan]
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.ImportPlanTests.A_hand_tagged_task]
 ```
 
 The system SHALL leave alone a task that carries a re-imported plan's tag but was not created by an import of that plan.
@@ -1810,6 +1855,7 @@ When the same task was edited on two devices, the system SHALL keep on both the 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.SyncedChangeMidEditTests.A_change_arrives_mid_edit]
 ```
 
 The system SHALL apply a synced change to an entry being edited only once the editing is done, rather than replace the text under the caret.
@@ -1936,6 +1982,7 @@ related: [.devbook/domain/work/features.task.md#acceptance-from-scenario-parts, 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.DevbookReferenceResolverTests.A_journey_edited_since_its_run]
 ```
 
 The system SHALL read a scenario part a task references as passed only when its last run passed on the journey as it stands now, and show a part passed before an edit as stale.
@@ -1950,6 +1997,7 @@ The system SHALL read a scenario part a task references as passed only when its 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryDevbookReferencesTests.Every_part_passes]
 ```
 
 The system SHALL leave a task's status unchanged when every scenario part it references passes.
@@ -1964,6 +2012,7 @@ The system SHALL leave a task's status unchanged when every scenario part it ref
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryDevbookReferencesTests.A_run_stopped_on_step_2]
 ```
 
 The system SHALL show beside a failed scenario part the step its last run stopped on, when the run recorded one.
@@ -1978,6 +2027,7 @@ The system SHALL show beside a failed scenario part the step its last run stoppe
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryDevbookReferencesTests.A_part_and_its_journey]
 ```
 
 The system SHALL count a scenario part once when a task references it both directly and through its journey, file or requirement.
@@ -2006,6 +2056,7 @@ The system SHALL open a pressed scenario part's file in the Devbook pane at that
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryDevbookReferencesTests.A_bare_Brain_address]
 ```
 
 The system SHALL refuse a Brain reference on a task that names no note.
@@ -2020,6 +2071,7 @@ The system SHALL refuse a Brain reference on a task that names no note.
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryDevbookReferencesTests.Another_person_s_view]
 ```
 
 The system SHALL resolve a task's Brain reference only from the viewer's own Brain, and show it unresolved rather than as an error to anyone else.
@@ -2041,6 +2093,7 @@ related: [.devbook/domain/work/features.task.md#bulk-editing]
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksBulkEditTests.One_task_already_high]
 ```
 
 The system SHALL change only the chosen field on each selected task, and count a task already holding the target value as unchanged.
@@ -2055,6 +2108,7 @@ The system SHALL change only the chosen field on each selected task, and count a
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksBulkEditTests.Adding_a_tag]
 ```
 
 The system SHALL add the chosen tags to every selected task, or withdraw one named tag from each, and leave each task's other tags as they are.
@@ -2090,6 +2144,7 @@ related: [.devbook/domain/work/features.task.md#open-work-report]
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.OpenWorkSummaryTests.A_tag_pressed]
 ```
 
 The system SHALL count the open-work total over the tasks the repository scope leaves in view, before any status, tag or other filter narrows the list.
@@ -2111,6 +2166,7 @@ related: [.devbook/domain/work/features.task.md#waiting-for-someone, .devbook/do
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.WaitingForScopeTests.Three_waiting_tasks]
 ```
 
 The system SHALL list the open tasks waiting on someone in the Waiting scope by follow-up date, soonest first and undated last.
@@ -2125,6 +2181,7 @@ The system SHALL list the open tasks waiting on someone in the Waiting scope by 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.WaitingForScopeTests.Clearing_who]
 ```
 
 The system SHALL clear a task's follow-up date whenever the person clears who the task waits on.
@@ -2146,6 +2203,7 @@ related: [.devbook/domain/work/features.task.md#next-actions, .devbook/domain/wo
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.NextActionsScopeTests.A_task_with_two_contexts]
 ```
 
 The system SHALL list each next action once, under its first Context by name, with the tasks of no context last and rank deciding the order within a group.
@@ -2167,6 +2225,7 @@ related: [.devbook/domain/work/features.task.md#board-view]
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPaneBoardTests.A_finished_plan]
 ```
 
 The system SHALL draw a Board column by plan only for a plan with unfinished work in view, and show no ticked-off or archived task there.
@@ -2181,6 +2240,7 @@ The system SHALL draw a Board column by plan only for a plan with unfinished wor
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPaneBoardTests.Ready_dropped_on_Done]
 ```
 
 The system SHALL take a card dropped on another status column only when the task lifecycle allows that move, as the task's status picker would make it.
@@ -2202,6 +2262,7 @@ related: [.devbook/domain/work/features.task.md#tasks-on-the-calendar, .devbook/
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.A_task_finished_late]
 ```
 
 The system SHALL show on the Calendar a finished task struck through, and only an open task past its due date as overdue.
@@ -2216,6 +2277,7 @@ The system SHALL show on the Calendar a finished task struck through, and only a
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.A_drag_to_Friday]
 ```
 
 The system SHALL set a task's due date to the day it is dropped on in the Calendar.
@@ -2230,6 +2292,7 @@ The system SHALL set a task's due date to the day it is dropped on in the Calend
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.TasksCalendarTasksTests.An_archived_task]
 ```
 
 The system SHALL leave an archived task off the Calendar's Tasks layer.
@@ -2244,6 +2307,7 @@ The system SHALL leave an archived task off the Calendar's Tasks layer.
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.TasksCalendarTasksTests.A_weekly_task]
 ```
 
 The system SHALL draw a recurring task on the Calendar on its due date only, and no later occurrence before it is spawned.
@@ -2265,6 +2329,7 @@ related: [.devbook/domain/work/features.task.md#search-filter-and-organize, .dev
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.Opening_the_roadmap]
 ```
 
 The system SHALL let the repository scope hold several repositories while a screen that can show several is in front, and narrow it to one on the roadmap and on Tools.
@@ -2279,6 +2344,7 @@ The system SHALL let the repository scope hold several repositories while a scre
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksRepositoryScopeTests.Brain_pressed]
 ```
 
 The system SHALL show only the tasks filed against no repository, in every view that reads the scope, while the Brain chip alone is pressed.
@@ -2293,6 +2359,7 @@ The system SHALL show only the tasks filed against no repository, in every view 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_repository_removed]
 ```
 
 The system SHALL reopen on the repository scope last chosen on this device, in the order chosen, dropping any repository no longer configured.
@@ -2307,6 +2374,7 @@ The system SHALL reopen on the repository scope last chosen on this device, in t
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_Board_last]
 ```
 
 The system SHALL reopen on the view last chosen in the header's view switch, and on Tasks when none was.
@@ -2321,6 +2389,7 @@ The system SHALL reopen on the view last chosen in the header's view switch, and
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TagFilterTests.Pressing_a_plan_further_along]
 ```
 
 The system SHALL lead the tag strip with the pressed plan, carrying a button that copies its plan tag verbatim, and offer no copy for No plan or a general tag.
@@ -2335,6 +2404,7 @@ The system SHALL lead the tag strip with the pressed plan, carrying a button tha
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TypeFilterCountTests.No_open_ideas]
 ```
 
 The system SHALL offer in the source and type filters only the values with open work in view, plus the one pressed.
@@ -2356,6 +2426,7 @@ related: [.devbook/domain/work/features.task.md#backup-to-a-repository, .devbook
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BackupWorkerTests.No_change_since_the_last_backup]
 ```
 
 The system SHALL skip a backup that would commit exactly what the backup repository already holds.
@@ -2370,6 +2441,7 @@ The system SHALL skip a backup that would commit exactly what the backup reposit
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BackupWorkerTests.Closed_at_backup_time]
 ```
 
 The system SHALL take a scheduled backup missed while the app was closed shortly after the app next opens.
@@ -2384,6 +2456,7 @@ The system SHALL take a scheduled backup missed while the app was closed shortly
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BackupWorkerTests.A_backup_runs]
 ```
 
 The system SHALL leave the backlog on the machine unchanged when taking or failing a backup.
@@ -2405,6 +2478,7 @@ related: [.devbook/domain/work/features.task.md#checkpoint-before-an-agents-writ
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.HostComposition.UnitTests.AgentCheckpointWriteTests.The_disk_is_full]
 ```
 
 The system SHALL log a checkpoint it cannot take and carry on with the agent's write.
@@ -2419,6 +2493,7 @@ The system SHALL log a checkpoint it cannot take and carry on with the agent's w
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BackupWorkerTests.Checkpoints_on_the_machine]
 ```
 
 The system SHALL leave the checkpoints out of every backup.
