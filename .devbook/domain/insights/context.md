@@ -14,6 +14,8 @@ its code is `Backlog.Modules.Insights`. The screen and its settings page are nam
 Insights; a surface id, settings address or shell file stored as `dashboard` by an older
 build still reads as Insights (§10).
 
+It has no journey: the dashboard only reads work that the other contexts' journeys already walk, and the backlog works without it, so its requirements are proved below the end-to-end level.
+
 Inside the boundary: the productivity ledger and the summaries read off it, the
 dashboard that reads across the other contexts and points at what needs the person,
 and the choices that shape how a week is read: the weekly reset of the assistant's

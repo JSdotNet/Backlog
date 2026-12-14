@@ -16,6 +16,8 @@ Dev PC Management supports multiple development PCs from a single interface:
   [tool catalog](features.md#copilot-tool-catalog) declares;
 - trigger remote updates.
 
+It has no journey: the backlog works without it, an optional area, and an end-to-end run cannot wake or update a real machine, so its requirements are proved below the end-to-end level.
+
 Outside it: which agent ran on a machine, where, and for how long. That is
 [Sessions](../sessions/domain.session-log.md#session-log)' question. "Which agent worked
 where" is a different question in a different language from "how is this PC
