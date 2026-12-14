@@ -83,6 +83,7 @@ public sealed class AgentCheckpointWriteTests
     }
 
     /// <summary>The exceptions <see cref="AgentCheckpoints"/> logged at warning.</summary>
+    // Differs from RecordingLogger: it locks its list, because the host logs from its own threads while the test reads it.
     private sealed class WarningLog : ILogger<AgentCheckpoints>
     {
         public List<Exception?> Warnings { get; } = [];

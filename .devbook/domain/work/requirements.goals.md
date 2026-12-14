@@ -133,7 +133,7 @@ The system SHALL show a goal as At risk while an open impediment holds back one 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalForecastingTests.Nothing_done_in_four_iterations_with_open_items_is_at_risk_with_no_landing_date, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsTextTests.A_goal_line_drops_plus_nought_and_a_missing_landing, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsViewTests.Nothing_done_for_a_month]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalForecastingTests.Nothing_done_in_four_iterations_with_open_items_is_at_risk_with_no_landing_date, unit:dotnet:Backlog.UI.Components.UnitTests.GoalsTextTests.A_goal_line_drops_plus_nought_and_a_missing_landing, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsAreaViewTests.Nothing_done_for_a_month]
 ```
 
 The system SHALL show a goal that had no item done in the last four iterations and still has open items as At risk, with no landing date.
@@ -179,7 +179,7 @@ The system SHALL list under No goal each task in progress and each open pull req
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsViewTests.A_goal_whose_work_is_in_another_repository]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsAreaViewTests.A_goal_whose_work_is_in_another_repository]
 ```
 
 The system SHALL list every goal in the Goals view whatever the header's repository scope.
@@ -209,7 +209,7 @@ The system SHALL say the Goals view is empty and offer New goal when no goal is 
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsViewTests.Opening_the_view, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsViewTests.Opening_another_goal]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsAreaViewTests.Opening_the_view, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsAreaViewTests.Opening_another_goal]
 ```
 
 The system SHALL keep one goal open at a time in the Goals view, the first when the view opens, listing what it holds under Plan, Tasks and Pull requests.
@@ -231,7 +231,7 @@ The system SHALL keep one goal open at a time in the Goals view, the first when 
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsViewTests.A_goal_at_five_of_nine]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsAreaViewTests.A_goal_at_five_of_nine]
 ```
 
 The system SHALL draw each goal's bar from its items done, in progress, blocked and not started, and say the four amounts in words to a screen reader.
@@ -697,7 +697,7 @@ related: [.devbook/domain/work/features.goals.md#choosing-the-iteration]
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsViewTests.A_Monday_stand_up]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsAreaViewTests.A_Monday_stand_up]
 ```
 
 The system SHALL, with Day chosen, read the next window as today when today is a working day, and the last window as the working day before it.
@@ -712,7 +712,7 @@ The system SHALL, with Day chosen, read the next window as today when today is a
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsViewTests.Read_on_a_Saturday]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsAreaViewTests.Read_on_a_Saturday]
 ```
 
 The system SHALL, with Week chosen, read each window as Monday to Friday, and on a day outside every window take the next window as the first one after today.
@@ -748,7 +748,7 @@ The system SHALL, with 2 weeks chosen, read each window as fourteen days startin
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsViewTests.Read_in_October]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsAreaViewTests.Read_in_October]
 ```
 
 The system SHALL, with Month chosen, read each window as one calendar month.
@@ -864,7 +864,7 @@ The system SHALL tag Planned with the planned items' `effort:` added up, then th
 ```meta
 type: requirement
 related: [.devbook/domain/work/domain.md#pace]
-tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsViewTests.No_pace_yet]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsAreaViewTests.No_pace_yet]
 ```
 
 The system SHALL tag Planned with the planned points alone when the person has no pace.
@@ -879,7 +879,7 @@ The system SHALL tag Planned with the planned points alone when the person has n
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsViewTests.A_week_at_18_points_in_words]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsAreaViewTests.A_week_at_18_points_in_words]
 ```
 
 The system SHALL title the points tag in words, naming the planned points and what the person usually finishes in the iteration's period.
@@ -929,7 +929,7 @@ The system SHALL list under Impediments every open impediment, with its state, w
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsViewTests.Checking_again_on_Tuesday]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsAreaViewTests.Checking_again_on_Tuesday]
 ```
 
 The system SHALL show an open impediment's check-again date, such as "check Tue", in place of its age on its stand-up line.
@@ -971,7 +971,7 @@ The system SHALL let a person add or edit an open impediment's note in place on 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.UI.Components.UnitTests.StandUpClipboardTests, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsViewTests.Pasting_into_Teams]
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.StandUpClipboardTests, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsAreaViewTests.Pasting_into_Teams]
 ```
 
 The system SHALL put the four blocks on the clipboard on the desktop as plain text, each heading with its count.
@@ -1330,7 +1330,7 @@ related: [.devbook/domain/work/features.goals.md#pull-request-status, .devbook/d
 ```meta
 type: requirement
 related: [.devbook/domain/repositories/features.md#pull-request-status]
-tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsViewTests.An_open_pull_request_on_a_goal, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsViewTests.A_merged_pull_request_on_a_goal]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsAreaViewTests.An_open_pull_request_on_a_goal, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalsAreaViewTests.A_merged_pull_request_on_a_goal]
 ```
 
 The system SHALL draw every pull request row in the Goals view from the status Repositories publishes for that pull request, so the row shows the same checks, approvals and state as the pull requests pane.

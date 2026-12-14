@@ -20,7 +20,7 @@ namespace Backlog.Modules.Work.UnitTests.Goals;
 /// the pace faked at the module's ports. Today is Monday 19 October 2026 unless a test
 /// says otherwise.
 /// </summary>
-public sealed class GoalsViewTests : IDisposable
+public sealed class GoalsAreaViewTests : IDisposable
 {
     private readonly BunitContext _context = new();
     private readonly InMemoryGoalRepository _goals = new();
@@ -30,7 +30,7 @@ public sealed class GoalsViewTests : IDisposable
     private readonly ScriptedPace _pace = new();
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 10, 19, 9, 0, 0, TimeSpan.Zero));
 
-    public GoalsViewTests()
+    public GoalsAreaViewTests()
     {
         _time.SetLocalTimeZone(TimeZoneInfo.Utc);
         _context.JSInterop.Mode = JSRuntimeMode.Loose;
