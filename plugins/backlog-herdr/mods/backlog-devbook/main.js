@@ -44,6 +44,7 @@ import { adrArtboard, readRecordFacts, recordTile, recordTitle } from "./adr-art
 import { qualityArtboard, readQualityFacts } from "./quality-artboard.js";
 import { isQualityChapter } from "./quality-view.js";
 import { requirementBody, requirementSwitch } from "./requirement-pane.js";
+import { arc42Body, arc42Strip, arc42Switch } from "./arc42-pane.js";
 import { sessionIdOf, transcriptOf, utf8 } from "./claude-session.js";
 import {
   RELATED_COLOUR, changedChapters, changedHeadings, diffChanges, emptySessionFacts, foldSessionText, kindOf, noteIdOf, postedNotesOf, relatedChapters,
@@ -302,8 +303,12 @@ export default class DevbookTab extends View {
     const record = await this.recordFacts(open.path, markdown);
     if (this.open?.path !== open.path || this.root !== root || this.repository !== repository) return;
     // A selection's range is the body's: once the title or meta above it changed length, it no
-    // longer points at the words the reader chose.
-    if (this.selection?.path === open.path && bodyStart(markdown) !== this.selection.offset) this.selection = null;
+    // longer points at the words the reader chose. A selection in one block of the arc42 view holds
+    // while that block's text still stands at its offset.
+    const sel = this.selection?.path === open.path ? this.selection : null;
+    if (sel && (typeof sel.block === "string"
+      ? markdown.slice(sel.offset, sel.offset + sel.block.length) !== sel.block
+      : bodyStart(markdown) !== sel.offset)) this.selection = null;
     this.open = { ...this.open, markdown, changedHere, record, model: chapterOf(open.path, markdown) };
   }
 
@@ -685,19 +690,25 @@ export default class DevbookTab extends View {
     const offset = bodyStart(md);
     // A requirements or invariants chapter opens as the Requirement view (./requirement-pane.js).
     const ruled = requirementBody(this, t, path);
-    let view = ruled ?? this.body(t, path, md.slice(offset), offset);
+    // The quality chapter has an artboard of its own (below), so it is no arc42 view.
+    const quality = !ruled && Boolean(this.open.model) && isQualityChapter(this.open.model, md);
+    // A numbered arc42 chapter opens as the arc42 view (./arc42-pane.js), its blocks selectable.
+    const arc42 = ruled || quality ? null : arc42Body(this, t, path);
+    let view = ruled ?? arc42 ?? this.body(t, path, md.slice(offset), offset);
     const range = this.selection?.path === path ? this.selection.range : null;
-    if (range && !ruled) view = view.highlight_range(range.start, range.end, t.selection);
+    if (range && !ruled && !arc42) view = view.highlight_range(range.start, range.end, t.selection);
     // A decision or debt record reads as the Adr artboard, its whole text behind a toggle.
     if (!ruled && recordOf(path) && this.open.model) view = adrArtboard(this, t, { path, markdown: md, model: this.open.model, facts: this.open.record ?? null, text: view });
     // The quality chapter reads as the Quality artboard, one card per scenario.
-    else if (!ruled && this.open.model && isQualityChapter(this.open.model, md)) view = qualityArtboard(this, t, { path, markdown: md, model: this.open.model, facts: this.open.record ?? null, text: view });
-    const ruleSwitch = requirementSwitch(this, t, path);
+    else if (quality) view = qualityArtboard(this, t, { path, markdown: md, model: this.open.model, facts: this.open.record ?? null, text: view });
+    const ruleSwitch = requirementSwitch(this, t, path) ?? (quality ? null : arc42Switch(this, t, path));
+    const strip = quality ? null : arc42Strip(this, t, path);
     // An archived repository's devbook is read-only: Backlog refuses a note there. A worktree with
     // no GitHub remote has no devbook in Backlog to post one to.
     const archived = this.chapters?.archived === true || !this.repository;
     const changedHere = this.open.changedHere ?? [];
     return pane
+      .when(Boolean(strip), (el) => el.child(strip))
       .child(this.header(t, path, this.open.model ?? null))
       .when(Boolean(ruleSwitch), (el) => el.child(ruleSwitch))
       .when(changedHere.length > 0, (el) => el.child(v_flex().gap(4)
@@ -717,11 +728,13 @@ export default class DevbookTab extends View {
 
   // The chapter's body below its header, as Markdown — a requirements or invariants chapter opens
   // as requirement-pane.js's view instead; a selection's range is the body's, `offset` where the
-  // body starts in the file.
-  body(_t, path, markdown, offset) {
-    return TextView.markdown(`devbook-md-${path}`, markdown).selectable(true).on_selection_change((s, cx) => {
+  // body starts in the file. The arc42 view (arc42-pane.js) calls it once per block, `block` true:
+  // each block its own id, and its selection keeps the block's text.
+  body(_t, path, markdown, offset, block = false) {
+    const id = block ? `devbook-md-${path}@${offset}` : `devbook-md-${path}`;
+    return TextView.markdown(id, markdown).selectable(true).on_selection_change((s, cx) => {
       if (s?.text) {
-        this.selection = { path, text: s.text, range: s.range ?? null, offset };
+        this.selection = { path, text: s.text, range: s.range ?? null, offset, ...(block ? { block: markdown } : {}) };
         this.said = null;
         cx.notify();
       }
