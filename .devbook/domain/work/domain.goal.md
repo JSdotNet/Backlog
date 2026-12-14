@@ -65,7 +65,7 @@ How much of a goal is [delivered](domain.md#delivered), as `done/total` over its
 - [an attached plan counts each of its entries](requirements.goals.md#requirement-an-attached-plan-counts-each-of-its-entries);
 - [an attached task counts once with its pull requests](requirements.goals.md#requirement-an-attached-task-counts-once-with-its-pull-requests);
 - [an attached pull request counts once](requirements.goals.md#requirement-an-attached-pull-request-counts-once);
-- [an attached session counts once with its tasks and pull request](requirements.goals.md#requirement-an-attached-session-counts-once-with-its-tasks-and-pull-request);
+- an attached session counts once with its tasks and pull request, a promise that waits for session attachments to be built ([ADR 0037](../../arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md));
 - [a task in an attached plan counts once](requirements.goals.md#requirement-a-task-in-an-attached-plan-counts-once).
 
 Beside `done/total` it carries how the open items stand: doing, blocked and to do. An open session is blocked when one of its linked tasks is marked blocked. It is doing when it is running or stalled, its pull request is open or a draft, or a linked task is in progress. Otherwise it is to do. It also carries how many items were done in the last iteration, shown as `+3`. Equality is by value.

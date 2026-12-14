@@ -125,6 +125,43 @@ public sealed class TasksSessionRequestTests
         });
     }
 
+    /// <summary>
+    /// requirements.task.md#requirement-a-row-keeps-its-status-pill-and-ends-in-copy-and-queue:
+    /// the row a reader hovers. bUnit has no pointer, so this holds the markup the hover
+    /// reaches through: the quiet row, its pill and badges, and the copy then the queue
+    /// at its end. That the copy shows only under hover or focus is the stylesheet's,
+    /// pinned by <c>QuietTaskRowStylesheetTests</c>.
+    /// </summary>
+    [Fact]
+    public async Task Hovering_a_row()
+    {
+        // Given: a Ready prompt entry with a plan badge and a tag badge, not hovered.
+        var (host, _, _) = await HostAsync();
+        using var _host = host;
+        var row = await host.WriteEntryAsync(
+            "# Export the invoices\n`prompt` `!ready` `+bank-integration` `#finance` `repo:" + Backlog + "`\n\nBuild it.\n");
+
+        // When: the person hovers its row, the quiet row the pane draws.
+        var pane = host.Render();
+        var item = RowOf(pane, row);
+
+        // Then: the row shows its "Ready" pill with both badges.
+        Assert.Contains("task-item--quiet", item.ClassList);
+        var pill = item.QuerySelector(".task-item__actions [data-testid='row-status-badge']")
+            ?? throw new Xunit.Sdk.XunitException("The row has no status pill.");
+        Assert.Contains("badge--status-ready", pill.ClassList);
+        Assert.Equal("Ready", pill.QuerySelector("select")!.GetAttribute("value"));
+        var chips = item.QuerySelectorAll(".task-item__meta .tag-chip").Select(chip => chip.TextContent.Trim()).ToList();
+        Assert.Contains("+bank-integration", chips);
+        Assert.Contains(chips, chip => chip.Contains("finance", StringComparison.Ordinal));
+
+        // And: it shows the copy button beside its queue button, the two last on the row.
+        var trailing = RowIcon(pane, row).Closest(".task-item__trailing")!;
+        Assert.Null(trailing.NextElementSibling);
+        Assert.Contains("task-item__copy", trailing.PreviousElementSibling!.ClassList);
+        Assert.NotNull(trailing.PreviousElementSibling!.QuerySelector(".task-item__copy-button"));
+    }
+
     [Fact]
     public async Task While_the_press_is_on_its_way_both_icons_stay_focusable_and_say_they_are_busy()
     {
