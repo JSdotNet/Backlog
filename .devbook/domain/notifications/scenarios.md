@@ -22,7 +22,7 @@ that needs the person waits for ever.
 - **Given** an agent on the desktop asks "Run the migration against staging?" with the choices Yes and No
 - **When** the person opens the centre
 - **Then** it lists the question as open
-- **And** Show settled counts no settled notification
+- **And** no settled notification is listed
 
 ![The centre listing the agent's open question](shot:question-in-centre)
 
@@ -88,4 +88,4 @@ its gate until the person is back at the desk.
 - **Then** the desktop accepts the reply as the answer
 - **And** the run's Personal Validation records the approval
 
-![The run's Personal Validation stage reading approved](shot:approved-from-phone)
+![The phone showing the approval answered from it](shot:approved-from-phone)
