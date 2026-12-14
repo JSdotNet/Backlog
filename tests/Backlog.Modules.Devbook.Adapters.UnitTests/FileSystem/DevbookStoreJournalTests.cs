@@ -134,6 +134,23 @@ public sealed class DevbookStoreJournalTests : IDisposable
         Assert.Equal("Check the numbers.", restored.Body);
     }
 
+    [Fact]
+    public async Task Restoring_a_resolve_keeps_the_passage_the_remark_was_left_on()
+    {
+        DevbookAnnotation note;
+        using (ChangeContext.Begin(ChangeActor.Person, "noting"))
+        {
+            note = _remarks.Add(Repository, Chapter, 0, Host, quote: "the numbers hold");
+            _remarks.Edit(note.Id, "Check the numbers.");
+        }
+
+        var agent = Agent("devbook_resolve_note", () => _remarks.SetResolved(note.Id, true));
+
+        await _restore.RestoreAsync(agent.Id, NoOverrides, Token);
+
+        Assert.Equal("the numbers hold", Assert.Single(new DevbookAnnotationStore(_temp.Path).List(Repository, Chapter)).Quote);
+    }
+
     /// <summary>Removing the resolved notes is a write of the agent's change set
     /// like any other: restoring it brings each removed note back as it was,
     /// still resolved, and leaves the open one alone.</summary>

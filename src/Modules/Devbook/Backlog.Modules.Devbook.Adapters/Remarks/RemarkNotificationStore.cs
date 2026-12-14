@@ -67,8 +67,9 @@ public sealed partial class RemarkNotificationStore(
         string author,
         string? blockHash = null,
         DevbookAnnotationKind kind = DevbookAnnotationKind.Comment,
-        string? branch = null) =>
-        _inner.Add(repositoryAlias, chapterPath, blockIndex, author, blockHash, kind, branch);
+        string? branch = null,
+        string? quote = null) =>
+        _inner.Add(repositoryAlias, chapterPath, blockIndex, author, blockHash, kind, branch, quote);
 
     public void Edit(Guid id, string body) => _inner.Edit(id, body);
 

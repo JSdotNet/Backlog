@@ -44,6 +44,14 @@ namespace Backlog.Modules.Devbook.Abstractions;
 /// before the field existed — and the name for a named-branch snapshot, so a
 /// remark left on a branch shows on that branch and nowhere else.
 /// </para>
+/// <para>
+/// <see cref="Quote"/> is the passage the reader had selected inside the block when
+/// they left the remark, kept as <see cref="QuoteOf"/> shapes it, or null when nothing
+/// was selected. It is context for whoever reads the remark later — most of all once
+/// the passage has changed and the remark shows at the end of the chapter — and never
+/// the anchor: the block index and <see cref="BlockHash"/> alone decide where a remark
+/// belongs. It is set once, when the remark is added; an edit changes the body alone.
+/// </para>
 /// </summary>
 public sealed record DevbookAnnotation(
     Guid Id,
@@ -58,8 +66,35 @@ public sealed record DevbookAnnotation(
     DateTimeOffset? DeletedAt = null,
     string? BlockHash = null,
     DevbookAnnotationKind Kind = DevbookAnnotationKind.Comment,
-    string? Branch = null) : IAggregateRoot
+    string? Branch = null,
+    string? Quote = null) : IAggregateRoot
 {
+    /// <summary>The longest <see cref="Quote"/> a remark keeps, the ellipsis included: about
+    /// three lines of a remark card, which is all the card shows of it.</summary>
+    public const int QuoteLength = 300;
+
+    /// <summary>
+    /// The one shape a quote is kept in, whatever a view sent: whitespace runs collapse to a
+    /// single space, the ends are trimmed, and text past <see cref="QuoteLength"/> is cut to
+    /// one character short of it with an ellipsis added. A selection with no words in it is
+    /// no quote at all.
+    /// </summary>
+    public static string? QuoteOf(string? selected)
+    {
+        if (string.IsNullOrWhiteSpace(selected)) return null;
+
+        var quote = string.Join(' ', selected.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+        if (quote.Length <= QuoteLength) return quote;
+
+        // Never between the two halves of a surrogate pair: a lone half is not text,
+        // and the wire refuses it.
+        var cut = QuoteLength - 1;
+        if (char.IsHighSurrogate(quote[cut - 1])) cut--;
+
+        return string.Concat(quote.AsSpan(0, cut), "…");
+    }
+
     /// <summary>One spelling for "the default branch": a blank name is none, and a
     /// named one is trimmed. Every store keys a remark's branch through this, so a
     /// caller holding <c>""</c> and one holding null ask the same question.</summary>

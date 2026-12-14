@@ -56,6 +56,12 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 /// <param name="Branch">The branch the chapter was read from when the remark was
 /// left, or null for the default branch — which is what a payload without the
 /// member, from an older build, means too.</param>
+/// <param name="Quote">The passage the reader had selected inside the block when
+/// the remark was left, as plain text, or null when nothing was. Context for the
+/// reader, never part of the anchor. Optional and trailing for the reason
+/// <paramref name="BlockHash"/> is: a payload without it, from an older build or
+/// through a service deployed before it existed, reads as no quote. A tombstone
+/// carries none, as it carries no body.</param>
 public sealed record AnnotationPayload(
     string RepositoryAlias,
     string ChapterPath,
@@ -66,7 +72,8 @@ public sealed record AnnotationPayload(
     bool Resolved,
     string? BlockHash = null,
     string? Kind = null,
-    string? Branch = null);
+    string? Branch = null,
+    string? Quote = null);
 
 /// <summary>
 /// One remark's state at one moment, as a device pushes it or pulls it. The
