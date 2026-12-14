@@ -20,6 +20,7 @@ related: [.devbook/domain/devbook/features.md#unified-search]
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneUnifiedSearchTests.Everywhere]
 ```
 
 The system SHALL group search results by the devbook they came from and put the Brain's group first.
@@ -34,6 +35,7 @@ The system SHALL group search results by the devbook they came from and put the 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneUnifiedSearchTests.Brain_only]
 ```
 
 The system SHALL search only the Brain under the Brain chip and only one repository's devbook under that repository's chip.
@@ -48,6 +50,7 @@ The system SHALL search only the Brain under the Brain chip and only one reposit
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneUnifiedSearchTests.A_repository_with_no_index]
 ```
 
 The system SHALL name a source whose database has not been built as not searchable, beside the groups of the sources that answered, rather than leave it out.
@@ -62,6 +65,7 @@ The system SHALL name a source whose database has not been built as not searchab
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_repository_chapter_found_on_the_Brain]
 ```
 
 The system SHALL open a result in the devbook it came from, moving the pane to that devbook when it shows another, and SHALL leave the header's scope and the task filter unchanged.
@@ -87,6 +91,7 @@ related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.SettingsReviewFolderTests.A_path_typed_the_Windows_way, seam:dotnet:Backlog.Desktop.UI.UnitTests.SettingsReviewFolderTests.A_path_that_leaves_the_repository, seam:dotnet:Backlog.Desktop.UI.UnitTests.SettingsReviewFolderTests.A_folder_inside_the_devbook, seam:dotnet:Backlog.Desktop.UI.UnitTests.SettingsReviewFolderTests.The_same_folder_twice]
 ```
 
 The system SHALL save a review folder only as a forward-slash path inside the repository, refusing one that is absolute, climbs out, is empty, lies in a devbook or backlog folder, has an unread segment, or is already listed.
@@ -121,6 +126,7 @@ The system SHALL save a review folder only as a forward-slash path inside the re
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_section_points_into_the_review_folder, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_record_s_state_from_either_tab, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.No_section_reads_the_file]
 ```
 
 The system SHALL keep a review folder file's remarks under the name a devbook section gives that file, or else its repository path, and a record's state under its repository path, so both tabs read the same.
@@ -151,6 +157,7 @@ The system SHALL keep a review folder file's remarks under the name a devbook se
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_clone_with_editing_on]
 ```
 
 The system SHALL offer no edit on a review folder's file, even when the repository has a local clone and [Devbook editing](context.md#devbook-editing) is on.
@@ -167,6 +174,7 @@ The system SHALL offer no edit on a review folder's file, even when the reposito
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/domain/devbook/domain.md#devbook-subject]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.Any_other_file]
 ```
 
 While [Devbook status](context.md#devbook-status) is on, the system SHALL offer a decision record's state on a Markdown file directly in a review folder's `adr/` folder, a debt record's state directly in `tdr/`, and no state elsewhere.
@@ -191,6 +199,7 @@ While [Devbook status](context.md#devbook-status) is on, the system SHALL offer 
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md]
+tests: [seam:dotnet:Backlog.Infrastructure.GitHub.UnitTests.ReviewFolderSettingsTests.A_device_with_no_clone, seam:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_device_with_no_clone]
 ```
 
 The system SHALL carry a repository's review folders to every device the person's backlog syncs to, as part of the repository's registry entry.
@@ -205,6 +214,7 @@ The system SHALL carry a repository's review folders to every device the person'
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.Nothing_switched_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.Only_a_review_folder]
 ```
 
 The system SHALL say there is nothing to browse for a repository with no area switched on and no review folder listed, and show each listed review folder's tab even when no area is on.
@@ -225,6 +235,7 @@ The system SHALL say there is nothing to browse for a repository with no area sw
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneUnifiedSearchTests.A_word_only_a_review_folder_holds]
 ```
 
 The system SHALL leave a review folder's files out of every devbook search.
@@ -305,7 +316,7 @@ While [Devbook status](context.md#devbook-status) is on, the system SHALL show a
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.UI.Components.UnitTests.MetadataReaderContractTests.An_extension_keeps_its_authors_casing_and_its_value_verbatim, unit:dotnet:Backlog.UI.Components.UnitTests.DevbookMetadataFindingsTests.Extension_keys_are_never_validated]
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.MetadataReaderContractTests.An_extension_keeps_its_authors_casing_and_its_value_verbatim, unit:dotnet:Backlog.UI.Components.UnitTests.DevbookMetadataFindingsTests.Extension_keys_are_never_validated, seam:dotnet:Backlog.UI.Components.UnitTests.MetadataViewContractTests.A_plugin_s_own_key]
 ```
 
 The system SHALL show every `ext.` key of a chapter's metadata with its key and value exactly as written, and report no finding about it.
@@ -419,6 +430,7 @@ Proved by: scenarios.md#a-screenshot-names-the-evidence-commit-it-came-from
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuReadingOrderTests.A_file_that_lists_an_order]
 ```
 
 The system SHALL order an area's documents by the convention alone, each folder's introducing document first, then numbered chapters by number, the usual chapters in place and the rest by name, ignoring any order a file writes down.
@@ -433,6 +445,7 @@ The system SHALL order an area's documents by the convention alone, each folder'
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProposalDecisionTests.A_change_edited_after_approval]
 ```
 
 The system SHALL list each change proposal in the Instructions area's Proposals tab with its state and who decided it and when, offer Approve and Accept, and show a decision at a fingerprint the change has since left as lapsed.
@@ -447,6 +460,7 @@ The system SHALL list each change proposal in the Instructions area's Proposals 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewDemoTests.A_page_s_own_demo]
 ```
 
 The system SHALL show a bounded context's click demo with the page it pairs with, by its file name or a chapter's `demo` field, in a frame isolated from the app, with a chip for each place the chapter names.
@@ -461,6 +475,7 @@ The system SHALL show a bounded context's click demo with the page it pairs with
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuTreeViewTests.One_journey_never_run]
 ```
 
 The system SHALL mark a scenarios file in the menu with one dot reading the first of never run, stale and failed that any of its journeys is, and passed only when every journey passed.
@@ -475,6 +490,7 @@ The system SHALL mark a scenarios file in the menu with one dot reading the firs
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewFilePageTests.A_journey_edited_since_its_run]
 ```
 
 The system SHALL show a journey's run as stale when the signature it proved differs from the journey as read now, or when the run proves no signature.
@@ -489,6 +505,7 @@ The system SHALL show a journey's run as stale when the signature it proved diff
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_part_from_a_task_s_checklist]
 ```
 
 The system SHALL open a journey at the part a reference names, marked and scrolled into view, and keep the mark until the reader picks another chapter.
@@ -503,6 +520,7 @@ The system SHALL open a journey at the part a reference names, marked and scroll
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookScenarioImageSourcesTests.An_unknown_label]
 ```
 
 The system SHALL show, in place of a `scenario:` or `shot:` image it cannot draw, that the scenarios file is missing, that the label is unknown with the file's labels listed, or that the run never captured it.
@@ -1368,6 +1386,7 @@ The system SHALL show beside an ADR or TDR on the surface where it lands on the 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42SurfaceTests.A_record_with_no_status]
 ```
 
 The system SHALL head the decision log with an All, Accepted and Proposed filter, each with its count, Accepted keeping the decisions in force and every record that states no status.
@@ -1392,6 +1411,7 @@ related: [.devbook/domain/devbook/features.md#technology-view]
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyDevbookPanelTests.Opening_the_Technology_area]
 ```
 
 The system SHALL show the Technology area as five views, Overview, Dependencies, Complexity, Clusters and Type lenses, switched from one tab bar, with no Atlas or Layers tab.
@@ -1407,6 +1427,7 @@ The system SHALL show the Technology area as five views, Overview, Dependencies,
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.From_Overview_to_Dependencies, integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.From_Clusters_back_to_Overview]
 ```
 
 The system SHALL keep the technology selected in one Technology view selected when the reader switches to another.
@@ -1427,6 +1448,7 @@ The system SHALL keep the technology selected in one Technology view selected wh
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.A_technology_three_others_sit_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.A_leaf]
 ```
 
 The system SHALL show as a technology's Used by the number of technologies whose `depends-on` names it.
@@ -1447,6 +1469,7 @@ The system SHALL show as a technology's Used by the number of technologies whose
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.A_user_reached_two_ways]
 ```
 
 The system SHALL show as a technology's Breaks if it changes the number of technologies that reach it through `depends-on` at any distance, each counted once.
@@ -1463,6 +1486,7 @@ The system SHALL show as a technology's Breaks if it changes the number of techn
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.A_framework_three_deep, integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.A_foundation]
 ```
 
 The system SHALL show as a technology's Rests on the number of technologies it reaches through `depends-on` at any distance, each counted once.
@@ -1485,6 +1509,7 @@ The system SHALL show as a technology's Rests on the number of technologies it r
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.The_longest_of_two_paths]
 ```
 
 The system SHALL show as a technology's Depth the number of hops in the longest `depends-on` chain from it to a technology with no `depends-on`.
@@ -1499,6 +1524,7 @@ The system SHALL show as a technology's Depth the number of hops in the longest 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.Low, integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.Medium_at_the_lower_edge, integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.High_at_the_lower_edge]
 ```
 
 The system SHALL show as a technology's Complexity its Rests on plus its Depth, banded Low below 6, Medium from 6 to 9 and High from 10.
@@ -1525,6 +1551,7 @@ The system SHALL show as a technology's Complexity its Rests on plus its Depth, 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.Two_types_of_one_family, integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.Two_families]
 ```
 
 The system SHALL colour each technology in the Technology views by its type's family: framework; platform; runtime; language and package; library, tool and plugin; skill; agent, service and format; protocol.
@@ -1545,6 +1572,7 @@ The system SHALL colour each technology in the Technology views by its type's fa
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.A_candidate_beside_an_adopted_choice]
 ```
 
 The system SHALL draw a technology whose status is not `adopted` hollow in every Technology view that draws it, and an `adopted` one filled.
@@ -1559,6 +1587,7 @@ The system SHALL draw a technology whose status is not `adopted` hollow in every
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyInspectorTests.A_package, integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyInspectorTests.A_type_with_no_section_of_its_own]
 ```
 
 The system SHALL open the inspector of every selected technology, whatever its type, on its status, what it sits on and what uses it, with the section its type chooses below them.
@@ -1580,6 +1609,7 @@ The system SHALL open the inspector of every selected technology, whatever its t
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.A_package_with_a_version, integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.A_package_with_no_version, integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.Alternatives]
 ```
 
 The system SHALL fill a type lens only from the technology chapter's metadata and the graph, and leave out each fact the chapter does not record.
@@ -1606,6 +1636,7 @@ The system SHALL fill a type lens only from the technology chapter's metadata an
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.A_source_that_cannot_be_written]
 ```
 
 The system SHALL let the reader change a technology's status from the inspector and write the new status into that technology's chapter in its layer file.
@@ -1654,6 +1685,7 @@ The system SHALL draw each technology on the Clusters map and the Complexity sca
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.Selecting_from_the_companion, integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.Selecting_from_the_picture]
 ```
 
 The system SHALL pair each Technology view a pointer operates with a list or table on screen that selects the same technologies and shares its selection.
@@ -1674,6 +1706,7 @@ The system SHALL pair each Technology view a pointer operates with a list or tab
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.A_self_reference]
 ```
 
 The system SHALL leave a technology out of its own Used by, Breaks if it changes and Rests on when its `depends-on` names itself.
@@ -1690,6 +1723,7 @@ The system SHALL leave a technology out of its own Used by, Breaks if it changes
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.Two_technologies_naming_each_other]
 ```
 
 The system SHALL give every member of a `depends-on` cycle the depth of the longest chain leaving it, count no hop between members, and end every walk at a technology it already visited.
@@ -1707,6 +1741,7 @@ The system SHALL give every member of a `depends-on` cycle the depth of the long
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.A_depends_on_into_another_folder]
 ```
 
 The system SHALL count another devbook folder's chapter that a technology's `depends-on` names in the measures, and leave it out of the folder's per-type, per-family and per-status counts, the Complexity scatter and the Clusters map.
@@ -1724,6 +1759,7 @@ The system SHALL count another devbook folder's chapter that a technology's `dep
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.Each_side_of_each_split, integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.Each_side_of_the_rests_on_split_below_the_used_by_split, integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.The_quadrant_lines, integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.An_empty_quadrant]
 ```
 
 The system SHALL place a technology on the Complexity scatter in Hubs, Foundations, Deep leaves or Leaves by whether its used by reaches 4 and its rests on reaches 5, naming each quadrant with its line.
@@ -1760,6 +1796,7 @@ The system SHALL place a technology on the Complexity scatter in Hubs, Foundatio
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.Half_way_across]
 ```
 
 The system SHALL place a technology across the Complexity scatter at the square root of its used by over that of the axis's end, which is the largest used by and never less than 4.
@@ -1774,6 +1811,7 @@ The system SHALL place a technology across the Complexity scatter at the square 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.Pressing_a_merged_point_twice]
 ```
 
 The system SHALL draw the technologies with the same used by and rests on as one point labelled with every name, and select the next of them each time the point is pressed again.
@@ -1792,6 +1830,7 @@ The system SHALL draw the technologies with the same used by and rests on as one
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.Reached_at_one_and_two_hops, integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.Via]
 ```
 
 The system SHALL show each technology the Dependencies view reaches once at its nearest hop, marked with every further hop and, from 2 hops, the technology one hop nearer it is reached through.
@@ -1813,6 +1852,7 @@ The system SHALL show each technology the Dependencies view reaches once at its 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.Grouping_by_layer]
 ```
 
 The system SHALL let the reader group the Dependencies cards by hop or by layer.
@@ -1828,6 +1868,7 @@ The system SHALL let the reader group the Dependencies cards by hop or by layer.
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.More_paths_than_the_list_holds]
 ```
 
 The system SHALL list at most 10 paths from the selected technology down to a foundation, say when more exist, and show the longest path running through it.
@@ -1843,6 +1884,7 @@ The system SHALL list at most 10 paths from the selected technology down to a fo
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyClustersViewTests.Arriving_with_a_selection]
 ```
 
 The system SHALL open Clusters on the selected technology's layer, with that technology in focus, and on All layers when nothing is selected.
@@ -1858,6 +1900,7 @@ The system SHALL open Clusters on the selected technology's layer, with that tec
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.A_seventh_step, integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.Back]
 ```
 
 The system SHALL keep the last 6 technologies the reader followed in Clusters as a trail, and step back along it with Back.
@@ -1958,6 +2001,7 @@ The system SHALL keep exactly one tab stop in each cluster on All layers when a 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.The_most_used_technology_of_a_type, integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.The_selected_technology_s_own_card, seam:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyLensTests.The_lens_table]
 ```
 
 The Type lenses board SHALL show one card per type in use, with its lens for the selected technology when of that type, else its most-used technology, and a Lens per type table below.
@@ -1985,6 +2029,7 @@ The Type lenses board SHALL show one card per type in use, with its lens for the
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.No_database_yet]
 ```
 
 The system SHALL compute every Technology view measure from the layer files' own metadata, so a repository whose devbook database is not built shows the same numbers.
@@ -1999,6 +2044,7 @@ The system SHALL compute every Technology view measure from the layer files' own
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.A_stack_of_twenty]
 ```
 
 The system SHALL list beside the Complexity scatter the six technologies that rest on the most as Most complex, and the five used by the most as Widest blast radius.
@@ -2514,6 +2560,7 @@ The system SHALL list on Model's Fields tab the root's fields in the purpose gro
 ```meta
 type: requirement
 related: [.devbook/domain/devbook/features.md#domain-view-by-unit]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewModelPageTests.A_fence_with_no_aggregate_root]
 ```
 
 When a model's fence names no aggregate root, the Fields tab SHALL list each class that holds state with its attributes grouped by kind.

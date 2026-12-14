@@ -325,6 +325,25 @@ public sealed class DevbookMenuReadingOrderTests : IDisposable
         Assert.DoesNotContain(tree.Children, node => node.Path.StartsWith('_'));
     }
 
+    /// <summary>requirements.md#requirement-a-written-reading-order-is-ignored.</summary>
+    [Fact]
+    public async Task A_file_that_lists_an_order()
+    {
+        // Given: a folder holding 02-b.md, 01-a.md and a file listing 02-b.md before 01-a.md.
+        var repo = TempDir();
+        var design = Path.Combine(repo, ".design");
+        Directory.CreateDirectory(design);
+        File.WriteAllText(Path.Combine(design, "02-b.md"), "# B");
+        File.WriteAllText(Path.Combine(design, "01-a.md"), "# A");
+        WriteStrayReadingOrder(design, ".design", "02-b.md", ["02-b.md", "01-a.md"]);
+
+        // When
+        var tree = await LoadAsync(repo, "design");
+
+        // Then
+        Assert.Equal(["01-a.md", "02-b.md"], tree.Children.Select(node => node.Path).Where(path => path.EndsWith("-a.md", StringComparison.Ordinal) || path.EndsWith("-b.md", StringComparison.Ordinal)));
+    }
+
     /// <summary>
     /// A chapter the convention does not prescribe still has a row, after the
     /// prescribed ones and by name, and a prescribed chapter that is not there is

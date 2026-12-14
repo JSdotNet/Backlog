@@ -254,6 +254,28 @@ public sealed class DevbookProposalDecisionTests : IDisposable
             subjects.Get(Alias, DevbookSubject.Proposal(Change))?.Approval?.Fingerprint));
     }
 
+    /// <summary>requirements.md#requirement-proposals-are-decided-in-the-proposals-tab.</summary>
+    [Fact]
+    public async Task A_change_edited_after_approval()
+    {
+        // Given: a proposal approved at one fingerprint.
+        var subjects = new SessionDevbookSubjectStateStore(new FakeTimeProvider(Now));
+        var notes = new SessionDevbookAnnotationStore(new FakeTimeProvider(Now));
+        await using var context = PanelContext(subjects, notes, archived: false);
+        var clone = _root.Combine("clone");
+        DevbookProposalDecision.Approve(subjects, notes, Alias, DevbookSubject.Proposal(Change), DevbookFingerprint.ReadChange(clone, Change)!, DevbookLocalAuthor.Name);
+
+        // When
+        File.AppendAllText(Path.Combine(clone, "openspec", "changes", Change, "proposal.md"), "\nEdited.\n");
+        var panel = OpenProposals(context);
+
+        // Then
+        panel.WaitForAssertion(() => Assert.Contains(
+            "lapsed: the change moved since",
+            panel.Find("[data-testid='devbook-proposal-approval']").TextContent,
+            StringComparison.Ordinal));
+    }
+
     /// <summary>An archived repository's proposals are shown and never decided:
     /// both buttons are disabled.</summary>
     [Fact]
