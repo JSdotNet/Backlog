@@ -261,19 +261,15 @@ catalog, and this chapter gains its `default`.
 type: feature-flag
 key: devbook-domain-view
 default: off
-related: [".devbook/domain/devbook/features.md#domain-view-by-unit", ".devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md", ".devbook/domain/devbook/requirements.md#requirement-the-flag-off-keeps-todays-domain-view"]
+related: [".devbook/domain/devbook/features.md#domain-view-by-unit", ".devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md"]
 ```
 
-Turning it on replaces the Domain area of the Devbook with the
-[Domain view by unit](features.md#domain-view-by-unit). The menu then lists a
+The switch is retired. The Domain area of the Devbook is the
+[Domain view by unit](features.md#domain-view-by-unit) for everyone: the menu lists a
 bounded context's files as units, and each row opens a page drawn for the kind of
-file it is (local ADR 0047). Turned off, the Domain area is today's view,
-unchanged.
-
-It ships off and marked `DEV` until the new view is accepted. Only the Domain area reads it. The other areas of the Devbook do not. The
-settings screen lists it from the feature catalog in `AppFeatures.cs`, and a
-person's choice is kept in `features.json` beside the app's other per-device
-choices.
+file it is (local ADR 0047). The key is no longer in the feature catalog in
+`AppFeatures.cs`, and a `features.json` that still names it reads and saves without
+it. The chapter stays so the references to the switch keep resolving.
 
 The plan has built every page: the Context map, a context's page with its
 neighbours and its **Overview**, Domain, Features, Requirements, Model, Flow, and
@@ -302,9 +298,6 @@ true**, which reads its rules from the invariants file beside the page; see
 
 The Domain page draws each lifecycle and process a unit's chapter opens with in
 the lifecycle's own style, and the Domain page's Glossary lists the context's terms and model chapters A to Z.
-
-The flag is retired when the old Domain view is removed, which a later plan does.
-The new view then always shows.
 
 ## Behaviour view
 
