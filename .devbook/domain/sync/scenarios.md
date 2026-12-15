@@ -2,6 +2,7 @@
 
 ```meta
 type: scenarios
+related: [.devbook/domain/sync/requirements.md, .devbook/domain/sync/features.md]
 ```
 
 The end-to-end journeys of the sync context.

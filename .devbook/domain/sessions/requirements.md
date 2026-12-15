@@ -185,7 +185,10 @@ The system SHALL draw a verify stage's screenshots from the repository's evidenc
 
 #### Scenario: A finished run whose worktree is gone
 
-Proved by: ../devbook/scenarios.md#a-finished-runs-screenshots-outlive-its-worktree
+- **Given** a finished run whose Verify stage names a published manifest
+- **And** its worktree has been removed
+- **When** the reader opens the Verify stage
+- **Then** its screenshots are drawn from the evidence branch
 
 #### Scenario: The evidence branch is still being fetched
 

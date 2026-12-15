@@ -2,13 +2,14 @@
 
 ```meta
 type: features
+related: [.devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md]
 ```
 
 > The goal and impediment features of Work, described in business/ubiquitous
 > language rather than implementation terms. The task's are on
 > [features.task.md](features.task.md), the plan's on [features.plan.md](features.plan.md).
 
-Every feature here is always on but [the weekly review](#the-weekly-review), behind the [Weekly review](context.md#weekly-review) flag. Why goals and impediments are the model is local [ADR 0035](../../arc42/adr/0035-goals-and-impediments-replace-sprints.md).
+Every feature here is always on but [the weekly review](#the-weekly-review), behind the [Weekly review](context.md#weekly-review) flag.
 
 ## The Goals view
 

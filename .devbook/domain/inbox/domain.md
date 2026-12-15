@@ -2,7 +2,6 @@
 
 ```meta
 type: domain
-tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests]
 ```
 
 ## Inbox Item
