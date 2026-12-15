@@ -85,12 +85,12 @@ async function runNightly(checkExit) {
     git(work, "config", "core.autocrlf", "false");
     await writeFile(path.join(work, ".devbook/_tools/devbook-meta/build.mjs"), CHECK_STUB);
     await writeFile(path.join(work, ".devbook/_tools/devbook-meta/evidence-manifest.mjs"), "process.exit(0);\n");
-    await writeFile(path.join(work, ".gitignore"), ".wip/\n");
+    await writeFile(path.join(work, ".gitignore"), ".evidence/\n");
     git(work, "add", "-A");
     git(work, "commit", "-q", "-m", "code");
     git(work, "remote", "add", "origin", origin);
     const sha = git(work, "rev-parse", "--short", "HEAD");
-    const run = path.join(work, ".wip/evidence/publish", sha);
+    const run = path.join(work, ".evidence/publish", sha);
     await mkdir(run, { recursive: true });
     await writeFile(path.join(run, "manifest.json"), JSON.stringify({ version: 1, items: [] }));
     const summary = path.join(scratch, "summary.md");

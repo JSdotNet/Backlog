@@ -17,7 +17,7 @@ fixed prefix. None: send nothing, and return `skipped: no Backlog surface bound`
 ## Pick
 
 From the run's manifest — the one `publish-evidence` wrote, else the local one under
-`.wip/evidence/publish/<short-sha>/` — take `screenshot` items and the PNGs a `journey` item's
+`.evidence/publish/<short-sha>/` — take `screenshot` items and the PNGs a `journey` item's
 `run.json` lists:
 
 1. Every `failed` frame first.

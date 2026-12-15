@@ -70,6 +70,7 @@ node_modules/
 
 # Scratch space for work in progress: QA evidence, notes, throwaway artifacts.
 .wip/
+.evidence/
 
 # Cache written by the impeccable design hook.
 .impeccable/
