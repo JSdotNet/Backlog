@@ -8,7 +8,8 @@ Domain building blocks for .NET applications:
 - `JSdotNet.Domain.Entities` — `IEntity<TId>`, `Entity<TId>` (equal by type and id),
   `IAggregateRoot` and `AggregateRoot<TId>` with its `Version` concurrency token and the domain
   events its behaviour raises — each an `IDomainEvent`, handed to the saving caller by
-  `DequeueEvents()`.
+  `DequeueEvents()` — and `ImmutableAggregateRoot<TSelf, TId>`, its immutable counterpart
+  (below).
 - `JSdotNet.Domain.Rules` — named rules. `Rule.Guard<T>(id, predicate, message)` rejects a
   change: `Enforce` returns a `Result` whose `Error` code is the rule id, `Check` answers the same
   question for callers that only read. `Rule.Effect(id)` makes a change happen through a
@@ -51,6 +52,56 @@ list (an id that is not a constant, a generic declaring type, an instance member
 twice is a warning, `JSDOMGEN001` to `JSDOMGEN003`. A project that references `JSdotNet.Domain` by
 `ProjectReference` adds `src/JSdotNet.Domain.Generators` as an `Analyzer` reference itself;
 analyzers do not flow across project references.
+
+## Immutable aggregates and value objects
+
+An immutable aggregate is a `sealed record` deriving from `ImmutableAggregateRoot<TSelf, TId>`
+with itself as `TSelf`. Its behaviour never changes it: each transition returns a new version,
+built with `with`, and the caller keeps that one.
+
+```csharp
+public sealed record Booking : ImmutableAggregateRoot<Booking, BookingId>
+{
+    private Booking(BookingId id, int nights) => (Id, Nights) = (id, nights);
+
+    public override BookingId Id { get; }
+    public int Nights { get; private init; }
+
+    public static Result<Booking> Book(BookingId id, int nights) => new Booking(id, nights);
+
+    public Result<Booking> Extend(int nights) =>
+        (this with { Nights = Nights + nights }).Raise(new BookingExtended(Id, nights));
+
+    public bool Equals(Booking? other) => base.Equals(other);
+    public override int GetHashCode() => base.GetHashCode();
+}
+```
+
+- `Id` is abstract; the subtype declares it get-only and sets it in its constructor, so no `with`
+  can change the identity.
+- `Version` is the concurrency token persistence sets (`protected init`); behaviour never moves it.
+- `PendingEvents` is an `ImmutableArray<IDomainEvent>`. `Raise(event)` returns a copy with the event
+  appended and leaves the receiver as it was; `DequeueEvents()` returns the pending events and a
+  copy with none. `IAggregateRoot.DomainEvents` is `PendingEvents`.
+- Equality is the type and `Id` alone, so two versions of one aggregate are the same aggregate. A
+  screen deciding whether to refresh compares `Version`. C# writes a field-by-field equality into
+  every record, so a subtype with state of its own declares the two members above to keep it on
+  the identity.
+
+A value object has no marker type: it is a `record` with a `static Result<T> Create(...)` factory
+that refuses an invalid value. `with` on a value object skips `Create`, so only the type's own
+members use it.
+
+```csharp
+public sealed record Nights
+{
+    private Nights(int value) => Value = value;
+    public int Value { get; private init; }
+
+    public static Result<Nights> Create(int value) =>
+        value >= 1 ? new Nights(value) : Error.Validation("sample.booking.nights", "A stay is a night or more.");
+}
+```
 
 ## Proving the rules
 
