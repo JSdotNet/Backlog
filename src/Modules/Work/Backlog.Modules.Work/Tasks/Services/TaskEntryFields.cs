@@ -181,6 +181,7 @@ internal static class TaskEntryFields
         {
             Ok => true,
             Error refused => throw new InvalidOperationException($"The parser handed up an effort the task refuses: {refused}"),
+            Failure { Error: var refused } => throw new InvalidOperationException($"The parser handed up an effort the task refuses: {refused}"),
         };
 
         // `repo:` and `id:` round-trip the same way every other named token

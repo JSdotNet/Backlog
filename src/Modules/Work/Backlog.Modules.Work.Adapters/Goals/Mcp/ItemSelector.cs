@@ -75,6 +75,7 @@ internal static class ItemSelector
         {
             Ok<TasksRepositoryRef>(var registered) => registered.Id,
             Error error => registeredOnly ? throw McpFailure.From(error) : repository.Trim(),
+            Failure { Error: var error } => registeredOnly ? throw McpFailure.From(error) : repository.Trim(),
         };
     }
 }

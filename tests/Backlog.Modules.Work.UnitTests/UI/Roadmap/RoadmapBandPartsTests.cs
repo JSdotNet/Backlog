@@ -45,7 +45,7 @@ public sealed class RoadmapBandPartsTests : RoadmapBandHarness
         var written = await entries.ImportPlanAsync(
             tasks,
             cancellationToken: TestContext.Current.CancellationToken);
-        Assert.True(written is not Error, (written.Value as Error?)?.Message);
+        Assert.True(written is not (Error or Failure), (written.Value as Error?)?.Message ?? (written.Value as Failure)?.Error.Message);
 
         var imported = await Planning.ImportPlanItemsAsync(
             [new PlanImportEntryDto("Plan A", "plan-a", RepositoryAliases: ["backlog", "fincent"])],

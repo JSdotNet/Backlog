@@ -107,9 +107,15 @@ public static class Iterations
     /// an undefined enum value is a caller's bug, so it is an argument exception, not a result.</summary>
     private static void OneOfFourLengths(IterationLength length)
     {
-        if (IterationRules.OneOfFourLengths.Enforce(length) is Error error)
+        var verdict = IterationRules.OneOfFourLengths.Enforce(length);
+        if (verdict is Error error)
         {
             throw new ArgumentOutOfRangeException(nameof(length), length, error.ToString());
+        }
+
+        if (verdict is Failure { Error: var firstError })
+        {
+            throw new ArgumentOutOfRangeException(nameof(length), length, firstError.ToString());
         }
     }
 

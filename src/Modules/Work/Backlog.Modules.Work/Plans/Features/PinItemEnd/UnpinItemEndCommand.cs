@@ -24,6 +24,7 @@ public sealed class UnpinItemEndCommandHandler(IRoadmapPlanRepository plans, Roa
         {
             Ok<RoadmapItem>(var item) => await SavedAsync(item),
             Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<RoadmapItemDto>> SavedAsync(RoadmapItem item)

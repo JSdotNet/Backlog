@@ -79,6 +79,7 @@ public sealed class Goal : AggregateRoot<Guid>
         {
             Ok<string>(var goalTitle) => WithOutcome(goalTitle),
             Error error => error,
+            Failure failure => failure,
         };
 
         Result<Goal> WithOutcome(string goalTitle)
@@ -88,6 +89,7 @@ public sealed class Goal : AggregateRoot<Guid>
             {
                 Ok<string?>(var goalOutcome) => new Goal(id, goalTitle, goalOutcome, dueDate, [], createdAt),
                 Error error => error,
+                Failure failure => failure,
             };
         }
     }
@@ -111,6 +113,7 @@ public sealed class Goal : AggregateRoot<Guid>
         {
             Ok<string>(var clean) => Renamed(clean),
             Error error => Result.Failure(error),
+            Failure failure => failure,
         };
 
         Result Renamed(string clean)
@@ -128,6 +131,7 @@ public sealed class Goal : AggregateRoot<Guid>
         {
             Ok<string?>(var clean) => Changed(clean),
             Error error => Result.Failure(error),
+            Failure failure => failure,
         };
 
         Result Changed(string? clean)
@@ -169,7 +173,9 @@ public sealed class Goal : AggregateRoot<Guid>
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        if (GoalRules.DetachOfNothingChangesNothing.Enforce(Holds(item)) is Error nothing) return nothing;
+        var held = GoalRules.DetachOfNothingChangesNothing.Enforce(Holds(item));
+        if (held is Error nothing) return nothing;
+        if (held is Failure failure) return failure;
 
         _attachments.Remove(item);
         return Result.Success();

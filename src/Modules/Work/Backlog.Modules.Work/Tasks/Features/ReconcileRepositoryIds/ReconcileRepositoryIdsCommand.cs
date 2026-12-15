@@ -164,6 +164,7 @@ public sealed class ReconcileRepositoryIdsCommandHandler(ITaskRepository entries
         {
             Ok<TasksRepositoryRef>(var registered) => registered.Id,
             Error => value,
+            Failure => value,
         };
     }
 

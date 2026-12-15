@@ -43,6 +43,7 @@ public sealed class LinkTaskToIssueCommandHandler(ITaskRepository entries)
         {
             Ok => true,
             Error => throw new StaleTaskWriteException(entry.Id),
+            Failure => throw new StaleTaskWriteException(entry.Id),
         };
 
         entry.SetRepoIds(MergedRepoIds(entry, command.RepoId));

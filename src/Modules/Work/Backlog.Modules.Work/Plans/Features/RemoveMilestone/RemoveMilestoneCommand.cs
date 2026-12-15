@@ -18,7 +18,7 @@ public sealed class RemoveMilestoneCommandHandler(IRoadmapPlanRepository plans, 
         var plan = await plans.LoadAsync(cancellationToken);
         var removed = plan.RemoveMilestone(command.MilestoneId);
 
-        if (removed is Error) return removed;
+        if (removed is Error or Failure) return removed;
 
         await plans.SaveAsync(plan, cancellationToken);
         return Result.Success();

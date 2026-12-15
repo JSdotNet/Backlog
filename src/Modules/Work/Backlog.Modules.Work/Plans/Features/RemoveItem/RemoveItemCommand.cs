@@ -18,7 +18,7 @@ public sealed class RemoveItemCommandHandler(IRoadmapPlanRepository plans, Roadm
         var plan = await plans.LoadAsync(cancellationToken);
         var removed = plan.RemoveItem(command.ItemId);
 
-        if (removed is Error) return removed;
+        if (removed is Error or Failure) return removed;
 
         await plans.SaveAsync(plan, cancellationToken);
         return Result.Success();

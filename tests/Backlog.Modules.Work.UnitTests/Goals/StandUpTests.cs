@@ -58,6 +58,7 @@ public sealed class StandUpTests : IDisposable
     {
         var read = await StandUp.ReadAsync(today ?? Monday19, length, Cancellation);
         if (read is Error error) Assert.Fail(error.Message);
+        if (read is Failure { Error: var failed }) Assert.Fail(failed.Message);
         return Assert.IsType<Ok<StandUpDto>>(read.Value).Value;
     }
 

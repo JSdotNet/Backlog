@@ -290,6 +290,10 @@ internal sealed partial class SpecManagerAnswers :INotificationAnswerHandler
                     {
                         RefusalAlertRefused(_log, error.Code);
                     }
+                    else if (published is Failure { Error: var failed })
+                    {
+                        RefusalAlertRefused(_log, failed.Code);
+                    }
                 }
                 catch (Exception ex)
                 {

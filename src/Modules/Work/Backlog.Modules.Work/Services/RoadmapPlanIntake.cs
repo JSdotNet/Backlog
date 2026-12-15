@@ -44,6 +44,7 @@ public sealed class RoadmapPlanIntake : IRoadmapPlanIntake
         {
             Ok<PlanImportResultDto>(var result) => LaidOut(result),
             Error error => RoadmapIntakeResultDto.Refused(error.Message),
+            Failure { Error: var error } => RoadmapIntakeResultDto.Refused(error.Message),
         };
 
         static RoadmapIntakeResultDto LaidOut(PlanImportResultDto result)

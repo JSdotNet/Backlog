@@ -151,6 +151,7 @@ public sealed partial class RootedSqliteTaskRepository(
 
                 var closed = await notifications.CloseForSubjectAsync(subject, TaskNotificationSubjects.EndedReason, cancellationToken).ConfigureAwait(false);
                 if (closed is Error error) NotificationsNotClosed(_logger, id, error.Message);
+                else if (closed is Failure { Error: var failed }) NotificationsNotClosed(_logger, id, failed.Message);
             }
             catch (Exception exception)
             {

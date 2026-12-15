@@ -186,6 +186,7 @@ public sealed record PlannedHoursBlock
         PlannedHoursRules.WithinADay.Enforce(Quarters(hours)) switch
         {
             Error refused => refused,
+            Failure { Error: var refused } => refused,
             Ok => throw new ArgumentOutOfRangeException(nameof(hours), hours, "The rule keeps these hours; there is no refusal to word.")
         };
 

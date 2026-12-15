@@ -392,8 +392,9 @@ public sealed class TaskItem : AggregateRoot<Guid>
     /// still has to load.</summary>
     public Result SetEffort(int? effort)
     {
-        if (TaskRules.EffortIsNeverNegative.Enforce(effort) is Error refused)
-            return refused;
+        var verdict = TaskRules.EffortIsNeverNegative.Enforce(effort);
+        if (verdict is Error or Failure)
+            return verdict;
 
         Effort = effort;
         Touch();
@@ -758,8 +759,9 @@ public sealed class TaskItem : AggregateRoot<Guid>
     public Result ChangeStatus(EntryStatus target, DateOnly today)
     {
         if (target == Status) return Result.Success();
-        if (TaskRules.StatusLifecycle.Enforce((Status, target)) is Error refused)
-            return refused;
+        var verdict = TaskRules.StatusLifecycle.Enforce((Status, target));
+        if (verdict is Error or Failure)
+            return verdict;
 
         Status = target;
         StampStartedOnFirstInProgress(today);
@@ -978,7 +980,8 @@ public sealed class TaskItem : AggregateRoot<Guid>
         var removed = _projectionRefs.RemoveAll(existing =>
             !TaskRules.UnlinkRemovesTheNamedArtifact.Check((existing, projectionRef, anyRepository)));
 
-        if (TaskRules.UnlinkOfNothingChangesNothing.Enforce(removed) is Error nothing) return nothing;
+        var verdict = TaskRules.UnlinkOfNothingChangesNothing.Enforce(removed);
+        if (verdict is Error or Failure) return verdict;
 
         Touch();
         return Result.Success();

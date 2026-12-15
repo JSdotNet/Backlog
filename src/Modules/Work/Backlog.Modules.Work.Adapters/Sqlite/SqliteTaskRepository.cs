@@ -702,6 +702,7 @@ public sealed class SqliteTaskRepository : ITaskRepository
         {
             Ok => true,
             Error refused => throw new InvalidDataException($"Task {task.Id} is stored with an effort the task refuses: {refused}"),
+            Failure { Error: var refused } => throw new InvalidDataException($"Task {task.Id} is stored with an effort the task refuses: {refused}"),
         };
         task.SetImportPlanId(Text(row, Col.ImportPlanId));
         task.SetImportItemId(Text(row, Col.ImportItemId));

@@ -57,7 +57,7 @@ public class TaskItemLifecycleTests
 
         var result = entry.ChangeStatus(to, new DateOnly(2026, 1, 1));
 
-        Assert.True(result is Error { Code: "work.task.status-lifecycle" });
+        Assert.True(result is Error { Code: "work.task.status-lifecycle" } or Failure { Error.Code: "work.task.status-lifecycle" });
         Assert.Equal(from, entry.Status); // unchanged
     }
 
@@ -286,7 +286,7 @@ public class TaskItemEffortTests
 
         var result = entry.SetEffort(-1);
 
-        Assert.True(result is Error { Code: "work.task.effort-is-never-negative" });
+        Assert.True(result is Error { Code: "work.task.effort-is-never-negative" } or Failure { Error.Code: "work.task.effort-is-never-negative" });
         Assert.Equal(3, entry.Effort);
     }
 

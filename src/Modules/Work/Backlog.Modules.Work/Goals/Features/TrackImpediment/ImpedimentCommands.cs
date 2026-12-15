@@ -55,6 +55,7 @@ public sealed class ImpedimentCommandHandler(ImpedimentChanges changes, TimeProv
         {
             Ok<Impediment>(var impediment) => await RaisedAsync(impediment).ConfigureAwait(false),
             Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<ImpedimentDto>> RaisedAsync(Impediment impediment)
@@ -66,6 +67,7 @@ public sealed class ImpedimentCommandHandler(ImpedimentChanges changes, TimeProv
                 {
                     Ok<HeldBackItem>(var held) => HeldBack(impediment, held),
                     Error error => error,
+                    Failure { Error: var error } => error,
                 };
                 if (refused is { } failed) return failed;
             }
@@ -74,6 +76,7 @@ public sealed class ImpedimentCommandHandler(ImpedimentChanges changes, TimeProv
             {
                 Ok => await changes.AddAsync(impediment, cancellationToken).ConfigureAwait(false),
                 Error error => error,
+                Failure failure => failure,
             };
         }
 
@@ -83,6 +86,7 @@ public sealed class ImpedimentCommandHandler(ImpedimentChanges changes, TimeProv
             {
                 Ok => null,
                 Error error => error,
+                Failure { Error: var error } => error,
             };
     }
 
@@ -122,6 +126,7 @@ public sealed class ImpedimentCommandHandler(ImpedimentChanges changes, TimeProv
                 impediment => impediment.HoldBack(item),
                 cancellationToken).ConfigureAwait(false),
             Error error => error,
+            Failure failure => failure,
         };
     }
 
@@ -153,7 +158,7 @@ public sealed class ImpedimentCommandHandler(ImpedimentChanges changes, TimeProv
                 {
                     case ImpedimentEditKind.State:
                         var moved = impediment.MoveTo(edit.State!.Value, today, Clean(edit.With));
-                        if (moved is Error) outcome = ImpedimentEditOutcome.Refused;
+                        if (moved is Error or Failure) outcome = ImpedimentEditOutcome.Refused;
                         return moved;
 
                     case ImpedimentEditKind.CheckAgain:
@@ -169,6 +174,7 @@ public sealed class ImpedimentCommandHandler(ImpedimentChanges changes, TimeProv
         {
             Ok<ImpedimentDto> => ImpedimentEditOutcome.Applied,
             Error error => error.Code == GoalsErrors.ImpedimentNotFound(edit.ImpedimentId).Code ? ImpedimentEditOutcome.Unknown : outcome,
+            Failure { Error: var error } => error.Code == GoalsErrors.ImpedimentNotFound(edit.ImpedimentId).Code ? ImpedimentEditOutcome.Unknown : outcome,
         };
     }
 
@@ -206,6 +212,7 @@ public sealed class ImpedimentCommandHandler(ImpedimentChanges changes, TimeProv
                 impediment => impediment.Release(item),
                 cancellationToken).ConfigureAwait(false),
             Error error => error,
+            Failure failure => failure,
         };
     }
 

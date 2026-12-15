@@ -242,6 +242,12 @@
                 return;
             }
 
+            if (done is Failure { Error: var failed })
+            {
+                _message = failed.Message;
+                return;
+            }
+
             // A press that showed another surface has left the review; one that wrote
             // reads again, so the line it answered goes.
             if (action.Writes) await ReadAsync();
