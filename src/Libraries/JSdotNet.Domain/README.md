@@ -189,7 +189,13 @@ public sealed class StayIsANightOrMoreOnForm : RuleAdapter<BookingForm, int>
   looks a translation up by; with none, the message is the rule's own.
 - `error.ToValidationResult(memberName)` and `result.ToValidationProblem(memberName)` turn an
   `Error` the aggregate returned into the same shapes, so a caller sees one format whichever layer
-  caught it.
+  caught it. `validationResult.ToError()` is the reverse: a rule's result gives its `Error` back,
+  any other becomes `Error.Validation(<member>, <message>)`.
+- `CommandValidator.ValidateAsync(command, services, cancellationToken)` validates a
+  `[ValidatableType]` command for a handler pipeline and answers a `Result`: `Ok`, or a `Failure`
+  with one `Error` per failing member — a rule's keeps the rule id as its code, any other is
+  `Error.Validation` keyed by the member's path. A type with no metadata is `Ok`; services
+  without `AddValidation()` throw.
 - `JSdotNet.Domain.Validation.Blazor` adds `store.Add(editContext, error)` to a
   `ValidationMessageStore`: the message goes on the field whose `[Rule]` carries the error's code,
   or on the form as a whole when none does.

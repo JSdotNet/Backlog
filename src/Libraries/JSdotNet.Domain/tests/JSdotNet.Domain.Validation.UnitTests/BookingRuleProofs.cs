@@ -24,6 +24,17 @@ public sealed class BookingRuleProofs
         Assert.False(valid);
         Assert.Equal(["A stay of 0 nights is no stay."], editContext.GetValidationMessages(editContext.Field(nameof(BookingForm.Nights))));
     }
+
+    [ProofFact("sample.booking.stay-is-a-night-or-more", Adapter = typeof(StayIsANightOrMoreOnCommand))]
+    public async Task A_stay_of_no_nights_is_refused_on_the_command()
+    {
+        using var services = new ServiceCollection().AddValidation().BuildServiceProvider();
+
+        var result = await CommandValidator.ValidateAsync(
+            new BookStay { Guest = "Grace", Nights = 0 }, services, TestContext.Current.CancellationToken);
+
+        Assert.Equal("sample.booking.stay-is-a-night-or-more", Assert.Single(Assert.IsType<Results.Failure>(result.Value).Errors).Code);
+    }
 }
 
 /// <summary>Every rule the sample declares, and every adapter its forms ask a rule through, is proved.</summary>
