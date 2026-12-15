@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
+using System.Reflection;
 using JSdotNet.Domain.Results;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Validation;
 
@@ -53,16 +55,22 @@ public static class CommandValidator
         var errors = ImmutableArray.CreateBuilder<Error>(errorsByPath.Count);
         foreach (var (path, memberErrors) in errorsByPath)
         {
-            errors.Add(RuleErrorOf(scope.Capture, memberErrors)
+            errors.Add(RuleErrorOf(scope.Capture, memberErrors, options, services)
                 ?? Error.Validation(path, memberErrors[0].ErrorMessage));
         }
 
         return Failure.Of(errors.MoveToImmutable());
     }
 
-    // The member's rule error: the one whose message validation reported; failing that — a
-    // localizer translated it — the member's only rule error, with the first message reported.
-    private static Error? RuleErrorOf(RuleFailureCapture capture, IReadOnlyList<ValidationError> memberErrors)
+    // The member's rule error: the one whose message validation reported. A localizer that
+    // translated a rule reported localizer[rule id] instead, so that translation is looked for
+    // next. Failing both, a member's only rule error keeps the only message reported, which
+    // can be no other attribute's, or else its own message.
+    private static Error? RuleErrorOf(
+        RuleFailureCapture capture,
+        IReadOnlyList<ValidationError> memberErrors,
+        ValidationOptions options,
+        IServiceProvider services)
     {
         foreach (var memberError in memberErrors)
         {
@@ -73,8 +81,58 @@ public static class CommandValidator
         }
 
         var first = memberErrors[0];
-        return capture.TryFind(first.Container, first.Name, message: null, out var only)
-            ? only with { Message = first.ErrorMessage }
-            : null;
+        var rules = capture.FindAll(first.Container, first.Name);
+        if (rules.Count == 0)
+        {
+            return null;
+        }
+
+        if (LocalizerFor(first.Container, first.Name, options, services) is { } localizer)
+        {
+            foreach (var rule in rules)
+            {
+                var translated = localizer[rule.Code];
+                if (!translated.ResourceNotFound
+                    && memberErrors.Any(memberError => string.Equals(memberError.ErrorMessage, translated.Value, StringComparison.Ordinal)))
+                {
+                    return rule with { Message = translated.Value };
+                }
+            }
+        }
+
+        if (rules.Count != 1)
+        {
+            return null;
+        }
+
+        return memberErrors.Count == 1 ? rules[0] with { Message = first.ErrorMessage } : rules[0];
+    }
+
+    // The localizer validation used for the member: the one ValidationOptions.LocalizerProvider
+    // gives for the type that declares it, or none when no IStringLocalizerFactory is registered.
+    private static IStringLocalizer? LocalizerFor(object? container, string member, ValidationOptions options, IServiceProvider services)
+    {
+        if (container is null
+            || options.LocalizerProvider is not { } provider
+            || services.GetService<IStringLocalizerFactory>() is not { } factory)
+        {
+            return null;
+        }
+
+        return provider(DeclaringType(container.GetType(), member), factory);
+    }
+
+    private static Type DeclaringType(Type type, string member)
+    {
+        const BindingFlags declared = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly;
+        for (var current = type; current is not null; current = current.BaseType)
+        {
+            if (current.GetProperty(member, declared) is not null || current.GetField(member, declared) is not null)
+            {
+                return current;
+            }
+        }
+
+        return type;
     }
 }

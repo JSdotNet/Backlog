@@ -214,7 +214,9 @@ public sealed class StayIsANightOrMoreOnForm : RuleAdapter<BookingForm, int>
 - `CommandValidator.ValidateAsync(command, services, cancellationToken)` validates a
   `[ValidatableType]` command for a handler pipeline and answers a `Result`: `Ok`, or a `Failure`
   with one `Error` per failing member — a rule's keeps the rule id as its code, any other is
-  `Error.Validation` keyed by the member's path. A type with no metadata is `Ok`; services
+  `Error.Validation` keyed by the member's path (`Stay.Guest`, `Stays[1].Guest` below the top
+  level). With an `IStringLocalizerFactory` registered, a rule's error carries the translation of
+  its rule id, or its own message when there is none. A type with no metadata is `Ok`; services
   without `AddValidation()` throw.
 - `JSdotNet.Domain.Validation.Blazor` adds `store.Add(editContext, error)` to a
   `ValidationMessageStore`: the message goes on the field whose `[Rule]` carries the error's code,
