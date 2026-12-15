@@ -273,7 +273,7 @@ public sealed class DevbookPaneAtlasTests : IDisposable
             CloneDirectory = root,
             DevbookFolders = [.. DevbookFolderSetting.Defaults().Select(folder => folder with { Enabled = folder.Key is ".domain" or ".arc42" || (withTechnology && folder.Key is ".tech") })]
         };
-        Assert.Null(gitHub.SetRepositories([repository]));
+        Assert.IsType<Ok>(gitHub.SetRepositories([repository]).Value);
 
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;

@@ -29,7 +29,7 @@ public sealed class PullRequestLabelSettingsTests : IDisposable
     private GitHubSettingsStore Configured(string device = "a")
     {
         var store = Store(device);
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog"), Repository("almanac", "Almanac")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog"), Repository("almanac", "Almanac")]).Value);
         return store;
     }
 
@@ -48,7 +48,7 @@ public sealed class PullRequestLabelSettingsTests : IDisposable
     {
         var store = Configured();
 
-        Assert.Null(store.SetPullRequestLabels("backlog", [" frontend ", "Frontend", "", "  ", "needs review"]));
+        Assert.IsType<Ok>(store.SetPullRequestLabels("backlog", [" frontend ", "Frontend", "", "  ", "needs review"]).Value);
 
         Assert.Equal(["frontend", "needs review"], store.Current.Find("backlog")!.PullRequestLabels);
         Assert.Empty(store.Current.Find("almanac")!.PullRequestLabels);
@@ -59,7 +59,7 @@ public sealed class PullRequestLabelSettingsTests : IDisposable
     {
         var store = Configured();
 
-        Assert.Null(store.SetPullRequestLabels("JSdotNet/Almanac", ["backend"]));
+        Assert.IsType<Ok>(store.SetPullRequestLabels("JSdotNet/Almanac", ["backend"]).Value);
 
         Assert.Equal(["backend"], store.Current.Find("almanac")!.PullRequestLabels);
     }
@@ -81,14 +81,14 @@ public sealed class PullRequestLabelSettingsTests : IDisposable
     {
         var store = Configured();
 
-        Assert.Equal("That repository is no longer configured.", store.SetPullRequestLabels("nope", ["x"]));
+        Assert.Equal("That repository is no longer configured.", Assert.IsType<Error>(store.SetPullRequestLabels("nope", ["x"]).Value).Message);
     }
 
     [Fact]
     public void The_filter_lives_in_the_shared_registry_and_survives_a_restart()
     {
         var store = Configured();
-        Assert.Null(store.SetPullRequestLabels("backlog", ["frontend", "backend"]));
+        Assert.IsType<Ok>(store.SetPullRequestLabels("backlog", ["frontend", "backend"]).Value);
 
         var registry = JsonNode.Parse(File.ReadAllText(store.RegistryPath))!;
         var row = registry["repositories"]!.AsArray().Single(r => (string?)r!["id"] == "JSdotNet/Backlog")!;
@@ -104,8 +104,8 @@ public sealed class PullRequestLabelSettingsTests : IDisposable
     public void An_empty_filter_is_absent_from_the_registry()
     {
         var store = Configured();
-        Assert.Null(store.SetPullRequestLabels("backlog", ["frontend"]));
-        Assert.Null(store.SetPullRequestLabels("backlog", []));
+        Assert.IsType<Ok>(store.SetPullRequestLabels("backlog", ["frontend"]).Value);
+        Assert.IsType<Ok>(store.SetPullRequestLabels("backlog", []).Value);
 
         Assert.DoesNotContain("pullRequestLabels", File.ReadAllText(store.RegistryPath), StringComparison.Ordinal);
         Assert.Empty(store.Current.Find("backlog")!.PullRequestLabels);
@@ -118,13 +118,13 @@ public sealed class PullRequestLabelSettingsTests : IDisposable
     public void Every_other_mutator_keeps_the_filter()
     {
         var store = Configured();
-        Assert.Null(store.SetPullRequestLabels("backlog", ["frontend"]));
+        Assert.IsType<Ok>(store.SetPullRequestLabels("backlog", ["frontend"]).Value);
 
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog"), Repository("almanac", "Almanac")]));
-        Assert.Null(store.SetRepositoryColour("backlog", 2));
-        Assert.Null(store.SetCloneDirectory("backlog", _temp.Combine("clone")));
-        Assert.Null(store.SetDevbookSource("backlog", "main", useLocalFolder: false));
-        Assert.Null(store.RenameRepository("backlog", "JSdotNet/Backlog2", out _));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog"), Repository("almanac", "Almanac")]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryColour("backlog", 2).Value);
+        Assert.IsType<Ok>(store.SetCloneDirectory("backlog", _temp.Combine("clone")).Value);
+        Assert.IsType<Ok>(store.SetDevbookSource("backlog", "main", useLocalFolder: false).Value);
+        Assert.IsType<Ok>(store.RenameRepository("backlog", "JSdotNet/Backlog2", out _).Value);
 
         Assert.Equal(["frontend"], store.Current.Find("backlog")!.PullRequestLabels);
         Assert.Equal(["frontend"], Store().Current.Find("backlog")!.PullRequestLabels);
@@ -136,7 +136,7 @@ public sealed class PullRequestLabelSettingsTests : IDisposable
         var store = Configured();
         var before = store.ReadReplica(GitHubSharedDocument.Registry)!.UpdatedAt;
 
-        Assert.Null(store.SetPullRequestLabels("backlog", ["frontend"]));
+        Assert.IsType<Ok>(store.SetPullRequestLabels("backlog", ["frontend"]).Value);
 
         var after = store.ReadReplica(GitHubSharedDocument.Registry)!.UpdatedAt;
         Assert.True(after > before);
@@ -147,7 +147,7 @@ public sealed class PullRequestLabelSettingsTests : IDisposable
     {
         var a = Configured("a");
         var b = Store("b");
-        Assert.Null(a.SetPullRequestLabels("backlog", ["frontend"]));
+        Assert.IsType<Ok>(a.SetPullRequestLabels("backlog", ["frontend"]).Value);
 
         var copy = a.ReadReplica(GitHubSharedDocument.Registry);
         Assert.NotNull(copy);

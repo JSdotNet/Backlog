@@ -1138,7 +1138,7 @@ public sealed class GitHubPushFlowTests : IDisposable
     public async Task A_pull_request_of_an_archived_repository_is_not_read()
     {
         var harness = Build("JSdotNet/Backlog", "JSdotNet/Other");
-        Assert.Null(harness.Settings.SetRepositoryArchived("JSdotNet/Other", archived: true));
+        Assert.IsType<Ok>(harness.Settings.SetRepositoryArchived("JSdotNet/Other", archived: true).Value);
         var row = await WriteEntryAsync(harness.State, "# Add GitHub support\n`task` `!done` `repo:backlog`\n");
         var archived = new EntryPullRequestLink("JSdotNet/Other", 2001);
         row.PullRequestLinks = [archived];

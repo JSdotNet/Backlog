@@ -20,8 +20,8 @@ public sealed class RepositoryToolsTests : IDisposable
     public void Each_repository_is_answered_in_registry_order_with_its_clone_folder_and_archived_flag()
     {
         var settings = Settings();
-        Assert.Null(settings.SetCloneDirectory("backlog", @"D:\Repos\Backlog"));
-        Assert.Null(settings.SetRepositoryArchived("almanac", archived: true));
+        Assert.IsType<Ok>(settings.SetCloneDirectory("backlog", @"D:\Repos\Backlog").Value);
+        Assert.IsType<Ok>(settings.SetRepositoryArchived("almanac", archived: true).Value);
 
         var answer = new RepositoryTools(settings).ListRepositories();
 
@@ -46,7 +46,7 @@ public sealed class RepositoryToolsTests : IDisposable
     public void The_payload_never_carries_a_token_or_an_account()
     {
         var settings = Settings();
-        Assert.Null(settings.SetRepositoryToken("backlog", "ghp_secret"));
+        Assert.IsType<Ok>(settings.SetRepositoryToken("backlog", "ghp_secret").Value);
 
         var json = JsonSerializer.Serialize(
             new RepositoryTools(settings).ListRepositories(),
@@ -64,12 +64,12 @@ public sealed class RepositoryToolsTests : IDisposable
     private GitHubSettingsStore Settings()
     {
         var settings = new GitHubSettingsStore(_temp.Combine(Guid.NewGuid().ToString("n"), "github.json"));
-        Assert.Null(settings.SetRepositories(
+        Assert.IsType<Ok>(settings.SetRepositories(
         [
             new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog"),
             new GitHubRepositoryRef("almanac", "JSdotNet", "Almanac"),
             new GitHubRepositoryRef("zebra", "JSdotNet", "Zebra"),
-        ]));
+        ]).Value);
         return settings;
     }
 }

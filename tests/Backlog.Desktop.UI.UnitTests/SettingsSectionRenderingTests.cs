@@ -136,11 +136,11 @@ public sealed class SettingsSectionRenderingTests
         Assert.Equal("0", SettingsMenu.Badge(settings.Component, "repositories"));
 
         var github = settings.TestContext.Services.GetRequiredService<GitHubIntegration>();
-        Assert.Null(github.Settings.SetRepositories(
+        Assert.IsType<Ok>(github.Settings.SetRepositories(
         [
             new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog"),
             new GitHubRepositoryRef("other", "JSdotNet", "Other"),
-        ]));
+        ]).Value);
 
         settings.Component.WaitForAssertion(() =>
             Assert.Equal("2", SettingsMenu.Badge(settings.Component, "repositories")));
@@ -177,7 +177,7 @@ public sealed class SettingsSectionRenderingTests
         Assert.Equal("0", SettingsMenu.Badge(settings.Component, "accounts"));
 
         var github = settings.TestContext.Services.GetRequiredService<GitHubIntegration>();
-        Assert.Null(github.Settings.SetAccounts([new GitHubAccount("octocat")]));
+        Assert.IsType<Ok>(github.Settings.SetAccounts([new GitHubAccount("octocat")]).Value);
 
         settings.Component.WaitForAssertion(() =>
             Assert.Equal("1", SettingsMenu.Badge(settings.Component, "accounts")));
@@ -195,7 +195,7 @@ public sealed class SettingsSectionRenderingTests
             Assert.Equal("1/3", SettingsMenu.Badge(settings.Component, "ai")));
 
         var github = settings.TestContext.Services.GetRequiredService<GitHubIntegration>();
-        Assert.Null(github.Settings.SetAccounts([new GitHubAccount("octocat")]));
+        Assert.IsType<Ok>(github.Settings.SetAccounts([new GitHubAccount("octocat")]).Value);
         settings.Component.WaitForAssertion(() =>
             Assert.Equal("2/3", SettingsMenu.Badge(settings.Component, "ai")));
 
@@ -218,7 +218,7 @@ public sealed class SettingsSectionRenderingTests
         var claude = settings.TestContext.Services.GetRequiredService<ClaudeSettingsStore>();
         Assert.Null(claude.SetAdminApiKey(claude.Current.Accounts[0].Id, "sk-ant-admin01-key"));
         var github = settings.TestContext.Services.GetRequiredService<GitHubIntegration>();
-        Assert.Null(github.Settings.SetAccounts([new GitHubAccount("octocat")]));
+        Assert.IsType<Ok>(github.Settings.SetAccounts([new GitHubAccount("octocat")]).Value);
 
         settings.Component.WaitForAssertion(() =>
             Assert.Equal("0/1", SettingsMenu.Badge(settings.Component, "ai")));

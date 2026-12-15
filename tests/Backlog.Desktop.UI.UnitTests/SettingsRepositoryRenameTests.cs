@@ -40,7 +40,7 @@ public sealed class SettingsRepositoryRenameTests
         // Given
         using var settings = RenderSettings(entriesMoved: 12, itemsMoved: 1);
         var clone = Path.Combine(settings.Root, "clones", "backlog");
-        Assert.Null(settings.GitHub.SetCloneDirectory("backlog", clone));
+        Assert.IsType<Ok>(settings.GitHub.SetCloneDirectory("backlog", clone).Value);
         OpenRepositoryCard(settings.Component);
 
         // The clone folder is checked with git in the background, and its answer
@@ -487,7 +487,7 @@ public sealed class SettingsRepositoryRenameTests
         {
             var (parsed, errors) = GitHubSettings.ParseText(repositories);
             Assert.Empty(errors);
-            Assert.Null(githubSettings.SetRepositories(parsed));
+            Assert.IsType<Ok>(githubSettings.SetRepositories(parsed).Value);
         }
 
         var tasks = new RenameRecordingTaskItems(entriesMoved, tasksRefuse);

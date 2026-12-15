@@ -153,7 +153,7 @@ public class TasksRowPickersTests
     public async Task ChangingARowsRepositoryRetargetsItAndRepaintsTheMark()
     {
         using var host = await TasksPaneHost.CreateAsync("backlog = JSdotNet/Backlog", "docs = JSdotNet/Docs");
-        Assert.Null(host.GitHub.Settings.SetShowRepositoryColours(true));
+        Assert.IsType<Ok>(host.GitHub.Settings.SetShowRepositoryColours(true).Value);
         var row = await host.WriteEntryAsync("# Provision the box\n`task` `@errands` `repo:backlog`\n");
 
         var pane = host.Render();
@@ -174,7 +174,7 @@ public class TasksRowPickersTests
     public async Task ARowCanBeUntargetedFromTheList()
     {
         using var host = await TasksPaneHost.CreateAsync("backlog = JSdotNet/Backlog");
-        Assert.Null(host.GitHub.Settings.SetShowRepositoryColours(true));
+        Assert.IsType<Ok>(host.GitHub.Settings.SetShowRepositoryColours(true).Value);
         var row = await host.WriteEntryAsync("# Provision the box\n`task` `repo:backlog`\n");
 
         var pane = host.Render();

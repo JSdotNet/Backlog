@@ -586,7 +586,7 @@ public sealed class InstructionsDevbookPanelTests
             CloneDirectory = clone,
             DevbookFolders = DevbookFolderSetting.Defaults()
         };
-        Assert.Null(gitHubSettings.SetRepositories([repository]));
+        Assert.IsType<Ok>(gitHubSettings.SetRepositories([repository]).Value);
 
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -618,7 +618,7 @@ public sealed class InstructionsDevbookPanelTests
             CloneDirectory = clone,
             DevbookFolders = DevbookFolderSetting.Defaults()
         };
-        Assert.Null(gitHubSettings.SetRepositories([repository]));
+        Assert.IsType<Ok>(gitHubSettings.SetRepositories([repository]).Value);
 
         var context = new BunitContext();
 
@@ -650,7 +650,7 @@ public sealed class InstructionsDevbookPanelTests
             DevbookFolders = DevbookFolderSetting.Defaults()
         };
 
-        Assert.Null(gitHubSettings.SetRepositories([configuredRepository]));
+        Assert.IsType<Ok>(gitHubSettings.SetRepositories([configuredRepository]).Value);
 
         var context = new BunitContext();
         context.Services.AddSingleton(store);

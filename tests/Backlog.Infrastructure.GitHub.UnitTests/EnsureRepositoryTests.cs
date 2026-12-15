@@ -53,12 +53,12 @@ public sealed class EnsureRepositoryTests : IDisposable
     public void Ensuring_keeps_every_other_repository_with_its_binding_colour_and_alias()
     {
         var store = Store();
-        Assert.Null(store.SetAccounts([new GitHubAccount(Work)]));
-        Assert.Null(store.SetRepositories([new GitHubRepositoryRef("spec", "innovadis-dev", "spec-manager")]));
-        Assert.Null(store.SetRepositoryAccount("spec", Work));
-        Assert.Null(store.SetRepositoryColour("spec", 4));
+        Assert.IsType<Ok>(store.SetAccounts([new GitHubAccount(Work)]).Value);
+        Assert.IsType<Ok>(store.SetRepositories([new GitHubRepositoryRef("spec", "innovadis-dev", "spec-manager")]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryAccount("spec", Work).Value);
+        Assert.IsType<Ok>(store.SetRepositoryColour("spec", 4).Value);
 
-        Assert.Null(store.EnsureRepository(Seed()));
+        Assert.IsType<Ok>(store.EnsureRepository(Seed()).Value);
 
         // Read through a restart, so this is the file and not the list in memory.
         var reopened = Store();
@@ -76,9 +76,9 @@ public sealed class EnsureRepositoryTests : IDisposable
     {
         var store = Store();
 
-        Assert.Null(store.EnsureRepository(Seed()));
-        Assert.Null(store.EnsureRepository(Seed()));
-        Assert.Null(store.EnsureRepository(Seed() with { Alias = "other-alias" }));
+        Assert.IsType<Ok>(store.EnsureRepository(Seed()).Value);
+        Assert.IsType<Ok>(store.EnsureRepository(Seed()).Value);
+        Assert.IsType<Ok>(store.EnsureRepository(Seed() with { Alias = "other-alias" }).Value);
 
         var row = Assert.Single(Store().Current.Repositories);
         Assert.Equal("JSdotNet/Backlog", row.FullName);
@@ -96,9 +96,9 @@ public sealed class EnsureRepositoryTests : IDisposable
     public void An_alias_another_repository_holds_is_left_to_it_and_the_seed_takes_a_free_one()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([new GitHubRepositoryRef("backlog", "x", "backlog") { CloneDirectory = Clone("theirs") }]));
+        Assert.IsType<Ok>(store.SetRepositories([new GitHubRepositoryRef("backlog", "x", "backlog") { CloneDirectory = Clone("theirs") }]).Value);
 
-        Assert.Null(store.EnsureRepository(Seed()));
+        Assert.IsType<Ok>(store.EnsureRepository(Seed()).Value);
 
         var reopened = Store();
         var theirs = reopened.Current.Find("x/backlog");
@@ -121,14 +121,14 @@ public sealed class EnsureRepositoryTests : IDisposable
     {
         var clock = new FakeTimeProvider(Morning);
         var store = Store(clock);
-        Assert.Null(store.EnsureRepository(Seed(Clone("old"))));
+        Assert.IsType<Ok>(store.EnsureRepository(Seed(Clone("old"))).Value);
         var stamped = store.ReadReplica(GitHubSharedDocument.Registry)!.UpdatedAt;
 
         clock.Advance(TimeSpan.FromHours(1));
         var shared = 0;
         store.SharedDocumentChanged += () => shared++;
 
-        Assert.Null(store.EnsureRepository(Seed(Clone("new"))));
+        Assert.IsType<Ok>(store.EnsureRepository(Seed(Clone("new"))).Value);
 
         Assert.Equal(Clone("new"), store.Current.Find("JSdotNet/Backlog")!.CloneDirectory);
         Assert.Equal(0, shared);
@@ -144,14 +144,14 @@ public sealed class EnsureRepositoryTests : IDisposable
     public void An_existing_row_keeps_its_choices_and_only_its_clone_directory_moves()
     {
         var store = Store();
-        Assert.Null(store.SetAccounts([new GitHubAccount(Work)]));
-        Assert.Null(store.SetRepositories([new GitHubRepositoryRef("bl", "jsdotnet", "backlog") { CloneDirectory = Clone("old") }]));
-        Assert.Null(store.SetRepositoryAccount("bl", Work));
-        Assert.Null(store.SetRepositoryColour("bl", 2));
-        Assert.Null(store.SetDevbookSource("bl", "release", useLocalFolder: true));
-        Assert.Null(store.SetDevbookFolder("bl", ".domain", enabled: false, path: "docs/domain"));
+        Assert.IsType<Ok>(store.SetAccounts([new GitHubAccount(Work)]).Value);
+        Assert.IsType<Ok>(store.SetRepositories([new GitHubRepositoryRef("bl", "jsdotnet", "backlog") { CloneDirectory = Clone("old") }]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryAccount("bl", Work).Value);
+        Assert.IsType<Ok>(store.SetRepositoryColour("bl", 2).Value);
+        Assert.IsType<Ok>(store.SetDevbookSource("bl", "release", useLocalFolder: true).Value);
+        Assert.IsType<Ok>(store.SetDevbookFolder("bl", ".domain", enabled: false, path: "docs/domain").Value);
 
-        Assert.Null(store.EnsureRepository(Seed(Clone("new"))));
+        Assert.IsType<Ok>(store.EnsureRepository(Seed(Clone("new"))).Value);
 
         var row = Assert.Single(Store().Current.Repositories);
         Assert.Equal("bl", row.Alias);
@@ -175,7 +175,7 @@ public sealed class EnsureRepositoryTests : IDisposable
     {
         var clock = new FakeTimeProvider(Morning);
         var store = Store(clock);
-        Assert.Null(store.EnsureRepository(Seed()));
+        Assert.IsType<Ok>(store.EnsureRepository(Seed()).Value);
         var stamped = store.ReadReplica(GitHubSharedDocument.Registry)!.UpdatedAt;
 
         clock.Advance(TimeSpan.FromHours(1));
@@ -183,7 +183,7 @@ public sealed class EnsureRepositoryTests : IDisposable
         var announced = 0;
         restarted.Changed += () => announced++;
 
-        Assert.Null(restarted.EnsureRepository(Seed()));
+        Assert.IsType<Ok>(restarted.EnsureRepository(Seed()).Value);
 
         Assert.Equal(0, announced);
         Assert.Equal(stamped, restarted.ReadReplica(GitHubSharedDocument.Registry)!.UpdatedAt);

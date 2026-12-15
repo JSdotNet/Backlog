@@ -446,13 +446,13 @@ public sealed class DevbookBranchOverviewTests : IDisposable
     {
         var store = new GitHubSettingsStore(_temp.Combine("github.json"), () => _temp.Combine("workspace"));
         var repository = new GitHubRepositoryRef(Alias, "JSdotNet", "Backlog") { DevbookFolders = folders ?? DevbookFolderSetting.Defaults() };
-        Assert.Null(store.SetRepositories([repository]));
+        Assert.IsType<Ok>(store.SetRepositories([repository]).Value);
 
         if (withClone)
         {
             var clone = _temp.Combine("clone");
             Directory.CreateDirectory(clone);
-            Assert.Null(store.SetCloneDirectory(Alias, clone));
+            Assert.IsType<Ok>(store.SetCloneDirectory(Alias, clone).Value);
         }
 
         var catalog = new StubBranchCatalog

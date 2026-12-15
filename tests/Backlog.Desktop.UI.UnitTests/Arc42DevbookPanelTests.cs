@@ -882,7 +882,7 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         var component = harness.Render(DecisionPath);
         component.WaitForAssertion(() => Assert.Contains("Original prose.", component.Markup, StringComparison.Ordinal));
 
-        await component.InvokeAsync(() => Assert.Null(harness.GitHub.SetRepositoryArchived(harness.RepositoryAlias, archived: false)));
+        await component.InvokeAsync(() => Assert.IsType<Ok>(harness.GitHub.SetRepositoryArchived(harness.RepositoryAlias, archived: false).Value));
 
         component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='arc42-chapter-file-edit']")));
         Assert.NotEmpty(component.FindAll("[data-testid^='markdown-comment-']"));
@@ -1345,7 +1345,7 @@ public sealed class Arc42DevbookPanelTests : IDisposable
                         : folder)
             ]
         };
-        Assert.Null(gitHub.SetRepositories([repository]));
+        Assert.IsType<Ok>(gitHub.SetRepositories([repository]).Value);
 
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -1485,8 +1485,8 @@ public sealed class Arc42DevbookPanelTests : IDisposable
                         : folder)
             ]
         };
-        Assert.Null(gitHub.SetRepositories([repository, .. repositories.Skip(1)]));
-        if (archived) Assert.Null(gitHub.SetRepositoryArchived(repository.Alias, archived: true));
+        Assert.IsType<Ok>(gitHub.SetRepositories([repository, .. repositories.Skip(1)]).Value);
+        if (archived) Assert.IsType<Ok>(gitHub.SetRepositoryArchived(repository.Alias, archived: true).Value);
 
         var context = new BunitContext();
 

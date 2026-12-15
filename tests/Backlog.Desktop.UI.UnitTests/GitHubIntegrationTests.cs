@@ -137,7 +137,7 @@ public sealed class GitHubSettingsTests
         Assert.Null(architecture.Path);
         Assert.Equal(".devbook/arc42", architecture.EffectivePath);
 
-        Assert.Null(store.SetCloneDirectory("backlog", @"D:\Repos\Backlog"));
+        Assert.IsType<Ok>(store.SetCloneDirectory("backlog", @"D:\Repos\Backlog").Value);
 
         Assert.All(StoredDevbookFolderPaths(path), stored => Assert.Equal(JsonValueKind.Null, stored.ValueKind));
     }
@@ -150,7 +150,7 @@ public sealed class GitHubSettingsTests
 
         var store = new GitHubSettingsStore(path);
         var (repositories, _) = GitHubSettings.ParseText("JSdotNet/Backlog");
-        Assert.Null(store.SetRepositories(repositories));
+        Assert.IsType<Ok>(store.SetRepositories(repositories).Value);
 
         Assert.All(store.Current.Repositories[0].DevbookFolders, folder => Assert.Null(folder.Path));
         Assert.All(StoredDevbookFolderPaths(path), stored => Assert.Equal(JsonValueKind.Null, stored.ValueKind));
@@ -365,7 +365,7 @@ public sealed class GitHubSettingsTests
         var (repositories, _) = GitHubSettings.ParseText("JSdotNet/Backlog\ndocs = JSdotNet/Backlog-docs");
         store.SetRepositories(repositories);
 
-        Assert.Null(store.RemoveRepository("docs"));
+        Assert.IsType<Ok>(store.RemoveRepository("docs").Value);
 
         var repository = Assert.Single(new GitHubSettingsStore(path).Current.Repositories);
         Assert.Equal("backlog", repository.Alias);

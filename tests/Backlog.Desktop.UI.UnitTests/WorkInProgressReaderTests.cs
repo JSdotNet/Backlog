@@ -104,13 +104,13 @@ public sealed class WorkInProgressReaderTests
         using var host = await TasksPaneHost.CreateAsync(Repository, Elsewhere);
         host.Client.PullRequestsByNumber.Add(Linked(5, GitHubItemState.Closed, repository: Elsewhere));
         var reader = Reader(host, out _, Link(5, Elsewhere));
-        Assert.Null(host.GitHub.Settings.SetRepositoryArchived(Elsewhere, archived: true));
+        Assert.IsType<Ok>(host.GitHub.Settings.SetRepositoryArchived(Elsewhere, archived: true).Value);
 
         await ReadAsync(reader);
         Assert.Empty(host.Client.PinnedReadByNumber);
         Assert.Empty(reader.LinkedPullRequests);
 
-        Assert.Null(host.GitHub.Settings.SetRepositoryArchived(Elsewhere, archived: false));
+        Assert.IsType<Ok>(host.GitHub.Settings.SetRepositoryArchived(Elsewhere, archived: false).Value);
         await ReadAsync(reader);
 
         Assert.Equal([$"{Elsewhere} 5"], host.Client.PinnedReadByNumber);

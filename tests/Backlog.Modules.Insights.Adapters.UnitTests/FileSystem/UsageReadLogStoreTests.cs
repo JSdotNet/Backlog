@@ -193,7 +193,7 @@ public sealed class UsageReadLogStoreTests : IDisposable
         Assert.Null(workspace.TryUseRoot(syncedRoot));
 
         var github = new GitHubSettingsStore(Path.Combine(appData, "github.json"), () => syncedRoot);
-        Assert.Null(github.SetRepositories(GitHubSettings.ParseText("JSdotNet/Backlog").Repositories));
+        Assert.IsType<Ok>(github.SetRepositories(GitHubSettings.ParseText("JSdotNet/Backlog").Repositories).Value);
 
         var services = new ServiceCollection();
         services.AddSingleton(workspace);

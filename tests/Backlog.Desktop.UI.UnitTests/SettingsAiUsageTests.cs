@@ -485,11 +485,11 @@ public sealed class SettingsAiUsageTests
         using var context = RenderSettings(
             aiAssistantEnabled: false,
             usageMetricsEnabled: true,
-            seed: store => Assert.Null(store.SetAccounts(
+            seed: store => Assert.IsType<Ok>(store.SetAccounts(
             [
                 new GitHubAccount("JSdotNet") { Credential = GitHubCredentialKind.PersonalAccessToken, Token = "ghp_a" },
                 new GitHubAccount("octocat") { Credential = GitHubCredentialKind.PersonalAccessToken, Token = "ghp_b" }
-            ])),
+            ]).Value),
             connection: new GitHubConnection(true, "Connected through the GitHub CLI as JSdotNet.", "JSdotNet"),
             gitHubAccountProbe: probe);
 
@@ -676,11 +676,11 @@ public sealed class SettingsAiUsageTests
     public void The_github_usage_card_lists_each_accounts_endpoint()
     {
         using var context = RenderSettings(aiAssistantEnabled: false, usageMetricsEnabled: true, seed: store =>
-            Assert.Null(store.SetAccounts(
+            Assert.IsType<Ok>(store.SetAccounts(
             [
                 new GitHubAccount("JSdotNet"),
                 new GitHubAccount("octocat") { ApiEndpoint = "https://ghe.example.internal/api/v3" }
-            ])));
+            ]).Value));
 
         OpenAiTab(context.Component);
         context.Component.WaitForAssertion(() =>

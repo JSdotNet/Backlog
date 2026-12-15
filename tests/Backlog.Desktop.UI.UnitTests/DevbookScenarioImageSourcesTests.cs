@@ -194,7 +194,7 @@ public sealed class DevbookScenarioImageSourcesTests : IDisposable
             CloneDirectory = root,
             DevbookFolders = DevbookFolderSetting.Defaults()
         };
-        Assert.Null(gitHub.SetRepositories([repository]));
+        Assert.IsType<Ok>(gitHub.SetRepositories([repository]).Value);
 
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
