@@ -248,7 +248,7 @@ public sealed class LobesRendererScriptTests
             });
             """);
 
-        // Then
+        // Then the drag stops at the release, the scroll lands at once, and a new layout starts at home
         // The drag turns the brains while it lasts, and they stop at the release.
         Assert.NotEqual(result.Number("atRest"), result.Number("held"));
         Assert.Equal(result.Number("held"), result.Number("afterRelease"));
