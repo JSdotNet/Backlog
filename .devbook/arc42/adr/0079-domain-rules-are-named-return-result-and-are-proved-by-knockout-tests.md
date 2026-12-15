@@ -1,7 +1,7 @@
 # ADR 0079: Domain rules are named, return Result and are proved by knockout tests
 
 ```meta
-date: 2026-12-15
+date: 2026-12-16
 related: [".devbook/arc42/adr/guidelines/0004-result-objects-for-expected-failures.md", ".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/arc42/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md", ".devbook/arc42/adr/0067-each-module-ships-its-own-ui-project-and-the-apps-compose-them.md", ".devbook/arc42/08-crosscutting-concepts.md", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog]
 c4-touches: [backlog.desktop.work, backlog.desktop.repositories]
@@ -25,6 +25,8 @@ Built: plan `proven-domain-rules` landed on `main` in PR #2300 (merge `d6313029`
 Amended 2026-12-15 by the person in
 [Backlog refactor proposals](https://claude.ai/artifact/LahpafLJyiABF41PvcDmw3), plan
 `jsdotnet-domain-refactor-prep`: §2's `Failure` case, §8's transition and §9–§11.
+Built on the plan's branch `plan/jsdotnet-domain-refactor-prep`, PRs #2567–#2592; §8 completed
+in PR #2592.
 A **local** decision; bare ADR numbers are local.
 
 ## Context
@@ -59,8 +61,8 @@ other repository could reuse them.
 
 | Package | Holds |
 | --- | --- |
-| `JSdotNet.Domain` | `Result`, `Ok`, `Error`, `Failure`, `Result<T>`; `Entity<TId>`, `AggregateRoot<TId>` and `ImmutableAggregateRoot<TSelf, TId>` with Id, Version and typed domain events; `IEntity<TId>`, `IAggregateRoot`, `IDomainEvent`; the named `Guard<T>` and `Effect` rules. Under `analyzers/dotnet/cs` it also carries the Roslyn rules `JSDOM001`–`JSDOM003` over rule ids and their use, built from the unpackable `JSdotNet.Domain.Analyzers` project, and the `RuleCatalog` source generator from `JSdotNet.Domain.Generators` |
-| `JSdotNet.Domain.Testing` | `[ProofFact]`, the knockout scope and the verdicts |
+| `JSdotNet.Domain` | `Result`, `Ok`, `Error`, `Failure`, `Result<T>`; `Entity<TId>`, `AggregateRoot<TId>` and `ImmutableAggregateRoot<TSelf, TId>` with Id, Version and typed domain events; `IEntity<TId>`, `IAggregateRoot`, `IDomainEvent`; the named `Guard<T>` and `Effect` rules. Under `analyzers/dotnet/cs` it also carries the Roslyn rules `JSDOM001`–`JSDOM003` over rule ids and their use and `JSDOM004`–`JSDOM007` over immutable aggregates (§10), built from the unpackable `JSdotNet.Domain.Analyzers` project, and the `RuleCatalog` source generator from `JSdotNet.Domain.Generators` |
+| `JSdotNet.Domain.Testing` | `[ProofFact]`, the knockout scope, the verdicts and the `RuleCoverageGate` |
 | `JSdotNet.Domain.Validation` | `[Rule<T>]` and the mapping from a rule violation to a validation result |
 | `JSdotNet.Domain.Validation.Blazor` | The bridge from a violation to a Blazor form's field messages |
 
@@ -93,8 +95,8 @@ This departs from the single-`Error` union Backlog applies under inherited
 
 ### 3. Behaviour returns `Result`, coded by the rule id
 
-Aggregate behaviour returns `Result`; a violation is an `Error`, carried by a `Failure` once §8
-completes, whose code is the rule id, as
+Aggregate behaviour returns `Result`; a violation is an `Error`, carried by a `Failure`, whose
+code is the rule id, as
 `work.task.status-lifecycle`, so every layer above can tell which rule failed. Aggregates stop
 throwing for rule violations; exceptions stay for what no caller can anticipate. A rule is a
 named object, not an inline `if`: a `Guard<T>` rejects a change, an `Effect` makes one happen.
@@ -119,6 +121,13 @@ tool or schedule.
 
 Rule-off runs mutate process-wide state, so they run in one non-parallel xUnit collection;
 rule-on runs stay parallel.
+
+A rule surfaced on a form or command (§5, §11) is proved there too: a
+`[ProofFact("<rule-id>", Adapter = typeof(X))]` drives the `RuleAdapter` and knocks out the
+guard it should ask, so an adapter that judges the value itself turns the proof VACUOUS, and one
+that asks another rule MISWIRED. Such a proof covers its rule for the `RuleCoverageGate` as a
+proof at the aggregate does, and a gate given the forms' assemblies fails while an adapter in
+them has no proof naming it.
 
 **Accepted limit.** A knockout proves a rule is load-bearing, not that its predicate's
 boundaries are right (`<` against `<=`). Ordinary tests at the edge values cover boundaries;
@@ -152,9 +161,12 @@ three steps rather than one change:
    Brain, then the rest.
 3. The implicit conversions produce `Failure`, and the `Error` case is removed from the union.
 
-CS8509, the non-exhaustive switch error, is suppressed solution-wide from step 1 to the end of
-step 3, and for no longer: a switch without its `Failure` arm compiles only while the `Error`
-case still answers for it. The suppression goes in the change that removes the `Error` case.
+CS8509, the non-exhaustive switch error, was suppressed solution-wide from step 1 to the end of
+step 3, and for no longer: a switch without its `Failure` arm compiled only while the `Error`
+case still answered for it. The suppression went in the change that removed the `Error` case.
+
+All three steps have landed: `Result` is `(Ok, Failure)`, `Error` is a record struct and no
+case, and CS8509 is an error again.
 
 ### 9. Domain events are typed
 
@@ -169,8 +181,9 @@ An immutable aggregate is a `record` deriving from the abstract record
 `ImmutableAggregateRoot<TSelf, TId>`: equal by `Id` alone, with a `Version` and an
 `ImmutableArray<IDomainEvent> PendingEvents`. A behaviour returns `Result<TSelf>`, a new instance
 carrying the events it raised; the handler swaps the reference and saves it. Analyzers reported
-as errors hold its subtypes immutable: no setter, no public `init`, no mutable collection, and a
-record rather than a class. The mutable `AggregateRoot<TId>` stays for aggregates not yet moved,
+as errors hold its subtypes immutable: no setter (`JSDOM004`), no `public` or `protected` `init`
+(`JSDOM005`), no writable field (`JSDOM006`) and no mutable collection (`JSDOM007`); the
+compiler already keeps a class from deriving from a record. The mutable `AggregateRoot<TId>` stays for aggregates not yet moved,
 such as `TaskItem`.
 
 ### 11. Value objects and command validation
@@ -207,9 +220,10 @@ aggregate.
   fails before the move.
 - A failed `Result` is read as `Failure`, and a caller that shows one message reads
   `failure.Error`; one that shows every field reads `failure.Errors`.
-- From §8 step 1 until step 3 lands, CS8509 is off for the solution, so a switch that misses a
-  case compiles. Each area's change is reviewed for its `Failure` arms; step 3 turns the check
-  back on and the build finds any arm left out.
+- From §8 step 1 until step 3 landed, CS8509 was off for the solution, so a switch that missed
+  a case compiled. Each area's change was reviewed for its `Failure` arms; step 3 turned the
+  check back on, and it found the lone `is Error` checks and sole `Error` arms the area changes
+  had missed.
 - `JSdotNet.Domain`'s analyzers grow the immutability rules for `ImmutableAggregateRoot` subtypes,
   reported as errors; the mutable base keeps `JSDOM002` and `JSDOM003`.
 - Every caller of `ClearDomainEvents()` moves to `DequeueEvents()`, and SharedKernel's
@@ -252,6 +266,7 @@ aggregate.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-16 | Built: §8 completed, `Result` is `(Ok, Failure)` and CS8509 an error again; §1 and §10 name `JSDOM004`–`JSDOM007`; §4 adds the adapter proof a `[ProofFact]` with `Adapter` makes. | Entry `review-plan` of plan `jsdotnet-domain-refactor-prep` records what PRs #2571–#2592 built. |
 | 2026-12-15 | Amended: `Result` gains a `Failure` case carrying every error, reached in the steps of §8 with CS8509 suppressed for that window only; typed domain events with `DequeueEvents()` (§9); `ImmutableAggregateRoot<TSelf, TId>` (§10); value objects without a marker and a command validator returning every error (§11). | Entry `record-decisions` of plan `jsdotnet-domain-refactor-prep` records what the refactor proposals settled, before the code moves. |
 | 2026-12-08 | Built; §1's table says the analyzers and the `RuleCatalog` generator ship inside the `JSdotNet.Domain` package rather than as packages of their own; Consequences name the coverage gate, the `.editorconfig` severities, the CI rule-proofs report and the open `Effect` limit. | The final check of plan `proven-domain-rules`: PR #2300 built them that way. |
 | 2026-12-04 | Proposed and accepted. | Entry `record-adr` of plan `proven-domain-rules` records the choices the research page settled. |
