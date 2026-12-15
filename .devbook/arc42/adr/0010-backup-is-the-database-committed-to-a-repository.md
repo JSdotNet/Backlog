@@ -1,8 +1,8 @@
 # ADR 0010: A backup is the database committed to a GitHub repository, one way, on a schedule
 
 ```meta
-date: 2026-11-30
-related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/11-risks-and-technical-debt.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0071-agent-changes-are-restorable-through-a-change-journal-beside-the-store.md", ".devbook/domain/work/features.task.md#backup-to-a-repository"]
+date: 2026-12-10
+related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/11-risks-and-technical-debt.md", ".devbook/arc42/tdr/0027-the-backups-sha-lookup-sends-the-default-media-type.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0071-agent-changes-are-restorable-through-a-change-journal-beside-the-store.md", ".devbook/domain/work/features.task.md#backup-to-a-repository"]
 c4: [backlog.taskStore, github]
 ```
 
@@ -15,6 +15,82 @@ Storage settings tab landed together on 2026-09-16.
 A **local** decision, numbered in the local sequence — not to be confused with
 inherited ADR 0010 under `.devbook/arc42/adr/guidelines/`, which is about observability.
 Every reference below to a local ADR by bare number means the local one.
+
+## Proposed
+
+```meta
+```
+
+**The candidate choice: the copy also leaves out `claude_api_requests`.** This is the request
+log of local ADR 0024 §4. The backup worker empties that table in its temporary copy beside
+the journal's tables, then runs `VACUUM`, before it reads the bytes. The live database keeps
+every row. The standing choice, "The copy leaves the change journal out", names the journal
+alone.
+
+**A standing ceiling: the copy stays under GitHub's 100 MiB file limit.** GitHub blocks a file
+over 100 MiB, and the Contents API serves no file above 100 MB
+([Get repository content](https://docs.github.com/en/rest/repos/contents?apiVersion=2022-11-28#get-repository-content)).
+What keeps the copy under it is the rule this choice applies a second time. A table that
+grows with use and holds only this machine's records stays out of the copy, unless a
+decision record keeps it in and shows its size against the limit. Today those tables are the
+journal (local ADR 0071 §6) and the request log. What stays in is the backlog itself.
+
+**Why.** The 2026-11-25 measurement (local ADR 0071, History, 2026-11-25) found a copy of
+87,158,784 bytes (83.1 MiB), with the journal already out. About 80 MiB of it was the request
+log: 176,260 rows in 41 days, about 4,260 a day, roughly 1.93 MiB a day, and nothing deletes
+from it. At that rate the copy passes 100 MiB within about nine days of the measurement.
+From then on GitHub refuses every backup.
+
+**Size budget at today's rate.** The figures take 1.93 MiB a day of request log and about
+3.1 MiB for the rest of the copy, which grows only with the backlog.
+
+| Choice | Copy after 90 more days | Copy after 365 more days |
+| --- | --- | --- |
+| Standing: the request log travels | about 257 MiB | about 788 MiB |
+| A. Keep 90 days of rows | about 177 MiB | about 177 MiB |
+| A. Keep 50 days of rows | about 100 MiB, at the limit | about 100 MiB, at the limit |
+| **C. Leave the table out (proposed)** | **about 3.1 MiB** | **about 3.1 MiB** |
+
+Under C the upload is about 4.1 MiB, because base64 carries 4/3 of the file. The Backup
+card warns at 80 MiB encoded, about a 60 MiB copy, so C leaves room for the backlog to grow
+nearly twentyfold. The figure does not move with how much Claude Code a person runs.
+
+**What each consumer still answers.** Every reader that prices a run takes its sessions'
+stored requests where they answer, and otherwise the run's tokens at the person's prices
+(`DeliveryRunPricing`). A missing row turns a cost into that estimate; it does not remove it.
+The live table keeps every row, so no window applies on the machine (local ADR 0024).
+
+| Consumer | Window it reads | On this machine | After a restore from a backup |
+| --- | --- | --- | --- |
+| Session page costs | Any session, any age | Unchanged | Estimate for sessions before the restore |
+| Run and stage costs, Delivery economics | 30 or 90 days, and earlier runs for baselines | Unchanged | Estimate for runs before the restore |
+| Share of the week, weekly limit | 35 days | Unchanged | Counts only requests since the restore, until 35 days pass |
+| `list_run_usage`, `weekly-cost-analysis` | 7 days by default, up to 366 | Unchanged | Estimate for runs before the restore |
+
+The share of the week prices no run, so it has no estimate to fall back on. A restore onto
+another machine loses less than the table suggests. Delivery runs and session records are
+files outside `backlog.db`, which this record does not back up, so no restored row would
+have a run or session to join.
+
+**Considered and lost.**
+
+- **A. Retention: delete rows older than N days, in the live table and so in the copy.** The
+  copy stays under the limit only while N is at most about 50 days, and under the card's
+  warning only up to about 29. The consumers read up to 30, 35, 90 and 366 days, so the
+  economics page at 90 days and `list_run_usage` beyond N fall back to estimates on the
+  machine itself. GitHub's limit would set the window, not what the reports need, and heavier
+  use shortens it. Local ADR 0071 rejected the same trade for the journal.
+- **B. Roll-up: raw rows for W days, then totals.** The raw rows face the same arithmetic as
+  A, so W is still at most about 50 days. The stage split and run spans need per-request
+  timestamps, which daily totals lose, and every consumer would read two shapes. It is the
+  largest build for a bound no better than A's.
+
+**What C gives up.** The request log is lost with the machine. It is cost history, not
+backlog data, and no other device holds it, since it does not replicate either.
+
+**Built later, by a flow-code run.** A step the Sessions context owns empties the table in
+the copy, so the table stays Sessions' own (inherited ADR 0014 under
+`.devbook/arc42/adr/guidelines/`).
 
 ## Context
 
@@ -106,6 +182,13 @@ was set for. Both desktop heads resolve it once after `Build()`.
 - The Contents API caps a file at 100 MB and carries it base64-encoded in one
   request. A backlog that outgrows that will be refused with GitHub's words on
   the status line; it is not a case this record designs for.
+- `CommitFileAsync` reads the existing blob's `sha` with a GET that sends the default media
+  type. GitHub supports that media type only for a file of 1 MB or less, and between 1 and
+  100 MB only the raw or object media types
+  ([Get repository content](https://docs.github.com/en/rest/repos/contents?apiVersion=2022-11-28#get-repository-content)).
+  Every realistic copy is in that range, so the lookup rests on undocumented behaviour.
+  [TDR 0027](../tdr/0027-the-backups-sha-lookup-sends-the-default-media-type.md) records the
+  debt and its remedy.
 - The credential is whatever the app already resolves for that repository —
   the `gh` login, or a bound account's token. A private backup repository the
   signed-in account cannot write to fails the same way any other write does,
@@ -152,5 +235,6 @@ was set for. Both desktop heads resolve it once after `Build()`.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-10 | Proposed: the copy also leaves out `claude_api_requests`, the request log of local ADR 0024, and stays under GitHub's 100 MiB limit as a standing ceiling. Retention (A) and a roll-up (B) were considered and lost. The `sha` lookup's media type is recorded as TDR 0027. | The request log was about 80 of the copy's 83.1 MiB and grows 1.93 MiB a day (local ADR 0071, History, 2026-11-25). |
 | 2026-11-30 | The backup copy leaves the change journal of local ADR 0071 out: `revisions` and `change_sets` are emptied and the copy vacuumed before it is read. A restored backup has no change history. | 90 days of journal take the file past GitHub's 100 MiB limit (local ADR 0071, History, 2026-11-25). |
 | 2026-09-16 | A backup is one consistent copy of `backlog.db`, committed one way, on a schedule, to `backlog/backlog.db` in a repository the person names. | The backlog had no copy anywhere but the machine. |

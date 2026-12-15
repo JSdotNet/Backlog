@@ -13,7 +13,7 @@ URLs are yours; what comes back is fixed by the wrapper's goal and
 ## Read
 
 1. **The manifest** `publish-evidence` returned for this run's head commit — else the local one
-   under `.wip/evidence/publish/<short-sha>/manifest.json`. None: write the section from the
+   under `.evidence/publish/<short-sha>/manifest.json`. None: write the section from the
    build and test output alone, tier `B` or `A`, and say no manifest was written.
 2. **The trace**, `trace.md` beside the manifest — `node .devbook/_tools/devbook-meta/build.mjs
    --check --results <manifest>` writes it when missing. Keep the rows whose chapter the diff

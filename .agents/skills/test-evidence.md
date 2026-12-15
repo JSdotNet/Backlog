@@ -13,18 +13,18 @@ wrapper's goal and the manifest shape in `.devbook/_tools/devbook-meta/evidence-
 ## Run
 
 ```bash
-dotnet test --solution Backlog.WithoutAppHeads.slnf --configuration Release --results-directory .wip/evidence/tests --report-trx
+dotnet test --solution Backlog.WithoutAppHeads.slnf --configuration Release --results-directory .evidence/tests --report-trx
 ```
 
-One TRX file per test project lands under `.wip/evidence/tests/`; the MAUI heads are left out, as
+One TRX file per test project lands under `.evidence/tests/`; the MAUI heads are left out, as
 in `.github/workflows/nightly-tests.yml`. A build error is no result: say so and return no
 items. For a new test's failing run — red first, before the code that makes it pass — run only
-that test project, filtered to the test, into `.wip/evidence/red/`.
+that test project, filtered to the test, into `.evidence/red/`.
 
 ## Map
 
 ```bash
-node tools/devbook/evidence-run.mjs --trx .wip/evidence/tests --out .wip/evidence/publish/<short-sha>
+node tools/devbook/evidence-run.mjs --trx .evidence/tests --out .evidence/publish/<short-sha>
 ```
 
 It reads every chapter's `tests` links from `build.mjs --print`, matches each `dotnet` selector
