@@ -4,6 +4,7 @@ using Backlog.Modules.Sync.Features.Enrolment;
 using Backlog.Modules.Sync.Observability;
 using Backlog.Modules.Sync.Ports;
 using Backlog.Modules.Sync.Services;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sync.Features.Connector;
 
@@ -99,6 +100,15 @@ internal static class ConnectorTokenGrants
 
     internal static Error InvalidGrant(string description) =>
         ConnectorRefusals.Refused(OAuthErrors.InvalidGrant, description);
+
+    /// <summary>A grant <paramref name="rule"/> refused, coded by the rule id (local ADR 0079 §3):
+    /// counted as the <c>invalid_grant</c> it is, and answered as one by the token endpoint, which
+    /// maps the rule id back.</summary>
+    internal static Error InvalidGrant<T>(Guard<T> rule, string description)
+    {
+        ConnectorRefusals.Record(OAuthErrors.InvalidGrant);
+        return Error.Validation(rule.Id, description);
+    }
 
     internal static Error Refused(string code, string description) =>
         ConnectorRefusals.Refused(code, description);

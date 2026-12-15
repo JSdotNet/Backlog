@@ -125,7 +125,9 @@ public class SyncCursorCodecTests
 
         var verified = Assert.IsType<Error>(codec.Verify(codec.Mint(Theirs, "continuation"), Mine).Value);
 
-        Assert.Equal(SyncErrorCodes.SyncCursorNotYours, verified.Code);
+        // Coded by the rule; the edge publishes it as sync.cursor_not_yours.
+        Assert.Equal(HmacSyncCursorCodec.CursorCarriesItsOwner.Id, verified.Code);
+        Assert.Equal(ErrorType.Validation, verified.Type);
     }
 
     /// <summary>Two services with different keys mint cursors the other will not

@@ -69,7 +69,7 @@ public sealed class AttachmentStoreHandlerTests
 
         var result = Assert.IsType<Error>((await Upload(id, Bytes(10), maxBytes: 1_000, sha256: Sha256(Bytes(10, seed: 2)))).Value);
 
-        Assert.Equal(SyncErrorCodes.AttachmentInvalid, result.Code);
+        Assert.Equal(StoreAttachmentCommandHandler.StoredBytesMatchTheirDigest.Id, result.Code);
         Assert.Contains(SyncRoutes.AttachmentSha256Header, result.Message, StringComparison.Ordinal);
         Assert.Null(await _store.Find(Scope.OwnerId, id, Cancellation));
     }
@@ -97,7 +97,7 @@ public sealed class AttachmentStoreHandlerTests
 
         var result = Assert.IsType<Error>((await Capture(new CaptureInboxItemCommand(Scope, "Keynote", "phone", Attachments: [missing]))).Value);
 
-        Assert.Equal(SyncErrorCodes.CaptureAttachmentMissing, result.Code);
+        Assert.Equal(CaptureInboxItemCommandHandler.AttachmentsNamedAreStored.Id, result.Code);
         Assert.Equal(ErrorType.Validation, result.Type);
         Assert.Contains(missing.Id.ToString("D"), result.Message, StringComparison.Ordinal);
         Assert.Null(await _replica.Find(Scope.OwnerId, missing.Id, Cancellation));

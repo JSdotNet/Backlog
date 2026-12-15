@@ -20,9 +20,10 @@ internal static class DevicePublicKey
     /// <summary>
     /// A device key is a P-256 public key (local ADR 0079;
     /// <c>.devbook/domain/sync/domain.invariants.md</c>): a whole SubjectPublicKeyInfo read, on the
-    /// P-256 curve. <see cref="Validate"/> answers a violation with
-    /// <see cref="SyncErrorCodes.DevicePublicKeyInvalid"/>, the code the clients already read,
-    /// before any enrolment or pairing code is spent.
+    /// P-256 curve. <see cref="Validate"/> answers a violation — a key it cannot read as one
+    /// included — with this rule's error, coded by its id, before any enrolment or pairing code is
+    /// spent; the sync edge publishes it as <see cref="SyncErrorCodes.DevicePublicKeyInvalid"/>,
+    /// the code the clients already read.
     /// </summary>
     internal static readonly Guard<ECDsa?> KeyIsP256 = Rule.Guard<ECDsa?>(
         "sync.device.key-is-p256",
@@ -42,7 +43,7 @@ internal static class DevicePublicKey
         }
 
         return Error.Validation(
-            SyncErrorCodes.DevicePublicKeyInvalid,
+            KeyIsP256.Id,
             "A device key is a base64url SubjectPublicKeyInfo of a P-256 key.");
     }
 

@@ -52,8 +52,9 @@ public sealed class StoreAttachmentCommandHandler(IAttachmentStore store)
     /// <summary>
     /// Bytes are committed only when they hash to the digest the upload declared (local ADR
     /// 0079; <c>.devbook/domain/capture/domain.invariants.md</c>). The handler answers a violation
-    /// with <see cref="SyncErrorCodes.AttachmentInvalid"/>, the code the clients already read,
-    /// and drops the staged bytes uncommitted. The per-file cap is the
+    /// with a refusal coded by this rule's id, which the sync edge publishes as
+    /// <see cref="SyncErrorCodes.AttachmentInvalid"/>, the code the clients already read, and
+    /// drops the staged bytes uncommitted. The per-file cap is the
     /// <see cref="DigestingStream"/>'s, which stops a body where it passes the cap.
     /// </summary>
     public static readonly Guard<(string Declared, string Actual)> StoredBytesMatchTheirDigest =
@@ -96,7 +97,7 @@ public sealed class StoreAttachmentCommandHandler(IAttachmentStore store)
         if (!StoredBytesMatchTheirDigest.Check((command.Sha256, actual)))
         {
             return Result.Failure<StoreAttachmentOutcome>(Error.Validation(
-                SyncErrorCodes.AttachmentInvalid,
+                StoredBytesMatchTheirDigest.Id,
                 $"The body does not hash to the {SyncRoutes.AttachmentSha256Header} the upload declared; nothing was stored."));
         }
 

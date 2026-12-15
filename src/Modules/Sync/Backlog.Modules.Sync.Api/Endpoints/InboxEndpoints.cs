@@ -27,9 +27,10 @@ internal static class InboxEndpoints
     /// The capture's person travels as the one <c>@name</c> tag on its document
     /// (<c>.devbook/domain/inbox/domain.invariants.md</c>, local ADR 0079): the handler writes it
     /// there, and this edge refuses every sent tag that reads as a person, so the desktop's
-    /// <c>NoteReplication.ToCapture</c> reads the one sigil it finds as the person. A refusal is
-    /// answered with <see cref="SyncErrorCodes.CaptureInvalid"/>, the code the phone and the
-    /// extension already read.
+    /// <c>NoteReplication.ToCapture</c> reads the one sigil it finds as the person. A refusal
+    /// carries this rule's id, which <see cref="SyncPublishedCodes"/> publishes, over HTTP and the
+    /// remote MCP tool alike, as <see cref="SyncErrorCodes.CaptureInvalid"/>, the code the phone
+    /// and the extension already read.
     /// </summary>
     internal static readonly Guard<string> PersonTravelsAsItsOneNameTag = Rule.Guard<string>(
         "inbox.item.person-travels-as-its-one-name-tag",
@@ -259,7 +260,7 @@ internal static class InboxEndpoints
             // desktop reads the sigil as "a person" — so a person sent as a tag
             // would arrive as one. It has a field of its own.
             if (!PersonTravelsAsItsOneNameTag.Check(tag))
-                return Invalid($"'{tag.Trim()}' names a person, and a person is not a tag; send it as the person.");
+                return Error.Validation(PersonTravelsAsItsOneNameTag.Id, $"'{tag.Trim()}' names a person, and a person is not a tag; send it as the person.");
         }
 
         return null;

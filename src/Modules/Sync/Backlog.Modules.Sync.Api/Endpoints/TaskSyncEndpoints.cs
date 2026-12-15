@@ -68,7 +68,7 @@ internal static class TaskSyncEndpoints
             return SyncResults.ValidationProblem(
                 context,
                 Error.Validation(
-                    SyncErrorCodes.PushBatchTooLarge,
+                    SyncRequestLimits.PushOverTheCapRefusedWhole.Id,
                     $"A push may carry at most {SyncRequestLimits.MaximumPushTasks} task changes; this one carried {changes.Count}."),
                 "tasks");
         }

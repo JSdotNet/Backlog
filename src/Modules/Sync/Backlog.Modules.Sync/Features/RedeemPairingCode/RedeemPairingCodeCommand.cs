@@ -48,12 +48,18 @@ public sealed class RedeemPairingCodeCommandHandler(
     /// A pairing code is burned before its device is added (local ADR 0079;
     /// <c>.devbook/domain/sync/domain.invariants.md</c>): a code already redeemed, and one whose
     /// burn another redemption won in <see cref="IPairingCodeStore.TryBurn"/>, add no device. The
-    /// handler answers a violation with <see cref="SyncErrorCodes.PairingCodeUsed"/>, the code the
-    /// clients already read.
+    /// handler answers a violation with this rule's conflict, coded by its id, which the sync edge
+    /// publishes as <see cref="SyncErrorCodes.PairingCodeUsed"/>, the code the clients already
+    /// read.
     /// </summary>
     public static readonly Guard<bool> CodeBurnedBeforeDeviceAdded = Rule.Guard<bool>(
         "sync.pairing-code.burned-before-device-added",
         unspent => unspent,
+        "That pairing code has already paired a device. Codes work once.");
+
+    /// <summary>A code already spent, as a conflict under <see cref="CodeBurnedBeforeDeviceAdded"/>'s id.</summary>
+    private static Error CodeUsed => Error.Conflict(
+        CodeBurnedBeforeDeviceAdded.Id,
         "That pairing code has already paired a device. Codes work once.");
 
     public async Task<Result<DeviceRegistrationResponse>> Handle(
@@ -104,9 +110,7 @@ public sealed class RedeemPairingCodeCommandHandler(
 
             if (!CodeBurnedBeforeDeviceAdded.Check(!code.Redeemed))
             {
-                return Error.Conflict(
-                    SyncErrorCodes.PairingCodeUsed,
-                    "That pairing code has already paired a device. Codes work once.");
+                return CodeUsed;
             }
 
             if (code.HasExpired(clock.GetUtcNow()))
@@ -120,9 +124,7 @@ public sealed class RedeemPairingCodeCommandHandler(
             // checks above, and only the one that wins the burn may have a device.
             if (!CodeBurnedBeforeDeviceAdded.Check(await codes.TryBurn(codeHash, cancellationToken)))
             {
-                return Error.Conflict(
-                    SyncErrorCodes.PairingCodeUsed,
-                    "That pairing code has already paired a device. Codes work once.");
+                return CodeUsed;
             }
 
             var deviceId = DeviceId.New();

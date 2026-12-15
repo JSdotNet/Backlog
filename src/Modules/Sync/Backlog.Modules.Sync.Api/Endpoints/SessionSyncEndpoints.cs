@@ -75,7 +75,7 @@ internal static class SessionSyncEndpoints
             return SyncResults.ValidationProblem(
                 context,
                 Error.Validation(
-                    SyncErrorCodes.SessionBatchTooLarge,
+                    SyncRequestLimits.PushOverTheCapRefusedWhole.Id,
                     $"A push may carry at most {SyncRequestLimits.MaximumPushSessions} session records; this one carried {records.Count}."),
                 "sessions");
         }
