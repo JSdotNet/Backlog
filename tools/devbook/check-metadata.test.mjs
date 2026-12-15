@@ -373,9 +373,8 @@ test('an unplaced chapter and a missing Moves up when bullet stay advisory, as i
     assert.ok(trial.advisory >= 1, 'The devbook checker warns on a trial chapter without a Moves up when bullet.');
 });
 
-// Devbook contract 41's `rule`, ported while the installed checker predates it.
-// Once the installed checker exports RULE_FIELD it judges the field itself, so
-// these cases hold either way: a well-placed id passes, anything else blocks.
+// Devbook contract 41's `rule`, which the installed checker judges itself: a
+// well-placed id passes, and a malformed id or a misplaced field blocks here.
 test('an invariant chapter may name its rule', async () => {
     const result = await checkFixture(
         '.devbook/domain/sample/domain.order.invariants.md',
