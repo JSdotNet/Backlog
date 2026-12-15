@@ -2,6 +2,7 @@ using System.Globalization;
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace Backlog.Modules.Work.UI.Tasks;
 
@@ -278,4 +279,55 @@ public partial class TasksPane
         row.PreviewEffort is { } points
             ? $"{row.PreviewType.ToString().ToLowerInvariant()} · {points.ToString(CultureInfo.InvariantCulture)} pt"
             : row.PreviewType.ToString().ToLowerInvariant();
+
+    /// <summary>
+    /// Whether a plan row or wave card draws a selection box: only while Select is on
+    /// (interaction-guidelines.md#focus-and-selection, <i>Entering a multi-select</i>), and
+    /// only for a row in view. The plan is read over every row, so it can hold one the
+    /// filters hide; <see cref="TasksDesktopState.SetSelection"/> drops such an id, and a box
+    /// that never ticks would say the opposite of what it does.
+    /// </summary>
+    private bool CanPickPlanRow(EntryRow row) =>
+        State.SelectionMode && State.FilteredRows.Exists(shown => shown.TaskId == row.TaskId);
+
+    private bool IsPlanRowPicked(EntryRow row) => State.SelectedIds.Contains(row.TaskId);
+
+    /// <summary>Escape on a plan row's or wave card's box: out of Select in one press, as
+    /// on the list's row line (<see cref="OnRowDismiss"/>) and the chip
+    /// (interaction-guidelines.md#focus-and-selection, <i>Leaving a multi-select</i>).</summary>
+    private void OnPlanRowBoxKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key is "Escape") OnRowDismiss();
+    }
+
+    /// <summary>Whether a plan row or wave card paints as picked: its box is drawn and ticked.</summary>
+    private bool IsPlanRowShownPicked(EntryRow row) => CanPickPlanRow(row) && IsPlanRowPicked(row);
+
+    /// <summary>A plan row's wrap, painted as picked while Select is on and its box is ticked.</summary>
+    private string PlanSectionRowWrapClass(EntryRow row) =>
+        IsPlanRowShownPicked(row) ? "plan-sections__row-wrap plan-sections__row-wrap--picked" : "plan-sections__row-wrap";
+
+    /// <summary>A wave card's wrap: faded while it waits, painted as picked while Select
+    /// is on and its box is ticked.</summary>
+    private string PlanWaveCardWrapClass(PlanWaveEntry card)
+    {
+        var classes = card.Waiting ? "plan-waves__card-wrap plan-waves__card-wrap--waiting" : "plan-waves__card-wrap";
+
+        return IsPlanRowShownPicked(card.Entry.Row) ? classes + " plan-waves__card-wrap--picked" : classes;
+    }
+
+    /// <summary>
+    /// A plan row's box pressed: the selection with this row added or taken out, handed to
+    /// the state as the list's box hands it over. One row at a time — a Shift range has no
+    /// order to run along across the sections and waves.
+    /// </summary>
+    private void OnPlanRowPicked(EntryRow row, bool picked)
+    {
+        var ids = new HashSet<string>(State.SelectedIds, StringComparer.Ordinal);
+
+        if (picked) ids.Add(row.TaskId);
+        else ids.Remove(row.TaskId);
+
+        State.SetSelection(ids);
+    }
 }
