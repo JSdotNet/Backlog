@@ -715,7 +715,7 @@ public class McpEndpointGateTests
     [Fact]
     public async Task Tool_withdrawn()
     {
-        // Given a harness with the events area on lists the tool, and one with it off
+        // Given a harness with the events area on, which lists the tool, and one with it off
         await using (var on = new Harness(events: true))
         {
             using var onClient = on.CreateClient();
