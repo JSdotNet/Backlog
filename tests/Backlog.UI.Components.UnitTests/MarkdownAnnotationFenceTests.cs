@@ -123,7 +123,7 @@ public sealed class MarkdownAnnotationFenceTests
         var view = context.Render<MarkdownView>(parameters => parameters
             .Add(v => v.Blocks, blocks)
             .Add(v => v.RenderDevbookMetadata, true)
-            .Add(v => v.OnAddComment, (int _) => { })
+            .Add(v => v.OnAddComment, (MarkdownCommentStart _) => { })
             .Add(v => v.OnRewriteBlock, (int _) => { }));
 
         Assert.Empty(view.FindAll($"[data-testid='markdown-comment-{noteIndex}']"));

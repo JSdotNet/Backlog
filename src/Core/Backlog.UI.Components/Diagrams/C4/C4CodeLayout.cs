@@ -12,7 +12,18 @@ public sealed record C4PlacedCodeType(
     double Width,
     double Height,
     IReadOnlyList<string> Members,
-    int Hidden);
+    int Hidden)
+{
+    /// <summary>Whether it is drawn by name alone: a type another tab owns.</summary>
+    public bool Stub { get; init; }
+
+    /// <summary>The names of the types it uses without an arrow in this tab: what its
+    /// badge lists.</summary>
+    public IReadOnlyList<string> Referenced { get; init; } = [];
+
+    /// <summary>The count its badge shows; no badge at 0.</summary>
+    public int Badge => Referenced.Count;
+}
 
 /// <summary>One use, placed: the path <see cref="C4LayoutEngine"/> routed.</summary>
 public sealed record C4PlacedCodeUse(C4CodeUse Use, string Path, double LabelX, double LabelY);
@@ -39,6 +50,12 @@ public sealed record C4CodeDiagram(
 /// picture, tall enough for the longest member list shown, up to
 /// <see cref="MaxMemberLines"/>.
 /// </para>
+/// <para>
+/// Only the types a drawn use connects are handed to the engine. The engine puts every
+/// type no use reaches on one layer, so a namespace of unconnected types would be one
+/// row as wide as the namespace is long and Fit would draw it unreadably small; those
+/// are gridded under the layered picture instead, about as wide as it is tall.
+/// </para>
 /// </summary>
 public static class C4CodeLayout
 {
@@ -60,75 +77,131 @@ public static class C4CodeLayout
     /// a generic's angle brackets never reach an alias.</summary>
     private static string ElementId(int index) => "code-type-" + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    public static C4CodeDiagram Build(C4CodeLevel level, bool allMembers)
+    /// <summary>The space round the picture and between gridded boxes.</summary>
+    private const double Margin = 28;
+    private const double GridColumnGap = 40;
+    private const double GridRowGap = 32;
+
+    /// <summary>Lays one tab of a lens out at <paramref name="detail"/>: a stub, and
+    /// every box at <see cref="C4CodeDetail.Names"/>, draws its header alone.</summary>
+    public static C4CodeDiagram Build(C4CodeTab tab, C4CodeDetail detail)
     {
-        ArgumentNullException.ThrowIfNull(level);
-        if (level.Types.Count == 0) return C4CodeDiagram.Empty;
+        ArgumentNullException.ThrowIfNull(tab);
+        if (tab.Types.Count == 0) return C4CodeDiagram.Empty;
 
-        var ids = new Dictionary<string, string>(StringComparer.Ordinal);
-        var elements = new List<C4Element>(level.Types.Count);
+        var entries = new Dictionary<string, C4CodeTabType>(StringComparer.Ordinal);
+        foreach (var entry in tab.Types) entries.TryAdd(entry.Type.Id, entry);
 
-        for (var index = 0; index < level.Types.Count; index++)
-        {
-            var type = level.Types[index];
-            if (!ids.TryAdd(type.Id, ElementId(index))) continue;
-            elements.Add(new C4Element(ElementId(index), C4ElementKind.SoftwareSystem, type.Name, null, null, [], null, null));
-        }
-
-        // A use of a type outside the level, or of itself, has nowhere to be drawn.
-        var drawn = level.Uses
+        // A use of a type outside the tab, or of itself, has nowhere to be drawn.
+        var drawn = tab.Uses
             .Where(use => !string.Equals(use.From, use.To, StringComparison.Ordinal)
-                && ids.ContainsKey(use.From)
-                && ids.ContainsKey(use.To))
+                && entries.ContainsKey(use.From)
+                && entries.ContainsKey(use.To))
             .ToList();
 
-        var relationships = drawn
-            .Select(use => new C4Relationship(ids[use.From], ids[use.To], use.Inherits ? "inherits" : null, null, []))
-            .ToList();
+        var connected = drawn.SelectMany(use => new[] { use.From, use.To }).ToHashSet(StringComparer.Ordinal);
+        var ordered = entries.Values.ToList();
 
-        var view = new C4View("code", C4ViewKind.SystemLandscape, null, null, null, [], [], true, null, []);
-        var workspace = new C4Workspace(level.Component, null, elements, relationships, [view], []);
-
-        var lines = Math.Min(MaxMemberLines, level.Types.Max(type => Members(type, allMembers).Count));
+        var lines = Math.Min(MaxMemberLines, ordered.Max(entry => Members(entry, detail).Count));
         var height = Padding + (HeaderLines + lines) * LineHeight;
 
-        var diagram = C4LayoutEngine.Build(workspace, view, new C4LayoutOptions { CardWidth = TypeWidth, CardHeight = height });
-
-        var byAlias = new Dictionary<string, C4CodeType>(StringComparer.Ordinal);
-        foreach (var type in level.Types)
+        C4PlacedCodeType Placed(C4CodeTabType entry, double x, double y, double width, double boxHeight)
         {
-            if (ids.TryGetValue(type.Id, out var id)) byAlias.TryAdd(C4MermaidWriter.AliasOf(id), type);
+            var members = Members(entry, detail);
+            var shown = members.Count > lines ? lines - 1 : members.Count;
+            return new C4PlacedCodeType(entry.Type, x, y, width, boxHeight, [.. members.Take(shown)], members.Count - shown)
+            {
+                Stub = entry.Stub,
+                Referenced = entry.Stub ? [] : entry.Referenced
+            };
         }
 
         var types = new List<C4PlacedCodeType>();
-        foreach (var node in diagram.Nodes)
-        {
-            if (!byAlias.TryGetValue(node.Alias, out var type)) continue;
+        var uses = new List<C4PlacedCodeUse>();
+        double width = 0, bottom = 0;
 
-            var members = Members(type, allMembers);
-            var shown = members.Count > lines ? lines - 1 : members.Count;
-            types.Add(new C4PlacedCodeType(type, node.X, node.Y, node.Width, node.Height, [.. members.Take(shown)], members.Count - shown));
+        var layered = ordered.Where(entry => connected.Contains(entry.Type.Id)).ToList();
+        if (layered.Count > 0)
+        {
+            var ids = new Dictionary<string, string>(StringComparer.Ordinal);
+            var elements = new List<C4Element>(layered.Count);
+            for (var index = 0; index < layered.Count; index++)
+            {
+                ids[layered[index].Type.Id] = ElementId(index);
+                elements.Add(new C4Element(ElementId(index), C4ElementKind.SoftwareSystem, layered[index].Type.Name, null, null, [], null, null));
+            }
+
+            var relationships = drawn
+                .Select(use => new C4Relationship(ids[use.From], ids[use.To], use.Inherits ? "inherits" : null, null, []))
+                .ToList();
+
+            var view = new C4View("code", C4ViewKind.SystemLandscape, null, null, null, [], [], true, null, []);
+            var workspace = new C4Workspace(tab.Title, null, elements, relationships, [view], []);
+            var diagram = C4LayoutEngine.Build(workspace, view, new C4LayoutOptions { CardWidth = TypeWidth, CardHeight = height });
+
+            var byAlias = layered.ToDictionary(entry => C4MermaidWriter.AliasOf(ids[entry.Type.Id]), StringComparer.Ordinal);
+            foreach (var node in diagram.Nodes)
+            {
+                if (byAlias.TryGetValue(node.Alias, out var entry)) types.Add(Placed(entry, node.X, node.Y, node.Width, node.Height));
+            }
+
+            uses.AddRange(Place(diagram, drawn, ids));
+            width = diagram.Width;
+            bottom = diagram.Height;
         }
 
-        // Each relationship came from one use, in order, and the engine draws an edge
-        // per relationship; the edge is matched back by its two ends.
+        var loose = ordered.Where(entry => !connected.Contains(entry.Type.Id)).ToList();
+        if (loose.Count > 0)
+        {
+            // About as wide as tall, and at least as wide as the layered picture above.
+            var square = (int)Math.Ceiling(Math.Sqrt(loose.Count * (height + GridRowGap) / (TypeWidth + GridColumnGap)));
+            var fits = (int)Math.Floor((width - 2 * Margin + GridColumnGap) / (TypeWidth + GridColumnGap));
+            var columns = Math.Clamp(Math.Max(square, fits), 1, loose.Count);
+            var rows = (int)Math.Ceiling(loose.Count / (double)columns);
+
+            var top = layered.Count > 0 ? bottom : Margin;
+            for (var index = 0; index < loose.Count; index++)
+            {
+                var x = Margin + index % columns * (TypeWidth + GridColumnGap);
+                var y = top + index / columns * (height + GridRowGap);
+                types.Add(Placed(loose[index], x, y, TypeWidth, height));
+            }
+
+            width = Math.Max(width, 2 * Margin + columns * TypeWidth + (columns - 1) * GridColumnGap);
+            bottom = top + rows * height + (rows - 1) * GridRowGap + Margin;
+        }
+
+        return new C4CodeDiagram(width, bottom, types, uses);
+    }
+
+    /// <summary>Each relationship came from one use, in order, and the engine draws an
+    /// edge per relationship, matched back by its two ends.</summary>
+    private static List<C4PlacedCodeUse> Place(C4Diagram diagram, List<C4CodeUse> drawn, Dictionary<string, string> ids)
+    {
+        string Alias(string typeId) => C4MermaidWriter.AliasOf(ids[typeId]);
+
         var uses = new List<C4PlacedCodeUse>();
         var pending = new List<C4CodeUse>(drawn);
 
         foreach (var edge in diagram.Edges)
         {
             var match = pending.FirstOrDefault(use =>
-                string.Equals(C4MermaidWriter.AliasOf(ids[use.From]), edge.FromAlias, StringComparison.Ordinal)
-                && string.Equals(C4MermaidWriter.AliasOf(ids[use.To]), edge.ToAlias, StringComparison.Ordinal));
+                string.Equals(Alias(use.From), edge.FromAlias, StringComparison.Ordinal)
+                && string.Equals(Alias(use.To), edge.ToAlias, StringComparison.Ordinal));
             if (match is null) continue;
 
             pending.Remove(match);
             uses.Add(new C4PlacedCodeUse(match, edge.Path, edge.LabelX, edge.LabelY));
         }
 
-        return new C4CodeDiagram(diagram.Width, diagram.Height, types, uses);
+        return uses;
     }
 
-    private static IReadOnlyList<string> Members(C4CodeType type, bool allMembers) =>
-        allMembers ? type.AllMembers : type.PublicMembers;
+    private static IReadOnlyList<string> Members(C4CodeTabType entry, C4CodeDetail detail) =>
+        entry.Stub ? [] : detail switch
+        {
+            C4CodeDetail.All => entry.Type.AllMembers,
+            C4CodeDetail.Public => entry.Type.PublicMembers,
+            _ => []
+        };
 }

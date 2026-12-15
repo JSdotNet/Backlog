@@ -2,7 +2,7 @@
 
 ```meta
 type: dependencies
-related: [.devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/arc42/building-blocks/devbook.md#interfaces]
+related: [.devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/domain/devbook/context.md]
 ```
 
 ## Outbound dependencies
@@ -24,7 +24,7 @@ related: [.devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/
 
 | Consumer (context/module) | DDD pattern | Integration mechanism | Contract | What it relies on |
 |---|---|---|---|---|
-| [Brain](../brain/context.md) | Customer/Supplier (Brain = customer), the devbook convention as Published Language | In-process reuse ([Devbook building block](../../arc42/building-blocks/devbook.md#interfaces)) | The devbook convention (local ADR 0016); local ADR 0040 | Reading, indexing, rendering and searching a Brain note like a chapter. |
+| [Brain](../brain/context.md) | Customer/Supplier (Brain = customer), the devbook convention as Published Language | In-process reuse ([Devbook building block](context.md)) | The devbook convention (local ADR 0016); local ADR 0040 | Reading, indexing, rendering and searching a Brain note like a chapter. |
 | [Work](../work/domain.plan.md#plan) | Customer/Supplier (Work = customer) | Read-side gather | `.devbook/domain/devbook/domain.md#shared-value-objects` | Chapters resolvable by reference or tag, with their `effort` and `roadmap`. |
 
 - **Brain:** The Brain also relies on its three fields (`para`, `repos`, `tasks`)
@@ -47,3 +47,23 @@ related: [.devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/
   ([A devbook that stays current](features.md#a-devbook-that-stays-current)), so
   A plan's gather reads chapters by reference and by tag, not by an
   index. Whether an index exists is no part of the contract.
+
+## Mechanisms and contracts
+
+What the block depends on:
+
+| Dependency | Mechanism |
+| --- | --- |
+| UI Components | Project reference; the C4 diagrams, zoom explorer and Code view are drawn there |
+| `Infrastructure.Copilot`, `Infrastructure.GitHub` | Project references from the module UI |
+| Work and Notifications abstractions | Project references from `Backlog.Modules.Devbook.Adapters` |
+| `Infrastructure.FileSystem`, `Infrastructure.Mcp` | Project references from `Backlog.Modules.Devbook.Adapters` |
+
+What depends on the block:
+
+| Dependent | Mechanism |
+| --- | --- |
+| Shell, `Backlog.Desktop.UI` | Offers the pane |
+| `Backlog.Desktop.Composition` | Registers the adapters in `AddDevbookAdapters` |
+| Brain, `Modules.Brain.Adapters` and `Modules.Brain.UI` | Read the Brain's database through `Devbook.Contracts.Database` and reuse the panels through `Devbook.Contracts.UI` |
+| `Modules.Work.Adapters` | Reads the devbook database through `Devbook.Contracts.Database` |

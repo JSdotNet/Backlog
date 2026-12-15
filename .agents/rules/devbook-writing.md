@@ -31,11 +31,14 @@ in this rank keeps it and the later one links to it.
 | 4 | `domain/` | What does the business mean, and what must hold? |
 | 5 | `ai/` | How does the team work with AI? |
 
-Three exceptions hold whatever the rank, and every other folder links to them:
+Four exceptions hold whatever the rank, and every other folder links to them:
 
 - **A business rule** stays in `domain/`: a `### Requirement:` or `### Invariant:` chapter.
 - **A term** its ubiquitous language defines stays in `domain/`. The `arc42/` glossary defines
   only words no bounded context owns, and links to the rest.
+- **A bounded context's whitebox** stays in its `domain/<context>/context.md`: a module the
+  repository writes is no `arc42/` building block. Which part is a building block, and which
+  concept is cross-cutting, is decided in `devbook-arc42.md`.
 - **How AI is used** stays in `ai/`: the practice, the stage, what a tool is used for, and the
   AI vocabulary. `tech/` keeps only an AI tool's version and rating.
 

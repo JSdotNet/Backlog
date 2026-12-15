@@ -51,6 +51,11 @@ namespace Backlog.UI.Components.Markdown;
 /// read out of however the host stores it. <paramref name="Body"/> is then the
 /// note's own text alone, and editing it never touches these: the host re-folds
 /// them under the new text. Null or empty draws no thread.</param>
+/// <param name="Quote">The passage the reader had selected inside the block when
+/// the comment was made, as plain text, or null. Drawn above the body as a muted
+/// quote clamped to three lines, the whole of it on the title — most useful once
+/// the passage has changed and the comment no longer sits beside it. Context only:
+/// it never moves the anchor.</param>
 public sealed record MarkdownComment(
     string Id,
     int BlockIndex,
@@ -59,7 +64,21 @@ public sealed record MarkdownComment(
     string? Timestamp = null,
     bool Resolved = false,
     string? BlockHash = null,
-    IReadOnlyList<MarkdownCommentReply>? Replies = null);
+    IReadOnlyList<MarkdownCommentReply>? Replies = null,
+    string? Quote = null);
+
+/// <summary>
+/// What a read view raises when a reader asks to start a remark: the block it goes
+/// against, and the words the reader had selected inside that block, if any.
+/// </summary>
+/// <param name="BlockIndex">Which block of the rendered list, from zero — the
+/// remark's anchor.</param>
+/// <param name="Quote">The selection, clipped to that block's text with its items
+/// and cells kept apart, or null when nothing in the block was selected or the
+/// host has no selection script. Raw: neither collapsed nor capped. The host
+/// shapes it before keeping it — the Devbook's store through
+/// <c>DevbookAnnotation.QuoteOf</c>, the one place its length is set.</param>
+public sealed record MarkdownCommentStart(int BlockIndex, string? Quote = null);
 
 /// <summary>
 /// One reply under a <see cref="MarkdownComment"/>, formatted by the host the way

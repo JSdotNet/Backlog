@@ -75,6 +75,26 @@ public sealed class MarkdownCommentMarginOrphanTests
         Assert.NotNull(anchored.Closest(".md-block-row[data-block='1']"));
     }
 
+    /// <summary>Beside the block it last named, the quote is what says which words
+    /// the remark was about now that they read differently — and an anchored
+    /// remark in the margin draws its quote the same way.</summary>
+    [Fact]
+    public void A_margin_remark_and_a_margin_approximate_both_show_their_quote()
+    {
+        using var context = new BunitContext();
+
+        var view = Render(context, Margin(
+            new MarkdownComment("a1", 1, "In place", Quote: "the words still here"),
+            new MarkdownComment("o1", 99, "Adrift", Quote: "the words since reworded")));
+
+        var anchored = view.Find("[data-testid='markdown-comment-body-a1']");
+        var orphan = view.Find("[data-testid='markdown-comment-body-o1']");
+
+        Assert.Equal("the words still here", anchored.QuerySelector(".md-comment__quote")!.TextContent);
+        Assert.Equal("the words since reworded", orphan.QuerySelector(".md-comment__quote")!.TextContent);
+        Assert.NotNull(orphan.Closest(".md-block-row__notes"));
+    }
+
     [Fact]
     public void A_margin_orphan_carries_its_own_label_and_hint_and_is_described_by_both()
     {

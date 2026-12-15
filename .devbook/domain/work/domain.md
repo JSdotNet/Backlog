@@ -1056,7 +1056,7 @@ that blocks or unblocks its date as a [day override](#day-override). See
 ```meta
 type: term
 aliases: [plan sigil]
-related: [.devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/inbox/domain.md#plan-tag, .devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md]
+related: [.devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/inbox/domain.md#plan-tag, .devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md]
 ```
 
 The `+` a [Roadmap Tag](domain.plan.md#roadmap-tag) wears on a Task: `+release-q4`. It tells a

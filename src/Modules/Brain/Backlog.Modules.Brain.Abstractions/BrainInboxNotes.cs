@@ -191,6 +191,37 @@ public static partial class BrainInboxNotes
         return found;
     }
 
+    /// <summary>
+    /// The ticked <c>- [x]</c> items of <paramref name="words"/>, each as a task
+    /// title — the items <see cref="ActionLines"/> passes over — outside fences, in
+    /// the order written. The Meetings view lists them as done
+    /// (<c>.devbook/domain/brain/features.md#meetings</c>).
+    /// </summary>
+    public static IReadOnlyList<string> TickedLines(IReadOnlyList<string> words)
+    {
+        ArgumentNullException.ThrowIfNull(words);
+
+        var found = new List<string>();
+        string? fence = null;
+        foreach (var raw in words)
+        {
+            var line = raw.Trim();
+            if (FenceMarker().Match(line) is { Success: true } marker)
+            {
+                if (fence is null) fence = marker.Value;
+                else if (marker.Value[0] == fence[0] && marker.Value.Length >= fence.Length) fence = null;
+                continue;
+            }
+
+            if (fence is not null || !TickedItem().IsMatch(line)) continue;
+
+            var text = BrainPickupText.TitleFromLine(line);
+            if (!string.IsNullOrEmpty(text)) found.Add(text);
+        }
+
+        return found;
+    }
+
     private static bool StartsWithVerb(string line)
     {
         var words = BrainPickupText.TitleFromLine(line);

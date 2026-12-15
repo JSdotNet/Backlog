@@ -211,6 +211,25 @@
     [Parameter]
     public Func<string, bool>? NoteFilter { get; set; }
 
+    /// <summary>The note the pane opened the tab on — the one Process meeting hands
+    /// over from the Meetings tab — picked when it changes; null picks none.</summary>
+    [Parameter]
+    public string? SelectedPath { get; set; }
+
+    /// <summary>The last <see cref="SelectedPath"/> handed in, so a parent render
+    /// with the same one leaves the reader's own pick alone. A repeat hand-over
+    /// still picks: Process meeting is pressed on the Meetings tab, so the queue
+    /// is drawn anew on the inbox tab with this empty.</summary>
+    private string? _openedPath;
+
+    protected override void OnParametersSet()
+    {
+        if (string.Equals(SelectedPath, _openedPath, StringComparison.OrdinalIgnoreCase)) return;
+
+        _openedPath = SelectedPath;
+        if (SelectedPath is { } path) Select(path);
+    }
+
     private const string NoDestinations = "No Brain folder can be picked here.";
 
     /// <summary>The prefix of every picker row's id; the rest is its index.</summary>

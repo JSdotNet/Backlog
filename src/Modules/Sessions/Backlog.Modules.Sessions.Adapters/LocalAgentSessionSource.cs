@@ -75,6 +75,16 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// unreadable; output from <c>hc</c> that is not its JSON names herdr on the unreadable list
 /// and costs only the stamps.
 /// </para>
+/// <para>
+/// Claude sessions are read from every Claude folder on this machine, not only
+/// <c>~/.claude</c>: herdr starts a session under a Claude account with that account's config
+/// folder as <c>CLAUDE_CONFIG_DIR</c>, and its live marker and transcript land there
+/// (<see cref="HerdrClaudeFolders"/>). Without those sessions the failure pause (local ADR 0080
+/// §5) could never see one of them end. The folders are asked for once per reading and handed
+/// to both the Claude reader, which reads them as one profile — one cap, one count, one row
+/// per session — and the herdr reader. With no account configured they are <c>~/.claude</c>
+/// alone, which is the reading before accounts.
+/// </para>
 /// </summary>
 // Not a settings store: it reads files other tools write, so JsonFileStore<T> does not apply.
 internal sealed class LocalAgentSessionSource : IAgentSessionSource
@@ -90,6 +100,7 @@ internal sealed class LocalAgentSessionSource : IAgentSessionSource
         Rule.Effect("sessions.session-log.a-resolved-repository-sits-beside-the-recorded-one");
 
     private readonly ClaudeSessionReader _claude;
+    private readonly Func<IReadOnlyList<string>> _claudeFolders;
     private readonly CopilotSessionReader _copilot;
     private readonly ClaudeDesktopSessionReader? _desktop;
     private readonly HerdrSessionReader? _herdr;
@@ -117,7 +128,9 @@ internal sealed class LocalAgentSessionSource : IAgentSessionSource
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                 "Claude",
                 "claude-code-sessions"),
-            hc: HcProcess.Instance)
+            hc: HcProcess.Instance,
+            claudeFolders: HerdrClaudeFolders.ForThisMachine(
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude")).Current)
     {
     }
 
@@ -125,7 +138,8 @@ internal sealed class LocalAgentSessionSource : IAgentSessionSource
     /// folders and a fixed clock rather than against whatever this machine happens
     /// to have been doing. No <paramref name="desktopHome"/> is no desktop store: every
     /// session's <see cref="AgentSession.Archived"/> stays null, and no <paramref name="hc"/>
-    /// is no herdr: no session is stamped <see cref="AgentSession.Herdr"/>.</summary>
+    /// is no herdr: no session is stamped <see cref="AgentSession.Herdr"/>. No
+    /// <paramref name="claudeFolders"/> is <paramref name="claudeHome"/> alone.</summary>
     internal LocalAgentSessionSource(
         string claudeHome,
         string copilotHome,
@@ -136,8 +150,10 @@ internal sealed class LocalAgentSessionSource : IAgentSessionSource
         ISessionRepositoryResolver? repositories = null,
         Func<string, Stream>? openTranscript = null,
         string? desktopHome = null,
-        IHcCommand? hc = null)
+        IHcCommand? hc = null,
+        Func<IReadOnlyList<string>>? claudeFolders = null)
     {
+        _claudeFolders = claudeFolders ?? (() => [claudeHome]);
         _claude = new ClaudeSessionReader(claudeHome, environmentId, environment, clock, facts, openTranscript);
         _copilot = new CopilotSessionReader(copilotHome, environmentId, environment, clock);
         _desktop = desktopHome is null ? null : new ClaudeDesktopSessionReader(desktopHome, clock);
@@ -167,10 +183,11 @@ internal sealed class LocalAgentSessionSource : IAgentSessionSource
         var unreadable = new List<string>();
         var discovered = 0;
         var openBeyondCap = 0;
+        var folders = _claudeFolders();
         var desktop = await ReadDesktopAsync(unreadable, cancellationToken).ConfigureAwait(false);
-        var herdr = await ReadHerdrAsync(unreadable, cancellationToken).ConfigureAwait(false);
+        var herdr = await ReadHerdrAsync(folders, unreadable, cancellationToken).ConfigureAwait(false);
 
-        foreach (var reader in Readers(query, desktop, cancellationToken))
+        foreach (var reader in Readers(query, desktop, folders, cancellationToken))
         {
             var reading = await Collect(reader.Name, reader.Read, unreadable).ConfigureAwait(false);
 
@@ -225,13 +242,13 @@ internal sealed class LocalAgentSessionSource : IAgentSessionSource
     /// machine, and none — with herdr named on the unreadable list — when <c>hc</c> answers
     /// with something that is not its JSON.
     /// </summary>
-    private async Task<HerdrAgents> ReadHerdrAsync(List<string> unreadable, CancellationToken cancellationToken)
+    private async Task<HerdrAgents> ReadHerdrAsync(IReadOnlyList<string> folders, List<string> unreadable, CancellationToken cancellationToken)
     {
         if (_herdr is null) return HerdrAgents.None;
 
         try
         {
-            return await _herdr.ReadAsync(cancellationToken).ConfigureAwait(false);
+            return await _herdr.ReadAsync(folders, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
         {
@@ -266,9 +283,10 @@ internal sealed class LocalAgentSessionSource : IAgentSessionSource
     private (string Name, Func<Task<SessionReading>> Read)[] Readers(
         AgentSessionQuery query,
         ClaudeDesktopSessions desktop,
+        IReadOnlyList<string> claudeFolders,
         CancellationToken cancellationToken) =>
     [
-        (ClaudeSessionReader.Name, () => _claude.ReadAsync(query, desktop, cancellationToken)),
+        (ClaudeSessionReader.Name, () => _claude.ReadAsync(query, desktop, claudeFolders, cancellationToken)),
         (CopilotSessionReader.Name, () => _copilot.ReadAsync(query, cancellationToken))
     ];
 

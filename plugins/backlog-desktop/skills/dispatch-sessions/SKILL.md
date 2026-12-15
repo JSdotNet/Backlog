@@ -39,7 +39,7 @@ the Manager grant (local ADR 0058), which `backlog` does not send: in Bash, `nod
 8. **Mend** (ADR 0038 §6): Write Claude Desktop's `list_sessions` (`include_archived`, `limit: 100`) rows' `title`, `prNumber`, `isArchived` to a scratch
    JSON file; per `mend` folder `node assets/red-bot-prs.mjs <folder> --sessions <file>`. Each line with a `brief`: step 6, then `start_session` as step 7, `cwd`
    the folder, `prompt` and `title` its `brief` and `title` verbatim, `background` "Started by dispatch-sessions to mend <repo>#<number>." — on a turn step 7 cards, a card, once per pull request. Else say a `gave-up` or error once.
-9. **Pace.** End the turn. `/loop` is only the fallback: 300 s if a limit held the queue, else 1800 s.
+9. **Pace.** End the turn, a quiet one reported per `backlog-tools/resources/standing-session.md#report`. `/loop` is only the fallback: 300 s if a limit held the queue, else 1800 s.
 
 ## Never
 

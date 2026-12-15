@@ -4,7 +4,8 @@
 index: root
 type: context
 c4: [backlog.desktop.work]
-related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#1-work, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md, .devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#1-work-owns-goals-and-impediments, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md, .devbook/arc42/08-crosscutting-concepts.md#feature-enablement]
+related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#1-work, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md, .devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#1-work-owns-goals-and-impediments, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md, .devbook/arc42/08-crosscutting-concepts.md#feature-enablement, .devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md]
+code: [src/Modules/Work]
 ```
 
 Work holds the person's work across projects and repositories as the person works it:
@@ -78,6 +79,13 @@ Outside it:
 | The effort a devbook chapter registers, which a plan totals but never owns | [Devbook](../devbook/domain.md#shared-value-objects) |
 
 The settings screen lists each feature flag below from the feature catalog in `AppFeatures.cs`. A person's choice is kept in `features.json` beside the app's other per-device choices.
+
+The Work component of the desktop app owns tasks, plans, goals and impediments:
+entries, their sub-items and text, the Tasks pane, the Roadmap view over planned work,
+and the Goals view with its stand-up and weekly review (local ADR 0075). What a task or
+a goal means and the rules it keeps are the [Work context](context.md)'s.
+How a task reaches another device is Sync's, and a pull request's state is read from
+Repositories through a port.
 
 ## GitHub integration
 
@@ -379,3 +387,27 @@ Agents reach this context through the [MCP channel](../../arc42/05-building-bloc
 `TrackerTools` composes two contexts: the entry is Work's, and `link_session` tells the [Sessions](../sessions/context.md#over-mcp) request queue that a session picked the entry up. `DecisionTools` and `SyncDirectionTools` compose Work with [Devbook](../devbook/context.md#over-mcp). A composing group only combines calls; each rule it reaches stays in one context.
 
 Every group that takes a `repository` argument resolves it through Work's `IRepositoryDirectory`. That is a lookup, not a second context.
+
+## Interfaces
+
+- **The Tasks pane, the Roadmap view and the Goals view:** the `Tasks`, `Roadmap` and
+  `Goals` folders of `Backlog.Modules.Work.UI`, which the shell offers. The weekly review
+  is the `Goals/WeeklyReview` folder.
+- **The ports:** `ITaskItems`, `ITaskLookup`, `ITaskFollowUps`, `IRoadmapPlanning`,
+  `IGoals`, `IImpediments`, `IStandUp` and the other interfaces in
+  `Backlog.Modules.Work.Abstractions`. Other contexts and the MCP server reach Work
+  through them. `IGoalPullRequestReader` is the goals port an adapter answers from
+  Repositories' contract.
+
+## Structure
+
+| Project | Holds |
+| --- | --- |
+| `Backlog.Modules.Work.Abstractions` | The ports, which reference only the shared kernel |
+| `Backlog.Modules.Work` | The task, plan, goal and impediment models and their services |
+| `Backlog.Modules.Work.UI` | The Tasks pane, the Roadmap view, the Goals view and the weekly review |
+| `Backlog.Modules.Work.Adapters` | Under `Goals/`, the goals' SQLite store, MCP tools, iteration settings and pull request reader |
+
+The module holds four aggregates, a task, a plan, a goal and an impediment:
+
+![Code — Work](c4:backlog-desktop-work-code)

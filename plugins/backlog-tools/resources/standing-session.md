@@ -1,6 +1,6 @@
 ---
 name: standing-session
-description: How a Backlog skill a person keeps running under /loop behaves as a long-running agent — it marks its Claude Desktop session on its first turn (an icon and an ALL CAPS title, pinned, filed under the Agents section) so it stands out from task sessions, and, where it has a loop kind, checks in with Backlog on every tick and obeys the pause, resume or stop the answer carries.
+description: How a Backlog skill a person keeps running under /loop behaves as a long-running agent — it marks its Claude Desktop session on its first turn (an icon and an ALL CAPS title, pinned, filed under the Agents section) so it stands out from task sessions, and, where it has a loop kind, checks in with Backlog on every tick and obeys the pause, resume or stop the answer carries; and how much a quiet tick reports — silent, brief (the default) or full, as report:<level> on the /loop line picks — passing noop so the host folds those ticks.
 ---
 
 # Standing session
@@ -51,3 +51,14 @@ fallback pace. The answer's `command` decides the tick:
 Backlog never stops the session itself; the loop obeys its answer.
 
 A row with no kind never checks in: it holds nothing back, so local ADR 0051 §3 gives it no kind.
+
+## Report
+
+- A **quiet tick** changed nothing and holds nothing for the person. A pause, stop or resume notice, a first-turn
+  mark, a *needs you* item, a failure said once or the kill switch's first notice is never quiet.
+- The **level** is the `report:<level>` word after the skill on the `/loop` line, else `brief`
+  (`/loop /backlog-tools:tend-brain report:silent`). On a quiet tick `silent` says nothing, `brief` one line —
+  what it checked, when it comes back — and `full` the skill's own report. Any other tick reports as its skill
+  says, at every level. The orchestrator reads `silent` as `brief`: local ADR 0080 §1 owes a report per tick.
+- A tick that ends by scheduling its next wake-up passes `noop: true` on a quiet tick, else `noop: false`, so the
+  host folds quiet ticks into one streak. A `/loop` given an interval schedules none; the level still applies.

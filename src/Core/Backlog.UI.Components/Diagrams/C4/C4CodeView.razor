@@ -6,9 +6,16 @@
     Level 4 of the C4 zoom navigation: one component's code, drawn from the source when it is
     opened (local ADR 0046 §3). Nothing here is authored.
 
-    A class box per type — its stereotype, its name and its members, the public ones
-    or all of them — and an arrow per use, laid out by C4LayoutEngine through
-    C4CodeLayout so a use reads top to bottom as a relationship does a level up. Beside
+    It opens on a lens rather than every type (C4CodeLens): Domain — a tab per aggregate
+    root, then Shared and Unowned — where the code marks a domain model, else
+    Application, the public types a tab per namespace; Everything is asked for. Each
+    lens keeps the tab last opened in it. The
+    detail — Names, Public or All — is one choice for every lens and tab. A class box
+    per type — its stereotype, its name and its members as the detail shows them; a
+    type another tab owns by its name alone — and an arrow where a type inherits or
+    holds another, laid out by C4LayoutEngine through C4CodeLayout so a use reads top
+    to bottom as a relationship does a level up. What else a type uses is the count on
+    its badge. Beside
     it the type panel: the selected type's files, "Open in editor" where the host can
     open one, the reference it is held to where it has one, the decision records linked
     to the component, and its technical debt — the records that name the type, else the
@@ -38,7 +45,7 @@
             @if (Level is not null)
             {
                 <p class="c4-code__source"
-                   title="Drawn from the source on demand; nothing here is authored. Solid arrow: names the type. Dashed arrow: inherits it."
+                   title="Drawn from the source on demand; nothing here is authored. Solid arrow: holds the type. Dashed arrow: inherits it. A badge counts the other types it uses."
                    data-testid="c4-code-source">
                     Generated from
                     @for (var index = 0; index < Level.Folders.Count; index++)
@@ -53,9 +60,21 @@
         @if (Level is { Problem: null, Types.Count: > 0 })
         {
             <div class="c4-code__tools">
-                <ButtonGroup Radio="true" AriaLabel="Members" CssClass="c4-code__members" TestId="c4-code-members">
-                    <ToggleButton Pressed="@(!_allMembers)" PressedChanged="_ => ShowAll(false)" TestId="c4-code-members-public">Public</ToggleButton>
-                    <ToggleButton Pressed="@_allMembers" PressedChanged="_ => ShowAll(true)" TestId="c4-code-members-all">All</ToggleButton>
+                @* Domain is offered only where the code marks a domain model: elsewhere it
+                   would have no tab to draw. *@
+                <ButtonGroup Radio="true" AriaLabel="Lens" CssClass="c4-code__lens" TestId="c4-code-lens">
+                    @if (HasDomain)
+                    {
+                        <ToggleButton Pressed="@(Lens == C4CodeLensKind.Domain)" PressedChanged="_ => SetLens(C4CodeLensKind.Domain)" TestId="c4-code-lens-domain">Domain</ToggleButton>
+                    }
+                    <ToggleButton Pressed="@(Lens == C4CodeLensKind.Application)" PressedChanged="_ => SetLens(C4CodeLensKind.Application)" TestId="c4-code-lens-application">Application</ToggleButton>
+                    <ToggleButton Pressed="@(Lens == C4CodeLensKind.Everything)" PressedChanged="_ => SetLens(C4CodeLensKind.Everything)" TestId="c4-code-lens-everything">Everything</ToggleButton>
+                </ButtonGroup>
+
+                <ButtonGroup Radio="true" AriaLabel="Detail" CssClass="c4-code__detail" TestId="c4-code-detail">
+                    <ToggleButton Pressed="@(_detail == C4CodeDetail.Names)" PressedChanged="_ => SetDetail(C4CodeDetail.Names)" TestId="c4-code-detail-names">Names</ToggleButton>
+                    <ToggleButton Pressed="@(_detail == C4CodeDetail.Public)" PressedChanged="_ => SetDetail(C4CodeDetail.Public)" TestId="c4-code-detail-public">Public</ToggleButton>
+                    <ToggleButton Pressed="@(_detail == C4CodeDetail.All)" PressedChanged="_ => SetDetail(C4CodeDetail.All)" TestId="c4-code-detail-all">All</ToggleButton>
                 </ButtonGroup>
 
                 @* The − / Fit / + every other level has, on the line right over the class boxes. *@
@@ -89,71 +108,60 @@
     {
         <div class="@BodyClass">
             <div class="c4-code__stage">
-            <div class="c4-code__frame"
-                 tabindex="0"
-                 role="group"
-                 aria-label="@($"Types of {Level.Component}")"
-                 data-pan-zoom="zoom"
-                 @ref="_frame"
-                 data-testid="c4-code-frame">
-                @* zoom rather than a transform, so the frame scrolls over the sized
-                   picture and not over the space it took before. *@
-                <div class="c4-code__canvas" style="@CanvasStyle" data-scale="@C4ZoomScale.Percent(_zoom)" data-zoom="@C4ZoomScale.Factor(_zoom)" data-zoom-generation="@_zoomGeneration">
-                    <svg class="c4-code__uses"
-                         width="@Number(Diagram.Width)"
-                         height="@Number(Diagram.Height)"
-                         viewBox="@($"0 0 {Number(Diagram.Width)} {Number(Diagram.Height)}")"
-                         aria-hidden="true"
-                         focusable="false">
-                        <defs>
-                            <marker id="@_markerId" orient="auto" markerWidth="8" markerHeight="8" refX="7" refY="4">
-                                <path d="M0 0 L8 4 L0 8 Z" class="c4-code__arrow-head" />
-                            </marker>
-                        </defs>
-                        @foreach (var use in Diagram.Uses)
-                        {
-                            <path d="@use.Path"
-                                  class="@(use.Use.Inherits ? "c4-code__use c4-code__use--inherits" : "c4-code__use")"
-                                  marker-end="@($"url(#{_markerId})")"
-                                  data-testid="c4-code-use"
-                                  data-from="@use.Use.From"
-                                  data-to="@use.Use.To" />
-                            @if (use.Use.Inherits)
-                            {
-                                @* An svg text element, which Razor reads as its own <text> tag
-                                   inside a code block, so it is written out whole. *@
-                                @((MarkupString)$"<text x=\"{Number(use.LabelX)}\" y=\"{Number(use.LabelY)}\" class=\"c4-code__use-label\" text-anchor=\"middle\">inherits</text>")
-                            }
-                        }
-                    </svg>
-
-                    @foreach (var placed in Diagram.Types)
+            @if (LensTabs.Count > MaxTabs)
+            {
+                @* Past MaxTabs a strip would run wider than the view - Work has 89
+                   namespaces - so the tabs become one native picker: the full title
+                   and how many types each holds, its keyboard and type-ahead the
+                   platform's. *@
+                <SelectField Form="true"
+                             Label="@(Lens == C4CodeLensKind.Domain ? "Aggregate" : "Namespace")"
+                             Options="@TabOptions"
+                             CurrentValue="@CurrentTab?.Id"
+                             OnChanged="SelectTabId"
+                             CssClass="c4-code__picker"
+                             TestId="c4-code-picker" />
+                @Frame
+            }
+            else if (LensTabs.Count > 1)
+            {
+                @* Domain: a tab per aggregate, then Shared and Unowned. Application: a
+                   tab per namespace, titled short, its whole namespace its tooltip and
+                   what a screen reader hears. The frame is the open tab's panel. *@
+                <Tabs Bare="true"
+                      ActiveId="@PanelId(CurrentTab)"
+                      ActiveIdChanged="SelectTab"
+                      AriaLabel="@(Lens == C4CodeLensKind.Domain ? "Aggregates" : "Namespaces")"
+                      ListCssClass="tabs__list c4-code__tab-list"
+                      ListTestId="c4-code-tabs">
+                    @foreach (var tab in LensTabs)
                     {
-                        var selected = string.Equals(placed.Type.Id, Selected?.Id, StringComparison.Ordinal);
-                        <AppButton @key="placed.Type.Id"
-                                   BaseClass="c4-code__type"
-                                   CssClass="@(selected ? "c4-code__type--selected" : null)"
-                                   Variant="ButtonVariant.None"
-                                   aria-pressed="@(selected ? "true" : "false")"
-                                   aria-label="@($"{placed.Type.Name}, {placed.Type.Kind}")"
-                                   style="@Box(placed)"
-                                   data-type-id="@placed.Type.Id"
-                                   TestId="c4-code-type"
-                                   OnClick="() => Select(placed.Type)">
-                            <span class="c4-code__stereotype" data-testid="c4-code-stereotype">@placed.Type.Stereotype</span>
-                            <strong class="c4-code__name" data-testid="c4-code-name">@placed.Type.Name</strong>
-                            @foreach (var member in placed.Members)
-                            {
-                                <span class="c4-code__member" data-testid="c4-code-member">@member</span>
-                            }
-                            @if (placed.Hidden > 0)
-                            {
-                                <span class="c4-code__more" data-testid="c4-code-more">+ @placed.Hidden more</span>
-                            }
-                        </AppButton>
+                        @* Out of the Tab order: the frame inside it is the stop. *@
+                        <TabPanel @key="tab.Id"
+                                  Id="@PanelId(tab)"
+                                  Title="@tab.Title"
+                                  TitleContent="@TabTitle(tab)"
+                                  BaseClass="c4-code__tab"
+                                  TabTestId="c4-code-tab"
+                                  data-tab-id="@tab.Id"
+                                  tabindex="-1">
+                            @Frame
+                        </TabPanel>
                     }
-                </div>
-            </div>
+                </Tabs>
+            }
+            else if (LensTabs.Count == 0)
+            {
+                <EmptyState Title="Nothing to draw at this detail" role="status" TestId="c4-code-nothing">
+                    <DescriptionContent>
+                        Every type this lens draws is private or nested. Choose All to show them.
+                    </DescriptionContent>
+                </EmptyState>
+            }
+            else
+            {
+                @Frame
+            }
             </div>
 
             @if (Selected is { } type)
@@ -232,12 +240,105 @@
 </section>
 
 @code {
+    /// <summary>The picture of the open tab: the frame the viewer pans and zooms.</summary>
+    private RenderFragment Frame => @<div class="c4-code__frame"
+                 tabindex="0"
+                 role="group"
+                 aria-label="@($"Types of {Level!.Component}")"
+                 data-pan-zoom="zoom"
+                 @ref="_frame"
+                 data-testid="c4-code-frame">
+                @* zoom rather than a transform, so the frame scrolls over the sized
+                   picture and not over the space it took before. *@
+                <div class="c4-code__canvas" style="@CanvasStyle" data-scale="@C4ZoomScale.Percent(_zoom)" data-zoom="@C4ZoomScale.Factor(_zoom)" data-zoom-generation="@_zoomGeneration">
+                    <svg class="c4-code__uses"
+                         width="@Number(Diagram.Width)"
+                         height="@Number(Diagram.Height)"
+                         viewBox="@($"0 0 {Number(Diagram.Width)} {Number(Diagram.Height)}")"
+                         aria-hidden="true"
+                         focusable="false">
+                        <defs>
+                            <marker id="@_markerId" orient="auto" markerWidth="8" markerHeight="8" refX="7" refY="4">
+                                <path d="M0 0 L8 4 L0 8 Z" class="c4-code__arrow-head" />
+                            </marker>
+                        </defs>
+                        @foreach (var use in Diagram.Uses)
+                        {
+                            <path d="@use.Path"
+                                  class="@(use.Use.Inherits ? "c4-code__use c4-code__use--inherits" : "c4-code__use")"
+                                  marker-end="@($"url(#{_markerId})")"
+                                  data-testid="c4-code-use"
+                                  data-from="@use.Use.From"
+                                  data-to="@use.Use.To" />
+                            @if (use.Use.Inherits)
+                            {
+                                @* An svg text element, which Razor reads as its own <text> tag
+                                   inside a code block, so it is written out whole. *@
+                                @((MarkupString)$"<text x=\"{Number(use.LabelX)}\" y=\"{Number(use.LabelY)}\" class=\"c4-code__use-label\" text-anchor=\"middle\">inherits</text>")
+                            }
+                        }
+                    </svg>
+
+                    @foreach (var placed in Diagram.Types)
+                    {
+                        var selected = string.Equals(placed.Type.Id, Selected?.Id, StringComparison.Ordinal);
+                        <AppButton @key="placed.Type.Id"
+                                   BaseClass="c4-code__type"
+                                   CssClass="@TypeClass(placed, selected)"
+                                   Variant="ButtonVariant.None"
+                                   aria-pressed="@(selected ? "true" : "false")"
+                                   aria-label="@TypeLabel(placed)"
+                                   style="@Box(placed)"
+                                   data-type-id="@placed.Type.Id"
+                                   data-stub="@(placed.Stub ? "true" : null)"
+                                   TestId="c4-code-type"
+                                   OnClick="() => Select(placed.Type)">
+                            @if (!placed.Stub)
+                            {
+                                <span class="c4-code__stereotype" data-testid="c4-code-stereotype">@placed.Type.Stereotype</span>
+                            }
+                            <strong class="c4-code__name" data-testid="c4-code-name">@placed.Type.Name</strong>
+                            @foreach (var member in placed.Members)
+                            {
+                                <span class="c4-code__member" data-testid="c4-code-member">@member</span>
+                            }
+                            @if (placed.Hidden > 0)
+                            {
+                                <span class="c4-code__more" data-testid="c4-code-more">+ @placed.Hidden more</span>
+                            }
+                            @if (placed.Badge > 0)
+                            {
+                                <Badge Kind="tone"
+                                       CssClass="c4-code__badge"
+                                       Title="@BadgeLabel(placed)"
+                                       TestId="c4-code-badge"
+                                       role="img"
+                                       aria-label="@BadgeLabel(placed)">@placed.Badge</Badge>
+                            }
+                        </AppButton>
+                    }
+                </div>
+            </div>;
+
     private readonly string _markerId = "c4-code-arrow-" + Guid.NewGuid().ToString("N");
 
     private ElementReference _root;
     private bool _focused;
 
-    private bool _allMembers;
+    /// <summary>The lens the reader chose, or null for the level's default.</summary>
+    private C4CodeLensKind? _lens;
+
+    /// <summary>The tab the reader opened in each lens, by <see cref="C4CodeTab.Id"/>;
+    /// none for the lens's first. Per lens, so a round trip through another lens comes
+    /// back to it.</summary>
+    private readonly Dictionary<C4CodeLensKind, string> _tabIds = [];
+
+    /// <summary>One choice for every lens and tab, so it survives a switch of
+    /// either.</summary>
+    private C4CodeDetail _detail = C4CodeDetail.Public;
+
+    private readonly string _instance = Guid.NewGuid().ToString("N");
+
     private string? _selectedId;
     private bool _opening;
     private string? _openError;
@@ -265,6 +366,8 @@
         if (Level is null || string.Equals(_scaleFor, Level.Component, StringComparison.Ordinal)) return;
 
         _scaleFor = Level.Component;
+        _lens = null;
+        _tabIds.Clear();
         SetZoom(1);
         _fitPending = true;
     }
@@ -362,8 +465,17 @@
     public void Dispose() => _self?.Dispose();
 
     private C4CodeDiagram _diagram = C4CodeDiagram.Empty;
-    private C4CodeLevel? _diagramLevel;
-    private bool _diagramAll;
+    private (C4CodeLevel? Level, C4CodeLensKind Lens, string? Tab, C4CodeDetail Detail) _diagramKey;
+
+    private IReadOnlyList<C4CodeTab> _tabs = [];
+    private (C4CodeLevel? Level, C4CodeLensKind Lens, C4CodeDetail Detail) _tabsKey;
+
+    /// <summary>The detail the level opens at; the reader's choice from then on.
+    /// Public unless a host — a storybook sample — opens it elsewhere.</summary>
+    [Parameter]
+    public C4CodeDetail InitialDetail { get; set; } = C4CodeDetail.Public;
+
+    protected override void OnInitialized() => _detail = InitialDetail;
 
     /// <summary>The level to draw, or null while it is being read.</summary>
     [Parameter]
@@ -412,33 +524,156 @@
         }
     }
 
-    /// <summary>Whether All members are shown rather than the public ones. For tests.</summary>
-    public bool AllMembers => _allMembers;
+    /// <summary>How much of each type is drawn. For tests.</summary>
+    public C4CodeDetail Detail => _detail;
 
-    /// <summary>The type the panel is about: the one picked, else the first.</summary>
-    private C4CodeType? Selected =>
+    /// <summary>The lens drawn: the one chosen, else the level's default. Domain only
+    /// where the level marks a domain model.</summary>
+    public C4CodeLensKind Lens =>
         Level is null
-            ? null
-            : Level.Types.FirstOrDefault(type => string.Equals(type.Id, _selectedId, StringComparison.Ordinal)) ?? Level.Types.FirstOrDefault();
+            ? C4CodeLensKind.Application
+            : _lens is { } chosen && (chosen != C4CodeLensKind.Domain || HasDomain) ? chosen : C4CodeLens.DefaultLens(Level);
+
+    /// <summary>The <see cref="C4CodeTab.Id"/> of the tab drawn. For tests.</summary>
+    public string? TabId => CurrentTab?.Id;
+
+    private bool HasDomain => Level is not null && C4CodeLens.DefaultLens(Level) == C4CodeLensKind.Domain;
+
+    /// <summary>The tabs the lens offers at the detail.</summary>
+    private IReadOnlyList<C4CodeTab> LensTabs
+    {
+        get
+        {
+            if (Level is null) return [];
+
+            var key = (Level, Lens, _detail);
+            if (_tabsKey != key)
+            {
+                _tabs = C4CodeLens.Tabs(Level, Lens, _detail);
+                _tabsKey = key;
+            }
+
+            return _tabs;
+        }
+    }
+
+    /// <summary>The tab opened, else the lens's first: a tab the detail leaves
+    /// nothing in falls back without forgetting which was opened.</summary>
+    private C4CodeTab? CurrentTab =>
+        LensTabs.FirstOrDefault(tab => string.Equals(tab.Id, _tabIds.GetValueOrDefault(Lens), StringComparison.Ordinal)) ?? LensTabs.FirstOrDefault();
+
+    /// <summary>The type the panel is about: the one picked where the tab draws it,
+    /// else the tab's first full type.</summary>
+    private C4CodeType? Selected
+    {
+        get
+        {
+            if (Level is null) return null;
+
+            var drawn = CurrentTab?.Types;
+            if (drawn is null || drawn.Count == 0) return Level.Types.FirstOrDefault();
+
+            return drawn.FirstOrDefault(entry => string.Equals(entry.Type.Id, _selectedId, StringComparison.Ordinal))?.Type
+                ?? drawn.FirstOrDefault(entry => !entry.Stub)?.Type
+                ?? drawn[0].Type;
+        }
+    }
 
     private C4CodeDiagram Diagram
     {
         get
         {
-            if (Level is null) return C4CodeDiagram.Empty;
+            if (Level is null || CurrentTab is not { } tab) return C4CodeDiagram.Empty;
 
-            if (!ReferenceEquals(_diagramLevel, Level) || _diagramAll != _allMembers)
+            var key = (Level, Lens, tab.Id, _detail);
+            if (_diagramKey != key)
             {
-                _diagram = C4CodeLayout.Build(Level, _allMembers);
-                _diagramLevel = Level;
-                _diagramAll = _allMembers;
+                _diagram = C4CodeLayout.Build(tab, _detail);
+                _diagramKey = key;
             }
 
             return _diagram;
         }
     }
 
-    private void ShowAll(bool all) => _allMembers = all;
+    /// <summary>The panel id of a tab: unique on the page, since a page may draw more
+    /// than one Code level, and free of the dots and colon a tab id carries.</summary>
+    private string PanelId(C4CodeTab? tab) =>
+        tab is null ? string.Empty : $"c4-code-{_instance}-{string.Concat(tab.Id.Select(c => char.IsAsciiLetterOrDigit(c) ? c : '-'))}";
+
+    /// <summary>The most tabs drawn as a strip; past it the tabs are a picker.</summary>
+    private const int MaxTabs = 8;
+
+    /// <summary>The picker's options: each tab's full title and how many types it
+    /// draws in full.</summary>
+    private IReadOnlyList<SelectorOption> TabOptions =>
+        [.. LensTabs.Select(tab => new SelectorOption(tab.Id, $"{tab.FullTitle} · {TypeCount(tab.Types.Count(type => !type.Stub))}"))];
+
+    private void SelectTabId(string? id)
+    {
+        if (LensTabs.FirstOrDefault(tab => string.Equals(tab.Id, id, StringComparison.Ordinal)) is not { } tab) return;
+
+        _tabIds[Lens] = tab.Id;
+        _fitPending = true;
+    }
+
+    private void SelectTab(string panelId)
+    {
+        if (LensTabs.FirstOrDefault(tab => PanelId(tab) == panelId) is not { } tab) return;
+
+        _tabIds[Lens] = tab.Id;
+        _fitPending = true;
+    }
+
+    private void SetLens(C4CodeLensKind lens)
+    {
+        if (lens == Lens) return;
+
+        _lens = lens;
+        _fitPending = true;
+    }
+
+    /// <summary>The boxes are drawn at another size: refit, as a lens or tab change
+    /// does.</summary>
+    private void SetDetail(C4CodeDetail detail)
+    {
+        if (detail == _detail) return;
+
+        _detail = detail;
+        _fitPending = true;
+    }
+
+    /// <summary>A tab's title: the short one shown, and the full one its tooltip and
+    /// its accessible name where the two differ.</summary>
+    private static RenderFragment? TabTitle(C4CodeTab tab) =>
+        string.Equals(tab.Title, tab.FullTitle, StringComparison.Ordinal)
+            ? null
+            : @<span title="@tab.FullTitle"><span aria-hidden="true">@tab.Title</span><span class="sr-only">@tab.FullTitle</span></span>;
+
+    private static string? TypeClass(C4PlacedCodeType placed, bool selected)
+    {
+        string?[] modifiers =
+        [
+            placed.Stub ? "c4-code__type--stub" : null,
+            placed.Badge > 0 ? "c4-code__type--badged" : null,
+            selected ? "c4-code__type--selected" : null
+        ];
+        var classes = string.Join(' ', modifiers.Where(modifier => modifier is not null));
+        return classes.Length == 0 ? null : classes;
+    }
+
+    private static string TypeLabel(C4PlacedCodeType placed)
+    {
+        var label = placed.Stub
+            ? $"{placed.Type.Name}, {placed.Type.Kind}, drawn in full in its own tab"
+            : $"{placed.Type.Name}, {placed.Type.Kind}";
+        return placed.Badge > 0 ? $"{label}. {BadgeLabel(placed)}" : label;
+    }
+
+    /// <summary>What the badge counts, said in full: its tooltip and its accessible
+    /// name.</summary>
+    private static string BadgeLabel(C4PlacedCodeType placed) =>
+        $"Also uses {Count(placed.Badge, "type", "types")}: {string.Join(", ", placed.Referenced)}";
 
     private void Select(C4CodeType type)
     {

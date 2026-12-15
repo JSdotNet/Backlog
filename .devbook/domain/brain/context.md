@@ -43,7 +43,7 @@ The folder that holds the person's Brain, chosen on the Brain card in Settings â
 
 **Readers.** Every reader takes the setting through the port the [building block view](../../arc42/05-building-block-view.md#desktop-app) names. `BrainSetup` holds the chip's two names and the link to the card.
 
-**Live reload and database keying.** A change of folder shows without a restart, and choosing another folder builds another database; how the watch and the database follow the setting is [Devbook Database](../../arc42/08-crosscutting-concepts.md#devbook-database).
+**Live reload and database keying.** A change of folder shows without a restart, and choosing another folder builds another database; how the watch and the database follow the setting is [Devbook Database](../devbook/context.md).
 
 ## Lobes atlas
 

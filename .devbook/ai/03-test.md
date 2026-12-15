@@ -56,7 +56,7 @@ substage: [verify/functional-qa]
 feeds: [".devbook/ai/03-test.md#personal-validation-gate: suite result and error logs"]
 evidence: partial
 depends-on: [".devbook/tech/testing.md#playwright", ".devbook/tech/tooling.md#aspire-cli"]
-related: [".devbook/ai/03-test.md#qa-agent-on-the-running-application", ".devbook/arc42/08-crosscutting-concepts.md#testing"]
+related: [".devbook/ai/03-test.md#qa-agent-on-the-running-application", ".devbook/arc42/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md"]
 date: 2026-11-25
 ```
 

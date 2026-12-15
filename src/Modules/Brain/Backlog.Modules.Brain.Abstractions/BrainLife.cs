@@ -26,6 +26,10 @@ public static class BrainLife
     /// <summary>The personal life, as written and as stored.</summary>
     public const string Personal = "personal";
 
+    /// <summary>What a view calls <paramref name="life"/>: <c>Personal</c> for
+    /// personal, <c>Work</c> for anything else.</summary>
+    public static string Label(string? life) => Parse(life) == Personal ? "Personal" : "Work";
+
     /// <summary>
     /// The life of the note at <paramref name="notePath"/> (from the Brain's root,
     /// either separator) whose top block names <paramref name="field"/> — null when

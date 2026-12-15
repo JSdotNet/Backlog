@@ -105,7 +105,7 @@ It is a service because it derives insight across many entries rather than enfor
 
 ```meta
 type: domain-service
-related: [.devbook/domain/insights/features.md#personal-productivity-dashboard, .devbook/domain/insights/features.md#what-needs-you, .devbook/arc42/08-crosscutting-concepts.md#observability]
+related: [.devbook/domain/insights/features.md#personal-productivity-dashboard, .devbook/domain/insights/features.md#what-needs-you, .devbook/arc42/adr/0082-observability-is-wired-once-and-every-log-line-is-a-loggermessage.md]
 ```
 
 Composes the dashboard from what other contexts already hold, one tab per question:

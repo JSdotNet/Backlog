@@ -209,7 +209,7 @@ public sealed class C4DevbookCodeTests : IDisposable
         Assert.Contains(refresher.AllMembers, member => member.StartsWith("- _builder", StringComparison.Ordinal));
 
         Assert.Equal("«internal sealed class»", level.Types.Single(type => type.Name == "Builder").Stereotype);
-        Assert.Contains(new C4CodeUse(refresher.Id, "Shop.Devbook.Builder", false), level.Uses);
+        Assert.Contains(new C4CodeUse(refresher.Id, "Shop.Devbook.Builder", C4CodeUseKind.Holds), level.Uses);
 
         var decision = Assert.Single(level.Decisions);
         Assert.Equal("0004", decision.Number);
@@ -422,6 +422,10 @@ public sealed class C4DevbookCodeTests : IDisposable
         await explorer.InvokeAsync(() => explorer.Instance.ZoomIn(C4MermaidWriter.AliasOf("backlog.desktop"), "containers-backlog"));
         await explorer.InvokeAsync(() => explorer.Instance.ZoomIn(C4MermaidWriter.AliasOf(Devbook), "components-desktop"));
 
+        // The fixture marks no domain model: the Application lens, whose Public detail
+        // leaves the internal Builder out until All is chosen.
+        panel.WaitForAssertion(() => Assert.Single(panel.FindAll("[data-testid='c4-code-type']")), TimeSpan.FromSeconds(10));
+        panel.Find("[data-testid='c4-code-detail-all']").Click();
         panel.WaitForAssertion(() => Assert.Equal(2, panel.FindAll("[data-testid='c4-code-type']").Count), TimeSpan.FromSeconds(10));
 
         Assert.Contains("Code — Devbook component", panel.Find("[data-testid='c4-code-title']").TextContent, StringComparison.Ordinal);
@@ -458,6 +462,58 @@ public sealed class C4DevbookCodeTests : IDisposable
 
         var untitled = C4DevbookCode.Record(new C4LinkedRecord("notes/decision.md", "Use SQLite", C4RecordKind.Decision, null, null, []));
         Assert.Equal((string.Empty, "Use SQLite"), (untitled.Number, untitled.Title));
+    }
+
+    /// <summary>What the lenses read off a type: its namespace, whether it is public,
+    /// nested or an enum, and the part its base list names it for.</summary>
+    [Fact]
+    public void Mapping_carries_the_facts_the_lenses_group_types_by()
+    {
+        var order = new CodeType("Shop.Orders.Order", "Order", "Shop.Orders", null, CodeTypeKind.Class, CodeAccessibility.Public, ["public"], ["AggregateRoot<OrderId>"], ["a.cs"], []);
+        var line = order with { Id = "Shop.Orders.Order.Line", Name = "Line", ContainingType = "Shop.Orders.Order", Accessibility = CodeAccessibility.Private, BaseList = [] };
+        var status = order with { Id = "Shop.Orders.Status", Name = "Status", Kind = CodeTypeKind.Enum, Accessibility = CodeAccessibility.Internal, BaseList = [] };
+
+        var mapped = C4DevbookCode.Map(order);
+        Assert.Equal(("Shop.Orders", true, false, false, C4CodeRole.Root), (mapped.Namespace, mapped.IsPublic, mapped.IsNested, mapped.IsEnum, mapped.Role));
+
+        var nested = C4DevbookCode.Map(line);
+        Assert.Equal((false, true, C4CodeRole.None), (nested.IsPublic, nested.IsNested, nested.Role));
+
+        var @enum = C4DevbookCode.Map(status);
+        Assert.Equal((false, true), (@enum.IsPublic, @enum.IsEnum));
+    }
+
+    /// <summary>A marker is matched by its name alone: type arguments, a namespace and
+    /// <c>global::</c> taken off, and the root wins over the others.</summary>
+    [Theory]
+    [InlineData(C4CodeRole.Root, "IAggregateRoot")]
+    [InlineData(C4CodeRole.Root, "AggregateRoot<OrderId>")]
+    [InlineData(C4CodeRole.Root, "global::Shop.Kernel.AggregateRoot<Guid>")]
+    [InlineData(C4CodeRole.Root, "Entity<OrderId>", "IAggregateRoot")]
+    [InlineData(C4CodeRole.Entity, "IEntity")]
+    [InlineData(C4CodeRole.Entity, "Shop.Kernel.Entity<Guid>")]
+    [InlineData(C4CodeRole.ValueObject, "IValueObject")]
+    [InlineData(C4CodeRole.ValueObject, "ValueObject")]
+    [InlineData(C4CodeRole.None, "IEquatable<Money>")]
+    [InlineData(C4CodeRole.None, "AggregateRootFactory")]
+    [InlineData(C4CodeRole.None)]
+    public void The_role_is_read_off_the_base_list(C4CodeRole expected, params string[] baseList) =>
+        Assert.Equal(expected, C4DevbookCode.RoleOf(baseList));
+
+    /// <summary>The reader's three kinds of use reach the picture as they are.</summary>
+    [Fact]
+    public void Mapping_keeps_the_kind_of_each_use()
+    {
+        var model = new CodeModel("src", [],
+        [
+            new CodeTypeUse("A", "B", CodeUseKind.Inherits),
+            new CodeTypeUse("A", "C", CodeUseKind.Holds),
+            new CodeTypeUse("A", "D", CodeUseKind.References),
+        ]);
+
+        var level = C4DevbookCode.Map("Shop", ["src"], [model], []);
+
+        Assert.Equal([C4CodeUseKind.Inherits, C4CodeUseKind.Holds, C4CodeUseKind.References], level.Uses.Select(use => use.Kind));
     }
 
     private sealed class RecordingLauncher : IFolderEditorLauncher

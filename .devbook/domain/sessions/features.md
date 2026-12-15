@@ -236,7 +236,7 @@ session linked or spent nothing.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/sessions/features.md#group-by-environment, .devbook/arc42/08-crosscutting-concepts.md#session-record-sync, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md]
+related: [.devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/sessions/features.md#group-by-environment, .devbook/domain/sync/context.md, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md]
 ```
 
 A session that ran on one of the person's machines can be read on another. The
@@ -248,7 +248,7 @@ pairing and the tasks' sync. A person should agree to let a record of what
 the assistants have done leave a machine, not find out it has. One switch is enough because the question
 is whether this machine takes part in sync at all. The sanitization
 boundary makes that answer safe to give
-([Session Record Sync](../../arc42/08-crosscutting-concepts.md#session-record-sync));
+([Session Record Sync](../sync/context.md));
 [what may travel](domain.session-log.invariants.md#invariant-only-the-published-fields-travel)
 is an invariant of the log.
 Until sync is on, the list holds only what is read here.
