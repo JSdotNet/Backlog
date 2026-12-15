@@ -1,9 +1,9 @@
 using JSdotNet.Domain.Testing;
-using JSdotNet.Domain.Validation.UnitTests.Sample;
+using JSdotNet.Validation.UnitTests.Sample;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace JSdotNet.Domain.Validation.UnitTests;
+namespace JSdotNet.Validation.UnitTests;
 
 /// <summary>
 /// The boundary proof for a surfaced rule: with the rule knocked out, the form's own

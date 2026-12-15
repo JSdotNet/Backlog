@@ -78,7 +78,7 @@
       "jsdotnet.domain": {
         "type": "Project"
       },
-      "jsdotnet.domain.validation": {
+      "jsdotnet.validation": {
         "type": "Project",
         "dependencies": {
           "JSdotNet.Domain": "[1.0.0, )",

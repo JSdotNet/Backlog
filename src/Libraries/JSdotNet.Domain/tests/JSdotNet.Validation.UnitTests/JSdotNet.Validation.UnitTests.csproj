@@ -2,8 +2,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\JSdotNet.Domain\JSdotNet.Domain.csproj" />
-    <ProjectReference Include="..\..\src\JSdotNet.Domain.Validation\JSdotNet.Domain.Validation.csproj" />
-    <ProjectReference Include="..\..\src\JSdotNet.Domain.Validation.Blazor\JSdotNet.Domain.Validation.Blazor.csproj" />
+    <ProjectReference Include="..\..\src\JSdotNet.Validation\JSdotNet.Validation.csproj" />
+    <ProjectReference Include="..\..\src\JSdotNet.Validation.Blazor\JSdotNet.Validation.Blazor.csproj" />
     <ProjectReference Include="..\..\src\JSdotNet.Domain.Testing\JSdotNet.Domain.Testing.csproj" />
     <!-- The sample rules need a RuleCatalog for their proofs to find them. -->
     <ProjectReference Include="..\..\src\JSdotNet.Domain.Generators\JSdotNet.Domain.Generators.csproj"

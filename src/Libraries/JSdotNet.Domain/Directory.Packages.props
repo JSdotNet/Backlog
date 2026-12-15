@@ -24,8 +24,8 @@
   </ItemGroup>
 
   <!--
-    The validation bridge: JSdotNet.Domain.Validation takes Microsoft.Extensions.Validation
-    and JSdotNet.Domain.Validation.Blazor the Blazor forms on top of it. Kept on the .NET
+    The validation bridge: JSdotNet.Validation takes Microsoft.Extensions.Validation
+    and JSdotNet.Validation.Blazor the Blazor forms on top of it. Kept on the .NET
     release the folder targets.
   -->
   <ItemGroup>
