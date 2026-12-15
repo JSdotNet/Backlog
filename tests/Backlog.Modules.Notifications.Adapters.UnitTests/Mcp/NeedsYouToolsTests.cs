@@ -133,6 +133,23 @@ public sealed class NeedsYouToolsTests
         Assert.Single(centre.Answers);
     }
 
+    /// <summary>A project manager is asked first for one tick (local ADR 0080 §3): a question
+    /// Backlog no longer holds for it — published to the person, its hold ended — is refused,
+    /// saying to pass it on, and the centre is never asked.</summary>
+    [Fact]
+    public async Task A_project_manager_never_answers_a_question_that_has_gone_to_the_person()
+    {
+        var question = Question("Merge it?", Noon);
+        var centre = new FakeCentre(question);
+
+        var failure = await Assert.ThrowsAsync<McpException>(() =>
+            new NeedsYouTools(centre, held: new FakeHeld()).AnswerForAsync(question.Id, ["a"], null, null, Manager, Cancellation));
+
+        Assert.Contains("relay.hold_ended", failure.Message, StringComparison.Ordinal);
+        Assert.Contains("pass it on to the person", failure.Message, StringComparison.Ordinal);
+        Assert.Empty(centre.Answers);
+    }
+
     [Fact]
     public async Task A_question_not_held_is_answered_through_the_centre()
     {

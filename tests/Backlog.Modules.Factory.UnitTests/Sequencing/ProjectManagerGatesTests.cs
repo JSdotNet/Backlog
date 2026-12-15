@@ -142,6 +142,58 @@ public sealed class ProjectManagerGatesTests
         Assert.Equal("sequencer.not_its_repository", refusal.Code);
     }
 
+    [Fact]
+    public async Task Inside_its_hold_the_project_manager_decides_the_gate_it_was_given()
+    {
+        _managers.Ticks[Repository] = Tick;
+        _managers.Approvals["run-1"] = new RunQueueApproval("entry", _time.GetUtcNow());
+        await WalkToValidationAsync();
+        Assert.True((await WaitAsync("personal-validation"))["pending"]!.GetValue<bool>());
+
+        _time.Advance(Tick - TimeSpan.FromSeconds(1));
+        var answer = await _sequencing.DecideGateAsync("run-1", "personal-validation", "approve", null, GateDecider.ProjectManager(Repository), Cancellation);
+
+        Assert.Equal("project-manager", answer["by"]!.GetValue<string>());
+    }
+
+    /// <summary>The project manager is asked first for one tick (local ADR 0080 §3): once the hold
+    /// has ended the gate is the person's, so a late decision is refused, saying to pass it on, and
+    /// the gate still takes the person's answer.</summary>
+    [Fact]
+    public async Task Once_its_hold_has_ended_the_project_managers_decision_is_refused_and_the_gate_stays_the_persons()
+    {
+        _managers.Ticks[Repository] = Tick;
+        _managers.Approvals["run-1"] = new RunQueueApproval("entry", _time.GetUtcNow());
+        await WalkToValidationAsync();
+        Assert.True((await WaitAsync("personal-validation"))["pending"]!.GetValue<bool>());
+
+        _time.Advance(Tick);
+        Assert.Empty((await _sequencing.ListHeldGatesAsync(Repository, Cancellation))["gates"]!.AsArray());
+
+        var refusal = await Assert.ThrowsAsync<SequencerRefusal>(() =>
+            _sequencing.DecideGateAsync("run-1", "personal-validation", "approve", null, GateDecider.ProjectManager(Repository), Cancellation));
+
+        Assert.Equal("sequencer.hold_ended", refusal.Code);
+        Assert.Contains("pass it on to the person", refusal.Message, StringComparison.Ordinal);
+        Assert.Empty(_records.Recorded);
+        Assert.Equal("session", (await _sequencing.DecideGateAsync("run-1", "personal-validation", "approve", null, Cancellation))["by"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task A_gate_reached_with_no_project_manager_checked_in_is_never_the_project_managers()
+    {
+        _managers.Approvals["run-1"] = new RunQueueApproval("entry", _time.GetUtcNow());
+        await WalkToValidationAsync();
+        Assert.True((await WaitAsync("personal-validation"))["pending"]!.GetValue<bool>());
+
+        // A project manager that checks in after the gate went to the person takes nothing back.
+        _managers.Ticks[Repository] = Tick;
+        var refusal = await Assert.ThrowsAsync<SequencerRefusal>(() =>
+            _sequencing.DecideGateAsync("run-1", "personal-validation", "approve", null, GateDecider.ProjectManager(Repository), Cancellation));
+
+        Assert.Equal("sequencer.hold_ended", refusal.Code);
+    }
+
     private Task<JsonObject> WaitAsync(string gate) => _sequencing.WaitGateAsync("run-1", gate, Cancellation);
 
     private async Task WalkToValidationAsync()
@@ -187,7 +239,7 @@ public sealed class ProjectManagerGatesTests
         public Task<TimeSpan?> TickForAsync(string repository, CancellationToken cancellationToken = default) =>
             Task.FromResult(Ticks.TryGetValue(repository, out var tick) ? tick : (TimeSpan?)null);
 
-        public Task<RunQueueApproval?> ApprovalOfAsync(string repository, string worktree, string runId, Guid? entryId, CancellationToken cancellationToken = default) =>
+        public Task<RunQueueApproval?> ApprovalOfAsync(string repository, string worktree, string runId, Guid? entryId, DateTimeOffset startedAt, CancellationToken cancellationToken = default) =>
             Task.FromResult(Approvals.GetValueOrDefault(runId));
     }
 }

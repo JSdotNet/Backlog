@@ -203,8 +203,9 @@ repository's entries, sessions and gates and nothing of another repository's. It
 While a project manager has checked in for the repository, Backlog holds a session's waiting
 question and each gate it reaches for one of the project manager's ticks before routing them by
 presence as ADR 0041 §1 has it. An answer returns the way ADR 0041 §3 returns any accepted answer,
-recorded as the project manager's. With no project manager checked in, ADR 0041 applies unchanged
-and every gate is the person's.
+recorded as the project manager's. Once the hold ends the question or gate is the person's: a
+project manager's answer or decision after it is refused, saying to pass it on. With no project
+manager checked in, ADR 0041 applies unchanged and every gate is the person's.
 
 **Queueing is the approval.** The person's click that queues a plan or a single entry approves
 that work: its entries, their acceptance criteria and its budget. Inside that approval the
@@ -216,7 +217,10 @@ project manager approves a step's gate only when every check passes:
 - it touches no protected path and no decision record;
 - its spend is within the daily budget and the item's cap (§4).
 
-The approval is recorded as delegated, naming the project manager and the queueing it rests on. A
+The approval is recorded as delegated, naming the project manager and the queueing it rests on:
+the request the run was started from — the one whose session runs it, or for a plan's entry the
+plan request whose session still runs the plan, queued before the run started. An older request
+for the same entry approves no later run of it. A
 check that fails sends the gate to the person with the reason, and the session waits. Every
 fixer's gate, every merge, a decision record, a protected path, and a change of scope or budget go
 to the person whatever the checks say. Each approval runs in a fresh context that never saw the
@@ -412,6 +416,7 @@ Negative:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-15 | §3 closed in the app: a project manager's `decide_gate` once the gate's hold has ended — or when none was set — is refused with `sequencer.hold_ended`, and its `answer_question` on a question Backlog no longer holds for it, due or published to the person, with `relay.hold_ended`; each refusal says to pass it on. The queue approval is tied to the request the run was started from: the request whose started session is one of the run's sessions, or a plan request whose session the session inventory reads as not finished, queued no later than the run started. The entry-id match is gone. | Plan `orchestrator-pm-roles`, item `pm-first-routing-findings`: two review findings pull request #2550 left open — the first answer wins, so a late project manager raced the person; and an old request approved a later run of the same entry. |
 | 2026-12-15 | Proposed, §1–§6 amended: the project manager plans and queues nothing — only the person queues, by a click — and reads goals and arc42 chapters 1, 2 and 10 only to answer. It checks in under a loop kind of its own, watches its sessions (30 minutes without transcript activity is stalled, configurable) and steers a stuck one with `hc send` to its own repository's sessions only, never answering a gate, stopping a session or changing a brief; it follows a blocked session up with a retry, split or drop for the person, reviews its repository's pull requests with a verdict note and a merge order, moves merged entries to Done and keeps a digest of each answer, steer and gate decision. Its own grant, bound to its repository: the read tools, `list_needs_you`, `list_sessions`, `answer_question`, `decide_gate` and `transition`, no `start_session`. §3: questions and gates go to a checked-in project manager first for one tick; queueing a plan or entry approves it, and inside it the project manager approves a step's gate when every check passes, recorded as delegated, in a fresh context on a configurable provider and model, with no spot-check; everything else goes to the person. §1 and §4: a `plans` limit beside `sessions` (10 and 2 by default), a plan's child sessions counting toward `sessions`; the orchestrator puts a red default branch first, resumes a session stopped on a usage limit, flags an idle session where no project manager runs, warns early about the budget and cleans up what merged or closed work's worktree owns, never with `docker system prune`. §5 drops the project manager's queueing. The ADR 0038 §1 amendment is withdrawn; autonomy levels point at ADR 0081. The table now reads newest first. | Plan `orchestrator-pm-roles`, item `amend-adrs`: the person wants to decide what runs, have the project manager keep its sessions on track and pass a step's gate inside work they approved; nobody watched a session's progress, the open pull requests a merge left behind, or the worktrees and containers of merged work. |
 | 2026-12-09 | §7 added and built in `backlog-herdr`: Claude accounts in `agent-settings.json`, one per long-running agent and per repository, falling back to the profile's and then Default; the orchestrator, project manager and `execute-plan` start under the repository's account, then the entry or plan session's; the New session Account chip; the launcher's `--config-dir` and `--default-account`. Choosing by remaining limits rejected. | herdr gained multiple Claude accounts (pull request #2420), and `devbook:verify-change` reported this record code-ahead. |
 | 2026-12-04 | §1 built in the herdr `orchestrator` skill: it checks the limits before every request and fixer it starts, stops delivering and routing with the kill switch, and reports each tick. A project manager passes a question up as a file in the orchestrator's inbox, answered in place; the orchestrator never sends to a session itself. | Plan `herdr-ide`, item `orchestrator-routing`. |

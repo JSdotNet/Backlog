@@ -147,13 +147,42 @@ public sealed class ProjectManagerFirstTests
         Assert.Single(await ((IHeldQuestions)_relay).ListAsync(Ct));
     }
 
+    /// <summary>A question published to the person is theirs: its notification is no held
+    /// question, and its own id is refused, saying to pass it on.</summary>
     [Fact]
     public async Task A_question_already_published_is_not_held()
     {
         var asked = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", "toolu_1", [Pick], Ct)).Value).Value;
 
         Assert.Null(await ((IHeldQuestions)_relay).AnswerAsync(asked.NotificationIds[0], ["option-1"], null, null, Ct));
-        Assert.Null(await ((IHeldQuestions)_relay).AnswerAsync(asked.Id, ["option-1"], null, null, Ct));
+        Assert.Equal("relay.hold_ended", Assert.IsType<Error>((await ((IHeldQuestions)_relay).AnswerAsync(asked.Id, ["option-1"], null, null, Ct))!.Value.Value).Code);
+    }
+
+    /// <summary>The project manager is asked first for one tick (local ADR 0080 §3): once it has
+    /// passed the question is the person's — due, or published — and a late answer is refused,
+    /// saying to pass it on, and changes nothing.</summary>
+    [Fact]
+    public async Task Once_its_hold_has_ended_the_project_managers_answer_is_refused_and_the_question_stays_the_persons()
+    {
+        await CheckInAsync(Repository);
+        var asked = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", "toolu_1", [Pick], Ct)).Value).Value;
+
+        _clock.Advance(Tick);
+        await CheckInAsync(Repository);
+
+        // Due to the person, not yet published: no longer held.
+        Assert.Empty(await ((IHeldQuestions)_relay).ListAsync(Ct));
+        var due = Assert.IsType<Error>((await ((IHeldQuestions)_relay).AnswerAsync(asked.Id, ["option-2"], null, null, Ct))!.Value.Value);
+        Assert.Equal("relay.hold_ended", due.Code);
+        Assert.Contains("pass it on to the person", due.Message, StringComparison.Ordinal);
+        Assert.Null((await _relay.GetAsync(asked.Id, Ct))!.Answers[0]);
+
+        // Published: still refused, and the person's notification stands.
+        Assert.Equal(1, await _relay.EscalateDueAsync(Ct));
+        var published = Assert.IsType<Error>((await ((IHeldQuestions)_relay).AnswerAsync(asked.Id, ["option-2"], null, null, Ct))!.Value.Value);
+        Assert.Equal("relay.hold_ended", published.Code);
+        Assert.Empty(_notifications.ClosedById);
+        Assert.Equal(WaitingQuestionState.Notified, (await _relay.GetAsync(asked.Id, Ct))!.State);
     }
 
     [Fact]
@@ -214,10 +243,12 @@ public sealed class ProjectManagerFirstTests
     {
         var entry = Guid.NewGuid();
         var queued = SessionRequests.ForEntry(entry, Repository, @"D:\Repos\Backlog", Noon) with { SessionId = "session-1", State = SessionRequestState.Started };
-        var plan = SessionRequests.ForPlan("+orchestrator-pm-roles", Repository, @"D:\Repos\Backlog", Noon.AddMinutes(1));
+        var planQueued = SessionRequests.ForPlan("+orchestrator-pm-roles", Repository, @"D:\Repos\Backlog", Noon.AddMinutes(1));
 
-        var bySession = ProjectManagers.QueueApprovalOf([queued], ["session-1"], null);
-        var byPlan = ProjectManagers.QueueApprovalOf([plan], [], Guid.NewGuid(), ["#orchestrator-pm-roles"]);
+        var plan = planQueued with { SessionId = "plan-session", State = SessionRequestState.Started };
+
+        var bySession = ProjectManagers.QueueApprovalOf([queued], ["session-1"]);
+        var byPlan = ProjectManagers.QueueApprovalOf([plan], ["child-1"], ["#orchestrator-pm-roles"], Noon.AddMinutes(5), session => session == "plan-session");
 
         Assert.Equal(queued.Id, bySession!.RequestId);
         Assert.Equal(Noon, bySession.ApprovedAt);
@@ -231,8 +262,36 @@ public sealed class ProjectManagerFirstTests
         var cancelled = SessionRequests.ForEntry(entry, Repository, @"D:\Repos\Backlog", Noon) with { State = SessionRequestState.Cancelled };
         var ship = SessionRequests.ForShip(entry, new ShipRequestTarget("pr-merge-ready", 12, "abc1234"), Repository, @"D:\Repos\Backlog", Noon) with { SessionId = "ship-1" };
 
-        Assert.Null(ProjectManagers.QueueApprovalOf([cancelled, ship], ["fixer-1"], null));
-        Assert.Null(ProjectManagers.QueueApprovalOf([cancelled, ship], ["ship-1"], entry));
+        Assert.Null(ProjectManagers.QueueApprovalOf([cancelled, ship], ["fixer-1"]));
+        Assert.Null(ProjectManagers.QueueApprovalOf([cancelled, ship], ["ship-1"]));
+    }
+
+    /// <summary>The approval is the click that started the run: an older request for the same
+    /// entry, whose session ran an earlier run, approves no later run of it.</summary>
+    [Fact]
+    public void An_old_request_for_the_same_entry_approves_no_later_run_of_it()
+    {
+        var entry = Guid.NewGuid();
+        var old = SessionRequests.ForEntry(entry, Repository, @"D:\Repos\Backlog", Noon.AddDays(-7)) with { SessionId = "session-old", State = SessionRequestState.Linked };
+        var unstarted = SessionRequests.ForEntry(entry, Repository, @"D:\Repos\Backlog", Noon);
+
+        Assert.Null(ProjectManagers.QueueApprovalOf([old, unstarted], ["session-later"], runStartedAt: Noon.AddHours(1), isRunning: _ => true));
+        Assert.Equal(old.Id, ProjectManagers.QueueApprovalOf([old, unstarted], ["session-old"])!.RequestId);
+    }
+
+    /// <summary>A plan request covers its entries' child runs only while its session still runs the
+    /// plan, and only runs started after the click.</summary>
+    [Fact]
+    public void A_plan_request_approves_only_the_runs_its_running_session_started_after_the_click()
+    {
+        var plan = SessionRequests.ForPlan("+orchestrator-pm-roles", Repository, @"D:\Repos\Backlog", Noon) with { SessionId = "plan-session", State = SessionRequestState.Linked };
+        string[] tags = ["+orchestrator-pm-roles"];
+
+        Assert.NotNull(ProjectManagers.QueueApprovalOf([plan], ["child-1"], tags, Noon.AddMinutes(10), session => session == "plan-session"));
+        Assert.Null(ProjectManagers.QueueApprovalOf([plan], ["child-1"], tags, Noon.AddMinutes(10), _ => false));
+        Assert.Null(ProjectManagers.QueueApprovalOf([plan], ["child-1"], tags, Noon.AddMinutes(-10), _ => true));
+        Assert.Null(ProjectManagers.QueueApprovalOf([plan], ["child-1"], tags, Noon.AddMinutes(10)));
+        Assert.Null(ProjectManagers.QueueApprovalOf([plan], ["child-1"], ["+another-plan"], Noon.AddMinutes(10), _ => true));
     }
 
     private Task CheckInAsync(string repository) =>
