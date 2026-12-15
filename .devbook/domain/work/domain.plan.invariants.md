@@ -33,7 +33,7 @@ tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapPlanTests.EmptyPl
 A plan with no items and no milestones is a valid plan.
 It is what a first run holds, and what is left once everything has been delivered.
 
-Enforced at: `RoadmapPlan.Empty()`
+Enforced at: structure — `RoadmapPlan.Empty()`
 
 ### Invariant: A cycle is refused
 
@@ -118,7 +118,7 @@ tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapPlanTests.AMilest
 
 A Milestone falls on exactly one day and has no duration, which is why it is not a one-day item.
 
-Enforced at: constructor (`Milestone`, which holds a single `On` date and no window)
+Enforced at: structure — constructor (`Milestone`, which holds a single `On` date and no window)
 
 ### Invariant: Planning priority never touches the task
 
@@ -130,7 +130,7 @@ tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapPlanTests.Plannin
 Setting an item's Planning Priority never writes to its linked Task.
 The two are different judgements made for different reasons, and collapsing them would mean reprioritising a plan by touching an issue. This and the next rule are the split of *priority* inside Work: a task owns its execution priority, a plan its planning priority and sequence (local ADR 0073 §1).
 
-Enforced at: `Prioritise()`
+Enforced at: structure — `Prioritise()`
 
 ### Invariant: The task priority never overwrites the plan
 
@@ -141,7 +141,7 @@ tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanLinkTests.TheTaskPri
 
 A Task's own priority never changes an item's Planning Priority.
 
-Enforced at: all mutations (`RoadmapItem.Prioritise()` is internal, and none of the plan's operations that call it reads a Task)
+Enforced at: structure — all mutations (`RoadmapItem.Prioritise()` is internal, and none of the plan's operations that call it reads a Task)
 
 ### Invariant: An unresolved scope alias is kept
 
@@ -153,7 +153,7 @@ tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RehydrationTests.AnAlias
 A Repository Scope alias the Repository Registry no longer resolves is kept, and reads as unresolved.
 Dropping it would silently delete something the person wrote because a supplier's registry changed.
 
-Enforced at: constructor (`RepositoryScope`): `Of()` normalizes the aliases and never looks one up
+Enforced at: structure — constructor (`RepositoryScope`): `Of()` normalizes the aliases and never looks one up
 
 ### Invariant: Scope aliases are normalized and distinct
 
@@ -202,7 +202,7 @@ tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanLinkTests.ATaskLink_
 
 A Task Link is a foreign id, and the plan never reads through it to decide anything about itself.
 
-Enforced at: constructor (`RoadmapItem.TaskId` is a bare `Guid?`, set by `LinkTo()`; the module has no Tasks reader)
+Enforced at: structure — constructor (`RoadmapItem.TaskId` is a bare `Guid?`, set by `LinkTo()`; the module has no Tasks reader)
 
 ### Invariant: Every item has a tag
 
@@ -226,7 +226,7 @@ tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanTaggingTests.Renami
 Renaming an item's title never changes its tag.
 An update that clears the tag field is an edit of the tag rather than a rename, and derives a new one from the title.
 
-Enforced at: `Rename()`
+Enforced at: structure — `Rename()`
 
 ### Invariant: A tag is lowercase kebab-case
 
@@ -264,7 +264,7 @@ tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanTaggingTests.TwoIte
 A Roadmap Tag already carried by another item is accepted, and asking for that tag returns every item that carries it.
 A tag names a grouping rather than one item, so a person may file two items under one tag on purpose.
 
-Enforced at: `AddItem()` and `UpdateItem()` never compare a tag with the other items'; `ItemsTagged()` returns every item carrying it
+Enforced at: structure — `AddItem()` and `UpdateItem()` never compare a tag with the other items'; `ItemsTagged()` returns every item carrying it
 
 ### Invariant: A knowledge ref is never read through
 
@@ -275,7 +275,7 @@ tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanLinkTests.AKnowledg
 
 The plan never reads through a Knowledge Ref to decide anything about itself.
 
-Enforced at: constructor (`KnowledgeReferences`, which holds strings nothing in `RoadmapPlan` resolves)
+Enforced at: structure — constructor (`KnowledgeReferences`, which holds strings nothing in `RoadmapPlan` resolves)
 
 ### Invariant: Links are never validated or repaired
 
@@ -286,7 +286,7 @@ tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanLinkTests.ADangling
 
 A Task Link or a Knowledge Ref may name something that no longer exists, and neither is validated or repaired.
 
-Enforced at: constructor (`RoadmapItem.TaskId` is a bare `Guid?`, and `KnowledgeReferences.Of()` only trims and removes duplicates)
+Enforced at: structure — constructor (`RoadmapItem.TaskId` is a bare `Guid?`, and `KnowledgeReferences.Of()` only trims and removes duplicates)
 
 ### Invariant: All changes go through the plan
 
@@ -297,7 +297,7 @@ tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanLinkTests.APartOfThe
 
 Items, milestones and dependencies change only through the plan.
 
-Enforced at: all mutations (every mutator on `RoadmapItem`, `Milestone` and `Dependencies` is internal)
+Enforced at: structure — all mutations (every mutator on `RoadmapItem`, `Milestone` and `Dependencies` is internal)
 
 ### Invariant: A reschedule leaves the dependencies alone
 
@@ -309,7 +309,7 @@ tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanEditingTests.Editin
 Moving or editing an item changes neither its own dependencies nor the window of anything that waits on it.
 Dependent work not dragged along is how a date that no longer fits becomes visible.
 
-Enforced at: `Reschedule()` and `UpdateItem()`, which change the one item's window and never its `Dependencies`
+Enforced at: structure — `Reschedule()` and `UpdateItem()`, which change the one item's window and never its `Dependencies`
 
 ### Invariant: A hand move hands the window to the person
 
@@ -409,7 +409,7 @@ tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.CompleteItemTests.Comple
 
 Completing or reopening an item changes its `completed_on` and nothing else, its Planned Window included.
 
-Enforced at: `RoadmapPlan.CompleteItem()` and `ReopenItem()`
+Enforced at: structure — `RoadmapPlan.CompleteItem()` and `ReopenItem()`
 
 ### Invariant: Moving or editing a completed item keeps it completed
 
@@ -421,7 +421,7 @@ tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.CompleteItemTests.Moving
 A reschedule, a pinned or unpinned end, a new priority or an edit of a completed item leaves its `completed_on` as it was.
 Only Reopen opens it again.
 
-Enforced at: `Reschedule()`, `PinEnd()`, `UnpinEnd()`, `Prioritise()` and `UpdateItem()`, none of which writes `completed_on`
+Enforced at: structure — `Reschedule()`, `PinEnd()`, `UnpinEnd()`, `Prioritise()` and `UpdateItem()`, none of which writes `completed_on`
 
 ### Invariant: Keep-up never moves an item completed by hand
 
