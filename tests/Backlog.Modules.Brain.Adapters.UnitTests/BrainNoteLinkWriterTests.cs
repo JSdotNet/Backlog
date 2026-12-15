@@ -77,7 +77,7 @@ public sealed class BrainNoteLinkWriterTests : IDisposable
         Body.
         """;
 
-    // --- Only the two lists change -------------------------------------------
+    // --- Only the tasks list changes ------------------------------------------
 
     [Theory]
     [InlineData("\n")]
@@ -104,26 +104,11 @@ public sealed class BrainNoteLinkWriterTests : IDisposable
         var path = Note("areas/health.md", reviewed, eol);
 
         await Writer().AppendTaskAsync("areas/health.md", TaskId, Ct);
-        await Writer().AppendRoadmapTagAsync("areas/health.md", "health", Ct);
 
         var expected = Eol(reviewed, eol).Replace(
             "review: 2026-11-5" + eol,
-            "review: 2026-11-5" + eol + $"tasks: [{TaskId}]" + eol + "roadmap: [health]" + eol,
+            "review: 2026-11-5" + eol + $"tasks: [{TaskId}]" + eol,
             StringComparison.Ordinal);
-        Assert.Equal(expected, File.ReadAllText(path));
-    }
-
-    [Theory]
-    [InlineData("\n")]
-    [InlineData("\r\n")]
-    public async Task A_roadmap_tag_appended_to_an_empty_flow_list_stays_a_flow_list(string eol)
-    {
-        var path = Note("projects/sync.md", Flow, eol);
-
-        var write = await Writer().AppendRoadmapTagAsync("projects/sync.md", "+gtd-para", Ct);
-
-        Assert.Equal(BrainLinkOutcome.Appended, write.Outcome);
-        var expected = Eol(Flow, eol).Replace("roadmap: []", "roadmap: [+gtd-para]", StringComparison.Ordinal);
         Assert.Equal(expected, File.ReadAllText(path));
     }
 
@@ -132,15 +117,17 @@ public sealed class BrainNoteLinkWriterTests : IDisposable
     [InlineData("\r\n")]
     public async Task A_block_list_stays_a_block_list_with_its_own_indentation(string eol)
     {
+        const string flush = "# Idea\n\n```meta\ntasks:\n- a1\nsource: manual\n```\n";
         var path = Note("projects/sync.md", Block, eol);
+        var flushPath = Note("_inbox/idea.md", flush, eol);
 
         await Writer().AppendTaskAsync("projects/sync.md", TaskId, Ct);
-        await Writer().AppendRoadmapTagAsync("projects/sync.md", "+gtd-para", Ct);
+        await Writer().AppendTaskAsync("_inbox/idea.md", TaskId, Ct);
 
         var expected = Eol(Block, eol)
-            .Replace(Eol("  - b2\n", eol), Eol($"  - b2\n  - {TaskId}\n", eol), StringComparison.Ordinal)
-            .Replace(Eol("- +release-q4\n", eol), Eol("- +release-q4\n- +gtd-para\n", eol), StringComparison.Ordinal);
+            .Replace(Eol("  - b2\n", eol), Eol($"  - b2\n  - {TaskId}\n", eol), StringComparison.Ordinal);
         Assert.Equal(expected, File.ReadAllText(path));
+        Assert.Equal(Eol(flush, eol).Replace(Eol("- a1\n", eol), Eol($"- a1\n- {TaskId}\n", eol), StringComparison.Ordinal), File.ReadAllText(flushPath));
     }
 
     [Theory]
@@ -226,12 +213,12 @@ public sealed class BrainNoteLinkWriterTests : IDisposable
     [InlineData("\r\n")]
     public async Task A_field_only_a_lower_block_carries_is_added_to_the_top_block(string eol)
     {
-        const string text = "# Idea\n\n```meta\ntype: note\n```\n\n## Later\n\n```meta\nroadmap: [+old]\n```\n";
+        const string text = "# Idea\n\n```meta\ntype: note\n```\n\n## Later\n\n```meta\ntasks: [old]\n```\n";
         var path = Note("_inbox/idea.md", text, eol);
 
-        await Writer().AppendRoadmapTagAsync("_inbox/idea.md", "+gtd-para", Ct);
+        await Writer().AppendTaskAsync("_inbox/idea.md", "c3", Ct);
 
-        Assert.Equal(Eol("# Idea\n\n```meta\ntype: note\nroadmap: [+gtd-para]\n```\n\n## Later\n\n```meta\nroadmap: [+old]\n```\n", eol), File.ReadAllText(path));
+        Assert.Equal(Eol("# Idea\n\n```meta\ntype: note\ntasks: [c3]\n```\n\n## Later\n\n```meta\ntasks: [old]\n```\n", eol), File.ReadAllText(path));
     }
 
     [Fact]
@@ -246,8 +233,8 @@ public sealed class BrainNoteLinkWriterTests : IDisposable
         Assert.Equal(text.Replace("[a1]", "[a1, c3]", StringComparison.Ordinal), Encoding.UTF8.GetString(File.ReadAllBytes(path)));
     }
 
-    /// <summary>Two links into one note at once — a plan writing its task and its
-    /// Roadmap Tag — both land: neither reads the file the other replaces.</summary>
+    /// <summary>Links into one note at once, from two writers, all land: none
+    /// reads the file another replaces.</summary>
     [Fact]
     public async Task Links_written_at_once_into_one_note_all_land()
     {
@@ -257,12 +244,12 @@ public sealed class BrainNoteLinkWriterTests : IDisposable
         var writes = await Task.WhenAll(Enumerable.Range(0, 20).Select(i => Task.Run(
             () => i % 2 == 0
                 ? writer.AppendTaskAsync("projects/sync.md", $"t{i}", Ct)
-                : new BrainNoteLinkWriter(new BrainFolderSource(() => _temp.Path)).AppendRoadmapTagAsync("projects/sync.md", $"+r{i}", Ct),
+                : new BrainNoteLinkWriter(new BrainFolderSource(() => _temp.Path)).AppendTaskAsync("projects/sync.md", $"r{i}", Ct),
             Ct)));
 
         Assert.All(writes, w => Assert.Equal(BrainLinkOutcome.Appended, w.Outcome));
         var text = File.ReadAllText(path);
-        foreach (var i in Enumerable.Range(0, 20)) Assert.Contains(i % 2 == 0 ? $"t{i}" : $"+r{i}", text, StringComparison.Ordinal);
+        foreach (var i in Enumerable.Range(0, 20)) Assert.Contains(i % 2 == 0 ? $"t{i}" : $"r{i}", text, StringComparison.Ordinal);
     }
 
     // --- A present value is not added again ----------------------------------
@@ -287,27 +274,13 @@ public sealed class BrainNoteLinkWriterTests : IDisposable
     [Theory]
     [InlineData("\n")]
     [InlineData("\r\n")]
-    public async Task A_present_roadmap_tag_in_a_block_list_leaves_the_file_unchanged(string eol)
-    {
-        var path = Note("projects/sync.md", Block, eol);
-        var before = File.ReadAllBytes(path);
-
-        var write = await Writer().AppendRoadmapTagAsync("projects/sync.md", "+release-q4", Ct);
-
-        Assert.Equal(BrainLinkOutcome.AlreadyPresent, write.Outcome);
-        Assert.Equal(before, File.ReadAllBytes(path));
-    }
-
-    [Theory]
-    [InlineData("\n")]
-    [InlineData("\r\n")]
     public async Task A_repeated_link_writes_once(string eol)
     {
         var path = Note("projects/sync.md", Flow, eol);
 
-        await Writer().AppendRoadmapTagAsync("projects/sync.md", "+gtd-para", Ct);
+        await Writer().AppendTaskAsync("projects/sync.md", "c3", Ct);
         var once = File.ReadAllBytes(path);
-        var again = await Writer().AppendRoadmapTagAsync("projects/sync.md", "+gtd-para", Ct);
+        var again = await Writer().AppendTaskAsync("projects/sync.md", "c3", Ct);
 
         Assert.Equal(BrainLinkOutcome.AlreadyPresent, again.Outcome);
         Assert.Equal(once, File.ReadAllBytes(path));
@@ -381,7 +354,7 @@ public sealed class BrainNoteLinkWriterTests : IDisposable
         var path = Note("projects/sync.md", Flow, "\n");
         var before = File.ReadAllBytes(path);
 
-        var write = await Writer().AppendRoadmapTagAsync("projects/sync.md", value, Ct);
+        var write = await Writer().AppendTaskAsync("projects/sync.md", value, Ct);
 
         Assert.Equal(BrainLinkOutcome.Refused, write.Outcome);
         Assert.Equal(before, File.ReadAllBytes(path));

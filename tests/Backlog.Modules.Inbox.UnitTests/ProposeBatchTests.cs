@@ -102,8 +102,8 @@ public sealed class ProposeBatchTests
         Assert.Equal(1, ok.Value.Deferred);
     }
 
-    /// <summary>"Make the plan" on a triage card names the plan: the card's
-    /// title is the tag's stem, ahead of a list's name.</summary>
+    /// <summary>A plan the caller names is the tag's stem, ahead of a list's
+    /// name.</summary>
     [Fact]
     public async Task A_plan_title_names_the_tag_ahead_of_the_list()
     {

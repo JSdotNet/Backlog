@@ -9,15 +9,12 @@ using Backlog.SharedKernel.Metadata;
 
 namespace Backlog.Modules.Brain.Abstractions;
 
-/// <summary>The two lists of a note's top <c>meta</c> block the app may append
-/// to (local ADR 0052 §1).</summary>
+/// <summary>The list of a note's top <c>meta</c> block the app may append to
+/// (local ADR 0052 §1, as local ADR 0083 narrows it).</summary>
 public enum BrainLinkField
 {
     /// <summary><c>tasks</c>: the ids of the tasks made from the note.</summary>
     Tasks,
-
-    /// <summary><c>roadmap</c>: the Roadmap Tags of the plans made from it.</summary>
-    Roadmap,
 }
 
 /// <summary>What <see cref="BrainNoteLinks.Append"/> made of a note's text: the
@@ -27,11 +24,11 @@ public sealed record BrainLinkEdit(BrainLinkOutcome Outcome, string? Text, strin
 
 /// <summary>
 /// The one edit the app makes to a note already in the Brain: one value appended
-/// to the <c>tasks</c> or <c>roadmap</c> list of its top <c>meta</c> block
+/// to the <c>tasks</c> list of its top <c>meta</c> block
 /// (<c>.devbook/domain/brain/domain.invariants.md#cross-linking</c>, local ADR
 /// 0052). It is where the three Cross-Linking invariants are kept:
 /// <list type="bullet">
-/// <item><b>Only the two lists change.</b> The text is cut into lines with their own
+/// <item><b>Only the tasks list changes.</b> The text is cut into lines with their own
 /// line endings, and only the list's line — or one new line, an item after the
 /// last item of a block list, or the field as the last line of the block — is
 /// changed; every other line, ending and byte is put back as it was read. A flow
@@ -41,7 +38,7 @@ public sealed record BrainLinkEdit(BrainLinkOutcome Outcome, string? Text, strin
 /// <c>BrainCorpusProfile</c>, <c>readBlockLists</c> in
 /// <c>tools/devbook/brain.mjs</c>).</item>
 /// <item><b>A present value is not added again.</b> A value the list holds — a task
-/// id in any case, a Roadmap Tag exactly — answers
+/// id in any case — answers
 /// <see cref="BrainLinkOutcome.AlreadyPresent"/> and the text unchanged.</item>
 /// <item><b>An unparsable block is not written.</b> No title heading, no <c>meta</c>
 /// block under it, a block never closed, a line that is neither a field, a list
@@ -60,17 +57,17 @@ public sealed record BrainLinkEdit(BrainLinkOutcome Outcome, string? Text, strin
 public static partial class BrainNoteLinks
 {
     /// <summary>
-    /// A link write changes only the <c>tasks</c> or <c>roadmap</c> list of the note's top
+    /// A link write changes only the <c>tasks</c> list of the note's top
     /// <c>meta</c> block and leaves every other byte as it was
     /// (<c>.devbook/domain/brain/domain.invariants.md#cross-linking</c>, local ADR 0079). The
     /// effect is the edit put back line by line, each line with the ending it was read
     /// with; without it every ending of the edited text would be <c>\n</c>.
     /// </summary>
-    public static readonly Effect OnlyTheTwoListsChange =
-        Rule.Effect("brain.cross-linking.only-the-two-lists-change");
+    public static readonly Effect OnlyTheTasksListChanges =
+        Rule.Effect("brain.cross-linking.only-the-tasks-list-changes");
 
     /// <summary>
-    /// A task id (in any case) or Roadmap Tag (exactly) the list already holds is not
+    /// A task id (in any case) the list already holds is not
     /// appended again: <see cref="Append"/> answers <see cref="BrainLinkOutcome.AlreadyPresent"/>
     /// and the text unchanged.
     /// </summary>
@@ -94,7 +91,6 @@ public static partial class BrainNoteLinks
     public static string KeyOf(BrainLinkField field) => field switch
     {
         BrainLinkField.Tasks => "tasks",
-        BrainLinkField.Roadmap => "roadmap",
         _ => throw new ArgumentOutOfRangeException(nameof(field), field, null),
     };
 
@@ -122,7 +118,7 @@ public static partial class BrainNoteLinks
         var parsed = ParseBlock(lines, block.Open + 1, block.Close, key);
         if (UnparsableBlockIsNotWritten.Enforce(parsed.Error) is Error error) return Refuse(error.Message);
 
-        var comparer = field == BrainLinkField.Tasks ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+        var comparer = StringComparer.OrdinalIgnoreCase;
 
         if (parsed.KeyLine < 0)
         {
@@ -347,7 +343,7 @@ public static partial class BrainNoteLinks
     {
         var text = new StringBuilder();
         var ownEndings = new StrongBox<bool>(false);
-        OnlyTheTwoListsChange.Apply(ownEndings, 0, static (keep, _) => keep.Value = true);
+        OnlyTheTasksListChanges.Apply(ownEndings, 0, static (keep, _) => keep.Value = true);
         foreach (var line in lines) text.Append(line.Text).Append(ownEndings.Value || line.Ending.Length == 0 ? line.Ending : "\n");
         return new BrainLinkEdit(BrainLinkOutcome.Appended, text.ToString(), null);
     }

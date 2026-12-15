@@ -43,9 +43,9 @@ namespace Backlog.Modules.Devbook.Contracts.Database;
 /// older reader back to Markdown rather than breaking it.</para>
 /// </summary>
 /// <remarks>
-/// Partial only so the retrieval reads — full text and vectors — sit in
-/// <c>DevbookDatabase.Retrieval.cs</c> rather than lengthening this file. They
-/// are the same class deliberately: they answer from the same connection, on the
+/// Partial only so the retrieval read — full text — sits in
+/// <c>DevbookDatabase.Retrieval.cs</c> rather than lengthening this file. It is
+/// the same class deliberately: it answers from the same connection, on the
 /// same open-ask-dispose terms, and splitting them into a second type would have
 /// meant a second way to open the file.
 /// </remarks>
@@ -143,16 +143,6 @@ public sealed partial class DevbookDatabase : IDisposable
             out var parsed)
             ? parsed
             : DateTime.MinValue;
-
-    /// <summary>The embedding model the vectors in this file were produced by, or
-    /// <see langword="null"/> when the semantic tier has not run. A reader ignores
-    /// any vector whose model is not the one it is configured for.</summary>
-    public string? EmbeddingModel =>
-        _meta.TryGetValue(DevbookDatabaseSchema.EmbeddingModelKey, out var value) && value.Length > 0 ? value : null;
-
-    /// <summary>Whether any chapter has been embedded. False is the ordinary
-    /// state: tier 2 is optional and full-text search answers without it.</summary>
-    public bool HasEmbeddings => Scalar("SELECT EXISTS (SELECT 1 FROM chapter_embedding)") != 0;
 
     /// <summary>Which retrieval tier this database supports.</summary>
     public DevbookRetrievalTier Retrieval => DevbookRetrieval.TierFor(this);
@@ -515,14 +505,6 @@ public sealed partial class DevbookDatabase : IDisposable
         }
 
         return meta;
-    }
-
-    private long Scalar(string sql)
-    {
-        using var command = _connection.CreateCommand();
-        command.CommandText = sql;
-
-        return command.ExecuteScalar() is long value ? value : 0;
     }
 
     private List<T> Query<T>(string sql, Action<SqliteCommand> bind, Func<SqliteDataReader, T> read)

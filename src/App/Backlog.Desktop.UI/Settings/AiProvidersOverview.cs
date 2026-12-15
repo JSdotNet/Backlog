@@ -8,8 +8,7 @@ namespace Backlog.Desktop.UI.Shell;
 public enum AiProvider
 {
     Claude,
-    GitHub,
-    AzureFoundry
+    GitHub
 }
 
 /// <summary>
@@ -18,7 +17,7 @@ public enum AiProvider
 /// device.
 /// </summary>
 /// <param name="Organizations">The Claude organizations holding a key, or the GitHub
-/// identities usage is read as. Unused for Azure Foundry, which is one resource.</param>
+/// identities usage is read as.</param>
 /// <param name="LastRead">From <see cref="IUsageReadStatus"/>; null when never read.</param>
 public sealed record AiProviderState(
     AiProvider Provider,
@@ -40,21 +39,15 @@ public static class AiProvidersOverview
     /// <summary>The headline when no provider on the page is set up.</summary>
     public const string NoneConfigured = "No AI provider is set up yet.";
 
-    /// <summary>The footnote on Azure Foundry's tile while it is not set up.</summary>
-    public const string AssistantNeedsFoundry = "The AI assistant needs it";
-
     /// <summary>The figure on any tile whose provider is not set up.</summary>
     public const string NotSetUp = "Not set up";
-
-    /// <summary>Azure Foundry's figure once it is set up.</summary>
-    public const string Ready = "Ready";
 
     private static readonly string[] Words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 
     /// <summary>
     /// The page's headline: the configured providers joined and followed by
     /// <c>report usage</c>, then the rest as not set up -
-    /// <c>Two Claude organizations and GitHub report usage; Azure Foundry is not set up.</c>
+    /// <c>Two Claude organizations report usage; GitHub is not set up.</c>
     /// </summary>
     public static string Headline(IReadOnlyList<AiProviderState> providers)
     {
@@ -83,9 +76,7 @@ public static class AiProvidersOverview
 
         if (!provider.Configured) return NotSetUp;
 
-        return provider.Provider == AiProvider.AzureFoundry
-            ? Ready
-            : Organizations(provider.Organizations);
+        return Organizations(provider.Organizations);
     }
 
     /// <summary>The tile's label.</summary>
@@ -93,7 +84,6 @@ public static class AiProvidersOverview
     {
         AiProvider.Claude => "Claude usage",
         AiProvider.GitHub => "GitHub Copilot usage",
-        AiProvider.AzureFoundry => "Azure Foundry",
         _ => provider.ToString()
     };
 
@@ -154,7 +144,6 @@ public static class AiProvidersOverview
     {
         AiProvider.Claude => "Claude",
         AiProvider.GitHub => "GitHub",
-        AiProvider.AzureFoundry => "Azure Foundry",
         _ => provider.ToString()
     };
 

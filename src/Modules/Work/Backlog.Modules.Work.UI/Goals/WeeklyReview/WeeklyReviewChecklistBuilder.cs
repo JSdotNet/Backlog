@@ -122,7 +122,7 @@ public static class WeeklyReviewChecklistBuilder
                 List<WeeklyReviewAction> actions = [OpenNote(note)];
                 if (brain.Areas.HasArchive) actions.Add(Archive(note));
                 lines.Add(new($"orphan-project:{note.Path}", WeeklyReviewStage.GetCurrent, note.Path,
-                    "No plan carries it. Plan this project, or move it to the archive or someday.", actions));
+                    "No plan carries it. Plan it, or move it to the archive or someday.", actions));
             }
 
             foreach (var note in brain.ToArchive)

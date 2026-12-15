@@ -14,9 +14,6 @@
     "containerImage": {
       "value": "${SERVICE_SYNC_IMAGE_NAME=}"
     },
-    "foundryAccountName": {
-      "value": "${SYNC_FOUNDRY_ACCOUNT_NAME=}"
-    },
     "ownerId": {
       "value": "${SYNC_OWNER_ID=}"
     }

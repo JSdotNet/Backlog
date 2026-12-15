@@ -277,10 +277,9 @@ public class WebHarnessHostTests
     }
 
     /// <summary>
-    /// Every Dashboard port the pane and Ask AI read is still answered, with the
-    /// lifetime it had when one UI-side call registered them all: the provider
-    /// adapters and Dev PCs' machine registry once per app, the scope mirror and the
-    /// Ask AI source once per reader. The adapters now come from the infrastructure
+    /// Every Dashboard port the pane reads is still answered, with the lifetime it
+    /// had when one UI-side call registered them all: the provider adapters and Dev
+    /// PCs' machine registry once per app. The adapters now come from the infrastructure
     /// they wrap, so this is what says the swap in the composition root left none
     /// of them behind.
     /// </summary>
@@ -297,7 +296,6 @@ public class WebHarnessHostTests
         AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IActivityBaselineSource>(harness.Services);
         AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IClaudeSpendSource>(harness.Services);
         AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.ICopilotSpendSource>(harness.Services);
-        AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IAzureFoundrySpendSource>(harness.Services);
         AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IHoursWorkedSource>(harness.Services);
         Assert.IsType<Backlog.Modules.Insights.Adapters.FileSystem.AgentActivityHoursWorkedSource>(
             harness.Services.GetRequiredService<Backlog.Modules.Insights.Abstractions.Services.IHoursWorkedSource>());
@@ -307,17 +305,6 @@ public class WebHarnessHostTests
         // The verdict store is composed here, so the drift part reads the sweeps' verdicts
         // rather than answering that this host keeps none.
         Assert.True(harness.Services.GetRequiredService<Backlog.Modules.Insights.Abstractions.Services.IDriftUnitSource>().IsAvailable);
-
-        using var first = harness.Services.CreateScope();
-        using var second = harness.Services.CreateScope();
-
-        var scope = first.ServiceProvider.GetRequiredService<Backlog.Modules.Insights.UI.InsightsScopeInView>();
-        Assert.Same(scope, first.ServiceProvider.GetRequiredService<Backlog.Modules.Insights.UI.InsightsScopeInView>());
-        Assert.NotSame(scope, second.ServiceProvider.GetRequiredService<Backlog.Modules.Insights.UI.InsightsScopeInView>());
-
-        var askAi = first.ServiceProvider.GetServices<Backlog.SharedKernel.Ai.IAiContentSource>()
-            .Single(source => source.GetType().Name == "InsightsAiContentSource");
-        Assert.DoesNotContain(askAi, second.ServiceProvider.GetServices<Backlog.SharedKernel.Ai.IAiContentSource>());
 
         static void AssertSingleton<TPort>(IServiceProvider services) where TPort : class
         {
@@ -332,8 +319,7 @@ public class WebHarnessHostTests
     /// <summary>
     /// Every port the Sessions adapters answer is resolvable, and answered from
     /// <c>Backlog.Modules.Sessions.Adapters</c> rather than from the module's screen
-    /// project; the Ask AI source the screen project keeps is still composed beside
-    /// them.
+    /// project.
     /// </summary>
     [Fact]
     public void The_desktop_harness_composes_the_sessions_adapters_from_their_adapters_project()
@@ -353,12 +339,6 @@ public class WebHarnessHostTests
         ];
 
         Assert.All(adapters, instance => Assert.Equal(adapter, instance.GetType().Assembly.GetName().Name));
-
-        using var scope = harness.Services.CreateScope();
-
-        Assert.Contains(
-            scope.ServiceProvider.GetServices<Backlog.SharedKernel.Ai.IAiContentSource>(),
-            source => source.AreaKey == "sessions");
     }
 
     /// <summary>
@@ -515,7 +495,7 @@ public class WebHarnessHostTests
     /// composition adds the module and <c>AddSqlite</c> answers its two store ports with the
     /// rooted SQLite adapters. The one shell surface it registers is the Events takeover, gated
     /// on the <c>events</c> flag; with the default feature file that switch reads as off, so the
-    /// catalog offers nothing of it. No settings section or Ask AI source of it is registered.
+    /// catalog offers nothing of it. No settings section of it is registered.
     /// The events read contract and the Calendar's Events layer port over it (local ADR 0055
     /// §2) are composed too, and with the switch off the Calendar is offered no events.
     /// </summary>
@@ -546,9 +526,6 @@ public class WebHarnessHostTests
         Assert.DoesNotContain(
             scope.ServiceProvider.GetServices<Backlog.SharedKernel.SettingsSection>(),
             section => section.FeatureKey == Backlog.Modules.Events.Abstractions.EventsFeatures.Events || OfEvents(section.Component));
-        Assert.DoesNotContain(
-            scope.ServiceProvider.GetServices<Backlog.SharedKernel.Ai.IAiContentSource>(),
-            source => source.AreaKey == Backlog.Modules.Events.Abstractions.EventsFeatures.Events || OfEvents(source.GetType()));
         Assert.False(harness.Services.GetRequiredService<Backlog.SharedKernel.IAppFeatureSettings>()
             .IsEnabled(Backlog.Modules.Events.Abstractions.EventsFeatures.Events));
 
@@ -667,41 +644,6 @@ public class WebHarnessHostTests
         // the session, and a phone with no local task database has nothing for
         // either of them to replicate.
         Assert.Null(scope.ServiceProvider.GetService<Backlog.Modules.Sync.Adapters.TaskSyncWorker>());
-    }
-
-    /// <summary>
-    /// Cloud dictation's upload is sent once (local ADR 0045 §6). The harness's
-    /// <c>AddServiceDefaults()</c> puts the standard pipeline on every client, and on
-    /// this one its ten seconds an attempt and three retries would cut a recording off
-    /// and send it again; the host takes it off again before adding the sync pipeline.
-    /// The data client beside it keeps it, which is what shows the walk can see one.
-    /// </summary>
-    [Fact]
-    public void The_mobile_harness_sends_a_dictation_recording_with_no_retry()
-    {
-        using var harness = new Harness<MobileHarness::Program>();
-
-        var handlers = harness.Services.GetRequiredService<IHttpMessageHandlerFactory>();
-        var upload = HandlerChain(handlers.CreateHandler(nameof(Backlog.Mobile.UI.Services.CloudTranscriptionClient)));
-        var data = HandlerChain(handlers.CreateHandler(nameof(Backlog.Mobile.UI.Services.CloudSyncClient)));
-
-        Assert.DoesNotContain(upload, handler => handler is Microsoft.Extensions.Http.Resilience.ResilienceHandler);
-        Assert.Contains(upload, handler => handler is Backlog.Modules.Sync.Adapters.SyncAuthenticationHandler);
-        Assert.Contains(data, handler => handler is Microsoft.Extensions.Http.Resilience.ResilienceHandler);
-    }
-
-    /// <summary>The factory's handler, the additional handlers in order, and the primary
-    /// handler last — walked the way a request travels.</summary>
-    private static List<HttpMessageHandler> HandlerChain(HttpMessageHandler handler)
-    {
-        var chain = new List<HttpMessageHandler>();
-
-        for (var current = handler; current is not null; current = (current as DelegatingHandler)?.InnerHandler)
-        {
-            chain.Add(current);
-        }
-
-        return chain;
     }
 
     /// <summary>

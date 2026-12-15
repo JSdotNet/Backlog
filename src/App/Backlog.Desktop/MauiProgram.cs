@@ -12,7 +12,6 @@ using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
-using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Modules.Events.Adapters.AzureMaps;
 using Backlog.Modules.Brain.Adapters;
 using Backlog.Infrastructure.Claude;
@@ -88,7 +87,7 @@ public static partial class MauiProgram
             WorkspaceSettingsStore.DefaultAppDataFolderName,
             "logs"));
         // Everything this head composes alike with the web harness: every module,
-        // adapter, Ask AI source and settings page, in one place both call so the two
+        // adapter and settings page, in one place both call so the two
         // cannot drift. What follows the call is this head's own.
         //
         // The per-machine files go under the workspace's own app-data folder -
@@ -160,7 +159,6 @@ public static partial class MauiProgram
             GitHubSettings = root => new GitHubSettingsStore(GitHubSettingsStore.DefaultLocalPath, root),
             PullRequestPins = _ => new PullRequestPinsStore(),
             ClaudeSettings = _ => new ClaudeSettingsStore(),
-            AzureFoundrySettings = _ => new AzureFoundrySettingsStore(),
             AzureMapsSettings = _ => new AzureMapsSettingsStore(),
             // The desktop head's tools adapter runs the CLIs, and reads this head's
             // MCP endpoint - registered below - to describe the Backlog server's row.
@@ -188,7 +186,7 @@ public static partial class MauiProgram
             RegisteredClones = sp => new SettingsSessionRepositoryResolver(sp.GetRequiredService<GitHubSettingsStore>()),
             // One set per window (local ADR 0043, §5): the panes' state, the save-state
             // band, the toast channel, the Report issue channel, the update window's
-            // requests, the Inbox's drafter and advisor and the Devbook's domain store
+            // requests and the Devbook's domain store
             // live in the scope each window's BlazorWebView opens, the way the harness
             // keeps one per circuit. Data and change signals stay singletons, so a task
             // saved in one window reaches the others through ITaskChangeSignal. Nothing
@@ -321,13 +319,6 @@ public static partial class MauiProgram
                 sp.GetRequiredService<IMcpEndpointSource>(),
                 sp.GetRequiredService<WorkspaceSettingsStore>()));
 
-        // The bill for the Azure Foundry resource, read from Azure Cost Management
-        // with the developer sign-in on this machine. Reports itself unavailable
-        // until a cost scope is in Settings, so it is safe to register
-        // unconditionally. This head's own because the web harness points the same
-        // client at its local stand-in instead.
-        builder.Services.AddAzureFoundryCostClient();
-
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();
         builder.Logging.AddDebug();
@@ -382,11 +373,6 @@ public static partial class MauiProgram
 
         // And annotation replication's loop, the third sibling, on the same terms.
         _ = app.Services.GetRequiredService<AnnotationSyncWorker>();
-
-        // And the Inbox's transcription of meeting recordings (local ADR 0049): started
-        // here, for the reason the sync loops are, so a recording that came down while the
-        // app was closed — or failed last time — is tried on this start.
-        app.Services.GetRequiredService<Backlog.Modules.Inbox.Services.InboxRecordingTranscriptionWorker>().Start();
 
         // And the journal's catch-up (local ADR 0076 §7): every journal note handed to the
         // Brain once on this start, so phone lines held back while no Brain was set, or an

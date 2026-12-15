@@ -5,9 +5,9 @@ using Backlog.SharedKernel.Changes;
 namespace Backlog.Modules.Work.Tasks.UnitTests;
 
 /// <summary>
-/// "Create plan" from the Inbox is one change set (local ADR 0071 §2): the import an
-/// Inbox decision makes writes under that decision's change set, so restoring it takes
-/// back the item and the plan it became together. Any other import opens its own.
+/// An Inbox batch route is one change set (local ADR 0071 §2): the import an Inbox
+/// decision makes writes under that decision's change set, so restoring it takes back
+/// the items and the plan they became together. Any other import opens its own.
 /// </summary>
 public sealed class ImportPlanJoinsTriageChangeSetTests
 {

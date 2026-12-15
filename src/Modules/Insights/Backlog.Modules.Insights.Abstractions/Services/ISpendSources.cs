@@ -4,9 +4,7 @@ namespace Backlog.Modules.Insights.Abstractions.Services;
 
 /// <summary>One day's spend on one model, from one provider.</summary>
 /// <param name="Date">The day the provider attributed it to.</param>
-/// <param name="Model">Null when the provider did not name a model. Azure names
-/// a meter — the model and the direction of its tokens — which is the nearest
-/// thing to a model its bill knows.</param>
+/// <param name="Model">Null when the provider did not name a model.</param>
 /// <param name="Tokens">Null when the provider reports money but not tokens.</param>
 /// <param name="Cost">The amount as reported, with its currency.</param>
 public sealed record SpendEntry(DateOnly Date, string? Model, long? Tokens, InsightsMoney Cost)
@@ -27,7 +25,7 @@ public sealed record SpendEntry(DateOnly Date, string? Model, long? Tokens, Insi
 /// covered — GitHub reports it as a discount against the gross figure. Null for a
 /// provider that does not report one, which Anthropic does not.</param>
 /// <param name="IsEstimate">True when the provider calls its own figure an
-/// estimate rather than a billed amount. Anthropic does; GitHub and Azure do
+/// estimate rather than a billed amount. Anthropic does; GitHub does
 /// not.</param>
 public sealed record SpendReport(
     IReadOnlyList<SpendEntry> Entries,
@@ -40,7 +38,7 @@ public sealed record SpendReport(
 /// <summary>
 /// PORT — one assistant's personal spend over a day range.
 /// <para>
-/// Three interfaces of the same shape rather than one with a provider argument.
+/// Two interfaces of the same shape rather than one with a provider argument.
 /// The adapters behind them share no credential, no availability reason and no
 /// endpoint, so a single port would only be a switch statement in a different
 /// file — and it would make a host unable to register one without the others.
@@ -55,14 +53,6 @@ public interface IClaudeSpendSource
 
 /// <inheritdoc cref="IClaudeSpendSource"/>
 public interface ICopilotSpendSource
-{
-    Task<InsightAvailability> GetAvailabilityAsync(CancellationToken cancellationToken = default);
-
-    Task<SpendReport> GetSpendAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
-}
-
-/// <inheritdoc cref="IClaudeSpendSource"/>
-public interface IAzureFoundrySpendSource
 {
     Task<InsightAvailability> GetAvailabilityAsync(CancellationToken cancellationToken = default);
 

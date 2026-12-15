@@ -10,10 +10,6 @@
 @inject DevbookScope Scope
 @inject DevbookUpdateService DevbookUpdate
 @inject DevbookSourceSelection DevbookSource
-@* Where the pane tells the rest of the shell which chapter it has open — the
-   Ask AI source pins it. Written after every render and cleared on dispose, so
-   the selection dictionary below stays the pane's own. *@
-@inject DevbookOpenChapter OpenChapter
 @inject IServiceProvider Services
 @inject IJSRuntime JS
 
@@ -1310,7 +1306,6 @@
             _mode.ShowsHiddenChanged -= OnShowHiddenChanged;
             _mode.NoteFilterChanged -= OnNoteFilterChanged;
         }
-        OpenChapter.Clear();
     }
 
     protected override async Task OnParametersSetAsync()
@@ -1376,18 +1371,9 @@
     }
 
     /// <summary>The answer is forgotten once the render that used it is on
-    /// screen, so the next render asks the scope once rather than once per row.
-    /// The open chapter is published first, while that answer is still held:
-    /// it is the one read of the selection that happens after the render rather
-    /// than during it, and it costs nothing more than the render already paid.</summary>
+    /// screen, so the next render asks the scope once rather than once per row.</summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // A Brain note is not offered to Ask AI as a repository chapter: what the
-        // pane has open on the Brain is the person's own, and handing it on as
-        // context belongs to the step that scopes the Brain for AI.
-        if (BrainMode) OpenChapter.Clear();
-        else OpenChapter.Set(ActiveRepositoryAlias, EffectiveSection, SelectedChapterPath);
-
         var reveal = HeadingToReveal();
         _visibleAreas = null;
 

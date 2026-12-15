@@ -40,14 +40,14 @@ public sealed class AzureMapsSettings
 }
 
 /// <summary>
-/// Per-user Azure Maps settings, beside the Foundry ones and kept the same way (local ADR 0030):
+/// Per-user Azure Maps settings, beside the Claude ones and kept the same way (local ADR 0030):
 /// <c>apiKey</c> holds a DPAPI envelope sealed under the signed-in Windows user and every other
 /// field stays legible. A key written in plaintext is read as it is and sealed straight away; one
 /// this user cannot open reads as no key, which Settings shows as an empty key field to fill in
 /// again.
 /// </summary>
 // Not on JsonFileStore<T>: the key is sealed with DPAPI on write and opened on read, and a
-// CryptographicException is a refused write too — as AzureFoundrySettingsStore.
+// CryptographicException is a refused write too — as ClaudeSettingsStore.
 public sealed class AzureMapsSettingsStore
 {
     private static readonly JsonSerializerOptions JsonOptions = new()

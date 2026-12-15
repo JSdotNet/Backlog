@@ -1,7 +1,7 @@
 # Combined deployment
 
-`Deploy All` (`.github/workflows/deploy-all.yml`) takes the Azure AI Foundry models, the
-cloud sync tier's infrastructure and the release — the desktop MSIX, the Android APK and the
+`Deploy All` (`.github/workflows/deploy-all.yml`) takes the cloud sync tier's
+infrastructure and the release — the desktop MSIX, the Android APK and the
 sync service, under one number — out in one run.
 
 It contains no deployment logic of its own. Each component is the workflow that already
@@ -9,7 +9,6 @@ deployed it, called as a [reusable workflow][reusable]:
 
 | Component | Called workflow | Documented in |
 | --- | --- | --- |
-| Foundry | `deploy-foundry.yml` | [`foundry.md`](foundry.md) |
 | Sync infrastructure | `deploy-sync.yml` (never its `deploy` mode) | [`sync.md`](sync.md) |
 | Release | `release-all.yml`, which calls `deploy-sync.yml` in `service` mode | — |
 
@@ -31,7 +30,7 @@ the `version` clients check compatibility against, which a release never moves (
 as one GitHub Release, so the release component ships all three or none. The sync
 component here is therefore the infrastructure alone: Deploy Sync's `deploy` mode would
 push the service a second time in the same run, with no release number. A mobile build
-failure now reddens a run that also deployed Foundry and sync; it no longer can leave the
+failure now reddens a run that also provisioned sync; it no longer can leave the
 two apps on different numbers. Before Release All, the Android head was held out of this
 workflow until it was trusted enough for that, and released from its own workflow under
 separate `mobile-v*` tags.
@@ -43,24 +42,19 @@ separate `mobile-v*` tags.
 | Input | Default | Notes |
 | --- | --- | --- |
 | `mode` | `what-if` | How far to take the infrastructure. See the table below. |
-| `components` | `foundry+sync` | Which components take part. `release` requires `mode: deploy`. |
-| `foundry_environment` | `backlog-ai` | Selects the GitHub environment and `infra/foundry/<name>.bicepparam`. |
+| `components` | `sync` | Which components take part: `sync`, `sync+release` or `release`. `release` requires `mode: deploy`. |
 | `sync_environment` | `backlog-sync` | Selects the GitHub environment and names the azd environment, for the sync infrastructure and for the service the release deploys alike. |
 | `release_version` | blank | Release version of both apps without the leading `v`. Blank releases the next number — see below. |
-| `include_embedding_model` | `from-parameter-file` | Foundry: `text-embedding-3-small`, which backs knowledge search by meaning. |
-| `include_speech_model` | `from-parameter-file` | Foundry: `gpt-4o-transcribe`. |
-| `include_balanced_model` | `from-parameter-file` | Foundry: the optional `gpt-5.6-sol`. |
 
 ### What each mode does
 
-The two infrastructure workflows spell their modes differently, so `Deploy All` translates
-one choice into both:
+Deploy Sync spells its modes differently, so `Deploy All` translates the one choice:
 
-| `mode` | Foundry | Sync | Release |
-| --- | --- | --- | --- |
-| `what-if` | `what-if` — validates and previews, changes nothing | `preview` — `azd provision --preview` | dropped |
-| `provision` | `deploy` — creating the account *is* provisioning it | `provision` — infrastructure only, no service push | dropped |
-| `deploy` | `deploy` | `provision` — infrastructure only; the release pushes the service | deploys the sync service, then publishes the MSIX and APK release |
+| `mode` | Sync | Release |
+| --- | --- | --- |
+| `what-if` | `preview` — `azd provision --preview` | dropped |
+| `provision` | `provision` — infrastructure only, no service push | dropped |
+| `deploy` | `provision` — infrastructure only; the release pushes the service | deploys the sync service, then publishes the MSIX and APK release |
 
 Publishing a release has no dry run, so `release` takes part only in `deploy`. In the other
 two modes it is dropped with a `::notice::` rather than failing the run, so the components
@@ -95,12 +89,9 @@ from*, so the run builds the tag's commit and takes its version from it.
 
 ## Ordering
 
-Foundry and sync run in parallel: different resource groups, different runners, different
-lifecycles, and neither reads the other's output.
-
-The release runs last and only if neither infrastructure component failed — both apps and
-the sync service talk to both tiers, and shipping them against infrastructure that just
-failed to deploy is worse than not shipping. A component that was simply *not selected* reports `skipped`, which does
+The release runs last and only if the sync infrastructure did not fail — both apps and the
+sync service talk to it, and shipping them against infrastructure that just failed to
+deploy is worse than not shipping. A component that was simply *not selected* reports `skipped`, which does
 not block the release; only a real failure or a cancellation does.
 
 The gate is `!cancelled()` rather than `always()` on purpose. `always()` is true on a
@@ -109,10 +100,8 @@ release starts would still publish a release — the one irreversible thing this
 
 ## What the run tells you afterwards
 
-The summary job writes one table of component results, then — when Foundry deployed — the
-endpoint and deployment name to paste into the desktop app's **Settings -> Azure Foundry**
-to turn the AI features on. The API key is not in it; [`foundry.md`](foundry.md#enabling-the-ai-features-after-a-deploy)
-explains where it is and why it is kept out.
+The summary job writes one table of component results: the sync endpoint and the release
+tag beside each result.
 
 ## Permissions
 
@@ -121,15 +110,12 @@ token can only be the same or more restrictive than its caller's:
 
 | Component | Permissions | Why |
 | --- | --- | --- |
-| Foundry | `contents: read` | The self-hosted runner supplies Azure access; the workflow signs in to nothing. |
 | Sync | `contents: read`, `id-token: write` | `id-token` is what mints the OIDC token Azure trusts, so no Azure secret is stored. |
 | Release | `contents: write`, `issues: write`, `id-token: write` | It publishes a GitHub Release, opens an issue when the release fails, and deploys the sync service through Deploy Sync's OIDC sign-in. |
 
-The release and sync jobs pass `secrets: inherit`; Foundry does not. The release needs it for
+The release and sync jobs pass `secrets: inherit`. The release needs it for
 the Windows signing certificate and the Android keystore. Sync carries no secret of its own
 — the key the sync service signs device tokens with is a Key Vault secret (see
 [`sync.md`](sync.md#the-device-token-signing-key)) — and keeps `inherit` so that any
 *environment* secret it ever reads resolves: the calling job has no environment to resolve
-one in, only the called workflow's job does. Foundry reads
-`vars.*` alone and runs on the self-hosted runner, which is the last place to pre-authorise
-the repository's whole secret set against a future `secrets.` reference.
+one in, only the called workflow's job does.

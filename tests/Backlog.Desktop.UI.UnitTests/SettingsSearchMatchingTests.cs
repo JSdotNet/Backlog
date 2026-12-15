@@ -129,7 +129,7 @@ public sealed class SettingsSearchMatchingTests
     [Fact]
     public void With_usage_metrics_off_usage_matches_no_card_of_the_ai_page()
     {
-        var pages = SettingsPages.BuiltInAsDrawn(key => key == AppFeatures.AiAssistant);
+        var pages = SettingsPages.BuiltInAsDrawn(_ => false);
 
         Assert.DoesNotContain(SettingsPages.Find(pages, "usage"), match => match.Page.Id == SettingsPages.Ai);
 
@@ -152,13 +152,11 @@ public sealed class SettingsSearchMatchingTests
     }
 
     [Theory]
-    [InlineData(false, false, new string[0])]
-    [InlineData(true, false, new[] { "Claude usage API", "GitHub usage API" })]
-    [InlineData(false, true, new[] { "Azure Foundry AI" })]
-    [InlineData(true, true, new[] { "Claude usage API", "GitHub usage API", "Azure Foundry AI" })]
-    public void The_ai_page_declares_only_the_cards_its_features_draw(bool usageMetrics, bool aiAssistant, string[] expected)
+    [InlineData(false, new string[0])]
+    [InlineData(true, new[] { "Claude usage API", "GitHub usage API" })]
+    public void The_ai_page_declares_only_the_cards_its_features_draw(bool usageMetrics, string[] expected)
     {
-        Assert.Equal(expected, SettingsPages.AiCardTitles(usageMetrics, aiAssistant));
+        Assert.Equal(expected, SettingsPages.AiCardTitles(usageMetrics));
     }
 
     [Fact]

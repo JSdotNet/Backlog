@@ -43,20 +43,15 @@ public sealed class WebMeetingRecorderTests
     }
 
     [Fact]
-    public async Task A_refused_microphone_reads_as_dictation_refusal_does()
+    public async Task A_refused_microphone_reads_as_the_browser_refusal()
     {
         using var context = new BunitContext();
         Recorder(context).Setup<string?>("start", _ => true).SetResult("NotAllowedError");
-        context.JSInterop.SetupModule("./_content/Backlog.Mobile.UI/recorder.js").Mode = JSRuntimeMode.Loose;
         await using var meeting = new WebMeetingRecorder(context.JSInterop.JSRuntime);
-        await using var dictation = new WebAudioRecorder(context.JSInterop.JSRuntime);
 
         var started = await meeting.StartAsync(new MeetingRecordingTarget(Guid.NewGuid(), TestFolders.Create()), TestContext.Current.CancellationToken);
-        var turn = dictation.RecordAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
-        await dictation.OnFailedAsync("NotAllowedError");
 
-        Assert.Equal("Microphone access was denied. Allow it for this site and try again.", started.Error);
-        Assert.Equal(started.Error, (await turn).Error);
+        Assert.Equal(MicrophoneAccess.DeniedInBrowser, started.Error);
     }
 
     [Fact]

@@ -42,7 +42,7 @@ internal static class DevbookCorpus
 
     /// <summary>What the fixture recorded, for the assertions that compare against
     /// it rather than against a literal.</summary>
-    internal sealed record Seeded(DateTime GeneratedAt, string EmbeddingModel, string SourceHash, long Size, long Mtime);
+    internal sealed record Seeded(DateTime GeneratedAt, string SourceHash, long Size, long Mtime);
 
     /// <summary>
     /// Creates the database and fills every table the reader claims to read.
@@ -67,7 +67,6 @@ internal static class DevbookCorpus
         var info = new FileInfo(file);
         var seeded = new Seeded(
             new DateTime(2026, 9, 8, 1, 23, 45, DateTimeKind.Utc),
-            "text-embedding-3-small",
             Sha256(File.ReadAllBytes(file)),
             info.Length,
             DevbookFileState.UnixMilliseconds(info.LastWriteTimeUtc));
@@ -92,10 +91,6 @@ internal static class DevbookCorpus
             "INSERT INTO meta (key, value) VALUES ('generatedAt', $generatedAt)",
             ("$generatedAt", seeded.GeneratedAt.ToString("O", CultureInfo.InvariantCulture)));
         Run(connection, "INSERT INTO meta (key, value) VALUES ('scopes', '.,.domain')");
-        Run(
-            connection,
-            "INSERT INTO meta (key, value) VALUES ('embeddingModel', $model)",
-            ("$model", seeded.EmbeddingModel));
 
         Run(
             connection,
@@ -159,13 +154,6 @@ internal static class DevbookCorpus
             ("$mtime", seeded.Mtime));
 
         Run(connection, "INSERT INTO chapter_fts (rowid, title, search_text) SELECT id, title, search_text FROM chapter");
-
-        Run(
-            connection,
-            "INSERT INTO chapter_embedding (content_hash, model, dimensions, vector) VALUES ($hash, $model, 3, $vector)",
-            ("$hash", ContentHash),
-            ("$model", seeded.EmbeddingModel),
-            ("$vector", new byte[] { 1, 2, 3 }));
 
         Run(
             connection,

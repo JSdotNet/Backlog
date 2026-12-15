@@ -5,8 +5,8 @@ using Backlog.SharedKernel.Handlers;
 namespace Backlog.Modules.Inbox.Features.RestoreItem;
 
 /// <summary>Takes an archive back: the item is unprocessed again and no longer
-/// anything's duplicate. The way back from Archive, "Archive as duplicate of…"
-/// and "Merge into a task" — the session undo history's, and only that: an
+/// anything's duplicate. The way back from Archive and "Archive as duplicate
+/// of…" — the session undo history's, and only that: an
 /// archived item has no Restore of its own on screen.</summary>
 public sealed record RestoreItemCommand(Guid Id);
 

@@ -34,12 +34,8 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite;
 /// (<see cref="DevbookDatabaseLocation.RegisterCorpus"/>) is built under that
 /// profile.</para>
 ///
-/// <para>Each check then fills the semantic tier: the chapters the database has no
-/// vector for are embedded through the <see cref="IDevbookChapterEmbedder"/> the
-/// app supplies (<see cref="DevbookChapterEmbeddings"/>), into the same file in
-/// app storage. With no embedder, or one that is not available — no deployment
-/// configured, or one that refused — nothing is called and the database answers
-/// by words alone.</para>
+/// <para>No chapter is embedded: the database answers by words alone (local
+/// ADR 0004, as amended by local ADR 0083).</para>
 /// </summary>
 public sealed partial class DevbookDatabaseRefresher : IDevbookDatabaseRefresher, IDisposable
 {
@@ -55,7 +51,6 @@ public sealed partial class DevbookDatabaseRefresher : IDevbookDatabaseRefresher
     private readonly ILogger _logger;
     private readonly TimeProvider _time;
     private readonly Func<string, IDisposable?> _watch;
-    private readonly Func<IDevbookChapterEmbedder?> _embedder;
 
     /// <summary>The location an app refresher attached; null for one a caller
     /// constructs itself.</summary>
@@ -66,8 +61,7 @@ public sealed partial class DevbookDatabaseRefresher : IDevbookDatabaseRefresher
         ILogger<DevbookDatabaseRefresher>? logger = null,
         TimeSpan? quietInterval = null,
         TimeProvider? time = null,
-        Func<string, Action, IDisposable?>? watchFolder = null,
-        Func<IDevbookChapterEmbedder?>? embedder = null)
+        Func<string, Action, IDisposable?>? watchFolder = null)
     {
         ArgumentNullException.ThrowIfNull(devbookCacheDirectory);
 
@@ -75,7 +69,6 @@ public sealed partial class DevbookDatabaseRefresher : IDevbookDatabaseRefresher
         _logger = logger ?? NullLogger<DevbookDatabaseRefresher>.Instance;
         _time = time ?? TimeProvider.System;
         QuietInterval = quietInterval ?? DefaultQuietInterval;
-        _embedder = embedder ?? (static () => null);
 
         var watch = watchFolder ?? WatchFolder;
         _watch = root => watch(root, () => NotifyChanged(root));
@@ -91,10 +84,9 @@ public sealed partial class DevbookDatabaseRefresher : IDevbookDatabaseRefresher
     /// </summary>
     public static DevbookDatabaseRefresher StartForApp(
         Func<string?> devbookCacheDirectory,
-        ILogger<DevbookDatabaseRefresher>? logger = null,
-        Func<IDevbookChapterEmbedder?>? embedder = null)
+        ILogger<DevbookDatabaseRefresher>? logger = null)
     {
-        var refresher = new DevbookDatabaseRefresher(devbookCacheDirectory, logger, embedder: embedder);
+        var refresher = new DevbookDatabaseRefresher(devbookCacheDirectory, logger);
         refresher._location = DevbookDatabaseLocation.Attach(devbookCacheDirectory, refresher.Request);
         return refresher;
     }
@@ -127,7 +119,7 @@ public sealed partial class DevbookDatabaseRefresher : IDevbookDatabaseRefresher
 
             entry.LastChecked = now;
             var stopping = _stopping.Token;
-            entry.Running = Task.Run(() => RefreshCoreAsync(repositoryRoot, stopping));
+            entry.Running = Task.Run(() => RefreshInBackground(repositoryRoot, stopping));
         }
     }
 
@@ -248,7 +240,7 @@ public sealed partial class DevbookDatabaseRefresher : IDevbookDatabaseRefresher
 
     /// <summary>
     /// Checks <paramref name="repositoryRoot"/> now and rebuilds its database if
-    /// it is not current, then embeds what it is missing, waiting for the answer.
+    /// it is not current, waiting for the answer.
     /// Returns whether a build ran.
     /// For a caller that must have the database — a test, a command. The walk and
     /// the build run on the pool, so a caller on the UI thread waits without
@@ -261,7 +253,7 @@ public sealed partial class DevbookDatabaseRefresher : IDevbookDatabaseRefresher
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(_stopping.Token, cancellationToken);
         var token = linked.Token;
 
-        return await Task.Run(() => RefreshAsyncCore(repositoryRoot, token), token).ConfigureAwait(false);
+        return await Task.Run(() => RefreshCore(repositoryRoot, token), token).ConfigureAwait(false);
     }
 
     /// <summary>The check in flight or last run for a repository, for a caller
@@ -273,11 +265,11 @@ public sealed partial class DevbookDatabaseRefresher : IDevbookDatabaseRefresher
             ? running
             : Task.CompletedTask;
 
-    private async Task RefreshCoreAsync(string repositoryRoot, CancellationToken cancellationToken)
+    private void RefreshInBackground(string repositoryRoot, CancellationToken cancellationToken)
     {
         try
         {
-            await RefreshAsyncCore(repositoryRoot, cancellationToken).ConfigureAwait(false);
+            RefreshCore(repositoryRoot, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -296,7 +288,7 @@ public sealed partial class DevbookDatabaseRefresher : IDevbookDatabaseRefresher
         }
     }
 
-    private async Task<bool> RefreshAsyncCore(string repositoryRoot, CancellationToken cancellationToken)
+    private bool RefreshCore(string repositoryRoot, CancellationToken cancellationToken)
     {
         if (_devbookCacheDirectory() is not { Length: > 0 } cache) return false;
         if (DevbookDatabaseLocation.PathFor(Path.Combine(cache, DevbookDatabaseLocation.DatabasesFolderName), repositoryRoot) is not { } target) return false;
@@ -305,11 +297,9 @@ public sealed partial class DevbookDatabaseRefresher : IDevbookDatabaseRefresher
 
         var built = !DevbookDatabaseBuilder.IsCurrent(repositoryRoot, target, profile) && Build(repositoryRoot, target, profile, cancellationToken);
 
-        // Raised before the vectors: a panel waiting on "unavailable" has its
-        // database now, and search by meaning is asked per question anyway.
+        // A panel waiting on "unavailable" has its database now.
         if (built) Rebuilt?.Invoke(repositoryRoot);
 
-        await EmbedAsync(repositoryRoot, target, cancellationToken).ConfigureAwait(false);
         return built;
     }
 
@@ -325,42 +315,6 @@ public sealed partial class DevbookDatabaseRefresher : IDevbookDatabaseRefresher
             (long)_time.GetElapsedTime(started).TotalMilliseconds);
 
         return true;
-    }
-
-    /// <summary>
-    /// The semantic tier for the database at <paramref name="target"/>: the
-    /// chapters it has no vector for, embedded. A failure here costs search by
-    /// meaning and nothing else, so it is logged and the database the build just
-    /// wrote stays exactly as useful as it was.
-    /// </summary>
-    private async Task<int> EmbedAsync(string repositoryRoot, string target, CancellationToken cancellationToken)
-    {
-        if (_embedder() is not { IsAvailable: true } embedder) return 0;
-
-        try
-        {
-            var started = _time.GetTimestamp();
-            var written = await DevbookChapterEmbeddings.EmbedMissingAsync(target, embedder, cancellationToken).ConfigureAwait(false);
-
-            if (written > 0)
-            {
-                ChaptersEmbedded(
-                    _logger,
-                    written,
-                    repositoryRoot,
-                    embedder.Model,
-                    (long)_time.GetElapsedTime(started).TotalMilliseconds);
-            }
-
-            return written;
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
-        {
-            // Anything at all: the build before this succeeded and stays, and a
-            // failure here must not be reported as the build's.
-            EmbeddingFailed(_logger, exception, repositoryRoot);
-            return 0;
-        }
     }
 
     /// <summary>Cancels any build in flight. The token source is deliberately not
@@ -408,10 +362,4 @@ public sealed partial class DevbookDatabaseRefresher : IDevbookDatabaseRefresher
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Built the devbook database for {RepositoryRoot} at {DatabasePath} in {ElapsedMilliseconds} ms.")]
     private static partial void DatabaseBuilt(ILogger logger, string repositoryRoot, string databasePath, long elapsedMilliseconds);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Embedded {ChapterCount} devbook chapters for {RepositoryRoot} with {EmbeddingModel} in {ElapsedMilliseconds} ms.")]
-    private static partial void ChaptersEmbedded(ILogger logger, int chapterCount, string repositoryRoot, string embeddingModel, long elapsedMilliseconds);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Embedding the devbook chapters for {RepositoryRoot} failed; search by meaning waits for the next check.")]
-    private static partial void EmbeddingFailed(ILogger logger, Exception exception, string repositoryRoot);
 }

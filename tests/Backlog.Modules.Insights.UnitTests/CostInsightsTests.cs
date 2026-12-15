@@ -201,63 +201,18 @@ public class CostInsightsTests
         Assert.Equal(2, copilot.Calls);
     }
 
-    /// <summary>
-    /// Azure Foundry answers only when the test says so. The provider was added
-    /// after most of these tests were written, and each of them is about the two
-    /// it names; a third one silently reporting would change what "only" means.
-    /// </summary>
     [Fact]
-    public async Task Azure_Foundry_is_a_third_tile_and_rows_of_its_own_beside_the_other_two()
-    {
-        var costs = Costs(
-            claude: new StubSpendSource { Report = Spend(12m) },
-            copilot: new StubSpendSource { Report = Spend(3m) },
-            azureFoundry: new StubSpendSource { Report = AzureSpend(4.5m) });
-
-        var month = await costs.GetThisMonthAsync(TestContext.Current.CancellationToken);
-        var byModel = await costs.GetByModelAsync(TestContext.Current.CancellationToken);
-
-        Assert.Equal(
-            [SpendProvider.Claude, SpendProvider.Copilot, SpendProvider.AzureFoundry],
-            month.Value!.Providers.Select(provider => provider.Provider));
-        var azure = month.Value.Providers[2];
-        Assert.Equal(4.5m, azure.Spend.Amount);
-        Assert.Equal("EUR", azure.Spend.Currency);
-        Assert.False(azure.IsEstimate);
-        Assert.Null(azure.Allowance);
-
-        var row = Assert.Single(byModel.Value!.Rows, row => row.Detail == "Azure AI Foundry");
-        Assert.Equal("gpt-5.4 Output Tokens", row.Name);
-        Assert.Null(row.Tokens);
-    }
-
-    [Fact]
-    public async Task Azure_Foundry_alone_is_enough_for_every_part()
-    {
-        var costs = Costs(Silent(), Silent(), azureFoundry: new StubSpendSource { Report = AzureSpend(2m) });
-
-        var month = await costs.GetThisMonthAsync(TestContext.Current.CancellationToken);
-        var weeks = await costs.GetByWeekAsync(TestContext.Current.CancellationToken);
-
-        var provider = Assert.Single(month.Value!.Providers);
-        Assert.Equal(SpendProvider.AzureFoundry, provider.Provider);
-        Assert.Equal("EUR", weeks.Value!.Currency);
-    }
-
-    [Fact]
-    public async Task When_all_three_are_unavailable_the_reason_carries_all_three()
+    public async Task When_both_are_unavailable_the_reason_carries_both()
     {
         var costs = Costs(
             claude: new StubSpendSource { Availability = InsightAvailability.Unavailable("No Anthropic key.") },
-            copilot: new StubSpendSource { Availability = InsightAvailability.Unavailable("No admin rights.") },
-            azureFoundry: new StubSpendSource { Availability = InsightAvailability.Unavailable("No cost scope.") });
+            copilot: new StubSpendSource { Availability = InsightAvailability.Unavailable("No admin rights.") });
 
         var month = await costs.GetThisMonthAsync(TestContext.Current.CancellationToken);
 
         Assert.False(month.HasValue);
         Assert.Contains("No Anthropic key.", month.Availability.Reason, StringComparison.Ordinal);
         Assert.Contains("No admin rights.", month.Availability.Reason, StringComparison.Ordinal);
-        Assert.Contains("No cost scope.", month.Availability.Reason, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -269,17 +224,13 @@ public class CostInsightsTests
     public async Task The_previous_spend_is_the_same_days_of_last_month()
     {
         var claude = new StubSpendSource { ReportFor = ByMonth(thisMonth: 12m, lastMonth: 8m) };
-        var azure = new StubSpendSource { ReportFor = ByMonth(thisMonth: 4.5m, lastMonth: 6m, currency: "EUR") };
 
-        var month = await Costs(claude, Silent(), azure).GetThisMonthAsync(TestContext.Current.CancellationToken);
+        var month = await Costs(claude, Silent()).GetThisMonthAsync(TestContext.Current.CancellationToken);
 
         Assert.True(month.HasValue);
         var claudeTile = Assert.Single(month.Value!.Providers, one => one.Provider == SpendProvider.Claude);
         Assert.Equal(12m, claudeTile.Spend.Amount);
         Assert.Equal(new InsightsMoney(8m, "USD"), claudeTile.PreviousSpend);
-
-        var azureTile = Assert.Single(month.Value.Providers, one => one.Provider == SpendProvider.AzureFoundry);
-        Assert.Equal(new InsightsMoney(6m, "EUR"), azureTile.PreviousSpend);
 
         Assert.Equal(
             [(new DateOnly(2026, 8, 1), new DateOnly(2026, 8, 19)), (new DateOnly(2026, 7, 1), new DateOnly(2026, 7, 19))],
@@ -365,7 +316,7 @@ public class CostInsightsTests
     {
         var claude = new StubSpendSource
         {
-            ReportFor = (from, _) => from.Month == 8 ? AzureSpend(2m) : SpendReport.Empty
+            ReportFor = (from, _) => from.Month == 8 ? EuroSpend(2m) : SpendReport.Empty
         };
 
         var month = await Costs(claude, Silent()).GetThisMonthAsync(TestContext.Current.CancellationToken);
@@ -421,15 +372,12 @@ public class CostInsightsTests
             [
                 new SpendEntry(new DateOnly(2026, 8, 10), "opus", 10, new InsightsMoney(5m, "USD")),
                 new SpendEntry(new DateOnly(2026, 8, 16), "opus", 10, new InsightsMoney(2m, "USD")),
+                new SpendEntry(new DateOnly(2026, 8, 12), "sonnet", 10, new InsightsMoney(3m, "USD")),
                 new SpendEntry(new DateOnly(2026, 8, 18), "opus", 10, new InsightsMoney(1m, "USD"))
             ], IsEstimate: true)
         };
-        var azure = new StubSpendSource
-        {
-            Report = new SpendReport([new SpendEntry(new DateOnly(2026, 8, 12), "gpt", null, new InsightsMoney(3m, "USD"))])
-        };
 
-        var weeks = await Costs(claude, Silent(), azure).GetByWeekAsync(TestContext.Current.CancellationToken);
+        var weeks = await Costs(claude, Silent()).GetByWeekAsync(TestContext.Current.CancellationToken);
 
         Assert.True(weeks.HasValue);
         Assert.Equal(13, weeks.Value!.Weeks.Count);
@@ -462,10 +410,12 @@ public class CostInsightsTests
     [Fact]
     public async Task Spend_by_week_refuses_to_add_two_currencies()
     {
-        var claude = new StubSpendSource { Report = Spend(2m) };
-        var azure = new StubSpendSource { Report = AzureSpend(3m) };
+        var claude = new StubSpendSource
+        {
+            Report = new SpendReport([.. Spend(2m).Entries, .. EuroSpend(3m).Entries])
+        };
 
-        var weeks = await Costs(claude, Silent(), azure).GetByWeekAsync(TestContext.Current.CancellationToken);
+        var weeks = await Costs(claude, Silent()).GetByWeekAsync(TestContext.Current.CancellationToken);
 
         Assert.False(weeks.HasValue);
         Assert.Contains("EUR", weeks.Availability.Reason, StringComparison.Ordinal);
@@ -479,7 +429,7 @@ public class CostInsightsTests
     [Fact]
     public async Task A_quiet_provider_is_shown_in_the_months_currency()
     {
-        var costs = Costs(new StubSpendSource(), Silent(), azureFoundry: new StubSpendSource { Report = AzureSpend(4m) });
+        var costs = Costs(new StubSpendSource(), new StubSpendSource { Report = EuroSpend(4m) });
 
         var month = await costs.GetThisMonthAsync(TestContext.Current.CancellationToken);
 
@@ -492,8 +442,7 @@ public class CostInsightsTests
     {
         var costs = new CostInsights(
             new ClaudeAdapter(new StubSpendSource()),
-            new CopilotAdapter(Silent()),
-            new AzureFoundryAdapter(new StubSpendSource { Report = AzureSpend(4m) }),
+            new CopilotAdapter(new StubSpendSource { Report = EuroSpend(4m) }),
             new FakeTimeProvider(Now),
             new Budgets { [SpendProvider.Claude] = 100m });
 
@@ -551,23 +500,20 @@ public class CostInsightsTests
     {
         var costs = Costs(
             claude: new StubSpendSource { Report = Spend(2m) },
-            copilot: new StubSpendSource { Report = Spend(3m) },
-            azureFoundry: new StubSpendSource { Report = AzureSpend(1m) });
+            copilot: new StubSpendSource { Report = Spend(3m) });
 
         var rows = (await costs.GetByModelAsync(TestContext.Current.CancellationToken)).Value!.Rows;
 
-        Assert.Equal(["Anthropic", "Azure AI Foundry", "Copilot"], rows.Select(row => row.Detail!).Order(StringComparer.Ordinal));
+        Assert.Equal(["Anthropic", "Copilot"], rows.Select(row => row.Detail!).Order(StringComparer.Ordinal));
     }
 
     private static CostInsights Costs(
         StubSpendSource claude,
         StubSpendSource copilot,
-        StubSpendSource? azureFoundry = null,
         DateTimeOffset? now = null) =>
         new(
             new ClaudeAdapter(claude),
             new CopilotAdapter(copilot),
-            new AzureFoundryAdapter(azureFoundry ?? Silent()),
             new FakeTimeProvider(now ?? Now));
 
     /// <summary>A report that says which month it was asked about: this month's amount
@@ -578,8 +524,8 @@ public class CostInsightsTests
             new SpendEntry(from, "opus", 1_000, new InsightsMoney(from.Month == 8 ? thisMonth : lastMonth, currency))
         ]);
 
-    private static SpendReport AzureSpend(decimal amount) =>
-        new([new SpendEntry(new DateOnly(2026, 8, 3), "gpt-5.4 Output Tokens", null, new InsightsMoney(amount, "EUR"))]);
+    private static SpendReport EuroSpend(decimal amount) =>
+        new([new SpendEntry(new DateOnly(2026, 8, 3), "gpt-5", null, new InsightsMoney(amount, "EUR"))]);
 
     /// <summary>A provider that cannot answer at all, so a test about one provider
     /// is about one provider. A stub left at its defaults is <em>available</em> with
@@ -659,15 +605,6 @@ public class CostInsightsTests
     }
 
     private sealed class CopilotAdapter(StubSpendSource inner) : ICopilotSpendSource
-    {
-        public Task<InsightAvailability> GetAvailabilityAsync(CancellationToken cancellationToken = default) =>
-            inner.GetAvailabilityAsync(cancellationToken);
-
-        public Task<SpendReport> GetSpendAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default) =>
-            inner.GetSpendAsync(from, to, cancellationToken);
-    }
-
-    private sealed class AzureFoundryAdapter(StubSpendSource inner) : IAzureFoundrySpendSource
     {
         public Task<InsightAvailability> GetAvailabilityAsync(CancellationToken cancellationToken = default) =>
             inner.GetAvailabilityAsync(cancellationToken);

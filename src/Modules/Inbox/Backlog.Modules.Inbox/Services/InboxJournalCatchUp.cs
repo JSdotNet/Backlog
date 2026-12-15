@@ -21,8 +21,8 @@ namespace Backlog.Modules.Inbox.Services;
 /// so handing over a note whose lines all arrived writes nothing.
 /// </para>
 /// <para>
-/// A singleton the host starts, as <see cref="InboxRecordingTranscriptionWorker"/>
-/// is; a host with no sink registered has nothing to catch up.
+/// A singleton the host starts, as it starts the sync workers;
+/// a host with no sink registered has nothing to catch up.
 /// </para>
 /// </summary>
 public sealed partial class InboxJournalCatchUp(

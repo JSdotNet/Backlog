@@ -45,65 +45,6 @@ public interface IInboxBacklogTarget
         InboxBatchRouteRequestDto request,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Hands a drafted plan to Work's import, stamping every entry it
-    /// creates with <paramref name="sourceInboxId"/>. A plan that names a
-    /// repository outside <paramref name="allowedRepoIds"/> — the item's own,
-    /// compared without regard to case — is refused whole with
-    /// <c>inbox.plan.unknown_repository</c> before Work sees it, because Work's
-    /// import registers a repository it does not know and a drafter's guess is
-    /// not a person's decision. Work's own import errors
-    /// (<c>import.empty_plan</c>, <c>import.duplicate_item_id</c>) come back
-    /// unchanged.
-    /// <para>
-    /// <paramref name="attachmentPath"/> is the item's attachment folder when it
-    /// arrived with files, and every task the plan makes carries it as its
-    /// attachment — the same hand-on <see cref="CreateTasksAsync"/> makes through
-    /// <see cref="InboxRouteRequestDto.AttachmentPath"/>. A <c>plan</c> entry
-    /// becomes no task, so it carries none.
-    /// </para></summary>
-    Task<Result<IReadOnlyList<Guid>>> ImportPlanAsync(
-        string planMarkdown,
-        Guid sourceInboxId,
-        IReadOnlyList<string> allowedRepoIds,
-        string? attachmentPath = null,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Reads the order a drafter proposed for a batch: every <c>after:</c> in
-    /// <paramref name="planMarkdown"/> as an edge between two of
-    /// <paramref name="itemIds"/>, the entry's own <c>id:</c> being the item
-    /// that waits. An id may carry a <c>/repo</c> suffix, the shape a batch
-    /// writes for an item with several repositories.
-    /// <para>
-    /// Read, never imported: the edges go back to the person as proposals and
-    /// the batch is routed as it always is. Refused whole — no edge at all —
-    /// when the answer names a repository outside
-    /// <paramref name="allowedRepoIds"/> (<c>inbox.order.unknown_repository</c>,
-    /// the rule <see cref="ImportPlanAsync"/> applies to a drafted plan) or an
-    /// entry that is not one of the items (<c>inbox.order.unknown_item</c>):
-    /// an answer that made one thing up is not trusted for the rest.
-    /// </para>
-    /// </summary>
-    Result<IReadOnlyList<InboxBatchEdge>> ReadDraftedOrder(
-        string planMarkdown,
-        IReadOnlyCollection<Guid> itemIds,
-        IReadOnlyList<string> allowedRepoIds);
-
-    /// <summary>
-    /// "Merge into a task": writes the capture onto the task it repeats as one
-    /// comment — its title, then its link when it has one, then its notes —
-    /// through Work's own comment, the one the <c>backlog</c> MCP server's
-    /// <c>comment</c> tool writes through. The task keeps everything it had.
-    /// <para>
-    /// Refused, with nothing written, when the backlog no longer has the task
-    /// (<c>item.not_found</c>) or when a line of the capture would become
-    /// structure on the task — a heading, a checklist item or a fence
-    /// (<c>comment.not_prose</c>): Work's comment rule refuses those rather than
-    /// rewrite what it was handed, and the merge keeps it.
-    /// </para>
-    /// </summary>
-    Task<Result> CommentOnTaskAsync(InboxMergeRequestDto request, CancellationToken cancellationToken = default);
-
     /// <summary>
     /// Undoing "Move to backlog": deletes the entries a route made, named by
     /// <paramref name="taskIds"/> — all of them or none. Refused with
@@ -123,18 +64,5 @@ public interface IInboxBacklogTarget
     /// delete.
     /// </summary>
     Task<Result> DeleteRoutedTasksAsync(IReadOnlyList<Guid> taskIds, bool madeDone, CancellationToken cancellationToken = default) =>
-        DeleteRoutedTasksAsync(taskIds, cancellationToken);
-
-    /// <summary>
-    /// Undoing Create plan with a project note: as
-    /// <see cref="DeleteRoutedTasksAsync(IReadOnlyList{Guid}, CancellationToken)"/>,
-    /// and the Roadmap Item the plan's <c>plan</c> entry laid out goes too — all or
-    /// none. Refused with <see cref="InboxErrors.UndoPlanEdited"/> once a person has
-    /// changed that item, and with <see cref="InboxErrors.UndoTaskStarted"/> once a
-    /// task has started; either leaves the tasks and the item in place. No item
-    /// under the tag is already what the undo asks. A target with no roadmap
-    /// answers the plain delete.
-    /// </summary>
-    Task<Result> DeleteRoutedPlanAsync(IReadOnlyList<Guid> taskIds, InboxLaidOutPlanDto plan, CancellationToken cancellationToken = default) =>
         DeleteRoutedTasksAsync(taskIds, cancellationToken);
 }

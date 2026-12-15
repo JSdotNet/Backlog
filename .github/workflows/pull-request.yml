@@ -32,8 +32,8 @@ concurrency:
 # read .devbook/ catch up on the next pull request that touches code. One that
 # changes only the repository's own plugins -- plugins/, .claude-plugin/, CLAUDE.md,
 # with or without .devbook/ -- builds neither the heads nor the extension, and
-# the .NET job runs just the two architecture test classes that read those
-# files (FoundryPlanPromptTests, AgentContextPointerTests). The skip is
+# the .NET job runs just the architecture test class that reads those files
+# (AgentContextPointerTests). The skip is
 # a job-level `if`, not a `paths-ignore` on the workflow, because these jobs are
 # required checks: a skipped job reports success to the ruleset, and so to
 # auto-merge, while a workflow that never starts leaves them Expected forever.
@@ -206,7 +206,6 @@ jobs:
           --configuration Release
           --results-directory TestResults
           --report-trx
-          --filter-class Backlog.ArchitectureTests.FoundryPlanPromptTests
           --filter-class Backlog.ArchitectureTests.AgentContextPointerTests
 
       # The solution builds at zero warnings (the rule severities are in the

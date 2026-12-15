@@ -2,89 +2,13 @@ namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// How one search across the Brain and every repository's devbook puts its answer
-/// together (<c>.devbook/domain/devbook/features.md#unified-search</c>): the words
-/// and the meaning answers of one source merged into one list, and the sources'
-/// lists grouped with the Brain's first.
+/// together (<c>.devbook/domain/devbook/features.md#unified-search</c>): the
+/// sources' lists grouped with the Brain's first.
 /// </summary>
 public sealed class DevbookSearchMergeTests
 {
     private static readonly DevbookSearchSource Backlog = DevbookSearchSource.Repository("backlog");
     private static readonly DevbookSearchSource ClientApp = DevbookSearchSource.Repository("client-app");
-
-    [Fact]
-    public void Words_alone_keep_their_order()
-    {
-        var words = new[] { Hit("a.md"), Hit("b.md"), Hit("c.md") };
-
-        var merged = DevbookSearchMerge.Merge(words, [], limit: 30);
-
-        Assert.Equal(["a.md", "b.md", "c.md"], merged.Select(hit => hit.Chapter.Reference));
-    }
-
-    [Fact]
-    public void Meaning_alone_keeps_its_order()
-    {
-        var meaning = new[] { Hit("x.md"), Hit("y.md") };
-
-        var merged = DevbookSearchMerge.Merge([], meaning, limit: 30);
-
-        Assert.Equal(["x.md", "y.md"], merged.Select(hit => hit.Chapter.Reference));
-    }
-
-    /// <summary>A chapter both tiers found is one row, not two, and it outranks a
-    /// chapter only one of them found — even one that tier put first.</summary>
-    [Fact]
-    public void A_chapter_both_tiers_found_is_listed_once_and_ranks_first()
-    {
-        var words = new[] { Hit("only-words.md"), Hit("both.md#slug") };
-        var meaning = new[] { Hit("only-meaning.md"), Hit("both.md#slug") };
-
-        var merged = DevbookSearchMerge.Merge(words, meaning, limit: 30);
-
-        Assert.Equal("both.md#slug", merged[0].Chapter.Reference);
-        Assert.Single(merged, hit => hit.Chapter.Reference == "both.md#slug");
-        Assert.Equal(3, merged.Count);
-    }
-
-    /// <summary>The scores of the two tiers are on different scales — a full-text
-    /// rank against a cosine — so the merge goes by place in each list and never
-    /// compares the numbers across them.</summary>
-    [Fact]
-    public void The_merge_goes_by_rank_and_not_by_raw_score()
-    {
-        var words = new[] { Hit("first-by-words.md", score: 0.001) };
-        var meaning = new[] { Hit("first-by-meaning.md", score: 0.99), Hit("second-by-meaning.md", score: 0.98) };
-
-        var merged = DevbookSearchMerge.Merge(words, meaning, limit: 30);
-
-        // Equal first places tie, and the tie goes to the words, which is the tier
-        // whose excerpt shows the reader why the row is there.
-        Assert.Equal(
-            ["first-by-words.md", "first-by-meaning.md", "second-by-meaning.md"],
-            merged.Select(hit => hit.Chapter.Reference));
-    }
-
-    /// <summary>The excerpt is the words tier's: a vector match has no words to
-    /// show, and the row that both found should still say why it matched.</summary>
-    [Fact]
-    public void A_chapter_both_tiers_found_keeps_the_words_excerpt()
-    {
-        var words = new[] { Hit("both.md", excerpt: "the matched words") };
-        var meaning = new[] { Hit("both.md", excerpt: string.Empty) };
-
-        var merged = DevbookSearchMerge.Merge(words, meaning, limit: 30);
-
-        Assert.Equal("the matched words", Assert.Single(merged).Excerpt);
-    }
-
-    [Fact]
-    public void The_merge_stops_at_the_limit()
-    {
-        var words = Enumerable.Range(0, 10).Select(index => Hit($"w{index}.md")).ToArray();
-        var meaning = Enumerable.Range(0, 10).Select(index => Hit($"m{index}.md")).ToArray();
-
-        Assert.Equal(5, DevbookSearchMerge.Merge(words, meaning, limit: 5).Count);
-    }
 
     [Fact]
     public void The_brain_group_comes_first_whatever_order_the_sources_answered_in()

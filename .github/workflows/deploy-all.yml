@@ -1,8 +1,8 @@
 name: Deploy All
 
-# One run that takes the whole cloud-and-client side of Backlog out: the Azure AI
-# Foundry models, the cloud sync tier's infrastructure, and the release -- the desktop
-# MSIX, the Android APK and the sync service, under one number.
+# One run that takes the whole cloud-and-client side of Backlog out: the cloud sync
+# tier's infrastructure and the release -- the desktop MSIX, the Android APK and the
+# sync service, under one number.
 #
 # It owns no deployment logic. Each component is the workflow that already deployed
 # it, called as a reusable workflow, so a component behaves identically whether it
@@ -24,9 +24,9 @@ on:
         default: what-if
         type: choice
         options:
-          # Nothing is created or changed. Foundry validates and previews; sync
-          # runs `azd provision --preview`; the release is dropped with a notice,
-          # because there is no dry run of publishing a release.
+          # Nothing is created or changed. Sync runs `azd provision --preview`;
+          # the release is dropped with a notice, because there is no dry run of
+          # publishing a release.
           - what-if
           # Infrastructure is provisioned for real. The release is still dropped.
           - provision
@@ -36,19 +36,12 @@ on:
       components:
         description: 'Which components to run'
         required: true
-        default: foundry+sync
+        default: sync
         type: choice
         options:
-          - foundry+sync
-          - foundry+sync+release
-          - foundry
           - sync
+          - sync+release
           - release
-      foundry_environment:
-        description: 'GitHub environment for Foundry; also selects infra/foundry/<name>.bicepparam'
-        required: true
-        default: backlog-ai
-        type: string
       sync_environment:
         description: 'GitHub environment for sync; also names the azd environment'
         required: true
@@ -59,33 +52,6 @@ on:
         required: false
         default: ''
         type: string
-      include_embedding_model:
-        description: 'Foundry: deploy text-embedding-3-small, which backs knowledge search by meaning'
-        required: true
-        default: from-parameter-file
-        type: choice
-        options:
-          - from-parameter-file
-          - "true"
-          - "false"
-      include_speech_model:
-        description: 'Foundry: deploy gpt-4o-transcribe speech-to-text'
-        required: true
-        default: from-parameter-file
-        type: choice
-        options:
-          - from-parameter-file
-          - "true"
-          - "false"
-      include_balanced_model:
-        description: 'Foundry: deploy the optional gpt-5.6-sol balanced alternative'
-        required: true
-        default: from-parameter-file
-        type: choice
-        options:
-          - from-parameter-file
-          - "true"
-          - "false"
 
 permissions:
   contents: read
@@ -105,10 +71,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     outputs:
-      foundry: ${{ steps.select.outputs.foundry }}
       sync: ${{ steps.select.outputs.sync }}
       release: ${{ steps.select.outputs.release }}
-      foundry_mode: ${{ steps.select.outputs.foundry_mode }}
       sync_mode: ${{ steps.select.outputs.sync_mode }}
     steps:
       - name: Select components and per-component modes
@@ -131,7 +95,6 @@ jobs:
 
           $selected = $env:COMPONENTS -split '\+'
 
-          $foundry = $selected -contains 'foundry'
           $sync    = $selected -contains 'sync'
           $release = $selected -contains 'release'
 
@@ -143,19 +106,12 @@ jobs:
             $release = $false
           }
 
-          if (-not ($foundry -or $sync -or $release)) {
+          if (-not ($sync -or $release)) {
             Write-Output "::error::Nothing left to run: components '$env:COMPONENTS' in mode '$env:MODE' selects no component."
             exit 1
           }
 
-          # The two infrastructure workflows spell their modes differently: Foundry
-          # has validate/what-if/deploy, sync has preview/provision/deploy.
-          $foundryMode = switch ($env:MODE) {
-            'what-if'   { 'what-if' }
-            'provision' { 'deploy' }
-            'deploy'    { 'deploy' }
-          }
-          # Sync never maps to Deploy Sync's 'deploy': the service is the release
+          # Deploy Sync spells its modes preview/provision/deploy. Sync never maps to Deploy Sync's 'deploy': the service is the release
           # component's, deployed by Release All under the release number.
           $syncMode = switch ($env:MODE) {
             'what-if'   { 'preview' }
@@ -164,30 +120,12 @@ jobs:
           }
 
           @(
-            "foundry=$($foundry.ToString().ToLowerInvariant())"
             "sync=$($sync.ToString().ToLowerInvariant())"
             "release=$($release.ToString().ToLowerInvariant())"
-            "foundry_mode=$foundryMode"
             "sync_mode=$syncMode"
           ) | Add-Content -LiteralPath $env:GITHUB_OUTPUT
 
-          Write-Output "foundry=$foundry ($foundryMode) sync=$sync ($syncMode) release=$release"
-
-  # Foundry and sync are independent: different resource groups, different runners,
-  # different lifecycles. They run in parallel.
-  foundry:
-    name: Foundry
-    needs: plan
-    if: needs.plan.outputs.foundry == 'true'
-    uses: ./.github/workflows/deploy-foundry.yml
-    permissions:
-      contents: read
-    with:
-      mode: ${{ needs.plan.outputs.foundry_mode }}
-      environment_name: ${{ inputs.foundry_environment }}
-      include_balanced_model: ${{ inputs.include_balanced_model }}
-      include_embedding_model: ${{ inputs.include_embedding_model }}
-      include_speech_model: ${{ inputs.include_speech_model }}
+          Write-Output "sync=$sync ($syncMode) release=$release"
 
   sync:
     name: Sync
@@ -199,25 +137,21 @@ jobs:
       id-token: write
     # Inherit rather than pass by name: any secret Deploy Sync reads is an
     # *environment* secret, and this job has no environment to resolve it in —
-    # the called workflow's job does. Sync runs on a GitHub-hosted runner, so the
-    # concern that keeps Foundry off `inherit` (a self-hosted runner
-    # pre-authorised for every secret) does not apply here.
+    # the called workflow's job does.
     secrets: inherit
     with:
       mode: ${{ needs.plan.outputs.sync_mode }}
       environment_name: ${{ inputs.sync_environment }}
 
-  # Both apps talk to both tiers, so the release ships last and only once neither
-  # of them failed. `always()` is what lets a component that was not selected --
+  # Both apps talk to the sync tier, so the release ships last and only once its
+  # infrastructure did not fail. `always()` is what lets a component that was not selected --
   # and so reports 'skipped' -- pass this gate, while a real failure does not.
   release:
     name: Release All
-    needs: [plan, foundry, sync]
+    needs: [plan, sync]
     if: >-
       !cancelled()
       && needs.plan.outputs.release == 'true'
-      && needs.foundry.result != 'failure'
-      && needs.foundry.result != 'cancelled'
       && needs.sync.result != 'failure'
       && needs.sync.result != 'cancelled'
     uses: ./.github/workflows/release-all.yml
@@ -236,7 +170,7 @@ jobs:
 
   summary:
     name: Summary
-    needs: [plan, foundry, sync, release]
+    needs: [plan, sync, release]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -246,15 +180,10 @@ jobs:
         env:
           MODE: ${{ inputs.mode }}
           COMPONENTS: ${{ inputs.components }}
-          FOUNDRY_SELECTED: ${{ needs.plan.outputs.foundry }}
           SYNC_SELECTED: ${{ needs.plan.outputs.sync }}
           RELEASE_SELECTED: ${{ needs.plan.outputs.release }}
-          FOUNDRY_RESULT: ${{ needs.foundry.result }}
           SYNC_RESULT: ${{ needs.sync.result }}
           RELEASE_RESULT: ${{ needs.release.result }}
-          FOUNDRY_ENDPOINT: ${{ needs.foundry.outputs.endpoint }}
-          FOUNDRY_CHAT_DEPLOYMENT: ${{ needs.foundry.outputs.chat_deployment }}
-          FOUNDRY_EMBEDDING_DEPLOYMENT: ${{ needs.foundry.outputs.embedding_deployment }}
           SYNC_ENDPOINT: ${{ needs.sync.outputs.endpoint }}
           RELEASE_TAG: ${{ needs.release.outputs.tag }}
         run: |
@@ -287,29 +216,7 @@ jobs:
             ""
             "| Component | Result |"
             "| --- | --- |"
-            "| Foundry | $(Format-Result $env:FOUNDRY_RESULT $env:FOUNDRY_ENDPOINT $env:FOUNDRY_SELECTED) |"
             "| Sync infrastructure | $(Format-Result $env:SYNC_RESULT $env:SYNC_ENDPOINT $env:SYNC_SELECTED) |"
             "| Release (desktop + mobile + sync service) | $(Format-Result $env:RELEASE_RESULT $env:RELEASE_TAG $env:RELEASE_SELECTED) |"
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
-          if ($env:FOUNDRY_ENDPOINT) {
-            @(
-              ""
-              "#### Enable the AI features"
-              ""
-              "In the desktop app, Settings -> Azure Foundry:"
-              ""
-              "| Field | Value |"
-              "| --- | --- |"
-              "| Endpoint | ``$env:FOUNDRY_ENDPOINT`` |"
-              "| Deployment | ``$env:FOUNDRY_CHAT_DEPLOYMENT`` |"
-              ""
-              "The API key is not printed here; the Foundry job's own summary carries the command that reads it."
-            ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
-
-            if ($env:FOUNDRY_EMBEDDING_DEPLOYMENT) {
-              "" | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
-              "Knowledge search by meaning uses ``$env:FOUNDRY_EMBEDDING_DEPLOYMENT`` on the same endpoint." |
-                Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
-            }
-          }

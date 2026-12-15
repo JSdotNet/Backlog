@@ -49,7 +49,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.UI.Components\Backlog.UI.Components.csproj" />
-    <!-- IAiContentSource, the shell's Ask AI port, and what everything may see. -->
+    <!-- The kernel is what everything may see. -->
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <!-- The module's published surface only: DTOs, the entry text language, the
          planning vocabulary, and the ITaskItems and IRoadmapPlanning ports. The

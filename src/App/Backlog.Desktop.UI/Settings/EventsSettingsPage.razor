@@ -7,7 +7,7 @@
     The Events map's key (local ADR 0061 §4). The page is the shell's rather than
     Events.UI's because the key's store is the Azure Maps adapter's, and a module's
     UI asks only its own published surface - the same arrangement the AI page has
-    with the Azure Foundry adapter.
+    with the Claude adapter.
 
     The namespace is the screen's rather than the folder's, and this folder has
     no _Imports.razor, for the reason the note at the top of Settings.razor
@@ -30,7 +30,7 @@
                   Description="Draws the street map under the Events pane's pins and finds where an in-person event's address is. An address goes to Azure Maps once, when you save it; the map's view goes with each tile it loads."
                   TestId="azure-maps-settings">
         @* The key is written but never read back into the field: the placeholder
-           is what says one is stored, as the Azure Foundry key's field does. *@
+           is what says one is stored, as the Claude keys' fields do. *@
         <TextField Bare="true"
                    LabelCssClass="setting__label"
                    InputCssClass="setting__input"

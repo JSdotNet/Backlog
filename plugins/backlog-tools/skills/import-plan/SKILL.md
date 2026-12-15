@@ -206,8 +206,8 @@ Nothing else — an interview answer, a sizing table, the plan text — ends a t
    manual with its reason, and which sizing answered — the
    `estimate` skill, or this skill's fallback and the step it anchored on. When the source
    was a Brain note, remind the person that Import never writes into the note: the plan's
-   Roadmap Tag reaches the note's `roadmap` list only through the app's **Plan this project**
-   on it (local ADR 0052). Keep the report's prose to `../../resources/chat-reports.md`. Stop — do
+   Roadmap Tag reaches the note's `roadmap` list only when the person writes it there
+   (local ADR 0052). Keep the report's prose to `../../resources/chat-reports.md`. Stop — do
    not open the Backlog app, run a prompt, or create a pull request.
 
 ## A Brain note as the source
@@ -231,8 +231,7 @@ A project note in the person's Brain (local ADR 0026) may be the agreed material
 - **`repo:` is unchanged.** It names the repositories the work lands in; the Brain is never
   one.
 - **Import never writes into the note.** The plan's Roadmap Tag lands in the note's `roadmap`
-  list only when the person runs the app's **Plan this project** on it (local ADR 0052); the
-  report says so (step 8).
+  list only when the person writes it there (local ADR 0052); the report says so (step 8).
 
 ## Interview
 

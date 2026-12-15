@@ -7,8 +7,7 @@ namespace Backlog.Modules.Insights.Abstractions.Insights;
 public enum SpendProvider
 {
     Claude,
-    Copilot,
-    AzureFoundry
+    Copilot
 }
 
 /// <summary>
@@ -28,7 +27,6 @@ public static class SpendProviderNames
     {
         SpendProvider.Claude => "Anthropic",
         SpendProvider.Copilot => "Copilot",
-        SpendProvider.AzureFoundry => "Azure AI Foundry",
         _ => provider.ToString()
     };
 }
@@ -40,8 +38,8 @@ public static class SpendProviderNames
 /// <para>
 /// <see cref="Spend"/> is what was charged. <see cref="Allowance"/> is the part of
 /// the month's consumption the plan already covered, which GitHub reports as a
-/// discount against the gross figure and neither Anthropic nor Azure reports at
-/// all — so it is null for Claude and for Azure Foundry. The two together are what was consumed; neither is the
+/// discount against the gross figure and Anthropic does not report at
+/// all — so it is null for Claude. The two together are what was consumed; neither is the
 /// plan's total included credit, because no endpoint publishes that and inventing
 /// a ceiling is how a meter starts lying.
 /// </para>

@@ -1,5 +1,4 @@
 using Aspire.Hosting.ApplicationModel;
-using Aspire.Hosting.Foundry;
 
 using Backlog.Aspire.AppHost;
 
@@ -72,12 +71,6 @@ var attachments = builder.AddAzureStorage("storage")
         .WithLifetime(ContainerLifetime.Persistent))
     .AddBlobContainer("attachments");
 
-// Local Azure Foundry-compatible endpoint used only by Aspire development runs: the
-// desktop harness's chat stand-in, and the transcription stand-in the sync service relays
-// a phone's dictation to (local ADR 0045 §5). A harness, not a shipped channel — declared
-// here rather than with the others below only because `sync` names it.
-var azureFoundryTest = builder.AddDotnetProject("azure-foundry-test", "..\\..\\Harness\\Backlog.AzureFoundry.TestService\\Backlog.AzureFoundry.TestService.csproj");
-
 // Sync service — the thin cloud-side sync layer (Azure Container Apps in production).
 //
 // Referenced, not waited on, and that is deliberate on both sides. The sync service
@@ -91,23 +84,10 @@ var azureFoundryTest = builder.AddDotnetProject("azure-foundry-test", "..\\..\\H
 // No Web PubSub, on purpose (local ADR 0039 §4). There is no emulator for it, and the nudge
 // holds no data: with no hub configured the sync service's negotiate hands out no URL, and
 // every desktop harness stays on its two-minute reply poll.
-//
-// The dictation relay (local ADR 0045) points at the Foundry stand-in above, with no
-// credential: the stand-in takes none, and there is no key to send. Waited on, unlike the
-// stores — it is a small process that is up in seconds, and a phone's first Cloud turn
-// should not meet a 502 for it.
 var sync = builder.AddDotnetProject("sync", "..\\..\\Modules\\Sync\\Backlog.Modules.Sync.Api\\Backlog.Modules.Sync.Api.csproj")
     .WithReference(cosmosDatabase)
     .WithReference(attachments);
 
-// The stand-in is a harness, so a published service is never pointed at it: published, the
-// endpoint stays unset and the route answers 503 until the deployment names a Foundry account.
-if (!builder.ExecutionContext.IsPublishMode)
-{
-    sync.WithEnvironment("Modules__Sync__Transcription__Endpoint", azureFoundryTest.GetEndpoint("http"))
-        .WithEnvironment("Modules__Sync__Transcription__Credential", "None")
-        .WaitFor(azureFoundryTest);
-}
 
 // The connector's authorization server says who it is and which resource its tokens are for
 // (local ADR 0058 §8). Ports are dynamic, so both come from the service's own endpoint rather
@@ -126,54 +106,7 @@ builder.AddPublishedSyncSettings(sync);
 // --- Test harnesses (src/Harness/) ---------------------------------------
 // The projects below are NOT shipped channels. They are development-only hosts
 // and local doubles so Aspire and Playwright can exercise app behavior without
-// deploying cloud dependencies or MAUI heads. (azure-foundry-test is one of them,
-// declared above because `sync` references it.)
-
-// Foundry Local — a real small model on this machine, beside the stand-in above
-// rather than instead of it. The two answer different questions: the harness is
-// deterministic and always there, this one is what the app actually meets.
-//
-// Registered only where it can run. WithExplicitStart is on it as well, but it is
-// not what holds it back and cannot be: registering this unconditionally on a
-// machine without the CLI was tried, and RunAsFoundryLocal launched `foundry` as
-// the app model came up — the resource sat at FailedToStart from the first second
-// of every run, carrying no start command of its own, while every other resource
-// came up healthy around it. A permanently red resource is exactly what this
-// repository tells a QA orchestration to read as a broken startup, so the guard is
-// what keeps a run honest. AddFoundry also brings Azure provisioning in with it,
-// and that is not something to add to a run that was never going to reach a model.
-//
-// The cost is an app model that differs per machine, which is why the README table
-// and both orchestration briefs say so rather than listing a resource most runs
-// never show.
-if (IsOnPath("foundry"))
-{
-    // AddDeployment returns a resource of its own rather than the Foundry resource
-    // it hangs off, so the WithExplicitStart above does not reach it: without the
-    // second one the deployment carries no explicit-start annotation at all. Whether
-    // the CLI launch described above pre-empts that anyway is unverified — no machine
-    // in the run that wrote this had `foundry` on PATH — but an unannotated resource
-    // is not the shape this registration intends in either case.
-    builder.AddFoundry("foundry-local")
-        .RunAsFoundryLocal()
-        .WithExplicitStart()
-        .AddDeployment("chat", FoundryModel.Local.Phi4)
-        .WithExplicitStart();
-}
-
-static bool IsOnPath(string command)
-{
-    // The bare name counts on a Unix host; on Windows only the PATHEXT variants do.
-    var names = (Environment.GetEnvironmentVariable("PATHEXT") ?? "")
-        .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-        .Select(extension => command + extension)
-        .Prepend(command);
-
-    return (Environment.GetEnvironmentVariable("PATH") ?? "")
-        .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-        .SelectMany(folder => names.Select(name => Path.Combine(folder, name)))
-        .Any(File.Exists);
-}
+// deploying cloud dependencies or MAUI heads.
 
 // Desktop UI in the browser: hosts Backlog.Desktop.UI, the same components the
 // MAUI Blazor Hybrid desktop head renders in its WebView.
@@ -198,9 +131,6 @@ var resetShellNavigation = LocalDataReset.ResolveShellNavigation(builder.AppHost
 
 var desktopWebHarness = builder.AddDotnetProject("desktop-web-harness", "..\\..\\Harness\\Backlog.Desktop.WebHarness\\Backlog.Desktop.WebHarness.csproj")
     .WithReference(sync)
-    .WithReference(azureFoundryTest)
-    .WithEnvironment("BACKLOG_AZURE_FOUNDRY_LOCAL_ENDPOINT", azureFoundryTest.GetEndpoint("http"))
-    .WaitFor(azureFoundryTest)
     // Every frontend sends its browser console, errors and network failures to the
     // dashboard (org ADR 0002), so a run reads them beside the server's own logs.
     .WithBrowserLogs()

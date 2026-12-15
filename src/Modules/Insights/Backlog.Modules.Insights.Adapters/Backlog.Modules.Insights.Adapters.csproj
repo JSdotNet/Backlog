@@ -7,7 +7,6 @@
       GitHub/        the repository directory, activity and its baseline,
                      Copilot spend, devbook drift issues
       Claude/        Claude spend
-      AzureFoundry/  Azure Foundry spend
       FileSystem/    the workspace's own readers and this device's insight
                      settings: spend budgets and the weekly usage resets
     InsightsAdaptersRegistration is the one call the composition roots make.
@@ -21,7 +20,6 @@
     <ProjectReference Include="..\Backlog.Modules.Insights.Abstractions\Backlog.Modules.Insights.Abstractions.csproj" />
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Claude\Backlog.Infrastructure.Claude.csproj" />
-    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.AzureFoundry\Backlog.Infrastructure.AzureFoundry.csproj" />
     <!-- The joins under FileSystem/: sessions, activity and sync verdicts over Sessions' and Devbook's published surfaces, finished tasks and plan progress over Work's. -->
     <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
     <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />

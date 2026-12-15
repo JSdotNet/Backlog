@@ -367,7 +367,7 @@ public sealed class DomainFeaturesTests
 
             ```meta
             type: feature
-            feature-flag: .devbook/domain/tasks/context.md#ai-assistant
+            feature-flag: .devbook/domain/tasks/context.md#github-integration
             ```
 
             Plan with help.
@@ -386,7 +386,7 @@ public sealed class DomainFeaturesTests
 
         var elsewhere = features[0].Gate!;
         Assert.Equal(DomainFeatureGateKind.Flag, elsewhere.Kind);
-        Assert.Equal("Ai assistant", elsewhere.Chapter.Title);
+        Assert.Equal("Github integration", elsewhere.Chapter.Title);
         Assert.False(elsewhere.Chapter.Known);
         Assert.Null(elsewhere.Default);
         Assert.Empty(elsewhere.Facts);

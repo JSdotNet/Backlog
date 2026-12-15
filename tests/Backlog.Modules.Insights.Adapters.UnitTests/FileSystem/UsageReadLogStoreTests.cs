@@ -123,21 +123,22 @@ public sealed class UsageReadLogStoreTests : IDisposable
         Assert.Equal("Rate limited.", reopened.For(UsageSource.GitHub)!.FailureReason);
     }
 
-    /// <summary>Azure Foundry's one source is kept under its own provider and read
-    /// back after a restart.</summary>
+    /// <summary>Azure Foundry is no longer a provider (local ADR 0083): a read an
+    /// earlier version recorded for it is dropped and the others are kept.</summary>
     [Fact]
-    public void The_azure_foundry_source_survives_a_restart_beside_the_others()
+    public void A_recorded_azure_foundry_read_is_dropped_and_the_rest_are_kept()
     {
+        File.WriteAllText(LogFile, """
+            [
+              { "provider": "AzureFoundry", "account": "azure-foundry", "failedAt": "2026-01-01T00:00:00+00:00", "failureReason": "Forbidden." },
+              { "provider": "Copilot", "account": "github", "succeededAt": "2026-01-01T00:00:00+00:00" }
+            ]
+            """);
+
         var store = Store();
-        store.Succeeded(UsageSource.GitHub);
-        store.Failed(UsageSource.AzureFoundry, "Azure Cost Management answered 403 Forbidden.");
 
-        var reopened = Store().For(UsageSource.AzureFoundry);
-
-        Assert.NotNull(reopened);
-        Assert.True(reopened.LastReadFailed);
-        Assert.Equal("Azure Cost Management answered 403 Forbidden.", reopened.FailureReason);
-        Assert.False(Store().For(UsageSource.GitHub)!.LastReadFailed);
+        Assert.Single(store.All);
+        Assert.False(store.For(UsageSource.GitHub)!.LastReadFailed);
     }
 
     [Fact]
@@ -205,15 +206,12 @@ public sealed class UsageReadLogStoreTests : IDisposable
         var recorder = provider.GetRequiredService<IUsageReadRecorder>();
         recorder.Succeeded(UsageSource.Claude("personal"));
         recorder.Failed(UsageSource.GitHub, "Refused.");
-        recorder.Failed(UsageSource.AzureFoundry, "Azure Cost Management answered 403 Forbidden.");
-        recorder.Succeeded(UsageSource.AzureFoundry);
 
         Assert.Equal(before, Snapshot(syncedRoot, Path.Combine(appData, "settings.json"), Path.Combine(appData, "github.json")));
         Assert.Equal(Path.Combine(appData, UsageReadLogStore.FileName), workspace.UsageReadsPath);
         Assert.True(File.Exists(workspace.UsageReadsPath));
         Assert.Same(recorder, provider.GetRequiredService<IUsageReadStatus>());
         Assert.NotNull(provider.GetRequiredService<IUsageReadStatus>().For(UsageSource.GitHub));
-        Assert.NotNull(provider.GetRequiredService<IUsageReadStatus>().For(UsageSource.AzureFoundry));
     }
 
     private static string Snapshot(string folder, params string[] files) =>

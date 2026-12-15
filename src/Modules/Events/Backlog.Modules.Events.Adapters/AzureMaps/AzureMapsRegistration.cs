@@ -48,7 +48,7 @@ public static class AzureMapsRegistration
 
         // The experimental attribute on RemoveAllResilienceHandlers is a warning about the API's
         // shape, not its behaviour; it is the one published way to take the host's default
-        // pipeline off a client (as AzureFoundryRegistration).
+        // pipeline off a client (as GitHubHttpRegistration).
 #pragma warning disable EXTEXP0001
         geocoder.RemoveAllResilienceHandlers();
 #pragma warning restore EXTEXP0001
@@ -61,7 +61,7 @@ public static class AzureMapsRegistration
             // The circuit breaker must sample over at least twice the attempt or the options
             // fail validation. It will not open for one person saving one address at a time -
             // its minimum throughput is a hundred calls - so the window is set for the
-            // validator, not the breaker (as AzureFoundryRegistration).
+            // validator, not the breaker (as GitHubHttpRegistration).
             options.CircuitBreaker.SamplingDuration = LookupBudget * 2;
         });
 
