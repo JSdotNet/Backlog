@@ -23,7 +23,7 @@ links; read them, with each scenario's address, from the graph
 `perf: <value> of <budget> <unit>`, as in `perf: 3 of 4 queries`.
 
 ```bash
-dotnet test --filter "FullyQualifiedName~<selector>" --logger "trx;LogFileName=count.trx" --results-directory .wip/evidence/perf
+dotnet test --filter "FullyQualifiedName~<selector>" --logger "trx;LogFileName=count.trx" --results-directory .evidence/perf
 ```
 
 Read the line from the TRX `UnitTestResult` whose `testName` the selector names, under
@@ -32,7 +32,7 @@ Read the line from the TRX `UnitTestResult` whose `testName` the selector names,
 **Benchmarks.** The selector is the benchmark's full name, `<Namespace>.<Type>.<Method>`.
 
 ```bash
-dotnet run -c Release --project <benchmarks project> -- --filter "<selector>*" --exporters fulljson --artifacts .wip/evidence/perf/bench
+dotnet run -c Release --project <benchmarks project> -- --filter "<selector>*" --exporters fulljson --artifacts .evidence/perf/bench
 ```
 
 Read `results/*-report-full.json`: the entry in `Benchmarks` whose `FullName` starts with the

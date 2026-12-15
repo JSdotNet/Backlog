@@ -42,14 +42,18 @@ const DOMAIN_ROOT = `${DEVBOOK_PREFIX}domain`;
 // The chapter kinds each referencing setup field must resolve to.
 const ACTOR_KINDS = ["user", "organisation", "technical"];
 
-// A spec that implements a journey says so in its first lines, and that header
-// is what derives a requirement's `e2e` entry. The runner is the one the
-// derived specs are written for.
+// A spec names the journey it implements, and that name is what derives a
+// requirement's `e2e` entry: a Playwright spec in a `// scenario:` header in its
+// first lines, a class of an xUnit suite in a `[Journey("<address>",
+// "<signature>")]` attribute. These are the shapes `../scenarios/parse.mjs`
+// reads for the coverage check; this folder carries its own copy, because the
+// checker is installed without the scenario tools.
 const SPEC_FILE = /\.(?:spec|test)\.[cm]?[jt]sx?$/;
 const SPEC_HEADER = /^\s*\/\/\s*scenario:\s*(\S+)\s*$/m;
 const SPEC_HEADER_LINES = 10;
-const SPEC_SKIP_DIRS = new Set(["node_modules", "bin", "obj", "dist", "build", "out", "coverage"]);
-const DERIVED_RUNNER = "playwright";
+const CSHARP_FILE = /\.cs$/;
+const CSHARP_JOURNEY = /[[,]\s*Journey(?:Attribute)?\s*\(\s*(?:address\s*:\s*)?"([^"]+)"\s*,\s*(?:signature\s*:\s*)?"([0-9a-fA-F]+)"\s*\)/g;
+const SPEC_SKIP_DIRS = new Set(["node_modules", "bin", "obj", "dist", "build", "out", "coverage", "test-results", "playwright-report"]);
 
 /**
  * The journeys of one scenarios file, from the chapters the graph build read:
@@ -247,7 +251,7 @@ export async function scenarioProblems(repoRoot, docs, nodes) {
                 specs ??= await specIndex(repoRoot);
                 const spec = specs.get(journey.id);
                 if (spec) {
-                    const entry = `e2e:${DERIVED_RUNNER}:${spec}#${journey.parts.get(part)}`;
+                    const entry = derivedEntry(spec, journey.parts.get(part));
                     const list = derivedTests.get(scenarioCase.requirement) ?? [];
                     if (!list.includes(entry)) list.push(entry);
                     derivedTests.set(scenarioCase.requirement, list);
@@ -405,9 +409,91 @@ async function readProfiles(repoRoot) {
 }
 
 /**
- * Every spec in the repository that names the journey it implements, as
- * a map from the journey's address to the spec's. Read only when a pointer resolves,
- * so a corpus without one never walks the tree.
+ * The `e2e` entry a part derives from the spec of its journey, on the runner
+ * that spec runs on. A Playwright spec runs one test per part, so the entry
+ * ends in the part's title. An xUnit journey class runs its parts inside one
+ * test, so the entry names the class by its fully qualified name, which
+ * `dotnet test --filter FullyQualifiedName~` runs and `test-evidence` matches
+ * as a class prefix of each result's test name.
+ */
+export function derivedEntry(spec, partTitle) {
+    return spec.runner === "dotnet" ? `e2e:dotnet:${spec.selector}` : `e2e:playwright:${spec.selector}#${partTitle}`;
+}
+
+/**
+ * The journeys one spec file names, each `{ address, runner, selector }`: a
+ * Playwright spec by its `// scenario:` header, with its path as the selector;
+ * a C# file by each `[Journey]` attribute — `JourneyAttribute`, named
+ * arguments, and a shared attribute list allowed — with the fully qualified
+ * name of the class it marks. Comments are skipped in C#, as the coverage
+ * check skips them.
+ */
+export function specJourneys(relPath, source) {
+    const text = String(source);
+    if (!CSHARP_FILE.test(relPath)) {
+        const head = text.split(/\r?\n/).slice(0, SPEC_HEADER_LINES).join("\n");
+        const match = SPEC_HEADER.exec(head);
+        return match ? [{ address: normalizeAddress(match[1]), runner: "playwright", selector: relPath }] : [];
+    }
+    const code = text.replace(/("(?:\\.|[^"\\\n])*")|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (match, string) => string ?? "");
+    const types = csharpTypes(code);
+    const found = [];
+    for (const match of code.matchAll(CSHARP_JOURNEY)) {
+        const end = match.index + match[0].length;
+        const type = types.find((candidate) => candidate.index >= end);
+        // Only attributes and modifiers may sit between the attribute and the type it marks;
+        // anything else means it marks a member, which derives no entry.
+        if (!type || !/^[\s\w]*$/.test(code.slice(end, type.index).replace(/\[[^\]]*\]/g, "").replace(/^[^\]]*\]/, ""))) continue;
+        found.push({ address: normalizeAddress(match[1]), runner: "dotnet", selector: type.name });
+    }
+    return found;
+}
+
+/**
+ * Every type a comment-free C# source declares, in source order, as `{ index,
+ * name }`: `index` where its declaration starts, `name` fully qualified the way
+ * `dotnet test` and a TRX result name it — namespaces, file-scoped or nested
+ * blocks, joined by `.`, a nested type joined to its outer one by `+`.
+ */
+function csharpTypes(code) {
+    // String contents blanked, so a word inside a literal is never a keyword.
+    const scan = code.replace(/"(?:\\.|[^"\\\n])*"/g, (string) => `"${" ".repeat(string.length - 2)}"`);
+    const token = /\bnamespace\s+([A-Za-z_][\w.]*)\s*([;{])|\b(?:class|struct|interface|record(?:\s+(?:class|struct))?)\s+([A-Za-z_]\w*)|[{};]/g;
+    const scopes = [];
+    let fileNamespace = null;
+    let pending = null;
+    const types = [];
+    const qualified = (name) => {
+        const namespaces = [fileNamespace, ...scopes.filter((scope) => scope.kind === "namespace").map((scope) => scope.name)].filter(Boolean);
+        const outer = scopes.filter((scope) => scope.kind === "type").map((scope) => scope.name);
+        return [[...namespaces, outer[0] ?? name].join("."), ...outer.slice(1), ...(outer.length ? [name] : [])].join("+");
+    };
+    for (const match of scan.matchAll(token)) {
+        if (match[1]) {
+            if (match[2] === ";") fileNamespace = match[1];
+            else scopes.push({ kind: "namespace", name: match[1] });
+        } else if (match[3]) {
+            pending = { kind: "type", name: match[3] };
+            types.push({ index: match.index, name: qualified(match[3]) });
+        } else if (match[0] === "{") {
+            scopes.push(pending ?? { kind: "block" });
+            pending = null;
+        } else if (match[0] === "}") {
+            scopes.pop();
+        } else {
+            pending = null;
+        }
+    }
+    return types;
+}
+
+const normalizeAddress = (address) => String(address).replace(/\\/g, "/").replace(/^(?:\.\/)+/, "");
+
+/**
+ * Every spec in the repository that names the journey it implements, as a map
+ * from the journey's address to `{ runner, selector }` — the first spec by path
+ * when two name one journey. Read only when a pointer resolves, so a corpus
+ * without one never walks the tree.
  */
 async function specIndex(repoRoot) {
     const index = new Map();
@@ -424,21 +510,22 @@ async function specIndex(repoRoot) {
             if (entry.isDirectory()) {
                 if (entry.name.startsWith(".") || SPEC_SKIP_DIRS.has(entry.name)) continue;
                 await walk(child);
-            } else if (entry.isFile() && SPEC_FILE.test(entry.name)) {
+            } else if (entry.isFile() && (SPEC_FILE.test(entry.name) || CSHARP_FILE.test(entry.name))) {
                 found.push(child);
             }
         }
     }
     await walk("");
     for (const spec of found.sort()) {
-        let head;
+        let source;
         try {
-            head = (await readFile(resolveInside(repoRoot, spec), "utf8")).split(/\r?\n/).slice(0, SPEC_HEADER_LINES).join("\n");
+            source = await readFile(resolveInside(repoRoot, spec), "utf8");
         } catch {
             continue;
         }
-        const match = SPEC_HEADER.exec(head);
-        if (match && !index.has(match[1])) index.set(match[1], spec);
+        for (const { address, runner, selector } of specJourneys(spec, source)) {
+            if (!index.has(address)) index.set(address, { runner, selector });
+        }
     }
     return index;
 }
