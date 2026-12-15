@@ -513,6 +513,9 @@ public class DevbookBuilderParityTests : IDisposable
         (".devbook/domain/context-map.md", "# Context Map\n"),
         (".devbook/domain/zeta/context.md", "# Zeta\n\n```meta\ntests: unit:dotnet:Zeta.Tests.Context\n```\n"),
         (".devbook/domain/zeta/model.md", "# Zeta\n\n```meta\ntype: aggregate\ntests: [unit:dotnet:Zeta.Tests.First, unit:dotnet:Zeta.Tests.Second]\n```\n"),
+        // An invariant naming the code rule that enforces it (devbook contract 41),
+        // after its `tests`, and one that names none.
+        (".devbook/domain/zeta/model.invariants.md", "# Zeta invariants\n\n```meta\ntype: invariants\n```\n\n## Invariant: A zeta closes once\n\n```meta\ntype: invariant\ntests: unit:dotnet:Zeta.Tests.Close\nrule: zeta.zeta.close-once\n```\n\n## Invariant: A zeta has a name\n\n```meta\ntype: invariant\n```\n"),
         (".devbook/domain/zeta/domain.md", """
             Above the first heading.
 

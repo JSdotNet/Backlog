@@ -792,6 +792,52 @@ const IMAGE_VIEW = {
         `# Orders\n\n${meta({ c4: '[shop.api.orders]' })}\n\n## Structure\n\n![Orders code](c4:orders-code)\n`,
 };
 
+/** An invariant naming the code rule that enforces it (devbook contract 41), and one that names none. */
+const RULE_INVARIANTS = {
+    '.devbook/domain/inbox/domain.inbox-item.invariants.md': [
+        '# Inbox item invariants',
+        '',
+        meta({ type: 'invariants' }),
+        '',
+        '## Invariant: A captured item keeps its text',
+        '',
+        meta({ type: 'invariant', tests: 'unit:dotnet:Inbox.Tests.Keeps_text', rule: 'inbox.inbox-item.keeps-text' }),
+        '',
+        '## Invariant: An item is triaged once',
+        '',
+        meta({ type: 'invariant' }),
+        '',
+    ].join('\n'),
+};
+
+test('an invariant\'s rule is a node attribute, queryable by its id', async () => {
+    const root = await writeFixture();
+    const target = join(root, '_meta', 'devbook.db');
+    try {
+        for (const [relPath, content] of Object.entries(RULE_INVARIANTS)) {
+            const file = join(root, ...relPath.split('/'));
+            await mkdir(dirname(file), { recursive: true });
+            await writeFile(file, content, 'utf8');
+        }
+        await buildDatabase(root, target, await fixtureGenerator(root));
+
+        const db = new DatabaseSync(target, { readOnly: true });
+        try {
+            const rules = db.prepare("SELECT node_id, value FROM node_attribute WHERE name = 'rule'").all();
+            assert.deepEqual(rules.map((row) => ({ ...row })), [
+                {
+                    node_id: '.devbook/domain/inbox/domain.inbox-item.invariants.md#invariant-a-captured-item-keeps-its-text',
+                    value: 'inbox.inbox-item.keeps-text',
+                },
+            ]);
+        } finally {
+            db.close();
+        }
+    } finally {
+        await rm(root, { recursive: true, force: true });
+    }
+});
+
 test('a C4 image view keeps its generated source as a node attribute', async () => {
     const root = await writeFixture();
     const target = join(root, '_meta', 'devbook.db');

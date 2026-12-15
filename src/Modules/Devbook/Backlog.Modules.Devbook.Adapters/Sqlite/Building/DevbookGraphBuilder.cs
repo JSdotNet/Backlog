@@ -286,6 +286,11 @@ internal static partial class DevbookGraphBuilder
         var tests = DevbookMarkdown.AsList(meta.GetValueOrDefault("tests"));
         if (tests.Count > 0) node.Attributes.Add(("tests", tests));
 
+        // An invariant's `rule` (devbook contract 41): the id of the code rule
+        // that enforces it, after `tests` as the writer's list puts it.
+        var rule = DevbookMarkdown.AsList(meta.GetValueOrDefault("rule"));
+        if (rule.Count > 0) node.Attributes.Add(("rule", rule));
+
         // The workspace elements a block names: edges, drawn once the model is read.
         foreach (var field in DevbookC4Graph.Fields)
         {
