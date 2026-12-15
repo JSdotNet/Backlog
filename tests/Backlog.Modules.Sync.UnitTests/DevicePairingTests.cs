@@ -1,6 +1,7 @@
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Features;
 using Backlog.Modules.Sync.Features.DescribeOwner;
 using Backlog.Modules.Sync.Features.IssueDeviceToken;
 using Backlog.Modules.Sync.Features.IssuePairingCode;
@@ -69,7 +70,7 @@ public class DevicePairingTests
     {
         var result = Assert.IsType<Error>((await _sync.Register.Handle(new RegisterFirstDeviceCommand("   "), Cancellation)).Value);
 
-        Assert.Equal(SyncErrorCodes.DeviceNameRequired, result.Code);
+        Assert.Equal(DeviceName.DeviceHasAName.Id, result.Code);
         Assert.Equal(ErrorType.Validation, result.Type);
     }
 
@@ -185,7 +186,7 @@ public class DevicePairingTests
         var second = Assert.IsType<Error>((await _sync.Redeem.Handle(
             new RedeemPairingCodeCommand(issued.Code, "Tablet"), Cancellation)).Value);
 
-        Assert.Equal(SyncErrorCodes.PairingCodeUsed, second.Code);
+        Assert.Equal(RedeemPairingCodeCommandHandler.CodeBurnedBeforeDeviceAdded.Id, second.Code);
         Assert.Equal(ErrorType.Conflict, second.Type);
         Assert.Equal(2, await _sync.Devices.CountByOwner(scope.OwnerId, Cancellation));
     }

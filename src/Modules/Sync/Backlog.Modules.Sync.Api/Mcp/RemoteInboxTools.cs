@@ -107,9 +107,10 @@ public sealed class RemoteInboxTools(
             ? new OwnerId(owner)
             : throw new McpException("This call carries no owner.");
 
-    /// <summary>A refusal as the tool's error result: its code and message, and nothing of the
-    /// request.</summary>
-    private static McpException Failure(Error error) => new(error.ToString());
+    /// <summary>A refusal as the tool's error result: its published code and message, and
+    /// nothing of the request. A rule id is mapped to the code this tool has always answered
+    /// with (<see cref="SyncPublishedCodes"/>, local ADR 0079 §3).</summary>
+    private static McpException Failure(Error error) => new(error.Published().ToString());
 }
 
 /// <summary>What <c>capture_to_inbox</c> answers: the capture as stored, and whether this call
