@@ -1817,7 +1817,10 @@ When the same task was edited on two devices, the system SHALL keep on both the 
 
 #### Scenario: Two edits to one task
 
-Proved by: ../sync/scenarios.md#two-edits-made-apart-end-on-the-later-one
+- **Given** a task edited on the desktop while the devices could not sync
+- **When** the same task is edited later on the phone
+- **And** the devices sync
+- **Then** both devices hold the phone's copy of the task, whole
 
 ### Requirement: A synced change waits for the editing to end
 

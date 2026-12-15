@@ -6358,7 +6358,15 @@ a.pull-request-detail-checks__name:hover {
         overflow: visible;
     }
 
-    .workspace-surface > .devbook-stack > .devbook-stack__body:not(.devbook-stack__body--without-menu):not(:has(.tech-devbook-pane)) > .devbook-stack__section {
+    /* The body is the library's split now (DevbookPane.razor), so the section
+       sits in its end pane, and both panes clip at the body's height in the
+       chrome's own rules: they grow and show what they hold here too. */
+    .workspace-surface > .devbook-stack > .devbook-stack__body:not(.devbook-stack__body--without-menu):not(:has(.tech-devbook-pane)) > .split-pane__start,
+    .workspace-surface > .devbook-stack > .devbook-stack__body:not(.devbook-stack__body--without-menu):not(:has(.tech-devbook-pane)) > .split-pane__end {
+        overflow: visible;
+    }
+
+    .workspace-surface > .devbook-stack > .devbook-stack__body:not(.devbook-stack__body--without-menu):not(:has(.tech-devbook-pane)) > .split-pane__end > .devbook-stack__section {
         overflow: visible;
     }
 }

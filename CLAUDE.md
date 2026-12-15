@@ -104,8 +104,8 @@ checks failed and that no session watches (local ADR 0038 §6); the fixer meets 
 beside the gate.
 `orchestrator` (`backlog-herdr`) is the same dispatcher for herdr, started as
 `/loop /backlog-herdr:orchestrator` in a pinned herdr tab: each session it starts is a herdr tab in
-its own worktree whose whole prompt is the same fixed brief, so it too is no flow and adds no path
-beside the gate.
+its own worktree whose whole prompt is the same fixed brief, a plan brief mapped to
+`/backlog-herdr:execute-plan` with its tag and landing kept, so it too is no flow and adds no path beside the gate.
 `project-manager` (`backlog-herdr`) is started by the person once per repository, as
 `/loop /backlog-herdr:project-manager` in a pinned herdr tab (local ADR 0080 §2), and changes no
 file: it queues a session request for a ready entry — which the orchestrator starts on the same

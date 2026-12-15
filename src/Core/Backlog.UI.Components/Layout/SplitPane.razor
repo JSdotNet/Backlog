@@ -24,10 +24,11 @@
 @* data-pane-orientation tells the resizer which pointer axis to read and which
    box dimension to measure, for the same reason the anchor is an attribute: the
    grid's direction (the split-pane--vertical class) and the drag's are one
-   decision. data-pane-min goes out on a vertical split only. The resizer's
-   horizontal drag floor has always been its own 24rem, and a height floor that
-   size would be most of a map, so the stacked split hands over its own while the
-   side-by-side one keeps the floor it has. *@
+   decision. data-pane-min hands the resizer MinRem on either orientation, so the
+   pointer drag stops at the same floor as the keyboard resize and aria-valuemin.
+   The resizer's own 24rem floor is only a fallback for a layout that names none:
+   kept for a side-by-side split, it held a narrow column such as the Devbook menu
+   well above the width it is declared to reach. *@
 @* The separator's keydown carries no preventDefault: an unconditional one refused
    Tab and Shift+Tab as well and made the separator a keyboard trap, and one bound
    to state is a key late. components.js refuses the default of exactly the keys
@@ -37,7 +38,7 @@
      data-pane-split="true"
      data-pane-anchor="@AnchorAttribute"
      data-pane-orientation="@OrientationAttribute"
-     data-pane-min="@(IsVertical ? Rem(MinRem) : null)"
+     data-pane-min="@Rem(MinRem)"
      data-pane-owner="@(UseJsResizer ? _ownerId : null)"
      style="--split-pane-fixed: @Rem(DrawnWidthRem)rem"
      @attributes="AdditionalAttributes">

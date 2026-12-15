@@ -6,7 +6,7 @@ argument-hint: "[path to the Brain folder; default the working directory]"
 
 # Tend the Second Brain
 
-Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled: read by its absolute path with the file-read tool, not a shell command.
+Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled: read by its absolute path with the file-read tool, not a shell command. A `backlog-desktop/` path is in that sibling plugin: `../../../backlog-desktop/` in a checkout of this repository, else the newest version folder under `../../../../backlog-desktop/` where the host installed it.
 
 The Brain is the argument's folder, else the working directory; its own files are the only rules. **Human input** is every
 file this skill did not write or step 3 put in the inbox area: never change its words. A **copy** files an input or an item.
@@ -14,7 +14,7 @@ file this skill did not write or step 3 put in the inbox area: never change its 
 ## Each tick
 
 0. **Check in.** Under `/loop` only, per `../../resources/standing-session.md#check-in`, `sessionId`
-   `${CLAUDE_SESSION_ID}`; no interval → pace ticks at 30 min. First unpaused turn: mark it per its `#mark`.
+   `${CLAUDE_SESSION_ID}`; no interval → 30 min. First unpaused turn, `backlog-desktop` loaded: mark it per `backlog-desktop/resources/mark-session.md`.
 1. **Rules.** Read, at the root, `AGENTS.md` — else `CLAUDE.md` — and `CONVENTIONS.md`, and what they point at that the work
    needs; in a session that read them, again only when one changed. Neither → stop. Rules disagree → a folder's own governs it.
 2. **Find** the work: each `.md` file in the inbox area the rules name — one a copy already cites gets only step 5's stamp

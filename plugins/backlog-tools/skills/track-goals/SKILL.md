@@ -6,7 +6,7 @@ argument-hint: "[weekly] [blocked=2] [failing=1]"
 
 # Track the goals
 
-Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled: read by its absolute path with the file-read tool, not a shell command.
+Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled: read by its absolute path with the file-read tool, not a shell command. A `backlog-desktop/` path is in that sibling plugin: `../../../backlog-desktop/` in a checkout of this repository, else the newest version folder under `../../../../backlog-desktop/` where the host installed it.
 
 Goals and impediments are Work's (local ADR 0075): a refusal names a `work.*` code. A goal **holds** a plan (and each entry with its `+tag`), a task (and its linked pull requests) or a pull request. Backlog's store is the
 only state: a tick over unchanged work changes nothing. Arguments [defaults]: `weekly` (a week, worded for a stakeholder), `blocked` [2]
@@ -14,8 +14,8 @@ worked days, `failing` [1] day of failed checks. **Attended** is a run the perso
 
 ## Each tick
 
-0. **Mark.** No `backlog` server → say so, stop. Under `/loop`, first turn only: mark this session per
-   `../../resources/standing-session.md`.
+0. **Mark.** No `backlog` server → say so, stop. Under `/loop`, first turn only, with `backlog-desktop` loaded: mark this session per
+   `backlog-desktop/resources/mark-session.md`, its title in `../../resources/standing-session.md`.
 1. **Read** `read_iterations` (`length: week` with `weekly`): windows, standings, impediments; and `list_goals`: what each goal holds, by
    `id`. Repositories: this remote's and each a held item names.
 2. **Candidates**, per repository: tasks in progress (`list_entries`); pull requests (`gh pr list --repo <owner/name> --state all --search

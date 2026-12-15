@@ -92,7 +92,7 @@ public static class AppFeatures
             DevbookFeatures.BehaviourView,
             "Behaviour view",
             "Read a domain context's features, requirements and journeys as one graph: one Behaviour row per context replaces its Features and Requirements rows, and opens a page you can read from any of the three, each with how far its proof reached. Off, the Features and Requirements rows stay as they are.",
-            Status: AppFeatureStatus.Dev),
+            Status: AppFeatureStatus.Beta),
         new(
             DevPcFeatures.SystemTools,
             "System tools",

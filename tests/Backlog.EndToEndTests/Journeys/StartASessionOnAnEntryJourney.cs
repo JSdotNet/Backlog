@@ -34,20 +34,14 @@ public sealed partial class StartASessionOnAnEntryJourney
     [Fact(Timeout = 20 * 60 * 1000)]
     public async Task Start_a_session_on_an_entry()
     {
-        Assert.SkipUnless(
-            Environment.GetEnvironmentVariable("BACKLOG_E2E") == "1",
-            "Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).");
+        E2EBrowser.SkipUnlessEnabled();
 
         var cancellationToken = TestContext.Current.CancellationToken;
         var appHost = AspireAppHost.ForThisWorktree();
         await appHost.WaitHealthyAsync(DesktopHarness.Resource, TimeSpan.FromMinutes(10), cancellationToken);
 
         using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
-        {
-            Headless = Environment.GetEnvironmentVariable("BACKLOG_E2E_HEADED") != "1",
-            Channel = Environment.GetEnvironmentVariable("BACKLOG_E2E_BROWSER_CHANNEL") is { Length: > 0 } channel ? channel : null,
-        });
+        await using var browser = await E2EBrowser.LaunchAsync(playwright);
         var desktop = await DesktopHarness.OpenAsync(browser, appHost, cancellationToken);
         using var mcp = await HarnessMcp.ConnectAsync(appHost, cancellationToken);
         var run = JourneyRun.Start<StartASessionOnAnEntryJourney>(desktop.Page);
@@ -90,8 +84,10 @@ public sealed partial class StartASessionOnAnEntryJourney
                 JsonNode? received = null;
                 await run.StepAsync("Given the person moved the entry's request to the top of the session queue", async () =>
                 {
+                    // A row draws its Move controls only while another request waits
+                    // beside it; alone, the request is already at the top.
                     var top = QueueRow(desktop, started).GetByTestId("session-queue-move-top");
-                    if (await top.IsEnabledAsync()) await top.ClickAsync();
+                    if (await top.CountAsync() > 0 && await top.IsEnabledAsync()) await top.ClickAsync();
                     await Expect(desktop.Page.GetByTestId("session-queue-row").First).ToContainTextAsync(started);
                 });
                 await run.StepAsync("When a dispatcher waiting on the listener receives the request", async () =>

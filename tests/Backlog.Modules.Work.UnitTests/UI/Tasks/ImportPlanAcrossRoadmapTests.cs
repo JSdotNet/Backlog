@@ -287,6 +287,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
     [Fact]
     public async Task Hours_on_a_planned_task()
     {
+        // Given a plan whose window the Calendar draws, and a task of that plan
         await ImportAsync(RoadmapDocument);
         await ImportAsync(TaskDocument);
         var today = DateOnly.FromDateTime(DateTime.Now);
@@ -299,6 +300,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
                 .First(entry => entry.Title == "First step").Id;
         }
 
+        // When six hours are set on the task, through the Calendar's Tasks port, on the window's first day
         using (var scope = _provider.CreateScope())
         {
             var refusal = await scope.ServiceProvider.GetRequiredService<ICalendarTasks>()
@@ -306,6 +308,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
             Assert.Null(refusal);
         }
 
+        // Then the task holds the hours and the plan's window is where it was
         // The hours were kept, so the window below stands still with them on the task.
         using (var scope = _provider.CreateScope())
         {

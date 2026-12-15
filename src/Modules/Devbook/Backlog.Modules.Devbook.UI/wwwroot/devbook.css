@@ -29,22 +29,6 @@
     }
 }
 
-/* The Domain view's Demo strip (local ADR 0047), above the page: its buttons in a
-   row, wearing the default control tone
-   (.devbook/design/color-scheme.md#domain-view-element-tones), and each demo
-   shown below them. */
-.domain-view__demos {
-    display: grid;
-    gap: var(--spacing-sm);
-    margin-bottom: var(--spacing-md);
-}
-
-.domain-view__demo-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--spacing-sm);
-}
-
 /* Unit view | As written, above the page, and in As written the chips naming the
    page's files: each a fused group of the library's toggle buttons, set apart
    from what follows by the page's own rhythm. */
@@ -59,8 +43,8 @@
 }
 
 /* The Context map page fits its map to the section (ContextMapView's Fit): the
-   section hands its height to the view, and the view, under its demos, to the
-   page, whose Map | List row also carries the Unit view | As written group.
+   section hands its height to the view, and the view to the page, whose
+   Map | List row also carries the Unit view | As written group.
    Each keeps its automatic least height, so a map that cannot shrink to the
    room left runs on and the section scrolls as before. Only while Map is open: List reads at its own length. The
    section rule skips `hidden`, which a display rule would otherwise override. */
@@ -76,8 +60,24 @@
     align-items: flex-start;
 }
 
-.domain-view:has(.context-map-page--fit) > .domain-view__demos {
-    align-self: stretch;
+/* A demo chosen in the Reading group stands in the page's place at the height
+   the section has left, the way the Context map's fit does: the section hands
+   its height to the view, and the view to the demo (DemoView's Fill), which
+   keeps a least height of its own so a short pane scrolls as before. */
+.devbook-stack__section:not([hidden]):has(> .domain-view--demo) {
+    display: flex;
+    flex-direction: column;
+}
+
+.domain-view--demo {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.domain-view--demo > .domain-view__modes {
+    align-self: flex-start;
 }
 
 /*
@@ -4575,7 +4575,7 @@
     scrollbar-gutter: auto;
 }
 
-.devbook-stack:has(> .devbook-stack__body > .devbook-stack__section > .devbook-pane--arc42 > .arc42-surface) {
+.devbook-stack:has(> .devbook-stack__body > .split-pane__end > .devbook-stack__section > .devbook-pane--arc42 > .arc42-surface) {
     gap: var(--spacing-sm);
 }
 

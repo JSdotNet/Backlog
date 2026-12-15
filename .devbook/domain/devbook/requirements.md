@@ -299,8 +299,9 @@ While [Devbook status](context.md#devbook-status) is on, the system SHALL show a
 #### Scenario: A decision record
 
 - **Given** Devbook status is on
-- **And** an assistant set a decision record to `proposed`, then to `decided` in a later pull request
-- **When** the reader opens the record
+- **And** an assistant set a decision record to `proposed`
+- **And** a later pull request set it to `decided`
+- **When** the reader opens it
 - **Then** it shows `decided` with who set it and when
 - **And** it offers no state to pick
 
@@ -660,6 +661,41 @@ The read view SHALL show a remark left on a named branch only while that branch 
 - **Then** only the remark left on `feature/remark-kinds` shows
 - **And** a new remark is kept under that branch
 
+### Requirement: The menu marks a page that has remarks, open apart from resolved
+
+```meta
+type: requirement
+related: [.devbook/domain/devbook/domain.md#remark, .devbook/design/interaction-guidelines.md#devbook-status-marks]
+tests: [unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookRemarkTallyTests.Open_and_resolved_remarks_are_counted_apart, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookRemarkTallyTests.A_draft_and_a_tombstone_count_as_neither, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookRemarkTallyTests.No_remarks_is_none, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookRemarkTallyTests.Two_tallies_add_up, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_section_row_is_asked_about_under_its_areas_folder, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_domain_unit_row_is_asked_about_its_file, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_review_folder_row_is_asked_about_under_the_review_folder, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.An_instructions_row_is_asked_about_as_it_is, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_brain_row_a_message_and_a_folder_that_is_no_page_are_asked_about_nothing, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_folder_whose_row_opens_its_own_page_is_asked_about_that_page, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_page_shows_its_open_and_resolved_remarks, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.Only_the_branch_being_read_counts, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_remark_left_through_the_relocated_folder_marks_the_row, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_review_folder_file_a_section_also_reads_shows_the_sections_remark, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_folder_with_an_open_remark_beneath_it_shows_the_summed_open_count, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_folder_with_only_resolved_remarks_beneath_it_shows_them_resolved, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_folder_with_nothing_beneath_it_shows_nothing, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_file_two_rows_open_counts_once_in_the_folder_above, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_brain_tree_is_never_marked, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.Paths_are_tallied_by_the_spelling_they_were_asked_in_and_unmarked_ones_are_left_out, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRemarkMarkTests.Pages_with_open_and_with_resolved_remarks_are_marked_apart_and_a_page_without_is_not, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRemarkMarkTests.A_folder_carries_the_mark_of_the_pages_beneath_it, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRemarkMarkTests.A_remark_left_after_the_menu_is_drawn_marks_its_page_and_resolving_it_quietens_the_mark, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRemarkMarkTests.A_parent_render_with_unchanged_parameters_does_not_read_the_store, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRemarkMarkTests.A_named_branch_shows_only_that_branchs_remarks, unit:dotnet:Backlog.Desktop.UI.UnitTests.Arc42SurfaceNavigationRemarkTests.A_chapter_with_open_remarks_carries_the_count_and_one_with_resolved_remarks_the_ring, unit:dotnet:Backlog.Desktop.UI.UnitTests.Arc42SurfaceNavigationRemarkTests.A_chapter_holding_a_list_carries_the_remarks_folded_under_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.Arc42SurfaceNavigationRemarkTests.A_record_line_carries_its_own_remarks, unit:dotnet:Backlog.Desktop.UI.UnitTests.Arc42SurfaceNavigationRemarkTests.A_fold_standing_in_for_a_missing_chapter_says_its_lists_remarks]
+```
+
+The Devbook menu and the arc42 navigation SHALL mark each non-Brain row whose pages hold remarks on the branch read: the summed open count while any is open, else a resolved mark, kept current as remarks change.
+
+#### Scenario: Open, resolved and none
+
+- **Given** `05-building-block-view.md` has two open remarks and one resolved
+- **And** `08-crosscutting-concepts.md` has one resolved remark
+- **And** `09-architecture-decisions.md` has none
+- **When** the reader opens the Devbook menu
+- **Then** Building blocks shows "2"
+- **And** Cross-cutting concepts shows the resolved mark
+- **And** Architecture decisions shows no mark
+
+#### Scenario: A folder rolls up
+
+- **Given** one page in a folder has one open remark
+- **And** another page in it has two open remarks
+- **And** a third page in it has only resolved remarks
+- **When** the folder is collapsed in the Devbook menu
+- **Then** the folder row shows "3"
+
+#### Scenario: Resolving the last open remark
+
+- **Given** a page whose only open remark is shown as "1" in the Devbook menu
+- **When** the reader resolves that remark
+- **Then** the page row shows the resolved mark with no count
+- **And** the menu was not reopened
+
 ### Requirement: A remark keeps the passage the reader selected
 
 ```meta
@@ -902,7 +938,7 @@ The system SHALL list a boundary's claims under the first flag that blocks each,
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_claims_title_and_proof_link_open_its_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_claim_opened_from_Quality_opens_its_Proof_fold_and_every_other_stays_folded, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_fold_stays_folded_when_no_claim_was_opened]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_claims_title_and_proof_link_open_its_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_claim_opened_from_Quality_opens_its_Proof_fold_and_every_other_stays_folded, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_fold_stays_folded_when_no_claim_was_opened, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBehaviourPageTests.Opening_a_claim_from_Quality_with_the_behaviour_view_on]
 ```
 
 The system SHALL open, from a claim's title or its "Proof on the chapter →" link, the claim's chapter with that chapter's Proof fold open, and give a claim no page of its own on the Quality tab.
@@ -913,6 +949,16 @@ The system SHALL open, from a claim's title or its "Proof on the chapter →" li
 - **When** the reader presses "Proof on the chapter →" on its row
 - **Then** its requirements file opens as written at that heading
 - **And** that requirement's Proof fold is open and every other is folded
+
+#### Scenario: Opening a claim from Quality with the behaviour view on
+
+- **Given** the behaviour view is on
+- **When** the reader presses a claim's "Proof on the chapter →"
+- **Then** its file opens as written
+- **And** its Proof fold opens
+- **And** Unit view | As written is drawn
+- **When** the reader picks Unit view
+- **Then** the Behaviour page opens
 
 ### Requirement: Without a trace Quality keeps the claims and their check flags
 
@@ -928,7 +974,9 @@ The system SHALL, when `evidence/main` holds no trace, list each claim with its 
 - **Given** `evidence/main` holds no `trace.json`
 - **When** the reader opens a context on the Quality tab
 - **Then** it reads "No trace on evidence/main"
-- **And** each row shows linked or no test, its check flags, and no proof mark
+- **And** each row shows whether a test is linked
+- **And** each row shows its check flags
+- **And** no row shows a proof mark
 
 ## Choosing where the devbook is read from
 
@@ -1135,16 +1183,16 @@ The system SHALL switch the source when the field is left only if its text names
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSourceStatusTests.Nothing_is_said_about_the_source_until_somebody_switches_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSourceStatusTests.Switching_to_a_branch_says_the_branch_is_being_read_as_a_snapshot, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSourceStatusTests.Switching_back_to_the_clone_says_the_clone_is_being_read, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSourceStatusTests.A_refusal_on_a_branch_puts_the_branch_back_and_says_why_under_the_strip, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSourceSelectionTests.A_repository_reading_a_branch_says_so_and_says_it_is_read_only]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSourceStatusTests.The_source_field_says_what_it_reads_in_its_tooltip, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSourceStatusTests.Switching_to_a_branch_puts_the_snapshot_sentence_in_the_source_tooltip, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSourceStatusTests.Switching_back_to_the_clone_puts_the_clone_sentence_in_the_source_tooltip, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSourceStatusTests.A_refusal_on_a_branch_puts_the_branch_back_and_says_why_under_the_strip, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSourceSelectionTests.A_repository_reading_a_branch_says_so_and_says_it_is_read_only]
 ```
 
-The system SHALL say under the area strip, after the reader switches the source, whether the pane now reads the local clone or a read-only branch snapshot.
+The system SHALL say in the source field's tooltip whether the pane reads the local clone, which can be edited, or a read-only branch snapshot.
 
 #### Scenario: Switching to a branch
 
 - **Given** the pane reads the clone of `backlog`
 - **When** the reader switches the source to `main`
-- **Then** the strip says `main` is read as a snapshot
+- **Then** the source field's tooltip says `main` is read as a read-only snapshot
 - **And** the chapters cannot be edited
 
 ## Reviewing what a branch changed
@@ -2354,13 +2402,13 @@ type: requirement
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewDemoTests.The_Features_page_shows_a_Demo_button_that_shows_its_demo_with_the_places_its_chapters_name, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuDomainUnitsTests.Draws_no_row_for_invariants_dependencies_demo_or_underscore_files]
 ```
 
-The system SHALL offer a `*.demo.html` file as a Demo button on the page it belongs to and give it no row of its own.
+The system SHALL offer a `*.demo.html` file as a Demo option of the view switch on the page it belongs to and give it no row of its own.
 
 #### Scenario: A page with a demo
 
 - **Given** a context holding `features.md` and `features.demo.html`
 - **When** the reader opens Features
-- **Then** the page offers a Demo button
+- **Then** the page offers a Demo option
 - **And** the menu has no row for the demo
 
 ### Requirement: Dependencies are the neighbours atop the context's page

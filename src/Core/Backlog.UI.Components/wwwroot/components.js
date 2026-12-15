@@ -3234,8 +3234,8 @@
         return layout.getAttribute('data-pane-orientation') === 'vertical';
     }
 
-    // The floor a drag stops at. A stacked split names its own, because a 24rem
-    // height is most of a map; a side-by-side one keeps the floor it always had.
+    // The floor a drag stops at: the one the split names (SplitPane names its
+    // MinRem on either orientation), else the 24rem fallback.
     function backlogPaneMinRem(layout) {
         const named = parseFloat(layout.getAttribute('data-pane-min') ?? '');
         return Number.isFinite(named) ? named : BACKLOG_PANE_MIN_REM;

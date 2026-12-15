@@ -34,7 +34,9 @@ public class ModuleStylesheetTests
     private const string DevbookScrollBody =
         ".workspace-surface > .devbook-stack > .devbook-stack__body:not(.devbook-stack__body--without-menu):not(:has(.tech-devbook-pane))";
 
-    private const string DevbookScrollSection = DevbookScrollBody + " > .devbook-stack__section";
+    /// <summary>The section in the body's end pane: the body is the library's
+    /// split (DevbookPane.razor), with the menu in its start pane.</summary>
+    private const string DevbookScrollSection = DevbookScrollBody + " > .split-pane__end > .devbook-stack__section";
 
     /// <summary>The Devbook pane, with the Brain's mode on it, renders on the
     /// desktop only: the MAUI head, the web harness and a window of its own
@@ -202,6 +204,7 @@ public class ModuleStylesheetTests
             [
                 ".devbook-stack__section:has(> .tech-devbook-pane)",
                 ".devbook-stack__section:not([hidden]):has(> .domain-view .context-map-page--fit)",
+                ".devbook-stack__section:not([hidden]):has(> .domain-view--demo)",
                 ".devbook-stack__section > .folder-devbook",
                 ".devbook-stack__section > .devbook-pane--arc42 .arc42-devbook-layout.arc42-devbook-layout--record",
                 ".devbook-stack__section > .devbook-pane--arc42 .arc42-devbook-layout--record > .devbook-record-model",
@@ -212,7 +215,7 @@ public class ModuleStylesheetTests
                 ".devbook-stack__body--without-menu .tech-devbook-pane",
                 ".devbook-stack__section > .devbook-pane--arc42:has(> .arc42-surface)",
                 ".devbook-stack__section:has(> .devbook-pane--arc42 > .arc42-surface)",
-                ".devbook-stack:has(> .devbook-stack__body > .devbook-stack__section > .devbook-pane--arc42 > .arc42-surface)",
+                ".devbook-stack:has(> .devbook-stack__body > .split-pane__end > .devbook-stack__section > .devbook-pane--arc42 > .arc42-surface)",
                 ".devbook-stack__section > .devbook-pane--arc42 > .arc42-surface",
                 ".devbook-stack__section > .devbook-pane--arc42 > .arc42-surface > .c4-zoom-explorer--surface",
                 ".devbook-stack__section > .devbook-pane--arc42 .arc42-surface .arc42-devbook-layout",

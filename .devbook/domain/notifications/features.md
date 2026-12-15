@@ -78,7 +78,7 @@ are described under [Owner screens](context.md#owner-screens).
 
 ```meta
 type: feature
-related: [.devbook/domain/notifications/requirements.md#answering-from-another-device, .devbook/arc42/06-runtime-view.md#notification-reply, .devbook/domain/notifications/context.md#owner-screens, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/domain/notifications/scenarios.md#answer-an-agents-question, .devbook/domain/notifications/scenarios.md#approve-a-run-from-the-phone]
+related: [.devbook/domain/notifications/requirements.md#answering-from-another-device, .devbook/arc42/06-runtime-view.md#notification-reply, .devbook/domain/notifications/context.md#owner-screens, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md#history, .devbook/domain/notifications/scenarios.md#answer-an-agents-question, .devbook/domain/notifications/scenarios.md#approve-a-run-from-the-phone]
 ```
 
 ```mermaid
@@ -102,7 +102,7 @@ it is online, because
 On the phone, the Notifications screen pages through what waits, one card at a
 time. A card draws the body and takes the answer, typed or dictated, and a reply
 made offline goes once the phone is back online. An alert
-[has no Dismiss yet](../../arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md#history).
+has no Dismiss yet.
 [Two filters narrow the pager](requirements.md#requirement-the-phone-filters-its-notifications-by-system-and-repository).
 A push brings each new or changed notification to the tray, where a short question
 is answered in place. The phone's screens are in [Owner screens](context.md#owner-screens).
