@@ -316,10 +316,10 @@ context's features, requirements and journeys as one graph; see
 requirements file then opens that page on the node it names. Off, the menu lists
 Features and Requirements as before.
 
-It ships on and marked `DEV` while the owner tries the graph against the two pages
-it replaces. Only the Domain area's menu and its pages read it. The menu is drawn
-again when it changes, with no restart. The flag is retired when the owner decides
-whether the graph replaces the two pages or is removed.
+It ships on and marked `DEV`. For one release it is the way back: switched off, the
+menu lists the two pages the graph replaces. Only the Domain area's menu and its
+pages read it. The menu is drawn again when it changes, with no restart. The flag
+is retired after that release.
 
 ## Over MCP
 

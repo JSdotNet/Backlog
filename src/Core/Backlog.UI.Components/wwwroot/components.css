@@ -33529,6 +33529,13 @@ g.c4-diagram__edge-label.c4-diagram__edge--related text {
     gap: var(--spacing-sm);
 }
 
+.domain-behaviour__folds {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--spacing-xs);
+}
+
 .domain-behaviour__title {
     margin: 0;
     font-family: var(--font-family-heading);

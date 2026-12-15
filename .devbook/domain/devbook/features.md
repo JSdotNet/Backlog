@@ -318,8 +318,8 @@ related: [.devbook/domain/devbook/requirements.md#behaviour-view, .devbook/domai
 
 Read a context's features, requirements and journeys as one graph from one menu
 row. Start from a feature, a requirement or a journey; every node unfolds from its
-first line. Each requirement shows how far its proof reached, and a case a journey
-walks shows that part's screenshot instead of its steps.
+first line, a level at a time, and folds back at once. Each requirement shows how
+far its proof reached, and a case a journey walks shows that part's screenshot.
 
 ## Instruction optimization
 

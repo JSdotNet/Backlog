@@ -13,6 +13,10 @@
     what it proves. A case a part walks shows Proved by and that part's shot instead of
     its steps, and opens the journey root at the part.
 
+    Under the header, "Unfold one level" unfolds every folded node the root draws, so
+    each press reads one level deeper, and "Fold all" folds every node back. Each
+    shows only while it has something to do.
+
     The source line under the header says where the proof came from (Callout): the
     evidence ref, quiet; the run committed beside scenarios.md, in the warning tone; or
     nothing yet. The graph is the host's (DomainBehaviour), so the storybook draws what
@@ -31,6 +35,20 @@
             }
         </ButtonGroup>
     </header>
+
+    @if (CanUnfold || CanFold)
+    {
+        <div class="domain-behaviour__folds" data-testid="domain-behaviour-folds">
+            @if (CanUnfold)
+            {
+                <AppButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" TestId="domain-behaviour-unfold" OnClick="UnfoldOneLevel">Unfold one level</AppButton>
+            }
+            @if (CanFold)
+            {
+                <AppButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" TestId="domain-behaviour-fold-all" OnClick="FoldAll">Fold all</AppButton>
+            }
+        </div>
+    }
 
     @if (!string.IsNullOrWhiteSpace(Graph.SourceLine))
     {
@@ -224,6 +242,68 @@
         if (open) _open.Add(key);
         else _open.Remove(key);
     }
+
+    /// <summary>Every node the current root draws, with whether it is unfolded: the
+    /// top level always, and below a node only while that node is unfolded.</summary>
+    private IEnumerable<(string Key, bool Open)> Shown()
+    {
+        IEnumerable<(string, bool)> RequirementNodes(DomainBehaviourRequirement requirement)
+        {
+            var key = RequirementKey(requirement.Key);
+            yield return (key, IsOpen(key));
+            if (!IsOpen(key)) yield break;
+            foreach (var @case in requirement.Cases)
+            {
+                var caseKey = CaseKey(requirement.Key, @case.Anchor);
+                yield return (caseKey, IsOpen(caseKey));
+            }
+        }
+
+        switch (_root)
+        {
+            case DomainBehaviourRoot.Features:
+                foreach (var feature in Graph.FeatureGroups.SelectMany(group => group.Features))
+                {
+                    var key = FeatureKey(feature.Key);
+                    yield return (key, IsOpen(key));
+                    if (!IsOpen(key)) continue;
+                    foreach (var node in feature.Requirements.SelectMany(RequirementNodes)) yield return node;
+                }
+
+                break;
+            case DomainBehaviourRoot.Requirements:
+                foreach (var node in Graph.ByFeature(_rung).SelectMany(group => group.Requirements).SelectMany(RequirementNodes)) yield return node;
+                break;
+            default:
+                foreach (var journey in Graph.Journeys)
+                {
+                    var key = JourneyKey(journey.Key);
+                    yield return (key, IsOpen(key));
+                    if (!IsOpen(key)) continue;
+                    foreach (var part in journey.Parts)
+                    {
+                        var partKey = PartKey(journey.Key, part.Anchor);
+                        yield return (partKey, IsOpen(partKey));
+                    }
+                }
+
+                break;
+        }
+    }
+
+    private bool CanUnfold => Shown().Any(node => !node.Open);
+
+    private bool CanFold => Shown().Any(node => node.Open);
+
+    /// <summary>Unfolds every folded node the root draws, so each press reads one
+    /// level deeper: features, then their requirements, then their cases.</summary>
+    private void UnfoldOneLevel()
+    {
+        foreach (var (key, _) in Shown().Where(node => !node.Open).ToList()) _open.Add(key);
+    }
+
+    /// <summary>Folds every node back to its first line, on every root.</summary>
+    private void FoldAll() => _open.Clear();
 
     private static string FeatureKey(string key) => "f|" + key;
 
