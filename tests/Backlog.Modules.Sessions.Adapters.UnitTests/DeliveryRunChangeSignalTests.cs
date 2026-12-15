@@ -69,7 +69,7 @@ public sealed class DeliveryRunChangeSignalTests : IDisposable
         await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, sessionId: "session-a", cancellationToken: Cancellation);
         _raised = 0;
 
-        var resumed = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, sessionId: "session-b", cancellationToken: Cancellation);
+        var resumed = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, sessionId: "session-b", cancellationToken: Cancellation).OkAsync();
 
         Assert.True(resumed.Resumed);
         Assert.Equal(1, _raised);
@@ -84,7 +84,7 @@ public sealed class DeliveryRunChangeSignalTests : IDisposable
         await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, sessionId: "session-a", cancellationToken: Cancellation);
         _raised = 0;
 
-        var resumed = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, sessionId: "session-a", cancellationToken: Cancellation);
+        var resumed = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, sessionId: "session-a", cancellationToken: Cancellation).OkAsync();
 
         Assert.True(resumed.Resumed);
         Assert.Equal(0, _raised);
@@ -152,8 +152,8 @@ public sealed class DeliveryRunChangeSignalTests : IDisposable
         await Assert.ThrowsAsync<InvalidOperationException>(() => surface.UpdateStageAsync(Worktree, "run-unknown", 0, "in_progress", cancellationToken: Cancellation));
         await Assert.ThrowsAsync<InvalidOperationException>(() => surface.RecordPromptAsync(Worktree, "run-unknown", "Hello.", cancellationToken: Cancellation));
         await Assert.ThrowsAnyAsync<ArgumentException>(() => surface.SetRunContextAsync(Worktree, " ", changeKind: "feature", cancellationToken: Cancellation));
-        await Assert.ThrowsAnyAsync<ArgumentException>(() => surface.FinishRunAsync(Worktree, run, "in_progress", cancellationToken: Cancellation));
-        await Assert.ThrowsAnyAsync<ArgumentException>(() => surface.UpdateStageAsync(Worktree, run, 99, "in_progress", cancellationToken: Cancellation));
+        await surface.FinishRunAsync(Worktree, run, "in_progress", cancellationToken: Cancellation).RefusedAsync();
+        await surface.UpdateStageAsync(Worktree, run, 99, "in_progress", cancellationToken: Cancellation).RefusedAsync();
         await Assert.ThrowsAnyAsync<ArgumentException>(() => surface.StartRunAsync(Worktree, " ", "Run", Stages, cancellationToken: Cancellation));
 
         Assert.Equal(0, _raised);
@@ -164,7 +164,7 @@ public sealed class DeliveryRunChangeSignalTests : IDisposable
     {
         var surface = new LocalDeliverySurfaceLifecycle(_home.Path, "machine", "Workshop PC");
 
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: Cancellation);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: Cancellation).OkAsync();
         await surface.UpdateStageAsync(Worktree, started.RunId, 0, "done", cancellationToken: Cancellation);
 
         Assert.Single(await surface.ListRunsAsync(Worktree, Cancellation));
@@ -219,7 +219,7 @@ public sealed class DeliveryRunChangeSignalTests : IDisposable
     private async Task<(LocalDeliverySurfaceLifecycle Surface, string RunId)> Started()
     {
         var surface = Surface();
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: Cancellation);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: Cancellation).OkAsync();
         _raised = 0;
 
         return (surface, started.RunId);

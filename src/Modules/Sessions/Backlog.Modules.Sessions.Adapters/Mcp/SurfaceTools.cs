@@ -52,6 +52,14 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 /// drift from the one the pane obeys.
 /// </para>
 /// <para>
+/// <b>A rule's refusal crosses as it always did.</b> The port returns a delivery-run
+/// rule's refusal as an <see cref="Error"/> coded by the rule id (local ADR 0079 §3);
+/// this edge raises it as the <see cref="ArgumentException"/> on the argument the rule
+/// judged — <c>trigger</c>, <c>stageIndex</c>, <c>status</c> — that it published before
+/// the port returned a result, so the SDK answers with the same text, byte for byte
+/// (<see cref="Relayed"/>).
+/// </para>
+/// <para>
 /// One refusal is this layer's, because only this layer can see it: a
 /// <c>runContext</c> or an <c>execution</c> that is not a JSON object. The port
 /// takes a <see cref="System.Text.Json.Nodes.JsonObject"/>, so the rule is its
@@ -157,7 +165,11 @@ public sealed class SurfaceTools(IDeliverySurfaceLifecycle surface, IDeliveryRun
     {
         var started = await surface
             .StartRunAsync(worktree, skillId, title, stages, changeKind, sessionId, trigger, schedule, repo, cancellationToken)
-            .ConfigureAwait(false);
+            .ConfigureAwait(false) switch
+        {
+            Ok<DeliveryRunStarted>(var value) => value,
+            Error refused => throw Relayed(refused, nameof(trigger)),
+        };
 
         if (string.IsNullOrWhiteSpace(configuration) || sequencer is null) return Projections.RunStarted(started);
 
@@ -318,7 +330,11 @@ public sealed class SurfaceTools(IDeliverySurfaceLifecycle surface, IDeliveryRun
                 executed,
                 Projections.Evidence(evidence),
                 cancellationToken)
-            .ConfigureAwait(false);
+            .ConfigureAwait(false) switch
+        {
+            Ok<DeliveryStageUpdated>(var value) => value,
+            Error refused => throw Relayed(refused, nameof(stageIndex), stageIndex),
+        };
 
         return Projections.StageUpdated(updated);
     }
@@ -371,7 +387,7 @@ public sealed class SurfaceTools(IDeliverySurfaceLifecycle surface, IDeliveryRun
         "Closes a run with its final status — done, blocked, parked or cancelled — and a summary of what it "
         + "delivered. A run only leaves in_progress through this call, so a flow that stops without it leaves a run "
         + "that later reads as abandoned rather than finished.")]
-    public Task FinishRunAsync(
+    public async Task FinishRunAsync(
         [Description("The full path of the worktree the run is running in.")]
         string worktree,
         [Description("The run id start_run answered with.")]
@@ -392,7 +408,37 @@ public sealed class SurfaceTools(IDeliverySurfaceLifecycle surface, IDeliveryRun
         // finished without it.
         var facts = ObjectOrRefuse(quality, nameof(quality));
 
-        return surface.FinishRunAsync(worktree, runId, status, summary, Projections.Verdicts(verdicts), facts, cancellationToken);
+        var finished = await surface
+            .FinishRunAsync(worktree, runId, status, summary, Projections.Verdicts(verdicts), facts, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (finished is Error refused) throw Relayed(refused, nameof(status));
+    }
+
+    /// <summary>
+    /// A delivery-run rule's refusal as the exception this edge published before the port
+    /// returned a result: the <see cref="ArgumentException"/> on the argument the rule
+    /// judged, with the rule's message — an <see cref="ArgumentOutOfRangeException"/> where
+    /// the argument is an index, carrying the value refused. The SDK answers either with
+    /// "An error occurred invoking '&lt;tool&gt;'.", as it always did; a rule id is the code
+    /// inside the domain only (local ADR 0079 §3), so it does not cross. An error no
+    /// delivery-run rule raised is no argument's fault, and crosses as an
+    /// <see cref="McpFailure"/>.
+    /// </summary>
+    private static Exception Relayed(Error refused, string argument, int? index = null)
+    {
+        if (refused.Code == LocalDeliverySurfaceLifecycle.AStageOutsideTheListIsRefused.Id && index is { } actual)
+        {
+            return new ArgumentOutOfRangeException(argument, actual, refused.Message);
+        }
+
+        if (refused.Code == LocalDeliverySurfaceLifecycle.AnUnknownTriggerIsRefused.Id
+            || refused.Code == LocalDeliverySurfaceLifecycle.ARecordedRunIsWrittenInOneStatusVocabulary.Id)
+        {
+            return new ArgumentException(refused.Message, argument);
+        }
+
+        return McpFailure.From(refused);
     }
 
     /// <summary>Every run this machine has recorded for one worktree.</summary>

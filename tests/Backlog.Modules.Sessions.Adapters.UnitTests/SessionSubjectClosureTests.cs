@@ -28,7 +28,7 @@ public sealed class SessionSubjectClosureTests : IDisposable
     public async Task Finishing_a_run_closes_the_notifications_about_it_whatever_it_finished_on(string status)
     {
         var surface = Surface();
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         await surface.FinishRunAsync(Worktree, started.RunId, status, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -42,7 +42,7 @@ public sealed class SessionSubjectClosureTests : IDisposable
     {
         _notifications.Fails = new InvalidOperationException("The notifications store is locked.");
         var surface = Surface();
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         await surface.FinishRunAsync(Worktree, started.RunId, "done", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -177,8 +177,8 @@ public sealed class SessionSubjectClosureTests : IDisposable
     public async Task The_probe_calls_a_run_live_only_while_it_is_in_progress()
     {
         var surface = Surface();
-        var running = await surface.StartRunAsync(Worktree, "flow-code", "Running", Stages, cancellationToken: TestContext.Current.CancellationToken);
-        var finished = await surface.StartRunAsync(Worktree, "flow-spec", "Finished", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var running = await surface.StartRunAsync(Worktree, "flow-code", "Running", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+        var finished = await surface.StartRunAsync(Worktree, "flow-spec", "Finished", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
         await surface.FinishRunAsync(Worktree, finished.RunId, "done", cancellationToken: TestContext.Current.CancellationToken);
         var probe = Probe(runs: new LocalDeliveryRunSource(_home, "machine", "Workshop PC"));
 
@@ -192,7 +192,7 @@ public sealed class SessionSubjectClosureTests : IDisposable
     public async Task A_run_missing_from_one_reading_is_read_again_before_it_is_called_abandoned()
     {
         var surface = Surface();
-        var running = await surface.StartRunAsync(Worktree, "flow-code", "Running", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var running = await surface.StartRunAsync(Worktree, "flow-code", "Running", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
         var runs = new FirstReadingEmpty(new LocalDeliveryRunSource(_home, "machine", "Workshop PC"));
         var probe = Probe(runs: runs);
 
@@ -223,7 +223,7 @@ public sealed class SessionSubjectClosureTests : IDisposable
     public async Task A_run_still_in_progress_whose_pull_request_merged_or_closed_has_ended_with_that_reason(SessionPullRequestState state, string reason)
     {
         var surface = Surface();
-        var run = await surface.StartRunAsync(Worktree, "flow-code", "Running", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var run = await surface.StartRunAsync(Worktree, "flow-code", "Running", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
         await surface.UpdateStageAsync(
             Worktree, run.RunId, 1, "done",
             links: [new("PR", "https://github.com/JSdotNet/Backlog/pull/1652", null)],
@@ -244,7 +244,7 @@ public sealed class SessionSubjectClosureTests : IDisposable
     public async Task A_run_whose_pull_request_is_open_a_draft_or_unread_stays_live(SessionPullRequestState? state)
     {
         var surface = Surface();
-        var run = await surface.StartRunAsync(Worktree, "flow-code", "Running", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var run = await surface.StartRunAsync(Worktree, "flow-code", "Running", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
         await surface.UpdateStageAsync(
             Worktree, run.RunId, 1, "in_progress",
             links: [new("PR", "https://github.com/JSdotNet/Backlog/pull/1700", null)],
@@ -259,7 +259,7 @@ public sealed class SessionSubjectClosureTests : IDisposable
     public async Task A_run_every_one_of_whose_sessions_is_known_and_archived_has_ended_as_finished()
     {
         var surface = Surface();
-        var run = await surface.StartRunAsync(Worktree, "flow-code", "Running", Stages, sessionId: "sess-a", cancellationToken: TestContext.Current.CancellationToken);
+        var run = await surface.StartRunAsync(Worktree, "flow-code", "Running", Stages, sessionId: "sess-a", cancellationToken: TestContext.Current.CancellationToken).OkAsync();
         await surface.StartRunAsync(Worktree, "flow-code", "Running", Stages, sessionId: "sess-b", cancellationToken: TestContext.Current.CancellationToken);
         var probe = Probe(sessions: new StubSessionSource(Session("sess-a", archived: true), Session("sess-b", archived: true)));
         var subject = new NotificationSubject("sessions", "run", run.RunId);
@@ -276,7 +276,7 @@ public sealed class SessionSubjectClosureTests : IDisposable
         // The session id start_run takes is the agent's word: one no reader indexes says
         // nothing about whether the session ended, so it never closes the question.
         var surface = Surface();
-        var run = await surface.StartRunAsync(Worktree, "flow-code", "Running", Stages, sessionId: "local_unindexed", cancellationToken: TestContext.Current.CancellationToken);
+        var run = await surface.StartRunAsync(Worktree, "flow-code", "Running", Stages, sessionId: "local_unindexed", cancellationToken: TestContext.Current.CancellationToken).OkAsync();
         if (otherArchived) await surface.StartRunAsync(Worktree, "flow-code", "Running", Stages, sessionId: "sess-a", cancellationToken: TestContext.Current.CancellationToken);
         var probe = Probe(sessions: new StubSessionSource(Session("sess-a", archived: true)));
 
@@ -289,7 +289,7 @@ public sealed class SessionSubjectClosureTests : IDisposable
     public async Task A_run_whose_session_is_only_stalled_or_reaped_stays_live_however_long(AgentSessionState state)
     {
         var surface = Surface();
-        var run = await surface.StartRunAsync(Worktree, "flow-code", "Running", Stages, sessionId: "sess-a", cancellationToken: TestContext.Current.CancellationToken);
+        var run = await surface.StartRunAsync(Worktree, "flow-code", "Running", Stages, sessionId: "sess-a", cancellationToken: TestContext.Current.CancellationToken).OkAsync();
         await surface.StartRunAsync(Worktree, "flow-code", "Running", Stages, sessionId: "sess-b", cancellationToken: TestContext.Current.CancellationToken);
         var probe = Probe(sessions: new StubSessionSource(
             Session("sess-a", archived: true),
@@ -302,7 +302,7 @@ public sealed class SessionSubjectClosureTests : IDisposable
     public async Task The_probe_names_why_each_kind_of_subject_ended()
     {
         var surface = Surface();
-        var finished = await surface.StartRunAsync(Worktree, "flow-spec", "Finished", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var finished = await surface.StartRunAsync(Worktree, "flow-spec", "Finished", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
         await surface.FinishRunAsync(Worktree, finished.RunId, "done", cancellationToken: TestContext.Current.CancellationToken);
         var probe = Probe(sessions: new StubSessionSource(Session("sess-91", archived: true)), pullRequests: new StubPullRequestStates(SessionPullRequestState.Merged));
 
