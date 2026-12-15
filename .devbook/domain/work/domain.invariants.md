@@ -31,13 +31,14 @@ Enforced at: structure — `RecurrencePolicy.NextOccurrence()`; its ordinary tes
 
 ```meta
 type: invariant
+rule: work.occurrence-spawning.an-occurrence-has-at-most-one-successor
 related: [.devbook/domain/work/requirements.task.md#recurring-tasks]
-tests: [unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.RecurringTaskTests.Completing_a_repeating_entry_creates_exactly_one_successor, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.RecurringTaskTests.Unticking_and_ticking_again_keeps_the_one_successor, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskReplicaMergeRecurrenceTests.A_successor_already_pulled_is_not_spawned_again, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskReplicaMergeRecurrenceTests.A_replayed_page_spawns_nothing_more]
+tests: [unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.Rules.OccurrenceSpawningRuleProofs.Ticking_an_occurrence_again_spawns_no_second_successor, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.RecurringTaskTests.Completing_a_repeating_entry_creates_exactly_one_successor, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.RecurringTaskTests.Unticking_and_ticking_again_keeps_the_one_successor, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskReplicaMergeRecurrenceTests.A_successor_already_pulled_is_not_spawned_again, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskReplicaMergeRecurrenceTests.A_replayed_page_spawns_nothing_more]
 ```
 
 Each occurrence of a repeating task gets at most one successor, whichever device spawns it and however many ticks reach it.
 
-Enforced at: `OccurrenceSpawning.SpawnAsync()`, which spawns nothing when a task with `OccurrenceSpawning.SuccessorId()` of the occurrence already exists, live or deleted
+Enforced at: `OccurrenceSpawning.AnOccurrenceHasAtMostOneSuccessor` (`work.occurrence-spawning.an-occurrence-has-at-most-one-successor`), in `OccurrenceSpawning.SpawnAsync()`, which spawns nothing when a task with `OccurrenceSpawning.SuccessorId()` of the occurrence already exists, live or deleted
 
 ## Plan Sequencing
 

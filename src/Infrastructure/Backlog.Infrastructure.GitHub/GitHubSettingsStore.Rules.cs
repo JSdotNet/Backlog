@@ -49,4 +49,13 @@ public sealed partial class GitHubSettingsStore
             "repositories.repository-registry.rename-relabels-only-an-old-name-alias",
             repository => string.Equals(repository.Alias, GitHubRepositoryRef.NormalizeAlias(repository.Name), StringComparison.Ordinal),
             repository => $"The alias '{repository.Alias}' was chosen, so a rename keeps it.");
+
+    /// <summary>
+    /// Only <see cref="SetEvidenceSource"/> changes a repository's evidence branch and folder:
+    /// retyping the list, a colour, a clone, a devbook source, labels or a rename leave them as
+    /// they were. The effect is the stored row's evidence source carried onto the row an edit
+    /// rebuilds, in <see cref="PreserveExistingRepositorySettings"/>.
+    /// </summary>
+    public static readonly Effect OtherEditsKeepTheEvidenceSource =
+        Rule.Effect("repositories.repository-registry.other-edits-keep-the-evidence-source");
 }

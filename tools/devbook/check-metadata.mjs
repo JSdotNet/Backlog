@@ -18,9 +18,8 @@
 // It also holds local ADR 0079 §6, which no installed checker knows: every
 // `### Invariant:` chapter under `.devbook/domain/` is ruled (`rule:` in its
 // meta), open (`Enforced at: open`) or structure (`Enforced at: structure — …`,
-// and then no `rule:`), exactly one of the three. The invariants that were none
-// of them when this landed are listed in `invariant-enforcement-baseline.json`
-// beside this file and reported as advisories; that list may only shrink.
+// and then no `rule:`), exactly one of the three. One that is none of them
+// blocks: the baseline that once excused the last fourteen is gone.
 //
 // The root-level layout (`.domain/`, `.arc42/`, ...) and the predecessor
 // generator that validated it are retired (local ADR 0016); only the folders
@@ -93,11 +92,6 @@ export function placementVocabulary(checker = installedChecker) {
 /** The folder whose `### Invariant:` chapters must say how they are enforced. */
 const DOMAIN_FOLDER = '.devbook/domain';
 
-/** The committed list of invariants known to carry none of the three states.
- *  It exists so the check could land while those invariants still wait for a
- *  rule and a `[ProofFact]`; it may only shrink. */
-export const ENFORCEMENT_BASELINE_PATH = join(HERE, 'invariant-enforcement-baseline.json');
-
 const INVARIANT_HEADING = /^###\s+Invariant:\s*(.+?)\s*$/;
 const ENDS_SECTION = /^#{1,3}\s/;
 const FENCE = /^\s*(`{3,}|~{3,})/;
@@ -160,7 +154,7 @@ export function invariantChapters(markdown) {
 }
 
 /** What is wrong with one invariant chapter's enforcement, or `null`. `unmarked`
- *  is the one finding the baseline may soften. */
+ *  says it carries none of the three states. */
 export function enforcementIssue(chapter) {
     const states = ['rule', 'open', 'structure'].filter((state) => chapter[state]);
     if (states.length === 0) {
@@ -191,13 +185,6 @@ export function enforcementIssue(chapter) {
         };
     }
     return null;
-}
-
-/** The committed baseline as `path#invariant` keys, or an empty set when none
- *  is given. */
-export async function loadEnforcementBaseline(file = ENFORCEMENT_BASELINE_PATH) {
-    const entries = JSON.parse(await readFile(file, 'utf8')).invariants ?? [];
-    return new Set(entries.map((entry) => `${entry.path}#${entry.invariant}`));
 }
 
 /** Whether a finding blocks the build or is only worth printing. */
@@ -252,15 +239,10 @@ async function markdownUnder(directory, found = []) {
  * pass/fail: the caller decides what to print and what to exit on, and the tests
  * assert on the parts separately.
  */
-export async function checkRepository(root = DEFAULT_ROOT, options = {}) {
+export async function checkRepository(root = DEFAULT_ROOT) {
     const repoRoot = resolve(root);
     placementVocabulary();
-    // The committed baseline names this repository's chapters, so it applies
-    // only when the check runs over this repository; a fixture root gets none.
-    const baseline = options.baseline
-        ?? (repoRoot === DEFAULT_ROOT ? await loadEnforcementBaseline() : new Set());
-    const unusedBaseline = new Set(baseline);
-    const result = { root: repoRoot, files: 0, blocking: [], advisory: 0, baselined: [], folders: [] };
+    const result = { root: repoRoot, files: 0, blocking: [], advisory: 0, folders: [] };
 
     for (const folder of DEVBOOK_FOLDERS) {
         const directory = join(repoRoot, folder);
@@ -292,13 +274,6 @@ export async function checkRepository(root = DEFAULT_ROOT, options = {}) {
             for (const invariant of invariantChapters(markdown)) {
                 const issue = enforcementIssue(invariant);
                 if (!issue) continue;
-                const key = `${relPath}#${invariant.title}`;
-                if (issue.unmarked && baseline.has(key)) {
-                    unusedBaseline.delete(key);
-                    result.baselined.push({ folder, path: relPath, invariant: invariant.title });
-                    tally.advisory++;
-                    continue;
-                }
                 result.blocking.push({ folder, path: `${relPath}:${invariant.line}`, message: issue.message });
                 tally.blocking++;
             }
@@ -307,18 +282,6 @@ export async function checkRepository(root = DEFAULT_ROOT, options = {}) {
         result.files += tally.files;
         result.advisory += tally.advisory;
         result.folders.push(tally);
-    }
-
-    // A baseline entry that no longer names an unmarked invariant is stale: the
-    // invariant was given a state, renamed or removed. Dropping it from the list
-    // is what keeps the list shrinking instead of quietly excusing a newcomer.
-    for (const key of unusedBaseline) {
-        const separator = key.indexOf('#');
-        result.blocking.push({
-            folder: DOMAIN_FOLDER,
-            path: 'tools/devbook/invariant-enforcement-baseline.json',
-            message: `baseline entry "${key.slice(separator + 1)}" in ${key.slice(0, separator)} names no unmarked invariant; remove it`
-        });
     }
 
     return result;
@@ -337,14 +300,6 @@ export function formatReport(result) {
         lines.push(row(folder.folder, folder.files, folder.blocking, folder.advisory));
     }
     lines.push(row('total', result.files, result.blocking.length, result.advisory));
-
-    if (result.baselined?.length) {
-        lines.push('', `  ${result.baselined.length} invariant(s) still carry no rule, open or structure `
-            + '(advisory, tools/devbook/invariant-enforcement-baseline.json):');
-        for (const entry of result.baselined) {
-            lines.push(`    ${entry.path}: ${entry.invariant}`);
-        }
-    }
 
     if (result.blocking.length) {
         lines.push('');

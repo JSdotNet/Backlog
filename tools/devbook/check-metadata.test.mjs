@@ -498,28 +498,6 @@ test('the command exits 1 on an invariant with none of the three', async () => {
     }
 });
 
-test('a baselined invariant is advisory, and a stale baseline entry blocks', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'devbook-check-'));
-    try {
-        const file = join(root, ...INVARIANTS_PATH.split('/'));
-        await mkdir(dirname(file), { recursive: true });
-        await writeFile(file, invariant({}, '`Order.Confirm()`'), 'utf8');
-
-        const known = new Set([`${INVARIANTS_PATH}#An order is confirmed once`]);
-        const baselined = await checkRepository(root, { baseline: known });
-        assert.equal(baselined.blocking.length, 0, blockingText(baselined));
-        assert.deepEqual(baselined.baselined.map((entry) => entry.invariant), ['An order is confirmed once']);
-        assert.match(formatReport(baselined), /1 invariant\(s\) still carry no rule[\s\S]*An order is confirmed once/);
-
-        await writeFile(file, invariant({}, 'open'), 'utf8');
-        const stale = await checkRepository(root, { baseline: known });
-        assert.equal(stale.blocking.length, 1, blockingText(stale));
-        assert.match(blockingText(stale), /baseline entry "An order is confirmed once" .* names no unmarked invariant/);
-    } finally {
-        await rm(root, { recursive: true, force: true });
-    }
-});
-
 test('an invariant quoted in a longer fence is skipped, and the one after it is still checked', async () => {
     const quoted = ['````markdown', '### Invariant: Quoted', '```meta', 'type: invariant', '```', '````', ''].join('\n');
     const result = await checkFixture(INVARIANTS_PATH, `${quoted}\n${invariant({}, 'structured by `Order`')}`);

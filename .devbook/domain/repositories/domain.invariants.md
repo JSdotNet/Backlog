@@ -90,25 +90,27 @@ Enforced at: `GitHubSettingsStore.RenameRelabelsOnlyAnOldNameAlias` (`repositori
 
 ```meta
 type: invariant
+rule: repositories.repository-registry.evidence-source-is-one-git-would-take
 related: [.devbook/domain/repositories/requirements.md#requirement-a-branch-or-folder-git-would-not-take-is-refused]
-tests: unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.EvidenceSourceSettingsTests.A_ref_or_prefix_git_would_not_take_is_refused_and_nothing_saved
+tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.Rules.EvidenceSourceRuleProofs.A_ref_or_a_folder_git_would_not_take_is_refused_and_nothing_saved, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.EvidenceSourceSettingsTests.A_ref_or_prefix_git_would_not_take_is_refused_and_nothing_saved]
 ```
 
 A repository's evidence branch never holds a name git would not take, such as one with a space, a leading dash or a `..`, and its evidence folder never climbs out of that branch.
 
-Enforced at: `GitHubSettingsStore.SetEvidenceSource()`, which saves nothing when `EvidenceSourceSetting.TryCleanRef()` or `EvidenceSourceSetting.TryCleanPrefix()` refuses the value
+Enforced at: `EvidenceSourceSetting.EvidenceSourceIsOneGitWouldTake` (`repositories.repository-registry.evidence-source-is-one-git-would-take`), asked by `EvidenceSourceSetting.TryCleanRef()` and `EvidenceSourceSetting.TryCleanPrefix()`; `GitHubSettingsStore.SetEvidenceSource()` saves nothing when either refuses the value
 
 ### Invariant: Every other registry edit keeps the evidence source
 
 ```meta
 type: invariant
+rule: repositories.repository-registry.other-edits-keep-the-evidence-source
 related: [.devbook/domain/repositories/requirements.md#requirement-the-evidence-source-travels-to-a-paired-device]
-tests: unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.EvidenceSourceSettingsTests.Every_other_mutator_keeps_the_source
+tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.Rules.EvidenceSourceRuleProofs.Every_other_registry_edit_keeps_the_evidence_source, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.EvidenceSourceSettingsTests.Every_other_mutator_keeps_the_source]
 ```
 
 Only setting the evidence source changes a repository's evidence branch and folder; retyping the list, a colour, a clone, a devbook source, labels or a rename leave them as they were.
 
-Enforced at: `GitHubSettingsStore.SetEvidenceSource()`, the one mutator that writes them, with `GitHubSettingsStore.PreserveExistingRepositorySettings()` carrying them through `SetRepositories()`
+Enforced at: `GitHubSettingsStore.OtherEditsKeepTheEvidenceSource` (`repositories.repository-registry.other-edits-keep-the-evidence-source`), in `GitHubSettingsStore.PreserveExistingRepositorySettings()`, which carries them through `SetRepositories()`; `GitHubSettingsStore.SetEvidenceSource()` is the one mutator that writes them
 
 ### Invariant: An environment has one home
 
@@ -125,12 +127,13 @@ Enforced at: structure — `Environments` (`src/Modules/Repositories/Backlog.Mod
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Repositories.UnitTests.EnvironmentsTests.An_environment_needs_a_name_and_a_launch_link_that_can_be_opened, unit:dotnet:Backlog.Modules.Repositories.UnitTests.EnvironmentsTests.Arranging_an_environment_leaves_its_name_type_and_launch_link_alone]
+rule: repositories.repository-registry.an-environment-has-a-name-and-a-launch-link
+tests: [unit:dotnet:Backlog.Modules.Repositories.UnitTests.Rules.EnvironmentRuleProofs.An_environment_without_a_name_or_an_openable_launch_link_is_not_added, unit:dotnet:Backlog.Modules.Repositories.UnitTests.EnvironmentsTests.An_environment_needs_a_name_and_a_launch_link_that_can_be_opened, unit:dotnet:Backlog.Modules.Repositories.UnitTests.EnvironmentsTests.Arranging_an_environment_leaves_its_name_type_and_launch_link_alone]
 ```
 
 Each [Environment](domain.md#environment) keeps its name for its whole life and has a type and exactly one [Launch Link](domain.md#launch-link).
 
-Enforced at: `Environments.Add()`, which refuses an environment without a name or an openable launch link; no mutator renames one
+Enforced at: `Environments.AnEnvironmentHasANameAndALaunchLink` (`repositories.repository-registry.an-environment-has-a-name-and-a-launch-link`), in `Environments.Add()`, which refuses an environment without a name or an openable launch link; no mutator renames one
 
 ### Invariant: Arranging an environment leaves its launch link alone
 

@@ -55,6 +55,16 @@ public static class BrainLife
     public static readonly Effect LifeIsItsFieldElseItsFolder =
         Rule.Effect("brain.knowledge-note.life-is-its-field-else-its-folder");
 
+    /// <summary>
+    /// A note under a folder <c>CONVENTIONS.md</c> lists under <c>## Lens</c> has that lens
+    /// folder's life, whatever the folder is called and in any case
+    /// (<c>.devbook/domain/brain/domain.invariants.md</c>, local ADR 0079). The effect is the
+    /// lens folder's life taking the place of the folder-name reading, in
+    /// <see cref="FromPath(string, IReadOnlyList{BrainLensFolder})"/>.
+    /// </summary>
+    public static readonly Effect LensFolderGivesItsNotesItsLife =
+        Rule.Effect("brain.knowledge-note.lens-folder-gives-its-notes-its-life");
+
     /// <summary>The life the field names, while the rule lets the field win; null leaves it to the folders.</summary>
     private static string? FromField(string? field)
     {
@@ -97,18 +107,22 @@ public static class BrainLife
     {
         if (string.IsNullOrEmpty(notePath)) return null;
 
-        if (lens is { Count: > 0 })
-        {
-            var segments = notePath.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
-            if (segments.Length > 1
-                && lens.FirstOrDefault(folder => string.Equals(folder.Folder, segments[0], StringComparison.OrdinalIgnoreCase)) is { } listed
-                && Parse(listed.Life) is { } life)
-            {
-                return life;
-            }
-        }
+        return (lens is { Count: > 0 } ? FromLensFolder(notePath, lens) : null) ?? FromPath(notePath);
+    }
 
-        return FromPath(notePath);
+    /// <summary>The life the lens folder <paramref name="notePath"/>'s top folder is, while the
+    /// rule lets a lens folder give it; null leaves it to the folder names.</summary>
+    private static string? FromLensFolder(string notePath, IReadOnlyList<BrainLensFolder> lens)
+    {
+        return LensFolderGivesItsNotesItsLife.Apply<string?, (string Path, IReadOnlyList<BrainLensFolder> Lens)>(
+            null, (notePath, lens), static (_, note) =>
+            {
+                var segments = note.Path.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
+                return segments.Length > 1
+                    && note.Lens.FirstOrDefault(folder => string.Equals(folder.Folder, segments[0], StringComparison.OrdinalIgnoreCase)) is { } listed
+                    ? Parse(listed.Life)
+                    : null;
+            });
     }
 }
 
