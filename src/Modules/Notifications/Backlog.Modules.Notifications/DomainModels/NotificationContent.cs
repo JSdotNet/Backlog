@@ -5,9 +5,10 @@ namespace Backlog.Modules.Notifications.DomainModels;
 /// <summary>
 /// What is wrong with a draft's origin, actions or screenshots, if anything: the reasons
 /// <see cref="Rules.NotificationRules"/> judges by and <see cref="Notification.Publish"/> refuses
-/// with, each the first problem found, coded as the invariant chapter publishes it
-/// (<c>notification.origin_invalid</c>, <c>notification.action_invalid</c>,
-/// <c>notification.image_invalid</c>, <c>notification.content_too_long</c>).
+/// with, each the first problem found, coded with the id of the rule it breaks (local ADR 0079
+/// §3); the edges publish it as <c>notification.origin_invalid</c>,
+/// <c>notification.action_invalid</c>, <c>notification.image_invalid</c> or
+/// <c>notification.content_too_long</c>.
 /// </summary>
 internal static class NotificationContent
 {
@@ -36,7 +37,7 @@ internal static class NotificationContent
             var trimmed = text?.Trim() ?? string.Empty;
             if (!NotificationText.IsOneLine(trimmed))
                 return NotificationsErrors.OriginInvalid($"The {field} is one line.");
-            if (trimmed.Length > limit) return NotificationsErrors.ContentTooLong(field, limit, "characters");
+            if (trimmed.Length > limit) return NotificationsErrors.ContentTooLong(field, limit, "characters", NotificationRuleIds.OriginStaysWithinBounds);
         }
 
         if (!string.IsNullOrWhiteSpace(origin.OpenLink) && !NotificationOrigin.IsOpenLink(origin.OpenLink))
@@ -67,7 +68,7 @@ internal static class NotificationContent
             if (label.Length == 0 || !NotificationText.IsOneLine(label))
                 return NotificationsErrors.ActionInvalid("An action's label is one line of text.");
             if (label.Length > NotificationAction.MaxLabelLength)
-                return NotificationsErrors.ContentTooLong("action's label", NotificationAction.MaxLabelLength, "characters");
+                return NotificationsErrors.ContentTooLong("action's label", NotificationAction.MaxLabelLength, "characters", NotificationRuleIds.OnlyAnAlertCarriesActions);
             if (!NotificationAction.IsActionLink(action!.Link))
                 return NotificationsErrors.ActionInvalid("An action's link is a backlog://window/ link.");
         }
@@ -88,22 +89,24 @@ internal static class NotificationContent
         ArgumentNullException.ThrowIfNull(images);
 
         if (images.Count > NotificationImage.MaxImages)
-            return NotificationsErrors.ImageInvalid($"A notification opens with at most {NotificationImage.MaxImages} screenshots.");
+            return Screenshots($"A notification opens with at most {NotificationImage.MaxImages} screenshots.");
 
         foreach (var image in images)
         {
-            if (image is null) return NotificationsErrors.ImageInvalid("A screenshot is named.");
+            if (image is null) return Screenshots("A screenshot is named.");
 
             if (!NotificationImage.IsAllowedName(image.Name))
-                return NotificationsErrors.ImageInvalid($"A screenshot's name is one line of 1 to {NotificationImage.MaxNameLength} characters.");
+                return Screenshots($"A screenshot's name is one line of 1 to {NotificationImage.MaxNameLength} characters.");
             if (!NotificationImage.IsAllowedType(image.ContentType))
-                return NotificationsErrors.ImageInvalid("A screenshot is a png, jpeg or webp.");
+                return Screenshots("A screenshot is a png, jpeg or webp.");
             if (image.SizeBytes is <= 0 or > NotificationImage.MaxBytes)
-                return NotificationsErrors.ImageInvalid("A screenshot weighs at most 5 MB.");
+                return Screenshots("A screenshot weighs at most 5 MB.");
             if (string.IsNullOrWhiteSpace(image.Path) || !System.IO.Path.IsPathFullyQualified(image.Path))
-                return NotificationsErrors.ImageInvalid("A screenshot names the file it is by its full path.");
+                return Screenshots("A screenshot names the file it is by its full path.");
         }
 
         return null;
     }
+
+    private static Error Screenshots(string reason) => NotificationsErrors.ImageInvalid(reason, NotificationRuleIds.AtMostSixScreenshots);
 }

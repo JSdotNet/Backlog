@@ -271,8 +271,8 @@ public class RoadmapBandDatesAndColoursTests : RoadmapBandHarness
     public async Task ABandTakesTheColourTheRepositoryWasGivenInSettings()
     {
         Configure("JSdotNet/Backlog");
-        Assert.Null(RepositorySettings.SetShowRepositoryColours(true));
-        Assert.Null(RepositorySettings.SetRepositoryColour("backlog", 4));
+        Assert.IsType<Ok>(RepositorySettings.SetShowRepositoryColours(true).Value);
+        Assert.IsType<Ok>(RepositorySettings.SetRepositoryColour("backlog", 4).Value);
 
         using var context = Context();
         var band = await PlannedAsync(context);
@@ -286,7 +286,7 @@ public class RoadmapBandDatesAndColoursTests : RoadmapBandHarness
     public async Task ARepositoryNobodyHasColouredStillGetsOne()
     {
         Configure("JSdotNet/Backlog");
-        Assert.Null(RepositorySettings.SetShowRepositoryColours(true));
+        Assert.IsType<Ok>(RepositorySettings.SetShowRepositoryColours(true).Value);
 
         using var context = Context();
         var band = await PlannedAsync(context);
@@ -303,7 +303,7 @@ public class RoadmapBandDatesAndColoursTests : RoadmapBandHarness
     public async Task WithTheVisualizationOffABandTakesNoColourAtAll()
     {
         Configure("JSdotNet/Backlog");
-        Assert.Null(RepositorySettings.SetRepositoryColour("backlog", 4));
+        Assert.IsType<Ok>(RepositorySettings.SetRepositoryColour("backlog", 4).Value);
 
         using var context = Context();
         var band = await PlannedAsync(context);
@@ -319,12 +319,12 @@ public class RoadmapBandDatesAndColoursTests : RoadmapBandHarness
     public async Task TheVisualizationCanBeTurnedOnWhileTheBandIsOnScreen()
     {
         Configure("JSdotNet/Backlog");
-        Assert.Null(RepositorySettings.SetRepositoryColour("backlog", 4));
+        Assert.IsType<Ok>(RepositorySettings.SetRepositoryColour("backlog", 4).Value);
 
         using var context = Context();
         var band = await PlannedAsync(context);
 
-        Assert.Null(RepositorySettings.SetShowRepositoryColours(true));
+        Assert.IsType<Ok>(RepositorySettings.SetShowRepositoryColours(true).Value);
 
         // The band reads its repositories per load rather than per render, so it only
         // redraws because the store announced the change — which is why the setter
@@ -378,7 +378,7 @@ public class RoadmapBandDatesAndColoursTests : RoadmapBandHarness
             new DateOnly(2026, 1, 9),
             repositoryAliases: ["backlog"], cancellationToken: TestContext.Current.CancellationToken);
         await StoreLegacyBandColourAsync("backlog", 5);
-        Assert.Null(RepositorySettings.SetRepositoryColour("backlog", 2));
+        Assert.IsType<Ok>(RepositorySettings.SetRepositoryColour("backlog", 2).Value);
 
         using var context = Context();
         var band = Drawn(context);

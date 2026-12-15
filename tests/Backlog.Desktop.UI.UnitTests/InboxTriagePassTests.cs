@@ -866,8 +866,8 @@ public sealed class InboxTriagePassTests
             context.JSInterop.Mode = JSRuntimeMode.Loose;
 
             var settings = new GitHubSettingsStore(temp.Combine("github.json"));
-            Assert.Null(settings.SetRepositories([new GitHubRepositoryRef("web", "acme", "web")]));
-            Assert.Null(settings.SetShowRepositoryColours(true));
+            Assert.IsType<Ok>(settings.SetRepositories([new GitHubRepositoryRef("web", "acme", "web")]).Value);
+            Assert.IsType<Ok>(settings.SetShowRepositoryColours(true).Value);
 
             context.Services.AddSingleton(settings);
             TasksTestHost.AddToastChannel(context.Services);

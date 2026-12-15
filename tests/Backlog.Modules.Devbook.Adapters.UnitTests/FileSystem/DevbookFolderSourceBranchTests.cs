@@ -24,7 +24,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
     private GitHubSettingsStore Settings()
     {
         var store = new GitHubSettingsStore(Path.Combine(_root, "github.json"), () => WorkspaceRoot);
-        Assert.Null(store.SetRepositories([new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog")]));
+        Assert.IsType<Ok>(store.SetRepositories([new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog")]).Value);
         return store;
     }
 
@@ -131,7 +131,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
     {
         var cache = new StubSnapshotCache(Path.Combine(_root, "evidence"), fetched: true, PublishedRun);
         var settings = Settings();
-        Assert.Null(settings.SetEvidenceSource("backlog", "evidence/release", null));
+        Assert.IsType<Ok>(settings.SetEvidenceSource("backlog", "evidence/release", null).Value);
         var source = Source(settings, cache);
 
         var evidence = await source.PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken);
@@ -154,7 +154,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
     {
         var cache = new StubSnapshotCache(Path.Combine(_root, "evidence"), fetched: true, PublishedRun);
         var settings = Settings();
-        Assert.Null(settings.SetEvidenceSource("backlog", "", null));
+        Assert.IsType<Ok>(settings.SetEvidenceSource("backlog", "", null).Value);
         var source = Source(settings, cache);
 
         Assert.Null(await source.PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken));
@@ -174,7 +174,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
         var snapshotPath = Path.Combine(_root, "evidence");
         var cache = new StubSnapshotCache(snapshotPath, fetched: true, outside, underMain);
         var settings = Settings();
-        Assert.Null(settings.SetEvidenceSource("backlog", null, "main"));
+        Assert.IsType<Ok>(settings.SetEvidenceSource("backlog", null, "main").Value);
 
         var evidence = await Source(settings, cache).PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken);
 
@@ -197,10 +197,10 @@ public class DevbookFolderSourceBranchTests : IDisposable
 
         Assert.Equal(2, (await source.PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken))!.Files.Count);
 
-        Assert.Null(settings.SetEvidenceSource("backlog", null, "other"));
+        Assert.IsType<Ok>(settings.SetEvidenceSource("backlog", null, "other").Value);
         Assert.Equal(["other/journeys/x/run.json"], (await source.PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken))!.Files);
 
-        Assert.Null(settings.SetEvidenceSource("backlog", "", null));
+        Assert.IsType<Ok>(settings.SetEvidenceSource("backlog", "", null).Value);
         Assert.Null(await source.PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken));
     }
 
@@ -217,7 +217,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
     {
         var cache = new StubSnapshotCache(Path.Combine(_root, "evidence"), fetched: false, "abc1234/manifest.json", "abc1234/capture/03-paid.png");
         var settings = Settings();
-        Assert.Null(settings.SetEvidenceSource("backlog", "proof/main", "main"));
+        Assert.IsType<Ok>(settings.SetEvidenceSource("backlog", "proof/main", "main").Value);
         var source = Source(settings, cache);
 
         var evidence = await source.PrepareBranchEvidenceAsync("backlog", BranchRef, TestContext.Current.CancellationToken);
@@ -293,7 +293,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
     {
         var cache = new StubSnapshotCache(Path.Combine(_root, "evidence"), fetched: true, "abc1234/manifest.json");
         var settings = Settings();
-        Assert.Null(settings.SetEvidenceSource("backlog", "", null));
+        Assert.IsType<Ok>(settings.SetEvidenceSource("backlog", "", null).Value);
         var source = Source(settings, cache);
 
         Assert.Null(await source.PrepareBranchEvidenceAsync("backlog", BranchRef, TestContext.Current.CancellationToken));
@@ -322,7 +322,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
     {
         var cache = new StubSnapshotCache(Path.Combine(_root, "evidence"), fetched: true, "abc1234/manifest.json");
         var settings = TwoRepositories();
-        Assert.Null(settings.SetRepositoryArchived("backlog", archived: true));
+        Assert.IsType<Ok>(settings.SetRepositoryArchived("backlog", archived: true).Value);
         var source = Source(settings, cache);
 
         Assert.Equal(BranchRef, (await source.PrepareBranchEvidenceAsync("backlog", BranchRef, TestContext.Current.CancellationToken))?.Ref);
@@ -338,12 +338,12 @@ public class DevbookFolderSourceBranchTests : IDisposable
     public void An_unscoped_question_falls_back_to_the_first_active_repository()
     {
         var settings = new GitHubSettingsStore(Path.Combine(_root, "github.json"), () => WorkspaceRoot);
-        Assert.Null(settings.SetRepositories(
+        Assert.IsType<Ok>(settings.SetRepositories(
         [
             new GitHubRepositoryRef("budget", "innovadis-dev", "Budgetbeheer"),
             new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog")
-        ]));
-        Assert.Null(settings.SetRepositoryArchived("budget", archived: true));
+        ]).Value);
+        Assert.IsType<Ok>(settings.SetRepositoryArchived("budget", archived: true).Value);
 
         var location = new DevbookFolderSource(settings, Workspace(), useRepositoryFallbackWhenNoAlias: true).Resolve(".domain");
 
@@ -361,8 +361,8 @@ public class DevbookFolderSourceBranchTests : IDisposable
         var settings = TwoRepositories();
         var clone = Path.Combine(_root, "clone");
         Directory.CreateDirectory(Path.Combine(clone, ".domain"));
-        Assert.Null(settings.SetCloneDirectory("backlog", clone));
-        Assert.Null(settings.SetRepositoryArchived("backlog", archived: true));
+        Assert.IsType<Ok>(settings.SetCloneDirectory("backlog", clone).Value);
+        Assert.IsType<Ok>(settings.SetRepositoryArchived("backlog", archived: true).Value);
         var source = Source(settings, new StubSnapshotCache(Path.Combine(_root, "snapshot"), fetched: true));
 
         var archived = source.Resolve(".domain", "backlog");
@@ -373,7 +373,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
         Assert.False(archived.CanEdit);
         Assert.Equal(Path.Combine(clone, ".domain"), archived.FullPath);
 
-        Assert.Null(settings.SetRepositoryArchived("backlog", archived: false));
+        Assert.IsType<Ok>(settings.SetRepositoryArchived("backlog", archived: false).Value);
         var unarchived = source.Resolve(".domain", "backlog");
 
         Assert.False(unarchived.RepositoryArchived);
@@ -386,7 +386,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
     public void An_archived_repositorys_snapshot_is_served_as_it_is_and_nothing_is_fetched()
     {
         var settings = TwoRepositories();
-        Assert.Null(settings.SetRepositoryArchived("backlog", archived: true));
+        Assert.IsType<Ok>(settings.SetRepositoryArchived("backlog", archived: true).Value);
         var cache = new StubSnapshotCache(Path.Combine(_root, "snapshot"), fetched: true, ".domain/context-map.md");
         var source = Source(settings, cache);
 
@@ -406,7 +406,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
     public void An_archived_repository_with_no_snapshot_says_it_is_archived_and_fetches_nothing()
     {
         var settings = TwoRepositories();
-        Assert.Null(settings.SetRepositoryArchived("backlog", archived: true));
+        Assert.IsType<Ok>(settings.SetRepositoryArchived("backlog", archived: true).Value);
         var cache = new StubSnapshotCache(Path.Combine(_root, "snapshot"), fetched: false, ".domain/context-map.md");
         var source = Source(settings, cache);
 
@@ -427,7 +427,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
     public async Task Preparing_an_archived_repositorys_snapshot_fetches_nothing()
     {
         var settings = TwoRepositories();
-        Assert.Null(settings.SetRepositoryArchived("backlog", archived: true));
+        Assert.IsType<Ok>(settings.SetRepositoryArchived("backlog", archived: true).Value);
         var cache = new StubSnapshotCache(Path.Combine(_root, "snapshot"), fetched: true, ".arc42/01-intro.md", ".arc42/_meta/index.json");
         var source = Source(settings, cache);
 
@@ -446,11 +446,11 @@ public class DevbookFolderSourceBranchTests : IDisposable
     private GitHubSettingsStore TwoRepositories()
     {
         var store = new GitHubSettingsStore(Path.Combine(_root, "github.json"), () => WorkspaceRoot);
-        Assert.Null(store.SetRepositories(
+        Assert.IsType<Ok>(store.SetRepositories(
         [
             new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog"),
             new GitHubRepositoryRef("other", "JSdotNet", "Other")
-        ]));
+        ]).Value);
         return store;
     }
 
@@ -462,8 +462,8 @@ public class DevbookFolderSourceBranchTests : IDisposable
     public void The_review_folders_are_the_ones_the_registry_lists()
     {
         var settings = Settings();
-        Assert.Null(settings.AddReviewFolder("backlog", "defaults"));
-        Assert.Null(settings.AddReviewFolder("backlog", "docs/guides"));
+        Assert.IsType<Ok>(settings.AddReviewFolder("backlog", "defaults").Value);
+        Assert.IsType<Ok>(settings.AddReviewFolder("backlog", "docs/guides").Value);
         var source = Source(settings, snapshots: null);
 
         Assert.Equal(["defaults", "docs/guides"], source.ReviewFolders("backlog"));
@@ -483,8 +483,8 @@ public class DevbookFolderSourceBranchTests : IDisposable
         var settings = Settings();
         var clone = Path.Combine(_root, "clone");
         Directory.CreateDirectory(Path.Combine(clone, "defaults", "guides"));
-        Assert.Null(settings.SetCloneDirectory("backlog", clone));
-        Assert.Null(settings.AddReviewFolder("backlog", "defaults"));
+        Assert.IsType<Ok>(settings.SetCloneDirectory("backlog", clone).Value);
+        Assert.IsType<Ok>(settings.AddReviewFolder("backlog", "defaults").Value);
 
         var location = Source(settings, new StubSnapshotCache(Path.Combine(_root, "snapshot"), fetched: true))
             .Resolve(DevbookReviewFolders.Key("defaults"), "backlog");
@@ -503,8 +503,8 @@ public class DevbookFolderSourceBranchTests : IDisposable
     public void A_review_folder_reads_from_the_devbook_branchs_snapshot_without_a_clone()
     {
         var settings = Settings();
-        Assert.Null(settings.SetDevbookSource("backlog", "release/2.0", useLocalFolder: false));
-        Assert.Null(settings.AddReviewFolder("backlog", "defaults"));
+        Assert.IsType<Ok>(settings.SetDevbookSource("backlog", "release/2.0", useLocalFolder: false).Value);
+        Assert.IsType<Ok>(settings.AddReviewFolder("backlog", "defaults").Value);
         var snapshot = Path.Combine(_root, "snapshot");
 
         var location = Source(settings, new StubSnapshotCache(snapshot, fetched: true, "defaults/guides/setup.md"))
@@ -523,7 +523,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
         var settings = Settings();
         var clone = Path.Combine(_root, "clone");
         Directory.CreateDirectory(Path.Combine(clone, "defaults"));
-        Assert.Null(settings.SetCloneDirectory("backlog", clone));
+        Assert.IsType<Ok>(settings.SetCloneDirectory("backlog", clone).Value);
 
         var location = Source(settings, snapshots: null).Resolve(DevbookReviewFolders.Key("defaults"), "backlog");
 
@@ -538,8 +538,8 @@ public class DevbookFolderSourceBranchTests : IDisposable
     public async Task An_archived_repositorys_review_folder_reads_its_snapshot_and_fetches_nothing()
     {
         var settings = TwoRepositories();
-        Assert.Null(settings.AddReviewFolder("backlog", "defaults"));
-        Assert.Null(settings.SetRepositoryArchived("backlog", archived: true));
+        Assert.IsType<Ok>(settings.AddReviewFolder("backlog", "defaults").Value);
+        Assert.IsType<Ok>(settings.SetRepositoryArchived("backlog", archived: true).Value);
         var cache = new StubSnapshotCache(Path.Combine(_root, "snapshot"), fetched: true, "defaults/guides/setup.md");
         var source = Source(settings, cache);
 
@@ -555,7 +555,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
     public async Task Preparing_a_review_folders_content_fetches_that_folder()
     {
         var settings = Settings();
-        Assert.Null(settings.AddReviewFolder("backlog", "defaults"));
+        Assert.IsType<Ok>(settings.AddReviewFolder("backlog", "defaults").Value);
         var cache = new StubSnapshotCache(Path.Combine(_root, "snapshot"), fetched: true, "defaults/guides/setup.md");
 
         await Source(settings, cache).PrepareContentAsync(DevbookReviewFolders.Key("defaults"), "backlog", cancellationToken: TestContext.Current.CancellationToken);
@@ -699,7 +699,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
         await Settle(source, settings, cache);
         Assert.Equal(1, cache.Fetches);
 
-        Assert.Null(settings.SetDevbookSource("backlog", "main", useLocalFolder: false));
+        Assert.IsType<Ok>(settings.SetDevbookSource("backlog", "main", useLocalFolder: false).Value);
         source.Resolve(".domain", "backlog");
         await Settle(source, settings, cache);
 
@@ -728,7 +728,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
     public void The_scope_label_names_the_branch()
     {
         var settings = Settings();
-        Assert.Null(settings.SetDevbookSource("backlog", "release/2.0", useLocalFolder: false));
+        Assert.IsType<Ok>(settings.SetDevbookSource("backlog", "release/2.0", useLocalFolder: false).Value);
 
         var snapshot = Path.Combine(_root, "snapshot");
 
@@ -744,7 +744,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
     public void A_named_branchs_snapshot_carries_the_branch_its_remarks_are_kept_under()
     {
         var settings = Settings();
-        Assert.Null(settings.SetDevbookSource("backlog", "release/2.0", useLocalFolder: false));
+        Assert.IsType<Ok>(settings.SetDevbookSource("backlog", "release/2.0", useLocalFolder: false).Value);
 
         var location = Source(settings, new StubSnapshotCache(Path.Combine(_root, "snapshot"), fetched: true, ".domain/context-map.md"))
             .Resolve(".domain", "backlog");
@@ -759,7 +759,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
     public void The_remark_branch_is_read_from_the_registry_without_resolving_anything()
     {
         var settings = Settings();
-        Assert.Null(settings.SetDevbookSource("backlog", "release/2.0", useLocalFolder: false));
+        Assert.IsType<Ok>(settings.SetDevbookSource("backlog", "release/2.0", useLocalFolder: false).Value);
         var cache = new StubSnapshotCache(Path.Combine(_root, "snapshot"), fetched: false, ".domain/context-map.md");
         var source = Source(settings, cache);
 
@@ -767,8 +767,8 @@ public class DevbookFolderSourceBranchTests : IDisposable
 
         var clone = Path.Combine(_root, "clone");
         Directory.CreateDirectory(Path.Combine(clone, ".domain"));
-        Assert.Null(settings.SetCloneDirectory("backlog", clone));
-        Assert.Null(settings.SetDevbookSource("backlog", "release/2.0", useLocalFolder: true));
+        Assert.IsType<Ok>(settings.SetCloneDirectory("backlog", clone).Value);
+        Assert.IsType<Ok>(settings.SetDevbookSource("backlog", "release/2.0", useLocalFolder: true).Value);
 
         Assert.Equal("release/2.0", named);
         Assert.Null(source.RemarkBranch("backlog"));
@@ -787,8 +787,8 @@ public class DevbookFolderSourceBranchTests : IDisposable
 
         var clone = Path.Combine(_root, "clone");
         Directory.CreateDirectory(Path.Combine(clone, ".domain"));
-        Assert.Null(settings.SetCloneDirectory("backlog", clone));
-        Assert.Null(settings.SetDevbookSource("backlog", "release/2.0", useLocalFolder: true));
+        Assert.IsType<Ok>(settings.SetCloneDirectory("backlog", clone).Value);
+        Assert.IsType<Ok>(settings.SetDevbookSource("backlog", "release/2.0", useLocalFolder: true).Value);
         var local = Source(settings, cache).Resolve(".domain", "backlog");
 
         Assert.Equal(DevbookSourceKind.Branch, snapshot.Source);
@@ -822,7 +822,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
         var settings = Settings();
         var clone = Path.Combine(_root, "clone");
         Directory.CreateDirectory(Path.Combine(clone, ".domain"));
-        Assert.Null(settings.SetCloneDirectory("backlog", clone));
+        Assert.IsType<Ok>(settings.SetCloneDirectory("backlog", clone).Value);
 
         var location = Source(settings, new StubSnapshotCache(Path.Combine(_root, "snapshot"), fetched: true))
             .Resolve(".domain", "backlog");
@@ -839,8 +839,8 @@ public class DevbookFolderSourceBranchTests : IDisposable
         var settings = Settings();
         var clone = Path.Combine(_root, "clone");
         Directory.CreateDirectory(Path.Combine(clone, ".domain"));
-        Assert.Null(settings.SetCloneDirectory("backlog", clone));
-        Assert.Null(settings.SetDevbookSource("backlog", "main", useLocalFolder: false));
+        Assert.IsType<Ok>(settings.SetCloneDirectory("backlog", clone).Value);
+        Assert.IsType<Ok>(settings.SetDevbookSource("backlog", "main", useLocalFolder: false).Value);
 
         var snapshot = Path.Combine(_root, "snapshot");
 
@@ -940,7 +940,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
         var settings = Settings();
         var clone = Path.Combine(_root, "clone");
         Directory.CreateDirectory(Path.Combine(clone, ".domain"));
-        Assert.Null(settings.SetCloneDirectory("backlog", clone));
+        Assert.IsType<Ok>(settings.SetCloneDirectory("backlog", clone).Value);
         var cache = new StubSnapshotCache(Path.Combine(_root, "snapshot"), fetched: false);
 
         var location = await Source(settings, cache).PrepareContentAsync(".domain", "backlog", cancellationToken: TestContext.Current.CancellationToken);
@@ -1027,7 +1027,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
         var settings = Settings();
         var clone = Path.Combine(_root, "clone");
         Directory.CreateDirectory(Path.Combine(clone, ".domain"));
-        Assert.Null(settings.SetCloneDirectory("backlog", clone));
+        Assert.IsType<Ok>(settings.SetCloneDirectory("backlog", clone).Value);
         var source = Source(settings, new StubSnapshotCache(Path.Combine(_root, "snapshot"), fetched: true));
 
         var tree = source.FileTree(source.Resolve(".domain", "backlog"));

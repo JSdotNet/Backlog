@@ -940,7 +940,7 @@ public sealed class C4DevbookPanelTests : IDisposable
                         : folder)
             ]
         };
-        Assert.Null(gitHub.SetRepositories([repository]));
+        Assert.IsType<Ok>(gitHub.SetRepositories([repository]).Value);
 
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;

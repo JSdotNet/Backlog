@@ -21,8 +21,9 @@ internal static class SyncRequestLimits
     /// <summary>
     /// A push over the cap is refused whole (local ADR 0079;
     /// <c>.devbook/domain/sync/domain.invariants.md</c>): a push carrying more documents than its
-    /// feed's cap stores none of them. Each push endpoint answers a violation with its feed's own
-    /// <c>sync.*_batch_too_large</c> code, the one the clients already read, as a 400.
+    /// feed's cap stores none of them. Each push endpoint answers a violation under this rule's id,
+    /// keyed by its feed's field, and <see cref="SyncPublishedCodes"/> publishes it as that feed's
+    /// own <c>sync.*_batch_too_large</c> code, the one the clients already read, as a 400.
     /// </summary>
     internal static readonly Guard<(int Carried, int Cap)> PushOverTheCapRefusedWhole =
         Rule.Guard<(int Carried, int Cap)>(

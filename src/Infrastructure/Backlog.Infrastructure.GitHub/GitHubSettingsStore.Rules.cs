@@ -10,9 +10,11 @@ namespace Backlog.Infrastructure.GitHub;
 /// <see cref="GitHubSettings"/> answers sits there. Each id is the chapter's <c>rule:</c> and the
 /// <c>[ProofFact]</c> that proves it.
 /// <para>
-/// The store's mutators keep their <c>string?</c> refusal: the settings screen shows the sentence,
-/// and <see cref="LastActiveRepository"/> is the text it matches on. A guard's
-/// <see cref="Error.Message"/> is that sentence.
+/// The store's mutators return a <see cref="Result"/> (local ADR 0079 §3): a guard's refusal is
+/// the guard's own <see cref="Error"/>, its code the rule id and its <see cref="Error.Message"/>
+/// the sentence the settings screen shows — <see cref="LastActiveRepository"/> for
+/// <see cref="LastActiveRepositoryStays"/>. Every other refusal is an <see cref="Error"/> with a
+/// <c>repositories.*</c> code of its own and the sentence the store always gave.
 /// </para>
 /// </summary>
 public sealed partial class GitHubSettingsStore

@@ -418,7 +418,7 @@ public sealed class DeliveryRunTelemetryTests : IDisposable
     private async Task<string> StartRunAsync(int stageInProgress, string? sessionId = Session)
     {
         var lifecycle = Lifecycle();
-        var started = await lifecycle.StartRunAsync(Worktree, "flow-code", "Run", Stages, sessionId: sessionId, cancellationToken: Ct);
+        var started = Assert.IsType<Ok<DeliveryRunStarted>>((await lifecycle.StartRunAsync(Worktree, "flow-code", "Run", Stages, sessionId: sessionId, cancellationToken: Ct)).Value).Value;
 
         await lifecycle.UpdateStageAsync(Worktree, started.RunId, stageInProgress, "in_progress", cancellationToken: Ct);
 

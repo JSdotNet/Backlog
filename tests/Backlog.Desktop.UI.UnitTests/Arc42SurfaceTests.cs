@@ -1075,7 +1075,7 @@ public sealed class Arc42SurfaceTests : IDisposable
                         : setting)
             ]
         };
-        Assert.Null(gitHub.SetRepositories([repository]));
+        Assert.IsType<Ok>(gitHub.SetRepositories([repository]).Value);
 
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;

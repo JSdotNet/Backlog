@@ -115,7 +115,12 @@ public sealed class RemoteMcpEndpointTests : IDisposable
             cancellationToken: Cancellation);
 
         Assert.True(result.IsError);
-        Assert.Contains("capture", Text(result), StringComparison.Ordinal);
+        // The SDK puts its own words before the tool's: the refusal is the published code and the
+        // rule's message, never the rule id.
+        Assert.EndsWith(
+            $": {SyncErrorCodes.CaptureInvalid}: '@ana' names a person, and a person is not a tag; send it as the person.",
+            Text(result),
+            StringComparison.Ordinal);
         Assert.Empty((await desktop.GetFromJsonAsync<List<InboxItem>>(SyncRoutes.Absolute(SyncRoutes.Inbox), Cancellation))!);
     }
 

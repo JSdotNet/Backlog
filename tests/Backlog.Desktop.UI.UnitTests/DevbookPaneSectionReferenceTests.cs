@@ -457,7 +457,7 @@ public sealed class DevbookPaneSectionReferenceTests : IDisposable
             DevbookFolders = [.. DevbookFolderSetting.Defaults()
                 .Select(folder => folder with { Enabled = folder.Key is ".design" or ".ai" or ".tech" or ".arc42" or "instructions" })]
         };
-        Assert.Null(gitHub.SetRepositories([repository]));
+        Assert.IsType<Ok>(gitHub.SetRepositories([repository]).Value);
 
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;

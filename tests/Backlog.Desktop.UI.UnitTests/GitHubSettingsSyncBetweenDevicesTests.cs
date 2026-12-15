@@ -54,14 +54,14 @@ public sealed class GitHubSettingsSyncBetweenDevicesTests : IDisposable
         using var a = Device("a");
         using var b = Device("b");
 
-        Assert.Null(a.Settings.SetAccounts([new GitHubAccount(Work)
+        Assert.IsType<Ok>(a.Settings.SetAccounts([new GitHubAccount(Work)
         {
             DisplayName = "Work",
             Credential = GitHubCredentialKind.PersonalAccessToken,
             Token = "ghp_stays_on_a"
-        }]));
-        Assert.Null(a.Settings.SetRepositories(GitHubSettings.ParseText(SpecManager).Repositories));
-        Assert.Null(a.Settings.SetRepositoryAccount("spec-manager", Work));
+        }]).Value);
+        Assert.IsType<Ok>(a.Settings.SetRepositories(GitHubSettings.ParseText(SpecManager).Repositories).Value);
+        Assert.IsType<Ok>(a.Settings.SetRepositoryAccount("spec-manager", Work).Value);
 
         Assert.IsNotType<Error>((await a.SyncAsync()).Value);
         Assert.IsNotType<Error>((await b.SyncAsync()).Value);
@@ -90,7 +90,7 @@ public sealed class GitHubSettingsSyncBetweenDevicesTests : IDisposable
     public async Task A_removal_reaches_the_other_device_and_survives_its_restart()
     {
         using var a = Device("a");
-        Assert.Null(a.Settings.SetRepositories(GitHubSettings.ParseText($"{SpecManager}\nJSdotNet/Backlog").Repositories));
+        Assert.IsType<Ok>(a.Settings.SetRepositories(GitHubSettings.ParseText($"{SpecManager}\nJSdotNet/Backlog").Repositories).Value);
         Assert.IsNotType<Error>((await a.SyncAsync()).Value);
 
         using (var b = Device("b"))
@@ -99,7 +99,7 @@ public sealed class GitHubSettingsSyncBetweenDevicesTests : IDisposable
             Assert.Equal(2, b.Settings.Current.Repositories.Count);
         }
 
-        Assert.Null(a.Settings.RemoveRepository("spec-manager"));
+        Assert.IsType<Ok>(a.Settings.RemoveRepository("spec-manager").Value);
         Assert.IsNotType<Error>((await a.SyncAsync()).Value);
 
         using (var b = Device("b"))
@@ -119,8 +119,8 @@ public sealed class GitHubSettingsSyncBetweenDevicesTests : IDisposable
     public async Task A_new_device_sends_neither_document_and_takes_both()
     {
         using var a = Device("a");
-        Assert.Null(a.Settings.SetAccounts([new GitHubAccount(Work)]));
-        Assert.Null(a.Settings.SetRepositories(GitHubSettings.ParseText(SpecManager).Repositories));
+        Assert.IsType<Ok>(a.Settings.SetAccounts([new GitHubAccount(Work)]).Value);
+        Assert.IsType<Ok>(a.Settings.SetRepositories(GitHubSettings.ParseText(SpecManager).Repositories).Value);
         Assert.IsNotType<Error>((await a.SyncAsync()).Value);
 
         using var fresh = Device("fresh");
@@ -144,10 +144,10 @@ public sealed class GitHubSettingsSyncBetweenDevicesTests : IDisposable
         using var a = Device("a");
         using var b = Device("b");
 
-        Assert.Null(a.Settings.SetRepositories(GitHubSettings.ParseText("JSdotNet/Earlier").Repositories));
+        Assert.IsType<Ok>(a.Settings.SetRepositories(GitHubSettings.ParseText("JSdotNet/Earlier").Repositories).Value);
         a.Clock.Advance(TimeSpan.FromMinutes(1));
         b.Clock.Advance(TimeSpan.FromMinutes(2));
-        Assert.Null(b.Settings.SetRepositories(GitHubSettings.ParseText("JSdotNet/Later").Repositories));
+        Assert.IsType<Ok>(b.Settings.SetRepositories(GitHubSettings.ParseText("JSdotNet/Later").Repositories).Value);
 
         Assert.IsNotType<Error>((await b.SyncAsync()).Value);
         Assert.Equal(1, (await a.PushAsync()).Refused);

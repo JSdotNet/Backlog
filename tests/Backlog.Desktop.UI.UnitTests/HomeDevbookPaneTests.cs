@@ -162,7 +162,7 @@ public sealed class HomeDevbookPaneTests
             CloneDirectory = WriteClone(Path.Combine(root, "clone")),
             DevbookFolders = DevbookFolderSetting.Defaults()
         };
-        Assert.Null(gitHubSettings.SetRepositories([configuredRepository]));
+        Assert.IsType<Ok>(gitHubSettings.SetRepositories([configuredRepository]).Value);
 
         var gitHub = new GitHubIntegration(gitHubSettings, new StubGitHubClient(), new StubProbe());
         var devbookFolderSource = new DevbookFolderSource(gitHubSettings, store);

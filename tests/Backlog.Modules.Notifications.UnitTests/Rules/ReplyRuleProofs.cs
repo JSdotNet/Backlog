@@ -29,7 +29,7 @@ public sealed class ReplyRuleProofs
 
         var result = Assert.IsType<Error>(notification.Accept(Reply(notification, choices: ["maybe"]), Owner, Now).Value);
 
-        Assert.Equal("reply.invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", result);
         Assert.Equal(NotificationState.Open, notification.State);
     }
 
@@ -40,7 +40,7 @@ public sealed class ReplyRuleProofs
 
         var result = Assert.IsType<Error>(notification.Accept(Reply(notification, choices: ["revise"]), Owner, Now).Value);
 
-        Assert.Equal("reply.invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.ChoiceThatTakesTextComesWithText, "reply.invalid", result);
         Assert.Equal(NotificationState.Open, notification.State);
     }
 
@@ -52,7 +52,7 @@ public sealed class ReplyRuleProofs
 
         var result = Assert.IsType<Error>(notification.Accept(Reply(notification, choices: ["yes"]), Owner, Now.AddMinutes(1)).Value);
 
-        Assert.Equal("reply.closed", result.Code);
+        Refusal.Is(NotificationRuleIds.ClosedQuestionTakesNoReply, "reply.closed", result);
         Assert.Null(notification.Answer);
     }
 
@@ -63,7 +63,7 @@ public sealed class ReplyRuleProofs
 
         var result = Assert.IsType<Error>(notification.Accept(Reply(notification, from: Phone, choices: ["yes"]), Owner, Now).Value);
 
-        Assert.Equal("reply.owner_only", result.Code);
+        Refusal.Is(NotificationRuleIds.OwnerOnlyQuestionTakesOwnersReply, "reply.owner_only", result);
         Assert.Equal(NotificationState.Open, notification.State);
     }
 }

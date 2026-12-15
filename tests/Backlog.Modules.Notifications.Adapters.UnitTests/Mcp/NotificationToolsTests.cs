@@ -432,7 +432,7 @@ public sealed class NotificationToolsTests
 
         var failure = await Assert.ThrowsAsync<McpException>(() => Tools(port).CloseAsync(id, cancellationToken: Cancellation));
 
-        Assert.StartsWith("notification.already_settled", failure.Message, StringComparison.Ordinal);
+        Assert.Equal("notification.already_settled: The notification is already answered.", failure.Message);
     }
 
     [Fact]
@@ -501,7 +501,7 @@ internal sealed class FakeNotifications : INotifications, INotificationStatuses
     public Task<Result> CloseAsync(Guid notificationId, string? reason = null, CancellationToken cancellationToken = default)
     {
         if (!_statuses.TryGetValue(notificationId, out var status)) return Task.FromResult(Result.Failure(NotificationsErrors.NotFound(notificationId)));
-        if (status.State != NotificationState.Open) return Task.FromResult(Result.Failure(NotificationsErrors.AlreadySettled(status.State)));
+        if (status.State != NotificationState.Open) return Task.FromResult(Result.Failure(NotificationsErrors.AlreadySettled(status.State, NotificationRuleIds.StateMovesOnceFromOpen)));
 
         Closed.Add((notificationId, reason));
         _statuses[notificationId] = status with { State = NotificationState.Closed, CloseReason = reason };

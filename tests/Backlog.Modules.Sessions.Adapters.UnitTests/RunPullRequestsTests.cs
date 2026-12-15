@@ -22,7 +22,7 @@ public sealed class RunPullRequestsTests : IDisposable
     public async Task A_run_file_and_its_reading_name_the_same_pull_requests_once_each_in_stage_order()
     {
         var surface = Surface();
-        var run = (await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: Cancellation)).RunId;
+        var run = (await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: Cancellation).OkAsync()).RunId;
         await surface.UpdateStageAsync(
             Worktree, run, 0, "done",
             links:
@@ -51,7 +51,7 @@ public sealed class RunPullRequestsTests : IDisposable
     public async Task A_pull_request_named_only_by_the_runs_issue_field_or_summary_is_not_the_runs_own()
     {
         var surface = Surface();
-        var run = (await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: Cancellation)).RunId;
+        var run = (await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: Cancellation).OkAsync()).RunId;
         var store = new DeliveryRunStore(_home);
         var file = (await store.ReadAsync(Worktree, run, Cancellation))!;
         file["githubIssue"] = new JsonObject { ["url"] = "https://github.com/JSdotNet/Backlog/pull/9", ["number"] = 9 };

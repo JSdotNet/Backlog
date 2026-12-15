@@ -194,7 +194,8 @@ internal static class AuthorizationServerEndpoints
         return result switch
         {
             Ok<ConnectorTokenResponse>(var response) => Results.Json(response),
-            Error error => OAuthError(context, error.Code, error.Message, usedBasic: basic is not null),
+            // A refusal a rule made carries the rule id; the body carries the RFC 6749 error it maps to.
+            Error error => OAuthError(context, SyncPublishedCodes.For(error.Code), error.Message, usedBasic: basic is not null),
         };
     }
 

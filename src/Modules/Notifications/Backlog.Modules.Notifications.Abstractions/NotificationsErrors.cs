@@ -2,42 +2,86 @@
 namespace Backlog.Modules.Notifications.Abstractions;
 
 /// <summary>
-/// Every way publishing, closing or answering a notification can be refused, named once. The
-/// codes are the ones <c>.devbook/domain/notifications/domain.invariants.md</c> gives each rule,
-/// so a screen or a viewer can match on them rather than on a message.
+/// Every way publishing, closing or answering a notification can be refused, named once.
+/// <para>
+/// A refusal a named rule makes is coded with that rule's id — the <c>rule:</c> of its invariant
+/// in <c>.devbook/domain/notifications/domain.invariants.md</c>, kept in
+/// <see cref="NotificationRuleIds"/> (local ADR 0079 §3) — and keeps the error type and the
+/// message it always had. Where several rules make the same refusal the factory takes the rule
+/// that made it. The codes the sources, the MCP tools and the viewers' replicas match on
+/// (<c>notification.not_owner</c> and the rest) are each edge's to publish, through the one
+/// mapping <see cref="NotificationsPublishedCodes"/>, which tells them apart by these messages.
+/// </para>
+/// <para>
+/// A refusal no rule makes — a missing title, source or id, a notification not found, a reply
+/// to another owner instance, a check an edge makes before the aggregate does — keeps the code
+/// it has always published.
+/// </para>
 /// </summary>
 public static class NotificationsErrors
 {
+    /// <summary>The message <see cref="AlertWithAnswerSpec"/> refuses with, which the mapping
+    /// tells apart from <see cref="QuestionIncomplete"/>'s.</summary>
+    internal const string AlertWithAnswerSpecMessage = "An alert carries no answer spec.";
+
+    /// <summary>The message <see cref="UnknownKind"/> refuses with, which the mapping tells
+    /// apart from <see cref="UnknownSeverity"/>'s.</summary>
+    internal const string UnknownKindMessage = "A notification is an alert or a question.";
+
+    /// <summary>The messages <see cref="WrongKind"/> refuses with, which the mapping tells apart
+    /// from <see cref="AlreadySettled"/>'s.</summary>
+    internal const string AlertIsAcknowledgedMessage = "An alert is acknowledged, not answered.";
+
+    /// <inheritdoc cref="AlertIsAcknowledgedMessage"/>
+    internal const string QuestionIsAnsweredMessage = "A question is answered, not acknowledged.";
+
+    /// <summary>What every <see cref="ContentTooLong(string, int, string, string)"/> message
+    /// holds and no origin or action reason does, which the mapping tells them apart by.</summary>
+    internal const string ContentTooLongInfix = " holds at most ";
+
     // --- Notification (.devbook/domain/notifications/domain.invariants.md#notification) ---
 
     public static Error NotOwner() =>
-        Error.Conflict("notification.not_owner", "Only the instance that published a notification changes it.");
+        Error.Conflict(NotificationRuleIds.OnlyTheOwnerChangesIt, "Only the instance that published a notification changes it.");
 
     public static Error QuestionIncomplete() =>
-        Error.Validation("notification.question_incomplete", "A question needs an answer spec and a subject.");
+        Error.Validation(NotificationRuleIds.QuestionHasAnswerSpecAndSubject, "A question needs an answer spec and a subject.");
 
     public static Error AlertWithAnswerSpec() =>
-        Error.Validation("notification.alert_with_answer_spec", "An alert carries no answer spec.");
+        Error.Validation(NotificationRuleIds.QuestionHasAnswerSpecAndSubject, AlertWithAnswerSpecMessage);
 
     public static Error UnknownKind() =>
-        Error.Validation("notification.unknown_kind", "A notification is an alert or a question.");
+        Error.Validation(NotificationRuleIds.KindAndSeverityAreKnown, UnknownKindMessage);
 
     public static Error UnknownSeverity() =>
-        Error.Validation("notification.unknown_severity", "A notification's severity is info, warning or critical.");
+        Error.Validation(NotificationRuleIds.KindAndSeverityAreKnown, "A notification's severity is info, warning or critical.");
 
-    public static Error AlreadySettled(NotificationState state) =>
-        Error.Conflict("notification.already_settled", $"The notification is already {state.ToString().ToLowerInvariant()}.");
+    /// <summary>A notification already settled, refused by <paramref name="rule"/>:
+    /// <see cref="NotificationRuleIds.StateMovesOnceFromOpen"/> or
+    /// <see cref="NotificationRuleIds.AcknowledgementSettlesOnlyAnOpenAlert"/>.</summary>
+    public static Error AlreadySettled(NotificationState state, string rule) =>
+        Error.Conflict(rule, $"The notification is already {state.ToString().ToLowerInvariant()}.");
 
-    public static Error WrongKind(NotificationKind kind) =>
-        Error.Conflict(
-            "notification.wrong_kind",
-            kind == NotificationKind.Alert ? "An alert is acknowledged, not answered." : "A question is answered, not acknowledged.");
+    /// <summary>A question acknowledged or an alert answered, refused by <paramref name="rule"/>:
+    /// <see cref="NotificationRuleIds.StateMovesOnceFromOpen"/> or
+    /// <see cref="NotificationRuleIds.AcknowledgementSettlesOnlyAnOpenAlert"/>.</summary>
+    public static Error WrongKind(NotificationKind kind, string rule) =>
+        Error.Conflict(rule, kind == NotificationKind.Alert ? AlertIsAcknowledgedMessage : QuestionIsAnsweredMessage);
 
     public static Error AlreadyAnswered() =>
-        Error.Conflict("notification.already_answered", "The question is already answered.");
+        Error.Conflict(NotificationRuleIds.QuestionHasAtMostOneAnswer, "The question is already answered.");
 
+    /// <summary>Content past its bound, refused by <paramref name="rule"/>:
+    /// <see cref="NotificationRuleIds.ContentStaysWithinBounds"/>,
+    /// <see cref="NotificationRuleIds.OriginStaysWithinBounds"/> or
+    /// <see cref="NotificationRuleIds.OnlyAnAlertCarriesActions"/>.</summary>
+    public static Error ContentTooLong(string field, int limit, string unit, string rule) =>
+        Error.Validation(rule, ContentTooLongMessage(field, limit, unit));
+
+    /// <summary>Content past its bound that an edge finds before the aggregate does, under the
+    /// code it publishes, <c>notification.content_too_long</c>.</summary>
     public static Error ContentTooLong(string field, int limit, string unit) =>
-        Error.Validation("notification.content_too_long", $"The {field} holds at most {limit} {unit}.");
+        Error.Validation(NotificationsPublishedCodes.ContentTooLong, ContentTooLongMessage(field, limit, unit));
 
     public static Error TitleRequired() =>
         Error.Validation("notification.title_required", "A notification needs a one-line title.");
@@ -52,13 +96,20 @@ public static class NotificationsErrors
         Error.Validation("notification.subject_incomplete", "A subject is named by its context, its type and its id.");
 
     public static Error OriginInvalid(string reason) =>
-        Error.Validation("notification.origin_invalid", reason);
+        Error.Validation(NotificationRuleIds.OriginStaysWithinBounds, reason);
 
     public static Error ActionInvalid(string reason) =>
-        Error.Validation("notification.action_invalid", reason);
+        Error.Validation(NotificationRuleIds.OnlyAnAlertCarriesActions, reason);
 
+    /// <summary>Screenshots out of bounds, refused by
+    /// <see cref="NotificationRuleIds.AtMostSixScreenshots"/>.</summary>
+    public static Error ImageInvalid(string reason, string rule) =>
+        Error.Validation(rule, reason);
+
+    /// <summary>An image an edge refuses before the aggregate sees it, under the code it
+    /// publishes, <c>notification.image_invalid</c>.</summary>
     public static Error ImageInvalid(string reason) =>
-        Error.Validation("notification.image_invalid", reason);
+        Error.Validation(NotificationsPublishedCodes.ImageInvalid, reason);
 
     /// <summary>An image an agent named by a path the app will not read (local ADR 0039 §8): not
     /// a plain path on a local fixed drive, outside every registered checkout, under a
@@ -86,14 +137,22 @@ public static class NotificationsErrors
 
     // --- Reply (.devbook/domain/notifications/domain.invariants.md#reply) -----------------
 
+    /// <summary>A reply that does not fit the question, refused by <paramref name="rule"/>:
+    /// <see cref="NotificationRuleIds.FitsTheAnswerSpec"/> or
+    /// <see cref="NotificationRuleIds.ChoiceThatTakesTextComesWithText"/>.</summary>
+    public static Error ReplyInvalid(string reason, string rule) =>
+        Error.Validation(rule, reason);
+
+    /// <summary>A reply refused for a reason no rule names — one that answers another
+    /// notification — under the code it publishes, <c>reply.invalid</c>.</summary>
     public static Error ReplyInvalid(string reason) =>
-        Error.Validation("reply.invalid", reason);
+        Error.Validation(NotificationsPublishedCodes.ReplyInvalid, reason);
 
     public static Error ReplyClosed() =>
-        Error.Conflict("reply.closed", "The question was closed, so it takes no answer.");
+        Error.Conflict(NotificationRuleIds.ClosedQuestionTakesNoReply, "The question was closed, so it takes no answer.");
 
     public static Error ReplyOwnerOnly() =>
-        Error.Conflict("reply.owner_only", "This question is answered only on the desktop that asked it.");
+        Error.Conflict(NotificationRuleIds.OwnerOnlyQuestionTakesOwnersReply, "This question is answered only on the desktop that asked it.");
 
     /// <summary>A reply from a device under another account. Checked by the sync service and
     /// again by the owner once the replica carries the account (ADR 0039 §2).</summary>
@@ -116,4 +175,7 @@ public static class NotificationsErrors
 
     public static Error NotAvailable() =>
         Error.Conflict("notifications.not_available", "Notifications are switched off on this device.");
+
+    private static string ContentTooLongMessage(string field, int limit, string unit) =>
+        $"The {field}{ContentTooLongInfix}{limit} {unit}.";
 }

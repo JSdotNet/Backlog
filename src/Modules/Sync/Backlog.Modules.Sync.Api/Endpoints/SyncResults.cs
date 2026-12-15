@@ -7,7 +7,10 @@ namespace Backlog.Modules.Sync.Api.Endpoints;
 /// The one place a <see cref="Result"/> becomes an HTTP response
 /// (inherited ADR 0017). Endpoints say what success looks like; what a failure
 /// looks like is decided here, so two endpoints cannot disagree about which
-/// status a conflict is.
+/// status a conflict is. A refusal a rule made carries the rule id; every way out
+/// of here puts it under its published code through <see cref="SyncPublishedCodes"/>
+/// first, so the status, <c>type</c> and <c>code</c> a client reads are the ones it
+/// always read (local ADR 0079 §3).
 /// </summary>
 internal static class SyncResults
 {
@@ -25,7 +28,7 @@ internal static class SyncResults
         return result switch
         {
             Ok<TValue>(var value) => onSuccess(value),
-            Error error => Problem(context, StatusFor(error), error.Code, error.Message),
+            Error error => Problem(context, error.Published()),
         };
     }
 
@@ -41,7 +44,7 @@ internal static class SyncResults
         return result switch
         {
             Ok => onSuccess(),
-            Error error => Problem(context, StatusFor(error), error.Code, error.Message),
+            Error error => Problem(context, error.Published()),
         };
     }
 
@@ -50,11 +53,15 @@ internal static class SyncResults
     /// dictionary <c>ToValidationProblem()</c> makes of the refusal, keyed by the request field it is
     /// about (<paramref name="field"/>, guideline 0017 §errors), beside the
     /// <c>type</c> and <c>code</c> every problem from this service carries, so a client that
-    /// branches on the published code reads it where it always has.
+    /// branches on the published code reads it where it always has. A rule id is mapped to that
+    /// code first; <paramref name="field"/> names the feed for the push cap, one rule whose feeds
+    /// each publish their own code.
     /// </summary>
     internal static IResult ValidationProblem(HttpContext context, Error refusal, string field)
     {
         ArgumentNullException.ThrowIfNull(context);
+
+        refusal = refusal.Published(field);
 
         return Results.ValidationProblem(
             Result.Failure(refusal).ToValidationProblem(field),
@@ -71,6 +78,8 @@ internal static class SyncResults
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        code = SyncPublishedCodes.For(code);
+
         return Results.Problem(
             type: ProblemTypeBase + code,
             title: TitleFor(status),
@@ -78,6 +87,11 @@ internal static class SyncResults
             detail: detail,
             extensions: new Dictionary<string, object?>(StringComparer.Ordinal) { ["code"] = code });
     }
+
+    /// <summary>A refusal already under its published code, at the status that code or its
+    /// type answers with.</summary>
+    private static IResult Problem(HttpContext context, Error published) =>
+        Problem(context, StatusFor(published), published.Code, published.Message);
 
     private static int StatusFor(Error error) => error.Code switch
     {

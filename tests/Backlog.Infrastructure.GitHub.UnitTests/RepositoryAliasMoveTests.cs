@@ -68,7 +68,7 @@ public sealed class RepositoryAliasMoveTests : IDisposable
     public void The_alias_moves_survive_an_unrelated_save_and_are_absent_from_a_file_that_has_none()
     {
         var plain = Store();
-        Assert.Null(plain.SetRepositories([new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog")]));
+        Assert.IsType<Ok>(plain.SetRepositories([new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog")]).Value);
         Assert.DoesNotContain("aliasMoves", File.ReadAllText(plain.RegistryPath), StringComparison.OrdinalIgnoreCase);
 
         WriteRegistry("""
@@ -79,7 +79,7 @@ public sealed class RepositoryAliasMoveTests : IDisposable
             """);
 
         var store = Store();
-        Assert.Null(store.SetRepositoryColour("app-defaults", 3));
+        Assert.IsType<Ok>(store.SetRepositoryColour("app-defaults", 3).Value);
 
         Assert.Contains("\"aliasMoves\"", File.ReadAllText(store.RegistryPath), StringComparison.Ordinal);
         Assert.Equal("project-guidelines-mcp", Assert.Single(Store().Current.AliasMoves).OldAlias);
@@ -173,9 +173,9 @@ public sealed class RepositoryAliasMoveTests : IDisposable
     {
         var clock = Clock();
         var store = Store(clock: clock);
-        Assert.Null(store.SetRepositories(Parse("JSdotNet/Project-Guidelines-MCP")));
+        Assert.IsType<Ok>(store.SetRepositories(Parse("JSdotNet/Project-Guidelines-MCP")).Value);
 
-        Assert.Null(store.RenameRepository("project-guidelines-mcp", "JSdotNet/app-defaults", out var rename));
+        Assert.IsType<Ok>(store.RenameRepository("project-guidelines-mcp", "JSdotNet/app-defaults", out var rename).Value);
 
         var row = Assert.Single(store.Current.Repositories);
         Assert.Equal("app-defaults", row.Alias);
@@ -189,9 +189,9 @@ public sealed class RepositoryAliasMoveTests : IDisposable
     public void A_rename_keeps_a_custom_alias_and_records_no_move()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories(Parse("guidelines = JSdotNet/Project-Guidelines-MCP")));
+        Assert.IsType<Ok>(store.SetRepositories(Parse("guidelines = JSdotNet/Project-Guidelines-MCP")).Value);
 
-        Assert.Null(store.RenameRepository("guidelines", "JSdotNet/app-defaults", out _));
+        Assert.IsType<Ok>(store.RenameRepository("guidelines", "JSdotNet/app-defaults", out _).Value);
 
         Assert.Equal("guidelines", Assert.Single(store.Current.Repositories).Alias);
         Assert.Empty(store.Current.AliasMoves);
@@ -203,9 +203,9 @@ public sealed class RepositoryAliasMoveTests : IDisposable
     public void A_change_of_owner_or_of_case_alone_records_no_move(string newName)
     {
         var store = Store();
-        Assert.Null(store.SetRepositories(Parse("JSdotNet/Backlog")));
+        Assert.IsType<Ok>(store.SetRepositories(Parse("JSdotNet/Backlog")).Value);
 
-        Assert.Null(store.RenameRepository("backlog", newName, out _));
+        Assert.IsType<Ok>(store.RenameRepository("backlog", newName, out _).Value);
 
         Assert.Equal("backlog", Assert.Single(store.Current.Repositories).Alias);
         Assert.Empty(store.Current.AliasMoves);
@@ -215,9 +215,9 @@ public sealed class RepositoryAliasMoveTests : IDisposable
     public void A_rename_onto_a_name_another_repository_answers_to_takes_the_owner_name_form()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories(Parse("JSdotNet/Old", "app-defaults = Other/Thing")));
+        Assert.IsType<Ok>(store.SetRepositories(Parse("JSdotNet/Old", "app-defaults = Other/Thing")).Value);
 
-        Assert.Null(store.RenameRepository("old", "JSdotNet/app-defaults", out _));
+        Assert.IsType<Ok>(store.RenameRepository("old", "JSdotNet/app-defaults", out _).Value);
 
         Assert.Equal("jsdotnet-app-defaults", store.Current.Find("JSdotNet/app-defaults")!.Alias);
         Assert.Equal("Other/Thing", store.Current.Find("app-defaults")!.FullName);
@@ -231,9 +231,9 @@ public sealed class RepositoryAliasMoveTests : IDisposable
     {
         var clock = Clock();
         var store = Store(clock: clock);
-        Assert.Null(store.SetRepositories(Parse("finance = JSdotNet/finance", "placeholder = finance/finance")));
+        Assert.IsType<Ok>(store.SetRepositories(Parse("finance = JSdotNet/finance", "placeholder = finance/finance")).Value);
 
-        Assert.Null(store.RenameRepository("placeholder", "jsdotnet/Finance", out var rename));
+        Assert.IsType<Ok>(store.RenameRepository("placeholder", "jsdotnet/Finance", out var rename).Value);
 
         Assert.Equal(
             new AliasMove("placeholder", "finance", "JSdotNet/finance", rename!.At),
@@ -248,9 +248,9 @@ public sealed class RepositoryAliasMoveTests : IDisposable
     {
         var clock = Clock();
         var store = Store(clock: clock);
-        Assert.Null(store.SetRepositories(Parse("JSdotNet/Backlog", "JSdotNet/Docs")));
+        Assert.IsType<Ok>(store.SetRepositories(Parse("JSdotNet/Backlog", "JSdotNet/Docs")).Value);
 
-        Assert.Null(store.SetRepositories(Parse("bl = JSdotNet/Backlog", "JSdotNet/Docs")));
+        Assert.IsType<Ok>(store.SetRepositories(Parse("bl = JSdotNet/Backlog", "JSdotNet/Docs")).Value);
 
         Assert.Equal(new AliasMove("backlog", "bl", "JSdotNet/Backlog", Morning), Assert.Single(store.Current.AliasMoves));
     }
@@ -259,9 +259,9 @@ public sealed class RepositoryAliasMoveTests : IDisposable
     public void Swapping_two_aliases_records_two_moves_with_one_time()
     {
         var store = Store(clock: Clock());
-        Assert.Null(store.SetRepositories(Parse("JSdotNet/Backlog", "JSdotNet/Docs")));
+        Assert.IsType<Ok>(store.SetRepositories(Parse("JSdotNet/Backlog", "JSdotNet/Docs")).Value);
 
-        Assert.Null(store.SetRepositories(Parse("docs = JSdotNet/Backlog", "backlog = JSdotNet/Docs")));
+        Assert.IsType<Ok>(store.SetRepositories(Parse("docs = JSdotNet/Backlog", "backlog = JSdotNet/Docs")).Value);
 
         Assert.Equal(
         [
@@ -274,9 +274,9 @@ public sealed class RepositoryAliasMoveTests : IDisposable
     public void Adding_or_removing_a_row_records_no_move()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories(Parse("JSdotNet/Backlog", "JSdotNet/Docs")));
+        Assert.IsType<Ok>(store.SetRepositories(Parse("JSdotNet/Backlog", "JSdotNet/Docs")).Value);
 
-        Assert.Null(store.SetRepositories(Parse("JSdotNet/Backlog", "JSdotNet/Almanac")));
+        Assert.IsType<Ok>(store.SetRepositories(Parse("JSdotNet/Backlog", "JSdotNet/Almanac")).Value);
 
         Assert.Empty(store.Current.AliasMoves);
     }
@@ -287,14 +287,14 @@ public sealed class RepositoryAliasMoveTests : IDisposable
     public void An_edit_that_moves_aliases_announces_exactly_its_moves()
     {
         var store = Store(clock: Clock());
-        Assert.Null(store.SetRepositories(Parse("JSdotNet/Backlog", "JSdotNet/Docs")));
+        Assert.IsType<Ok>(store.SetRepositories(Parse("JSdotNet/Backlog", "JSdotNet/Docs")).Value);
         var announced = new List<IReadOnlyList<AliasMove>>();
         store.AliasesMoved += announced.Add;
 
-        Assert.Null(store.SetRepositoryColour("backlog", 3));
-        Assert.Null(store.SetRepositories(Parse("JSdotNet/Backlog", "JSdotNet/Docs")));
-        Assert.Null(store.SetRepositories(Parse("bl = JSdotNet/Backlog", "JSdotNet/Docs")));
-        Assert.Null(store.RenameRepository("docs", "JSdotNet/Docs-2", out _));
+        Assert.IsType<Ok>(store.SetRepositoryColour("backlog", 3).Value);
+        Assert.IsType<Ok>(store.SetRepositories(Parse("JSdotNet/Backlog", "JSdotNet/Docs")).Value);
+        Assert.IsType<Ok>(store.SetRepositories(Parse("bl = JSdotNet/Backlog", "JSdotNet/Docs")).Value);
+        Assert.IsType<Ok>(store.RenameRepository("docs", "JSdotNet/Docs-2", out _).Value);
 
         Assert.Equal(2, announced.Count);
         Assert.Equal(new AliasMove("backlog", "bl", "JSdotNet/Backlog", Morning), Assert.Single(announced[0]));
@@ -305,8 +305,8 @@ public sealed class RepositoryAliasMoveTests : IDisposable
     public void A_reload_announces_no_move()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories(Parse("JSdotNet/Backlog")));
-        Assert.Null(store.SetRepositories(Parse("bl = JSdotNet/Backlog")));
+        Assert.IsType<Ok>(store.SetRepositories(Parse("JSdotNet/Backlog")).Value);
+        Assert.IsType<Ok>(store.SetRepositories(Parse("bl = JSdotNet/Backlog")).Value);
         var announced = 0;
         store.AliasesMoved += _ => announced++;
 
@@ -372,7 +372,7 @@ public sealed class RepositoryAliasMoveTests : IDisposable
         WriteRegistry(RenamedBeforeTheDecision);
         var store = Store(clock: Clock());
         Assert.Single(store.RelabelRenamedRepositories());
-        Assert.Null(store.SetRepositories(Parse("project-guidelines-mcp = JSdotNet/app-defaults", "JSdotNet/Backlog")));
+        Assert.IsType<Ok>(store.SetRepositories(Parse("project-guidelines-mcp = JSdotNet/app-defaults", "JSdotNet/Backlog")).Value);
 
         Assert.Empty(Store(clock: Clock()).RelabelRenamedRepositories());
         Assert.Equal("project-guidelines-mcp", Store().Current.Find("JSdotNet/app-defaults")!.Alias);
@@ -404,8 +404,8 @@ public sealed class RepositoryAliasMoveTests : IDisposable
     public void A_merge_made_after_the_decision_does_not_relabel_the_kept_row()
     {
         var store = Store(clock: Clock());
-        Assert.Null(store.SetRepositories(Parse("backlog = JSdotNet/Backlog-app", "jsdotnet-backlog = JSdotNet/backlog")));
-        Assert.Null(store.RenameRepository("jsdotnet-backlog", "JSdotNet/Backlog-app", out _));
+        Assert.IsType<Ok>(store.SetRepositories(Parse("backlog = JSdotNet/Backlog-app", "jsdotnet-backlog = JSdotNet/backlog")).Value);
+        Assert.IsType<Ok>(store.RenameRepository("jsdotnet-backlog", "JSdotNet/Backlog-app", out _).Value);
 
         var restarted = Store(clock: Clock());
 

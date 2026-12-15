@@ -113,8 +113,9 @@ public sealed class CaptureInboxItemCommandHandler(ITaskReplica replica, IAttach
     /// <summary>
     /// A capture names only attachments already stored for its owner, each with the size and
     /// SHA-256 the capture claims (local ADR 0079; <c>.devbook/domain/capture/domain.invariants.md</c>).
-    /// The handler answers a violation with <see cref="SyncErrorCodes.CaptureAttachmentMissing"/>,
-    /// the code the clients already read, naming every id the rule refused.
+    /// The handler answers a violation with a refusal coded by this rule's id, naming every id
+    /// the rule refused; the sync edges publish it as
+    /// <see cref="SyncErrorCodes.CaptureAttachmentMissing"/>, the code the clients already read.
     /// </summary>
     public static readonly Guard<(AttachmentMetadata Named, StoredAttachment? Stored)> AttachmentsNamedAreStored =
         Rule.Guard<(AttachmentMetadata Named, StoredAttachment? Stored)>(
@@ -164,7 +165,7 @@ public sealed class CaptureInboxItemCommandHandler(ITaskReplica replica, IAttach
         if (named is not null && await NotUploaded(command.Scope.OwnerId, named, cancellationToken) is { Count: > 0 } missing)
         {
             return Result.Failure<CaptureOutcome>(Error.Validation(
-                SyncErrorCodes.CaptureAttachmentMissing,
+                AttachmentsNamedAreStored.Id,
                 $"Upload these attachments before the capture that names them, with the size and SHA-256 it claims: {string.Join(", ", missing)}."));
         }
 

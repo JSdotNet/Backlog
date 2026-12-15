@@ -62,7 +62,7 @@ internal static class DevbookSubjectSyncEndpoints
             return SyncResults.ValidationProblem(
                 context,
                 Error.Validation(
-                    SyncErrorCodes.DevbookSubjectBatchTooLarge,
+                    SyncRequestLimits.PushOverTheCapRefusedWhole.Id,
                     $"A push may carry at most {SyncRequestLimits.MaximumPushDevbookSubjects} devbook subject changes; this one carried {changes.Count}."),
                 "subjects");
         }
@@ -96,7 +96,8 @@ internal static class DevbookSubjectSyncEndpoints
     /// <summary>
     /// A devbook subject state the service would not store refuses its whole push (local ADR
     /// 0079; <c>.devbook/domain/sync/domain.invariants.md</c>), by
-    /// <see cref="DevbookSubjectRecordLimits.WhyRefused"/>. The push answers a violation with
+    /// <see cref="DevbookSubjectRecordLimits.WhyRefused"/>. The push answers a violation with this
+    /// rule's error, which <see cref="SyncPublishedCodes"/> publishes as
     /// <see cref="SyncErrorCodes.DevbookSubjectInvalid"/>, the code the desktop already reads,
     /// as a 400 that names the field and never echoes its value.
     /// </summary>
@@ -118,11 +119,9 @@ internal static class DevbookSubjectSyncEndpoints
     {
         foreach (var change in changes)
         {
-            if (!StateTheServiceWouldStore.Check(change))
+            if (StateTheServiceWouldStore.Enforce(change) is Error refused)
             {
-                return Error.Validation(
-                    SyncErrorCodes.DevbookSubjectInvalid,
-                    DevbookSubjectRecordLimits.WhyRefused(change) ?? Unstorable);
+                return refused;
             }
         }
 

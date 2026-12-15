@@ -113,7 +113,8 @@ public sealed class NeedsYouToolsTests
         var failure = await Assert.ThrowsAsync<McpException>(() =>
             new NeedsYouTools(centre).AnswerQuestionAsync(question.Id, ["a"], cancellationToken: Cancellation));
 
-        Assert.Contains("notification.already_answered", failure.Message, StringComparison.Ordinal);
+        // Coded by its rule inside the context, published under the code the tool always answered with.
+        Assert.Equal("notification.already_answered: The question is already answered.", failure.Message);
     }
 
     [Fact]

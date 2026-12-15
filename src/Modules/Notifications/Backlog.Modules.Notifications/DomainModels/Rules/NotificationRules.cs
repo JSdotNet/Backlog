@@ -6,25 +6,26 @@ namespace Backlog.Modules.Notifications.DomainModels.Rules;
 /// <summary>
 /// The rules the <see cref="Notification"/> enforces, one per invariant of
 /// <c>.devbook/domain/notifications/domain.invariants.md#notification</c> the aggregate holds
-/// (local ADR 0079). Each id is the chapter's <c>rule:</c> and the <c>[ProofFact]</c> that proves
-/// it. The aggregate asks each rule through <see cref="Guard{T}.Check"/> and refuses with the
-/// code the chapter publishes (<c>notification.not_owner</c> and the rest): sources, the MCP
-/// tools and the viewers' replicas match on those codes, so the rule id travels in the rule, the
-/// chapter and the proof rather than on the wire.
+/// (local ADR 0079). Each id is the chapter's <c>rule:</c>, kept in <see cref="NotificationRuleIds"/>,
+/// and the <c>[ProofFact]</c> that proves it. The aggregate asks each rule through
+/// <see cref="Guard{T}.Check"/> and refuses with the <see cref="NotificationsErrors"/> factory that
+/// keeps the refusal's type and message, coded with the rule's id (§3). The codes sources, the
+/// MCP tools and the viewers' replicas match on (<c>notification.not_owner</c> and the rest) are
+/// published at each edge through <see cref="NotificationsPublishedCodes"/>.
 /// </summary>
 public static class NotificationRules
 {
     /// <summary>Only the owner instance that published a notification changes it.</summary>
     public static readonly Guard<(Guid Acting, Guid Owner)> OnlyTheOwnerChangesIt =
         Rule.Guard<(Guid Acting, Guid Owner)>(
-            "notifications.notification.only-the-owner-changes-it",
+            NotificationRuleIds.OnlyTheOwnerChangesIt,
             change => change.Acting == change.Owner,
             "Only the instance that published a notification changes it.");
 
     /// <summary>A question carries an answer spec and a subject; an alert carries no answer spec.</summary>
     public static readonly Guard<(NotificationKind Kind, bool HasAnswerSpec, bool HasSubject)> QuestionHasAnswerSpecAndSubject =
         Rule.Guard<(NotificationKind Kind, bool HasAnswerSpec, bool HasSubject)>(
-            "notifications.notification.question-has-answer-spec-and-subject",
+            NotificationRuleIds.QuestionHasAnswerSpecAndSubject,
             draft => draft.Kind == NotificationKind.Question
                 ? draft.HasAnswerSpec && draft.HasSubject
                 : !draft.HasAnswerSpec,
@@ -35,7 +36,7 @@ public static class NotificationRules
     /// <summary>The kind is Alert or Question, and the severity info, warning or critical.</summary>
     public static readonly Guard<(NotificationKind Kind, NotificationSeverity Severity)> KindAndSeverityAreKnown =
         Rule.Guard<(NotificationKind Kind, NotificationSeverity Severity)>(
-            "notifications.notification.kind-and-severity-are-known",
+            NotificationRuleIds.KindAndSeverityAreKnown,
             draft => Enum.IsDefined(draft.Kind) && Enum.IsDefined(draft.Severity),
             "A notification is an alert or a question, of severity info, warning or critical.");
 
@@ -45,7 +46,7 @@ public static class NotificationRules
     /// </summary>
     public static readonly Guard<(NotificationKind Kind, NotificationState From, NotificationState To)> StateMovesOnceFromOpen =
         Rule.Guard<(NotificationKind Kind, NotificationState From, NotificationState To)>(
-            "notifications.notification.state-moves-once-from-open",
+            NotificationRuleIds.StateMovesOnceFromOpen,
             move => move.From == NotificationState.Open && SettlesThisWay(move.Kind, move.To),
             move => $"A {move.Kind.ToString().ToLowerInvariant()} that is {move.From.ToString().ToLowerInvariant()} does not move to {move.To.ToString().ToLowerInvariant()}.");
 
@@ -56,7 +57,7 @@ public static class NotificationRules
     /// </summary>
     public static readonly Guard<(NotificationKind Kind, NotificationState State)> AcknowledgementSettlesOnlyAnOpenAlert =
         Rule.Guard<(NotificationKind Kind, NotificationState State)>(
-            "notifications.notification.acknowledgement-settles-only-an-open-alert",
+            NotificationRuleIds.AcknowledgementSettlesOnlyAnOpenAlert,
             target => target.Kind == NotificationKind.Alert && target.State == NotificationState.Open,
             target => target.Kind == NotificationKind.Alert
                 ? $"The alert is already {target.State.ToString().ToLowerInvariant()}."
@@ -64,14 +65,14 @@ public static class NotificationRules
 
     /// <summary>The first valid reply becomes the answer; a question already answered takes no other.</summary>
     public static readonly Guard<NotificationState> QuestionHasAtMostOneAnswer = Rule.Guard<NotificationState>(
-        "notifications.notification.question-has-at-most-one-answer",
+        NotificationRuleIds.QuestionHasAtMostOneAnswer,
         state => state != NotificationState.Answered,
         "The question is already answered.");
 
     /// <summary>The title holds at most 80 characters, the summary 180 and the body 32 KB of Markdown.</summary>
     public static readonly Guard<(int TitleLength, int SummaryLength, int BodyBytes)> ContentStaysWithinBounds =
         Rule.Guard<(int TitleLength, int SummaryLength, int BodyBytes)>(
-            "notifications.notification.content-stays-within-bounds",
+            NotificationRuleIds.ContentStaysWithinBounds,
             content => content.TitleLength <= Notification.MaxTitleLength
                 && content.SummaryLength <= Notification.MaxSummaryLength
                 && content.BodyBytes <= Notification.MaxBodyBytes,
@@ -82,7 +83,7 @@ public static class NotificationRules
     /// their bounds, and its link is an absolute <c>http</c> or <c>https</c> address.
     /// </summary>
     public static readonly Guard<NotificationOrigin> OriginStaysWithinBounds = Rule.Guard<NotificationOrigin>(
-        "notifications.notification.origin-stays-within-bounds",
+        NotificationRuleIds.OriginStaysWithinBounds,
         origin => NotificationContent.OriginProblem(origin) is null,
         origin => NotificationContent.OriginProblem(origin)?.Message ?? "The origin is out of bounds.");
 
@@ -92,7 +93,7 @@ public static class NotificationRules
     /// </summary>
     public static readonly Guard<(IReadOnlyList<NotificationAction> Actions, NotificationKind Kind)> OnlyAnAlertCarriesActions =
         Rule.Guard<(IReadOnlyList<NotificationAction> Actions, NotificationKind Kind)>(
-            "notifications.notification.only-an-alert-carries-actions",
+            NotificationRuleIds.OnlyAnAlertCarriesActions,
             offered => NotificationContent.ActionsProblem(offered.Actions, offered.Kind) is null,
             offered => NotificationContent.ActionsProblem(offered.Actions, offered.Kind)?.Message ?? "The actions are out of bounds.");
 
@@ -101,7 +102,7 @@ public static class NotificationRules
     /// with a one-line name and the full path of the file.
     /// </summary>
     public static readonly Guard<IReadOnlyList<NotificationImage>> AtMostSixScreenshots = Rule.Guard<IReadOnlyList<NotificationImage>>(
-        "notifications.notification.at-most-six-screenshots",
+        NotificationRuleIds.AtMostSixScreenshots,
         images => NotificationContent.ImagesProblem(images) is null,
         images => NotificationContent.ImagesProblem(images)?.Message ?? "The screenshots are out of bounds.");
 
