@@ -126,7 +126,7 @@
       pages are served in a Debug build only (local ADR 0043 §7); keep the version at the ASP.NET
       Core patch of the SDK CI installs, and regenerate the lock files with it.
     -->
-    <PackageVersion Include="Microsoft.AspNetCore.App.Internal.Assets" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.App.Internal.Assets" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
