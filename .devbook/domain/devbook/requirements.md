@@ -1170,16 +1170,16 @@ The system SHALL switch the source when the field is left only if its text names
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSourceStatusTests.Nothing_is_said_about_the_source_until_somebody_switches_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSourceStatusTests.Switching_to_a_branch_says_the_branch_is_being_read_as_a_snapshot, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSourceStatusTests.Switching_back_to_the_clone_says_the_clone_is_being_read, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSourceStatusTests.A_refusal_on_a_branch_puts_the_branch_back_and_says_why_under_the_strip, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSourceSelectionTests.A_repository_reading_a_branch_says_so_and_says_it_is_read_only]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSourceStatusTests.The_source_field_says_what_it_reads_in_its_tooltip, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSourceStatusTests.Switching_to_a_branch_puts_the_snapshot_sentence_in_the_source_tooltip, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSourceStatusTests.Switching_back_to_the_clone_puts_the_clone_sentence_in_the_source_tooltip, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSourceStatusTests.A_refusal_on_a_branch_puts_the_branch_back_and_says_why_under_the_strip, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSourceSelectionTests.A_repository_reading_a_branch_says_so_and_says_it_is_read_only]
 ```
 
-The system SHALL say under the area strip, after the reader switches the source, whether the pane now reads the local clone or a read-only branch snapshot.
+The system SHALL say in the source field's tooltip whether the pane reads the local clone, which can be edited, or a read-only branch snapshot.
 
 #### Scenario: Switching to a branch
 
 - **Given** the pane reads the clone of `backlog`
 - **When** the reader switches the source to `main`
-- **Then** the strip says `main` is read as a snapshot
+- **Then** the source field's tooltip says `main` is read as a read-only snapshot
 - **And** the chapters cannot be edited
 
 ## Reviewing what a branch changed
