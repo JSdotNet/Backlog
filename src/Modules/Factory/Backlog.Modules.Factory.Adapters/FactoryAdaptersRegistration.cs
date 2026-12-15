@@ -95,6 +95,13 @@ public static class FactoryAdaptersRegistration
             sp.GetService<IPullRequests>() is { } pullRequests
                 ? new RepositoryOpenPullRequestCount(pullRequests)
                 : new UnreadableOpenPullRequestCount());
+        // The repository's project manager (local ADR 0080 §3): whether one is checked in, read
+        // from Sessions' loops, and the queue approval a run carries, from its request queue.
+        services.TryAddSingleton<IProjectManagerGates>(sp => new SessionProjectManagerGates(
+            () => sp.GetService<IProjectManagerPresence>(),
+            () => sp.GetService<ISessionRequestStore>(),
+            sp.GetService<IDeliverySurfaceLifecycle>(),
+            sp.GetService<IServiceScopeFactory>()));
         services.TryAddSingleton(sp => new FactorySequencing(
             sp.GetRequiredService<IFactoryConfigurations>(),
             sp.GetRequiredService<IFactoryAutonomy>(),
@@ -109,7 +116,8 @@ public static class FactoryAdaptersRegistration
             resumer: sp.GetRequiredService<IRunResumer>(),
             pauses: sp.GetService<IRepositoryPauses>(),
             openPullRequests: sp.GetRequiredService<IOpenPullRequestCount>(),
-            pauseNotices: sp.GetService<IMergeQueueNotices>()));
+            pauseNotices: sp.GetService<IMergeQueueNotices>(),
+            projectManagers: sp.GetRequiredService<IProjectManagerGates>()));
         services.TryAddSingleton(sp => new ParkedRunWatch(
             sp.GetRequiredService<FactorySequencing>(),
             () => sp.GetService<IAppFeatureSettings>()?.IsEnabled(FactoryFeatures.Factory) == true,

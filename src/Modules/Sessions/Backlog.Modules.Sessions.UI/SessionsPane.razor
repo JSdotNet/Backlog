@@ -876,6 +876,7 @@ else
                                  Now="@_loopsReadAt"
                                  Capacity="@_capacity"
                                  Work="@_loopWork"
+                                 Digest="@DigestOf(loop)"
                                  Busy="@_commanding"
                                  Error="@_commandError"
                                  OnCommand="command => SetLoopCommandAsync(loop, command)"
@@ -1173,6 +1174,7 @@ else
     /// <summary>The requests and deliveries a dispatcher works through, or null where the
     /// host composed no queue.</summary>
     private IReadOnlyList<LoopWorkItem>? _loopWork;
+    private IReadOnlyList<ProjectManagerDigestEntry>? _digest;
 
     /// <summary>How many session requests wait for a dispatcher, or null where the host
     /// composed no queue.</summary>
@@ -1365,7 +1367,8 @@ else
         int? Cancellable = null,
         int? DispatchedToday = null,
         bool CapacityRead = true,
-        bool QueuePaused = false);
+        bool QueuePaused = false,
+        IReadOnlyList<ProjectManagerDigestEntry>? Digest = null);
 
     /// <summary>What <see cref="ReadLoopsAsync"/> read, taken in on the
     /// renderer's thread. A timed re-read keeps the card's last error, which only the
@@ -1380,6 +1383,7 @@ else
         WaitingRequests = read.WaitingRequests;
         _queuePaused = read.QueuePaused;
         _loopWork = read.Work;
+        _digest = read.Digest;
         _cancellable = read.Cancellable;
         _dispatchedToday = read.DispatchedToday;
         if (!timed) _commandError = null;
@@ -1545,6 +1549,23 @@ else
             }
         }
 
+        // What the project managers answered and decided today (local ADR 0080 §3), read only
+        // while one is listed; every repository's, each card keeping its own.
+        IReadOnlyList<ProjectManagerDigestEntry>? digest = null;
+
+        if (loops.Values.Any(loop => loop.Loop.CheckIn.Kind is LoopKind.ProjectManager)
+            && Services.GetService<IProjectManagerDigest>() is { } digests)
+        {
+            try
+            {
+                digest = await digests.ListAsync(null, ProjectManagers.DayOf(now));
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                digest = null;
+            }
+        }
+
         CapacityReading? capacity = null;
 
         if (withCapacity
@@ -1570,8 +1591,16 @@ else
             requests?.Count(request => request.StateAt(now) is SessionRequestState.Requested or SessionRequestState.Claimed),
             requests is null ? null : LoopSessionView.DispatchedToday(requests, SessionStartOf(_catalog), now, _clock.LocalTimeZone),
             withCapacity,
-            queuePaused);
+            queuePaused,
+            digest);
     }
+
+    /// <summary>Today's digest of <paramref name="loop"/>'s repository when it is a project
+    /// manager; null for any other loop, or where no digest was read.</summary>
+    private IReadOnlyList<ProjectManagerDigestEntry>? DigestOf(LoopSessionReading? loop) =>
+        loop?.Loop.CheckIn is { Kind: LoopKind.ProjectManager, Repository: { Length: > 0 } repository } && _digest is { } digest
+            ? [.. digest.Where(entry => string.Equals(entry.Repository, repository, StringComparison.OrdinalIgnoreCase))]
+            : null;
 
     /// <summary>When a session in <paramref name="catalog"/> began, by its id.</summary>
     private static Func<string, DateTimeOffset?> SessionStartOf(AgentSessionCatalog? catalog)

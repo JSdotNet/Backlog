@@ -198,6 +198,27 @@
             }
         }
 
+        @if (checkIn.Kind is LoopKind.ProjectManager)
+        {
+            @* What it answered and decided for the person today (local ADR 0080 §3): each gate
+               decision delegated under the person's queue approval, and each answer. *@
+            @if (Digest is { Count: > 0 } digest)
+            {
+                <ol class="sessions-loop__work" aria-label="Answered and decided today" data-testid="sessions-loop-digest">
+                    @foreach (var entry in digest)
+                    {
+                        <li class="sessions-loop__item" data-testid="sessions-loop-digest-entry" data-kind="@(entry.Kind is ProjectManagerDigestKind.GateDecision ? "gate-decision" : "answer")" title="@Moment(entry.At)">
+                            <span class="sessions-loop__what">@ProjectManagers.Line(entry)</span>
+                        </li>
+                    }
+                </ol>
+            }
+            else if (Digest is not null)
+            {
+                <p class="sessions-detail__note" data-testid="sessions-loop-digest-empty">Nothing answered or decided today.</p>
+            }
+        }
+
         @if (Error is { } error)
         {
             <Alert Message="@error" BaseClass="sessions-panel__notice" Role="alert" TestId="sessions-loop-error" />
@@ -262,6 +283,11 @@
     /// <summary>The requests and deliveries the dispatcher works through.</summary>
     [Parameter]
     public IReadOnlyList<LoopWorkItem>? Work { get; set; }
+
+    /// <summary>A project manager's digest for today: each answer it gave and each gate it
+    /// decided, delegated (local ADR 0080 §3); null where none was read.</summary>
+    [Parameter]
+    public IReadOnlyList<ProjectManagerDigestEntry>? Digest { get; set; }
 
     /// <summary>Sets a command on the loop; the next check-in's answer carries it.</summary>
     [Parameter]

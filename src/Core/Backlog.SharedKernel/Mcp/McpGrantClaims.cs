@@ -1,3 +1,5 @@
+using System.Security.Claims;
+
 namespace Backlog.SharedKernel.Mcp;
 
 /// <summary>
@@ -29,6 +31,26 @@ public static class McpGrantClaims
     /// <c>name (id)</c>, a static caller by its own name. Here rather than in the host's
     /// policies, so a tool that names its caller reads the claim the host writes.</summary>
     public const string Caller = "backlog_mcp_caller";
+
+    /// <summary>The repository a grant bound to one carries, as <c>owner/name</c> — a project
+    /// manager's (local ADR 0080 §2) — read from the grant store when the token is validated and
+    /// never from the token. Here, so a tool that acts for that repository's project manager reads
+    /// the claim the host writes.</summary>
+    public const string Repository = "backlog_repository";
+
+    /// <summary>What a static caller's identity is authenticated as: never a grant, whatever
+    /// claims it carries.</summary>
+    public const string StaticAuthenticationType = "mcp-static";
+
+    /// <summary>The repository <paramref name="user"/>'s grant is bound to — a project manager's
+    /// (local ADR 0080 §2) — or null for a caller that is no grant bound to one.</summary>
+    public static string? BoundRepositoryOf(ClaimsPrincipal? user) =>
+        user?.Identity?.IsAuthenticated == true
+        && !string.Equals(user.Identity.AuthenticationType, StaticAuthenticationType, StringComparison.Ordinal)
+        && user.FindFirst(Repository)?.Value is { Length: > 0 } repository
+        && repository.Trim() is { Length: > 0 } trimmed
+            ? trimmed
+            : null;
 
     /// <summary>The grant version the token was minted under.</summary>
     public const string Version = "ver";

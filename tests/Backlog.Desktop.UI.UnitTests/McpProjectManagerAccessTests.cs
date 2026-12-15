@@ -22,7 +22,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// A project manager's own grant (local ADR 0080 §2): the app makes one bound to each registered
 /// repository; its token names that repository, read from the grant store; it reaches the read
 /// tools, <c>list_needs_you</c>, <c>list_sessions</c>, <c>answer_question</c>, <c>decide_gate</c>,
-/// <c>transition</c> and its own <c>check_in</c> — never <c>start_session</c> or any other write —
+/// <c>list_held_gates</c>, <c>transition</c> and its own <c>check_in</c> — never <c>start_session</c> or any other write —
 /// and each call is refused for any repository but its own, or one it cannot name.
 /// </summary>
 public sealed class McpProjectManagerAccessTests : IDisposable
@@ -46,7 +46,8 @@ public sealed class McpProjectManagerAccessTests : IDisposable
     public static TheoryData<string> Reached =>
     [
         "list_entries", "find_item", "read_item", "get_plan_items", "list_goals", "list_knowledge_chapters",
-        "read_knowledge_chapter", "list_needs_you", "list_sessions", "answer_question", "decide_gate", "transition", "check_in",
+        "read_knowledge_chapter", "list_needs_you", "list_sessions", "answer_question", "decide_gate", "list_held_gates", "transition",
+        "check_in",
     ];
 
     /// <summary>Tools its scopes or another grant's list would reach, that it never does.</summary>
@@ -111,6 +112,7 @@ public sealed class McpProjectManagerAccessTests : IDisposable
     [Theory]
     [InlineData("list_sessions")]
     [InlineData("list_needs_you")]
+    [InlineData("list_held_gates")]
     [InlineData("list_entries")]
     [InlineData("list_knowledge_chapters")]
     [InlineData("read_knowledge_chapter")]
@@ -180,6 +182,24 @@ public sealed class McpProjectManagerAccessTests : IDisposable
         Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, "answer_question", Args(("notificationId", TheirQuestion.Id.ToString())), reach, Ct));
         Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, "answer_question", Args(("notificationId", GateQuestion.Id.ToString())), reach, Ct));
         Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, "answer_question", Args(("notificationId", Guid.NewGuid().ToString())), reach, Ct));
+    }
+
+    /// <summary>A question Backlog still holds for the project manager (local ADR 0080 §3) is
+    /// placed by its session, so the project manager of that session's repository answers it and
+    /// no other does.</summary>
+    [Fact]
+    public async Task It_answers_a_question_held_for_it_only_when_its_own_repositorys_session_asked_it()
+    {
+        var manager = await BoundTokenAsync(Mine);
+        var other = await BoundTokenAsync(Theirs);
+        var mine = Held(MySession);
+        var theirs = Held(TheirSession);
+        var reach = Reach(new ListedHeld([mine, theirs]));
+
+        Assert.Equal(Mine, await reach.RepositoryOfQuestionAsync(mine.Id, Ct));
+        Assert.Null(await McpProjectManagerAccess.RefusalAsync(manager, "answer_question", Args(("notificationId", mine.Id.ToString())), reach, Ct));
+        Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, "answer_question", Args(("notificationId", theirs.Id.ToString())), reach, Ct));
+        Assert.Null(await McpProjectManagerAccess.RefusalAsync(other, "answer_question", Args(("notificationId", theirs.Id.ToString())), reach, Ct));
     }
 
     [Fact]
@@ -272,7 +292,7 @@ public sealed class McpProjectManagerAccessTests : IDisposable
     private static readonly NotificationView TheirQuestion = Question(new NotificationSubject("sessions", "session", TheirSession));
     private static readonly NotificationView GateQuestion = Question(new NotificationSubject("sessions", "run", "run-stated"));
 
-    private static McpRepositoryReach Reach() => new(
+    private static McpRepositoryReach Reach(IHeldQuestions? held = null) => new(
         new ListedTaskItems(
         [
             Entry(MyEntry, ["+mine", "+mixed"], Mine),
@@ -283,7 +303,24 @@ public sealed class McpProjectManagerAccessTests : IDisposable
         new StubSessionSource(Session(MySession, resolved: Mine), Session(TheirSession, recorded: Theirs)),
         new ListedRuns([Run("run-stated", Mine), Run("run-in-my-session", null, MySession), Run("run-theirs", Theirs), Run("run-nowhere", null)]),
         new ListedCentre([MyQuestion, TheirQuestion, GateQuestion]),
-        new Registry());
+        new Registry(),
+        held);
+
+    private static HeldQuestion Held(string session) => new(
+        Guid.NewGuid(), session, "A session asks", "Which database?", "Which database?", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddMinutes(5),
+        new AnswerSpec([new AnswerChoice("option-1", "SQLite"), new AnswerChoice("option-2", "Postgres")]),
+        new NotificationSource("sessions", Guid.NewGuid().ToString("D")),
+        new NotificationSubject("sessions", "session", session),
+        null);
+
+    // Differs from the relay: holds what it was given and answers nothing.
+    private sealed class ListedHeld(IReadOnlyList<HeldQuestion> held) : IHeldQuestions
+    {
+        public Task<IReadOnlyList<HeldQuestion>> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult(held);
+
+        public Task<Result<HeldAnswer>?> AnswerAsync(Guid id, IReadOnlyList<string> choiceIds, string? text, string? note = null, CancellationToken cancellationToken = default) =>
+            Task.FromResult<Result<HeldAnswer>?>(null);
+    }
 
     private Task<ClaimsPrincipal> BoundTokenAsync(string repository, IReadOnlyList<string>? scopes = null) =>
         TokenAsync(store => store.Create(McpTokenRetirement.ProjectManagerGrantName(repository), scopes ?? McpTokenRetirement.ProjectManagerScopes, McpTokenRetirement.CreatedBy, repository));

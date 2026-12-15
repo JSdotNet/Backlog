@@ -26,7 +26,7 @@ namespace Backlog.Modules.Sessions;
 /// notification, its replies and which reply became the answer stay Notifications'.
 /// </para>
 /// </summary>
-public sealed partial class QuestionRelay : IQuestionRelay
+public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
 {
     /// <summary>
     /// An answer becomes a delivery only when the device it came from is one of
@@ -52,6 +52,7 @@ public sealed partial class QuestionRelay : IQuestionRelay
     private readonly Func<IAgentSessionSource?>? _sessions;
     private readonly Func<IPairedDevices?>? _devices;
     private readonly Func<IMcpAuditLog?>? _audit;
+    private readonly Func<IProjectManagerPresence?>? _projectManagers;
 
     // One publish at a time in this process: a cheap guard in front of the claim in the
     // store, which is what keeps processes sharing one backlog.db from publishing twice.
@@ -83,6 +84,10 @@ public sealed partial class QuestionRelay : IQuestionRelay
     /// at the next start, and one whose device was revoked between the two checks.</param>
     /// <param name="audit">Where an answer dropped for its device is recorded; null records it
     /// in the log alone.</param>
+    /// <param name="projectManagers">Whether a project manager is checked in for the asking
+    /// session's repository, and its tick: while one is, the question goes to it first and is held
+    /// from the person for that tick (local ADR 0080 §3). Null, or a factory answering null, holds
+    /// nothing, as does a session whose repository cannot be read.</param>
     public QuestionRelay(
         IWaitingQuestionStore store,
         IPresence? presence,
@@ -93,7 +98,8 @@ public sealed partial class QuestionRelay : IQuestionRelay
         Func<bool>? available = null,
         Func<IAgentSessionSource?>? sessions = null,
         Func<IPairedDevices?>? devices = null,
-        Func<IMcpAuditLog?>? audit = null)
+        Func<IMcpAuditLog?>? audit = null,
+        Func<IProjectManagerPresence?>? projectManagers = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(notifyAfter);
@@ -109,6 +115,7 @@ public sealed partial class QuestionRelay : IQuestionRelay
         _sessions = sessions;
         _devices = devices;
         _audit = audit;
+        _projectManagers = projectManagers;
     }
 
     private DateTimeOffset Now => _clock.GetUtcNow();
@@ -149,13 +156,182 @@ public sealed partial class QuestionRelay : IQuestionRelay
 
         if (!_available() || _notifications() is null) return NotAvailable();
 
-        var candidate = WaitingQuestions.Ask(sessionId, toolUseId, questions, _presence?.IsAway ?? false, _notifyAfter(), Now);
+        var tick = await ProjectManagerTickAsync(sessionId, cancellationToken).ConfigureAwait(false);
+        var candidate = WaitingQuestions.Ask(sessionId, toolUseId, questions, _presence?.IsAway ?? false, _notifyAfter(), Now, tick);
         var registered = await _store.RegisterAsync(candidate, cancellationToken).ConfigureAwait(false);
 
         if (registered.Id != candidate.Id || registered.Route != WaitingQuestionRoute.Backlog)
             return registered;
 
         return await PublishIfDueAsync(registered.Id, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Every question Backlog holds for a project manager now — open, published to nobody yet
+    /// (InSession), and asked in a session whose repository has a project manager checked in —
+    /// one per unanswered question of a dialog, oldest first: what a project manager reads first
+    /// (local ADR 0080 §3). With no project manager checked in, none is held. The first question of a waiting question is held under its own id, each
+    /// later one under an id derived from it (<see cref="HeldId"/>).
+    /// </summary>
+    public async Task<IReadOnlyList<HeldQuestion>> ListHeldAsync(CancellationToken cancellationToken = default)
+    {
+        var held = new List<HeldQuestion>();
+
+        foreach (var question in await _store.ListAsync(openOnly: true, cancellationToken).ConfigureAwait(false))
+        {
+            if (question.State != WaitingQuestionState.InSession) continue;
+            if (await ProjectManagerTickAsync(question.SessionId, cancellationToken).ConfigureAwait(false) is null) continue;
+
+            var session = await SessionOfAsync(question.SessionId, cancellationToken).ConfigureAwait(false);
+
+            for (var i = 0; i < question.Questions.Count; i++)
+            {
+                if (question.Answers[i] is not null) continue;
+
+                var draft = Draft(question, i, session);
+                held.Add(new HeldQuestion(
+                    HeldId(question.Id, i),
+                    question.SessionId,
+                    draft.Title,
+                    draft.Summary,
+                    draft.BodyMarkdown,
+                    question.AskedAt,
+                    question.EscalateAt,
+                    draft.Answer!,
+                    draft.Source,
+                    draft.Subject,
+                    draft.Origin));
+            }
+        }
+
+        return held;
+    }
+
+    /// <summary>
+    /// A project manager's answer to a question Backlog holds (local ADR 0080 §3): checked
+    /// against the question's answer spec, then recorded; once every question of the waiting
+    /// question has one, its answers wait as a delivery, as an answer accepted in Backlog does.
+    /// Null when no held question has <paramref name="id"/>.
+    /// </summary>
+    public async Task<Result<HeldAnswer>?> AnswerHeldAsync(
+        Guid id,
+        IReadOnlyList<string> choiceIds,
+        string? text,
+        string? note = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(choiceIds);
+
+        WaitingQuestion? found = null;
+        var index = -1;
+
+        foreach (var question in await _store.ListAsync(openOnly: true, cancellationToken).ConfigureAwait(false))
+        {
+            if (question.State != WaitingQuestionState.InSession) continue;
+
+            for (var i = 0; i < question.Questions.Count && found is null; i++)
+            {
+                if (question.Answers[i] is null && HeldId(question.Id, i) == id)
+                {
+                    found = question;
+                    index = i;
+                }
+            }
+
+            if (found is not null) break;
+        }
+
+        if (found is null) return null;
+
+        // Held only while its repository's project manager is checked in: a question waiting in
+        // the session with no project manager present stays the person's.
+        if (await ProjectManagerTickAsync(found.SessionId, cancellationToken).ConfigureAwait(false) is null) return null;
+
+        if (HeldAnswerOf(found.Questions[index], choiceIds, text) is not { } answer)
+        {
+            return Error.Validation("relay.answers_invalid", "The answer does not fit the question: pick its choices by id, or write the text it takes.");
+        }
+
+        var now = Now;
+        var outcome = await _store.ChangeAsync(found.Id, held => WaitingQuestions.AnswerHeld(held, index, answer, now), cancellationToken).ConfigureAwait(false);
+
+        if (outcome.Question is null) return null;
+        if (!outcome.Succeeded) return Error.Conflict("relay.already_ended", outcome.Refusal!);
+
+        if (outcome.Question.State == WaitingQuestionState.Answered)
+        {
+            Release(found.Id);
+            AnsweredAsDelivery(_logger, found.Id);
+        }
+
+        return new HeldAnswer(id, [.. choiceIds], string.IsNullOrWhiteSpace(text) ? null : text.Trim(), string.IsNullOrWhiteSpace(note) ? null : note.Trim(), now);
+    }
+
+    /// <summary>The id question <paramref name="index"/> of waiting question
+    /// <paramref name="question"/> is held under: the question's own id for the first, and for
+    /// each later one that id with its last byte turned by the index.</summary>
+    public static Guid HeldId(Guid question, int index)
+    {
+        if (index == 0) return question;
+
+        var bytes = question.ToByteArray();
+        bytes[15] ^= (byte)index;
+
+        return new Guid(bytes);
+    }
+
+    /// <summary>The answer <paramref name="choiceIds"/> and <paramref name="text"/> give
+    /// <paramref name="question"/>, read against its answer spec (<see cref="Spec"/>), or null when
+    /// they do not fit it: an open question takes text; a choice question takes its own choice
+    /// ids — one, or at least one where several may be picked — or, beside a single choice, text
+    /// alone as its "Other".</summary>
+    internal static RelayAnswer? HeldAnswerOf(RelayQuestion question, IReadOnlyList<string> choiceIds, string? text)
+    {
+        var written = string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+        if (question.IsOpenOnly) return choiceIds.Count == 0 && written is not null ? RelayAnswer.Open(written) : null;
+
+        var labels = new List<string>();
+
+        foreach (var picked in choiceIds.Distinct(StringComparer.Ordinal))
+        {
+            var at = Enumerable.Range(0, question.Choices.Count).FirstOrDefault(i => string.Equals(ChoiceId(i), picked, StringComparison.Ordinal), -1);
+            if (at < 0) return null;
+
+            labels.Add(question.Choices[at].Label);
+        }
+
+        if (labels.Count == 0) return !question.MultiSelect && written is not null ? RelayAnswer.Open(written) : null;
+        if (!question.MultiSelect && labels.Count > 1) return null;
+
+        return new RelayAnswer(labels, written);
+    }
+
+    Task<IReadOnlyList<HeldQuestion>> IHeldQuestions.ListAsync(CancellationToken cancellationToken) =>
+        ListHeldAsync(cancellationToken);
+
+    Task<Result<HeldAnswer>?> IHeldQuestions.AnswerAsync(Guid id, IReadOnlyList<string> choiceIds, string? text, string? note, CancellationToken cancellationToken) =>
+        AnswerHeldAsync(id, choiceIds, text, note, cancellationToken);
+
+    /// <summary>The tick of the project manager checked in for the repository
+    /// <paramref name="sessionId"/> runs in, or null: none composed, none checked in, or a
+    /// repository that cannot be read. Never stops a question being asked.</summary>
+    private async Task<TimeSpan?> ProjectManagerTickAsync(string sessionId, CancellationToken cancellationToken)
+    {
+        if (_projectManagers?.Invoke() is not { } presence) return null;
+
+        try
+        {
+            var session = await SessionOfAsync(sessionId, cancellationToken).ConfigureAwait(false);
+            var repository = string.IsNullOrWhiteSpace(session?.ResolvedRepository) ? session?.Repository : session.ResolvedRepository;
+
+            return await presence.TickForAsync(repository, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            ProjectManagerNotRead(_logger, exception, sessionId);
+            return null;
+        }
     }
 
     /// <summary>The waiting question with <paramref name="id"/>, or null.</summary>
@@ -531,6 +707,9 @@ public sealed partial class QuestionRelay : IQuestionRelay
         if (_ended.TryRemove(id, out var ended)) ended.TrySetResult();
     }
 
+    /// <summary>Why a part the project manager answered is taken back from the person.</summary>
+    internal const string AnsweredByProjectManager = "Answered by the project manager";
+
     private static Error NotAvailable() =>
         Error.Unexpected("notifications.not_available", "Notifications are not available on this desktop.");
 
@@ -578,6 +757,17 @@ public sealed partial class QuestionRelay : IQuestionRelay
             }
 
             var outcome = await _store.ChangeAsync(id, held => WaitingQuestions.Notify(held, ids), cancellationToken).ConfigureAwait(false);
+
+            if (outcome.Succeeded && outcome.Question is { } notified)
+            {
+                // A part the project manager answered while it was held is settled: its
+                // notification is taken back at once, so the person is asked only what is left.
+                for (var i = 0; i < ids.Count; i++)
+                {
+                    if (notified.Answers[i] is not null)
+                        await CloseAllAsync(notifications, [ids[i]], AnsweredByProjectManager, cancellationToken).ConfigureAwait(false);
+                }
+            }
 
             if (!outcome.Succeeded)
             {
@@ -794,6 +984,9 @@ public sealed partial class QuestionRelay : IQuestionRelay
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Notification {Notification} of waiting question {Question} was not closed: {Error}")]
     private static partial void QuestionNotificationNotClosed(ILogger logger, Guid notification, Guid question, string error);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Whether a project manager is checked in for session {Session}'s repository could not be read; its question is not held.")]
+    private static partial void ProjectManagerNotRead(ILogger logger, Exception exception, string session);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Notification {Notification} was not closed: {Error}")]
     private static partial void NotificationNotClosed(ILogger logger, Guid notification, string error);

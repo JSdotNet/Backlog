@@ -58,7 +58,7 @@ public class McpToolNameSetTests
         "delete_goal",
 
         // Factory: the sequencer, behind the factory flag (start_run is the surface's).
-        "get_configuration", "next_step", "complete_step", "wait_gate", "decide_gate",
+        "get_configuration", "next_step", "complete_step", "wait_gate", "decide_gate", "list_held_gates",
 
         // Repositories: Backlog's repositories, for the herdr New session view.
         "list_repositories",

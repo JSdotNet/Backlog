@@ -20,12 +20,15 @@ namespace Backlog.Desktop.UI.Mcp;
 /// <param name="runs">The delivery runs; null where the host composed none.</param>
 /// <param name="centre">The notification centre the questions are read from; null where none.</param>
 /// <param name="directory">The registered repositories, to read an alias as <c>owner/name</c>; null where none.</param>
+/// <param name="held">The questions Backlog holds for a project manager first (local ADR 0080 §3),
+/// which a question id may name before it is published; null where none.</param>
 public sealed class McpRepositoryReach(
     ITaskItems? entries = null,
     IAgentSessionSource? sessions = null,
     IDeliveryRunSource? runs = null,
     INotificationCentre? centre = null,
-    IRepositoryDirectory? directory = null) : IQuestionRepositoryReader
+    IRepositoryDirectory? directory = null,
+    IHeldQuestions? held = null) : IQuestionRepositoryReader
 {
     /// <summary>Whether <paramref name="repository"/> names <paramref name="bound"/>: the same
     /// <c>owner/name</c> without regard to case, an alias read through the registry first.</summary>
@@ -119,10 +122,28 @@ public sealed class McpRepositoryReach(
     }
 
     /// <summary>The repository of the open question <paramref name="notificationId"/>: the session's
-    /// when it is a question a Claude session asked about itself (<see cref="McpManagerAccess.MayAnswer"/>);
-    /// null for any other — a gate, a pairing, another context's — and for one the centre does not hold.</summary>
+    /// when it is a question a Claude session asked about itself (<see cref="McpManagerAccess.MayAnswer"/>),
+    /// published or still held for a project manager; null for any other — a gate, a pairing,
+    /// another context's — and for one neither the centre nor the hold holds.</summary>
     public async Task<string?> RepositoryOfQuestionAsync(Guid notificationId, CancellationToken cancellationToken = default)
     {
+        if (held is not null)
+        {
+            try
+            {
+                var holding = await held.ListAsync(cancellationToken).ConfigureAwait(false);
+
+                if (holding.FirstOrDefault(question => question.Id == notificationId) is { } waiting)
+                {
+                    return await RepositoryOfSessionAsync(waiting.SessionId, cancellationToken).ConfigureAwait(false);
+                }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                return null;
+            }
+        }
+
         if (centre is null) return null;
 
         try
