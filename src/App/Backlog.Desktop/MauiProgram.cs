@@ -88,7 +88,7 @@ public static partial class MauiProgram
             WorkspaceSettingsStore.DefaultAppDataFolderName,
             "logs"));
         // Everything this head composes alike with the web harness: every module,
-        // adapter, Ask AI source and settings page, in one place both call so the two
+        // adapter and settings page, in one place both call so the two
         // cannot drift. What follows the call is this head's own.
         //
         // The per-machine files go under the workspace's own app-data folder -
@@ -320,13 +320,6 @@ public static partial class MauiProgram
             new DesktopClaudeCodeTelemetryEndpoint(
                 sp.GetRequiredService<IMcpEndpointSource>(),
                 sp.GetRequiredService<WorkspaceSettingsStore>()));
-
-        // The bill for the Azure Foundry resource, read from Azure Cost Management
-        // with the developer sign-in on this machine. Reports itself unavailable
-        // until a cost scope is in Settings, so it is safe to register
-        // unconditionally. This head's own because the web harness points the same
-        // client at its local stand-in instead.
-        builder.Services.AddAzureFoundryCostClient();
 
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();

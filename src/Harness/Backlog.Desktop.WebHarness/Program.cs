@@ -42,9 +42,6 @@ using Backlog.SharedKernel.Devbook;
 // recognises a stored configuration as its own seed rather than a person's.
 const string LocalAzureFoundryDeployment = "local-ai";
 const string LocalAzureFoundryApiKeyMarker = "local-development";
-// The scope the seed reads spend for. The stand-in service answers any scope
-// with the same canned bill, so the value only has to look like one.
-const string LocalAzureFoundryCostScope = "/subscriptions/local-development/resourceGroups/local/providers/Microsoft.CognitiveServices/accounts/local-ai";
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -54,7 +51,7 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 // Everything this harness composes alike with the desktop head: every module,
-// adapter, Ask AI source and settings page, in one place both call so the two
+// adapter and settings page, in one place both call so the two
 // cannot drift — and since this harness is the one a test starts, this is what puts
 // the desktop head's registrations in front of provider validation. What follows
 // the call is this harness's own.
@@ -243,12 +240,6 @@ builder.Services.AddTaskConnector<HarnessTaskConnector>();
 // to drive a test, protecting a host that holds nothing the Origin check is not
 // already closing.
 builder.Services.AddBacklogMcpServer(McpAudit.HarnessCaller).WithHttpTransport();
-// The bill for the Azure Foundry resource. When the settings are this session's
-// local seed, the query goes to the stand-in service beside the chat one — with a
-// token nothing signed, because the stand-in checks none — so the Insights view's
-// Cost section has figures without an Azure sign-in. A person's own Foundry
-// configuration keeps the real client, and their real bill.
-AddAzureFoundryCostClient(builder.Services, azureFoundrySettings);
 // The ⧉ on a header item opens /window/{surfaceId} in a new browser tab (local ADR
 // 0043 §7). Each tab is its own circuit and so its own scope; nothing more is needed
 // for a tab to be a window with view state of its own. It is the same class the
@@ -628,20 +619,6 @@ static GitHubSettingsStore CreateLocalDevelopmentGitHubSettingsStore(string cont
     return settings;
 }
 
-static void AddAzureFoundryCostClient(IServiceCollection services, AzureFoundrySettingsStore settings)
-{
-    var localEndpoint = Environment.GetEnvironmentVariable("BACKLOG_AZURE_FOUNDRY_LOCAL_ENDPOINT");
-
-    if (string.IsNullOrWhiteSpace(localEndpoint) || !IsLocalAzureFoundrySeed(settings.Current))
-    {
-        services.AddAzureFoundryCostClient();
-        return;
-    }
-
-    services.AddSingleton<IAzureManagementTokenSource, LocalAzureManagementTokenSource>();
-    services.AddAzureFoundryCostClient(new Uri(localEndpoint));
-}
-
 static AzureFoundrySettingsStore CreateLocalDevelopmentAzureFoundrySettingsStore(string contentRootPath)
 {
     var settingsPath = Environment.GetEnvironmentVariable("BACKLOG_AZURE_FOUNDRY_SETTINGS_PATH");
@@ -671,8 +648,7 @@ static void SeedLocalAzureFoundrySettings(AzureFoundrySettingsStore settings)
         return;
     }
 
-    var error = settings.SetConnection(localEndpoint, LocalAzureFoundryDeployment, LocalAzureFoundryApiKeyMarker, AzureFoundrySettingsStore.DefaultApiVersion)
-        ?? settings.SetCostScope(LocalAzureFoundryCostScope);
+    var error = settings.SetConnection(localEndpoint, LocalAzureFoundryDeployment, LocalAzureFoundryApiKeyMarker, AzureFoundrySettingsStore.DefaultApiVersion);
     if (error is not null)
     {
         throw new InvalidOperationException(error);

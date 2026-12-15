@@ -50,9 +50,6 @@ namespace Backlog.Desktop.UI.Shell;
 /// </summary>
 public static class AppFeatures
 {
-    /// <summary>The assistant panel in the app chrome.</summary>
-    public const string AiAssistant = "ai-assistant";
-
     /// <summary>The AI usage report on the settings screen.</summary>
     public const string UsageMetrics = "usage-metrics";
 
@@ -159,12 +156,6 @@ public static class AppFeatures
             AppFeatureKeys.CopilotCli,
             "Copilot CLI",
             "Start GitHub Copilot CLI from Backlog workflows.",
-            Status: AppFeatureStatus.Dev,
-            Group: AppFeatureGroup.CrossCutting),
-        new(
-            AiAssistant,
-            "AI assistant",
-            "Ask questions about visible task content through Azure Foundry.",
             Status: AppFeatureStatus.Dev,
             Group: AppFeatureGroup.CrossCutting),
         new(

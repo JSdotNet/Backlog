@@ -31,7 +31,6 @@ public class SessionsModuleTestPlacementTests
         "DeliveryRunMergingTests.cs",
         "DeliveryEconomicsPageTests.cs",
         "DeliveryRunStagesTests.cs",
-        "SessionsAiContentSourceTests.cs",
         "SessionsPaneTests.cs",
         "SessionsPaneDetailTests.cs",
         "SessionsPaneLoadStatesTests.cs",

@@ -1,10 +1,8 @@
 ﻿using Bunit;
-using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Capture.Abstractions.Services;
 using Backlog.Modules.Insights.Abstractions.Services;
-using Backlog.Modules.Inbox.Abstractions.Services;
 using Microsoft.Extensions.Time.Testing;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,17 +16,14 @@ public sealed class SettingsAiUsageTests
     [Fact]
     public void Ai_tab_and_usage_endpoints_are_visible_when_only_usage_metrics_enabled()
     {
-        using var context = RenderSettings(aiAssistantEnabled: false, usageMetricsEnabled: true);
+        using var context = RenderSettings(usageMetricsEnabled: true);
 
         Assert.Contains("AI providers", SettingsTabs(context.Component));
         Assert.Empty(context.Component.FindAll("[data-testid='claude-usage-settings']"));
 
         OpenAiTab(context.Component);
         context.Component.WaitForAssertion(() =>
-        {
-            Assert.Single(context.Component.FindAll("[data-testid='claude-usage-settings']"));
-            Assert.Empty(context.Component.FindAll("[data-testid='azure-foundry-settings']"));
-        });
+            Assert.Single(context.Component.FindAll("[data-testid='claude-usage-settings']")));
 
         var claudeInput = context.Component.Find("[data-testid='claude-usage-endpoint-input']");
         claudeInput.Input(" https://claude.example.internal/v1/ ");
@@ -52,7 +47,7 @@ public sealed class SettingsAiUsageTests
     [Fact]
     public void Claude_and_github_have_their_own_cards_and_report_separately()
     {
-        using var context = RenderSettings(aiAssistantEnabled: false, usageMetricsEnabled: true);
+        using var context = RenderSettings(usageMetricsEnabled: true);
 
         OpenAiTab(context.Component);
         context.Component.WaitForAssertion(() =>
@@ -87,7 +82,7 @@ public sealed class SettingsAiUsageTests
     [Fact]
     public void The_claude_account_is_saved_and_the_status_line_says_whose_usage_will_be_reported()
     {
-        using var context = RenderSettings(aiAssistantEnabled: false, usageMetricsEnabled: true);
+        using var context = RenderSettings(usageMetricsEnabled: true);
 
         OpenAiTab(context.Component);
         context.Component.WaitForAssertion(() =>
@@ -107,7 +102,7 @@ public sealed class SettingsAiUsageTests
     [Fact]
     public void Clearing_the_claude_account_forgets_it_rather_than_storing_blank_space()
     {
-        using var context = RenderSettings(aiAssistantEnabled: false, usageMetricsEnabled: true);
+        using var context = RenderSettings(usageMetricsEnabled: true);
 
         OpenAiTab(context.Component);
         context.Component.WaitForAssertion(() =>
@@ -132,7 +127,7 @@ public sealed class SettingsAiUsageTests
     [Fact]
     public void The_claude_api_key_is_stored_and_never_rendered_back_into_the_field()
     {
-        using var context = RenderSettings(aiAssistantEnabled: false, usageMetricsEnabled: true);
+        using var context = RenderSettings(usageMetricsEnabled: true);
 
         OpenAiTab(context.Component);
         context.Component.WaitForAssertion(() =>
@@ -154,7 +149,7 @@ public sealed class SettingsAiUsageTests
     [Fact]
     public void Forgetting_the_claude_api_key_clears_it_and_the_button_waits_until_one_is_stored()
     {
-        using var context = RenderSettings(aiAssistantEnabled: false, usageMetricsEnabled: true);
+        using var context = RenderSettings(usageMetricsEnabled: true);
 
         OpenAiTab(context.Component);
         context.Component.WaitForAssertion(() =>
@@ -181,7 +176,7 @@ public sealed class SettingsAiUsageTests
     [Fact]
     public void A_key_without_the_admin_prefix_is_stored_and_the_card_says_what_may_be_wrong()
     {
-        using var context = RenderSettings(aiAssistantEnabled: false, usageMetricsEnabled: true);
+        using var context = RenderSettings(usageMetricsEnabled: true);
 
         OpenAiTab(context.Component);
         context.Component.WaitForAssertion(() =>
@@ -202,7 +197,7 @@ public sealed class SettingsAiUsageTests
     [Fact]
     public void The_workspace_filter_is_saved_and_blank_forgets_it()
     {
-        using var context = RenderSettings(aiAssistantEnabled: false, usageMetricsEnabled: true);
+        using var context = RenderSettings(usageMetricsEnabled: true);
 
         OpenAiTab(context.Component);
         context.Component.WaitForAssertion(() =>
@@ -229,7 +224,7 @@ public sealed class SettingsAiUsageTests
     [Fact]
     public void A_second_claude_account_has_its_own_fields_and_forgetting_it_leaves_the_first_alone()
     {
-        using var context = RenderSettings(aiAssistantEnabled: false, usageMetricsEnabled: true);
+        using var context = RenderSettings(usageMetricsEnabled: true);
 
         OpenAiTab(context.Component);
         context.Component.WaitForAssertion(() =>
@@ -290,7 +285,7 @@ public sealed class SettingsAiUsageTests
     [Fact]
     public void The_only_claude_account_can_be_forgotten_while_it_holds_something_and_not_once_blank()
     {
-        using var context = RenderSettings(aiAssistantEnabled: false, usageMetricsEnabled: true);
+        using var context = RenderSettings(usageMetricsEnabled: true);
 
         OpenAiTab(context.Component);
         context.Component.WaitForAssertion(() =>
@@ -324,7 +319,7 @@ public sealed class SettingsAiUsageTests
     [Fact]
     public void Forgetting_the_first_claude_account_keeps_the_second_on_screen()
     {
-        using var context = RenderSettings(aiAssistantEnabled: false, usageMetricsEnabled: true);
+        using var context = RenderSettings(usageMetricsEnabled: true);
 
         OpenAiTab(context.Component);
         context.Component.WaitForAssertion(() =>
@@ -360,7 +355,7 @@ public sealed class SettingsAiUsageTests
             new ClaudeAccountCheckStep("Your Claude account", ClaudeCheckOutcome.Passed, "me@example.com is a member of Acme Corp (developer)."),
             new ClaudeAccountCheckStep("Workspace", ClaudeCheckOutcome.Skipped, "No workspace set - the whole organization is reported.")
         ]));
-        using var context = RenderSettings(aiAssistantEnabled: false, usageMetricsEnabled: true, claudeProbe: probe);
+        using var context = RenderSettings(usageMetricsEnabled: true, claudeProbe: probe);
 
         OpenAiTab(context.Component);
         context.Component.WaitForAssertion(() =>
@@ -403,7 +398,7 @@ public sealed class SettingsAiUsageTests
             new ClaudeAccountCheckStep("Your Claude account", ClaudeCheckOutcome.Skipped, "Not asked - the key was refused."),
             new ClaudeAccountCheckStep("Workspace", ClaudeCheckOutcome.Skipped, "Not asked - the key was refused.")
         ]));
-        using var context = RenderSettings(aiAssistantEnabled: false, usageMetricsEnabled: true, claudeProbe: probe);
+        using var context = RenderSettings(usageMetricsEnabled: true, claudeProbe: probe);
 
         OpenAiTab(context.Component);
         context.Component.WaitForAssertion(() =>
@@ -429,7 +424,7 @@ public sealed class SettingsAiUsageTests
     [Fact]
     public void The_claude_checklist_ticks_as_the_card_is_filled_and_the_test_waits_for_a_key()
     {
-        using var context = RenderSettings(aiAssistantEnabled: false, usageMetricsEnabled: true, claudeProbe: new RecordingClaudeProbe(new ClaudeAccountCheck([])));
+        using var context = RenderSettings(usageMetricsEnabled: true, claudeProbe: new RecordingClaudeProbe(new ClaudeAccountCheck([])));
 
         OpenAiTab(context.Component);
         context.Component.WaitForAssertion(() =>
@@ -483,7 +478,6 @@ public sealed class SettingsAiUsageTests
                 ? "GitHub recognises the token as JSdotNet at https://api.github.com."
                 : "GitHub rejected the token — check it hasn't expired."));
         using var context = RenderSettings(
-            aiAssistantEnabled: false,
             usageMetricsEnabled: true,
             seed: store => Assert.Null(store.SetAccounts(
             [
@@ -520,7 +514,6 @@ public sealed class SettingsAiUsageTests
     public void The_github_usage_checklist_ticks_when_this_machine_can_reach_github_and_the_test_passes()
     {
         using var context = RenderSettings(
-            aiAssistantEnabled: false,
             usageMetricsEnabled: true,
             connection: new GitHubConnection(true, "Connected through the GitHub CLI as JSdotNet.", "JSdotNet"),
             gitHubAccountProbe: new RecordingGitHubAccountProbe(_ => new GitHubAccountCheck(true, "fine")));
@@ -541,74 +534,6 @@ public sealed class SettingsAiUsageTests
 
         context.Component.WaitForAssertion(() =>
             Assert.Equal("true", LastStep(context.Component, "github-usage-setup-steps").GetAttribute("data-done")));
-    }
-
-    /// <summary>
-    /// The Foundry card's "Test the connection": the probe's one sentence lands on
-    /// the card and the checklist's last step ticks on a pass. The button waits for
-    /// the three fields the completion needs, because the probe would only say so.
-    /// </summary>
-    [Fact]
-    public void Testing_the_foundry_connection_puts_the_probes_answer_on_the_card()
-    {
-        var probe = new RecordingFoundryProbe(new AzureFoundryCheck(true, "The deployment chat at foundry.example.com answered."));
-        using var context = RenderSettings(aiAssistantEnabled: true, usageMetricsEnabled: false, foundryProbe: probe);
-
-        OpenAiTab(context.Component);
-        context.Component.WaitForAssertion(() =>
-            Assert.Single(context.Component.FindAll("[data-testid='azure-foundry-settings']")));
-
-        var steps = context.Component.FindAll("[data-testid='azure-foundry-setup-steps'] [data-testid='setup-step']");
-        Assert.Equal(4, steps.Count);
-        Assert.All(steps, step => Assert.Equal("false", step.GetAttribute("data-done")));
-        Assert.True(context.Component.Find("[data-testid='test-azure-foundry-button']").HasAttribute("disabled"));
-
-        Fill(context.Component, "azure-foundry-endpoint-input", "https://foundry.example.com");
-        Fill(context.Component, "azure-foundry-deployment-input", "chat");
-        Fill(context.Component, "azure-foundry-api-key-input", "secret");
-
-        context.Component.WaitForAssertion(() =>
-        {
-            var filled = context.Component.FindAll("[data-testid='azure-foundry-setup-steps'] [data-testid='setup-step']");
-            Assert.Equal(["true", "true", "true", "false"], filled.Select(step => step.GetAttribute("data-done")).ToArray());
-            Assert.False(context.Component.Find("[data-testid='test-azure-foundry-button']").HasAttribute("disabled"));
-        });
-
-        context.Component.Find("[data-testid='test-azure-foundry-button']").Click();
-
-        context.Component.WaitForAssertion(() =>
-        {
-            Assert.Contains("The deployment chat at foundry.example.com answered.", context.Component.Find("[data-testid='azure-foundry-check-status']").TextContent, StringComparison.Ordinal);
-            Assert.Equal("true", LastStep(context.Component, "azure-foundry-setup-steps").GetAttribute("data-done"));
-        });
-        Assert.Equal(1, probe.Calls);
-    }
-
-    [Fact]
-    public void A_failed_foundry_test_is_shown_as_the_problem_it_is()
-    {
-        var probe = new RecordingFoundryProbe(new AzureFoundryCheck(false, "Azure Foundry returned 401: Access denied due to invalid subscription key."));
-        using var context = RenderSettings(aiAssistantEnabled: true, usageMetricsEnabled: false, foundryProbe: probe);
-
-        OpenAiTab(context.Component);
-        context.Component.WaitForAssertion(() =>
-            Assert.Single(context.Component.FindAll("[data-testid='azure-foundry-settings']")));
-
-        Fill(context.Component, "azure-foundry-endpoint-input", "https://foundry.example.com");
-        Fill(context.Component, "azure-foundry-deployment-input", "chat");
-        Fill(context.Component, "azure-foundry-api-key-input", "wrong");
-
-        context.Component.WaitForAssertion(() =>
-            Assert.False(context.Component.Find("[data-testid='test-azure-foundry-button']").HasAttribute("disabled")));
-        context.Component.Find("[data-testid='test-azure-foundry-button']").Click();
-
-        context.Component.WaitForAssertion(() =>
-        {
-            var status = context.Component.Find("[data-testid='azure-foundry-check-status']");
-            Assert.NotNull(status.QuerySelector(".setting__status--error"));
-            Assert.Contains("returned 401", status.TextContent, StringComparison.Ordinal);
-            Assert.Equal("false", LastStep(context.Component, "azure-foundry-setup-steps").GetAttribute("data-done"));
-        });
     }
 
     private static void Fill(IRenderedComponent<Settings> component, string testId, string value)
@@ -632,22 +557,11 @@ public sealed class SettingsAiUsageTests
         }
     }
 
-    private sealed class RecordingFoundryProbe(AzureFoundryCheck answer) : IAzureFoundryConnectionProbe
-    {
-        public int Calls { get; private set; }
-
-        public Task<AzureFoundryCheck> TestConnectionAsync(CancellationToken cancellationToken = default)
-        {
-            Calls++;
-            return Task.FromResult(answer);
-        }
-    }
-
     /// <summary>Switching subpages switches which account the fields write to.</summary>
     [Fact]
     public void Picking_a_claude_account_subpage_edits_that_account()
     {
-        using var context = RenderSettings(aiAssistantEnabled: false, usageMetricsEnabled: true);
+        using var context = RenderSettings(usageMetricsEnabled: true);
 
         OpenAiTab(context.Component);
         context.Component.WaitForAssertion(() =>
@@ -675,7 +589,7 @@ public sealed class SettingsAiUsageTests
     [Fact]
     public void The_github_usage_card_lists_each_accounts_endpoint()
     {
-        using var context = RenderSettings(aiAssistantEnabled: false, usageMetricsEnabled: true, seed: store =>
+        using var context = RenderSettings(usageMetricsEnabled: true, seed: store =>
             Assert.Null(store.SetAccounts(
             [
                 new GitHubAccount("JSdotNet"),
@@ -695,72 +609,15 @@ public sealed class SettingsAiUsageTests
         Assert.Contains("https://ghe.example.internal/api/v3", lines[1], StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void Ai_tab_shows_azure_foundry_only_when_only_ai_assistant_enabled()
-    {
-        using var context = RenderSettings(aiAssistantEnabled: true, usageMetricsEnabled: false);
-
-        Assert.Contains("AI providers", SettingsTabs(context.Component));
-
-        OpenAiTab(context.Component);
-        context.Component.WaitForAssertion(() =>
-        {
-            Assert.Single(context.Component.FindAll("[data-testid='azure-foundry-settings']"));
-            Assert.Empty(context.Component.FindAll("[data-testid='claude-usage-settings']"));
-        });
-    }
-
-    [Fact]
-    public void Ai_tab_shows_both_sections_when_usage_metrics_and_ai_assistant_are_enabled()
-    {
-        using var context = RenderSettings(aiAssistantEnabled: true, usageMetricsEnabled: true);
-
-        Assert.Contains("AI providers", SettingsTabs(context.Component));
-
-        OpenAiTab(context.Component);
-        context.Component.WaitForAssertion(() =>
-        {
-            Assert.Single(context.Component.FindAll("[data-testid='azure-foundry-settings']"));
-            Assert.Single(context.Component.FindAll("[data-testid='claude-usage-settings']"));
-        });
-    }
-
-    /// <summary>
-    /// The cost scope is the one Foundry setting the dashboard reads rather than
-    /// the assistant, so it is its own field with its own status line — and a
-    /// value typed there lands in the same store the chat connection uses.
-    /// </summary>
-    [Fact]
-    public void Azure_foundry_section_stores_the_cost_scope_the_dashboard_reads_spend_for()
-    {
-        using var context = RenderSettings(aiAssistantEnabled: true, usageMetricsEnabled: false);
-        OpenAiTab(context.Component);
-
-        const string scope = "/subscriptions/abc/resourceGroups/rg/providers/Microsoft.CognitiveServices/accounts/ai";
-        context.Component.WaitForAssertion(() =>
-            Assert.Contains("needs a resource ID", context.Component.Find("[data-testid='azure-foundry-cost-status']").TextContent));
-
-        var input = context.Component.Find("[data-testid='azure-foundry-cost-scope-input']");
-        input.Input(scope);
-        input.Change();
-
-        context.Component.WaitForAssertion(() =>
-        {
-            Assert.Equal(scope, context.AzureFoundryStore.Current.CostScope);
-            Assert.Contains(scope, context.Component.Find("[data-testid='azure-foundry-cost-status']").TextContent);
-            Assert.Contains("cost scope updated", context.Component.Find("[data-testid='azure-foundry-status']").TextContent);
-        });
-    }
-
     /// <summary>
     /// The page opens on a sentence about every provider it offers, and one tile
     /// per provider says the same thing as a figure. A provider that is not set up
-    /// is a dashed place for one, and Azure Foundry's says what needs it.
+    /// is a dashed place for one.
     /// </summary>
     [Fact]
     public void The_headline_and_tiles_follow_each_providers_state()
     {
-        using var context = RenderSettings(aiAssistantEnabled: true, usageMetricsEnabled: true);
+        using var context = RenderSettings(usageMetricsEnabled: true);
 
         OpenAiTab(context.Component);
         context.Component.WaitForAssertion(() =>
@@ -769,14 +626,12 @@ public sealed class SettingsAiUsageTests
                 context.Component.Find("[data-testid='settings-headline']").TextContent.Trim()));
 
         var tiles = context.Component.FindAll("[data-testid='ai-provider-tile']");
-        Assert.Equal(["claude", "github", "azurefoundry"], tiles.Select(tile => tile.GetAttribute("data-provider")).ToArray());
+        Assert.Equal(["claude", "github"], tiles.Select(tile => tile.GetAttribute("data-provider")).ToArray());
         Assert.All(tiles, tile =>
         {
             Assert.Contains("ai-provider-tile--unset", tile.ClassList);
             Assert.Contains("Not set up", tile.TextContent, StringComparison.Ordinal);
         });
-        Assert.Contains("The AI assistant needs it", tiles[2].TextContent, StringComparison.Ordinal);
-        Assert.DoesNotContain("The AI assistant needs it", tiles[0].TextContent, StringComparison.Ordinal);
 
         context.Component.Find("[data-testid='add-claude-account-button']").Click();
         foreach (var (index, key) in new[] { (0, "sk-ant-admin01-personal"), (1, "sk-ant-admin01-work") })
@@ -790,7 +645,7 @@ public sealed class SettingsAiUsageTests
         context.Component.WaitForAssertion(() =>
         {
             Assert.Equal(
-                "Two Claude organizations report usage; GitHub and Azure Foundry are not set up.",
+                "Two Claude organizations report usage; GitHub is not set up.",
                 context.Component.Find("[data-testid='settings-headline']").TextContent.Trim());
 
             var claude = context.Component.FindAll("[data-testid='ai-provider-tile']")[0];
@@ -801,81 +656,23 @@ public sealed class SettingsAiUsageTests
     }
 
     [Fact]
-    public void Github_counts_one_organization_for_this_machines_sign_in_and_foundry_reads_ready()
+    public void Github_counts_one_organization_for_this_machines_sign_in()
     {
         using var context = RenderSettings(
-            aiAssistantEnabled: true,
             usageMetricsEnabled: true,
             connection: new GitHubConnection(true, "Connected through the GitHub CLI as JSdotNet.", "JSdotNet"));
-        Assert.Null(context.AzureFoundryStore.SetConnection("https://ai.example.openai.azure.com", "gpt-5.4", null, AzureFoundrySettingsStore.DefaultApiVersion));
-        Assert.Null(context.AzureFoundryStore.SetApiKey("key"));
 
         OpenAiTab(context.Component);
 
         context.Component.WaitForAssertion(() =>
         {
             Assert.Equal(
-                "GitHub and Azure Foundry report usage; Claude is not set up.",
+                "GitHub reports usage; Claude is not set up.",
                 context.Component.Find("[data-testid='settings-headline']").TextContent.Trim());
 
             var tiles = context.Component.FindAll("[data-testid='ai-provider-tile']");
             Assert.Contains("1 organization", tiles[1].TextContent, StringComparison.Ordinal);
-            Assert.Contains("Ready", tiles[2].TextContent, StringComparison.Ordinal);
-            Assert.DoesNotContain("The AI assistant needs it", tiles[2].TextContent, StringComparison.Ordinal);
         });
-        Assert.Empty(context.Component.FindAll("[data-testid='azure-foundry-assistant-hidden']"));
-    }
-
-    /// <summary>
-    /// Under the Transcription deployment field, the last recording that failed to
-    /// transcribe, with its reason and when (local ADR 0049 §2): a deployment Foundry does
-    /// not know shows where it is fixed. Nothing is drawn while no recording failed.
-    /// </summary>
-    [Fact]
-    public void The_foundry_card_shows_the_last_transcription_failure_under_the_transcription_deployment()
-    {
-        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 11, 18, 12, 0, 0, TimeSpan.Zero));
-        var transcriptions = new StubTranscriptionRecords(new InboxTranscriptionFailureDto(
-            new string('a', 64), 2, "Part 1 of 3 could not be transcribed.", clock.GetUtcNow().AddMinutes(-7)));
-        using var context = RenderSettings(aiAssistantEnabled: true, usageMetricsEnabled: false, clock: clock, transcriptions: transcriptions);
-
-        OpenAiTab(context.Component);
-
-        context.Component.WaitForAssertion(() =>
-        {
-            var line = context.Component.Find("[data-testid='azure-foundry-transcription-failure']");
-            Assert.Equal("Last transcription failed 7 min ago: Part 1 of 3 could not be transcribed.", line.TextContent.Trim());
-            Assert.Equal("status", line.GetAttribute("role"));
-            Assert.Contains("setting__status", line.ClassList);
-        });
-    }
-
-    [Fact]
-    public void The_foundry_card_says_nothing_about_transcription_while_no_recording_failed()
-    {
-        using var context = RenderSettings(aiAssistantEnabled: true, usageMetricsEnabled: false, transcriptions: new StubTranscriptionRecords(null));
-
-        OpenAiTab(context.Component);
-        context.Component.WaitForAssertion(() =>
-            Assert.Single(context.Component.FindAll("[data-testid='azure-foundry-settings']")));
-
-        Assert.Empty(context.Component.FindAll("[data-testid='azure-foundry-transcription-failure']"));
-    }
-
-    private sealed class StubTranscriptionRecords(InboxTranscriptionFailureDto? latest) : IInboxTranscriptionRecords
-    {
-        public Task<InboxTranscriptionFailureDto?> LatestFailureAsync(CancellationToken cancellationToken = default) => Task.FromResult(latest);
-
-        public Task<InboxTranscriptionRecordDto?> FindAsync(string sha256, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task SaveAsync(InboxTranscriptionRecordDto record, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<InboxTranscriptionFailureDto?> FindFailureAsync(string sha256, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<InboxTranscriptionFailureDto> CountFailureAsync(string sha256, string reason, DateTimeOffset at, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public Task ClearFailureAsync(string sha256, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 
     /// <summary>
@@ -890,7 +687,6 @@ public sealed class SettingsAiUsageTests
         var reads = new StubUsageReadStatus();
         reads.Set(UsageSource.GitHub, new UsageReadStatus(clock.GetUtcNow().AddMinutes(-6), null, null));
         using var context = RenderSettings(
-            aiAssistantEnabled: true,
             usageMetricsEnabled: true,
             connection: new GitHubConnection(true, "Connected.", "JSdotNet"),
             reads: reads,
@@ -911,8 +707,6 @@ public sealed class SettingsAiUsageTests
             Assert.Equal("Read 6 min ago", github.TextContent.Trim());
             Assert.Contains("ai-provider-tile__read--ok", github.ClassList);
             Assert.NotNull(github.QuerySelector(".ai-provider-tile__dot"));
-
-            Assert.Empty(tiles[2].QuerySelectorAll("[data-testid='ai-provider-read']"));
         });
 
         var account = context.ClaudeStore.Current.Accounts[0];
@@ -929,90 +723,14 @@ public sealed class SettingsAiUsageTests
     }
 
     /// <summary>
-    /// Azure Foundry's tile reads its one usage source like the others: how long ago
-    /// Cost Management last answered, then why it last refused.
-    /// </summary>
-    [Fact]
-    public void The_foundry_tile_says_when_its_spend_was_last_read_and_why_a_read_failed()
-    {
-        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 10, 14, 12, 0, 0, TimeSpan.Zero));
-        var reads = new StubUsageReadStatus();
-        reads.Set(UsageSource.AzureFoundry, new UsageReadStatus(clock.GetUtcNow().AddHours(-2), null, null));
-        using var context = RenderSettings(
-            aiAssistantEnabled: true,
-            usageMetricsEnabled: true,
-            reads: reads,
-            clock: clock);
-        Assert.Null(context.AzureFoundryStore.SetConnection("https://ai.example.openai.azure.com", "gpt-5.4", null, AzureFoundrySettingsStore.DefaultApiVersion));
-        Assert.Null(context.AzureFoundryStore.SetApiKey("key"));
-
-        OpenAiTab(context.Component);
-
-        context.Component.WaitForAssertion(() =>
-        {
-            var foundry = context.Component.FindAll("[data-testid='ai-provider-tile']")[2];
-            Assert.Equal("azurefoundry", foundry.GetAttribute("data-provider"));
-
-            var read = foundry.QuerySelector("[data-testid='ai-provider-read']");
-            Assert.NotNull(read);
-            Assert.Equal("Read 2 h ago", read.TextContent.Trim());
-            Assert.Contains("ai-provider-tile__read--ok", read.ClassList);
-        });
-
-        reads.Set(
-            UsageSource.AzureFoundry,
-            new UsageReadStatus(clock.GetUtcNow().AddHours(-2), clock.GetUtcNow(), "Azure Cost Management answered 403 Forbidden."));
-
-        context.Component.WaitForAssertion(() =>
-        {
-            var read = context.Component.FindAll("[data-testid='ai-provider-tile']")[2].QuerySelector("[data-testid='ai-provider-read']");
-            Assert.NotNull(read);
-            Assert.Equal("Last read failed: Azure Cost Management answered 403 Forbidden.", read.TextContent.Trim());
-            Assert.Contains("ai-provider-tile__read--failed", read.ClassList);
-        });
-    }
-
-    /// <summary>
-    /// The assistant's feature is on, and the assistant is still nowhere: the card
-    /// whose fields fix that says why, until they are filled in.
-    /// </summary>
-    [Fact]
-    public void The_foundry_card_warns_that_the_assistant_stays_hidden_until_it_is_set_up()
-    {
-        using var context = RenderSettings(aiAssistantEnabled: true, usageMetricsEnabled: false);
-
-        OpenAiTab(context.Component);
-        context.Component.WaitForAssertion(() =>
-        {
-            var warning = context.Component.Find("[data-testid='azure-foundry-settings'] [data-testid='azure-foundry-assistant-hidden']");
-            Assert.Equal(
-                "Until both are filled in, the AI assistant stays hidden even though its feature is on.",
-                warning.TextContent.Trim());
-        });
-
-        var endpoint = context.Component.Find("[data-testid='azure-foundry-endpoint-input']");
-        endpoint.Input("https://ai.example.openai.azure.com");
-        endpoint.Change();
-        var deployment = context.Component.Find("[data-testid='azure-foundry-deployment-input']");
-        deployment.Input("gpt-5.4");
-        deployment.Change();
-        var key = context.Component.Find("[data-testid='azure-foundry-api-key-input']");
-        key.Input("key");
-        key.Change();
-
-        context.Component.WaitForAssertion(() =>
-            Assert.Empty(context.Component.FindAll("[data-testid='azure-foundry-assistant-hidden']")));
-    }
-
-    /// <summary>
-    /// The cards sit in two columns: Claude's alone on the left, GitHub's and Azure
-    /// Foundry's stacked on the right. Claude's organizations are pages on the
+    /// The cards sit in two columns: Claude's alone on the left, GitHub's on the
+    /// right. Claude's organizations are pages on the
     /// shared tab strip, added from the card's header.
     /// </summary>
     [Fact]
     public void Claude_stands_left_with_its_organizations_on_the_shared_tab_strip()
     {
-        using var context = RenderSettings(aiAssistantEnabled: true, usageMetricsEnabled: true);
+        using var context = RenderSettings(usageMetricsEnabled: true);
 
         OpenAiTab(context.Component);
         context.Component.WaitForAssertion(() =>
@@ -1023,7 +741,7 @@ public sealed class SettingsAiUsageTests
             ["claude-usage-settings"],
             columns[0].Children.Select(card => card.GetAttribute("data-testid")).ToArray());
         Assert.Equal(
-            ["github-usage-settings", "azure-foundry-settings"],
+            ["github-usage-settings"],
             columns[1].Children.Select(card => card.GetAttribute("data-testid")).ToArray());
 
         var add = context.Component.Find("[data-testid='claude-usage-settings'] .settings-card__action [data-testid='add-claude-account-button']");
@@ -1040,7 +758,7 @@ public sealed class SettingsAiUsageTests
         var page = Assert.Single(SettingsPages.BuiltIn, page => page.Id == SettingsPages.Ai);
 
         Assert.Equal("AI providers", page.Title);
-        Assert.Equal(["Claude usage API", "GitHub usage API", "Azure Foundry AI"], page.CardTitles);
+        Assert.Equal(["Claude usage API", "GitHub usage API"], page.CardTitles);
     }
 
     /// <summary>
@@ -1048,27 +766,24 @@ public sealed class SettingsAiUsageTests
     /// it draws under the features as they stand - so a switched-off feature's
     /// cards are never offered as a link to nothing.
     /// </summary>
-    [Theory]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    [InlineData(true, true)]
-    public void The_cards_the_page_declares_are_the_cards_it_draws(bool aiAssistantEnabled, bool usageMetricsEnabled)
+    [Fact]
+    public void The_cards_the_page_declares_are_the_cards_it_draws()
     {
-        using var context = RenderSettings(aiAssistantEnabled, usageMetricsEnabled);
+        using var context = RenderSettings(usageMetricsEnabled: true);
 
         OpenAiTab(context.Component);
         context.Component.WaitForAssertion(() =>
             Assert.NotEmpty(context.Component.FindAll(".ai-providers__cards .settings-card__title")));
 
         Assert.Equal(
-            SettingsPages.AiCardTitles(usageMetricsEnabled, aiAssistantEnabled),
+            SettingsPages.AiCardTitles(usageMetrics: true),
             context.Component.FindAll(".ai-providers__cards .settings-card__title").Select(title => title.TextContent.Trim()));
     }
 
     [Fact]
     public void With_usage_metrics_off_finding_usage_lists_no_ai_card()
     {
-        using var context = RenderSettings(aiAssistantEnabled: true, usageMetricsEnabled: false);
+        using var context = RenderSettings(usageMetricsEnabled: false);
 
         context.Component.Find("[data-testid='settings-search-input']").Input("usage");
 
@@ -1080,7 +795,7 @@ public sealed class SettingsAiUsageTests
     [Fact]
     public void With_usage_metrics_on_finding_usage_lists_both_usage_cards_as_links()
     {
-        using var context = RenderSettings(aiAssistantEnabled: false, usageMetricsEnabled: true);
+        using var context = RenderSettings(usageMetricsEnabled: true);
 
         context.Component.Find("[data-testid='settings-search-input']").Input("usage");
 
@@ -1116,16 +831,13 @@ public sealed class SettingsAiUsageTests
         SettingsMenu.Open(component, "AI providers");
 
     private static SettingsRenderContext RenderSettings(
-        bool aiAssistantEnabled,
         bool usageMetricsEnabled,
         Action<GitHubSettingsStore>? seed = null,
         IClaudeAccountProbe? claudeProbe = null,
         GitHubConnection? connection = null,
         IGitHubAccountProbe? gitHubAccountProbe = null,
-        IAzureFoundryConnectionProbe? foundryProbe = null,
         IUsageReadStatus? reads = null,
-        TimeProvider? clock = null,
-        IInboxTranscriptionRecords? transcriptions = null)
+        TimeProvider? clock = null)
     {
         var temp = new TemporaryDirectory("backlog-settings-tests");
         var root = temp.Path;
@@ -1133,10 +845,8 @@ public sealed class SettingsAiUsageTests
         var store = new WorkspaceSettingsStore(Path.Combine(root, "store"));
         var features = new AppFeatureSettingsStore(AppFeatures.All, Path.Combine(root, "features", "features.json"));
         _ = features.SetEnabled(TasksFeatures.GitHubIntegration, false);
-        _ = features.SetEnabled(AppFeatures.AiAssistant, aiAssistantEnabled);
         _ = features.SetEnabled(AppFeatures.UsageMetrics, usageMetricsEnabled);
 
-        var azureFoundry = new AzureFoundrySettingsStore(Path.Combine(root, "azure", "azure-foundry.json"));
         var claude = new ClaudeSettingsStore(Path.Combine(root, "claude", "claude.json"));
         var githubSettings = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));
         var (repositories, _) = GitHubSettings.ParseText("JSdotNet/Backlog");
@@ -1154,13 +864,10 @@ public sealed class SettingsAiUsageTests
             new Backlog.Modules.Insights.Adapters.FileSystem.UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json")));
         testContext.Services.AddSingleton<ICaptureSourceSettings>(
             new CaptureSourcesSettingsStore(Path.Combine(root, "capture", "capture-sources.json")));
-        testContext.Services.AddSingleton(azureFoundry);
         testContext.Services.AddSingleton(claude);
         if (claudeProbe is not null) testContext.Services.AddSingleton(claudeProbe);
-        if (foundryProbe is not null) testContext.Services.AddSingleton(foundryProbe);
         if (reads is not null) testContext.Services.AddSingleton(reads);
         if (clock is not null) testContext.Services.AddSingleton(clock);
-        if (transcriptions is not null) testContext.Services.AddSingleton(transcriptions);
         testContext.Services.AddSingleton(github);
         testContext.Services.AddSingleton<FeedbackReporter>();
         testContext.Services.AddSingleton<ILocalGitRepositoryService, LocalGitRepositoryService>();
@@ -1168,7 +875,7 @@ public sealed class SettingsAiUsageTests
         testContext.Services.AddSingleton(new DevbookSourceSelection(githubSettings, new StubBranchCatalog()));
 
         var component = testContext.Render<Settings>();
-        return new SettingsRenderContext(temp, testContext, component, claude, azureFoundry, github);
+        return new SettingsRenderContext(temp, testContext, component, claude, github);
     }
 
     private sealed record SettingsRenderContext(
@@ -1176,7 +883,6 @@ public sealed class SettingsAiUsageTests
         BunitContext TestContext,
         IRenderedComponent<Settings> Component,
         ClaudeSettingsStore ClaudeStore,
-        AzureFoundrySettingsStore AzureFoundryStore,
         GitHubIntegration GitHub) : IDisposable
     {
         public void Dispose()

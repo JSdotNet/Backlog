@@ -119,7 +119,7 @@ public sealed class InsightsHeadlinesTests
     [Fact]
     public void Cost_for_one_provider_is_spent_and_heading_for()
     {
-        var projection = new SpendProjectionInsight([Projection(SpendProvider.AzureFoundry, 212m, 312m, "EUR")]);
+        var projection = new SpendProjectionInsight([Projection(SpendProvider.Copilot, 212m, 312m, "EUR")]);
 
         Assert.Equal("€212 this month, heading for €312", InsightsHeadlines.Cost(projection));
     }
@@ -132,11 +132,11 @@ public sealed class InsightsHeadlinesTests
         var projection = new SpendProjectionInsight(
         [
             Projection(SpendProvider.Claude, 178m, 266m, "EUR"),
-            Projection(SpendProvider.AzureFoundry, 34m, 46m, "EUR")
+            Projection(SpendProvider.Copilot, 34m, 46m, "EUR")
         ]);
 
         Assert.Equal(
-            "Anthropic €178 this month, heading for €266; Azure AI Foundry €34, heading for €46",
+            "Anthropic €178 this month, heading for €266; Copilot €34, heading for €46",
             InsightsHeadlines.Cost(projection));
     }
 
@@ -146,11 +146,11 @@ public sealed class InsightsHeadlinesTests
         var projection = new SpendProjectionInsight(
         [
             Projection(SpendProvider.Claude, 45.5m, 80m, "USD"),
-            Projection(SpendProvider.AzureFoundry, 7.25m, 9m, "CHF")
+            Projection(SpendProvider.Copilot, 7.25m, 9m, "CHF")
         ]);
 
         Assert.Equal(
-            "Anthropic $45.50 this month, heading for $80; Azure AI Foundry 7.25 CHF, heading for 9 CHF",
+            "Anthropic $45.50 this month, heading for $80; Copilot 7.25 CHF, heading for 9 CHF",
             InsightsHeadlines.Cost(projection));
     }
 

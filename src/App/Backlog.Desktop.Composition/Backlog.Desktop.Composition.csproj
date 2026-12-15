@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    What both desktop heads compose: every module, adapter, Ask AI source and
+    What both desktop heads compose: every module, adapter and
     settings page the MAUI head (src/App/Backlog.Desktop) and the desktop web
     harness (src/Harness/Backlog.Desktop.WebHarness) share, behind one call,
     AddDesktopComposition. The heads used to write this by hand, line for line,
@@ -71,7 +71,7 @@
     <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work.Adapters\Backlog.Modules.Work.Adapters.csproj" />
     <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.Adapters\Backlog.Modules.Sync.Adapters.csproj" />
     <!-- The shell and, through it, every context's screen project: the window's
-         state, the Ask AI sources and the settings pages are registered from
+         state and the settings pages are registered from
          there. -->
     <ProjectReference Include="..\Backlog.Desktop.UI\Backlog.Desktop.UI.csproj" />
     <ProjectReference Include="..\..\Modules\Calendar\Backlog.Modules.Calendar.Adapters\Backlog.Modules.Calendar.Adapters.csproj" />

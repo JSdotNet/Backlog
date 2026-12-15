@@ -139,29 +139,12 @@
     @* One refresh fan-out for the pane: a part's refresh reaches every part that reads
        the same insight, so a refresh moves every figure it could have changed. *@
     <CascadingValue Value="_refreshes" IsFixed="true">
-    @* Every part's Ask AI, cascaded only while the shell can answer one; a frame with
-       nothing cascaded draws no control. Fixed, so a render of the pane does not
-       re-render every frame under it: the handler is made once and reads the
-       callback when pressed. With no handler there is no cascade at all rather than
-       a null one. The two branches render the same sections, so they are one
-       fragment. The Overview's five tiles are not frames and carry none; the brief's
-       blocks neither. *@
-    @if (AskAi is { } askAi)
-    {
-        <CascadingValue Value="askAi" IsFixed="true">
-            @Sections
-        </CascadingValue>
-    }
-    else
-    {
         @Sections
-    }
     </CascadingValue>
 </section>
 
 @code {
-    /// <summary>The brief or the tabs — the pane's body under the header, rendered
-    /// with or without the Ask AI cascade around it.</summary>
+    /// <summary>The brief or the tabs — the pane's body under the header.</summary>
     private RenderFragment Sections => @<text>
         @if (_showBrief)
         {
@@ -371,24 +354,12 @@
     [Inject]
     private IMachineRegistry Machines { get; set; } = default!;
 
-    /// <summary>Where the pane tells the shell what it is looking at, so the Ask
-    /// AI source fetches for the same repositories and window the parts show.
-    /// Written through <see cref="Scope"/> and never read back: the field above
-    /// stays the pane's own, and closing the surface still forgets it.</summary>
-    [Inject]
-    private InsightsScopeInView ScopeInView { get; set; } = default!;
-
-    /// <summary>The one place the scope is assigned, so the mirror cannot fall
-    /// behind the field. Replaced rather than mutated, for the reason
-    /// <see cref="FocusMachine"/> gives.</summary>
+    /// <summary>The one place the scope is assigned. Replaced rather than mutated,
+    /// for the reason <see cref="FocusMachine"/> gives.</summary>
     private InsightsScope Scope
     {
         get => _scope;
-        set
-        {
-            _scope = value;
-            ScopeInView.Set(value);
-        }
+        set => _scope = value;
     }
 
     /// <summary>
@@ -413,14 +384,6 @@
     /// </summary>
     [Parameter]
     public Func<string?, int?>? RepositoryColour { get; set; }
-
-    /// <summary>
-    /// Raised by a part's Ask AI with the part's title. Opening the assistant on the
-    /// Insights view is the shell's move — it owns the panel and knows whether anything can
-    /// answer — so with nobody listening no part draws the control.
-    /// </summary>
-    [Parameter]
-    public EventCallback<string> OnAskAi { get; set; }
 
     /// <summary>
     /// The tab to open on, by its short name — <c>sessions</c> for the Sessions tab — or
@@ -453,15 +416,6 @@
             _showBrief = false;
         }
     }
-
-    /// <summary>The handler the parts' frames are cascaded, made once so the cascade
-    /// does not change identity on every render; it reads <see cref="OnAskAi"/> when
-    /// pressed, so a callback the shell replaces is the one that answers.</summary>
-    private InsightsAskAi? _askAi;
-
-    private InsightsAskAi? AskAi => OnAskAi.HasDelegate
-        ? _askAi ??= new InsightsAskAi(title => OnAskAi.InvokeAsync(title))
-        : null;
 
     /// <summary>
     /// Takes the repositories the shell handed in into the scope. On every parameter

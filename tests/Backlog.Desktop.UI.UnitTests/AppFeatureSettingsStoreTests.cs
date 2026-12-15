@@ -77,7 +77,6 @@ public sealed class AppFeatureSettingsStoreTests
                 // Cross-cutting
                 TasksFeatures.GitHubIntegration,
                 AppFeatureKeys.CopilotCli,
-                AppFeatures.AiAssistant,
                 AppFeatures.UsageMetrics
             ],
             AppFeatures.All.Select(feature => feature.Key));

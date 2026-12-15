@@ -448,7 +448,6 @@ public sealed class DevbookPaneBranchOverviewTests
         context.Services.AddSingleton<AiDevbookProvider>();
         context.Services.AddSingleton<DevbookMenu>();
         context.Services.AddSingleton<DevbookScope>();
-        context.Services.AddScoped<DevbookOpenChapter>();
         context.Services.AddSingleton<IGitHubBranchCatalog>(catalog);
         context.Services.AddSingleton<IGitHubBranchComparison>(comparisons);
         context.Services.AddSingleton<DevbookBranchComparisons>();

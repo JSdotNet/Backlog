@@ -116,9 +116,7 @@ namespace Backlog.Desktop.Composition;
 /// snapshot cache, the database refresher, the folder source, both retrieval tiers
 /// and the annotation store — and then <c>AddDevbookModule</c> for the module's own
 /// stores and screens, with the Copilot launcher and the window's lifetime the heads
-/// already hand in. The Devbook's Ask AI source stays in its place among the
-/// others, because the order the areas are offered in is the order they are
-/// registered.
+/// already hand in.
 /// </para>
 /// <para>
 /// Nothing in here asks which head it is running in. Whatever differs arrives
@@ -220,9 +218,6 @@ public static partial class DesktopCompositionRegistration
         // Where the task and the plan meet inside Work (local ADR 0073 §1), after both
         // halves of the module so the scoped ports the joins capture exist.
         services.AddWorkJoins();
-        // The plan behind the shell's Ask AI port, after the module so the scoped
-        // planning port it holds exists.
-        services.AddRoadmapAiContentSource();
 
         // Goals (local ADR 0035): goals, impediments and the stand-up, always on
         // (§10).
@@ -281,16 +276,13 @@ public static partial class DesktopCompositionRegistration
         // revokes.
         services.AddSessionValidationAnswers();
         services.AddNotificationAnswerHandler<PairingAnswers>();
-        // The stand-up behind the shell's Ask AI port on the Goals view, after the
-        // module so the scoped stand-up port it holds exists.
-        services.AddGoalsAiContentSource();
 
         // Events (local ADR 0050): the module's one registration point. Its two stores are
         // the events_knowledge_events and events_series tables AddSqlite registered above.
         // It publishes IKnowledgeEvents, which the Inbox's To Event route reaches through
         // the adapter AddInboxAdapters registers, offered while the `events`
         // feature is on. Its pane is the Events takeover AddEventsSurface registers below,
-        // behind the same feature; it has no settings section or Ask AI source yet.
+        // behind the same feature; it has no settings section yet.
         // Its two map ports over Azure Maps (local ADR 0061 §4), before the module whose own
         // registrations are TryAdd: the geocoder an address is sent to once on save, and the
         // tile source the map draws from, both silent until the person enters a key in Settings.
@@ -488,9 +480,6 @@ public static partial class DesktopCompositionRegistration
         // the watch after Build().
         services.AddBrainModule(options.BrainSettings);
         services.AddDevbookModule(options.CopilotCliLauncher, options.WindowStateLifetime);
-        // The open-chapter mirror the Devbook pane writes and the Ask AI source that
-        // pins from it, over the search and folder ports registered just above.
-        services.AddDevbookAiContentSource();
 
         // The shell's surfaces (local ADR 0043 §1): each module's .UI registers its
         // ShellSurface, one catalog holds them, and each window jumps between them
@@ -600,9 +589,7 @@ public static partial class DesktopCompositionRegistration
         // and the lookup lives as long as it does.
         services.Add(new ServiceDescriptor(typeof(ITaskLookupCandidates), provider => provider.GetRequiredService<TasksDesktopState>(), options.WindowStateLifetime));
         services.AddTaskLookup(options.WindowStateLifetime);
-        services.AddTasksAiContentSource();
         services.Add(new ServiceDescriptor(typeof(InboxDesktopState), typeof(InboxDesktopState), options.WindowStateLifetime));
-        services.AddInboxAiContentSource();
         // The Inbox's page on the settings screen: the routing rules. The shell draws
         // it only because it is registered here, and holds no copy of its own.
         services.AddInboxSettings();
@@ -722,14 +709,11 @@ public static partial class DesktopCompositionRegistration
         // offered in the scope, the Board and the pickers, kept per device in the same file.
         services.AddSingleton<Backlog.SharedKernel.IShowArchivedRepositories>(sp =>
             new ShowArchivedRepositories(sp.GetService<ShellNavigationStore>()));
-        // The tool catalog behind the shell's Ask AI port, beside the port it reads.
-        services.AddToolsAiContentSource();
 
         // The session list reads the two agents' own folders in the profile of
         // whoever is signed in, so there is nothing for a head to differ about. It
         // stamps what it finds with the device identity above.
         services.AddAgentSessionSource();
-        services.AddSessionsAiContentSource();
 
         // Session and annotation replication, on top of AddSyncClient above and
         // after the readers they push from; both answer to the same Sync switch as

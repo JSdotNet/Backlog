@@ -851,8 +851,6 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             sp.GetRequiredService<Backlog.Desktop.UI.Mcp.WindowLinkTokens>(),
             () => sp.GetRequiredService<WorkspaceSettingsStore>().McpServerPort,
             sp.GetService<Microsoft.Extensions.Logging.ILogger<Backlog.Desktop.UI.Mcp.DesktopSurfaceWindowHost>>()));
-
-        Backlog.Infrastructure.AzureFoundry.AzureFoundryRegistration.AddAzureFoundryCostClient(services);
     }
 
     /// <summary>The head's windows, which a test cannot open.</summary>

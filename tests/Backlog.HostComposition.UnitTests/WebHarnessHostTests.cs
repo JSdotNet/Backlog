@@ -277,10 +277,9 @@ public class WebHarnessHostTests
     }
 
     /// <summary>
-    /// Every Dashboard port the pane and Ask AI read is still answered, with the
-    /// lifetime it had when one UI-side call registered them all: the provider
-    /// adapters and Dev PCs' machine registry once per app, the scope mirror and the
-    /// Ask AI source once per reader. The adapters now come from the infrastructure
+    /// Every Dashboard port the pane reads is still answered, with the lifetime it
+    /// had when one UI-side call registered them all: the provider adapters and Dev
+    /// PCs' machine registry once per app. The adapters now come from the infrastructure
     /// they wrap, so this is what says the swap in the composition root left none
     /// of them behind.
     /// </summary>
@@ -297,7 +296,6 @@ public class WebHarnessHostTests
         AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IActivityBaselineSource>(harness.Services);
         AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IClaudeSpendSource>(harness.Services);
         AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.ICopilotSpendSource>(harness.Services);
-        AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IAzureFoundrySpendSource>(harness.Services);
         AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IHoursWorkedSource>(harness.Services);
         Assert.IsType<Backlog.Modules.Insights.Adapters.FileSystem.AgentActivityHoursWorkedSource>(
             harness.Services.GetRequiredService<Backlog.Modules.Insights.Abstractions.Services.IHoursWorkedSource>());
@@ -307,17 +305,6 @@ public class WebHarnessHostTests
         // The verdict store is composed here, so the drift part reads the sweeps' verdicts
         // rather than answering that this host keeps none.
         Assert.True(harness.Services.GetRequiredService<Backlog.Modules.Insights.Abstractions.Services.IDriftUnitSource>().IsAvailable);
-
-        using var first = harness.Services.CreateScope();
-        using var second = harness.Services.CreateScope();
-
-        var scope = first.ServiceProvider.GetRequiredService<Backlog.Modules.Insights.UI.InsightsScopeInView>();
-        Assert.Same(scope, first.ServiceProvider.GetRequiredService<Backlog.Modules.Insights.UI.InsightsScopeInView>());
-        Assert.NotSame(scope, second.ServiceProvider.GetRequiredService<Backlog.Modules.Insights.UI.InsightsScopeInView>());
-
-        var askAi = first.ServiceProvider.GetServices<Backlog.SharedKernel.Ai.IAiContentSource>()
-            .Single(source => source.GetType().Name == "InsightsAiContentSource");
-        Assert.DoesNotContain(askAi, second.ServiceProvider.GetServices<Backlog.SharedKernel.Ai.IAiContentSource>());
 
         static void AssertSingleton<TPort>(IServiceProvider services) where TPort : class
         {
@@ -332,8 +319,7 @@ public class WebHarnessHostTests
     /// <summary>
     /// Every port the Sessions adapters answer is resolvable, and answered from
     /// <c>Backlog.Modules.Sessions.Adapters</c> rather than from the module's screen
-    /// project; the Ask AI source the screen project keeps is still composed beside
-    /// them.
+    /// project.
     /// </summary>
     [Fact]
     public void The_desktop_harness_composes_the_sessions_adapters_from_their_adapters_project()
@@ -353,12 +339,6 @@ public class WebHarnessHostTests
         ];
 
         Assert.All(adapters, instance => Assert.Equal(adapter, instance.GetType().Assembly.GetName().Name));
-
-        using var scope = harness.Services.CreateScope();
-
-        Assert.Contains(
-            scope.ServiceProvider.GetServices<Backlog.SharedKernel.Ai.IAiContentSource>(),
-            source => source.AreaKey == "sessions");
     }
 
     /// <summary>
@@ -515,7 +495,7 @@ public class WebHarnessHostTests
     /// composition adds the module and <c>AddSqlite</c> answers its two store ports with the
     /// rooted SQLite adapters. The one shell surface it registers is the Events takeover, gated
     /// on the <c>events</c> flag; with the default feature file that switch reads as off, so the
-    /// catalog offers nothing of it. No settings section or Ask AI source of it is registered.
+    /// catalog offers nothing of it. No settings section of it is registered.
     /// The events read contract and the Calendar's Events layer port over it (local ADR 0055
     /// §2) are composed too, and with the switch off the Calendar is offered no events.
     /// </summary>
@@ -546,9 +526,6 @@ public class WebHarnessHostTests
         Assert.DoesNotContain(
             scope.ServiceProvider.GetServices<Backlog.SharedKernel.SettingsSection>(),
             section => section.FeatureKey == Backlog.Modules.Events.Abstractions.EventsFeatures.Events || OfEvents(section.Component));
-        Assert.DoesNotContain(
-            scope.ServiceProvider.GetServices<Backlog.SharedKernel.Ai.IAiContentSource>(),
-            source => source.AreaKey == Backlog.Modules.Events.Abstractions.EventsFeatures.Events || OfEvents(source.GetType()));
         Assert.False(harness.Services.GetRequiredService<Backlog.SharedKernel.IAppFeatureSettings>()
             .IsEnabled(Backlog.Modules.Events.Abstractions.EventsFeatures.Events));
 

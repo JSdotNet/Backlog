@@ -28,20 +28,13 @@ public static class SettingsBadges
     }
 
     /// <summary>
-    /// The AI providers page's badge: how many of the providers the page offers are
-    /// set up, over how many it offers - <c>2/3</c>. Claude and GitHub come with
-    /// <paramref name="usageMetrics"/>, Azure Foundry with <paramref name="aiAssistant"/>:
-    /// the rule the page draws its tiles and cards by, so the badge never counts a
-    /// provider the page does not show. A provider not offered is not counted set up
-    /// either, whatever its store holds.
+    /// The AI providers page's badge: how many of its two providers, Claude and
+    /// GitHub, are set up - <c>1/2</c> - or <see cref="Off"/> while
+    /// <paramref name="usageMetrics"/> is, since both come with it and the page then
+    /// offers neither.
     /// </summary>
-    public static string AiProviders(bool usageMetrics, bool aiAssistant, bool claude, bool gitHub, bool azureFoundry)
-    {
-        var offered = (usageMetrics ? 2 : 0) + (aiAssistant ? 1 : 0);
-        var configured = usageMetrics ? (claude ? 1 : 0) + (gitHub ? 1 : 0) : 0;
-        configured += aiAssistant && azureFoundry ? 1 : 0;
-        return Fraction(configured, offered);
-    }
+    public static string AiProviders(bool usageMetrics, bool claude, bool gitHub) =>
+        usageMetrics ? Fraction((claude ? 1 : 0) + (gitHub ? 1 : 0), 2) : Off;
 
     /// <summary>
     /// The MCP server page's badge: the listener's state in a word or two -

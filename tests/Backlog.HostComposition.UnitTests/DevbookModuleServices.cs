@@ -12,8 +12,7 @@ namespace Backlog.HostComposition.UnitTests;
 
 /// <summary>
 /// Every service type the two desktop heads registered in their inline Devbook blocks
-/// before issue #738 moved them behind <c>AddDevbookModule</c>, and the open-chapter
-/// mirror <c>AddDevbookAiContentSource</c> adds beside them. Diffed from both blocks:
+/// before issue #738 moved them behind <c>AddDevbookModule</c>. Diffed from both blocks:
 /// the heads registered the same set, and differed only in how two of them were built
 /// and how long one of them lived.
 /// </summary>
@@ -51,7 +50,6 @@ internal static class DevbookModuleServices
         typeof(IDevbookSubjectStateStore),
         typeof(IDevbookSyncDirectionStore),
         typeof(IDevbookImportLedger),
-        typeof(DevbookImportWorker),
-        typeof(DevbookOpenChapter)
+        typeof(DevbookImportWorker)
     ];
 }
