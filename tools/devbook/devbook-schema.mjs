@@ -147,20 +147,6 @@ export const SCHEMA_VERSION = (() => {
  * triggers, because nothing ever updates a row here. The database is built whole
  * and renamed into place.
  *
- * `chapter_embedding` — keyed by `content_hash` rather than by chapter address,
- * so an unchanged chapter that moved is never re-embedded. This writer leaves it
- * empty; the app fills it after its own build (`DevbookChapterEmbeddings`, through
- * the Foundry `text-embedding-3-small` deployment) and carries the rows across a
- * rebuild for text that did not change.
- * `vector` is `dimensions` IEEE-754 single-precision values, little-endian,
- * packed with no header — byte for byte what a `Float32Array` serialises to,
- * which is why this writer needs no encoder of its own. That layout is a
- * cross-language agreement like every other column here, so it is written down
- * rather than left to whichever side wrote first: `DevbookDatabase.ReadVector`
- * decodes exactly this and `DevbookVectorEncodingTests` pins it. `model` is
- * what produced the vector, and a reader configured for a different one ignores
- * the row rather than comparing across coordinate spaces.
- *
  * `demo` — one row per `*.demo.html` in an adopted folder: the agreed,
  * clickable picture of what a person sees, which devbook's `devbook-domain.md`
  * places beside the pages of a bounded context. Only its path and file facts

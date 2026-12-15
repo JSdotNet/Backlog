@@ -429,13 +429,6 @@ public static partial class DesktopCompositionRegistration
         // transcriber (local ADR 0083 §2). A host that wants a stand-in replaces a
         // registration after the call.
         services.AddInboxAdapters(options.WindowStateLifetime);
-        // The embedding deployment beside the chat one: the devbook databases'
-        // semantic tier (local ADR 0004), embedded by the refresher below and
-        // asked by the search panel, both through FoundryDevbookEmbedder.
-        services.AddHttpClient<IAzureFoundryEmbeddingsClient, AzureFoundryEmbeddingsClient>();
-        services.AddSingleton(sp => new FoundryDevbookEmbedder(
-            sp.GetRequiredService<IAzureFoundryEmbeddingsClient>,
-            sp.GetRequiredService<AzureFoundrySettingsStore>()));
 
         // Claude usage reporting reports itself unavailable until an Admin API key
         // is configured, so it is safe to register unconditionally.
@@ -817,9 +810,8 @@ public static partial class DesktopCompositionRegistration
         // The devbook database: built by the app into the same cache folder as the
         // snapshots, one per repository path, in the background when a repository
         // is first read (local ADR 0015). Each head resolves it after Build(), which
-        // is what points every database reader at that folder. Each check then
-        // embeds the chapters the database has no vector for — into the same file,
-        // never the folder — and asks nothing while no deployment is configured.
+        // is what points every database reader at that folder. No chapter is
+        // embedded (local ADR 0083).
         // The workspace store is resolved here, not in the delegate: the delegate
         // is read through a process-wide resolver, by any host in the process, and
         // must not touch this host's provider once it is being disposed.
@@ -828,8 +820,7 @@ public static partial class DesktopCompositionRegistration
             var workspace = sp.GetRequiredService<WorkspaceSettingsStore>();
             return DevbookDatabaseRefresher.StartForApp(
                 () => workspace.DevbookCacheDirectory,
-                sp.GetService<ILogger<DevbookDatabaseRefresher>>(),
-                sp.GetService<FoundryDevbookEmbedder>);
+                sp.GetService<ILogger<DevbookDatabaseRefresher>>());
         });
         // The same instance under the port another context asks it through.
         services.AddSingleton<IDevbookDatabaseRefresher>(sp => sp.GetRequiredService<DevbookDatabaseRefresher>());
@@ -839,19 +830,13 @@ public static partial class DesktopCompositionRegistration
             sp.GetRequiredService<WorkspaceSettingsStore>(),
             sp.GetRequiredService<IDevbookSnapshotCache>()));
 
-        // Retrieval, both tiers. Adapters over the generated database rather than
-        // over the Markdown: search is the one capability ADR 0004's ladder does
-        // not let degrade to a corpus scan, so where there is no database these
-        // report that in words instead of answering slowly or answering nothing.
+        // Retrieval by words, the only tier (local ADR 0083). An adapter over the
+        // generated database rather than over the Markdown: search is the one
+        // capability ADR 0004's ladder does not let degrade to a corpus scan, so
+        // where there is no database it reports that in words instead of
+        // answering slowly or answering nothing.
         services.AddSingleton<IDevbookSearch>(sp =>
             new DevbookFullTextSearch(sp.GetRequiredService<IDevbookFolderSource>()));
-        services.AddSingleton<IDevbookVectorSearch>(sp =>
-            new DevbookSemanticSearch(sp.GetRequiredService<IDevbookFolderSource>(), DevbookEmbeddingModel.Default));
-        // What turns a reader's question into a vector for the search by meaning,
-        // over the same Foundry account the chat uses. Asked only while
-        // devbook-semantic-search is on and a deployment is configured; any
-        // failure reads as "no model", and the words answer alone.
-        services.AddSingleton<IDevbookQueryEmbedder>(sp => sp.GetRequiredService<FoundryDevbookEmbedder>());
         // What a task's Devbook references point at, for the Tasks detail panel and
         // the MCP reference tools: Work's port, answered over the same database and
         // folders, falling back to the Markdown where there is no database. A

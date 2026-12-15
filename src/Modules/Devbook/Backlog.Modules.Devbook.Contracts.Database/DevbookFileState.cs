@@ -130,13 +130,9 @@ public enum DevbookRetrievalTier
     /// <summary>No database, so no index to search. Named, not empty.</summary>
     Unavailable,
 
-    /// <summary>A database with no embeddings in it: full-text search answers,
-    /// and search by meaning is absent rather than broken. This is the expected
-    /// state — the semantic tier is optional and needs a model.</summary>
-    FullText,
-
-    /// <summary>A database carrying vectors as well, so both tiers answer.</summary>
-    FullTextAndSemantic
+    /// <summary>A database, so full-text search answers. The only search tier:
+    /// no chapter is embedded (local ADR 0004, as amended by local ADR 0083).</summary>
+    FullText
 }
 
 /// <summary>What a retrieval surface says about the tier it has.</summary>
@@ -147,11 +143,7 @@ public static class DevbookRetrieval
     /// <see cref="DevbookRetrievalTier.Unavailable"/> when there is none.
     /// </summary>
     public static DevbookRetrievalTier TierFor(DevbookDatabase? database) =>
-        database is null
-            ? DevbookRetrievalTier.Unavailable
-            : database.HasEmbeddings
-                ? DevbookRetrievalTier.FullTextAndSemantic
-                : DevbookRetrievalTier.FullText;
+        database is null ? DevbookRetrievalTier.Unavailable : DevbookRetrievalTier.FullText;
 
     /// <summary>
     /// The words a surface shows for <see cref="DevbookRetrievalTier.Unavailable"/>.

@@ -61,7 +61,6 @@ public sealed class AppFeatureSettingsStoreTests
                 Backlog.Modules.Work.Abstractions.Goals.GoalsFeatures.WeeklyReview,
                 DevbookFeatures.LobesAtlas,
                 DevbookFeatures.Search,
-                DevbookFeatures.SemanticSearch,
                 DevbookFeatures.Editing,
                 DevbookFeatures.Status,
                 DevbookFeatures.BehaviourView,

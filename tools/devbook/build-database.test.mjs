@@ -618,10 +618,10 @@ test('a demo nothing pairs with is a problem; one only a field names is not', as
     });
 });
 
-test('chapter_embedding is created and left empty', async () => {
+test('the database holds no chapter_embedding table: search is full-text alone', async () => {
     await withFixture(({ all, counts }) => {
-        assert.equal(all('SELECT count(*) AS c FROM chapter_embedding')[0].c, 0);
-        assert.equal(counts.chapter_embedding, 0);
+        assert.equal(all("SELECT count(*) AS c FROM sqlite_master WHERE name = 'chapter_embedding'")[0].c, 0);
+        assert.equal(counts.chapter_embedding, undefined);
     });
 });
 

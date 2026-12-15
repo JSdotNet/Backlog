@@ -34,8 +34,10 @@ public static class DevbookDatabaseSchema
     /// <para>6 added the <c>tests</c> rows of <c>node_attribute</c>, one per
     /// test identifier a chapter's <c>tests</c> field names, so a reader can
     /// tell a proved requirement from a database that never recorded it.</para>
-    /// <para>7 dropped <c>archify_artifact</c> with Archify (local ADR 0057).</para></summary>
-    public const int Version = 7;
+    /// <para>7 dropped <c>archify_artifact</c> with Archify (local ADR 0057).</para>
+    /// <para>8 dropped <c>chapter_embedding</c> and the <c>embeddingModel</c> meta
+    /// key with the semantic tier (local ADR 0083).</para></summary>
+    public const int Version = 8;
 
     /// <summary>The embedded resource holding <c>devbook-schema.sql</c>.</summary>
     internal const string DdlResourceName = "Backlog.Infrastructure.Devbook.devbook-schema.sql";
@@ -67,11 +69,6 @@ public static class DevbookDatabaseSchema
     /// <summary>The generator's <c>meta</c> key for the scopes the file covers.</summary>
     public const string ScopesKey = "scopes";
 
-    /// <summary>The <c>meta</c> key recording which model produced the vectors in
-    /// <c>chapter_embedding</c>. Absent until the semantic tier has run; a reader
-    /// ignores any vector whose model is not the one it is configured for.</summary>
-    public const string EmbeddingModelKey = "embeddingModel";
-
     /// <summary>The repository-wide scope, as <c>outline_entry.scope</c> spells
     /// it — <c>REPO_SCOPE</c> on the writing side.</summary>
     public const string RepositoryScope = ".";
@@ -97,7 +94,6 @@ public static class DevbookDatabaseSchema
         "edge",
         "outline_entry",
         "chapter",
-        "chapter_embedding",
         "demo",
         "demo_link",
         "problem"

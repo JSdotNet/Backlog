@@ -79,12 +79,6 @@ public static class AppFeatures
             EnabledByDefault: false,
             Status: AppFeatureStatus.Dev),
         new(
-            DevbookFeatures.SemanticSearch,
-            "Devbook search by meaning",
-            "Also find chapters that mean what you asked even when they do not use your words, beside the search that matches the words themselves. Needs a devbook database built with an embedding model; without one, searching by words still answers.",
-            EnabledByDefault: false,
-            Status: AppFeatureStatus.Dev),
-        new(
             DevbookFeatures.Editing,
             "Devbook editing",
             "Offer Edit on a repository devbook chapter, to rewrite it in place. Off, the chapter reads only and its file header shows no Edit control. Brain notes stay editable either way.",

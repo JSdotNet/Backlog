@@ -42,77 +42,11 @@ public sealed record DevbookSearchGroup(DevbookSearchSource Source, IReadOnlyLis
 }
 
 /// <summary>
-/// How one search across several devbooks puts its answer together: within a
-/// source, the words and the meaning answers merged into one list; across them,
-/// one group per source with the Brain's first.
+/// How one search across several devbooks puts its answer together: one group per
+/// source with the Brain's first.
 /// </summary>
 public static class DevbookSearchMerge
 {
-    /// <summary>
-    /// The constant of reciprocal-rank fusion: a hit at place <c>r</c> in a list
-    /// earns <c>1 / (RankConstant + r)</c>. Sixty is the value the method was
-    /// published with; it flattens the head of each list enough that a chapter
-    /// both tiers placed second beats one only one tier placed first.
-    /// </summary>
-    public const int RankConstant = 60;
-
-    /// <summary>
-    /// The words and the meaning answers of one source as one list, best first.
-    /// <para>
-    /// By place, never by score. A full-text rank and a cosine are on different
-    /// scales — <see cref="DevbookSearchHit.Score"/> is comparable only within one
-    /// answer — so reciprocal-rank fusion is used: each list votes by where it put
-    /// a chapter, and a chapter in both is one row with both votes. Equal votes
-    /// keep the words first, because the words carry the excerpt that shows the
-    /// reader why a row is there; a chapter found by both keeps that excerpt.
-    /// </para>
-    /// </summary>
-    public static IReadOnlyList<DevbookSearchHit> Merge(
-        IReadOnlyList<DevbookSearchHit> words,
-        IReadOnlyList<DevbookSearchHit> meaning,
-        int limit)
-    {
-        ArgumentNullException.ThrowIfNull(words);
-        ArgumentNullException.ThrowIfNull(meaning);
-        if (limit <= 0) return [];
-
-        var fused = new Dictionary<string, (DevbookSearchHit Hit, double Score, int Order)>(StringComparer.Ordinal);
-
-        Vote(words);
-        Vote(meaning);
-
-        return
-        [
-            .. fused.Values
-                .OrderByDescending(entry => entry.Score)
-                .ThenBy(entry => entry.Order)
-                .Take(limit)
-                .Select(entry => entry.Hit with { Score = entry.Score })
-        ];
-
-        void Vote(IReadOnlyList<DevbookSearchHit> hits)
-        {
-            for (var place = 0; place < hits.Count; place++)
-            {
-                var hit = hits[place];
-                var key = hit.Chapter.Reference;
-                var vote = 1d / (RankConstant + place + 1);
-
-                if (fused.TryGetValue(key, out var seen))
-                {
-                    var kept = string.IsNullOrWhiteSpace(seen.Hit.Excerpt) && !string.IsNullOrWhiteSpace(hit.Excerpt)
-                        ? hit
-                        : seen.Hit;
-                    fused[key] = (kept, seen.Score + vote, seen.Order);
-                }
-                else
-                {
-                    fused[key] = (hit, vote, fused.Count);
-                }
-            }
-        }
-    }
-
     /// <summary>
     /// The sources' answers in the order they are shown: the Brain's first, then
     /// the repositories in the order they were asked — their configured order.
