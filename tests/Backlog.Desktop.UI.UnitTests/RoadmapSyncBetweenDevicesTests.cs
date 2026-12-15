@@ -405,11 +405,10 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
     }
 
     /// <summary>
-    /// The receiving side of "A blocked day reaches the other device" when the paired
-    /// device has never saved a pace, nor pulled one: it holds no pace document at all
-    /// when the first device's week, block included, arrives. Scenario "A blocked day
-    /// reaches a device that never saved a pace" of requirement "Day overrides travel
-    /// inside the working week".
+    /// Scenario "A blocked day reaches a device that never saved a pace" of requirement
+    /// "Day overrides travel inside the working week": the paired device has never saved
+    /// a pace, nor pulled one, so it holds no pace document at all when the first
+    /// device's week, block included, arrives.
     /// </summary>
     [Fact]
     public async Task A_blocked_day_reaches_a_device_that_never_saved_a_pace()
