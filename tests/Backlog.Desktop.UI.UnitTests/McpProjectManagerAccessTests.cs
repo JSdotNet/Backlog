@@ -280,7 +280,7 @@ public sealed class McpProjectManagerAccessTests : IDisposable
             Entry(TheirEntry, ["+mixed"], Theirs),
             Entry(UnfiledEntry, ["+nobody"]),
         ]),
-        new ListedSessions([Session(MySession, resolved: Mine), Session(TheirSession, recorded: Theirs)]),
+        new StubSessionSource(Session(MySession, resolved: Mine), Session(TheirSession, recorded: Theirs)),
         new ListedRuns([Run("run-stated", Mine), Run("run-in-my-session", null, MySession), Run("run-theirs", Theirs), Run("run-nowhere", null)]),
         new ListedCentre([MyQuestion, TheirQuestion, GateQuestion]),
         new Registry());
@@ -337,15 +337,6 @@ public sealed class McpProjectManagerAccessTests : IDisposable
         public Result<TasksRepositoryRef> Register(string name) => throw new NotSupportedException();
     }
 
-    private sealed class ListedSessions(IReadOnlyList<AgentSession> sessions) : IAgentSessionSource
-    {
-        public Task<AgentSessionCatalog> GetSessionsAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult(new AgentSessionCatalog(sessions, [], sessions.Count));
-
-        public Task<AgentSessionCatalog> GetSessionsAsync(AgentSessionQuery query, CancellationToken cancellationToken = default) =>
-            GetSessionsAsync(cancellationToken);
-    }
-
     private sealed class ListedRuns(IReadOnlyList<DeliveryRun> runs) : IDeliveryRunSource
     {
         public Task<DeliveryRunCatalog> GetRunsAsync(CancellationToken cancellationToken = default) =>
@@ -368,6 +359,7 @@ public sealed class McpProjectManagerAccessTests : IDisposable
     }
 
     /// <summary>The backlog as a list; every write refused.</summary>
+    // Differs from RecordingTaskItems: answers a fixed list of filed entries and refuses every write.
     private sealed class ListedTaskItems(IReadOnlyList<TaskItemDto> tasks) : ITaskItems
     {
         public Task<IReadOnlyList<TaskItemDto>> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult(tasks);
