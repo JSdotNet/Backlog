@@ -148,7 +148,7 @@ they import. **Install** below says which to install where.
   book highlight goes under that book's note; and where the rules leave a choice of home, the
   input gets a `suggested:` field the app's File can act on instead of being filed. The folders and the `source:` links
   are its only state, so a tick over an unchanged folder changes nothing — and costs little: it
-  re-reads the rules only when one changed, and stops after one line when the inbox is empty,
+  re-reads the rules only when one changed, and stops on a quiet tick when the inbox is empty,
   no follow-up is open and the app's inbox holds nothing. With the `backlog` MCP server present it
   also triages the Backlog app's inbox (`list_inbox_items`, `read_inbox_item`). A follow-up first
   gets its `task` entry, or a `plan` when it has several steps — found by its title or created, and
@@ -258,7 +258,9 @@ whose answer carries the person's last command: `pause` does no work and keeps c
 the heartbeat, `resume` carries on, and `stop` ends the loop and says so. A loop that cannot
 check in — the `sessions` flag off, the app closed — carries on as before. `tend-brain` checks
 in only under `/loop`, so a one-off tick never reads as a loop. `track-goals` does not check in
-yet: `check_in` accepts no kind for it. `tests/loop-skills.test.mjs`
+yet: `check_in` accepts no kind for it. How much a quiet tick says, picked by a `report:<level>` word
+on the `/loop` line, and how it folds is `resources/standing-session.md#report`.
+Each `/loop` skill points to that rule and restates none of it. `tests/loop-skills.test.mjs`
 holds every `/loop`-started skill of this plugin and its siblings in `plugins/` to all of it, and to the 40-line body budget.
 
 `resources/chat-reports.md` is the one statement of how short a skill's chat report is. Eleven

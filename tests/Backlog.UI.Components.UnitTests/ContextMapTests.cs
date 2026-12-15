@@ -957,6 +957,73 @@ public sealed class ContextMapTests
     }
 
     [Fact]
+    public void The_scroll_box_hands_the_map_and_the_fit_its_size_and_its_least_scale_instead_of_a_fixed_least_width()
+    {
+        using var context = Context();
+        var map = ContextMaps.Read(Map, Sources);
+        var layout = ContextMapLayout.Arrange(map);
+
+        var view = context.Render<ContextMapDiagram>(p => p.Add(v => v.Map, map).Add(v => v.Layout, layout));
+
+        // On the scroll box, an ancestor of the canvas: custom properties inherit down
+        // only, and the fitted scroll box's least height reads them as well.
+        Assert.Null(view.Find("[data-testid='context-map-canvas']").GetAttribute("style"));
+        var style = view.Find("[data-testid='context-map-scroll']").GetAttribute("style")!;
+        Assert.Contains($"--context-map-width: {N(layout.Width)};", style, StringComparison.Ordinal);
+        Assert.Contains($"--context-map-height: {N(layout.Height)};", style, StringComparison.Ordinal);
+        // The least scale draws a card 44px tall (2.75rem), the target size in
+        // .devbook/design/accessibility.md#target-sizes-and-text.
+        Assert.Contains($"--context-map-least-width: {N(2.75 * layout.Width / layout.CardHeight)}rem;", style, StringComparison.Ordinal);
+        Assert.Contains($"--context-map-least-height: {N(2.75 * layout.Height / layout.CardHeight)}rem;", style, StringComparison.Ordinal);
+        Assert.DoesNotContain("min-width", style, StringComparison.Ordinal);
+        Assert.DoesNotContain("context-map--fit", view.Find("[data-testid='context-map']").ClassName, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Map_fits_its_frame_only_when_asked_and_only_while_Map_is_open()
+    {
+        using var context = Context();
+        var map = ContextMaps.Read(Map, Sources);
+
+        var fitting = context.Render<ContextMapView>(p => p.Add(v => v.Map, map).Add(v => v.Fit, true));
+        Assert.Contains("context-map-page--fit", fitting.Find("[data-testid='context-map-page']").ClassName, StringComparison.Ordinal);
+        Assert.Contains("context-map--fit", fitting.Find("[data-testid='context-map']").ClassName, StringComparison.Ordinal);
+
+        fitting.Find("[data-testid='context-map-page-tab-list']").Click();
+        Assert.DoesNotContain("context-map-page--fit", fitting.Find("[data-testid='context-map-page']").ClassName, StringComparison.Ordinal);
+
+        var flowing = context.Render<ContextMapView>(p => p.Add(v => v.Map, map));
+        Assert.DoesNotContain("--fit", flowing.Find("[data-testid='context-map-page']").ClassName, StringComparison.Ordinal);
+        Assert.DoesNotContain("--fit", flowing.Find("[data-testid='context-map']").ClassName, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_title_its_sentence_the_tabs_and_the_hosts_control_share_one_row()
+    {
+        using var context = Context();
+        var map = ContextMaps.Read(Map, Sources);
+
+        var view = context.Render<ContextMapView>(p => p
+            .Add(v => v.Map, map)
+            .Add(v => v.Trailing, (Microsoft.AspNetCore.Components.RenderFragment)(b => b.AddMarkupContent(0, "<button data-testid=\"host-control\">Unit view</button>"))));
+
+        var strip = view.Find(".context-map-page__strip");
+        // In reading order: the title and its sentence, then Map | List, then the host's control.
+        Assert.Equal(
+            ["context-map-page-title", "context-map-page-intro", "context-map-page-tab-map", "context-map-page-tab-list", "host-control"],
+            strip.QuerySelectorAll("[data-testid]").Select(e => e.GetAttribute("data-testid")!)
+                .Where(id => id is "context-map-page-title" or "context-map-page-intro" or "context-map-page-tab-map" or "context-map-page-tab-list" or "host-control"));
+        Assert.NotNull(strip.QuerySelector("[role='tablist']"));
+        Assert.Equal("context-map-page-trailing", view.Find("[data-testid='host-control']").ParentElement!.GetAttribute("data-testid"));
+
+        var bare = context.Render<ContextMapView>(p => p.Add(v => v.Map, map));
+        Assert.NotNull(bare.Find(".context-map-page__strip [data-testid='context-map-page-title']"));
+        Assert.Empty(bare.FindAll("[data-testid='context-map-page-trailing']"));
+    }
+
+    private static string N(double value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    [Fact]
     public void A_map_with_no_contexts_says_so()
     {
         using var context = Context();

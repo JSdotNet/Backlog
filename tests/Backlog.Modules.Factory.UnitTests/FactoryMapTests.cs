@@ -185,6 +185,30 @@ public sealed class FactoryMapTests
     }
 
     [Fact]
+    public void With_nothing_configured_the_suggestions_are_the_known_agents_and_models()
+    {
+        var map = Seed();
+
+        Assert.Equal(FactoryMap.Agents, map.AgentSuggestions);
+        Assert.Equal(["opus", "sonnet", "haiku", "fable", "inherit"], map.ModelSuggestions);
+    }
+
+    [Fact]
+    public void The_suggestions_add_what_the_configuration_already_names_once_each_after_the_known_ones()
+    {
+        var configuration = Seed().SetStepValue("bug", "implement", "agent", "my-plugin:my-agent");
+        configuration = Read(configuration).SetStepValue("feature", "implement", "agent", "csharp-coding:coding");
+        configuration = Read(configuration).SetStepValue("feature", "review", "agent", "my-plugin:my-agent");
+        configuration = Read(configuration).SetStepValue("bug", "implement", "model", "claude-opus-5-5");
+        configuration = Read(configuration).SetStepValue("feature", "implement", "model", "Opus");
+
+        var map = Read(configuration);
+
+        Assert.Equal([.. FactoryMap.Agents, "my-plugin:my-agent"], map.AgentSuggestions);
+        Assert.Equal(["opus", "sonnet", "haiku", "fable", "inherit", "claude-opus-5-5"], map.ModelSuggestions);
+    }
+
+    [Fact]
     public void A_loop_without_a_limit_is_the_checker_s_unbounded_cycle()
     {
         var configuration = Seed().SetBudget("bug", "review", null);

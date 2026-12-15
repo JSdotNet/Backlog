@@ -1,0 +1,209 @@
+@*
+    The Brain setup popover, at the right end of the Brain's tab row beside the
+    life lens (.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane):
+    the note templates first — each by the name its file gives, the collection that
+    creates notes from it and its file name — then the conventions, the collections
+    and the hidden folders. Picking a template, or the conventions, opens the file in
+    the pane's own reader and editor through OpenFile; Create conventions is the one
+    press here that writes a file. Read each time it opens, so it says what the
+    folder holds now.
+*@
+@using global::Backlog.Modules.Brain.Adapters
+@implements IDisposable
+
+<PopoverButton @ref="_popover"
+               AriaLabel="Brain setup"
+               Title="Brain setup: templates, conventions, collections and hidden folders"
+               TriggerBaseClass="devbook-stack__setup-toggle"
+               CssClass="brain-setup"
+               PanelCssClass="brain-setup__panel"
+               AlignEnd="true"
+               TestId="brain-setup"
+               OpenChanged="OnOpenChangedAsync">
+    <Trigger>Setup</Trigger>
+    <ChildContent>
+        <p class="brain-setup__title" data-testid="brain-setup-title">Brain setup</p>
+
+        @if (_summary is not { } summary)
+        {
+            <Spinner Label="Reading the Brain's setup" TestId="brain-setup-reading" />
+        }
+        else
+        {
+            <section class="brain-setup__group" aria-label="Templates" data-testid="brain-setup-templates">
+                <p class="brain-setup__heading">Templates</p>
+                @if (summary.Templates.Count == 0)
+                {
+                    <Alert Message="@($"No note templates in {TemplatesFolder}/.")"
+                           BaseClass="brain-setup__note"
+                           Role="status"
+                           TestId="brain-setup-no-templates" />
+                }
+                else
+                {
+                    <ul class="brain-setup__list">
+                        @foreach (var template in summary.Templates)
+                        {
+                            <li class="brain-setup__item">
+                                <AppButton BaseClass="brain-setup__row"
+                                           Variant="ButtonVariant.None"
+                                           Disabled="@(OpenFile is null)"
+                                           title="@($"Open {template.Path}")"
+                                           TestId="@($"brain-setup-template-{template.FileName}")"
+                                           OnClick="() => OpenAsync(template.Path)">
+                                    <span class="brain-setup__name">@template.Name</span>
+                                    <span class="brain-setup__used-by" data-testid="brain-setup-template-used-by">@template.UsedBy</span>
+                                    <span class="brain-setup__file">@template.FileName</span>
+                                </AppButton>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+
+            <section class="brain-setup__group" aria-label="Conventions" data-testid="brain-setup-conventions">
+                <p class="brain-setup__heading">Conventions</p>
+                @if (summary.HasConventions)
+                {
+                    <AppButton BaseClass="brain-setup__row"
+                               Variant="ButtonVariant.None"
+                               Disabled="@(OpenFile is null)"
+                               title="@($"Open {BrainConventions.FileName}")"
+                               TestId="brain-setup-open-conventions"
+                               OnClick="() => OpenAsync(BrainConventions.FileName)">
+                        <span class="brain-setup__name">@BrainConventions.FileName</span>
+                    </AppButton>
+                }
+                else
+                {
+                    <AppButton Size="ButtonSize.Small"
+                               Variant="ButtonVariant.Secondary"
+                               Busy="@_creating"
+                               BusyLabel="Creating the conventions"
+                               title="Write README.md, CONVENTIONS.md, the area folders and the note templates; nothing already there is changed"
+                               TestId="brain-setup-create-conventions"
+                               OnClick="CreateConventionsAsync">Create conventions</AppButton>
+                }
+                <Alert Message="@_error" TestId="brain-setup-error" Role="alert" />
+            </section>
+
+            <section class="brain-setup__group" aria-label="Collections" data-testid="brain-setup-collections">
+                <p class="brain-setup__heading">Collections</p>
+                <p class="brain-setup__line" data-testid="brain-setup-collections-line">@CollectionsLine(summary)</p>
+            </section>
+
+            <section class="brain-setup__group" aria-label="Hidden folders" data-testid="brain-setup-hidden">
+                <p class="brain-setup__heading">Hidden folders</p>
+                <p class="brain-setup__line" data-testid="brain-setup-hidden-line">@(summary.HiddenFolders.Count == 0 ? "None" : string.Join(", ", summary.HiddenFolders))</p>
+            </section>
+        }
+    </ChildContent>
+</PopoverButton>
+
+@code {
+    private const string TemplatesFolder = BrainConventionTemplate.NoteTemplatesFolder;
+
+    /// <summary>What the popover reads, and its one write.</summary>
+    [Parameter, EditorRequired]
+    public IBrainSetup Setup { get; set; } = null!;
+
+    /// <summary>Opens a file of the Brain, by its path from the Brain's root, in the
+    /// pane's reader and editor. Null where the pane offers none: the rows are then
+    /// shown and cannot be picked.</summary>
+    [Parameter]
+    public Func<string, Task>? OpenFile { get; set; }
+
+    private PopoverButton? _popover;
+    private BrainSetupSummary? _summary;
+    private bool _creating;
+    private string? _error;
+    private bool _disposed;
+
+    /// <summary>Cancels the read or write in flight when the popover closes or
+    /// goes away, so neither lands on a panel no longer shown.</summary>
+    private CancellationTokenSource? _work;
+
+    private async Task OnOpenChangedAsync(bool open)
+    {
+        CancelWork();
+        if (!open) return;
+
+        _summary = null;
+        _error = null;
+        _work = new CancellationTokenSource();
+        await RunAsync(_work, ReadAsync);
+    }
+
+    private async Task ReadAsync(CancellationToken cancellationToken) =>
+        _summary = await Setup.ReadAsync(cancellationToken);
+
+    /// <summary>The file opens in the pane, so the popover closes: the reader asked
+    /// to look at it.</summary>
+    private async Task OpenAsync(string path)
+    {
+        if (OpenFile is null) return;
+
+        if (_popover is not null) await _popover.CloseAsync();
+        await OpenFile(path);
+    }
+
+    private async Task CreateConventionsAsync()
+    {
+        if (_creating || _work is not { } work) return;
+
+        _creating = true;
+        _error = null;
+        try
+        {
+            await RunAsync(work, async cancellationToken =>
+            {
+                _error = await Setup.CreateConventionsAsync(cancellationToken);
+                await ReadAsync(cancellationToken);
+            });
+        }
+        finally
+        {
+            _creating = false;
+        }
+    }
+
+    /// <summary>Runs a read or the write against the folder: one cancelled by a
+    /// close lands nothing, and one the disk refuses says why in the panel.</summary>
+    private async Task RunAsync(CancellationTokenSource work, Func<CancellationToken, Task> run)
+    {
+        try
+        {
+            await run(work.Token);
+        }
+        catch (OperationCanceledException) when (work.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            if (!_disposed && !work.IsCancellationRequested) _error = ex.Message;
+        }
+    }
+
+    private void CancelWork()
+    {
+        _work?.Cancel();
+        _work?.Dispose();
+        _work = null;
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        CancelWork();
+    }
+
+    /// <summary>How many collections, and whether the defaults or declared; a
+    /// Brain declaring its own areas and no collections has none.</summary>
+    private static string CollectionsLine(BrainSetupSummary summary)
+    {
+        if (summary.Collections.Count == 0) return "No collections declared";
+
+        var count = summary.Collections.Count == 1 ? "1 collection" : $"{summary.Collections.Count} collections";
+        return $"{count}, {(summary.DefaultCollections ? "the defaults" : "declared")}";
+    }
+}

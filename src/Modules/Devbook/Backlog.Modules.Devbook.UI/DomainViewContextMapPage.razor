@@ -13,13 +13,23 @@
     context's dependencies.md, which the pane opens on the context's row. A
     published language's owner opens that context's Model on the event the
     contract names, when its domain files document it, and its page otherwise.
+    Map fits the section the pane gives it (Fit; devbook.css hands the section's
+    height down), so the whole map shows without scrolling down to its least scale;
+    the Domain view's Unit view | As written group ends the Map | List row (Modes)
+    rather than taking a row above it.
 *@
 
-@if (_read is { Problem: null } read)
+@if (_read is null)
+{
+    @ModesRow
+}
+else if (_read is { Problem: null } read)
 {
     <ContextMapView @key="@_loaded"
                     Map="@read.Map"
                     Layout="@read.Layout"
+                    Fit="true"
+                    Trailing="@Modes"
                     DocumentPath="@read.DocumentPath"
                     OnOpen="OpenAsync"
                     OnNavigate="NavigateAsync"
@@ -27,6 +37,7 @@
 }
 else if (_read?.Problem is { } problem)
 {
+    @ModesRow
     <EmptyState BaseClass="devbook-empty"
                 TitleCssClass="devbook-empty__title"
                 DescriptionCssClass="@(null)"
@@ -48,6 +59,33 @@ else if (_read?.Problem is { } problem)
     /// dependencies, or a link in the published languages or the rules.</summary>
     [Parameter]
     public EventCallback<DevbookChapterLink> OnNavigateToChapter { get; set; }
+
+    /// <summary>The Domain view's Unit view | As written group, which ends the map's
+    /// Map | List row; while the map loads, or when it cannot be read, it heads the
+    /// page on a row of its own, where the Domain view puts it on every other page.</summary>
+    [Parameter]
+    public RenderFragment? Modes { get; set; }
+
+    /// <summary>Told each time <see cref="Modes"/> is drawn somewhere new, and whether
+    /// that is where it stays — the map read, or failed — so the Domain view can put
+    /// the focus back on the reading the reader pressed (DomainView.ModesDrawnAsync).</summary>
+    [Parameter]
+    public Func<bool, Task>? ModesDrawn { get; set; }
+
+    private RenderFragment ModesRow => Modes is null ? _ => { } : @<div class="domain-view__modes">@Modes</div>;
+
+    /// <summary>Where <see cref="Modes"/> was last drawn: 0 above the loading page,
+    /// 1 in the map's Map | List row, 2 above the problem; -1 before the first render.</summary>
+    private int _modesAt = -1;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var at = _read is null ? 0 : _read.Problem is null ? 1 : 2;
+        if (at == _modesAt) return;
+
+        _modesAt = at;
+        if (ModesDrawn is not null) await ModesDrawn(_read is not null);
+    }
 
     private DomainDevbookStore? _store;
     private C4DevbookStore? _c4;

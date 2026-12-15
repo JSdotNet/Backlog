@@ -86,6 +86,37 @@ public sealed class DevbookNoteRepliesTests
     public void A_fold_that_would_not_read_back_is_refused(string by, string at) =>
         Assert.ThrowsAny<ArgumentException>(() => DevbookNoteReplies.Fold("Why?", by, at, "Because."));
 
+    /// <summary>Editing a note's own text keeps every reply folded below it, as
+    /// it was: the edit is the note's, never the thread's.</summary>
+    [Fact]
+    public void A_new_note_text_keeps_the_replies_below_it()
+    {
+        const string Stored = "Is the fee ours?\n\n— DEV-TOWER, 2026-10-30T09:15:00Z: Yes.\n— Schepers, Job, 2026-10-31: Confirmed.\n  By finance.";
+
+        var edited = DevbookNoteReplies.WithNote(Stored, "Is the card fee ours to keep?");
+
+        Assert.Equal(
+            "Is the card fee ours to keep?\n\n— DEV-TOWER, 2026-10-30T09:15:00Z: Yes.\n— Schepers, Job, 2026-10-31: Confirmed.\n  By finance.",
+            edited);
+
+        var (body, replies) = DevbookNoteReplies.Split(edited);
+        Assert.Equal("Is the card fee ours to keep?", body);
+        Assert.Equal(DevbookNoteReplies.Split(Stored).Replies, replies);
+    }
+
+    [Theory]
+    [InlineData("Plain.", "  Plainer.\n", "Plainer.")]
+    [InlineData("", "First words.", "First words.")]
+    [InlineData("Make it work.\n\n— Kent Beck", "Make it right.", "Make it right.")]
+    public void A_note_with_no_replies_becomes_the_new_text(string stored, string note, string expected) =>
+        Assert.Equal(expected, DevbookNoteReplies.WithNote(stored, note));
+
+    [Fact]
+    public void A_new_note_text_with_windows_line_endings_is_stored_with_unix_ones() =>
+        Assert.Equal(
+            "Line one\nline two\n\n— Job, 2026-09-04: Agreed.",
+            DevbookNoteReplies.WithNote("Why?\r\n\r\n— Job, 2026-09-04: Agreed.\r\n", "Line one\r\nline two\r\n"));
+
     [Fact]
     public void A_stored_body_with_windows_line_endings_reads_the_same() =>
         Assert.Equal(

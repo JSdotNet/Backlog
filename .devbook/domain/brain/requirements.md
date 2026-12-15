@@ -203,7 +203,7 @@ The system SHALL write `README.md` marked `index: root`, `CONVENTIONS.md` with a
 - **Given** an empty Brain folder
 - **When** the reader presses Create conventions
 - **Then** the folder holds `README.md` with `index: root`, `CONVENTIONS.md`, and the folders `_inbox`, `projects`, `areas`, `resources`, `someday` and `archive`
-- **And** `CONVENTIONS.md` lists `_templates` and `archive/processed` under `## Ignore`, declares the Journal, People, Meetings and Books collections, and has an empty `## Lens` table
+- **And** `CONVENTIONS.md` lists `_templates` and `archive/processed` under `## Ignore`, declares the Journal, People, Meetings, Books and Events collections, and has an empty `## Lens` table
 - **And** `_templates/` holds `meeting-note.md`, `book.md` and `journal.md`, each with a `meta` block naming its `type` and that type's fields
 
 #### Scenario: A note template already there
@@ -344,6 +344,29 @@ The system SHALL show no tab for a folder `CONVENTIONS.md` lists under `## Ignor
 - **And** it lists `_templates` under `## Ignore`
 - **When** the pane shows the Brain
 - **Then** it shows no *Templates* tab
+
+### Requirement: Without an Ignore section the templates folder is ignored
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.Without_an_ignore_section_the_templates_folder_is_hidden_not_an_area, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.No_ignore_section_ignores_the_templates_folder, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.A_written_ignore_section_replaces_the_default, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingStoreTests.Without_conventions_a_processed_original_is_still_hidden]
+```
+
+The system SHALL treat `_templates` and `archive/processed` as listed under `## Ignore` while the Brain has no `CONVENTIONS.md` or its `CONVENTIONS.md` has no `## Ignore` section, and ignore only what the section lists once the person writes one.
+
+#### Scenario: No conventions file
+
+- **Given** the Brain has no `CONVENTIONS.md`
+- **And** `_templates/` holds the note `meeting-note.md`
+- **When** the pane shows the Brain
+- **Then** it shows no *Templates* tab, and with **Show hidden** on it shows *Templates* as a tab marked hidden
+
+#### Scenario: An empty Ignore section
+
+- **Given** `CONVENTIONS.md` has a `## Ignore` section the person wrote with nothing under it
+- **And** `_templates/` holds the note `meeting-note.md`
+- **When** the pane shows the Brain
+- **Then** it shows a *Templates* tab
 
 ### Requirement: Show hidden brings hidden folders back
 
@@ -536,6 +559,48 @@ The system SHALL build the Brain's database in the app's storage under the folde
 - **Given** a Brain folder holding notes
 - **When** the app has built the Brain's database
 - **Then** the folder holds no SQLite file and no sidecar, and the database is in the app's storage
+
+### Requirement: Setup lists the Brain's note templates
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainSetupReaderTests.The_shipped_templates_are_listed_by_name_with_the_collection_that_uses_them, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainSetupReaderTests.Yaml_front_matter_names_the_type_and_a_file_without_a_heading_is_named_by_its_file, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainSetupTests.The_shipped_templates_are_listed_first_with_their_collection_and_file_and_no_tab_is_theirs, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainSetupTests.Picking_a_template_opens_it_in_the_pane_and_changes_no_file]
+```
+
+The system SHALL list first in the Brain setup popover each note template in the Brain's templates folder, by the name its file gives, what creates notes from it and its file name, and open the template in the editor when the reader picks it.
+
+#### Scenario: The shipped templates
+
+- **Given** `_templates/` holds `meeting-note.md`, `book.md` and `journal.md`
+- **When** the reader presses **Setup** on the pane's tab row
+- **Then** the popover lists the three templates first, each with its name, the collection that creates notes from it and its file name, and the pane shows no *Templates* tab
+
+#### Scenario: Picking a template
+
+- **Given** the Brain setup popover lists `meeting-note.md`
+- **When** the reader picks it
+- **Then** the editor opens `_templates/meeting-note.md` and no file in the Brain changes
+
+### Requirement: Setup offers Create conventions when the Brain has none
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainSetupReaderTests.Create_conventions_writes_the_convention_and_the_next_read_sees_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainSetupTests.With_no_conventions_the_entry_offers_create_conventions_which_writes_them_and_refreshes, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainSetupTests.With_conventions_picking_the_entry_opens_conventions_in_the_pane]
+```
+
+The system SHALL offer **Create conventions** on the Brain setup popover's Conventions entry while the Brain folder holds no `CONVENTIONS.md`, and open `CONVENTIONS.md` in the editor from that entry otherwise.
+
+#### Scenario: No conventions file
+
+- **Given** the Brain folder holds no `CONVENTIONS.md`
+- **When** the reader opens the Brain setup popover
+- **Then** the Conventions entry offers Create conventions
+
+#### Scenario: A conventions file
+
+- **Given** the Brain folder holds `CONVENTIONS.md`
+- **When** the reader picks Conventions on the Brain setup popover
+- **Then** the editor opens `CONVENTIONS.md`
 
 ## Life lens
 
@@ -1587,7 +1652,7 @@ The system SHALL show, for a Brain whose `CONVENTIONS.md` declares no areas, the
 - **And** no other top folder holds a note
 - **When** the pane shows the Brain
 - **Then** it shows the tabs `_inbox`, `projects`, `areas`, `resources`, `someday` and `archive`, in that order
-- **And** after a divider, the collections Journal, People, Meetings and Books
+- **And** after a divider, the collections Journal, People, Meetings, Books and Events
 
 #### Scenario: Declared areas
 
@@ -1696,7 +1761,7 @@ type: requirement
 tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainCollectionTabsTests.A_collection_lists_every_note_of_its_type_wherever_it_is_filed, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainCollectionTabsTests.The_collections_follow_the_areas_after_a_divider, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainCollectionTabsTests.A_folder_named_after_a_collection_is_its_folder_and_its_notes_are_not_listed_again, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.A_folder_named_after_a_collection_is_the_collection_s_not_an_area]
 ```
 
-The system SHALL show, after a divider following the area tabs, one tab per collection `CONVENTIONS.md` declares, or the default four for a Brain on the PARA set, listing every note whose `meta` block names the collection's `type` and every note in the top folder named after it, and SHALL leave a note with only YAML front matter out.
+The system SHALL show, after a divider following the area tabs, one tab per collection `CONVENTIONS.md` declares, or the default five for a Brain on the PARA set, listing every note whose `meta` block names the collection's `type` and every note in the top folder named after it, and SHALL leave a note with only YAML front matter out.
 
 #### Scenario: Books filed in two places
 
@@ -2058,3 +2123,544 @@ The system SHALL write Add book's title, author, series, index and Read or Wishl
 - **Given** `resources/books/dune.md` exists
 - **When** the reader adds a book titled Dune
 - **Then** it is written to `resources/books/dune-2.md` and `dune.md` is unchanged
+
+## Meetings view
+
+```meta
+type: requirements
+related: [.devbook/domain/brain/features.md#meetings, .devbook/domain/brain/domain.md#meeting-note, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+```
+
+### Requirement: The Meetings tab opens on To process
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.The_meetings_tab_opens_on_to_process_with_the_inbox_notes_and_no_chapter_tree, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.A_processed_original_shows_under_processed_only_with_show_hidden, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingStoreTests.Meetings_in_the_inbox_are_to_process_and_one_filed_elsewhere_is_processed, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingStoreTests.A_processed_original_under_an_ignored_folder_is_marked_hidden]
+```
+
+The system SHALL show the Meetings tab with no chapter tree, its To process, Processed and All chips each with a count, To process selected when it opens, To process holding the meeting notes in the inbox area and its subfolders and Processed those filed anywhere else.
+
+#### Scenario: Two waiting, one filed
+
+- **Given** meeting notes `_inbox/amsterdam/meeting 2026-12-01.md` and `_inbox/meeting 2026-12-03.md`, and one filed in `Work/projects/`
+- **When** the reader opens the Meetings tab
+- **Then** To process is selected and shows 2, Processed 1 and All 3
+- **And** the list holds the two inbox notes, each with the state pill *To process*
+
+#### Scenario: A processed original stays hidden
+
+- **Given** a meeting filed into `areas/` whose original sits in `archive/processed/`, listed under `## Ignore`
+- **When** the reader opens Processed, then turns Show hidden on
+- **Then** Processed shows 1, then 2
+
+### Requirement: A customer narrows the meetings
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.A_customer_is_one_whatever_its_case_or_spacing_and_narrows_the_list, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingsTests.A_customer_is_one_whatever_its_case_or_spacing]
+```
+
+The system SHALL list All customers, then each `customer` value, one whatever its case or spacing, with its count under the chip picked, then *No customer* for the notes without one, and SHALL narrow the list to the customer picked.
+
+#### Scenario: Picking a customer
+
+- **Given** under To process two meetings with `customer: Amsterdam`, one with `customer: amsterdam ` and one with no customer
+- **When** the reader picks Amsterdam
+- **Then** the Customer list read All customers 4, Amsterdam 3 and *No customer* 1
+- **And** the list holds the three Amsterdam meetings alone
+
+### Requirement: The strip counts the last 12 weeks
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.The_strip_counts_this_weeks_meetings_whatever_the_chip_and_marks_the_current_week, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingsTests.The_strip_is_twelve_weeks_from_monday_ending_with_the_current_week]
+```
+
+The system SHALL show one bar for each of the last 12 weeks, Monday to Sunday, ending with the current week, which is marked, each as tall as the number of meetings of the customer picked that fall in it against the busiest week, whatever the chip, and labelled *Meetings per week over the last 12 weeks* followed by each week's count for a screen reader.
+
+#### Scenario: A busy week
+
+- **Given** three meetings dated in the current week, one of them processed, and one dated 13 weeks ago
+- **When** the reader opens the Meetings tab on To process
+- **Then** the strip's last bar is marked as the current week and counts 3
+- **And** no bar counts the meeting of 13 weeks ago
+
+### Requirement: The list is grouped by month, newest first
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.The_list_is_grouped_by_month_newest_first_and_a_row_reads_day_title_customer_and_attendees, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingsTests.The_list_groups_by_month_newest_first_with_no_date_last, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingsTests.A_note_that_is_no_meeting_or_has_no_readable_date_reads_as_such]
+```
+
+The system SHALL group the list by the month of each note's `date`, newest first, with a note lacking a readable `date` last under *No date*, and SHALL show on each row the day and weekday, the title as the clarify queue titles a row, the customer, the number of attendees, an actions pill and the state pill, and *No meetings match* when no row is left.
+
+#### Scenario: Two months
+
+- **Given** a meeting `# Kick-off` dated 2026-12-01 for Amsterdam with three `attendees`, and one dated 2026-11-20
+- **When** the reader opens All
+- **Then** December comes before November
+- **And** the first row reads 1, Tue, Kick-off, Amsterdam · 3
+
+### Requirement: The actions pill prefers filed tasks
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.The_selected_meeting_shows_open_lines_until_tasks_replace_them_and_the_pill_follows, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingsTests.Filed_tasks_replace_the_open_lines_in_the_pill_and_the_action_lines]
+```
+
+The system SHALL show on a row *N filed* when the note's `tasks` lists N tasks, else *N open* when it holds N action lines as the clarify queue finds them, else no actions pill.
+
+#### Scenario: Before and after Create n tasks
+
+- **Given** a meeting to process with two open `- [ ]` items and an empty `tasks`
+- **When** the reader makes both into tasks in the clarify queue and returns to Meetings
+- **Then** the row read *2 open* before and reads *2 filed* after
+
+### Requirement: The selected meeting shows its attendees and action lines
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.The_selected_meeting_shows_open_lines_until_tasks_replace_them_and_the_pill_follows, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingsTests.A_meeting_note_reads_its_fields_its_open_lines_and_its_ticked_items, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingsTests.Initials_are_the_first_and_last_word]
+```
+
+The system SHALL show, beside the list, the selected meeting's title, long date and customer, each of its `attendees` by initials and name, and under **Action lines · N** each task its `tasks` lists tagged *task* when it lists any, else its action lines tagged *open*, then each ticked item tagged *done*, N counting the rows shown, and its file path.
+
+#### Scenario: Open lines before any task
+
+- **Given** a meeting with `attendees: [Anna de Vries, Bo Li]`, two open `- [ ]` items, one `- [x]` item and an empty `tasks`
+- **When** the reader selects it
+- **Then** the side shows AV Anna de Vries and BL Bo Li
+- **And** **Action lines · 3** lists two lines tagged *open* and one *done*
+
+#### Scenario: Tasks replace the open lines
+
+- **Given** the same meeting once both open items were made into tasks, so `tasks` lists two
+- **When** the reader selects it
+- **Then** **Action lines · 3** lists two rows tagged *task* and one *done*, and no row tagged *open*
+
+### Requirement: Process meeting opens the clarify queue and writes nothing
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#clarify-queue]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.Process_meeting_opens_the_note_in_the_clarify_queue_and_changes_no_file, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.A_processed_meeting_offers_no_process_meeting, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.Process_meeting_again_re_picks_the_note_after_the_reader_picked_another_in_the_queue]
+```
+
+The system SHALL offer Process meeting on a selected meeting to process alone, and SHALL open that note in the inbox tab's clarify queue without changing any file.
+
+#### Scenario: Processing from Meetings
+
+- **Given** `_inbox/amsterdam/meeting 2026-12-01.md` selected under To process
+- **When** the reader presses Process meeting
+- **Then** the inbox tab shows the clarify queue with that note picked
+- **And** no file in the Brain changed
+
+### Requirement: The life lens narrows the meetings
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#life-lens]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.The_life_lens_narrows_the_chips_the_customers_and_the_strip]
+```
+
+The system SHALL, while *Work* or *Personal* is chosen, list and count in every chip, the Customer list and the strip only the meetings of that [life](domain.md#life).
+
+#### Scenario: Personal
+
+- **Given** two work meetings and one `life: personal` meeting, all to process
+- **When** the reader picks *Personal*
+- **Then** To process shows 1, and the Customer list and the strip count that meeting alone
+
+### Requirement: New meeting writes into the inbox area from the template
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.New_meeting_writes_the_next_free_name_from_the_template_and_lists_it_under_to_process, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingStoreTests.New_meeting_takes_the_next_free_name_beside_the_one_that_day_and_overwrites_nothing, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingStoreTests.New_meeting_writes_from_the_brains_own_template_and_into_the_inbox_without_a_customer, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingsTests.New_meeting_fills_the_template_and_falls_back_to_the_shipped_one]
+```
+
+The system SHALL write New meeting's title, date, customer and life as a new note `meeting YYYY-MM-DD.md` in a subfolder of the inbox area named after the customer's slug, or in the inbox area itself without a customer, from the Brain's `_templates/meeting-note.md`, else the shipped template, SHALL take the next free name `meeting YYYY-MM-DD-2.md` when the name is taken, and SHALL never overwrite a file.
+
+#### Scenario: A second meeting the same day
+
+- **Given** `_inbox/amsterdam/meeting 2026-12-08.md` exists
+- **When** the reader adds a meeting *Follow-up* for Amsterdam dated today, 8 December 2026
+- **Then** it is written to `_inbox/amsterdam/meeting 2026-12-08-2.md`, headed `# Follow-up` with `customer: Amsterdam`
+- **And** the first file is unchanged, and the new meeting lists under To process
+
+## People view
+
+```meta
+type: requirements
+related: [.devbook/domain/brain/features.md#people, .devbook/domain/brain/domain.md#person-note, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+```
+
+### Requirement: The People tab opens on the first card
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.The_people_tab_opens_on_the_first_card_with_a_card_for_each_person_note_alone, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleStoreTests.Only_person_notes_are_people_wherever_they_are_filed]
+```
+
+The system SHALL show the People tab with no chapter tree, headed **People** with **Add person**, a card for each note of `type: person` and for no other name, and the first card selected when it opens.
+
+#### Scenario: Only person notes make cards
+
+- **Given** person notes for Anna de Vries in `people/` and Bo Li in `Work/projects/`, and a meeting note whose `attendees` also name Carl Smit
+- **When** the reader opens the People tab
+- **Then** it shows two cards, Anna de Vries and Bo Li, and none for Carl Smit
+- **And** the first card is selected
+
+### Requirement: The search matches name, organisation or role
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.The_search_matches_name_organisation_or_role_and_says_when_nobody_does, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleTests.The_search_matches_name_organisation_or_role_whatever_its_case]
+```
+
+The system SHALL narrow the cards to the people whose name, organisation or role holds the text typed in Search, whatever its case.
+
+#### Scenario: Searching a role
+
+- **Given** Anna de Vries with `role: Architect` and Bo Li with `role: Product owner`
+- **When** the reader types *architect*
+- **Then** only Anna de Vries's card is shown
+
+#### Scenario: Nobody matches
+
+- **Given** the same two people
+- **When** the reader types *zz*
+- **Then** the view shows no card and says *No people match*
+
+### Requirement: The cards are grouped by organisation
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.The_cards_are_grouped_by_organisation_alphabetically_with_no_organisation_last, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleTests.The_groups_are_one_organisation_whatever_its_case_or_spacing_in_alphabetical_order_with_none_last]
+```
+
+The system SHALL group the cards by `organisation`, one organisation whatever its case or spacing, the groups in alphabetical order each with its count and *No organisation* last, and the cards within a group by name.
+
+#### Scenario: Two organisations and none
+
+- **Given** Bo Li and Anna de Vries with `organisation: Gemeente Amsterdam`, Carl Smit with `organisation: ACME`, and Dirk Jansen with no organisation
+- **When** the reader opens the People tab
+- **Then** the groups read ACME 1, Gemeente Amsterdam 2 and *No organisation* 1, in that order
+- **And** Gemeente Amsterdam lists Anna de Vries before Bo Li
+
+### Requirement: A card shows the person and when they were last met
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/domain.md#life]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.A_card_shows_initials_role_life_and_when_the_person_was_last_met, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleTests.A_person_note_reads_its_name_role_organisation_and_life, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleTests.Met_lists_the_meetings_naming_the_person_whatever_the_spelling_newest_first_and_undated_last]
+```
+
+The system SHALL show on each card the person's initials, their name as the clarify queue titles a row, their `role`, a *Work* or *Personal* pill from their life or none without one, and *met d MMM* from the newest meeting note whose `attendees` name them, or nothing when none does.
+
+#### Scenario: Met twice
+
+- **Given** a person note `# Anna de Vries` with `role: Architect` and `life: work`, named in meetings dated 2026-11-20 and 2026-12-03
+- **When** the reader opens the People tab
+- **Then** her card reads AV, Anna de Vries, Architect, *Work* and *met 3 Dec*
+
+#### Scenario: Never met
+
+- **Given** a person note `# Dirk Jansen` with no `life`, named in no meeting's `attendees`
+- **When** the reader opens the People tab
+- **Then** his card shows no life pill and no *met* date
+
+### Requirement: Met lists the meetings that name the person
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/domain.md#meeting-note]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.Met_lists_the_meetings_naming_the_person_whatever_the_spelling_newest_first_and_opens_one, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.A_met_row_opens_on_the_tab_that_lists_the_note_else_outside_every_tab, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainNoteTabsTests.A_note_opens_on_the_tab_that_lists_its_path_most_closely, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainNoteTabsTests.A_note_only_a_tab_drawn_whole_lists_or_none_does_has_no_tab, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleTests.Met_lists_the_meetings_naming_the_person_whatever_the_spelling_newest_first_and_undated_last]
+```
+
+The system SHALL list under **Met · N**, for the selected person, every meeting note whose `attendees` hold the person's name whatever its case or spacing, newest first by `date` with a note lacking a readable `date` last, each by its title and long date and opening that meeting note in the pane.
+
+#### Scenario: A name spelled differently
+
+- **Given** Anna de Vries, and meetings dated 2026-12-03 with `attendees: [anna  de vries]` and 2026-11-20 with `attendees: [Anna de Vries]`
+- **When** the reader selects her card
+- **Then** **Met · 2** lists the meeting of 3 December 2026 before that of 20 November 2026
+
+#### Scenario: Opening a meeting
+
+- **Given** Anna de Vries selected, with a meeting *Kick-off* under Met
+- **When** the reader picks *Kick-off*
+- **Then** the pane opens that meeting note
+
+### Requirement: Mentioned in lists the notes that link to the person
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#atlas-edges]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.Mentioned_in_lists_the_notes_linking_to_the_person_then_the_path, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleStoreTests.Mentioned_in_is_every_other_note_linking_to_the_person_in_the_database, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleStoreTests.Without_a_database_nobody_is_mentioned, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleTests.Mentioned_in_lists_each_other_note_once_by_title]
+```
+
+The system SHALL list under **Mentioned in · N**, for the selected person, the Brain notes that link to the person note, read from the Brain's database as the atlas reads links, each opening that note in the pane, and then show the person note's file path.
+
+#### Scenario: A project note names her
+
+- **Given** `projects/portal.md` links to `people/anna-de-vries.md`, and no other note does
+- **When** the reader selects Anna de Vries
+- **Then** **Mentioned in · 1** lists the portal note, followed by the path `people/anna-de-vries.md`
+
+### Requirement: The life lens narrows the people
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#life-lens]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.The_life_lens_narrows_the_cards_their_counts_and_met]
+```
+
+The system SHALL, while *Work* or *Personal* is chosen, show and count only the people of that [life](domain.md#life), and take each card's *met* date, Met and Mentioned in from the notes of that life alone.
+
+#### Scenario: Personal
+
+- **Given** Anna de Vries with `life: work`, Eva Bakker with `life: personal`, and Eva named in one work and one personal meeting
+- **When** the reader picks *Personal*
+- **Then** only Eva's card shows, under a group counting 1
+- **And** her **Met · 1** lists the personal meeting alone
+
+### Requirement: Add person writes into the people area from the template
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.Add_person_writes_the_next_free_name_into_the_people_area_and_selects_it, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleStoreTests.Add_person_takes_the_next_free_name_in_the_people_area_and_overwrites_nothing, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleStoreTests.Without_a_people_area_add_person_writes_into_the_inbox, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleStoreTests.Add_person_writes_from_the_brains_own_template, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleTests.Add_person_fills_the_template_and_falls_back_to_the_shipped_fields, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleTests.The_people_area_is_the_one_named_people_or_a_people_folder_else_the_inbox]
+```
+
+The system SHALL write Add person's name, role, organisation and life as a new note `<slug>.md`, headed by the name, into the people area, or into the inbox area when the Brain has none, from the Brain's `_templates/person.md`, else the shipped fields `type: person`, `role`, `organisation` and `life`, SHALL take the next free name `<slug>-2.md` when the name is taken, and SHALL never overwrite a file.
+
+#### Scenario: A name already taken
+
+- **Given** the PARA set, and `people/anna-de-vries.md` exists
+- **When** the reader adds Anna de Vries, Architect, Gemeente Amsterdam, under All
+- **Then** it is written to `people/anna-de-vries-2.md`, headed `# Anna de Vries` with `life: work`
+- **And** the first file is unchanged
+
+#### Scenario: No people area
+
+- **Given** `CONVENTIONS.md` declares the areas Inbox (`_inbox`) and Projects (`projects`) alone, and no `_templates/person.md`
+- **When** the reader adds Bo Li under *Personal*
+- **Then** it is written to `_inbox/bo-li.md` with `type: person` and `life: personal`
+
+### Requirement: A hidden person or meeting stays out until Show hidden
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#collections]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.A_hidden_meeting_counts_under_met_only_with_show_hidden, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleStoreTests.A_person_under_an_ignored_folder_is_marked_hidden, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleStoreTests.A_hidden_person_or_meeting_outside_the_people_area_is_found_without_the_database, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.A_hidden_person_outside_the_people_area_comes_back_with_show_hidden]
+```
+
+The system SHALL leave a person note or a meeting note under a folder path `CONVENTIONS.md` lists under `## Ignore` out of the cards, the *met* dates and Met until Show hidden is on.
+
+#### Scenario: A processed original
+
+- **Given** `archive/processed` listed under `## Ignore`, a meeting naming Anna de Vries filed in `areas/`, and its original in `archive/processed/`
+- **When** the reader selects Anna de Vries, then turns Show hidden on
+- **Then** **Met** shows 1, then 2
+
+## Events view
+
+```meta
+type: requirements
+related: [.devbook/domain/brain/features.md#events, .devbook/domain/brain/domain.md#conference-note, .devbook/domain/brain/domain.md#conference-session, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+```
+
+### Requirement: The Events tab opens on the newest event
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.The_events_tab_opens_on_the_newest_event_listing_each_by_title_and_date_range, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.A_brain_with_no_conference_or_session_says_no_events_yet, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.Events_list_newest_first_by_title_and_date_range_with_no_event_last, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.A_date_range_spells_out_one_day_a_month_months_and_years]
+```
+
+The system SHALL show the Events tab with no chapter tree and an Event picker listing each event as its title · date range, newest first, the newest selected when the tab opens, and *No events yet* when the Brain holds no conference note or session.
+
+#### Scenario: Two conferences
+
+- **Given** a conference note `# Techorama 2026` with `event: techorama-2026`, `start: 2026-10-26` and `end: 2026-10-28`, and one `# NDC Oslo 2026` from 2026-06-08 to 2026-06-12
+- **When** the reader opens the Events tab
+- **Then** the picker lists *Techorama 2026 · 26–28 Oct 2026* before *NDC Oslo 2026 · 8–12 Jun 2026*
+- **And** Techorama 2026 is selected
+
+#### Scenario: No conference yet
+
+- **Given** a Brain with no `conference` or `conference-session` note
+- **When** the reader opens the Events tab
+- **Then** the view says *No events yet*
+
+### Requirement: A session joins the event its slug names
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.A_session_joins_the_event_its_slug_names_and_a_slug_with_no_conference_note_is_an_event_of_its_own, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.A_conference_note_reads_its_slug_dates_and_location_else_its_file_name, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.Events_list_newest_first_by_title_and_date_range_with_no_event_last, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsStoreTests.Sessions_and_conference_notes_are_read_wherever_they_are_filed, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsStoreTests.A_conference_note_beside_its_sessions_is_found_without_the_database, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsStoreTests.Without_the_database_only_the_session_folder_and_its_parent_are_read_for_conference_notes]
+```
+
+The system SHALL place each conference session under the event whose conference note carries the slug its `event` names, the file name standing in for a conference note without `event`, SHALL form an event named by the slug when no conference note carries it, dated by its first and last session, and SHALL list the sessions with no `event` under *No event*, last.
+
+#### Scenario: A conference note without event
+
+- **Given** `resources/techorama-2026/techorama-2026.md` of `type: conference` with no `event`, and a session with `event: techorama-2026`
+- **When** the reader picks Techorama 2026
+- **Then** the session lists under it
+
+#### Scenario: Sessions with no conference note
+
+- **Given** two sessions with `event: devdays-2025`, dated 2025-05-20 and 2025-05-21, and no conference note carrying that slug
+- **When** the reader opens the Event picker
+- **Then** it lists *devdays-2025 · 20–21 May 2025*
+
+### Requirement: The header names the event and counts its sessions
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.The_header_names_the_event_where_and_when_and_counts_its_sessions_whatever_the_chip, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.The_header_reads_the_location_and_the_days_that_hold_a_session]
+```
+
+The system SHALL head the selected event with its conference note's title, else its slug, then its `location` · the days that hold a session, and the counts *N sessions*, *N with notes* and *N watch later*, whatever chip is picked.
+
+#### Scenario: Two days attended
+
+- **Given** Techorama 2026 with `location: Utrecht`, three sessions on 26 October and one on 27 October, two with notes and one with `status: watch-later`
+- **When** the reader picks Watch later
+- **Then** the header reads Techorama 2026, *Utrecht · 26, 27 Oct 2026*, and *4 sessions*, *2 with notes*, *1 watch later*
+
+### Requirement: The chips narrow the sessions to notes or watch later
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.The_chips_count_and_narrow_the_slots_to_notes_or_watch_later, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.The_chips_count_notes_and_watch_later_and_the_pill_follows_them]
+```
+
+The system SHALL offer All, With notes and Watch later, each with its count, With notes holding the sessions whose `## Notes` section has a line with words and Watch later those with `status: watch-later`.
+
+#### Scenario: A session with both
+
+- **Given** session A with notes, session B with notes and `status: watch-later`, and session C with an empty `## Notes` section
+- **When** the reader opens the event
+- **Then** the chips read All 3, With notes 2 and Watch later 1
+- **And** picking With notes lists A and B
+
+### Requirement: The sessions are grouped by day and ordered by time
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.The_slots_are_grouped_by_day_ordered_by_time_with_no_time_and_no_date_last, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.The_days_list_in_date_order_by_time_with_no_time_and_no_date_last]
+```
+
+The system SHALL group the sessions by `date` under a long day heading in date order, list them by `time` within a day with a session lacking a readable time last in its day, list a session lacking a readable `date` last under *No date*, and say *No sessions match* when no session is left.
+
+#### Scenario: A session without a time
+
+- **Given** sessions on 2026-10-27 at 13:30, at 09:00 and without `time`, and one with no `date`
+- **When** the reader opens the event
+- **Then** *Tuesday 27 October 2026* lists the 09:00 session, the 13:30 session, then the one without a time
+- **And** *No date* follows with the undated session
+
+#### Scenario: Nothing to watch
+
+- **Given** an event with no session marked `status: watch-later`
+- **When** the reader picks Watch later
+- **Then** the view says *No sessions match*
+
+### Requirement: A slot shows its time, title, speaker and state
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.A_slot_shows_its_time_title_speaker_and_pill, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.The_chips_count_notes_and_watch_later_and_the_pill_follows_them]
+```
+
+The system SHALL show on each slot its time, its title as the clarify queue titles a row, its `speaker`, and a pill reading *Watch later* when its status is `watch-later`, else *Notes* when its `## Notes` section has a line with words, else *No notes*.
+
+#### Scenario: Three slots
+
+- **Given** `# Aspire in production` at 09:00 by Anna de Vries with notes, a session with notes and `status: watch-later`, and one with neither
+- **When** the reader opens the event
+- **Then** the first slot reads 09:00, Aspire in production, Anna de Vries, *Notes*
+- **And** the other two carry *Watch later* and *No notes*
+
+### Requirement: The selected session shows its photos, notes and links
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.The_selected_session_shows_its_photos_notes_and_links_and_the_first_slot_is_selected, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.A_session_reads_its_fields_notes_photos_and_links, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.A_session_with_nothing_taken_has_no_notes_photos_or_links_and_only_web_links_open, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.A_chip_leaving_the_selected_session_out_selects_its_first_slot_which_all_keeps]
+```
+
+The system SHALL select the first slot when the tab opens or a chip leaves the selected one out, and SHALL show for the selected session its day · time · `room`, title, speaker, **Slide photos · N** with a thumbnail for each image in its `## Slide photos` section, its `## Notes` text as written or *No notes yet*, a Recording button for the first link in its `## Slides and links` list whose text starts with *Recording* and a Session page button for the link named *Session page*, each only when present, and its file path.
+
+#### Scenario: A session with slides and links
+
+- **Given** a session on 2026-10-26 at 09:00 in `room: Zaal 1`, with three slide images, notes, a link *Recording (YouTube)* and a link *Session page*
+- **When** the reader selects it
+- **Then** the side reads *Monday 26 October 2026 · 09:00 · Zaal 1* and shows **Slide photos · 3** with three thumbnails, its notes, Recording and Session page
+
+#### Scenario: Nothing taken
+
+- **Given** a session with an empty `## Notes` section, no slide image and no `## Slides and links` section
+- **When** the reader selects it
+- **Then** the side shows **Slide photos · 0**, *No notes yet*, and neither Recording nor Session page
+
+### Requirement: Slide photos and links open outside the app
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.A_photo_leaving_the_brain_draws_its_alt_text_and_one_inside_opens_outside_the_app, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsStoreTests.A_photo_inside_the_brain_reads_and_opens_and_one_leaving_it_does_not, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.A_photo_path_is_read_relative_to_the_session_and_never_leaves_the_brain, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.A_session_with_nothing_taken_has_no_notes_photos_or_links_and_only_web_links_open, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsStoreTests.A_photo_under_an_ignored_top_folder_or_a_dot_folder_is_neither_read_nor_opened_and_an_svg_is_never_opened]
+```
+
+The system SHALL read a slide photo's path relative to its session note, draw a placeholder with its alt text for a path that leaves the Brain or names no image there, open a thumbnail's image outside the app when pressed, and open Recording and Session page outside the app only for an http(s) URL.
+
+#### Scenario: A path leaving the Brain
+
+- **Given** a session whose `## Slide photos` holds `![Slide 1](techorama-2026/slide-01.jpg)`, present beside the note, and `![Slide 2](../../../outside.jpg)`
+- **When** the reader selects it
+- **Then** **Slide photos · 2** shows the first image and a placeholder reading *Slide 2*
+- **And** pressing the first thumbnail opens `slide-01.jpg` outside the app
+
+### Requirement: The life lens narrows the events
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#life-lens]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.The_life_lens_narrows_the_picker_and_counts_to_the_sessions_of_that_life]
+```
+
+The system SHALL, while *Work* or *Personal* is chosen, list in the picker only the events whose conference note or one of whose sessions is of that [life](domain.md#life), and show and count in the header, the chips and the slots only the sessions of that life.
+
+#### Scenario: Personal
+
+- **Given** Techorama 2026, `life: work`, with three `life: work` sessions, and a `life: personal` conference note with one `life: personal` session
+- **When** the reader picks *Personal*
+- **Then** the picker lists the personal conference alone, and its header reads *1 session*
+
+### Requirement: A hidden session stays out until Show hidden
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#collections]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.A_hidden_session_counts_only_with_show_hidden, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsStoreTests.A_session_under_an_ignored_folder_is_marked_hidden, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsStoreTests.A_conference_note_beside_its_sessions_is_found_without_the_database]
+```
+
+The system SHALL leave a conference session or conference note under a folder path `CONVENTIONS.md` lists under `## Ignore` out of the picker, the header, the chips and the slots until Show hidden is on.
+
+#### Scenario: An archived session
+
+- **Given** `archive/processed` listed under `## Ignore`, and Techorama 2026 with one session in `resources/techorama-2026/` and one in `archive/processed/`
+- **When** the reader opens the event, then turns Show hidden on
+- **Then** the header reads *1 session*, then *2 sessions*
+
+### Requirement: The Events view writes nothing
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.Browsing_an_event_changes_no_file_in_the_brain, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsStoreTests.Reading_and_opening_change_no_file]
+```
+
+The system SHALL change no file in the Brain through the Events view.
+
+#### Scenario: Browsing an event
+
+- **Given** an event with sessions
+- **When** the reader picks chips, selects sessions and opens a thumbnail and a link
+- **Then** no file in the Brain changed

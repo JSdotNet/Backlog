@@ -1,7 +1,7 @@
 # ADR 0080: An orchestrator and one project manager per repository run the agents, inside Backlog's limits
 
 ```meta
-date: 2026-12-04
+date: 2026-12-09
 related: [".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md", ".devbook/arc42/01-introduction-and-goals.md", ".devbook/arc42/02-constraints.md", ".devbook/arc42/10-quality-requirements.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts"]
 ```
 
@@ -11,6 +11,8 @@ Each repository has one **project manager**: it plans from Backlog's goals and t
 arc42 chapters 1, 2 and 10, queues session requests, steers its own sessions and answers their
 questions first. Backlog holds the limits every start is checked against: a daily token budget, a
 per-item cap, a repository paused after three failed sessions in a row, and one kill switch.
+Each agent and session runs under the Claude account the person set for it or its repository,
+never one picked by remaining limits.
 
 ## Status
 
@@ -35,7 +37,9 @@ switch and the pauses. Not yet built: §2's grant of its own, bound to one repos
 project manager calls under the app's Manager grant, which the app admits to `list_needs_you`,
 `list_sessions`, `start_session`, and `answer_question` for a session's own question — and §3's
 first route — a session's question still reaches the person by presence as it reaches the
-project manager.
+project manager. §7 is in the `backlog-herdr` plugin: the accounts and who runs under which in
+the Agents tab, the Account chip of the New session view, and the launcher's `--config-dir` and
+`--default-account`.
 
 A **local** decision. Every bare ADR number below means the local one. It amends ADR 0038 §1 and
 §4 and ADR 0041 §1, as [Amends](#amends) names them; the rest of both records stands. Autonomy
@@ -186,6 +190,45 @@ finish their current turn and then wait, because nothing sends them another mess
 person sets or clears it, in the app or a herdr mod under the Herdr mods grant (ADR 0058 §4). It
 is stronger than pausing the queue, which stops claims alone.
 
+### 7. Each start runs under the Claude account set for it
+
+```meta
+```
+
+An **account** is a Claude config folder — the `CLAUDE_CONFIG_DIR` Claude Code reads its login,
+settings, plugins and transcripts from — with an id, a name and a provider, `claude` being the
+only one a launcher exists for. The person keeps them in the Agents tab of the herdr Backlog
+settings, stored in `<herdr app home>/backlog/agent-settings.json` beside the launch profiles.
+**Default** is `~/.claude` and is not added: with no account added, every start launches as
+before.
+
+The person assigns an account to each long-running agent, to the long-running agents' profile,
+to each repository, and to the entry sessions' profile. Every start runs under the first that is
+set:
+
+| Start | Runs under |
+| --- | --- |
+| A long-running agent | its own account; the long-running agents' account; Default |
+| A project manager | its repository's account; the long-running agents' account; Default |
+| A dispatched session or fixer (orchestrator) | the account of its clone's `origin` repository; the entry sessions' account; Default |
+| A plan entry (`execute-plan`) | the plan repository's account; the account the plan session runs under; the entry sessions' account; Default |
+| New session | the account picked on its Account chip, shown once an account exists, preset to the chosen repository's; else as a dispatched session |
+
+So a repository's project manager and its sessions share one account. The orchestrator and
+`execute-plan` report the account a start ran under and why; the project manager chooses none.
+An account removed falls back down its row.
+
+herdr passes a tab no environment, so the account travels as an argument of `start-claude.ps1`:
+`--config-dir <folder>` sets `CLAUDE_CONFIG_DIR` for Claude, and `--default-account` clears an
+inherited one when Default is chosen on purpose while accounts exist. The launcher takes both out
+of Claude's arguments, keeps them in the resume command so a restored terminal returns under the
+same account, and refuses a folder that does not exist rather than start under `~/.claude`.
+
+Setting up an account's folder is the person's: a login, the plugins every start loads, the
+`backlog` MCP server, and the telemetry settings of ADR 0024 so its spend counts against §4's
+budget. The Agents tab warns about a folder with no login or no `backlog-herdr` plugin and copies
+nothing into it.
+
 ## Amends
 
 ```meta
@@ -228,6 +271,11 @@ Negative:
   is never one.
 - **A paused repository waits on the person**, however long that takes.
 - **Three is fixed.** A flaky repository may pause on noise; a setting can come later.
+- **A second account is set up by hand.** A folder missing the telemetry settings reports no
+  spend, so its sessions slip past the daily budget; the Agents tab checks the login and the
+  plugin, not the telemetry.
+- **An account at its limit still gets starts.** Nothing moves work to an account with room; the
+  person reassigns.
 
 ## Rejected
 
@@ -248,6 +296,11 @@ Negative:
   looking.
 - **Autonomy levels in this record.** They change who passes the gate in each repository and are
   their own plan.
+- **Choosing an account by its remaining limits.** A start's account would change from tick to
+  tick, splitting a repository's sessions and transcripts across folders; a fixed setting the
+  person changes is predictable.
+- **Copying the login, plugins and settings into a new account's folder.** It would write into a
+  folder Claude Code owns; the tab warns instead.
 
 ## History
 
@@ -260,3 +313,4 @@ Negative:
 | 2026-12-04 | Partly built: §2–§3's project manager, the `project-manager` skill under `/loop`, one pinned herdr tab per repository at the head of its group in the Projects mod. It queues the first ready prompt entry whose dependencies are done through `start_session`, answers what the entry, its plan and chapters 1, 2 and 10 settle through `answer_question`, passes a question naming Backlog's limits or another repository up through the orchestrator's inbox, and leaves every gate to the person. It calls under the app's own Manager grant, which the app now admits to `list_needs_you`, `list_sessions` and `start_session`, and to `answer_question` for an open question a Claude session asked about itself — never a gate, a pairing or another context's question, and never for a grant a person or an agent made. | Plan `herdr-ide`, item `project-manager-skill`: the repository-bound grant needs grants that name a repository, which none does yet. |
 | 2026-12-04 | Partly built: §4–§6 in the app and the herdr top bar and queue. The day is the UTC day; the spend is the uncached tokens `list_run_usage` reports; a claim and the wait refuse a held request as well as the check-in reporting it. | Plan `herdr-ide`, item `budget-killswitch`. |
 | 2026-12-04 | §1 built in the herdr `orchestrator` skill: it checks the limits before every request and fixer it starts, stops delivering and routing with the kill switch, and reports each tick. A project manager passes a question up as a file in the orchestrator's inbox, answered in place; the orchestrator never sends to a session itself. | Plan `herdr-ide`, item `orchestrator-routing`. |
+| 2026-12-09 | §7 added and built in `backlog-herdr`: Claude accounts in `agent-settings.json`, one per long-running agent and per repository, falling back to the profile's and then Default; the orchestrator, project manager and `execute-plan` start under the repository's account, then the entry or plan session's; the New session Account chip; the launcher's `--config-dir` and `--default-account`. Choosing by remaining limits rejected. | herdr gained multiple Claude accounts (pull request #2420), and `devbook:verify-change` reported this record code-ahead. |

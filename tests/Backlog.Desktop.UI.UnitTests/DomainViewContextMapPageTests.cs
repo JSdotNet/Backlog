@@ -112,6 +112,90 @@ public sealed class DomainViewContextMapPageTests : IDisposable
         Assert.Contains("without interpreting them", component.Find("[data-testid='context-map-list-rules']").TextContent, StringComparison.Ordinal);
     }
 
+    /// <summary>Pressing a reading moves the group between the Map | List row and a row
+    /// above the page, so the pressed button is drawn anew; the focus goes with it
+    /// rather than falling to the document (interaction-guidelines.md#focus-and-selection).</summary>
+    [Fact]
+    public async Task Unit_view_and_As_written_end_the_Map_and_List_row_rather_than_taking_a_row_above_it()
+    {
+        await using var harness = CreateHarness();
+
+        var component = harness.Render();
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='context-map-card']")), Patience);
+
+        var modes = Assert.Single(component.FindAll("[data-testid='domain-view-modes']"));
+        Assert.NotNull(modes.Closest(".context-map-page__strip"));
+        Assert.Equal("true", component.Find("[data-testid='domain-view-mode-units']").GetAttribute("aria-pressed"));
+
+        await component.InvokeAsync(() => component.Find("[data-testid='domain-view-mode-written']").Click());
+
+        component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='context-map-page']")), Patience);
+        modes = Assert.Single(component.FindAll("[data-testid='domain-view-modes']"));
+        Assert.Null(modes.Closest(".context-map-page__strip"));
+        Assert.Equal("true", component.Find("[data-testid='domain-view-mode-written']").GetAttribute("aria-pressed"));
+        component.WaitForAssertion(() => Assert.Equal(Reference(component, "domain-view-mode-written"), LastFocused(harness.Context)), Patience);
+
+        await component.InvokeAsync(() => component.Find("[data-testid='domain-view-mode-units']").Click());
+
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='context-map-card']")), Patience);
+        modes = Assert.Single(component.FindAll("[data-testid='domain-view-modes']"));
+        Assert.NotNull(modes.Closest(".context-map-page__strip"));
+        component.WaitForAssertion(() => Assert.Equal(Reference(component, "domain-view-mode-units"), LastFocused(harness.Context)), Patience);
+    }
+
+    /// <summary>Pressing the reading already pressed moves nothing, so it owes no focus:
+    /// a later redraw of the group on the same row — a reference to the context map
+    /// followed from outside, which draws the page afresh — leaves the focus where the
+    /// reader has it (interaction-guidelines.md#focus-and-selection).</summary>
+    [Fact]
+    public async Task Pressing_the_reading_already_pressed_leaves_no_focus_for_a_later_redraw_to_take()
+    {
+        await using var harness = CreateHarness();
+
+        var component = harness.Render();
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='context-map-card']")), Patience);
+        Assert.Equal("true", component.Find("[data-testid='domain-view-mode-units']").GetAttribute("aria-pressed"));
+
+        await component.InvokeAsync(() => component.Find("[data-testid='domain-view-mode-units']").Click());
+        Assert.Equal("true", component.Find("[data-testid='domain-view-mode-units']").GetAttribute("aria-pressed"));
+        var focused = FocusCount(harness.Context);
+
+        var page = component.FindComponent<DomainViewContextMapPage>().Instance;
+        var view = component.FindComponent<DomainView>().Instance;
+        var reference = DevbookReference.Parse(".domain/context-map.md#strategic-rules");
+        Assert.NotNull(reference);
+        var link = DevbookChapterLink.From(reference);
+        Assert.NotNull(link);
+        await component.InvokeAsync(() => view.OnNavigateToChapter.InvokeAsync(link));
+
+        component.WaitForAssertion(() => Assert.NotSame(page, component.FindComponent<DomainViewContextMapPage>().Instance), Patience);
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='context-map-card']")), Patience);
+        Assert.NotNull(Assert.Single(component.FindAll("[data-testid='domain-view-modes']")).Closest(".context-map-page__strip"));
+        Assert.Equal(focused, FocusCount(harness.Context));
+    }
+
+    private static int FocusCount(BunitContext context) =>
+        context.JSInterop.Invocations.Count(invocation => invocation.Identifier.EndsWith("focus", StringComparison.Ordinal));
+
+    /// <summary>The element reference of a reading's button as drawn now, read off the
+    /// button: bUnit writes <c>blazor:elementreference</c> blank once the button has been
+    /// re-rendered, as TasksSessionRequestTests says of its queue trigger.</summary>
+    private static string Reference(IRenderedComponent<DevbookPane> component, string testId)
+    {
+        var button = component.FindComponents<Backlog.UI.Components.Buttons.ToggleButton>().Single(found => found.Instance.TestId == testId).Instance;
+        var field = typeof(Backlog.UI.Components.Buttons.ToggleButton).GetField("_element", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        Assert.NotNull(field);
+        var id = Assert.IsType<Microsoft.AspNetCore.Components.ElementReference>(field.GetValue(button)).Id;
+        Assert.False(string.IsNullOrEmpty(id));
+        return id;
+    }
+
+    /// <summary>The element the last FocusAsync was aimed at.</summary>
+    private static string? LastFocused(BunitContext context) =>
+        context.JSInterop.Invocations
+            .LastOrDefault(invocation => invocation.Identifier.EndsWith("focus", StringComparison.Ordinal))
+            .Arguments is [Microsoft.AspNetCore.Components.ElementReference reference, ..] ? reference.Id : null;
+
     /// <summary>The Zoom: a card follows its context's dependencies.md, which has no
     /// row of its own, so the pane selects the context's row — the one page that
     /// opens on its neighbours, the same page the reader's own pick of the row opens.</summary>

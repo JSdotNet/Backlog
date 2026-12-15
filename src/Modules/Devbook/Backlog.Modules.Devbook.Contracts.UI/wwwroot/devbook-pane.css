@@ -709,6 +709,7 @@
    the version control does: three differently shaped buttons on one line would
    read as three different kinds of thing. */
 .devbook-stack__capture-toggle,
+.devbook-stack__setup-toggle,
 .devbook-stack__review-toggle,
 .devbook-stack__search-toggle,
 .devbook-stack__atlas-toggle,
@@ -726,6 +727,7 @@
 }
 
 .devbook-stack__capture-toggle:hover,
+.devbook-stack__setup-toggle:hover,
 .devbook-stack__review-toggle:hover,
 .devbook-stack__search-toggle:hover,
 .devbook-stack__atlas-toggle:hover,
@@ -735,6 +737,7 @@
 }
 
 .devbook-stack__capture-toggle:focus-visible,
+.devbook-stack__setup-toggle:focus-visible,
 .devbook-stack__review-toggle:focus-visible,
 .devbook-stack__search-toggle:focus-visible,
 .devbook-stack__atlas-toggle:focus-visible,
@@ -744,6 +747,7 @@
 }
 
 .devbook-stack__review-toggle[aria-expanded="true"],
+.devbook-stack__setup-toggle[aria-expanded="true"],
 .devbook-stack__search-toggle[aria-expanded="true"],
 .devbook-stack__atlas-toggle[aria-expanded="true"] {
     color: var(--color-text-primary);

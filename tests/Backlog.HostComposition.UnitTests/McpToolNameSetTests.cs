@@ -36,6 +36,7 @@ public class McpToolNameSetTests
         "list_knowledge_contexts", "list_knowledge_chapters", "read_knowledge_chapter", "list_annotations", "resolve_annotation",
         "capture_note", "list_brain_reviews",
         "devbook_get_state", "devbook_set_state", "devbook_list_notes", "devbook_post_note", "devbook_resolve_note",
+        "devbook_remove_resolved_notes",
         "list_sync_directions",
 
         // Sessions: the inventory, the delivery surface, usage, schedules, the queue and the

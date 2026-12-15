@@ -34,7 +34,7 @@ worked days, `failing` [1] day of failed checks. **Attended** is a run the perso
    items in progress and not blocked, then each held plan's first `ready` entry in plan order (`get_plan_items`) not in progress, blocked or
    archived; open impediments, ready to resolve marked. Then what this tick attached, and *needs you*: proposals waiting or with `ask`
    refused, unplaced candidates, refusals; when it holds any, open with the `show-me` skill's card if it has one. `weekly` → full sentences,
-   else `../../resources/chat-reports.md`.
+   else `../../resources/chat-reports.md`; a `/loop` tick that is quiet reports per `../../resources/standing-session.md#report`.
 6. **Pace.** Under `/loop`, end the turn: 300 s while an `ask` waits, else 1800 s.
 
 ## Never

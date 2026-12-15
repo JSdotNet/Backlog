@@ -774,6 +774,8 @@ export const RULE_FIELD = "rule";
 export const RULE_ID = /^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*){2}$/;
 const C4_IDENTIFIER = /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/;
 const BUILDING_BLOCK_FILE = /^\.devbook\/arc42\/building-blocks\/[^/]+\.md$/;
+// A bounded context's root page, which names the folders of its own code. Contract 46.
+const CONTEXT_FILE = /^\.devbook\/domain\/[^/]+\/context\.md$/;
 
 const FOLDER_EXTRA_FIELDS = {
     domain: [
@@ -784,6 +786,8 @@ const FOLDER_EXTRA_FIELDS = {
         // The code rule that enforces an invariant, by its id. Contract 41.
         RULE_FIELD,
         ...C4_FIELDS,
+        // The folders of a bounded context's code, on its `context.md`. Contract 46.
+        "code",
     ],
     arc42: [...C4_FIELDS, "code", "severity", SLO_FIELD],
     tech: [RATING_FIELD, "kind", "version", "depends-on", "alternatives"],
@@ -2022,8 +2026,8 @@ export function fieldScopeIssues(folder, blockLevel, meta) {
 /**
  * Lint the C4 model's fields on one block, per `devbook-chapter-metadata.md`:
  * `c4` and `c4-touches` hold bare workspace identifiers and never share one;
- * `code` sits on a building block's top-level block and lists repository
- * folders; `severity` sits on a debt record's top-level block, from a closed
+ * `code` sits on the top-level block of a building block or a bounded
+ * context's `context.md` and lists repository folders; `severity` sits on a debt record's top-level block, from a closed
  * set, and is reported there when missing. Whether an identifier names an
  * element, and whether a folder exists, is the graph build's to say.
  */
@@ -2050,14 +2054,17 @@ export function c4FieldIssues(relPath, blockLevel, meta, fileMeta) {
         }
     }
 
-    // `code` and `severity` are arc42/ fields; anywhere else the sweep for
-    // unrecognized fields reports them, as it did before they existed.
-    if (folder !== "arc42") return issues;
+    // `code` is an arc42/ and domain/ field, `severity` an arc42/ one; anywhere
+    // else the sweep for unrecognized fields reports them, as it did before
+    // they existed.
+    if (folder !== "arc42" && folder !== "domain") return issues;
 
     if (meta.code != null) {
-        const onBlock = blockLevel === "file" && BUILDING_BLOCK_FILE.test(normalized) && fileMeta?.index !== "root";
+        const onBlock =
+            blockLevel === "file" &&
+            (folder === "arc42" ? BUILDING_BLOCK_FILE.test(normalized) && fileMeta?.index !== "root" : CONTEXT_FILE.test(normalized));
         if (!onBlock) {
-            say("error", "has `code`, which sits on an `arc42/building-blocks/<slug>.md` file's top-level block only — the block names the folders that hold its code. See devbook-chapter-metadata.md.");
+            say("error", "has `code`, which sits on the top-level block of a bounded context's `domain/<context>/context.md` or an `arc42/building-blocks/<slug>.md` file only — the chapter names the folders that hold its code. See devbook-chapter-metadata.md.");
         }
         for (const entry of toList(meta.code)) {
             if (!isRepoFolder(entry)) {
@@ -2065,6 +2072,8 @@ export function c4FieldIssues(relPath, blockLevel, meta, fileMeta) {
             }
         }
     }
+
+    if (folder !== "arc42") return issues;
 
     const debt = isDebtRecord(relPath, blockLevel, fileMeta);
     if (meta.severity != null) {

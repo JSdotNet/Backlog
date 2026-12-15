@@ -1394,6 +1394,21 @@ html, body {
     min-height: 0;
 }
 
+/* The context map's Fit fills a frame with a height, as the Devbook section is
+   in the app: a flex column the page stretches across, resizable so the story
+   shows the map bound by height in a wide frame and by width in a narrow one. */
+.sb-context-map-frame {
+    display: flex;
+    flex-direction: column;
+    height: 46rem;
+    min-height: 12rem;
+    overflow: auto;
+    resize: both;
+    border: var(--border-width) dashed var(--color-border);
+    border-radius: var(--border-radius-sm);
+    padding: var(--spacing-sm);
+}
+
 /* The diagram on its own needs a height for the same reason the explorer does: an
    SVG sized at 100% has nothing to be 100% of otherwise. */
 .sb-c4-figure {

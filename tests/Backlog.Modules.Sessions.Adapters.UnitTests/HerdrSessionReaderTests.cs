@@ -32,6 +32,11 @@ public sealed class HerdrSessionReaderTests : IDisposable
 
     private string ClaudeHome => Path.Combine(_temp.Path, ".claude");
 
+    /// <summary>A second Claude account's config folder.</summary>
+    private string WorkHome => Path.Combine(_temp.Path, "claude-work");
+
+    private string HerdrAppHome => Path.Combine(_temp.Path, ".config", "herdr-app");
+
     public HerdrSessionReaderTests()
     {
         _hc.Answer("ls --json", Listing);
@@ -213,6 +218,135 @@ public sealed class HerdrSessionReaderTests : IDisposable
         Assert.Equal(new[] { HerdrSessionReader.Name }, catalog.Unreadable);
     }
 
+    // --- Claude accounts (local ADR 0080 §5) --------------------------------------------------
+
+    /// <summary>herdr starts a session under a Claude account with its config folder as
+    /// CLAUDE_CONFIG_DIR, so the live marker is there, not under ~/.claude.</summary>
+    [Fact]
+    public async Task A_terminal_whose_claude_runs_under_another_account_is_read_from_that_accounts_folder()
+    {
+        GivenTerminal("t14", pid: 18716, session: "2ac0de0c-58a4-4e61-853c-20c7cc1161b5", home: WorkHome);
+        File.Delete(Path.Combine(ClaudeHome, "sessions", "18716.json"));
+
+        Assert.Null((await Reader().ReadAsync(TestContext.Current.CancellationToken)).For("2ac0de0c-58a4-4e61-853c-20c7cc1161b5"));
+
+        var agents = await new HerdrSessionReader(_hc, ClaudeHome, _ => true)
+            .ReadAsync([ClaudeHome, WorkHome], TestContext.Current.CancellationToken);
+
+        Assert.Equal(new HerdrAgent("t14", HerdrAgentState.Waiting), agents.For("2ac0de0c-58a4-4e61-853c-20c7cc1161b5"));
+        Assert.Equal(4, agents.Count);
+    }
+
+    /// <summary>A crashed Claude's marker left in ~/.claude, its pid reused by a Claude herdr
+    /// started under an account: the newer marker names the terminal's session.</summary>
+    [Fact]
+    public async Task A_stale_marker_in_one_folder_loses_to_a_newer_one_for_the_same_pid()
+    {
+        File.SetLastWriteTimeUtc(Path.Combine(ClaudeHome, "sessions", "18716.json"), Noon.AddHours(-3).UtcDateTime);
+        GivenMarker(18716, "66666666-0000-0000-0000-000000000066", home: WorkHome);
+        File.SetLastWriteTimeUtc(Path.Combine(WorkHome, "sessions", "18716.json"), Noon.UtcDateTime);
+
+        var agents = await Reader().ReadAsync([ClaudeHome, WorkHome], TestContext.Current.CancellationToken);
+
+        Assert.Equal("t14", agents.For("66666666-0000-0000-0000-000000000066")!.Terminal);
+        Assert.Null(agents.For("2ac0de0c-58a4-4e61-853c-20c7cc1161b5"));
+    }
+
+    /// <summary>The source lists the second account's sessions beside ~/.claude's, a live one
+    /// stamped by herdr and an ended one Finished — which is what the failure pause needs to
+    /// count it.</summary>
+    [Fact]
+    public async Task The_source_reads_a_second_accounts_sessions_and_the_failure_pause_counts_one_that_ended()
+    {
+        GivenClaudeLiveSession("11111111-0000-0000-0000-000000000020", 20020);
+        File.Delete(Path.Combine(ClaudeHome, "sessions", "18716.json"));
+        GivenTerminal("t14", pid: 18716, session: "2ac0de0c-58a4-4e61-853c-20c7cc1161b5", home: WorkHome);
+        GivenClaudeLiveSession("2ac0de0c-58a4-4e61-853c-20c7cc1161b5", 18716, home: WorkHome);
+        GivenEndedTranscript("44444444-0000-0000-0000-000000000044", home: WorkHome);
+        GivenAccounts(WorkHome);
+
+        var catalog = await new LocalAgentSessionSource(
+                ClaudeHome,
+                Path.Combine(_temp.Path, ".copilot"),
+                MachineId,
+                Machine,
+                new FakeTimeProvider(Noon),
+                hc: _hc,
+                claudeFolders: new HerdrClaudeFolders(ClaudeHome, HerdrAppHome).Current)
+            .GetSessionsAsync(TestContext.Current.CancellationToken);
+        var byId = catalog.Sessions.ToDictionary(session => session.Id);
+
+        Assert.Empty(catalog.Unreadable);
+        Assert.Equal("t20", byId["11111111-0000-0000-0000-000000000020"].Herdr!.Terminal);
+        Assert.Equal(new HerdrAgent("t14", HerdrAgentState.Waiting), byId["2ac0de0c-58a4-4e61-853c-20c7cc1161b5"].Herdr);
+        Assert.Equal(AgentSessionState.Finished, byId["44444444-0000-0000-0000-000000000044"].State);
+
+        var ended = SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon)
+            with { State = SessionRequestState.Started, SessionId = "44444444-0000-0000-0000-000000000044" };
+
+        Assert.Equal(DispatchedSessionOutcome.Failed, AgentLimits.OutcomeOf(ended, [], catalog.Sessions));
+    }
+
+    /// <summary>The folders are one profile: a session filed under two is one row and one
+    /// session found, its newer transcript speaking for it.</summary>
+    [Fact]
+    public async Task A_session_two_folders_hold_is_one_session_found_once()
+    {
+        GivenEndedTranscript("55555555-0000-0000-0000-000000000055", home: ClaudeHome, writtenAt: Noon.AddHours(-2));
+        GivenEndedTranscript("55555555-0000-0000-0000-000000000055", home: WorkHome, writtenAt: Noon.AddHours(-1));
+        GivenAccounts(WorkHome);
+
+        var catalog = await AccountSource(AgentSessionQuery.Since(Noon.AddDays(-1)));
+
+        var session = Assert.Single(catalog.Sessions, session => session.Id == "55555555-0000-0000-0000-000000000055");
+        Assert.Equal(Noon.AddHours(-1), session.LastActivityAt);
+        Assert.Equal(catalog.Sessions.Count, catalog.Discovered);
+        Assert.False(catalog.Capped);
+    }
+
+    /// <summary>One cap over every folder: the newest sessions of the two together, never the
+    /// newest of each.</summary>
+    [Fact]
+    public async Task The_session_limit_holds_over_every_folder_together()
+    {
+        foreach (var marker in Directory.EnumerateFiles(Path.Combine(ClaudeHome, "sessions"))) File.Delete(marker);
+
+        for (var n = 0; n < AgentSessionLimits.PerAgent; n++)
+        {
+            GivenEndedTranscript($"old-{n:D3}", home: ClaudeHome, writtenAt: Noon.AddDays(-2).AddMinutes(n));
+            GivenEndedTranscript($"new-{n:D3}", home: WorkHome, writtenAt: Noon.AddDays(-1).AddMinutes(n));
+        }
+
+        GivenAccounts(WorkHome);
+
+        var catalog = await AccountSource(AgentSessionQuery.Newest);
+
+        Assert.Equal(AgentSessionLimits.PerAgent, catalog.Sessions.Count);
+        Assert.All(catalog.Sessions, session => Assert.StartsWith("new-", session.Id, StringComparison.Ordinal));
+        Assert.Equal(2 * AgentSessionLimits.PerAgent, catalog.Discovered);
+    }
+
+    [Fact]
+    public async Task With_no_account_configured_the_source_reads_claude_home_alone()
+    {
+        GivenClaudeLiveSession("2ac0de0c-58a4-4e61-853c-20c7cc1161b5", 18716);
+        GivenEndedTranscript("44444444-0000-0000-0000-000000000044", home: WorkHome);
+
+        var catalog = await new LocalAgentSessionSource(
+                ClaudeHome,
+                Path.Combine(_temp.Path, ".copilot"),
+                MachineId,
+                Machine,
+                new FakeTimeProvider(Noon),
+                claudeFolders: new HerdrClaudeFolders(ClaudeHome, HerdrAppHome).Current)
+            .GetSessionsAsync(TestContext.Current.CancellationToken);
+
+        // The five markers ~/.claude holds, and nothing of the account folder no setting names.
+        Assert.Equal(5, catalog.Sessions.Count);
+        Assert.DoesNotContain(catalog.Sessions, session => session.Id == "44444444-0000-0000-0000-000000000044");
+        Assert.Empty(catalog.Unreadable);
+    }
+
     /// <summary>The recorded pids are not this machine's processes, so the reader is told
     /// they run unless a test says otherwise.</summary>
     private readonly HashSet<int> _crashed = [];
@@ -231,19 +365,19 @@ public sealed class HerdrSessionReaderTests : IDisposable
 
     /// <summary><c>hc get &lt;t&gt; --json</c> as hc 0.1.23 printed it for t14 — the task's
     /// text shortened — and Claude Code's live marker for its foreground process.</summary>
-    private void GivenTerminal(string address, int pid, string session)
+    private void GivenTerminal(string address, int pid, string session, string? home = null)
     {
         _hc.Answer($"get {address} --json", $$"""
             {"address":"{{address}}","argv":["C:\\Program Files\\PowerShell\\7\\pwsh.exe","-NoExit","-Command","& 'claude' '--permission-mode' 'acceptEdits' 'Run git status.'"],"cols":71,"created_ms":1796337643394,"cwd":"D:/worktrees/herdr/Backlog/trial","die_with_parent":false,"exit_code":null,"finished_ms":null,"foreground":{"argv":["C:\\Users\\person\\.local\\bin\\claude.exe","--permission-mode","acceptEdits","Run git status."],"cwd":"D:\\worktrees\\herdr\\Backlog\\trial","name":"claude.exe","pid":{{pid}}},"identity":"ghostty 1.3.2-dev","keep":true,"labels":{"herdr.seen":"0","herdr.space":"sp3e96e46b807be42202003e9b3a33b320","herdr.tab":"tb8957d3fd85063f3d6b57b57326668e1a","where":"devbook / trial"},"name":null,"notify":true,"parent":null,"pid":52412,"reason":null,"reported":true,"rm":false,"rows":41,"screen":"exact","signal":null,"state":"live","status":{"app":"claude-code","kind":"permission","msg":"approve Bash: hc run --bg claude","state":"blocked"},"status_ms":1796337788581,"template":null,"title":"Git status and colour preference","turn":3}
             """);
 
-        GivenMarker(pid, session);
+        GivenMarker(pid, session, home);
     }
 
     /// <summary>Claude Code 2.1.335's live marker, as written for t14's process.</summary>
-    private void GivenMarker(int pid, string session)
+    private void GivenMarker(int pid, string session, string? home = null)
     {
-        var sessions = Directory.CreateDirectory(Path.Combine(ClaudeHome, "sessions"));
+        var sessions = Directory.CreateDirectory(Path.Combine(home ?? ClaudeHome, "sessions"));
 
         File.WriteAllText(Path.Combine(sessions.FullName, $"{pid}.json"), $$"""
             {"pid":{{pid}},"sessionId":"{{session}}","cwd":"D:\\worktrees\\herdr\\Backlog\\trial","startedAt":1796337701170,"procStart":"134408112439611255","version":"2.1.335","peerProtocol":1,"kind":"interactive","entrypoint":"cli","name":"trial-78","nameSource":"derived","status":"waiting","updatedAt":1796337788582,"waitingFor":"permission prompt"}
@@ -251,10 +385,51 @@ public sealed class HerdrSessionReaderTests : IDisposable
     }
 
     /// <summary>A live marker the Claude reader reads as a running session, written now.</summary>
-    private void GivenClaudeLiveSession(string session, int pid)
+    private void GivenClaudeLiveSession(string session, int pid, string? home = null)
     {
-        GivenMarker(pid, session);
-        File.SetLastWriteTimeUtc(Path.Combine(ClaudeHome, "sessions", $"{pid}.json"), Noon.AddMinutes(-1).UtcDateTime);
+        GivenMarker(pid, session, home);
+        File.SetLastWriteTimeUtc(Path.Combine(home ?? ClaudeHome, "sessions", $"{pid}.json"), Noon.AddMinutes(-1).UtcDateTime);
+    }
+
+    /// <summary>A transcript with no live marker beside it: a session that ended.</summary>
+    private static void GivenEndedTranscript(string session, string home, DateTimeOffset? writtenAt = null)
+    {
+        var project = Directory.CreateDirectory(Path.Combine(home, "projects", "D--worktrees-herdr-Backlog-e"));
+        var path = Path.Combine(project.FullName, $"{session}.jsonl");
+
+        File.WriteAllLines(path,
+        [
+            $$"""{"type":"user","sessionId":"{{session}}","cwd":"D:\\worktrees\\herdr\\Backlog\\e","gitBranch":"herdr/e"}"""
+        ]);
+        File.SetLastWriteTimeUtc(path, (writtenAt ?? Noon.AddHours(-1)).UtcDateTime);
+    }
+
+    /// <summary>The source as a host composes it, over this test's ~/.claude and herdr app home.</summary>
+    private Task<AgentSessionCatalog> AccountSource(AgentSessionQuery query) =>
+        new LocalAgentSessionSource(
+                ClaudeHome,
+                Path.Combine(_temp.Path, ".copilot"),
+                MachineId,
+                Machine,
+                new FakeTimeProvider(Noon),
+                claudeFolders: new HerdrClaudeFolders(ClaudeHome, HerdrAppHome).Current)
+            .GetSessionsAsync(query, TestContext.Current.CancellationToken);
+
+    /// <summary>herdr's Backlog settings, as the Agents tab writes them, with one account.</summary>
+    private void GivenAccounts(string configDir)
+    {
+        var backlog = Directory.CreateDirectory(Path.Combine(HerdrAppHome, "backlog"));
+
+        File.WriteAllText(Path.Combine(backlog.FullName, "agent-settings.json"), $$"""
+            {
+              "folders": {},
+              "accounts": [{ "id": "work", "name": "Work", "provider": "claude", "configDir": "{{configDir.Replace('\\', '/')}}" }],
+              "agentAccounts": {},
+              "repositories": { "JSdotNet/Backlog": "work" },
+              "agents": { "mode": "acceptEdits", "pluginCache": false, "account": null },
+              "entries": { "mode": "acceptEdits", "pluginCache": false, "account": null }
+            }
+            """);
     }
 
     /// <summary>hc as a table of recorded answers; an argument line it has none for is

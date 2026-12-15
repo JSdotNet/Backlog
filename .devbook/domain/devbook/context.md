@@ -4,7 +4,8 @@
 index: root
 type: context
 c4: [backlog.desktop.devbook]
-related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md]
+related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md, .devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md, .devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md, .devbook/domain/devbook/features.md#c4-zoom-navigation, .devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md, .devbook/arc42/02-constraints.md#technical-constraints, .devbook/domain/devbook/features.md#repository-devbook-areas]
+code: [src/Modules/Devbook/Backlog.Modules.Devbook.Adapters, src/Modules/Devbook/Backlog.Modules.Devbook.Abstractions]
 ```
 
 Devbook reads the devbook folders a repository carries beside its code: their
@@ -38,6 +39,121 @@ Outside it:
 - the work items a chapter links to, which [Work](../work/domain.task.md#task) answers;
 - gathering chapters under planned work, which
   [Work](../work/domain.plan.md#roadmap-item) answers.
+
+The Devbook component of the desktop app reads a repository's devbook folders,
+from a clone or a branch snapshot, and draws their chapters in the Devbook pane. It
+owns the devbook database the app builds in its own storage (local ADR 0015) and
+the C4 zoom surface over `workspace.dsl` (local ADR 0046). Where the folders are on
+disk is answered by its own `DevbookFolderSource`, over clones and branch
+snapshots. A record's workflow state lives in Backlog's subject store (local ADR 0044). Chapter 05's
+[Desktop App](../../arc42/05-building-block-view.md#desktop-app) section describes the
+database tables and the Brain's use of the same builder.
+
+**Devbook Database**
+
+- **Markdown is canonical and the layer over it is generated.** All of these are derived:
+  - the graph between chapters;
+  - the resolved reading outline;
+  - the retrieval indexes;
+  - the diagram artifact index;
+  - the click demo index;
+  - the C4 nodes and edges.
+
+  Nothing derived is authoritative, and nothing authored lives only in the derived layer.
+- **One generated SQLite database per repository path, in the app's storage.** It
+  sits at `_databases/<name>-<hash>/devbook.db` under the devbook cache folder the
+  branch snapshots use, keyed by the repository root's absolute path. It is
+  outside every repository, so nothing about it is committed or needs ignoring,
+  and a repository the app reads is left as it was found. It is per path, so two
+  worktrees of one repository, and a branch snapshot, each get their own.
+- **The authored half stays text.** The Structurizr C4 workspace is committed and
+  reviewed in diffs. It is `workspace.dsl` in the arc42 folder, with any files it
+  includes from its `c4/` folder.
+  Only what a generator produces goes into the database.
+  - Diagrams are mermaid fences in the chapters. Archify is retired (local ADR 0057),
+    so no specification or rendered page sits beside them.
+  - The reading order is not authored either. Both writers derive it the way the
+    devbook generator does, from `index: root`, the folder's convention root and the
+    numbers in filenames (local ADR 0016).
+  - The C4 workspace's derived half is its graph. Both writers add an `element` node per
+    element and a `view` node per view, with `contains` and `relationship` edges, plus
+    `embeds`, `c4` and `c4-touches` edges.
+  - The app draws each view from the DSL on demand, so no rendering of it is stored.
+- **Structural first, semantic optional.** The structural tier is deterministic and
+  builds offline. Embeddings are keyed by chapter content hash, need a model, and
+  are versioned by it. A reader must work correctly with the semantic tier absent,
+  falling back to full-text search.
+
+  The app fills the semantic tier after each check, through the
+  Foundry deployment `text-embedding-3-small`. It embeds only the chapter texts the
+  database has no vector for and carries the rest across a rebuild. With no deployment
+  configured it calls nothing.
+- **The app builds it.** A C# builder beside the reader parses the folders the
+  way the devbook generator does and writes every table; the reader stays
+  read-only. `tools/devbook/build-database.mjs` remains as CI's build check. It is
+  also the reference a comparison test holds the C# builder to, row for row, on
+  this repository's own corpus, which keeps the two parsers in step. A chapter the
+  app has just edited is still treated as drifted, and served from its markdown
+  until the next check rebuilds.
+
+  The writers differ on purpose in one place. A Brain kept in OneDrive's Files
+  On-Demand is all reparse-point placeholders: the C# builder indexes a cloud-only
+  file by its name alone, unread, and the Node writer skips every reparse point, as
+  the generator's walk does. Matching it would mean changing the generator, which
+  `devbook:update` owns, and opening a placeholder downloads it. The parity test's
+  Brain fixture is plain files, where the two agree. A devbook release that changes
+  the parse fails the parity test, and the pull request taking it ports the change.
+- **Refresh is an optimisation, never a precondition.** The app's own write
+  triggers nothing. A background check runs when a repository's database is first
+  asked for, and again after a quiet interval. It stats each file against its row
+  and rebuilds the whole database when anything differs, and the read that
+  triggered it never waits. **Nothing runs on startup** for a repository. A watcher
+  for repositories and an idle pass for repositories nobody has opened remain
+  unbuilt optimisations.
+
+The Brain is the one folder that is watched, because its notes change from outside
+the app through the folder's own sync:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Watching: App starts and asks for the first check
+    [*] --> Polling: Folder missing at start
+    Polling --> Watching: Folder appears (looked for every 30 s)
+    Watching --> Settling: A note changes
+    Settling --> Settling: Another change within 10 s
+    Settling --> Watching: 10 s quiet, one check, rebuild, open pane reloads
+    Watching --> Watching: Setting names another folder (the watch moves)
+    Watching --> [*]: Setting cleared
+```
+
+- **The Brain is built the same way, under its own convention** (local ADR
+  0026). Its database sits under `_databases/`, keyed by the Brain folder's
+  absolute path. Nothing derived is written into the folder, which is often
+  synced. Its folders are the areas its `CONVENTIONS.md` declares, then every
+  other top folder holding a note, minus the folders it lists under `Ignore`.
+- **A OneDrive placeholder is indexed by its name.** While its content is still in
+  the cloud it is not opened, since opening it would download it. Once the sync
+  client hydrates it, the changed attributes make the database stale, and the next
+  build reads the note's `meta` and text.
+
+A reader degrades in defined steps rather than on or off:
+
+```mermaid
+flowchart TB
+    Read["A reader asks for a chapter"] --> Db{"Database present,\nreadable, unlocked?"}
+    Db -->|no| Md["Read the markdown"]
+    Db -->|yes| Schema{"Schema version\nrecognised?"}
+    Schema -->|"no: ignore the database"| Md
+    Schema -->|yes| Row{"File matches\nits row?"}
+    Row -->|yes| Current["Serve the current row"]
+    Row -->|"no: drifted"| Md
+```
+
+- **Browsing always works.** Every failed step ends in the markdown.
+- **Search is the one exception.** Without an index it is unavailable and says so,
+  because scanning the corpus per query is a hang, not a fallback.
+- **One artifact, every channel.** Desktop, mobile and the IDE extensions read the
+  same schema rather than each carrying its own markdown parser.
 
 ## Devbook editing
 
@@ -175,3 +291,38 @@ Agents reach this context through the [MCP channel](../../arc42/05-building-bloc
 - `SyncDirectionTools`: `list_sync_directions`.
 
 All three are always listed. `DecisionTools` and `SyncDirectionTools` compose two contexts: the state, notes and directions are Devbook's, and the `repository` a call names resolves through [Work](../work/context.md#over-mcp)'s `IRepositoryDirectory`. They only combine calls; no rule of either context lives in them.
+
+## Interfaces
+
+- **The Devbook pane:** `DevbookPane`, which the shell offers. Its architecture
+  section is always the C4 zoom surface.
+- **The pane mode:** `IDevbookPaneMode` in `Backlog.Modules.Devbook.Contracts.UI`,
+  the one extension point the Brain's screens conform to. The viewer they read a
+  note with is the shared `DevbookMarkdownView` in `Backlog.UI.Components`.
+- **The ports:** `IDevbookFolderSource`, `IDevbookSubjectStateStore` and the other
+  interfaces in `Backlog.Modules.Devbook.Abstractions`, with the switch keys in
+  `DevbookFeatures`.
+- **The database:** `DevbookDatabaseBuilder` and `DevbookDatabaseRefresher` in
+  `Backlog.Modules.Devbook.Adapters`, and the read-only `DevbookDatabase`, with
+  `IDevbookDatabaseRefresher`, in `Backlog.Modules.Devbook.Contracts.Database`.
+- **The Code level:** `CSharpCodeReader` in the adapters' `Roslyn/`, which reads the C#
+  types under a building block's `code` folders.
+
+## Structure
+
+| Project | Holds |
+| --- | --- |
+| `Backlog.Modules.Devbook.Abstractions` | The ports, and the reading rules the builder and the pane share |
+| `Backlog.Modules.Devbook.UI` | The pane and its panels, the C4 surface among them |
+| `Backlog.Modules.Devbook.Contracts.UI` | What the pane publishes to a mode from another context: `IDevbookPaneMode`, the atlas and Lobes, the scope, and the chapter content, editor and parser (local ADR 0073 §9) |
+| `Backlog.Modules.Devbook` | The chapter format, its parser and the write guard, and the remark rules (local ADR 0074 §3) |
+| `Backlog.Modules.Devbook.Adapters` | The database builder and refresher, search, the folder and scenario readers, the C# code reader, the remark store's notification decorator and the devbook MCP tool groups (local ADR 0074 §2) |
+| `Backlog.Modules.Devbook.Contracts.Database` | The devbook database's reader published to other contexts: `DevbookDatabase`, `DevbookDatabaseLocation`, the row records and `IDevbookDatabaseRefresher` |
+
+`code` names `Backlog.Modules.Devbook.Adapters` and `Backlog.Modules.Devbook.Abstractions`,
+so the Code level of this component lists those two projects' types, and the generated
+component reads its description from the first project's `<Description>`. The
+Abstractions project holds the block's two aggregates, a reading note and a record's
+workflow state:
+
+![Code — Devbook](c4:backlog-desktop-devbook-code)

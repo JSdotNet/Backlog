@@ -1062,9 +1062,18 @@ public static class C4LayoutEngine
                 var over = lane * DetourLaneSpacing;
                 var under = (laneCount - 1 - lane) * DetourLaneSpacing;
 
+                // A detour is checked against its own two cards as well. Each end sits
+                // on its card's edge, which the check's inset keeps from counting, but
+                // a curve that leaves one card's top and comes down on a card below it
+                // can swing back across the card it left — the Order to Money line on
+                // the Code level's Order tab went over its line and down through
+                // Order's own corner — and the obstacles leave both cards out.
+                var ends = new List<C4PlacedNode>(obstacles.Count + 2) { from, to };
+                ends.AddRange(obstacles);
+
                 foreach (var candidate in Detours(from, to, obstacles, vertical, shift, over, under))
                 {
-                    if (Crosses(candidate.X1, candidate.Y1, candidate.C1X, candidate.C1Y, candidate.C2X, candidate.C2Y, candidate.X2, candidate.Y2, obstacles)) continue;
+                    if (Crosses(candidate.X1, candidate.Y1, candidate.C1X, candidate.C1Y, candidate.C2X, candidate.C2Y, candidate.X2, candidate.Y2, ends)) continue;
 
                     (x1, y1, c1x, c1y, c2x, c2y, x2, y2) =
                         (candidate.X1, candidate.Y1, candidate.C1X, candidate.C1Y, candidate.C2X, candidate.C2Y, candidate.X2, candidate.Y2);

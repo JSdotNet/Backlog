@@ -135,6 +135,55 @@ public sealed class DevbookStoreJournalTests : IDisposable
     }
 
     [Fact]
+    public async Task Restoring_a_resolve_keeps_the_passage_the_remark_was_left_on()
+    {
+        DevbookAnnotation note;
+        using (ChangeContext.Begin(ChangeActor.Person, "noting"))
+        {
+            note = _remarks.Add(Repository, Chapter, 0, Host, quote: "the numbers hold");
+            _remarks.Edit(note.Id, "Check the numbers.");
+        }
+
+        var agent = Agent("devbook_resolve_note", () => _remarks.SetResolved(note.Id, true));
+
+        await _restore.RestoreAsync(agent.Id, NoOverrides, Token);
+
+        Assert.Equal("the numbers hold", Assert.Single(new DevbookAnnotationStore(_temp.Path).List(Repository, Chapter)).Quote);
+    }
+
+    /// <summary>Removing the resolved notes is a write of the agent's change set
+    /// like any other: restoring it brings each removed note back as it was,
+    /// still resolved, and leaves the open one alone.</summary>
+    [Fact]
+    public async Task Restoring_a_removal_of_resolved_notes_brings_them_back()
+    {
+        DevbookAnnotation open;
+        DevbookAnnotation done;
+        using (ChangeContext.Begin(ChangeActor.Person, "noting"))
+        {
+            open = _remarks.Add(Repository, Chapter, 0, Host);
+            _remarks.Edit(open.Id, "Still open.");
+            done = _remarks.Add(Repository, Chapter, 1, Host);
+            _remarks.Edit(done.Id, "Dealt with.");
+            _remarks.SetResolved(done.Id, true);
+        }
+
+        var agent = Agent(
+            "devbook_remove_resolved_notes",
+            () => DevbookResolvedRemarks.Remove(_remarks, _remarks.List(Repository, Chapter)));
+        Assert.Equal([open.Id], _remarks.List(Repository, Chapter).Select(remark => remark.Id));
+
+        var outcome = await _restore.RestoreAsync(agent.Id, NoOverrides, Token);
+
+        Assert.Equal(1, outcome.Restored);
+        var restored = _remarks.Find(done.Id)!;
+        Assert.Null(restored.DeletedAt);
+        Assert.True(restored.Resolved);
+        Assert.Equal("Dealt with.", restored.Body);
+        Assert.Equal(2, _remarks.List(Repository, Chapter).Count);
+    }
+
+    [Fact]
     public async Task A_remark_edited_since_is_a_conflict_kept_as_it_is()
     {
         DevbookAnnotation note;

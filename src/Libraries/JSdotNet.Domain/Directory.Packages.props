@@ -30,7 +30,7 @@
   -->
   <ItemGroup>
     <PackageVersion Include="Microsoft.AspNetCore.Components.Forms" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Validation" Version="11.0.0" />
   </ItemGroup>
 

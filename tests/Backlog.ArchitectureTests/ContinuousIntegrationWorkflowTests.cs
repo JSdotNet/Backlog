@@ -743,21 +743,32 @@ public class ContinuousIntegrationWorkflowTests
     /// <summary>
     /// <c>build-database.mjs</c> needs <c>node:sqlite</c> (Node 22.5+), so each
     /// devbook job sets Node up before it runs node, rather than taking whatever
-    /// the runner image ships.
+    /// the runner image ships. A job that runs no node, such as the C4 job that runs
+    /// its generators through <c>dotnet dnx</c>, has nothing to set up.
     /// </summary>
     [Fact]
     public void Every_devbook_metadata_job_sets_up_node_before_running_it()
     {
-        foreach (var job in Jobs(File.ReadAllLines(WorkflowPath("devbook-metadata.yml"))))
+        var jobs = Jobs(File.ReadAllLines(WorkflowPath("devbook-metadata.yml"))).ToArray();
+        var nodeJobs = 0;
+
+        foreach (var job in jobs)
         {
             var setup = job.Lines.FindIndex(line => line.Contains("uses: actions/setup-node@", StringComparison.Ordinal));
             var firstNode = job.Lines.FindIndex(line => line.TrimStart().StartsWith("run: node ", StringComparison.Ordinal));
 
-            Assert.True(firstNode >= 0, $"devbook-metadata.yml: '{job.Name}' runs no node command.");
+            if (firstNode < 0)
+            {
+                continue;
+            }
+
+            nodeJobs++;
             Assert.True(
                 setup >= 0 && setup < firstNode,
                 $"devbook-metadata.yml: '{job.Name}' runs node without an actions/setup-node step before it.");
         }
+
+        Assert.True(nodeJobs > 0, "devbook-metadata.yml: no job runs a node command, so the check read nothing.");
     }
 
     /// <summary>

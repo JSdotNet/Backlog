@@ -213,7 +213,8 @@ public sealed record DevbookNoteReplyPayload(
 
 /// <summary>
 /// One note as <c>devbook.decision@1</c> answers it:
-/// <c>{ id, address, kind, status, body, by, at, replies }</c>.
+/// <c>{ id, address, kind, status, body, by, at, replies }</c>, and <c>quote</c>
+/// when the note holds one.
 /// <para>
 /// The names are pinned with <see cref="JsonPropertyNameAttribute"/> rather than
 /// left to the options' naming policy, for the reason
@@ -228,6 +229,9 @@ public sealed record DevbookNoteReplyPayload(
 /// <c>flag</c>.</param>
 /// <param name="Status"><c>open</c> or <c>resolved</c>.</param>
 /// <param name="At">When it was posted, ISO 8601 UTC.</param>
+/// <param name="Quote">The passage the reader had selected when they left the note.
+/// Backlog answers it ahead of the upstream contract, as an optional key omitted when
+/// there is none, so a caller reading the eight keys is unmoved.</param>
 public sealed record DevbookNotePayload(
     [property: JsonPropertyName("id")] string Id,
     [property: JsonPropertyName("address")] string Address,
@@ -236,7 +240,8 @@ public sealed record DevbookNotePayload(
     [property: JsonPropertyName("body")] string Body,
     [property: JsonPropertyName("by")] string By,
     [property: JsonPropertyName("at")] string At,
-    [property: JsonPropertyName("replies")] IReadOnlyList<DevbookNoteReplyPayload> Replies)
+    [property: JsonPropertyName("replies")] IReadOnlyList<DevbookNoteReplyPayload> Replies,
+    [property: JsonPropertyName("quote"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Quote = null)
 {
     internal const string Open = "open";
     internal const string Resolved = "resolved";
@@ -256,7 +261,8 @@ public sealed record DevbookNotePayload(
             body,
             remark.Author,
             DevbookDecisionPayload.Utc(remark.CreatedAt),
-            [.. replies.Select(reply => new DevbookNoteReplyPayload(reply.By, reply.At, reply.Body))]);
+            [.. replies.Select(reply => new DevbookNoteReplyPayload(reply.By, reply.At, reply.Body))],
+            remark.Quote);
     }
 }
 
@@ -264,13 +270,18 @@ public sealed record DevbookNotePayload(
 public sealed record DevbookNotesPayload(
     [property: JsonPropertyName("notes")] IReadOnlyList<DevbookNotePayload> Notes);
 
+/// <summary><c>devbook_remove_resolved_notes</c>' answer: <c>{ removed }</c>, the
+/// ids of the notes it removed, empty when none was resolved.</summary>
+public sealed record DevbookRemovedNotesPayload(
+    [property: JsonPropertyName("removed")] IReadOnlyList<string> Removed);
+
 /// <summary>
 /// What <c>devbook_post_note</c> and <c>devbook_resolve_note</c> answer: the note,
 /// or <c>{ refused, message }</c>.
 /// <para>
 /// One type with a converter, as <see cref="DevbookStatePayload"/> is, because
-/// which keys appear is part of the answer: a note is its eight keys and nothing
-/// else, a refusal its two.
+/// which keys appear is part of the answer: a note is its eight keys, and
+/// <c>quote</c> when it holds one, and nothing else; a refusal its two.
 /// </para>
 /// </summary>
 [JsonConverter(typeof(DevbookNoteAnswerConverter))]

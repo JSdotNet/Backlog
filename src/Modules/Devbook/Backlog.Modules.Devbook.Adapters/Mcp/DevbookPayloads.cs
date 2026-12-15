@@ -52,6 +52,8 @@ public sealed record KnowledgeChaptersPayload(string Repository, string Reposito
 /// fence. Drafts and tombstones never reach this shape. <c>Kind</c> is one of
 /// devbook's note kinds — <c>comment</c>, <c>question</c>, <c>suggestion</c> or
 /// <c>flag</c> — last on the line so a caller reading the older shape is unmoved.
+/// <c>Quote</c> is the passage the reader had selected inside the block when they
+/// left the note, or null when nothing was; it trails <c>Kind</c> for the same reason.
 /// </summary>
 public sealed record ChapterNotePayload(
     Guid Id,
@@ -61,7 +63,8 @@ public sealed record ChapterNotePayload(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     bool Resolved,
-    string Kind = "comment");
+    string Kind = "comment",
+    string? Quote = null);
 
 /// <summary>
 /// One block of a chapter, at the index its notes are anchored to.

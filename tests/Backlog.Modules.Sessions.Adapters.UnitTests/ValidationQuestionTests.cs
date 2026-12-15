@@ -133,7 +133,7 @@ public sealed class ValidationQuestionTests : IDisposable
 
         var body = Assert.Single(_notifications.Published).Draft.BodyMarkdown!;
         Assert.DoesNotContain("## Review links", body, StringComparison.Ordinal);
-        Assert.StartsWith("## Handoff\n\nCheck the toast.\n", body, StringComparison.Ordinal);
+        Assert.EndsWith("## Handoff\n\nCheck the toast.\n", body, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -216,11 +216,11 @@ public sealed class ValidationQuestionTests : IDisposable
 
         var (pulled, plain) = (_notifications.Published[0].Draft, _notifications.Published[1].Draft);
 
-        Assert.Contains("mark the pull request ready for review", pulled.Summary, StringComparison.Ordinal);
+        Assert.Contains("marks the pull request ready for review", pulled.Summary, StringComparison.Ordinal);
         Assert.DoesNotContain("still", pulled.Summary, StringComparison.Ordinal);
         Assert.InRange(pulled.Summary!.Length, 1, 180);
 
-        Assert.Equal("The run reached Personal Validation. Your answer is recorded on the run; the pull request is still opened at the desktop.", plain.Summary);
+        Assert.Equal("Ready not reported · 0 stages · no screenshots. The pull request is still opened at the desktop.", plain.Summary);
         Assert.DoesNotContain("## Pull request", plain.BodyMarkdown, StringComparison.Ordinal);
     }
 
@@ -541,13 +541,14 @@ public sealed class ValidationQuestionTests : IDisposable
             + "- **Scope** · done: Two defects, one change.\n"
             + "- **Review** · done: No findings.\n"
             + "- **Verify** · skipped: No runtime change.\n\n"
+            + "*No screenshots were reported: nothing on this run was verified on screen.*\n\n"
             + "## Handoff\n\n"
             + "Held at the gate.\n",
             Assert.Single(_notifications.Published).Draft.BodyMarkdown);
     }
 
     [Fact]
-    public async Task A_stage_after_the_gate_or_one_reported_without_output_takes_no_line()
+    public async Task A_stage_after_the_gate_takes_no_line_and_one_reported_without_output_says_no_evidence_was_reported()
     {
         var surface = Surface();
         var run = await Start(surface, stages: FullStages);
@@ -558,10 +559,68 @@ public sealed class ValidationQuestionTests : IDisposable
         await surface.UpdateStageAsync(Worktree, run, FullGate, "in_progress", output: "Held at the gate.", cancellationToken: Cancellation);
 
         var body = Assert.Single(_notifications.Published).Draft.BodyMarkdown!;
-        Assert.StartsWith("## Stages\n\n- **Review** · blocked: Waiting on the coordinator.\n\n## Handoff\n", body, StringComparison.Ordinal);
-        Assert.DoesNotContain("Scope", body, StringComparison.Ordinal);
+        Assert.StartsWith(
+            "## Stages\n\n- **Scope** · done: no evidence was reported.\n- **Review** · blocked: Waiting on the coordinator.\n\n"
+            + "*No screenshots were reported: nothing on this run was verified on screen.*\n\n## Handoff\n",
+            body,
+            StringComparison.Ordinal);
         Assert.DoesNotContain("Not yet.", body, StringComparison.Ordinal);
         Assert.DoesNotContain("## Ready", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_summary_states_ready_the_stages_without_evidence_verify_and_the_screenshots()
+    {
+        var surface = Surface();
+        var run = await Start(surface, stages: FullStages);
+        await surface.UpdateStageAsync(Worktree, run, 0, "done", cancellationToken: Cancellation);
+        await surface.UpdateStageAsync(Worktree, run, 1, "done", output: "No findings.", cancellationToken: Cancellation);
+        await surface.UpdateStageAsync(Worktree, run, 2, "skipped", output: "No runtime change.", cancellationToken: Cancellation);
+        await surface.UpdateStageAsync(Worktree, run, 4, "done", output: "Open assumption: the size port answers.", cancellationToken: Cancellation);
+
+        await surface.UpdateStageAsync(Worktree, run, FullGate, "in_progress", output: "Held at the gate.", cancellationToken: Cancellation);
+
+        Assert.Equal(
+            "Ready reported · 3 stages, 1 without evidence · Verify skipped · no screenshots. The pull request is still opened at the desktop.",
+            Assert.Single(_notifications.Published).Draft.Summary);
+    }
+
+    [Fact]
+    public async Task The_pull_request_size_read_within_the_budget_is_listed_under_changes_and_in_the_summary()
+    {
+        var pulls = new FixedPullRequestState(SessionPullRequestState.Draft);
+        pulls.Sizes[("JSdotNet/Backlog", 1710)] = new SessionPullRequestSize(120, 14);
+        var surface = Surface(pullRequests: pulls);
+        var run = await Start(surface);
+
+        await surface.UpdateStageAsync(
+            Worktree, run, Gate, "in_progress",
+            output: "Check the toast.",
+            links: [new("Draft PR", "https://github.com/JSdotNet/Backlog/pull/1710", null)],
+            cancellationToken: Cancellation);
+
+        var draft = Assert.Single(_notifications.Published).Draft;
+        Assert.StartsWith(
+            "## Pull request\n\n- [Draft PR](https://github.com/JSdotNet/Backlog/pull/1710)\n\n## Changes\n\n- Draft PR: +120 −14 lines\n",
+            draft.BodyMarkdown,
+            StringComparison.Ordinal);
+        Assert.Contains("+120 −14 lines", draft.Summary, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_pull_request_whose_size_is_not_read_says_so_under_changes()
+    {
+        var surface = Surface();
+        var run = await Start(surface);
+
+        await surface.UpdateStageAsync(
+            Worktree, run, Gate, "in_progress",
+            links: [new("Draft PR", "https://github.com/JSdotNet/Backlog/pull/1711", null)],
+            cancellationToken: Cancellation);
+
+        var draft = Assert.Single(_notifications.Published).Draft;
+        Assert.Contains("## Changes\n\n- Draft PR: size not read; its files are on the pull request.\n", draft.BodyMarkdown, StringComparison.Ordinal);
+        Assert.DoesNotContain("lines", draft.Summary, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1148,6 +1207,11 @@ public sealed class ValidationQuestionTests : IDisposable
 
             return Fails is { } failure ? Task.FromException<SessionPullRequestState?>(failure) : Task.FromResult(state);
         }
+
+        public Dictionary<(string Repository, int Number), SessionPullRequestSize> Sizes { get; } = [];
+
+        public Task<SessionPullRequestSize?> SizeAsync(string repository, int number, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Sizes.GetValueOrDefault((repository, number)));
     }
 
     /// <summary>GitHub at its boundary, slow: every read answers <see cref="State"/> at once,

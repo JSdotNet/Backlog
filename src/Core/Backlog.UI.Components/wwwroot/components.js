@@ -8228,7 +8228,12 @@
     // prompted it rather than from the block's corner. The remark is still
     // anchored to a block (ADR 0011): pressing the button asks the view for a
     // remark on the block the selection starts in, through the same path the
-    // corner button takes, and the selected text goes nowhere.
+    // corner button takes. The selected text goes with it as the remark's quote,
+    // clipped to that block's own text — never its corner controls — with its
+    // items and cells kept apart. Shaping it (one line, the length cap) is
+    // DevbookAnnotation.QuoteOf's alone, so the cap has one home. The
+    // corner button asks for the same quote through quote(), from the selection
+    // as it stood when the pointer went down on it, since the press may collapse it.
     //
     // One button and one set of document listeners for every view attached,
     // held only while one is. The button is placed beside the end of the
@@ -8262,11 +8267,20 @@
         const findFrames = 10;
         const GAP = 6;
         const EDGE = 8;
+        // What a block row holds besides its text: the corner controls, and the
+        // remarks and proposals drawn beside it. None of it is the passage.
+        const NOT_PASSAGE = '.md-block__affordances, .md-block-row__notes, .md-comments';
+        // Elements whose text a reader sees as separate from the next: a list's
+        // items, a table's cells, a line break. The markup has no whitespace
+        // between them, so a space is put after each before the text is read.
+        const SEPARATE = 'p, li, dt, dd, h1, h2, h3, h4, h5, h6, tr, td, th, pre, blockquote, div, br';
 
         let button = null;
         let current = null;
         let frame = 0;
         let pointerHeld = false;
+        // The selection as it stood when a pointer last went down, and on what.
+        let pressed = null;
 
         const find = (id) => document.querySelector(`[data-md-select="${CSS.escape(id)}"]`);
 
@@ -8286,7 +8300,7 @@
             if (!target) return;
 
             const state = views.get(target.id);
-            state?.ref?.invokeMethodAsync('CommentOnSelectionAsync', target.index).catch(() => undefined);
+            state?.ref?.invokeMethodAsync('CommentOnSelectionAsync', target.index, target.quote ?? null).catch(() => undefined);
         };
 
         const ensureButton = () => {
@@ -8313,6 +8327,32 @@
             return button;
         };
 
+        // The selected text inside one block row's passage: the range clipped to the
+        // row's block, with the corner controls and any remark markup left out and
+        // a space after each item, cell or paragraph. Null when the range does not
+        // reach the block or holds no words there. Not collapsed or capped here:
+        // the store's QuoteOf does that, once.
+        const quoteOf = (range, row) => {
+            const block = row?.querySelector(':scope > .md-block');
+            if (!block || !range || range.collapsed || !range.intersectsNode(block)) return null;
+
+            const whole = document.createRange();
+            whole.selectNodeContents(block);
+            const clipped = range.cloneRange();
+            if (clipped.compareBoundaryPoints(Range.START_TO_START, whole) < 0) {
+                clipped.setStart(whole.startContainer, whole.startOffset);
+            }
+            if (clipped.compareBoundaryPoints(Range.END_TO_END, whole) > 0) {
+                clipped.setEnd(whole.endContainer, whole.endOffset);
+            }
+
+            const fragment = clipped.cloneContents();
+            fragment.querySelectorAll(NOT_PASSAGE).forEach((node) => node.remove());
+            fragment.querySelectorAll(SEPARATE).forEach((node) => node.after(' '));
+            const text = fragment.textContent ?? '';
+            return text.trim() ? text : null;
+        };
+
         // The view, row and block index the selection starts in, or null when it
         // starts outside every attached view, outside a block, in a block that
         // takes no remark (a review note draws no corner button), or in a remark.
@@ -8337,7 +8377,7 @@
             if (!row.querySelector(':scope > .md-block > .md-block__affordances > .md-block__comment')) return null;
 
             const index = Number.parseInt(row.getAttribute('data-block') ?? '', 10);
-            return Number.isInteger(index) ? { id, view, index, range } : null;
+            return Number.isInteger(index) ? { id, view, row, index, range } : null;
         };
 
         const place = (range, view) => {
@@ -8375,7 +8415,7 @@
                 return;
             }
 
-            current = { id: found.id, index: found.index };
+            current = { id: found.id, index: found.index, quote: quoteOf(found.range, found.row) };
             place(found.range, found.view);
         };
 
@@ -8384,6 +8424,13 @@
         };
 
         const onPointerDown = (event) => {
+            // Capture phase, so the selection is still the reader's: a press on a
+            // block's corner button may collapse it before the click lands.
+            const selection = window.getSelection?.();
+            pressed = selection && selection.rangeCount > 0 && !selection.isCollapsed
+                ? { range: selection.getRangeAt(0).cloneRange(), on: event.target }
+                : null;
+
             if (button && event.target instanceof Node && button.contains(event.target)) return;
             pointerHeld = true;
             hide();
@@ -8411,7 +8458,7 @@
             if (!found) return;
 
             event.preventDefault();
-            current = { id: found.id, index: found.index };
+            current = { id: found.id, index: found.index, quote: quoteOf(found.range, found.row) };
             press();
         };
 
@@ -8441,6 +8488,7 @@
             if (frame) cancelAnimationFrame(frame);
             frame = 0;
             pointerHeld = false;
+            pressed = null;
             hide();
             button?.remove();
             button = null;
@@ -8474,6 +8522,36 @@
 
                 if (current?.id === id) hide();
                 if (views.size === 0) unlisten();
+            },
+
+            // The quote for a remark started from block `index`'s corner button:
+            // the live selection when it reaches that block, else the one held
+            // when the pointer went down on that block's row, else null. Read
+            // once — a later press starts from what is selected then.
+            quote(id, index) {
+                const view = views.get(id)?.view;
+                // This view's own row, not one of a view drawn inside its blocks.
+                const row = view
+                    ? [...view.querySelectorAll(`.md-block-row[data-block="${Number(index)}"]`)]
+                        .find((candidate) => candidate.closest('[data-md-select]') === view)
+                    : null;
+                const held = pressed;
+                pressed = null;
+                if (!row) return null;
+
+                const selection = window.getSelection?.();
+                const live = selection && selection.rangeCount > 0 && !selection.isCollapsed
+                    ? quoteOf(selection.getRangeAt(0), row)
+                    : null;
+                if (live) return live;
+
+                // Only a press on this row's own corner button: any other press
+                // in the row may have been the reader deselecting those words.
+                const corner = held?.on instanceof Element ? held.on : held?.on?.parentElement;
+                const button = corner?.closest('.md-block__comment');
+                return button && row.contains(button) && button.closest('.md-block-row[data-block]') === row
+                    ? quoteOf(held.range, row)
+                    : null;
             }
         };
     })();

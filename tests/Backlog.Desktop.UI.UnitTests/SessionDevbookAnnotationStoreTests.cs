@@ -83,6 +83,16 @@ public sealed class SessionDevbookAnnotationStoreTests
         Assert.Single(store.List("JSdotNet/Backlog", remark.ChapterPath));
     }
 
+    [Fact]
+    public void A_remark_keeps_the_passage_selected_as_one_line()
+    {
+        var store = new SessionDevbookAnnotationStore(_time);
+
+        var remark = store.Add("JSdotNet/Backlog", Decision, 0, "DEV-TOWER", quote: "  the index\n says  where ");
+
+        Assert.Equal("the index says where", store.Find(remark.Id)!.Quote);
+    }
+
     private static IDevbookFolderSource Arc42At(string path) => Configured((".arc42", path));
 
     // ---- kind, branch and import: the file store's rules, held here too ---------

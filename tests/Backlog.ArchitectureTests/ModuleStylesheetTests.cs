@@ -206,6 +206,7 @@ public class ModuleStylesheetTests
             // column sits.
             [
                 ".devbook-stack__section:has(> .tech-devbook-pane)",
+                ".devbook-stack__section:not([hidden]):has(> .domain-view .context-map-page--fit)",
                 ".devbook-stack__section > .folder-devbook",
                 ".devbook-stack__section > .devbook-pane--arc42 .arc42-devbook-layout.arc42-devbook-layout--record",
                 ".devbook-stack__section > .devbook-pane--arc42 .arc42-devbook-layout--record > .devbook-record-model",

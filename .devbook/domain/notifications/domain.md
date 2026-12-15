@@ -269,7 +269,7 @@ informational. Severity never limits who may answer.
 
 ```meta
 type: enum
-related: [.devbook/arc42/08-crosscutting-concepts.md#notifications]
+related: [.devbook/domain/notifications/context.md]
 ```
 
 ```mermaid

@@ -24,6 +24,9 @@ namespace Backlog.Modules.Devbook.Adapters.Roslyn;
 /// <c>using</c>, global usings included. A name still ambiguous after that is
 /// left out rather than guessed. A member that shares a type's name is counted
 /// as a use: telling them apart needs the semantic model this reader never builds.
+/// A use is read as inheritance when the name is a base type, as holding when it sits
+/// in a field's or a property's declared type or a record's positional parameters,
+/// and as a reference otherwise; a pair named more than one way keeps the first.
 /// </para>
 /// </summary>
 internal static partial class CSharpSyntaxModelBuilder
@@ -308,9 +311,13 @@ internal static partial class CSharpSyntaxModelBuilder
                 var qualifier = name.Parent is QualifiedNameSyntax qualified && qualified.Right == name ? Clean(qualified.Left.ToString()) : null;
                 if (Resolve(candidates, part, qualifier, globalUsings) is not { } target || target.Id == part.Id) continue;
 
-                var kind = baseTypes.Any(type => NamesType(type, name)) ? CodeUseKind.Inherits : CodeUseKind.References;
+                var kind = baseTypes.Any(type => NamesType(type, name)) ? CodeUseKind.Inherits
+                    : IsHeld(name, part.Declaration) ? CodeUseKind.Holds
+                    : CodeUseKind.References;
                 var key = (part.Id, target.Id);
-                if (kind == CodeUseKind.Inherits || !uses.ContainsKey(key)) uses[key] = kind;
+
+                // Inherits, then Holds, then References: the enum's order.
+                if (!uses.TryGetValue(key, out var known) || kind < known) uses[key] = kind;
             }
         }
 
@@ -319,6 +326,32 @@ internal static partial class CSharpSyntaxModelBuilder
             .OrderBy(use => use.From, StringComparer.Ordinal)
             .ThenBy(use => use.Kind)
             .ThenBy(use => use.To, StringComparer.Ordinal)];
+    }
+
+    /// <summary>Whether <paramref name="name"/> sits in the declared type of a field or
+    /// a property <paramref name="declaration"/> declares itself, or in a record's
+    /// positional parameter list — anywhere in that type, its type arguments included,
+    /// and never in an initializer or an accessor body.</summary>
+    private static bool IsHeld(SimpleNameSyntax name, MemberDeclarationSyntax declaration)
+    {
+        for (SyntaxNode node = name; node.Parent is { } parent && node != declaration; node = parent)
+        {
+            switch (parent)
+            {
+                case VariableDeclarationSyntax variable when variable.Type == node:
+                    return variable.Parent is FieldDeclarationSyntax field && field.Parent == declaration;
+                case PropertyDeclarationSyntax property when property.Type == node:
+                    return property.Parent == declaration;
+                case ParameterSyntax parameter when parameter.Type == node:
+                    return declaration is RecordDeclarationSyntax record
+                        && parameter.Parent is ParameterListSyntax list
+                        && list == record.ParameterList;
+                case MemberDeclarationSyntax or StatementSyntax or ExpressionSyntax and not TypeSyntax:
+                    return false;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Whether <paramref name="name"/> is the type <paramref name="type"/>

@@ -47,6 +47,15 @@ namespace Backlog.UI.Components.Markdown;
 /// otherwise looks for the block that does — which is what keeps a comment on
 /// its own passage when the chapter is edited above it. Null leaves the comment
 /// anchored by index alone.</param>
+/// <param name="Replies">The replies below it, oldest first — a thread, already
+/// read out of however the host stores it. <paramref name="Body"/> is then the
+/// note's own text alone, and editing it never touches these: the host re-folds
+/// them under the new text. Null or empty draws no thread.</param>
+/// <param name="Quote">The passage the reader had selected inside the block when
+/// the comment was made, as plain text, or null. Drawn above the body as a muted
+/// quote clamped to three lines, the whole of it on the title — most useful once
+/// the passage has changed and the comment no longer sits beside it. Context only:
+/// it never moves the anchor.</param>
 public sealed record MarkdownComment(
     string Id,
     int BlockIndex,
@@ -54,7 +63,40 @@ public sealed record MarkdownComment(
     string? Author = null,
     string? Timestamp = null,
     bool Resolved = false,
-    string? BlockHash = null);
+    string? BlockHash = null,
+    IReadOnlyList<MarkdownCommentReply>? Replies = null,
+    string? Quote = null);
+
+/// <summary>
+/// What a read view raises when a reader asks to start a remark: the block it goes
+/// against, and the words the reader had selected inside that block, if any.
+/// </summary>
+/// <param name="BlockIndex">Which block of the rendered list, from zero — the
+/// remark's anchor.</param>
+/// <param name="Quote">The selection, clipped to that block's text with its items
+/// and cells kept apart, or null when nothing in the block was selected or the
+/// host has no selection script. Raw: neither collapsed nor capped. The host
+/// shapes it before keeping it — the Devbook's store through
+/// <c>DevbookAnnotation.QuoteOf</c>, the one place its length is set.</param>
+public sealed record MarkdownCommentStart(int BlockIndex, string? Quote = null);
+
+/// <summary>
+/// One reply under a <see cref="MarkdownComment"/>, formatted by the host the way
+/// the comment's own timestamp is.
+/// </summary>
+/// <param name="Author">Who replied, as it should read — "You", a name, or a
+/// tool's slug, which the view reads as a name the way it reads a comment's.</param>
+/// <param name="Body">What they said: inline Markdown, line breaks kept.</param>
+/// <param name="DateTime">When, machine-readable — the ISO 8601 value as stored,
+/// worn as the <c>&lt;time&gt;</c> element's <c>datetime</c>. Null draws no time.</param>
+/// <param name="When">When, as a reader reads it — never the raw ISO string.</param>
+/// <param name="Title">The full instant, shown on hover.</param>
+public sealed record MarkdownCommentReply(
+    string? Author,
+    string Body,
+    string? DateTime = null,
+    string? When = null,
+    string? Title = null);
 
 /// <summary>Where a read view draws the remarks against its blocks.</summary>
 public enum MarkdownCommentLayout

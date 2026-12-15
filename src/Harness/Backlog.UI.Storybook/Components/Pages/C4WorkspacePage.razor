@@ -90,9 +90,9 @@ The navigation is the host's: the explorer knows nothing of chapters. Here it is
     </Story>
 
     <Story Name="The Code level"
-           Description="`C4CodeView`, level 4 of the zoom navigation: one component's types **drawn from its C# source when it is opened**, never authored (local ADR 0046 §3). Each class box carries its stereotype — the kind with its modifiers and its base list — its name, and its members, the **Public** ones or **All** of them, in UML's marks: + public, # protected, ~ internal, - private. A box lists up to eight members; past eight it lists seven and says how many more there are.
+           Description="`C4CodeView`, level 4 of the zoom navigation: one component's types **drawn from its C# source when it is opened**, never authored (local ADR 0046 §3). Each class box carries its stereotype — the kind with its modifiers and its base list — its name, and its members as the detail shows them, in UML's marks: + public, # protected, ~ internal, - private. A box lists up to eight members; past eight it lists seven and says how many more there are.
 
-Every use is an arrow, laid out by `C4LayoutEngine` as a relationship is a level up: solid where a type names another, dashed where it inherits it. **− / Fit / +** size the boxes, as they size the picture on every other level, and Fit draws them at their own size again.
+This component's code marks no domain model, so the level opens on the **Application** lens, a tab per namespace — one here, at Public, so no tab strip; **Everything** draws every type and every use as an arrow, as the level was drawn before the lenses. Arrows are laid out by `C4LayoutEngine` as a relationship is a level up: solid where a type holds another, dashed where it inherits it, and what else a type uses is the count on its badge. **− / Fit / +** size the boxes, as they size the picture on every other level, and Fit draws them at their own size again.
 
 Pick a box and the panel beside it names the files it is declared in and offers **Open in editor** where the host can open one. Under that: **Held to a reference** where the type is compared with a reference implementation — pick *DevbookDatabaseBuilder* — the **decisions it implements**, the records linked to the component, and its **technical debt**: the debt records whose title names the type, else the component's, said to be the component's. Each record opens its chapter. Backspace on the picture zooms back out to the components view."
            Code="@CodeUsage">
@@ -102,6 +102,42 @@ Pick a box and the panel beside it names the files it is declared in and offers 
                         OpenRecord="OpenRecordAsync"
                         TestId="sb-c4-code" />
             <p class="sb-state" data-testid="sb-c4-code-state">@(_codeAction ?? "nothing opened yet")</p>
+        </div>
+    </Story>
+
+    <Story Name="The Domain lens"
+           Description="Where a type's base list names `IAggregateRoot` or `AggregateRoot<T>`, the Code level opens on the **Domain** lens: one tab per aggregate root, then **Shared** for what two aggregates both hold, and **Unowned** for a marked type no root holds. A tab draws its root and what the root holds through fields, properties and positional parameters, never crossing into another root.
+
+Another root, or a shared type, held from a tab is a **stub**: a dashed box with its name alone, drawn in full in its own tab — *Customer* and *Money* on the *Order* tab. Only holding and inheriting are arrows, and never into an enum; the badge in a box's corner counts the other types it uses, and its tooltip and accessible name list them — *Order* uses *OrderStatus* and *Clock*."
+           Code="@DomainLensCode">
+        <div class="sb-c4-stage sb-c4-stage--zoom">
+            <C4CodeView Level="@SampleDomainLevel" TestId="sb-c4-code-domain" />
+        </div>
+    </Story>
+
+    <Story Name="The Application lens"
+           Description="Without a domain marker the level opens on the **Application** lens, and Domain is not offered: the public types that are not nested, **one tab per namespace** in namespace order. Each tab is titled by what its namespace adds to the one the component's namespaces share — *Sqlite*, *Sqlite.Building* — with the whole namespace as its tooltip and its accessible name. Inside a tab the arrows and badges are the Domain lens's; a use of a type in another namespace is counted on the badge.
+
+An internal or nested type shows only at the **All** detail: this sample opens at All, so `Sqlite.Building`, whose two types are internal, has a tab of its own — choose **Public** and the tab goes, as in *The Code level* above. Each lens keeps the tab last opened in it."
+           Code="@ApplicationLensCode">
+        <div class="sb-c4-stage sb-c4-stage--zoom">
+            <C4CodeView Level="@SampleCodeLevel" InitialDetail="C4CodeDetail.All" TestId="sb-c4-code-application" />
+        </div>
+    </Story>
+
+    <Story Name="A component of many namespaces"
+           Description="Past **eight** tabs a strip would run wider than the view, so the lens offers its tabs as one **Namespace** picker — **Aggregate** on the Domain lens — over the picture: each option the full namespace and how many types it holds. Up to eight, the tabs stay a strip, which scrolls inside its own row rather than widening the view. Either way each lens keeps the tab last opened in it."
+           Code="@ManyNamespacesCode">
+        <div class="sb-c4-stage sb-c4-stage--zoom">
+            <C4CodeView Level="@SampleManyNamespaces" TestId="sb-c4-code-many" />
+        </div>
+    </Story>
+
+    <Story Name="The detail control"
+           Description="**Names**, **Public** and **All** are one choice for every lens and tab: switch to *Customer*, or to Application, and the detail stays as it was. Names draws each box by its stereotype and name at the shorter height — the sample opens there, through `InitialDetail`; Public lists the public members; All lists every member and draws the private and nested types too."
+           Code="@DetailCode">
+        <div class="sb-c4-stage sb-c4-stage--zoom">
+            <C4CodeView Level="@SampleDomainLevel" InitialDetail="C4CodeDetail.Names" TestId="sb-c4-code-detail" />
         </div>
     </Story>
 
@@ -648,12 +684,129 @@ That behaviour is the whole safeguard. This reader is a second implementation of
         };
         """;
 
+    private const string DomainLensCode = """
+        <C4CodeView Level="@level" />
+
+        // The reader marks each type's part from its base list: IAggregateRoot or
+        // AggregateRoot<T> a root, IEntity or Entity<T> an entity, IValueObject a
+        // value object. A field, a property or a positional parameter is a Holds use.
+        new C4CodeType(id, name, kind, stereotype, files, publicMembers, allMembers)
+        {
+            Namespace = "Shop.Orders",
+            Role = C4CodeRole.Root
+        };
+        new C4CodeUse(order, orderLine, C4CodeUseKind.Holds);
+        """;
+
+    private const string ApplicationLensCode = """
+        <C4CodeView Level="@level" InitialDetail="C4CodeDetail.All" />
+
+        // No type is marked: the level opens on the Application lens, a tab per
+        // C4CodeType.Namespace (tab id "ns:" + namespace); a type with IsPublic
+        // false or IsNested true is drawn only at the All detail.
+        """;
+
+    private const string ManyNamespacesCode = """
+        <C4CodeView Level="@level" />
+
+        // Twelve namespaces: more than eight tabs, so the Application lens draws a
+        // SelectField of them instead of a tab strip.
+        """;
+
+    /// <summary>Twelve namespaces of a work module, two or three types each, a use
+    /// inside each: more tabs than a strip holds.</summary>
+    private static readonly C4CodeLevel SampleManyNamespaces = ManyNamespaces(
+        "Assignments", "Attachments", "Comments", "Estimates", "Filters", "History",
+        "Imports", "Labels", "Links", "Reminders", "Search", "Templates");
+
+    private static C4CodeLevel ManyNamespaces(params string[] areas)
+    {
+        var types = new List<C4CodeType>();
+        var uses = new List<C4CodeUse>();
+        foreach (var area in areas)
+        {
+            var space = $"Backlog.Modules.Work.{area}";
+            var singular = area.TrimEnd('s');
+            string[] names = [$"{singular}Service", $"{singular}Store", $"{singular}Options"];
+            foreach (var name in names)
+            {
+                types.Add(new C4CodeType($"{space}.{name}", name, "sealed class", "«sealed class»", [$"src/Modules/Work/{area}/{name}.cs"], [$"+ {name}()"], [$"+ {name}()"]) { Namespace = space });
+            }
+
+            uses.Add(new C4CodeUse($"{space}.{names[0]}", $"{space}.{names[1]}", C4CodeUseKind.Holds));
+        }
+
+        return new C4CodeLevel("Work", ["src/Modules/Work"], types, uses, []);
+    }
+
+    private const string DetailCode = """
+        <C4CodeView Level="@level" InitialDetail="C4CodeDetail.Names" />
+
+        // C4CodeLens.Tabs(level, lens, detail) groups the level; C4CodeLayout.Build(tab,
+        // detail) lays one tab out. The view keeps the lens, the tab and the detail.
+        """;
+
+    private static C4CodeType ShopType(string id, string kind, string stereotype, C4CodeRole role, string[] publicMembers, string[]? privateMembers = null)
+    {
+        var name = id[(id.LastIndexOf('.') + 1)..];
+        var folder = id[..id.LastIndexOf('.')].Replace('.', '/');
+        return new C4CodeType(id, name, kind, stereotype, [$"src/{folder}/{name}.cs"], publicMembers, [.. publicMembers, .. privateMembers ?? []])
+        {
+            Namespace = id[..id.LastIndexOf('.')],
+            Role = role,
+            IsEnum = kind == "enum"
+        };
+    }
+
+    /// <summary>A small shop marked as a domain model: two aggregates sharing Money, an
+    /// order holding its lines, a status and its customer, a coupon no aggregate holds,
+    /// and the application service beside them.</summary>
+    private static readonly C4CodeLevel SampleDomainLevel = new(
+        "Orders",
+        ["src/Shop"],
+        [
+            ShopType("Shop.Orders.Order", "sealed class", "«sealed class» : AggregateRoot<OrderId>", C4CodeRole.Root,
+                ["+ Lines : IReadOnlyList<OrderLine>", "+ Status : OrderStatus", "+ Customer : Customer", "+ Total : Money", "+ Place(Clock clock) : void"],
+                ["- _lines : List<OrderLine>"]),
+            ShopType("Shop.Orders.OrderLine", "sealed class", "«sealed class» : Entity<OrderLineId>", C4CodeRole.Entity,
+                ["+ Product : string", "+ Quantity : int", "+ Price : Money"]),
+            ShopType("Shop.Orders.OrderStatus", "enum", "«enum»", C4CodeRole.None,
+                ["Draft", "Placed", "Shipped"]),
+            ShopType("Shop.Customers.Customer", "sealed class", "«sealed class» : IAggregateRoot", C4CodeRole.Root,
+                ["+ Name : string", "+ Address : Address", "+ Credit : Money"],
+                ["- _orders : int"]),
+            ShopType("Shop.Customers.Address", "sealed record", "«sealed record» : IValueObject", C4CodeRole.ValueObject,
+                ["+ Street : string", "+ City : string"]),
+            ShopType("Shop.Kernel.Money", "readonly record struct", "«readonly record struct» : IValueObject", C4CodeRole.ValueObject,
+                ["+ Amount : decimal", "+ Currency : string"]),
+            ShopType("Shop.Kernel.Coupon", "sealed record", "«sealed record» : IValueObject", C4CodeRole.ValueObject,
+                ["+ Code : string", "+ Discount : decimal"]),
+            ShopType("Shop.Application.OrderService", "sealed class", "«sealed class»", C4CodeRole.None,
+                ["+ PlaceAsync(OrderId id, CancellationToken ct) : Task"],
+                ["- _clock : Clock"]),
+            ShopType("Shop.Infrastructure.Clock", "sealed class", "«sealed class»", C4CodeRole.None,
+                ["+ Now : DateTimeOffset"])
+        ],
+        [
+            new("Shop.Orders.Order", "Shop.Orders.OrderLine", C4CodeUseKind.Holds),
+            new("Shop.Orders.Order", "Shop.Orders.OrderStatus", C4CodeUseKind.Holds),
+            new("Shop.Orders.Order", "Shop.Customers.Customer", C4CodeUseKind.Holds),
+            new("Shop.Orders.Order", "Shop.Kernel.Money", C4CodeUseKind.Holds),
+            new("Shop.Orders.Order", "Shop.Infrastructure.Clock", C4CodeUseKind.References),
+            new("Shop.Orders.OrderLine", "Shop.Kernel.Money", C4CodeUseKind.Holds),
+            new("Shop.Customers.Customer", "Shop.Customers.Address", C4CodeUseKind.Holds),
+            new("Shop.Customers.Customer", "Shop.Kernel.Money", C4CodeUseKind.Holds),
+            new("Shop.Application.OrderService", "Shop.Orders.Order", C4CodeUseKind.References),
+            new("Shop.Application.OrderService", "Shop.Infrastructure.Clock", C4CodeUseKind.Holds)
+        ],
+        []);
+
     /// <summary>A sample debt record whose title names DevbookDatabaseRefresher.</summary>
     private static readonly C4CodeRecord RefresherDebt =
         new("0005", "DevbookDatabaseRefresher polls instead of watching", ".devbook/arc42/tdr/0005-devbook-database-refresher-polls.md");
 
     /// <summary>The design's Code screen: the build path of the Devbook component.</summary>
-    private static readonly C4CodeLevel SampleCodeLevel = new(
+    private static readonly C4CodeLevel SampleCodeLevel = WithReaderFacts(new(
         "Devbook",
         ["src/Modules/Devbook/Backlog.Modules.Devbook.Adapters"],
         [
@@ -689,11 +842,12 @@ That behaviour is the whole safeguard. This reader is a second implementation of
                 ["+ Nodes : IReadOnlyList<DevbookGraphNode>", "+ Edges : IReadOnlyList<DevbookGraphEdge>"])
         ],
         [
-            new("Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseRefresher", "Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseLocation", false),
-            new("Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseRefresher", "Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseBuilder", false),
-            new("Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseBuilder", "Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabase", false),
-            new("Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseBuilder", "Backlog.Modules.Devbook.Adapters.Sqlite.Building.DevbookGraphBuilder", false),
-            new("Backlog.Modules.Devbook.Adapters.Sqlite.Building.DevbookGraphBuilder", "Backlog.Modules.Devbook.Adapters.Sqlite.Building.DevbookGraph", false)
+            new("Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseRefresher", "Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseLocation", C4CodeUseKind.References),
+            new("Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseRefresher", "Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseBuilder", C4CodeUseKind.References),
+            new("Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseRefresher", "Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabase", C4CodeUseKind.Holds),
+            new("Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseBuilder", "Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabase", C4CodeUseKind.References),
+            new("Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseBuilder", "Backlog.Modules.Devbook.Adapters.Sqlite.Building.DevbookGraphBuilder", C4CodeUseKind.References),
+            new("Backlog.Modules.Devbook.Adapters.Sqlite.Building.DevbookGraphBuilder", "Backlog.Modules.Devbook.Adapters.Sqlite.Building.DevbookGraph", C4CodeUseKind.Holds)
         ],
         [
             new("0004", "Knowledge index is a generated database", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-database.md"),
@@ -708,6 +862,18 @@ That behaviour is the whole safeguard. This reader is a second implementation of
             new("0003", "The devbook check is not a zero-warning signal", ".devbook/arc42/tdr/0003-the-devbook-check-is-not-a-zero-warning-signal.md"),
             RefresherDebt
         ]
+    });
+
+    /// <summary>The facts the reader adds to each type of the sample — its namespace,
+    /// read off its id, and whether it is public, read off its kind — so the
+    /// Application lens tabs it by namespace and hides the internal types below All.</summary>
+    private static C4CodeLevel WithReaderFacts(C4CodeLevel level) => level with
+    {
+        Types = [.. level.Types.Select(type => type with
+        {
+            Namespace = type.Id[..type.Id.LastIndexOf('.')],
+            IsPublic = !type.Kind.StartsWith("internal", StringComparison.Ordinal)
+        })]
     };
 
     private const string LevelsCode = """

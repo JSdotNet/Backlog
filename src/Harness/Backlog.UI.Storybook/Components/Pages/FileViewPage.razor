@@ -180,7 +180,7 @@ A host that renders its own body names `FrontmatterSource` instead, so the strip
 
 Everything else on this pane is a reading being passed down: each chapter's status where its heading is, the mermaid fence where it was written, a copy button per heading, remarks in the margin falling back to inline when the pane narrows. A host never has to parse the same text a second time to draw those around the outside.
 
-The remarks themselves take four callbacks: `OnAddComment` for the affordance on a block, `OnEditComment` and `OnResolveComment` for an existing remark's own buttons, and `OnDeleteComment` for taking one away outright. Press the affordance and the new remark opens straight into its own textarea — the host answers with an empty body, and an empty body is what tells the view this is a fresh draft rather than something to read. There is no Save or Cancel: Enter, Tab or clicking away keeps the text, Shift+Enter is a newline, and Escape keeps nothing. Escape on that draft, or closing it empty, calls `OnDeleteComment` too, so an abandoned remark does not linger as a blank note in the margin. Selecting words in a block floats a comment button beside them — Ctrl+Alt+M does the same — which starts a remark on that block."
+The remarks themselves take four callbacks: `OnAddComment` for the affordance on a block, `OnEditComment` and `OnResolveComment` for an existing remark's own buttons, and `OnDeleteComment` for taking one away outright. Press the affordance and the new remark opens straight into its own textarea — the host answers with an empty body, and an empty body is what tells the view this is a fresh draft rather than something to read. There is no Save or Cancel: Enter, Tab or clicking away keeps the text, Shift+Enter is a newline, and Escape keeps nothing. Escape on that draft, or closing it empty, calls `OnDeleteComment` too, so an abandoned remark does not linger as a blank note in the margin. Selecting words in a block floats a comment button beside them — Ctrl+Alt+M does the same — which starts a remark on that block, keeping the words as its quote; the corner button keeps them too. `OnAddComment` hands back a `MarkdownCommentStart` with the block index and that quote."
            Code="@ChapterCode">
         <div class="sb-tall" data-testid="file-view-devbook">
             <FileView Name="Domain: Work"
@@ -219,6 +219,27 @@ The remarks themselves take four callbacks: `OnAddComment` for the affordance on
                                     TestId="file-view-domain-editor" />
                 </EditBodyContent>
             </FileView>
+        </div>
+    </Story>
+
+    <Story Name="A remark thread, resolved and open"
+           Description="A remark is a thread: the note, then each reply under it, oldest first, every reply with who said it and a `<time>` whose stored instant is on `datetime` and whose readable one is the text. The host hands the replies over already read — `MarkdownComment.Replies` — so the view never parses how they are stored, and Edit changes the note alone.
+
+Resolve is one toggle on `aria-pressed`: “○ Resolve” while open, “✓ Resolved” in the success tint once dealt with, and a resolved card dims until pointed at or focused. The header counts the remarks and, with `OnRemoveResolvedComments` bound, offers Remove resolved behind a confirm drawn in its place — Cancel puts the button back, Remove raises the callback once."
+           Code="@ThreadCode"
+           Source="@ThreadChapter">
+        <div class="sb-stack" data-testid="file-view-remark-thread">
+            <FileView Name="Domain: Work"
+                      Kind="Domain model narrative"
+                      Path=".devbook/domain/work/glossary.md"
+                      Body="@ThreadChapter"
+                      MaxHeight="32rem"
+                      TestId="file-view-thread"
+                      Comments="@_thread"
+                      OnResolveComment="ResolveThread"
+                      OnEditComment="EditThread"
+                      OnDeleteComment="DeleteThread"
+                      OnRemoveResolvedComments="RemoveResolvedThread" />
         </div>
     </Story>
 
@@ -434,8 +455,8 @@ Tab through this one and then the arbitration story above. A supplied body gives
     /// <summary>Empty, so the read view opens it straight into its own textarea —
     /// the reader types where they pressed rather than into a placeholder they
     /// would have had to find Edit to reach.</summary>
-    private void AddRemark(int blockIndex) =>
-        _remarks = [.. _remarks, new MarkdownComment($"r{_nextRemark++}", blockIndex, string.Empty, "You", "just now")];
+    private void AddRemark(MarkdownCommentStart start) =>
+        _remarks = [.. _remarks, new MarkdownComment($"r{_nextRemark++}", start.BlockIndex, string.Empty, "You", "just now", Quote: start.Quote)];
 
     private void ResolveRemark(string id) =>
         _remarks = [.. _remarks.Select(remark => remark.Id == id ? remark with { Resolved = !remark.Resolved } : remark)];
@@ -447,6 +468,63 @@ Tab through this one and then the arbitration story above. A supplied body gives
     /// cleared and kept, or a fresh draft closed empty or by Escape.</summary>
     private void DeleteRemark(string id) =>
         _remarks = [.. _remarks.Where(remark => remark.Id != id)];
+
+    // The thread story's state: a question an agent answered and the person then
+    // resolved, and a remark still open. Restored by the page's own reload only.
+    private const string ThreadChapter = """
+        # Glossary
+
+        A **task** is one unit of work a person can finish in a sitting.
+
+        A **plan** orders tasks toward one outcome.
+        """;
+
+    private IReadOnlyList<MarkdownComment> _thread =
+    [
+        new("t1", 1, "Is \"sitting\" the measure we agreed on, or was it a day?", "You", "3 days ago", Resolved: true,
+            Replies:
+            [
+                new("claude/handle-remarks", "A sitting — see `domain.md#task`, which [the work domain](#) settled in March.\nA day was the old wording.",
+                    "2026-12-05T09:15:00Z", "5 Dec 2026, 10:15", "5 December 2026, 10:15:00 UTC+01:00"),
+                new("You", "Agreed, resolving.", "2026-12-05", "5 Dec 2026", "5 December 2026")
+            ]),
+        new("t2", 2, "Does a plan order tasks, or goals?", "Reviewer", "yesterday")
+    ];
+
+    private void ResolveThread(string id) =>
+        _thread = [.. _thread.Select(remark => remark.Id == id ? remark with { Resolved = !remark.Resolved } : remark)];
+
+    /// <summary>The note's text changes and its replies stay, which is what a
+    /// host's re-fold does with the stored body.</summary>
+    private void EditThread(MarkdownComment edited) =>
+        _thread = [.. _thread.Select(remark => remark.Id == edited.Id ? edited : remark)];
+
+    private void DeleteThread(string id) =>
+        _thread = [.. _thread.Where(remark => remark.Id != id)];
+
+    private void RemoveResolvedThread() =>
+        _thread = [.. _thread.Where(remark => !remark.Resolved)];
+
+    private const string ThreadCode = """
+        @* Replies arrive structured; the host split them out of its store. *@
+        <FileView Name="Domain: Work"
+                  Path=".devbook/domain/work/glossary.md"
+                  Body="@markdown"
+                  Comments="@remarks"
+                  OnResolveComment="Resolve"
+                  OnEditComment="Edit"
+                  OnDeleteComment="Delete"
+                  OnRemoveResolvedComments="RemoveResolved" />
+
+        @code {
+            private IReadOnlyList<MarkdownComment> remarks =
+            [
+                new("t1", 1, "Is \"sitting\" the measure we agreed on?", "You", "3 days ago", Resolved: true,
+                    Replies: [new("claude/handle-remarks", "A sitting.", "2026-12-05T09:15:00Z", "5 Dec 2026, 10:15", "5 December 2026, 10:15:00 UTC+01:00")]),
+                new("t2", 2, "Does a plan order tasks, or goals?", "Reviewer", "yesterday")
+            ];
+        }
+        """;
 
     // Read off the text rather than written down, so the header keeps telling the
     // truth while the story is being edited. A host that owns the body owns

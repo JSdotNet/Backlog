@@ -6,10 +6,11 @@
 // and opens its tab on click; a running
 // agent's row offers Stop, which closes its tab; a missing or stopped agent's row offers Start, which
 // opens its pinned tab in the agent's folder — asking for one with the folder picker when none is
-// set. props: { agents?: { <key>: { folder?, pace?, skill? } }, launcher? } (./agents.js).
+// set; a stopped agent's Start resumes the conversation it had, and a click on its row opens the
+// tab it left. props: { agents?: { <key>: { folder?, pace?, skill? } }, launcher? } (./agents.js).
 //
 // The gear on the header opens the Agents tab of the Backlog settings dialog (backlog-area): a folder
-// per agent, and the permission profile of the long-running agents and of the entry sessions, kept
+// and an account per agent, and the permission profile of the long-running agents and of the entry sessions, kept
 // in <app home>/backlog/agent-settings.json (./agent-settings.js), where this mod, the Projects mod
 // and the orchestrator's and execute-plan's starts read them.
 //
@@ -19,10 +20,10 @@
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { mkdir } from "fs/promises";
+import { exists, mkdir } from "fs/promises";
 import { agents, appHome, checking, hc, home, layout, nextCommand, pickFolder, props, readTextFile, run, setShared, shared, spaces, terminals, theme, writeTextFile } from "herdr";
-import { AGENTS, LABEL, agentsFrom, lastTickOf, needsYou, newTranscriptId, startArguments, startable, stateOf, stopCommand, terminalOf, tickText, unlabelledIn } from "./agents.js";
-import { ensurePluginCacheFile, settingsFrom, settingsPath, settingsText, withFolder } from "./agent-settings.js";
+import { AGENTS, LABEL, agentsFrom, lastTickOf, needsYou, newTranscriptId, resumeIdOf, startArguments, startable, stateOf, stopCommand, terminalOf, tickText, transcriptPath, unlabelledIn } from "./agents.js";
+import { accountFor, ensurePluginCacheFile, settingsFrom, settingsPath, settingsText, withFolder } from "./agent-settings.js";
 import { badge, button, fonts, message as messageStyle, palette, row as rowStyle, sectionHeader } from "./backlog-theme.js";
 
 // The session selected in the menu, shared by Shaping, Agents and Projects.
@@ -76,9 +77,9 @@ async function saveSettings(text, settings) {
   return next;
 }
 
-// The settings file `--settings` names when a profile's plugin-cache switch is on, written when
-// missing or changed. Its path, or null when it could not be written (Claude would not start).
-const pluginCacheFile = () => ensurePluginCacheFile({ appHome: appHome(), ...files }).catch(() => null);
+// The settings file `--settings` names when a profile's plugin-cache switch is on, the account's own,
+// written when missing or changed. Its path, or null when it could not be written (Claude would not start).
+const pluginCacheFile = (account) => ensurePluginCacheFile({ appHome: appHome(), ...files, account, home: home() }).catch(() => null);
 // The Backlog settings dialog opens on the tab written here just before `mod.open`
 // (backlog-area/buttons.js SETTINGS_TAB).
 const SETTINGS_TAB = "backlog.settingsTab";
@@ -236,17 +237,20 @@ export default class Agents extends View {
 
   // Opens the agent's pinned tab in its folder, under the long-running agents' profile. An agent
   // with no folder (or only the home folder) gets one from the folder picker first, kept for the
-  // next start; cancelling starts nothing. A stopped agent's old terminal (a shell left in its tab)
-  // loses its label first, so the row follows the new one.
+  // next start; cancelling starts nothing. A stopped agent whose terminal names a conversation
+  // (`claude.session`) with a transcript in that folder resumes it, so it keeps what it knew; else
+  // it starts a new one. Its old tab (the shell Claude left) is closed, so no unlabelled agent shell
+  // lingers beside the new one.
   start(row, cx) {
     const { agent } = row;
     if (this.pending.has(agent.key)) return;
     this.error = null;
-    const start = { since: Date.now(), tabs: new Set(), phase: "folder", address: null, transcriptId: newTranscriptId() };
+    const start = { since: Date.now(), tabs: new Set(), phase: "folder", address: null, transcriptId: newTranscriptId(), resume: false };
     this.pending.set(agent.key, start);
-    const old = row.state === "stopped" ? row.terminal?.address : null;
+    const old = row.state === "stopped" ? row.terminal ?? null : null;
+    const resumeId = resumeIdOf(old);
     cx.spawn(async (cx) => {
-      const given = () => ({ launcher: this.launcher(), home: home(), transcriptId: start.transcriptId });
+      const given = () => ({ launcher: this.launcher(), home: home(), transcriptId: start.transcriptId, resume: start.resume });
       let { text, settings } = await loadSettings();
       let args = startArguments(agent, { ...given(), settings });
       if (!args) {
@@ -269,17 +273,25 @@ export default class Agents extends View {
         await saveSettings(text, settings).catch((e) => { this.error = `${agent.title}'s folder was not kept: ${message(e)}`; });
         args = startArguments(agent, { ...given(), settings });
       }
+      // The account it starts under keeps the transcript: --resume finds none in another's folder.
+      const { account } = accountFor(agent.key, settings);
+      if (resumeId && (await exists(transcriptPath(account.configDir ?? `${home()}/.claude`, args.folder, resumeId)).catch(() => false))) {
+        start.transcriptId = resumeId;
+        start.resume = true;
+        args = startArguments(agent, { ...given(), settings });
+      }
       if (settings.agents.pluginCache) {
-        const file = await pluginCacheFile();
+        const file = await pluginCacheFile(account);
         if (file) args = startArguments(agent, { ...given(), settings, pluginCacheFile: file });
         else this.error = "The plugin-cache settings file could not be written; started without it.";
       }
-      if (old) await hc(["label", old, `${LABEL}=`]).catch(failure);
       if (start.cancelled) {
         this.pending.delete(agent.key);
         cx.notify();
         return;
       }
+      const close = stopCommand(old, row.tab?.id ?? null);
+      if (close) run(close.command, close.args);
       start.tabs = new Set(tabsById().keys());
       start.since = Date.now();
       start.phase = "tab";
@@ -324,30 +336,40 @@ export default class Agents extends View {
   row(t, row, selected) {
     const { agent, state } = row;
     const offer = startable(state);
+    // A stopped agent's tab still holds the shell Claude left, with what it last printed: a click
+    // opens it, as a running agent's row does; its Start button still starts.
+    const opens = !offer || (state === "stopped" && Boolean(row.terminal));
     const ink = offer ? t.muted : t.foreground;
-    const el = rowStyle(h_flex().id(`agent-${agent.key}`), { selected, hover: !offer })
+    const el = rowStyle(h_flex().id(`agent-${agent.key}`), { selected, hover: opens })
       .child(div().w(8).h(8).rounded(4).flex_none().bg(offer ? t.dim : t[DOT[state]] ?? t.unknown))
       .child(div().w(14).flex_none().text_color(ink).child(svg(`mods/backlog-agents/${agent.icon}.svg`).size(14)))
       .child(div().flex_1().truncate().text_color(ink).child(agent.title))
       .when(row.needs, (el) => el.child(this.badge(t)));
     if (offer) {
       return el
+        .when(opens, (el) => el.on_click(() => this.open(row)))
         .when(state === "stopped", (el) => el.child(div().flex_none().text_size(11).text_color(t.muted).child("stopped")))
-        .child(button(div().id(`start-${agent.key}`))
-          .h(22)
-          .text_size(11)
-          .on_click((_e, cx) => this.start(row, cx))
-          .child("Start"));
+        .child(this.iconButton(`start-${agent.key}`, "play", `Start ${agent.title}`)
+          .on_click((_e, cx) => { cx.stop_propagation(); this.start(row, cx); }));
     }
     return el
       .on_click(() => row.terminal && this.open(row))
       .child(div().flex_none().text_size(11).text_color(t.muted).child(tickText({ state, lastTick: row.lastTick, pace: agent.pace, now: this.now })))
-      .child(button(div().id(`stop-${agent.key}`))
-        .h(22)
-        .text_size(11)
-        .tooltip(`Stop ${agent.title}: closes its tab`)
-        .on_click((_e, cx) => { cx.stop_propagation(); this.stop(row); cx.notify(); })
-        .child("Stop"));
+      .child(this.iconButton(`stop-${agent.key}`, "stop", `Stop ${agent.title}: closes its tab`)
+        .on_click((_e, cx) => { cx.stop_propagation(); this.stop(row); cx.notify(); }));
+  }
+
+  // A square Start or Stop button holding its glyph (play.svg, stop.svg beside the mod); its label
+  // is the tooltip and what a screen reader says.
+  iconButton(id, glyph, label) {
+    return button(div().id(id))
+      .h(22)
+      .w(22)
+      .px(0)
+      .flex_none()
+      .tooltip(label)
+      .accessibility_label(label)
+      .child(svg(`mods/backlog-agents/${glyph}.svg`).size(12));
   }
 
   render(_cx) {

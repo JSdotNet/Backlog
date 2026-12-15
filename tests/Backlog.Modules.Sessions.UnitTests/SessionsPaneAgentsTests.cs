@@ -385,6 +385,7 @@ public sealed class SessionsPaneAgentsTests
         context.Requests.Add(SessionRequests.ForPlan("loop-health", "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon.AddMinutes(-5)));
         var linked = SessionRequests.ForPlan("done-plan", "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon.AddMinutes(-20)) with { State = SessionRequestState.Linked };
         context.Requests.Add(linked);
+        context.Requests.Add(SessionRequests.ForShip(entry, new ShipRequestTarget("fix-pr-checks", 2280, "0a1b2c3d4e5f"), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon.AddMinutes(-3)));
         context.Questions.AddPendingDelivery("waiting-1", "Which landing branch?", "main", Noon.AddMinutes(-2));
 
         var pane = context.Render();
@@ -392,12 +393,34 @@ public sealed class SessionsPaneAgentsTests
         pane.WaitForAssertion(() =>
         {
             var items = pane.FindAll("[data-testid='sessions-loop-item']");
-            Assert.Equal(["entry", "plan", "delivery"], items.Select(item => item.GetAttribute("data-kind")));
+            Assert.Equal(["entry", "plan", "ship", "delivery"], items.Select(item => item.GetAttribute("data-kind")));
             Assert.Equal("Entry 0b6c3f2e", items[0].QuerySelector(".sessions-loop__what")!.TextContent.Trim());
             Assert.Equal("Requested", items[0].QuerySelector(".sessions-loop__item-state")!.TextContent.Trim());
             Assert.Equal("+loop-health", items[1].QuerySelector(".sessions-loop__what")!.TextContent.Trim());
-            Assert.Equal("Which landing branch?", items[2].QuerySelector(".sessions-loop__what")!.TextContent.Trim());
-            Assert.Equal("To deliver", items[2].QuerySelector(".sessions-loop__item-state")!.TextContent.Trim());
+            Assert.Equal("fix-pr-checks #2280", items[2].QuerySelector(".sessions-loop__what")!.TextContent.Trim());
+            Assert.Equal("Which landing branch?", items[3].QuerySelector(".sessions-loop__what")!.TextContent.Trim());
+            Assert.Equal("To deliver", items[3].QuerySelector(".sessions-loop__item-state")!.TextContent.Trim());
+
+            // The kind is a glyph with no word in view; the word stays for a screen reader
+            // and in the tooltip (.devbook/design/accessibility.md#iconography-accessibility).
+            Assert.Equal(
+                [
+                    ("circle-dot-icon", "entry", "Entry request"),
+                    ("list-todo-icon", "plan", "Plan request"),
+                    ("git-pull-request-icon", "ship", "Ship request"),
+                    ("user-check-icon", "delivery", "Answer to deliver"),
+                ],
+                items.Select(item => item.QuerySelector(".sessions-loop__kind")!)
+                    .Select(kind => (
+                        kind.QuerySelector("svg[aria-hidden='true']")!.ClassList.Single(),
+                        kind.QuerySelector(".sr-only")!.TextContent.Trim(),
+                        kind.GetAttribute("title"))));
+
+            foreach (var kind in items.Select(item => item.QuerySelector(".sessions-loop__kind")!))
+            {
+                Assert.Single(kind.QuerySelectorAll("svg"));
+                Assert.Equal(kind.QuerySelector(".sr-only")!.TextContent.Trim(), kind.TextContent.Trim());
+            }
         });
     }
 

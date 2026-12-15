@@ -108,14 +108,27 @@ internal sealed class ClaudeSessionReader
     /// <summary>What this reader is called when it cannot be read.</summary>
     internal static string Name => "Claude";
 
+    /// <summary>The sessions under this reader's own folder.</summary>
+    internal Task<SessionReading> ReadAsync(
+        AgentSessionQuery query,
+        ClaudeDesktopSessions desktop,
+        CancellationToken cancellationToken) =>
+        ReadAsync(query, desktop, [_home], cancellationToken);
+
+    /// <summary>
+    /// The sessions under every one of <paramref name="homes"/> — <c>~/.claude</c> and each
+    /// Claude account's config folder — read as one profile: one cap over all of them, one row
+    /// per session wherever it is filed, and one count of the sessions found.
+    /// </summary>
     internal async Task<SessionReading> ReadAsync(
         AgentSessionQuery query,
         ClaudeDesktopSessions desktop,
+        IReadOnlyList<string> homes,
         CancellationToken cancellationToken)
     {
         var now = _clock.GetUtcNow();
-        var live = await ReadLiveAsync(now, desktop, cancellationToken).ConfigureAwait(false);
-        var transcripts = Transcripts();
+        var live = await ReadLiveAsync(homes, now, desktop, cancellationToken).ConfigureAwait(false);
+        var transcripts = Transcripts(homes);
 
         // A timestamps reading opens no transcript, live or past: the walk's metadata
         // and the live files already answer every field it promises.
@@ -280,26 +293,43 @@ internal sealed class ClaudeSessionReader
     /// on a real profile is the whole reason it was extracted. All this adds is the
     /// shape: an id-keyed lookup instead of a list.
     /// </para>
+    /// <para>
+    /// Over several Claude folders the same rule decides between them: a session filed under
+    /// two folders is one session, its more recently written transcript speaking for it and
+    /// the earlier folder winning a tie.
+    /// </para>
     /// </summary>
-    private Dictionary<string, FileInfo> Transcripts() =>
-        ClaudeTranscripts.Newest(_home).ToDictionary(
-            transcript => transcript.SessionId,
-            transcript => transcript.File,
-            StringComparer.OrdinalIgnoreCase);
+    private static Dictionary<string, FileInfo> Transcripts(IReadOnlyList<string> homes)
+    {
+        var found = new Dictionary<string, FileInfo>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var home in homes)
+        {
+            foreach (var (sessionId, file) in ClaudeTranscripts.Newest(home))
+            {
+                if (!found.TryGetValue(sessionId, out var held) || file.LastWriteTimeUtc > held.LastWriteTimeUtc) found[sessionId] = file;
+            }
+        }
+
+        return found;
+    }
 
     private async Task<IReadOnlyList<AgentSession>> ReadLiveAsync(
+        IReadOnlyList<string> homes,
         DateTimeOffset now,
         ClaudeDesktopSessions desktop,
         CancellationToken cancellationToken)
     {
-        var folder = new DirectoryInfo(Path.Combine(_home, "sessions"));
         var sessions = new List<AgentSession>();
 
-        if (!folder.Exists) return sessions;
+        // Folder by folder, each in name order, so which of two files claiming one session is
+        // met first does not depend on the directory walk.
+        var files = homes
+            .Select(home => new DirectoryInfo(Path.Combine(home, "sessions")))
+            .Where(folder => folder.Exists)
+            .SelectMany(folder => folder.EnumerateFiles("*.json").OrderBy(file => file.Name, StringComparer.Ordinal));
 
-        // In name order, so which of two files claiming one session is met first does not
-        // depend on the directory walk.
-        foreach (var file in folder.EnumerateFiles("*.json").OrderBy(file => file.Name, StringComparer.Ordinal))
+        foreach (var file in files)
         {
             cancellationToken.ThrowIfCancellationRequested();
 

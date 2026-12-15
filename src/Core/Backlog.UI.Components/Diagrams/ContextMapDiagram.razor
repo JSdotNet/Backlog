@@ -15,9 +15,14 @@
     line's tooltip and accessible name are the dependency table's reason, or the
     relationship's description, after the DDD pattern the workspace names for it;
     no pattern is drawn on the canvas. Picking a card hands its context to OnOpen.
+    The canvas keeps the layout's shape; the scroll box hands the stylesheet its
+    size and its least width and height, the scale that draws a card 44px tall
+    (.devbook/design/accessibility.md#target-sizes-and-text): it fills the width it
+    is given, and with Fit, the frame its host bounds, whichever runs out first;
+    below the least width it scrolls.
 *@
 
-<section class="context-map" data-testid="@TestId" aria-label="Map">
+<section class="@(Fit ? "context-map context-map--fit" : "context-map")" data-testid="@TestId" aria-label="Map">
     @if (Map.IsEmpty)
     {
         <EmptyState Title="No contexts"
@@ -26,12 +31,13 @@
     }
     else
     {
-        <div class="context-map__scroll">
+        @* The scale goes on the scroll box, not the canvas: custom properties inherit
+           down only, and the fitted scroll box's least height reads them too. *@
+        <div class="context-map__scroll" data-testid="context-map-scroll" style="@ScaleStyle">
             <div class="context-map__canvas"
                  data-testid="context-map-canvas"
                  data-crossings="@_layout.Crossings"
-                 data-active="@_active"
-                 style="@($"aspect-ratio: {N(_layout.Width)} / {N(_layout.Height)}; min-width: {N(52 * _layout.Width / ContextMapLayout.DefaultWidth)}rem;")">
+                 data-active="@_active">
                 <svg class="context-map__lines"
                      viewBox="@($"0 0 {N(_layout.Width)} {N(_layout.Height)}")"
                      preserveAspectRatio="xMidYMid meet"
@@ -129,6 +135,17 @@
     [Parameter]
     public string? TestId { get; set; } = "context-map";
 
+    /// <summary>Fits the map to the frame its host bounds, width and height both,
+    /// down to <see cref="LeastCardHeightRem"/>; without it the map fills the width
+    /// and takes its height from its shape. The host's frame must have a height.</summary>
+    [Parameter]
+    public bool Fit { get; set; }
+
+    /// <summary>The least height a card is drawn at: 44px at the root size, the
+    /// target size in .devbook/design/accessibility.md#target-sizes-and-text. A card's
+    /// text keeps its size, so this is also what keeps the name inside the card.</summary>
+    internal const double LeastCardHeightRem = 2.75;
+
     private readonly string _id = $"context-map-{Guid.NewGuid():N}";
     private ContextMap? _arranged;
     private ContextMapLayout _layout = ContextMapLayout.Arrange(ContextMap.Empty);
@@ -183,6 +200,17 @@
             else if (!Map.Lines.Any(line => line.Touches(active) && line.Touches(card.Context.Id))) css += " context-map__card--faded";
         }
         return css;
+    }
+
+    private string ScaleStyle
+    {
+        get
+        {
+            var leastWidth = LeastCardHeightRem * _layout.Width / _layout.CardHeight;
+            var leastHeight = LeastCardHeightRem * _layout.Height / _layout.CardHeight;
+            return $"--context-map-width: {N(_layout.Width)}; --context-map-height: {N(_layout.Height)}; "
+                + $"--context-map-least-width: {N(leastWidth)}rem; --context-map-least-height: {N(leastHeight)}rem;";
+        }
     }
 
     private string CardStyle(ContextMapCard card)

@@ -39,6 +39,7 @@ import {
 import { changeFiles, checkDelta } from "./delta.mjs";
 import { demoProblems, linkedWalkthroughs, requirementScenarios } from "./demo.mjs";
 import { scenarioProblems } from "./scenario.mjs";
+import { proseIssues, prosePolicyOf } from "./prose-budget.mjs";
 import { c4Graph } from "./c4-graph.mjs";
 
 /**
@@ -364,7 +365,15 @@ export { DEVBOOK_FOLDER_NAMES, DEVBOOK_ROOT, CHANGES_ROOT };
 // the folder, and carries no `number` field. A record named otherwise, the
 // field, and a number two records share are errors; `042-numbered-records`
 // numbers the set and rewrites every link to it.
-export const CONTRACT_VERSION = 45;
+//
+// 46 makes an `arc42/` building block something the repository pulls in from
+// outside it, never one of its own modules or bounded contexts, whose
+// whitebox moves to the context's `context.md`. That page may carry `code`,
+// and embeds a `container` or `component` view, a `dynamic` one under its
+// `## Runtime`, and an `image` one under its `## Structure`. Both are added
+// with a safe default; `046-blocks-are-external` moves what a repository
+// wrote under the old meaning, one confirmed move at a time.
+export const CONTRACT_VERSION = 46;
 
 // The oldest contract a reconcile still carries forward. A migration lives
 // for the major version it ships in: a major release raises this to the
@@ -393,15 +402,18 @@ export const GENERATOR = ".devbook/_tools/devbook-meta/build.mjs";
 const GENERATOR_FILE = fileURLToPath(new URL("./build.mjs", import.meta.url));
 
 /**
- * What a derived artifact stamps as `generatedBy`: a repo-relative path to the
- * generator, so anyone finding a `_meta/` file knows how to regenerate it.
- *
- * A repository that vendors this folder somewhere other than the conventional
- * location — the one that authors the convention, for instance — gets a path
- * that actually resolves. When the generator sits outside the repository the
- * only honest answer is the conventional location: an absolute path would break
- * determinism, and a `../..` climb out of the repository is not repo-relative.
+ * The repository's prose budgets and `policy["prose.level"]`, read from the
+ * committed `.devbook/config.json` the way the testing level is. An absent or
+ * unreadable file is every default.
  */
+async function prosePolicyAt(repoRoot) {
+    try {
+        return prosePolicyOf(JSON.parse(await readFile(path.join(repoRoot, DEVBOOK_ROOT, "config.json"), "utf8")));
+    } catch {
+        return prosePolicyOf(null);
+    }
+}
+
 /**
  * The repository's `policy["testing.level"]`, read from the committed
  * `.devbook/config.json`. No overlay may set it, so the committed file is the
@@ -418,6 +430,16 @@ async function testingLevelOf(repoRoot) {
     }
 }
 
+/**
+ * What a derived artifact stamps as `generatedBy`: a repo-relative path to the
+ * generator, so anyone finding a `_meta/` file knows how to regenerate it.
+ *
+ * A repository that vendors this folder somewhere other than the conventional
+ * location — the one that authors the convention, for instance — gets a path
+ * that actually resolves. When the generator sits outside the repository the
+ * only honest answer is the conventional location: an absolute path would break
+ * determinism, and a `../..` climb out of the repository is not repo-relative.
+ */
 export function generatorPath(repoRoot) {
     const relative = path.relative(path.resolve(repoRoot), GENERATOR_FILE);
     if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) return GENERATOR;
@@ -892,6 +914,16 @@ export async function buildGraph(repoRoot, folders = null) {
         if (!node) continue;
         for (const issue of scenarioNameIssues(node.tests, cases, { testingLevel })) {
             problems.push({ severity: issue.severity, path: node.path, message: `${id} ${issue.message}` });
+        }
+    }
+    // A bounded context's spec reads at three short levels: each feature,
+    // requirement, and case is held to its prose budget at the severity
+    // `policy["prose.level"]` gives it.
+    const prosePolicy = await prosePolicyAt(repoRoot);
+    for (const doc of docs) {
+        if (folderKindForPath(doc.relPath) !== "domain") continue;
+        for (const issue of proseIssues(doc.relPath, doc.raw, prosePolicy, doc.chapters)) {
+            problems.push({ severity: issue.severity, path: doc.relPath, message: `${doc.relPath}#${issue.anchor} ${issue.message}` });
         }
     }
     for (const [id, entries] of scenarios.derivedTests) {

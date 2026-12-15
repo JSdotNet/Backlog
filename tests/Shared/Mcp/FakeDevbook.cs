@@ -180,10 +180,10 @@ internal sealed class FakeDevbookAnnotationStore(params DevbookAnnotation[] anno
     public DevbookAnnotation? Find(Guid id) => _annotations.FirstOrDefault(annotation => annotation.Id == id);
 
     /// <summary>
-    /// The clock <c>Add</c> and <c>Edit</c> stamp with, or null for a store no
-    /// tool may add to or edit — the read-only devbook tools'. Set for the
-    /// <c>devbook.decision@1</c> note tools, which post a note and fold a reply
-    /// into one.
+    /// The clock <c>Add</c>, <c>Edit</c> and <c>Delete</c> stamp with, or null for a store no
+    /// tool may write to — the read-only devbook tools'. Set for the
+    /// <c>devbook.decision@1</c> note tools, which post a note, fold a reply
+    /// into one and remove the resolved ones.
     /// </summary>
     public DateTimeOffset? WritesAt { get; init; }
 
@@ -198,7 +198,8 @@ internal sealed class FakeDevbookAnnotationStore(params DevbookAnnotation[] anno
         string author,
         string? blockHash = null,
         DevbookAnnotationKind kind = DevbookAnnotationKind.Comment,
-        string? branch = null)
+        string? branch = null,
+        string? quote = null)
     {
         if (WritesAt is not { } at) throw Written(nameof(Add));
 
@@ -213,7 +214,8 @@ internal sealed class FakeDevbookAnnotationStore(params DevbookAnnotation[] anno
             at,
             BlockHash: blockHash,
             Kind: kind,
-            Branch: DevbookAnnotation.BranchKey(branch));
+            Branch: DevbookAnnotation.BranchKey(branch),
+            Quote: DevbookAnnotation.QuoteOf(quote));
 
         _annotations.Add(added);
         return added;
@@ -235,7 +237,18 @@ internal sealed class FakeDevbookAnnotationStore(params DevbookAnnotation[] anno
         if (index >= 0) _annotations[index] = _annotations[index] with { Resolved = resolved };
     }
 
-    public void Delete(Guid id) => throw Written(nameof(Delete));
+    /// <summary>The real store's own contract, for a store a tool may write to: a
+    /// draft is removed outright and anything else becomes a tombstone.</summary>
+    public void Delete(Guid id)
+    {
+        if (WritesAt is not { } at) throw Written(nameof(Delete));
+
+        var index = _annotations.FindIndex(annotation => annotation.Id == id);
+        if (index < 0) return;
+
+        if (_annotations[index].IsDraft) _annotations.RemoveAt(index);
+        else _annotations[index] = _annotations[index] with { DeletedAt = at, UpdatedAt = at };
+    }
 
     public void Apply(DevbookAnnotation replicated) => throw Written(nameof(Apply));
 

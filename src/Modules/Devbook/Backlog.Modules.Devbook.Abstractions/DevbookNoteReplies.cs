@@ -73,6 +73,27 @@ public static partial class DevbookNoteReplies
     }
 
     /// <summary>
+    /// <paramref name="stored"/> with its note's own text replaced by
+    /// <paramref name="note"/> and every reply folded below it kept as it was —
+    /// what an edit of the note writes, so editing the note never drops its
+    /// thread. Re-folded reply by reply through <see cref="Fold"/>, so the result
+    /// is exactly the shape <see cref="Split"/> reads.
+    /// </summary>
+    public static string WithNote(string? stored, string note)
+    {
+        ArgumentNullException.ThrowIfNull(note);
+
+        var folded = Lines(note).Trim();
+
+        foreach (var reply in Split(stored).Replies)
+        {
+            folded = Fold(folded, reply.By, reply.At, reply.Body);
+        }
+
+        return folded;
+    }
+
+    /// <summary>
     /// A stored body read back as the note's own text and its replies, oldest
     /// first: the trailing block described on the class, or none — then the
     /// whole body is the note.

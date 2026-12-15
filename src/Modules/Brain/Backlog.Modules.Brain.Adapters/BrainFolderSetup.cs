@@ -118,8 +118,9 @@ public sealed class BrainFolderSetup
                 written.Add(name);
             }
 
-            // Only into a Brain that ignores `_templates`: elsewhere the folder
-            // would be an area and its templates notes in every collection.
+            // Only into a Brain whose convention lists `_templates` under Ignore:
+            // a person's own convention that does not asked for no templates, and
+            // one whose Ignore leaves it out would make the folder an area.
             if (BrainConventions.Ignored(conventions).Contains(BrainConventionTemplate.NoteTemplatesFolder, StringComparer.OrdinalIgnoreCase))
             {
                 WriteNoteTemplates(folder, written, kept);

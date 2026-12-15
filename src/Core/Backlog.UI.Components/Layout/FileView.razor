@@ -168,6 +168,7 @@
                                                 OnResolveComment="@OnResolveComment"
                                                 OnEditComment="@BodyEditComment"
                                                 OnDeleteComment="@OnDeleteComment"
+                                                OnRemoveResolvedComments="@OnRemoveResolvedComments"
                                                 Fill="@Fill"
                                                 MaxHeight="@MaxHeight" />
 </article>
@@ -482,7 +483,7 @@
     public MarkdownCommentLayout CommentLayout { get; set; } = MarkdownCommentLayout.Margin;
 
     [Parameter]
-    public EventCallback<int> OnAddComment { get; set; }
+    public EventCallback<MarkdownCommentStart> OnAddComment { get; set; }
 
     /// <summary>
     /// A digest of what the block at <paramref name="index"/> says, for a host
@@ -513,6 +514,12 @@
     /// outright. Without it a remark can be resolved but never taken away.</summary>
     [Parameter]
     public EventCallback<string> OnDeleteComment { get; set; }
+
+    /// <summary>Raised once when a reader confirms "Remove resolved" in the
+    /// remarks header — see <c>MarkdownView.OnRemoveResolvedComments</c>. Without
+    /// it the header only counts.</summary>
+    [Parameter]
+    public EventCallback OnRemoveResolvedComments { get; set; }
 
     /// <summary>What the body is written in. Null — the default — reads it from
     /// <see cref="Name"/>, which is what a reader goes on too.
@@ -850,9 +857,10 @@
     /// <summary>The host's callbacks, counted from the file's first block again. Handed
     /// through untouched when there is nothing to count, and when the host listens for
     /// nothing: an affordance is offered on whether one has a delegate.</summary>
-    private EventCallback<int> BodyAddComment => _frontmatterBlocks == 0 || !OnAddComment.HasDelegate
+    private EventCallback<MarkdownCommentStart> BodyAddComment => _frontmatterBlocks == 0 || !OnAddComment.HasDelegate
         ? OnAddComment
-        : EventCallback.Factory.Create<int>(this, index => OnAddComment.InvokeAsync(index + _frontmatterBlocks));
+        : EventCallback.Factory.Create<MarkdownCommentStart>(
+            this, start => OnAddComment.InvokeAsync(start with { BlockIndex = start.BlockIndex + _frontmatterBlocks }));
 
     private EventCallback<MarkdownComment> BodyEditComment => _frontmatterBlocks == 0 || !OnEditComment.HasDelegate
         ? OnEditComment
