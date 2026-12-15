@@ -15,7 +15,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { checkState, fixBrief, fixTitle, redBotPullRequests, skipReason } from "../resources/dispatch/assets/mend-logic.mjs";
+import { checkState, fixBrief, fixTitle, isUpdater, redBotPullRequests, skipReason, updateTitle } from "../resources/dispatch/assets/mend-logic.mjs";
 import { dispatcherName } from "../resources/dispatch/assets/wait-logic.mjs";
 import { fakeBacklogApp } from "./fake-backlog-app.mjs";
 
@@ -336,6 +336,19 @@ test("a pull request a session watches, a fixer still holds, or two fixers tried
     assert.equal(skipReason("JSdotNet/Backlog", 1938, [{ title, isArchived: false }]), "fixing");
     assert.equal(skipReason("JSdotNet/Backlog", 1938, [{ title, isArchived: true }]), null);
     assert.equal(skipReason("JSdotNet/Backlog", 1938, [{ title, isArchived: true }, { title, isArchived: true }]), "gave-up");
+});
+
+test("an update fixer still open holds a red pull request too, so two sessions never push to its branch", () => {
+    const update = updateTitle("JSdotNet/Backlog", 1938);
+    assert.equal(update, "Update JSdotNet/Backlog#1938");
+    assert.ok(isUpdater(update));
+    assert.ok(!isUpdater("Update the devbook"), "an entry titled Update is no fixer");
+    assert.equal(skipReason("JSdotNet/Backlog", 1938, [{ title: update, isArchived: false }]), "fixing");
+    assert.equal(skipReason("JSdotNet/Backlog", 1938, [{ name: update, archived: false }]), "fixing", "the port's shape reads the same");
+    assert.equal(skipReason("JSdotNet/Backlog", 1938, [{ title: update, isArchived: true }]), null, "an archived update fixer holds nothing");
+    assert.equal(skipReason("JSdotNet/Backlog", 1938, [{ title: updateTitle("JSdotNet/Backlog", 1939), isArchived: false }]), null, "another pull request's update fixer holds nothing");
+    assert.equal(skipReason("JSdotNet/Backlog", 1938, [{ title: update, isArchived: true }, { title: update, isArchived: true }]), null, "update fixers never count toward the CI fixers' two");
+    assert.equal(skipReason("JSdotNet/Backlog", 1938, [{ name: update, prNumber: 1938, archived: false }]), "fixing", "a fixer that records its pull request still reads as fixing");
 });
 
 test("a Claude Desktop row is matched by its title, not a linked session's short name", () => {
