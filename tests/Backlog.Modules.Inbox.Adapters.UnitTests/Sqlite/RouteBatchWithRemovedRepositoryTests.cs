@@ -29,6 +29,7 @@ public sealed class RouteBatchWithRemovedRepositoryTests : IDisposable
     [Fact]
     public async Task A_repository_removed_since_the_item_was_assigned()
     {
+        // Given one item assigned to a repository since removed, beside one whose repository is still there
         var store = new SqliteInboxRepository(_temp.Path);
         var stale = Captured("Assigned before the repository went");
         stale.SetRepoIds(["gone/away"]);
@@ -41,8 +42,10 @@ public sealed class RouteBatchWithRemovedRepositoryTests : IDisposable
         var handler = new RouteBatchToBacklogCommandHandler(
             store, store, new InboxBacklogTarget(tasks, workspace), new FakeTimeProvider(Noon));
 
+        // When both are routed to the backlog in one batch
         var result = await handler.Handle(new RouteBatchToBacklogCommand([stale.Id, other.Id]), TestContext.Current.CancellationToken);
 
+        // Then the other is routed, the stale one fails naming its repository, and no repository is registered
         var batch = Assert.IsType<Ok<InboxBatchRoutedDto>>(result.Value).Value;
         Assert.Equal([other.Id], batch.Routed.Select(routed => routed.InboxItemId));
         var named = Assert.Single(batch.Failed);

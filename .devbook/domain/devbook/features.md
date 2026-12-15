@@ -17,25 +17,17 @@ related: [.devbook/domain/devbook/requirements.md#unified-search, .devbook/domai
 
 ```mermaid
 flowchart LR
-    T[The reader types] --> W[Words answer drawn]
-    T -->|typing pauses, switched on, a model there| M[Meaning answer]
-    W --> G[Merged within each source]
-    M --> G
-    G --> R[Results grouped by source, the Brain first]
+    T[The reader types] --> W[Words answer drawn per source]
+    W --> R[Results grouped by source, the Brain first]
 ```
 
 Ask one question of the Brain and every configured repository's devbook at once.
 The search offers scope chips (**Everywhere**, **Brain**, and one per
-repository). It searches by words and by meaning, as
+repository). It searches by words, as
 [Devbook retrieval](#devbook-retrieval) does for one devbook, over each source's
 own database. [A source with no database yet is named](requirements.md#requirement-a-source-with-no-database-is-named)
-rather than silently left out.
-
-Search by meaning is additive, as for one devbook. The words answer is drawn
-while the meaning answer is on its way. Within a source the two are merged by where
-each put a chapter, not by their scores, which are on different scales. A
-chapter both found is one result, and
-[it opens in its own devbook](requirements.md#requirement-a-result-opens-in-its-own-devbook).
+rather than silently left out, and
+[a result opens in its own devbook](requirements.md#requirement-a-result-opens-in-its-own-devbook).
 
 ## Repository devbook areas
 
@@ -444,10 +436,7 @@ related: [.devbook/domain/brain/features.md#topic-and-tag-grouping, .devbook/dom
 ```
 
 Find the chapter that answers a question across every area and every note at once.
-Search works by the words a chapter uses and by what it means, so a recollection
-that does not share the author's vocabulary still lands. Results name the chapter
-they came from, because a chapter address is what this context links by.
-Devbook-backed AI assistance reads the same surface, so an answer can cite the
-chapters behind it. Search by meaning is additive: words alone still answer without
-it, and browsing needs neither. A repository nothing has prepared has nothing to
-search yet, and search says so and what would make it available.
+Search works by the words a chapter uses. Results name the chapter they came from,
+because a chapter address is what this context links by. Browsing needs no search.
+A repository nothing has prepared has nothing to search yet, and search says so and
+what would make it available.

@@ -43,20 +43,14 @@ public sealed partial class RetireARepositoryAndBringItBackJourney
     [Fact(Timeout = 20 * 60 * 1000)]
     public async Task Retire_a_repository_and_bring_it_back()
     {
-        Assert.SkipUnless(
-            Environment.GetEnvironmentVariable("BACKLOG_E2E") == "1",
-            "Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).");
+        E2EBrowser.SkipUnlessEnabled();
 
         var cancellationToken = TestContext.Current.CancellationToken;
         var appHost = AspireAppHost.ForThisWorktree();
         await appHost.WaitHealthyAsync(DesktopHarness.Resource, TimeSpan.FromMinutes(10), cancellationToken);
 
         using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
-        {
-            Headless = Environment.GetEnvironmentVariable("BACKLOG_E2E_HEADED") != "1",
-            Channel = Environment.GetEnvironmentVariable("BACKLOG_E2E_BROWSER_CHANNEL") is { Length: > 0 } channel ? channel : null,
-        });
+        await using var browser = await E2EBrowser.LaunchAsync(playwright);
         var desktop = await DesktopHarness.OpenAsync(browser, appHost, cancellationToken);
         var run = JourneyRun.Start<RetireARepositoryAndBringItBackJourney>(desktop.Page);
         var page = desktop.Page;

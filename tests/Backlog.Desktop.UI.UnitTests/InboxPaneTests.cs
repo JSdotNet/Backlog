@@ -768,37 +768,19 @@ public sealed class InboxPaneTests
         Assert.Equal("audio", player.TagName, ignoreCase: true);
         Assert.True(player.HasAttribute("controls"));
         Assert.Equal("Play Recording · 47:12", player.GetAttribute("aria-label"));
-        Assert.NotNull(pane.Find($"[data-testid='inbox-attachment-row-{recording.Id:N}']")
-            .QuerySelector($"[data-testid='inbox-attachment-open-{recording.Id:N}']"));
-    }
-
-    [Fact]
-    public async Task A_recording_that_failed_to_transcribe_three_times_says_why_and_retry_sends_it_again()
-    {
-        using var harness = Harness.Create();
-        var recording = new InboxAttachmentDto(Guid.NewGuid(), "Recording · 47:12", "audio/aac", 18_400_000, IsImage: false, Downloaded: true, LastError: null)
-        {
-            TranscriptionFailure = new Backlog.Modules.Inbox.Abstractions.Services.InboxTranscriptionFailureDto(
-                new string('a', 64), 3, "The deployment was not found.", DateTimeOffset.UnixEpoch),
-        };
-        var item = harness.Inbox.Seed("Planning call", ContentKind.Note, channel: "mobile", bodyMd: "Agenda.");
-        harness.Inbox.SeedAttachments(item.Id, recording);
-
-        var pane = await harness.RenderAsync();
-        await harness.SelectAsync(pane, item.Id);
-
-        var notice = pane.Find($"[data-testid='inbox-attachment-transcription-error-{recording.Id:N}']");
-        Assert.Equal("Transcription failed: The deployment was not found.", notice.TextContent.Trim());
-        Assert.Equal("status", notice.GetAttribute("role"));
-
-        await pane.Find($"[data-testid='inbox-attachment-transcription-retry-{recording.Id:N}']").ClickAsync(new());
-
-        Assert.Equal([recording.Id], harness.Inbox.RetriedTranscriptions);
-        pane.WaitForAssertion(() =>
-        {
-            Assert.Empty(pane.FindAll($"[data-testid='inbox-attachment-transcription-error-{recording.Id:N}']"));
-            Assert.Empty(pane.FindAll($"[data-testid='inbox-attachment-transcription-retry-{recording.Id:N}']"));
-        });
+        var row = pane.Find($"[data-testid='inbox-attachment-row-{recording.Id:N}']");
+        Assert.NotNull(row.QuerySelector($"[data-testid='inbox-attachment-open-{recording.Id:N}']"));
+        var transcribe = row.QuerySelector($"[data-testid='inbox-attachment-transcribe-{recording.Id:N}']");
+        Assert.NotNull(transcribe);
+        Assert.Equal("Transcribe", transcribe.TextContent.Trim());
+        Assert.True(transcribe.HasAttribute("disabled"));
+        // A disabled button raises no pointer events, so the pointer's copy is the wrapper's
+        // title; keyboard and screen-reader users get the same words through aria-describedby.
+        Assert.Equal("No transcription service is set up",
+            row.QuerySelector($"[data-testid='inbox-attachment-transcribe-wrap-{recording.Id:N}']")!.GetAttribute("title"));
+        var reasonId = transcribe.GetAttribute("aria-describedby");
+        Assert.False(string.IsNullOrEmpty(reasonId));
+        Assert.Equal("No transcription service is set up", row.QuerySelector($"#{reasonId}")!.TextContent.Trim());
     }
 
     [Fact]
@@ -879,29 +861,6 @@ public sealed class InboxPaneTests
     }
 
     // --- The acts -----------------------------------------------------------
-
-    [Fact]
-    public async Task Create_plan_is_shown_disabled_with_its_reason_when_the_drafter_is_unavailable()
-    {
-        using var harness = Harness.Create();
-        harness.Inbox.PlanDrafterAvailability = (false, "Configure Azure Foundry in Settings to create plans.");
-        var item = harness.Inbox.Seed("Plan me");
-
-        var pane = await harness.RenderAsync();
-        await harness.SelectAsync(pane, item.Id);
-
-        var button = pane.Find("[data-testid='inbox-create-plan']");
-        Assert.True(button.HasAttribute("disabled"));
-        Assert.Equal("Configure Azure Foundry in Settings to create plans.", button.GetAttribute("title"));
-
-        // And enabled, with a different title, when it is.
-        harness.Inbox.PlanDrafterAvailability = (true, null);
-        pane.Render();
-
-        var enabled = pane.Find("[data-testid='inbox-create-plan']");
-        Assert.False(enabled.HasAttribute("disabled"));
-        Assert.NotEqual("Configure Azure Foundry in Settings to create plans.", enabled.GetAttribute("title"));
-    }
 
     /// <summary>Beside Move to backlog the detail offers a due date and Add to
     /// My Day, and the route asks for exactly what was chosen (local ADR 0054).</summary>
@@ -1046,99 +1005,6 @@ public sealed class InboxPaneTests
         // Defer in the bar offers the quick review dates.
         await pane.Find("[data-testid='inbox-decide-defer']").ClickAsync(new());
         Assert.NotEmpty(pane.FindAll("[data-testid='inbox-defer-choices']"));
-    }
-
-    [Fact]
-    public async Task Create_plan_raises_routed_when_the_drafter_answers()
-    {
-        using var harness = Harness.Create();
-        harness.Inbox.PlanDrafterAvailability = (true, null);
-        harness.Inbox.PlanEntries = 3;
-        var item = harness.Inbox.Seed("Plan me");
-        var routed = new List<InboxRoutedDto>();
-        harness.State.Routed += routed.Add;
-
-        var pane = await harness.RenderAsync();
-        await harness.SelectAsync(pane, item.Id);
-        await pane.Find("[data-testid='inbox-create-plan']").ClickAsync(new());
-
-        Assert.Equal(3, Assert.Single(routed).TaskIds.Count);
-        Assert.Contains(harness.Toasts.Visible, toast => toast.TestId == "inbox-plan-created");
-    }
-
-    /// <summary>Also start a project note: off by default, and the plan asks for
-    /// the note only once it is ticked; the toast names the note, and the next
-    /// plan starts off again (features.md#create-plan-from-an-item).</summary>
-    [Fact]
-    public async Task Create_plan_starts_a_project_note_only_when_the_option_is_ticked()
-    {
-        using var harness = Harness.Create();
-        harness.Inbox.PlanDrafterAvailability = (true, null);
-        var first = harness.Inbox.Seed("Ship the thing");
-        var second = harness.Inbox.Seed("Plan me");
-
-        var pane = await harness.RenderAsync();
-        await harness.SelectAsync(pane, first.Id);
-
-        var option = pane.Find("[data-testid='inbox-create-plan-project-note'] input");
-        Assert.False(option.HasAttribute("checked"));
-        Assert.False(option.HasAttribute("disabled"));
-
-        await option.ChangeAsync(new ChangeEventArgs { Value = true });
-        await pane.Find("[data-testid='inbox-create-plan']").ClickAsync(new());
-
-        Assert.Equal([true], harness.Inbox.PlanProjectNoteAsks);
-        Assert.Contains(harness.Toasts.Visible, toast => toast.TestId == "inbox-plan-created"
-            && toast.Message.Contains("projects/ship-the-thing.md", StringComparison.Ordinal));
-
-        await harness.SelectAsync(pane, second.Id);
-        Assert.False(pane.Find("[data-testid='inbox-create-plan-project-note'] input").HasAttribute("checked"));
-        await pane.Find("[data-testid='inbox-create-plan']").ClickAsync(new());
-
-        Assert.Equal([true, false], harness.Inbox.PlanProjectNoteAsks);
-    }
-
-    /// <summary>Undoing a plan made with a project note takes its Roadmap Item back
-    /// with the tasks; one made without a note laid out no item, and undoes as Move
-    /// to backlog does (features.md#undo-a-decision).</summary>
-    [Fact]
-    public async Task Undoing_a_plan_with_a_project_note_takes_its_roadmap_item_back_too()
-    {
-        using var harness = Harness.Create();
-        harness.Inbox.PlanDrafterAvailability = (true, null);
-        var noted = harness.Inbox.Seed("Ship the thing");
-        var plain = harness.Inbox.Seed("Plan me");
-
-        var pane = await harness.RenderAsync();
-        await harness.SelectAsync(pane, plain.Id);
-        await pane.Find("[data-testid='inbox-create-plan']").ClickAsync(new());
-        await harness.SelectAsync(pane, noted.Id);
-        await pane.Find("[data-testid='inbox-create-plan-project-note'] input").ChangeAsync(new ChangeEventArgs { Value = true });
-        await pane.Find("[data-testid='inbox-create-plan']").ClickAsync(new());
-
-        await pane.InvokeAsync(() => pane.Instance.OnShortcutAsync("u"));
-        await pane.InvokeAsync(() => pane.Instance.OnShortcutAsync("u"));
-
-        Assert.Equal([("return-plan", noted.Id), ("return", plain.Id)], harness.Inbox.Undos);
-    }
-
-    [Fact]
-    public async Task Also_start_a_project_note_is_disabled_with_the_brain_s_reason_when_there_is_no_brain()
-    {
-        using var harness = Harness.Create();
-        harness.Inbox.PlanDrafterAvailability = (true, null);
-        harness.Inbox.BrainUnavailableReason = "Choose a Brain folder in Settings.";
-        var item = harness.Inbox.Seed("Plan me");
-
-        var pane = await harness.RenderAsync();
-        await harness.SelectAsync(pane, item.Id);
-
-        Assert.True(pane.Find("[data-testid='inbox-create-plan-project-note'] input").HasAttribute("disabled"));
-        Assert.Equal("Choose a Brain folder in Settings.", pane.Find("[data-testid='inbox-create-plan-project-note-hint']").GetAttribute("title"));
-        Assert.False(pane.Find("[data-testid='inbox-create-plan']").HasAttribute("disabled"));
-
-        await pane.Find("[data-testid='inbox-create-plan']").ClickAsync(new());
-        Assert.Equal([false], harness.Inbox.PlanProjectNoteAsks);
     }
 
     [Fact]
@@ -2629,92 +2495,6 @@ public sealed class InboxPaneTests
         Assert.Equal(
             ["Deploy the preview", "Set up the pipeline"],
             pane.FindAll("[data-testid='inbox-route-panel-order-item']").Select(item => item.TextContent.Trim()));
-    }
-
-    [Fact]
-    public async Task Ask_the_AI_to_order_is_shown_disabled_with_its_reason_when_no_drafter_is_configured()
-    {
-        using var harness = Harness.Create();
-        SeedNewestFirst(harness, "Deploy the preview", "Set up the pipeline");
-        harness.Inbox.PlanDrafterAvailability = (false, "Configure Azure Foundry in Settings to create plans.");
-
-        var pane = await harness.RenderAsync();
-        await pane.InvokeAsync(() => harness.State.SetSelectAllVisible(true));
-        await pane.Find("[data-testid='inbox-bulk-backlog']").ClickAsync(new());
-
-        var ask = pane.Find("[data-testid='inbox-route-panel-infer']");
-        Assert.True(ask.HasAttribute("disabled"));
-        Assert.Equal("Configure Azure Foundry in Settings to create plans.", ask.GetAttribute("title"));
-
-        // Opt-in: opening the panel asked nothing, and a keyboard reaching the
-        // act anyway asks nothing either.
-        await pane.InvokeAsync(() => harness.State.InferRouteOrderAsync());
-        Assert.Empty(harness.Inbox.OrderRequests);
-    }
-
-    [Fact]
-    public async Task Asking_the_AI_adds_its_order_as_switches_marked_inferred_and_confirm_routes_them()
-    {
-        using var harness = Harness.Create();
-        var items = SeedNewestFirst(harness, "Deploy the preview", "Set up the pipeline");
-        harness.Inbox.PlanDrafterAvailability = (true, null);
-        harness.Inbox.InferredDependencies.Add(new ProposedDependency(
-            items[0].Id, DependencyTarget.ForItem(items[1].Id, "Set up the pipeline"), "The AI read the batch and put this one after it.", DependencyTier.Inferred));
-        harness.Inbox.HoldInfer = new TaskCompletionSource();
-
-        var pane = await harness.RenderAsync();
-        await pane.InvokeAsync(() => harness.State.SetSelectAllVisible(true));
-        await pane.Find("[data-testid='inbox-bulk-backlog']").ClickAsync(new());
-
-        Assert.Empty(harness.Inbox.OrderRequests);
-        Assert.Equal(
-            ["Deploy the preview", "Set up the pipeline"],
-            pane.FindAll("[data-testid='inbox-route-panel-order-item']").Select(item => item.TextContent.Trim()));
-
-        var asking = pane.Find("[data-testid='inbox-route-panel-infer']").ClickAsync(new());
-        pane.WaitForAssertion(() => Assert.True(pane.Find("[data-testid='inbox-route-panel-confirm']").HasAttribute("disabled")));
-        var request = Assert.Single(harness.Inbox.OrderRequests);
-        Assert.Equal(pane.Find("[data-testid='inbox-route-panel-tag']").TextContent.Trim(), request.PlanTag);
-
-        harness.Inbox.HoldInfer.SetResult();
-        await asking;
-
-        pane.WaitForAssertion(() =>
-        {
-            var edge = Assert.Single(pane.FindAll("[data-testid='inbox-route-panel-edge']"));
-            Assert.Equal("inferred", edge.GetAttribute("data-tier"));
-            Assert.Contains("AI-inferred.", edge.TextContent, StringComparison.Ordinal);
-        });
-        Assert.Equal(
-            ["Set up the pipeline", "Deploy the preview"],
-            pane.FindAll("[data-testid='inbox-route-panel-order-item']").Select(item => item.TextContent.Trim()));
-        Assert.Contains("The AI added 1 dependency.", pane.Find("[data-testid='inbox-route-panel-infer-note']").TextContent, StringComparison.Ordinal);
-
-        await pane.Find("[data-testid='inbox-route-panel-confirm']").ClickAsync(new());
-
-        var choices = Assert.IsType<InboxBatchRouteChoicesDto>(Assert.Single(harness.Inbox.BatchRoutes).Choices);
-        Assert.Equal(DependencyTier.Inferred, Assert.Single(choices.Dependencies!).Tier);
-    }
-
-    [Fact]
-    public async Task A_refused_order_is_named_in_the_panel_and_adds_no_switch()
-    {
-        using var harness = Harness.Create();
-        SeedNewestFirst(harness, "Deploy the preview", "Set up the pipeline");
-        harness.Inbox.PlanDrafterAvailability = (true, null);
-        harness.Inbox.InferFailsWith = InboxErrors.OrderUnknownRepository("made-up/repository");
-
-        var pane = await harness.RenderAsync();
-        await pane.InvokeAsync(() => harness.State.SetSelectAllVisible(true));
-        await pane.Find("[data-testid='inbox-bulk-backlog']").ClickAsync(new());
-        await pane.Find("[data-testid='inbox-route-panel-infer']").ClickAsync(new());
-
-        pane.WaitForAssertion(() => Assert.Contains(
-            "made-up/repository",
-            pane.Find("[data-testid='inbox-route-panel-infer-note']").TextContent,
-            StringComparison.Ordinal));
-        Assert.Empty(pane.FindAll("[data-testid='inbox-route-panel-edge']"));
-        Assert.False(pane.Find("[data-testid='inbox-route-panel-confirm']").HasAttribute("disabled"));
     }
 
     [Fact]

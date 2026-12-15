@@ -1,30 +1,27 @@
 <#
 .SYNOPSIS
-    Deploys Backlog's Azure components — the AI Foundry models and the cloud sync
-    tier — from a developer machine, using your own Azure sign-in.
+    Deploys Backlog's cloud sync tier from a developer machine, using your own
+    Azure sign-in.
 
 .DESCRIPTION
-    The same work the Deploy Foundry, Deploy Sync and Deploy All workflows do, run
-    locally against the same templates and parameter files. Use it to deploy while
-    the self-hosted runner's Azure access is broken, and to preview a template
-    change before pushing it.
+    The same work the Deploy Sync and Deploy All workflows do, run locally against
+    the same template and parameter file. Use it to deploy while the workflow's
+    Azure access is broken, and to preview a template change before pushing it.
 
     Modes mirror the workflows so a local run and a CI run mean the same thing:
 
       validate   Template correctness only. Nothing is created or changed.
       what-if    Validate, then show what a deploy would change. Still no changes.
-      deploy     Apply. For sync this provisions and then pushes the service.
+      deploy     Apply. This provisions and then pushes the service.
 
-    Two things this deliberately does NOT do. It does not create resource groups —
-    both templates are resource-group scoped, and letting a typo spawn a second
-    group is worse than failing. And it does not print the Foundry API key unless
-    you ask with -ShowApiKey; the key is a bearer credential for a metered
-    resource, so the default is to print the command that reads it.
+    It deliberately does not create the resource group: the template is
+    resource-group scoped, and letting a typo spawn a second group is worse than
+    failing.
 
-    Both components land in the same resource group (JS-AI) by default. One thing
-    that makes dangerous: `azd down` on the sync environment deletes the resource
-    group it was pointed at, Foundry account included. Never run it against a
-    shared group; remove the sync resources by hand instead.
+    The sync tier lands in JS-AI by default. One thing that makes dangerous:
+    `azd down` on the sync environment deletes the resource group it was pointed
+    at, with everything else in it. Never run it against a shared group; remove
+    the sync resources by hand instead.
 
     The sync tier needs no secret in the process environment. The key the sync
     service signs device tokens with lives in Key Vault kv-backlog-sync-we as
@@ -34,24 +31,18 @@
     docs/deployment/sync.md, "Rotating the signing key".
 
 .PARAMETER Component
-    Which component to act on: foundry, sync, or all. Defaults to all.
+    Which component to act on. Only sync remains, and it is the default.
 
 .PARAMETER Mode
     validate, what-if, or deploy. Defaults to what-if, which changes nothing.
 
 .PARAMETER SubscriptionId
-    Target subscription. Defaults to the Sponsorship subscription both components
-    live in.
-
-.PARAMETER FoundryResourceGroup
-    Existing resource group for the Foundry account. Defaults to JS-AI.
-
-.PARAMETER FoundryEnvironment
-    Selects infra/foundry/<name>.bicepparam. Defaults to backlog-ai.
+    Target subscription. Defaults to the Sponsorship subscription the sync tier
+    lives in.
 
 .PARAMETER SyncResourceGroup
-    Existing resource group for the sync tier. Defaults to JS-AI, the same group as
-    Foundry: one personal deployment does not earn a second group.
+    Existing resource group for the sync tier. Defaults to JS-AI: one personal
+    deployment does not earn a group of its own.
 
 .PARAMETER SyncLocation
     Region for the azd environment. Defaults to westeurope, matching every other
@@ -60,28 +51,19 @@
 .PARAMETER SyncEnvironment
     azd environment name. Defaults to backlog-sync.
 
-.PARAMETER ShowApiKey
-    Print the Foundry API key after a successful deploy. Off by default.
-
 .EXAMPLE
     ./build/Deploy-Azure.ps1
-    Previews both deployments. Changes nothing.
+    Previews the sync deployment. Changes nothing.
 
 .EXAMPLE
     ./build/Deploy-Azure.ps1 -Mode deploy
-    Deploys the Foundry account and its model deployments, then provisions and
-    pushes the sync service, then prints the endpoint and deployment name to
-    paste into the desktop AI settings and the sync endpoint.
-
-.EXAMPLE
-    ./build/Deploy-Azure.ps1 -Component foundry -Mode deploy
-    Deploys Foundry only.
+    Provisions and pushes the sync service, then prints the sync endpoint.
 #>
 #Requires -Version 7.0
 [CmdletBinding(SupportsShouldProcess)]
 param(
-    [ValidateSet('foundry', 'sync', 'all')]
-    [string]$Component = 'all',
+    [ValidateSet('sync')]
+    [string]$Component = 'sync',
 
     [ValidateSet('validate', 'what-if', 'deploy')]
     [string]$Mode = 'what-if',
@@ -89,14 +71,9 @@ param(
     [ValidatePattern('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')]
     [string]$SubscriptionId = '8235e3b9-4cd0-4426-879a-471503d9e4fc',
 
-    [string]$FoundryResourceGroup = 'JS-AI',
-    [string]$FoundryEnvironment = 'backlog-ai',
-
     [string]$SyncResourceGroup = 'JS-AI',
     [string]$SyncLocation = 'westeurope',
-    [string]$SyncEnvironment = 'backlog-sync',
-
-    [switch]$ShowApiKey
+    [string]$SyncEnvironment = 'backlog-sync'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -131,9 +108,9 @@ function Assert-Tool([string] $Name, [string] $Install) {
 function Assert-AzureAccess([string] $Subscription) {
     <#
         `az account show` reads a cached account record and succeeds against a
-        token that can no longer do anything — which is exactly how the
-        self-hosted runner passed its own sign-in check and then failed the
-        deployment with AADSTS50076. So prove access with a real management-plane
+        token that can no longer do anything — which is exactly how a CI runner
+        once passed its own sign-in check and then failed the deployment with
+        AADSTS50076. So prove access with a real management-plane
         call instead.
     #>
     Assert-Tool -Name 'az' -Install 'winget install Microsoft.AzureCLI'
@@ -193,104 +170,12 @@ function Assert-ResourceGroup([string] $Name, [string] $Subscription) {
         throw @"
 Resource group '$Name' does not exist in subscription $Subscription.
 
-This script does not create resource groups: both templates are resource-group
+This script does not create resource groups: the template is resource-group
 scoped, and a mistyped name would otherwise quietly provision a second one.
 Create it first:
 
     az group create --name $Name --location <region> --subscription $Subscription
 "@
-    }
-}
-
-function Deploy-Foundry {
-    $template = Join-Path $repositoryRoot 'infra/foundry/main.bicep'
-    $parameters = Join-Path $repositoryRoot "infra/foundry/$FoundryEnvironment.bicepparam"
-
-    if (-not (Test-Path -LiteralPath $parameters)) {
-        throw "Parameter file $parameters does not exist. Add one for environment '$FoundryEnvironment' before deploying to its subscription."
-    }
-
-    Assert-ResourceGroup -Name $FoundryResourceGroup -Subscription $SubscriptionId
-
-    Write-Step 'Building the Bicep template'
-    Invoke-Native { az bicep build --file $template --stdout | Out-Null } 'az bicep build'
-
-    Write-Step 'Validating the deployment'
-    Invoke-Native {
-        az deployment group validate `
-            --subscription $SubscriptionId `
-            --resource-group $FoundryResourceGroup `
-            --template-file $template `
-            --parameters $parameters `
-            --only-show-errors `
-            --output none
-    } 'az deployment group validate'
-    Write-Host 'Template is valid.' -ForegroundColor Green
-
-    if ($Mode -eq 'validate') { return }
-
-    Write-Step 'Previewing changes (what-if)'
-    Invoke-Native {
-        az deployment group what-if `
-            --subscription $SubscriptionId `
-            --resource-group $FoundryResourceGroup `
-            --template-file $template `
-            --parameters $parameters
-    } 'az deployment group what-if'
-
-    if ($Mode -ne 'deploy') { return }
-
-    # Distinct from the workflow's 'backlog-foundry-<run id>' so a local run never
-    # overwrites a CI deployment record in the group's history.
-    $deploymentName = "backlog-foundry-local-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
-
-    if (-not $PSCmdlet.ShouldProcess("$FoundryResourceGroup/$FoundryEnvironment", 'Deploy Foundry account and model deployments')) {
-        return
-    }
-
-    Write-Step "Deploying as $deploymentName"
-    Invoke-Native {
-        az deployment group create `
-            --name $deploymentName `
-            --subscription $SubscriptionId `
-            --resource-group $FoundryResourceGroup `
-            --template-file $template `
-            --parameters $parameters `
-            --output none
-    } 'az deployment group create'
-
-    $outputs = az deployment group show `
-        --name $deploymentName `
-        --subscription $SubscriptionId `
-        --resource-group $FoundryResourceGroup `
-        --query properties.outputs `
-        --output json | ConvertFrom-Json
-
-    if (-not $outputs -or -not $outputs.accountEndpoint.value) {
-        throw "Deployment $deploymentName succeeded but returned no accountEndpoint output, so the AI connection cannot be reported."
-    }
-
-    Write-Step 'Enable the AI features'
-    Write-Host 'In the desktop app, Settings -> Azure Foundry:'
-    Write-Host ''
-    Write-Host ("  Endpoint    {0}" -f $outputs.accountEndpoint.value) -ForegroundColor Green
-    Write-Host ("  Deployment  {0}" -f $outputs.chatDeploymentName.value) -ForegroundColor Green
-
-    if ($outputs.embeddingDeploymentName.value) {
-        Write-Host ("  (knowledge search by meaning uses {0} on the same endpoint)" -f $outputs.embeddingDeploymentName.value) -ForegroundColor DarkGray
-    }
-
-    $keyCommand = "az cognitiveservices account keys list --name $($outputs.accountName.value) --resource-group $FoundryResourceGroup --subscription $SubscriptionId --query key1 --output tsv"
-
-    if ($ShowApiKey) {
-        $key = Invoke-Expression $keyCommand
-        Write-Host ("  API key     {0}" -f $key) -ForegroundColor Yellow
-        Write-Host '  (that key is now in your shell history and scrollback)' -ForegroundColor DarkYellow
-    }
-    else {
-        Write-Host ''
-        Write-Host '  Read the API key with:' -ForegroundColor DarkGray
-        Write-Host "    $keyCommand" -ForegroundColor DarkGray
     }
 }
 
@@ -355,8 +240,7 @@ function Deploy-Sync {
 Write-Step "Backlog Azure deployment - component '$Component', mode '$Mode'"
 Assert-AzureAccess -Subscription $SubscriptionId
 
-if ($Component -in @('foundry', 'all')) { Deploy-Foundry }
-if ($Component -in @('sync', 'all')) { Deploy-Sync }
+Deploy-Sync
 
 Write-Host ''
 if ($Mode -eq 'deploy' -and -not $WhatIfPreference) {

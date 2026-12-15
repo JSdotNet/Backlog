@@ -5,7 +5,6 @@ using Backlog.Desktop.UI.PullRequests;
 using Backlog.Desktop.UI.Review;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Desktop.UI.ShellGoals;
-using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Modules.Events.Adapters.AzureMaps;
 using Backlog.Modules.Brain.Adapters;
 using Backlog.Infrastructure.Claude;
@@ -116,9 +115,7 @@ namespace Backlog.Desktop.Composition;
 /// snapshot cache, the database refresher, the folder source, both retrieval tiers
 /// and the annotation store — and then <c>AddDevbookModule</c> for the module's own
 /// stores and screens, with the Copilot launcher and the window's lifetime the heads
-/// already hand in. The Devbook's Ask AI source stays in its place among the
-/// others, because the order the areas are offered in is the order they are
-/// registered.
+/// already hand in.
 /// </para>
 /// <para>
 /// Nothing in here asks which head it is running in. Whatever differs arrives
@@ -220,9 +217,6 @@ public static partial class DesktopCompositionRegistration
         // Where the task and the plan meet inside Work (local ADR 0073 §1), after both
         // halves of the module so the scoped ports the joins capture exist.
         services.AddWorkJoins();
-        // The plan behind the shell's Ask AI port, after the module so the scoped
-        // planning port it holds exists.
-        services.AddRoadmapAiContentSource();
 
         // Goals (local ADR 0035): goals, impediments and the stand-up, always on
         // (§10).
@@ -281,16 +275,13 @@ public static partial class DesktopCompositionRegistration
         // revokes.
         services.AddSessionValidationAnswers();
         services.AddNotificationAnswerHandler<PairingAnswers>();
-        // The stand-up behind the shell's Ask AI port on the Goals view, after the
-        // module so the scoped stand-up port it holds exists.
-        services.AddGoalsAiContentSource();
 
         // Events (local ADR 0050): the module's one registration point. Its two stores are
         // the events_knowledge_events and events_series tables AddSqlite registered above.
         // It publishes IKnowledgeEvents, which the Inbox's To Event route reaches through
         // the adapter AddInboxAdapters registers, offered while the `events`
         // feature is on. Its pane is the Events takeover AddEventsSurface registers below,
-        // behind the same feature; it has no settings section or Ask AI source yet.
+        // behind the same feature; it has no settings section yet.
         // Its two map ports over Azure Maps (local ADR 0061 §4), before the module whose own
         // registrations are TryAdd: the geocoder an address is sent to once on save, and the
         // tile source the map draws from, both silent until the person enters a key in Settings.
@@ -427,29 +418,10 @@ public static partial class DesktopCompositionRegistration
         // stops every sync client and the footer asks for an update.
         services.AddSyncAppVersion(sp => sp.GetRequiredService<IAppUpdateService>().CurrentVersion);
 
-        services.AddSingleton(options.AzureFoundrySettings);
-        // The chat client's pipeline is the adapter's own, sized for a completion
-        // rather than for the service-to-service defaults — see
-        // AzureFoundryRegistration. The cost client is each head's: the harness
-        // points it at its local stand-in.
-        services.AddAzureFoundryChatClient();
-        // A meeting recording on a note, transcribed and summarized once it has come down
-        // (local ADR 0049): the transcription deployment with the desktop's own key and
-        // settings, and the summary over the chat client above.
-        services.AddAzureFoundryDesktopTranscriptionClient();
-        // The Inbox's plan drafter, triage advisor (local ADR 0023) and recording
-        // transcriber over those clients, the first two as long-lived as the window's
-        // state that reaches them through IInboxItems, and its joins with Tasks and
-        // Events and its workspace files. A host that wants a stand-in replaces a
+        // The Inbox's joins with Tasks and Events and its workspace files; no recording
+        // transcriber (local ADR 0083 §2). A host that wants a stand-in replaces a
         // registration after the call.
         services.AddInboxAdapters(options.WindowStateLifetime);
-        // The embedding deployment beside the chat one: the devbook databases'
-        // semantic tier (local ADR 0004), embedded by the refresher below and
-        // asked by the search panel, both through FoundryDevbookEmbedder.
-        services.AddHttpClient<IAzureFoundryEmbeddingsClient, AzureFoundryEmbeddingsClient>();
-        services.AddSingleton(sp => new FoundryDevbookEmbedder(
-            sp.GetRequiredService<IAzureFoundryEmbeddingsClient>,
-            sp.GetRequiredService<AzureFoundrySettingsStore>()));
 
         // Claude usage reporting reports itself unavailable until an Admin API key
         // is configured, so it is safe to register unconditionally.
@@ -488,9 +460,6 @@ public static partial class DesktopCompositionRegistration
         // the watch after Build().
         services.AddBrainModule(options.BrainSettings);
         services.AddDevbookModule(options.CopilotCliLauncher, options.WindowStateLifetime);
-        // The open-chapter mirror the Devbook pane writes and the Ask AI source that
-        // pins from it, over the search and folder ports registered just above.
-        services.AddDevbookAiContentSource();
 
         // The shell's surfaces (local ADR 0043 §1): each module's .UI registers its
         // ShellSurface, one catalog holds them, and each window jumps between them
@@ -600,9 +569,7 @@ public static partial class DesktopCompositionRegistration
         // and the lookup lives as long as it does.
         services.Add(new ServiceDescriptor(typeof(ITaskLookupCandidates), provider => provider.GetRequiredService<TasksDesktopState>(), options.WindowStateLifetime));
         services.AddTaskLookup(options.WindowStateLifetime);
-        services.AddTasksAiContentSource();
         services.Add(new ServiceDescriptor(typeof(InboxDesktopState), typeof(InboxDesktopState), options.WindowStateLifetime));
-        services.AddInboxAiContentSource();
         // The Inbox's page on the settings screen: the routing rules. The shell draws
         // it only because it is registered here, and holds no copy of its own.
         services.AddInboxSettings();
@@ -722,14 +689,11 @@ public static partial class DesktopCompositionRegistration
         // offered in the scope, the Board and the pickers, kept per device in the same file.
         services.AddSingleton<Backlog.SharedKernel.IShowArchivedRepositories>(sp =>
             new ShowArchivedRepositories(sp.GetService<ShellNavigationStore>()));
-        // The tool catalog behind the shell's Ask AI port, beside the port it reads.
-        services.AddToolsAiContentSource();
 
         // The session list reads the two agents' own folders in the profile of
         // whoever is signed in, so there is nothing for a head to differ about. It
         // stamps what it finds with the device identity above.
         services.AddAgentSessionSource();
-        services.AddSessionsAiContentSource();
 
         // Session and annotation replication, on top of AddSyncClient above and
         // after the readers they push from; both answer to the same Sync switch as
@@ -839,9 +803,8 @@ public static partial class DesktopCompositionRegistration
         // The devbook database: built by the app into the same cache folder as the
         // snapshots, one per repository path, in the background when a repository
         // is first read (local ADR 0015). Each head resolves it after Build(), which
-        // is what points every database reader at that folder. Each check then
-        // embeds the chapters the database has no vector for — into the same file,
-        // never the folder — and asks nothing while no deployment is configured.
+        // is what points every database reader at that folder. No chapter is
+        // embedded (local ADR 0083).
         // The workspace store is resolved here, not in the delegate: the delegate
         // is read through a process-wide resolver, by any host in the process, and
         // must not touch this host's provider once it is being disposed.
@@ -850,8 +813,7 @@ public static partial class DesktopCompositionRegistration
             var workspace = sp.GetRequiredService<WorkspaceSettingsStore>();
             return DevbookDatabaseRefresher.StartForApp(
                 () => workspace.DevbookCacheDirectory,
-                sp.GetService<ILogger<DevbookDatabaseRefresher>>(),
-                sp.GetService<FoundryDevbookEmbedder>);
+                sp.GetService<ILogger<DevbookDatabaseRefresher>>());
         });
         // The same instance under the port another context asks it through.
         services.AddSingleton<IDevbookDatabaseRefresher>(sp => sp.GetRequiredService<DevbookDatabaseRefresher>());
@@ -861,19 +823,13 @@ public static partial class DesktopCompositionRegistration
             sp.GetRequiredService<WorkspaceSettingsStore>(),
             sp.GetRequiredService<IDevbookSnapshotCache>()));
 
-        // Retrieval, both tiers. Adapters over the generated database rather than
-        // over the Markdown: search is the one capability ADR 0004's ladder does
-        // not let degrade to a corpus scan, so where there is no database these
-        // report that in words instead of answering slowly or answering nothing.
+        // Retrieval by words, the only tier (local ADR 0083). An adapter over the
+        // generated database rather than over the Markdown: search is the one
+        // capability ADR 0004's ladder does not let degrade to a corpus scan, so
+        // where there is no database it reports that in words instead of
+        // answering slowly or answering nothing.
         services.AddSingleton<IDevbookSearch>(sp =>
             new DevbookFullTextSearch(sp.GetRequiredService<IDevbookFolderSource>()));
-        services.AddSingleton<IDevbookVectorSearch>(sp =>
-            new DevbookSemanticSearch(sp.GetRequiredService<IDevbookFolderSource>(), DevbookEmbeddingModel.Default));
-        // What turns a reader's question into a vector for the search by meaning,
-        // over the same Foundry account the chat uses. Asked only while
-        // devbook-semantic-search is on and a deployment is configured; any
-        // failure reads as "no model", and the words answer alone.
-        services.AddSingleton<IDevbookQueryEmbedder>(sp => sp.GetRequiredService<FoundryDevbookEmbedder>());
         // What a task's Devbook references point at, for the Tasks detail panel and
         // the MCP reference tools: Work's port, answered over the same database and
         // folders, falling back to the Markdown where there is no database. A

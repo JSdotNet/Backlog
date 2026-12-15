@@ -158,11 +158,10 @@ public sealed class WeeklyBriefSentencesTests
         var projection = new SpendProjectionInsight(
         [
             Projection(SpendProvider.Claude, 178m, 250m, "EUR"),
-            Projection(SpendProvider.AzureFoundry, 34m, 50m, "EUR"),
             Projection(SpendProvider.Copilot, 9m, null, "USD")
         ]);
 
-        Assert.Equal("€178 of €250 · €34 of €50 · $9", WeeklyBriefSentences.CostFigure(projection));
+        Assert.Equal("€178 of €250 · $9", WeeklyBriefSentences.CostFigure(projection));
         Assert.Equal("€212 of €300", WeeklyBriefSentences.CostFigure(new SpendProjectionInsight([Projection(SpendProvider.Claude, 212m, 300m, "EUR")])));
         Assert.Null(WeeklyBriefSentences.CostFigure(SpendProjectionInsight.Empty));
     }
@@ -170,9 +169,9 @@ public sealed class WeeklyBriefSentencesTests
     [Fact]
     public void The_cost_detail_names_a_provider_as_the_screen_does()
     {
-        var projection = new SpendProjectionInsight([Projection(SpendProvider.AzureFoundry, 60m, 50m, "EUR", projected: 90m)]);
+        var projection = new SpendProjectionInsight([Projection(SpendProvider.Copilot, 60m, 50m, "EUR", projected: 90m)]);
 
-        Assert.Equal("Azure AI Foundry is on course to pass its budget this month.", WeeklyBriefSentences.CostDetail(projection));
+        Assert.Equal("Copilot is on course to pass its budget this month.", WeeklyBriefSentences.CostDetail(projection));
     }
 
     private static SpendProjection Projection(SpendProvider provider, decimal spent, decimal? budget, string currency, decimal? projected = null) =>

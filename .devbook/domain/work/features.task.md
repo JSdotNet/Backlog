@@ -27,6 +27,7 @@ A new task captures:
 
 ```meta
 type: feature
+related: [.devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md]
 depends-on: [.devbook/domain/work/features.task.md#task-creation]
 ```
 
@@ -42,7 +43,7 @@ task's Markdown content directly. They can also adjust these from the reading la
 
 The task's repository picker lists **Brain** first, set off from the
 repositories. Picking it clears the task's repository: Brain is the name the app
-gives to filing a task against no repository (local ADR 0027).
+gives to filing a task against no repository.
 
 Expanded tasks open into an inline Markdown editor for the full task body.
 Compact tasks can stay on one line when they only need metadata-level

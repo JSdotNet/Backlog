@@ -13,12 +13,14 @@
     Above the page, Unit view | As written: the pages read by unit, or the selected
     row's file itself in the shared file view (DomainViewAsWritten), where a chapter
     is edited, compared, remarked on and given a sync direction. The choice stays
-    while the reader moves between rows. A page that owns click demos adds one
-    Demo reading per demo to the same group (DomainViewDemos): chosen, the demo
-    takes the page's place at the height the pane has left, and moving to another
-    row falls back to the reading underneath. The unit pages show the status their
-    chapters state only while the Devbook status switch is on, cascaded to them as
-    a DomainStatusDisplay.
+    while the reader moves between rows. On the Behaviour row, which has no file
+    of its own, As written shows the claim's file while a claim opened from the
+    Quality tab is held. A page that owns click demos adds one Demo reading per
+    demo to the same group (DomainViewDemos): chosen, the demo takes the page's
+    place at the height the pane has left, and moving to another row falls back
+    to the reading underneath. The unit pages show the status their chapters state
+    only while the Devbook status switch is on, cascaded to them as a
+    DomainStatusDisplay.
 
     Every page reads the same Brain and task links, cascaded as DomainChapterLinks:
     the owner's Brain notes linking to each chapter, read once per repository
@@ -41,9 +43,9 @@
     @* The demo is the page now: one at a time, filling what the pane has left. *@
     <DemoView @key="demo.FullPath" Html="@demo.Html" Path="@demo.Path" Addresses="@demo.Addresses" Fill="true" />
 }
-else if (_asWritten && Page is not (DomainViewPage.None or DomainViewPage.Behaviour))
+else if (_asWritten && WrittenFile is { } written)
 {
-    <DomainViewAsWritten @key="SelectedPath" RepositoryAlias="@RepositoryAlias" SelectedPath="@DomainViewUnit.WrittenFile(SelectedPath)" Focus="@WrittenFocus" OnNavigateToChapter="OnNavigateToChapter" />
+    <DomainViewAsWritten @key="written" RepositoryAlias="@RepositoryAlias" SelectedPath="@written" Focus="@WrittenFocus" OnNavigateToChapter="OnNavigateToChapter" />
 }
 else
 {
@@ -231,19 +233,36 @@ else
     /// <summary>Whether the group heads the page on a row of its own: on every page
     /// but Context map read by unit, whose page ends its Map | List row with it, and
     /// Behaviour, which reads several files as one graph and has no file to show as
-    /// written. Context map owns no demo, so a demo never shows there.</summary>
-    private bool ModesOnTop => Page is not (DomainViewPage.None or DomainViewPage.Behaviour) && !(Page == DomainViewPage.ContextMap && !_asWritten);
+    /// written — unless a claim opened from the Quality tab named one
+    /// (<see cref="ClaimFile"/>). Context map owns no demo, so a demo never
+    /// shows there.</summary>
+    private bool ModesOnTop => WrittenFile is not null && !(Page == DomainViewPage.ContextMap && !_asWritten);
+
+    /// <summary>The file As written reads: the selected row's, or on Behaviour the
+    /// claim's file (<see cref="ClaimFile"/>). Null where there is none to read.</summary>
+    private string? WrittenFile => Page switch
+    {
+        DomainViewPage.None => null,
+        DomainViewPage.Behaviour => ClaimFile,
+        _ => DomainViewUnit.WrittenFile(SelectedPath)
+    };
+
+    /// <summary>The requirements or features file a claim opened from the Quality
+    /// tab names while its Behaviour row is shown. Only As written draws a rule's
+    /// Proof fold, so the claim is read there, on its heading, for as long as the
+    /// pane holds the request; Unit view then opens the graph on the same node.</summary>
+    private string? ClaimFile => Focus is { OpenProof: true } ? FocusFile : null;
 
     /// <summary>The node a reference followed to a features or requirements file
     /// asks the Behaviour page to open: the file the focus names, with its anchor.
     /// One with no anchor still names the file, so the page opens on its root —
     /// Requirements for a requirements file.</summary>
-    private string? BehaviourOpen => Focus switch
-    {
-        { File: { } file, Anchor.Length: > 0 } focus => $"{DomainUnits.Normalize(file)}#{focus.Anchor}",
-        { File: { } file } => DomainUnits.Normalize(file),
-        _ => null
-    };
+    private string? BehaviourOpen => FocusFile is { } file && Focus is { Anchor.Length: > 0 } focus
+        ? $"{file}#{focus.Anchor}"
+        : FocusFile;
+
+    /// <summary>The file the focus names, normalized; null when it names none.</summary>
+    private string? FocusFile => Focus?.File is { } file ? DomainUnits.Normalize(file) : null;
 
     private ToggleButton? _unitsMode;
     private ToggleButton? _writtenMode;

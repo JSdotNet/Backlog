@@ -97,6 +97,23 @@ internal sealed partial class DesktopHarness
             $"turning on {feature}");
     }
 
+    /// <summary>Turns a feature off in Settings › Features and answers whether it was
+    /// on, so the caller can put it back with <see cref="EnableFeatureAsync"/>.</summary>
+    public async Task<bool> DisableFeatureAsync(Regex feature)
+    {
+        await OpenSettingsAsync("features");
+        var toggle = Page.GetByRole(AriaRole.Switch, new PageGetByRoleOptions { NameRegex = feature });
+        var wasOn = await toggle.IsCheckedAsync();
+        await Interactive.RepeatAsync(
+            async () =>
+            {
+                if (await toggle.IsCheckedAsync()) await toggle.ClickAsync();
+            },
+            async () => !await toggle.IsCheckedAsync(),
+            $"turning off {feature}");
+        return wasOn;
+    }
+
     // ---- The Devbook pane's scenario dots ----
 
     /// <summary>A file row of the pane's menu, by the title it lists.</summary>

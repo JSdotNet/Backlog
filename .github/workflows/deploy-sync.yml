@@ -3,7 +3,7 @@ name: Deploy Sync
 # Provisions and deploys the cloud sync tier (local ADR 0005) from infra/sync/
 # with the Azure Developer CLI.
 #
-# Unlike Deploy Foundry, this workflow runs on a GitHub-hosted runner and
+# This workflow runs on a GitHub-hosted runner and
 # authenticates with an OIDC federated credential: there is no publish profile
 # and no service principal secret. It carries no secret of the service's either:
 # the key the sync service signs device tokens with lives in Key Vault
@@ -112,9 +112,6 @@ jobs:
       AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
       AZURE_LOCATION: ${{ vars.AZURE_LOCATION }}
-      # Optional: the Foundry account cloud dictation relays to (local ADR 0045).
-      # Unset or empty leaves the relay off, and every phone dictates on-device.
-      SYNC_FOUNDRY_ACCOUNT_NAME: ${{ vars.SYNC_FOUNDRY_ACCOUNT_NAME }}
       # The existing owner id the owner's devices join (local ADR 0058 §1), mapped to the
       # template's ownerId by main.parameters.json. Unset, a deployed service refuses
       # enrolment and recovery while devices of another owner are on record.

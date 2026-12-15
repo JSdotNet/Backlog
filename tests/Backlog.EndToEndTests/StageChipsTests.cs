@@ -108,10 +108,10 @@ public sealed class StageChipsTests
 
         public static async Task<StageList> OpenAsync(string scenario, CancellationToken cancellationToken)
         {
-            Storybook.SkipUnlessEnabled();
+            E2EBrowser.SkipUnlessEnabled();
 
             var playwright = await Playwright.CreateAsync();
-            var browser = await Storybook.LaunchAsync(playwright);
+            var browser = await E2EBrowser.LaunchAsync(playwright);
             var (page, evidence) = await Storybook.OpenAsync(browser, "session-list", scenario, cancellationToken);
             var list = page.GetByTestId("stage-list");
             await Expect(list).ToBeVisibleAsync();

@@ -117,8 +117,7 @@ public sealed record MeetingRecorderResult(IReadOnlyList<MeetingRecordingPart> P
 
 /// <summary>
 /// The phone's microphone as a meeting recording sees it (local ADR 0048): long, pausable, and
-/// written to part files as it goes, so a killed app loses nothing it had. It is not the
-/// dictation recorder (<see cref="IAudioRecorder"/>), whose turns are short and kept in memory.
+/// written to part files as it goes, so a killed app loses nothing it had.
 /// </summary>
 /// <remarks>
 /// <para>

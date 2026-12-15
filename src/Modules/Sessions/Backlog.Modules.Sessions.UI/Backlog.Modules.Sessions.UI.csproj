@@ -43,17 +43,15 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The Ask AI source and the run's diagram specification are worth testing
-         directly rather than only through the pane. -->
+    <!-- The run's diagram specification is worth testing directly rather than
+         only through the pane. -->
     <InternalsVisibleTo Include="Backlog.Modules.Sessions.UnitTests" />
-    <!-- The Home tests compose the Ask AI source into the shell's surface. -->
     <InternalsVisibleTo Include="Backlog.Desktop.UI.UnitTests" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.UI.Components\Backlog.UI.Components.csproj" />
-    <!-- IAiContentSource: the shell's Ask AI port, which the kernel publishes
-         because every area answers it and none of them owns it. -->
+    <!-- The kernel is what everything may see. -->
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <!-- The module's published surface only: the IAgentSessionSource port, the DTOs
          it answers with, the grouping, and the feature key. Which host answers the

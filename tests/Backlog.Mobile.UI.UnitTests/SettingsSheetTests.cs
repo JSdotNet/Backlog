@@ -67,42 +67,18 @@ public sealed class SettingsSheetTests
             app.Find("[data-testid='dictation-language-english']").GetAttribute("aria-checked")));
     }
 
+    /// <summary>The device's recogniser is the only engine (local ADR 0083): the group offers
+    /// the language and nothing to send a recording elsewhere.</summary>
     [Fact]
-    public void The_dictation_group_offers_the_engine_on_the_device_until_the_person_chooses_the_cloud()
+    public void The_dictation_group_offers_no_engine_choice()
     {
         using var host = ShellHost.Paired();
         var app = host.Open();
 
         app.Find("[data-testid='app-settings']").Click();
 
-        app.WaitForAssertion(() => Assert.Equal(
-            ["On-device", "Cloud"],
-            app.FindAll("[data-testid='dictation-engine'] [role='radio']").Select(option => option.TextContent.Trim())));
-        Assert.Equal("true", app.Find("[data-testid='dictation-engine-ondevice']").GetAttribute("aria-checked"));
-        Assert.Contains(
-            "Cloud sends each recording to Backlog's Azure model, which keeps none of it.",
-            app.Find("[data-testid='app-settings-dictation']").TextContent);
-    }
-
-    [Fact]
-    public void Choosing_the_cloud_engine_is_kept_in_the_phone_settings()
-    {
-        using var host = ShellHost.Paired();
-        var app = host.Open();
-
-        app.Find("[data-testid='app-settings']").Click();
-        app.WaitForAssertion(() => app.Find("[data-testid='dictation-engine-cloud']").Click());
-
-        Assert.Equal(DictationEngine.Cloud, host.SpeechSettings.Engine);
-        Assert.Equal(DictationLanguage.DutchAndEnglish, host.SpeechSettings.Language);
-
-        app.Find("[data-testid='app-settings-sheet'] [aria-label='Close settings']").Click();
-        app.WaitForAssertion(() => Assert.Equal("false", app.Find("[data-testid='app-settings-sheet']").GetAttribute("data-open")));
-        app.Find("[data-testid='app-settings']").Click();
-
-        app.WaitForAssertion(() => Assert.Equal(
-            "true",
-            app.Find("[data-testid='dictation-engine-cloud']").GetAttribute("aria-checked")));
+        app.WaitForAssertion(() => Assert.Single(app.FindAll("[data-testid='app-settings-dictation'] [role='radiogroup']")));
+        Assert.Empty(app.FindAll("[data-testid='dictation-engine']"));
     }
 
     [Fact]

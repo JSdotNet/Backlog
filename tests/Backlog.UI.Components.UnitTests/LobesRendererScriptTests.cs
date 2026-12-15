@@ -22,14 +22,17 @@ public sealed class LobesRendererScriptTests
     public void Dragging_across()
     {
         var result = Run("""
+            // Given the brains at rest, and the mark nearest the eye
             render();
             advance(100);
             const near = camera().nearest;
+            // When the reader drags to the right without letting go
             drag(600, 400, 5, 4, { release: false });
             advance(20);
             report({ before: near.x, after: locate(near.id).x });
             """);
 
+        // Then that mark moved right with the hand
         Assert.True(result.Number("after") > result.Number("before"),
             $"The mark nearest the eye moved from x {result.Number("before")} to {result.Number("after")} on a drag to the right.");
     }
@@ -38,9 +41,11 @@ public sealed class LobesRendererScriptTests
     public void A_fling_slows_and_comes_to_rest_within_a_second_and_a_half()
     {
         var result = Run("""
+            // Given the brains at rest
             render();
             advance(100);
             const atRest = camera().yaw;
+            // When the reader flings them and lets time run on
             drag(600, 400, 30, 6);
             const released = camera();
             advance(300);
@@ -59,6 +64,7 @@ public sealed class LobesRendererScriptTests
             });
             """);
 
+        // Then they keep turning after the release and are still within a second and a half
         var dragTurn = Math.Sign(result.Number("released") - result.Number("atRest"));
         Assert.NotEqual(0, dragTurn);
         // Still turning, the same way the drag turned, after the release.
@@ -73,10 +79,12 @@ public sealed class LobesRendererScriptTests
     public void A_click_is_no_fling()
     {
         var result = Run("""
+            // Given the brains at rest, and the mark nearest the eye
             render();
             advance(100);
             const before = camera();
             const mark = before.nearest;
+            // When the reader clicks that mark
             pointer('pointerdown', mark.x, mark.y);
             advance(50);
             pointer('pointerup', mark.x, mark.y);
@@ -89,6 +97,7 @@ public sealed class LobesRendererScriptTests
             });
             """);
 
+        // Then the camera has not moved and the mark is picked
         Assert.All(result.Numbers("moved"), value => Assert.Equal(0, value));
         Assert.Equal([result.Text("mark")], result.Texts("picked"));
     }
@@ -97,12 +106,14 @@ public sealed class LobesRendererScriptTests
     public void Catching_a_spin()
     {
         var result = Run("""
+            // Given the brains spinning from a fling
             render();
             advance(100);
             drag(600, 400, 30, 6);
             advance(100);
             const spinning = camera();
             const mark = spinning.nearest;
+            // When the reader presses on a mark and lets go
             pointer('pointerdown', mark.x, mark.y);
             const caught = camera().yaw;
             advance(50);
@@ -111,6 +122,7 @@ public sealed class LobesRendererScriptTests
             report({ spinningSpeed: spinning.velocity.yaw, caught, after: camera().yaw, speed: camera().velocity.yaw, picked: picked() });
             """);
 
+        // Then the spin stops and nothing is picked
         Assert.NotEqual(0, result.Number("spinningSpeed"));
         // Stopped where the press found it, and nothing opened.
         Assert.Equal(result.Number("caught"), result.Number("after"));
@@ -122,9 +134,11 @@ public sealed class LobesRendererScriptTests
     public void Zooming_at_the_pointer()
     {
         var result = Run("""
+            // Given the brains at rest, and a mark away from the centre
             render();
             advance(100);
             const mark = offCentreMark();
+            // When the reader scrolls one notch in over that mark
             wheel(mark.x, mark.y, -100);
             advance(1000 / 60);
             const easing = camera().zoom;
@@ -133,6 +147,7 @@ public sealed class LobesRendererScriptTests
             report({ offCentre: Math.hypot(mark.x - 600, mark.y - 400), easing, zoom: camera().zoom, dx: landed.x - mark.x, dy: landed.y - mark.y });
             """);
 
+        // Then the zoom eases to 1.08 and the mark stays under the pointer
         Assert.True(result.Number("offCentre") > 200, "The mark scrolled at is away from the centre.");
         // One notch in eases there over frames rather than jumping.
         Assert.InRange(result.Number("easing"), 1.0001, 1.0799);
@@ -149,17 +164,20 @@ public sealed class LobesRendererScriptTests
     public void At_the_limit()
     {
         var result = Run("""
+            // Given the brains zoomed in as far as they go
             render();
             advance(100);
             for (let i = 0; i < 4; i++) wheel(700, 450, -400);
             advance(600);
             const atLimit = camera().zoom;
+            // When the reader scrolls in further
             wheel(700, 450, -400);
             advance(600);
             const told = calls.filter((call) => call[0] === 'CameraMoved').at(-1);
             report({ atLimit, zoom: camera().zoom, heading: camera().target.zoom, told: told[3] });
             """);
 
+        // Then the zoom holds at 2.4, and 2.4 is what the renderer last reports
         Assert.Equal(2.4, result.Number("atLimit"));
         Assert.Equal(2.4, result.Number("zoom"));
         Assert.Equal(2.4, result.Number("heading"));
@@ -170,11 +188,13 @@ public sealed class LobesRendererScriptTests
     public void A_toggle_mid_turn()
     {
         var result = Run("""
+            // Given the brains turning from a fling
             render();
             advance(100);
             drag(600, 400, 30, 6);
             advance(100);
             const turning = camera();
+            // When a lobe is hidden mid-turn
             render({ hiddenLobes: [{ scope: 'brain', lobe: 'temporal' }], showLabels: false });
             const handedOver = camera();
             advance(100);
@@ -186,6 +206,7 @@ public sealed class LobesRendererScriptTests
             });
             """);
 
+        // Then the hidden lobe's marks leave and the turn carries on without a jump
         var marks = result.Numbers("marks");
         Assert.True(marks[1] < marks[0], "The hidden region's marks left the map.");
         var yaw = result.Numbers("yaw");
@@ -201,10 +222,12 @@ public sealed class LobesRendererScriptTests
     public void Reduced_motion()
     {
         var result = Run("""
+            // Given the brains at rest under reduced motion
             reducedMotion = true;
             render();
             advance(100);
             const atRest = camera().yaw;
+            // When the reader drags and lets go, scrolls, and switches layout
             drag(600, 400, 30, 6, { release: false });
             const held = camera().yaw;
             pointer('pointerup', 780, 400);
@@ -225,6 +248,7 @@ public sealed class LobesRendererScriptTests
             });
             """);
 
+        // Then the drag stops at the release, the scroll lands at once, and a new layout starts at home
         // The drag turns the brains while it lasts, and they stop at the release.
         Assert.NotEqual(result.Number("atRest"), result.Number("held"));
         Assert.Equal(result.Number("held"), result.Number("afterRelease"));
@@ -241,14 +265,17 @@ public sealed class LobesRendererScriptTests
     public void Waiting_under_reduced_motion()
     {
         var result = Run("""
+            // Given the brains at rest under reduced motion
             reducedMotion = true;
             render();
             advance(100);
             const start = camera().yaw;
+            // When six seconds pass untouched
             advance(6000);
             report({ start, after: camera().yaw, idle: camera().idle });
             """);
 
+        // Then they have not turned, and no idle spin has started
         Assert.Equal(result.Number("start"), result.Number("after"));
         Assert.False(result.Root.GetProperty("idle").GetBoolean());
     }

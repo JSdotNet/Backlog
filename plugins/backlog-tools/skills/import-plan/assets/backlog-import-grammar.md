@@ -344,7 +344,7 @@ product repository):
   Brain is set, it reads as unresolved, never as an error. An assistant reads the note with
   the knowledge read tool, `repository` `#brain` and the path without its prefix.
 - Import never writes into the note. The plan's Roadmap Tag reaches the note's `roadmap` list
-  only through the app's Plan this project (local ADR 0052).
+  only when the person writes it there (local ADR 0052).
 
 A plan made from a project note, its `plan` entry and a step:
 

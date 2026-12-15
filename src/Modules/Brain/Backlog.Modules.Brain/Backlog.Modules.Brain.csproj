@@ -21,7 +21,7 @@
     <ProjectReference Include="..\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
     <!-- Devbook's personal source, which the routing asks whether the Brain folder resolves. -->
     <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
-    <!-- The Inbox's IInboxBrainTarget port and the plan drafter the pickup asks. -->
+    <!-- The Inbox's IInboxBrainTarget port. -->
     <ProjectReference Include="..\..\Inbox\Backlog.Modules.Inbox.Abstractions\Backlog.Modules.Inbox.Abstractions.csproj" />
     <!-- Tasks' ITaskItems, which the pickup saves its work through. -->
     <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />

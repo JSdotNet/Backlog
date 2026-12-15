@@ -1,5 +1,4 @@
 using Backlog.Modules.Work.Adapters.Sync;
-using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Mcp;
@@ -376,7 +375,7 @@ public sealed class HomeInboxWiringTests
     }
 
     /// <summary>
-    /// The recording transcription worker writes a note while it is open (local ADR 0049):
+    /// The recording write-back writes a note while it is open (local ADR 0049):
     /// the transcript appended to the body and the recording taken off it in one save, then
     /// the Inbox's change signal raised off the renderer's thread. The open note shows the
     /// transcript and no recording row, and the reader is not moved.
@@ -585,7 +584,6 @@ public sealed class HomeInboxWiringTests
 
         _ = featureSettings.SetEnabled(DevPcFeatures.SystemTools, false);
         _ = featureSettings.SetEnabled(SessionFeatures.Sessions, false);
-        _ = featureSettings.SetEnabled(AppFeatures.AiAssistant, false);
         _ = featureSettings.SetEnabled(TasksFeatures.GitHubIntegration, false);
 
         var gitHub = new GitHubIntegration(gitHubSettings, new StubGitHubClient(), new StubProbe());
@@ -598,7 +596,6 @@ public sealed class HomeInboxWiringTests
         context.Services.AddSingleton(gitHubSettings);
         context.Services.AddSingleton(gitHub);
         context.Services.AddSingleton(new FeedbackReporter(gitHub));
-        context.Services.AddSingleton<IAzureFoundryChatClient, StubAzureFoundryChatClient>();
         context.Services.AddSingleton<IDevToolService, UnsupportedDevToolService>();
         context.Services.AddSingleton<IAgentSessionSource>(new StubSessionSource());
         context.Services.AddSingleton<IAppUpdateService, UnsupportedAppUpdateService>();
@@ -624,9 +621,6 @@ public sealed class HomeInboxWiringTests
         context.Services.AddSingleton<IFolderEditorLauncher, UnsupportedFolderEditorLauncher>();
         context.Services.AddSingleton<DevbookFolderOpenService>();
         context.Services.AddSingleton<DevbookScope>();
-        // The pane publishes its open chapter here for the Ask AI source; a pane
-        // rendered without it would fail on inject, as the application hosts would.
-        context.Services.AddScoped<DevbookOpenChapter>();
         context.Services.AddSingleton<DevbookUpdateService>();
         context.Services.AddSingleton<IGitHubBranchCatalog>(new StubBranchCatalog());
         context.Services.AddSingleton<DevbookSourceSelection>();

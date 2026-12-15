@@ -20,17 +20,6 @@ public static class DevbookFeatures
     /// </para></summary>
     public const string Search = "devbook-search";
 
-    /// <summary>Search the knowledge areas by what their chapters mean, beside
-    /// searching by their words.
-    /// <para>
-    /// Its own key rather than a second meaning for <see cref="Search"/>, because
-    /// the two are not one switch: retrieval by meaning needs an embedding model,
-    /// pins the database to whichever model produced its vectors, and is additive
-    /// — with it off, or with no vectors stored, search by words still answers.
-    /// Wired and making no live call yet.
-    /// </para></summary>
-    public const string SemanticSearch = "devbook-semantic-search";
-
     /// <summary>Offer Edit on a repository devbook chapter, which swaps the
     /// rendered chapter for its editor.
     /// <para>

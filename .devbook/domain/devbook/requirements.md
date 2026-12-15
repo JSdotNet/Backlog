@@ -299,8 +299,9 @@ While [Devbook status](context.md#devbook-status) is on, the system SHALL show a
 #### Scenario: A decision record
 
 - **Given** Devbook status is on
-- **And** an assistant set a decision record to `proposed`, then to `decided` in a later pull request
-- **When** the reader opens the record
+- **And** an assistant set a decision record to `proposed`
+- **And** a later pull request set it to `decided`
+- **When** the reader opens it
 - **Then** it shows `decided` with who set it and when
 - **And** it offers no state to pick
 
@@ -937,7 +938,7 @@ The system SHALL list a boundary's claims under the first flag that blocks each,
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_claims_title_and_proof_link_open_its_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_claim_opened_from_Quality_opens_its_Proof_fold_and_every_other_stays_folded, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_fold_stays_folded_when_no_claim_was_opened]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_claims_title_and_proof_link_open_its_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_claim_opened_from_Quality_opens_its_Proof_fold_and_every_other_stays_folded, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_fold_stays_folded_when_no_claim_was_opened, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBehaviourPageTests.Opening_a_claim_from_Quality_with_the_behaviour_view_on]
 ```
 
 The system SHALL open, from a claim's title or its "Proof on the chapter →" link, the claim's chapter with that chapter's Proof fold open, and give a claim no page of its own on the Quality tab.
@@ -948,6 +949,16 @@ The system SHALL open, from a claim's title or its "Proof on the chapter →" li
 - **When** the reader presses "Proof on the chapter →" on its row
 - **Then** its requirements file opens as written at that heading
 - **And** that requirement's Proof fold is open and every other is folded
+
+#### Scenario: Opening a claim from Quality with the behaviour view on
+
+- **Given** the behaviour view is on
+- **When** the reader presses a claim's "Proof on the chapter →"
+- **Then** its file opens as written
+- **And** its Proof fold opens
+- **And** Unit view | As written is drawn
+- **When** the reader picks Unit view
+- **Then** the Behaviour page opens
 
 ### Requirement: Without a trace Quality keeps the claims and their check flags
 
@@ -963,7 +974,9 @@ The system SHALL, when `evidence/main` holds no trace, list each claim with its 
 - **Given** `evidence/main` holds no `trace.json`
 - **When** the reader opens a context on the Quality tab
 - **Then** it reads "No trace on evidence/main"
-- **And** each row shows linked or no test, its check flags, and no proof mark
+- **And** each row shows whether a test is linked
+- **And** each row shows its check flags
+- **And** no row shows a proof mark
 
 ## Choosing where the devbook is read from
 

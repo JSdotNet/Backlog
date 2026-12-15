@@ -59,10 +59,9 @@ later stages all use it.
   `--apphost <same path>`, `aspire describe`, `aspire logs` and `aspire otel` may answer about
   another worktree's. Check a resource's project path in `aspire describe --format Json`: it
   must be under this worktree.
-- **Healthy** means `sync`, `azure-foundry-test`, `desktop-web-harness`,
-  `mobile-web-harness` and `ui-storybook` are all `Running`. `desktop-web-harness` waits for
-  `azure-foundry-test`, and `mobile-web-harness` waits for `sync`, so a short delay before
-  they start is normal.
+- **Healthy** means `sync`, `desktop-web-harness`, `mobile-web-harness` and `ui-storybook`
+  are all `Running`. `mobile-web-harness` waits for `sync`, so a short delay before it starts
+  is normal.
 - **Not started is healthy.** `desktop`, `mobile-android`, `mobile-maui-android-emulator`,
   `mobile-tunnel`, `ide-vscode-build` and `ide-vscode-host` use `WithExplicitStart()`, so
   sitting `NotStarted` is the healthy state, not a failure. Start one only when the task
@@ -72,10 +71,8 @@ later stages all use it.
   `ui-storybook-browser-logs` (from `.WithBrowserLogs()`) also sit `NotStarted` until
   their `open-tracked-browser` command opens a tracked Edge or Chrome; that browser's
   console, errors and failed requests then stream into the child's console log.
-- **Absent is healthy.** `foundry-local` is registered only when the `foundry` CLI is on
-  PATH, so on most machines it does not appear at all. Where it is registered it starts with
-  the app model, not on demand. The Android head's OTLP tunnel is likewise wired only when a
-  run pins the dashboard's OTLP port.
+- **Absent is healthy.** The Android head's OTLP tunnel is wired only when a run pins the
+  dashboard's OTLP port.
 - **Slow is healthy.** Nothing waits on the `cosmos` emulator, its `backlog` database or its
   containers. They can take minutes, or stay unhealthy. Until they are ready, `sync`
   answers `503 sync.replica_unavailable`. The harnesses, the Devbook pane and
@@ -95,7 +92,6 @@ from `aspire describe --apphost <same path>` for this run. The dashboard URL is 
 | `mobile-web-harness` | Does Inbox quick-capture work? Its root is a capture box plus an inbox list whose Triage button acks through `sync`. It hosts no other pane. |
 | `ui-storybook` | Does a shared component look and behave right on its own? It hosts `Backlog.UI.Components` alone, with no app or cloud behind it, next to the design chapters that govern each component. |
 | `sync`, and `openapi/v1.json` on it | Does the sync API accept and answer this call? The OpenAPI document is served only in Development. |
-| `azure-foundry-test` | What did the desktop harness's AI chat send? It is a local stand-in for Azure Foundry. |
 
 A fresh load of `desktop-web-harness` reopens the surface the previous run left open. The
 remembered surface is stored per worktree in `shell-navigation.settings.json`. Check where

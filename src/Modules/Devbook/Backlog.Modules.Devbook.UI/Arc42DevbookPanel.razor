@@ -1098,15 +1098,6 @@
     private string? _embedsPath;
 
     /// <summary>
-    /// The views this chapter documents, drawn under the sections that name them,
-    /// (the design's arc42 screen). Null when there are none, so
-    /// the file view is handed no hook and draws the chapter exactly as before.
-    /// <para>
-    /// Worked out again only when the catalog, the chapter's text or its path
-    /// changed: the file view asks once per heading on every render.
-    /// </para>
-    /// </summary>
-    /// <summary>
     /// The Proof folds under the selected chapter's rule chapters — its quality
     /// scenarios — once the chapter's own text has landed, for the reason
     /// <see cref="ChapterC4Views"/> waits for it.
@@ -1116,6 +1107,15 @@
             ? DevbookProofInsert.For(Folders, RepositoryAlias, DocumentPath(_selected), _chapter.Text, _traces?.Peek(RepositoryAlias), PaneImages)
             : null;
 
+    /// <summary>
+    /// The views this chapter documents, drawn under the sections that name them
+    /// (the design's arc42 screen). Null when there are none, so the file view
+    /// is handed no hook and draws the chapter exactly as before.
+    /// <para>
+    /// Worked out again only when the catalog, the chapter's text or its path
+    /// changed: the file view asks once per heading on every render.
+    /// </para>
+    /// </summary>
     private Func<int, string, int, RenderFragment?>? ChapterC4Views()
     {
         if (_selected is null) return null;

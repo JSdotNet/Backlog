@@ -203,6 +203,50 @@ public sealed class DomainViewBehaviourPageTests : IDisposable
         Assert.Equal(root, view.Find("[data-testid='domain-behaviour']").GetAttribute("data-root"));
     }
 
+    /// <summary>The Behaviour page draws no Proof fold, so a claim opened from the
+    /// Quality tab reads its requirements file as written, as it does with the flag
+    /// off; Unit view then leads back to the Behaviour page. Scenario "Opening a
+    /// claim from Quality with the behaviour view on" of
+    /// requirements.md#a-claims-proof-is-read-on-its-chapter.</summary>
+    [Fact]
+    public async Task Opening_a_claim_from_Quality_with_the_behaviour_view_on()
+    {
+        // Given
+        await using var harness = CreateHarness(behaviourView: true);
+        var component = harness.Render().OpenSection("quality");
+        component.WaitForAssertion(() => Assert.Contains(
+            component.FindAll("[data-testid='devbook-quality-claim']"),
+            claim => claim.TextContent.Contains("A captured task lands in the inbox", StringComparison.Ordinal)), Patience);
+
+        // When
+        await component.InvokeAsync(() => component.FindAll("[data-testid='devbook-quality-claim']")
+            .Single(claim => claim.TextContent.Contains("A captured task lands in the inbox", StringComparison.Ordinal))
+            .QuerySelector("[data-testid='devbook-quality-claim-proof']")!.Click());
+
+        // Then
+        component.WaitForAssertion(() =>
+        {
+            Assert.Single(component.FindAll("[data-testid='domain-view-modes']"));
+            Assert.Single(component.FindAll("[data-testid='domain-view-written']"));
+            var toggles = component.FindAll("[data-testid='devbook-proof-fold-toggle']");
+            Assert.Equal(2, toggles.Count);
+            Assert.Equal(
+                ["false", "true"],
+                toggles.Select(toggle => toggle.GetAttribute("aria-expanded")));
+            Assert.EndsWith("tasks/requirements.md#requirement-a-captured-task-lands-in-the-inbox", toggles[1].GetAttribute("data-chapter"), StringComparison.Ordinal);
+        }, Patience);
+
+        // When
+        await component.InvokeAsync(() => component.Find("[data-testid='domain-view-mode-units']").Click());
+
+        // Then
+        component.WaitForAssertion(() =>
+        {
+            Assert.Single(component.FindAll("[data-testid='domain-behaviour']"));
+            Assert.Empty(component.FindAll("[data-testid='domain-view-written']"));
+        }, Patience);
+    }
+
     [Fact]
     public async Task A_trace_that_cannot_be_read_keeps_the_journeys()
     {
@@ -277,7 +321,6 @@ public sealed class DomainViewBehaviourPageTests : IDisposable
         context.Services.AddSingleton<DevbookChapterWriter>();
         context.Services.AddSingleton<DevbookMenu>();
         context.Services.AddSingleton<DevbookScope>();
-        context.Services.AddScoped<DevbookOpenChapter>();
         context.Services.AddSingleton<ILocalGitRepositoryService, LocalGitRepositoryService>();
         context.Services.AddSingleton<DevbookUpdateService>();
         context.Services.AddSingleton<IGitHubBranchCatalog>(new StubBranchCatalog());

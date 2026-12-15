@@ -265,8 +265,7 @@ h1, h2, h3 {
     gap: var(--spacing-md);
     flex-wrap: nowrap;
     /* How far a DEV or BETA flag stands past its control's right edge — see the
-       flag rule under Header groups, and the utilities' end padding that keeps
-       the room for it. */
+       flag rule under Header groups. */
     --header-flag-overhang: 4px;
 }
 
@@ -275,7 +274,7 @@ h1, h2, h3 {
 }
 
 .app-header--wrap,
-.app-header--wrap :is(.app-header__nav, .app-header__status, .app-header__utilities, .app-header__workspace, .app-header__repository-scope) {
+.app-header--wrap :is(.app-header__nav, .app-header__status, .app-header__workspace, .app-header__repository-scope) {
     flex-wrap: wrap;
 }
 
@@ -290,15 +289,13 @@ h1, h2, h3 {
 
 /* --- Header regions ------------------------------------------------------- */
 /*
-  The shell header is three regions rather than one row of controls: navigation
-  with the repository scope, workspace status, cross-cutting utilities. The
-  auto margin sits on the status region, so status and utilities travel to the
-  right edge together while navigation stays left.
+  The shell header is two regions rather than one row of controls: navigation
+  with the repository scope, and workspace status. The auto margin sits on the
+  status region, so status travels to the right edge while navigation stays left.
 */
 
 .app-header__nav,
-.app-header__status,
-.app-header__utilities {
+.app-header__status {
     display: inline-flex;
     align-items: center;
     flex-wrap: nowrap;
@@ -328,25 +325,6 @@ h1, h2, h3 {
     gap: var(--spacing-sm);
     margin-left: auto;
     color: var(--color-text-secondary);
-}
-
-/* The end padding is the room a flag on the last control stands out into. Ask
-   AI closes the row now the gear has gone to the footer, and its DEV or BETA
-   flag hung past the header's own edge: the header then measured a few pixels
-   wider than its box, and backlogHeaderFit (app.js) folded every tier and wrapped
-   the row at any width. A flag is decoration and must never decide the fit. */
-.app-header__utilities {
-    gap: var(--spacing-xs);
-    padding-inline-end: var(--header-flag-overhang);
-}
-
-/* Once the row has wrapped the utilities may land on a row of their own, and
-   the cross-cutting cluster belongs at the right edge whichever row that is. On
-   one row the status margin already puts them there, and a second auto margin
-   would only split the free space and drag the status back toward the
-   navigation. */
-.app-header--wrap .app-header__utilities {
-    margin-left: auto;
 }
 
 .header-link {
@@ -3910,8 +3888,7 @@ h1, h2, h3 {
 }
 
 /* The AI providers page: a row of provider tiles, then the cards in two
-   columns that wrap - Claude's on the left, GitHub's and Azure Foundry's
-   stacked on the right. */
+   columns that wrap - Claude's on the left, GitHub's on the right. */
 .ai-providers__tiles {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
@@ -4025,14 +4002,6 @@ h1, h2, h3 {
 .setting__body {
     margin: 0 0 var(--spacing-md);
     color: var(--color-text-secondary);
-}
-
-/* A second topic inside one setting block - the Foundry resource's spend under
-   its chat connection - headed like the block but a size down. */
-.setting__subtitle {
-    font-family: var(--font-family-heading);
-    font-size: var(--font-size-base);
-    margin: var(--spacing-lg) 0 var(--spacing-xs);
 }
 
 .setting__label {
@@ -5247,46 +5216,7 @@ h1, h2, h3 {
     padding-inline: var(--spacing-sm);
 }
 
-/* --- Header accent and utilities ------------------------------------------ */
-/*
-  Exactly one accented control in the header. Ask AI is a designed first-class
-  surface rather than a utility, and holding the accent to a single control is
-  what lets it read as an accent at all — the row this replaced was entirely
-  gold, so nothing in it stood out.
-*/
-
-.header-accent {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.25rem;
-    padding: var(--spacing-xs) var(--spacing-md);
-    border: var(--border-width) solid var(--color-primary);
-    border-radius: var(--border-radius-md);
-    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-    color: var(--color-primary);
-    font: inherit;
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-    cursor: pointer;
-    transition: background var(--transition-fast), color var(--transition-fast);
-}
-
-.header-accent:hover:not(:disabled),
-.header-accent:focus-visible {
-    background: var(--color-primary);
-    color: var(--color-background);
-}
-
-.header-accent:focus-visible {
-    outline: var(--border-width-2) solid var(--color-border-focus);
-    outline-offset: 2px;
-}
-
-.header-accent:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
+/* --- Header flags ---------------------------------------------------------- */
 /*
   The DEV and BETA flags on header controls, pinned to the control's top-right
   corner rather than set inline after its label. Inline, every flagged option was
@@ -5299,13 +5229,11 @@ h1, h2, h3 {
   Only the status variants move: a flag key wearing `.badge--feature` alone is
   not a qualifier on a control and never sits in one.
 */
-.header-group__option,
-.header-accent {
+.header-group__option {
     position: relative;
 }
 
-.header-group__option > :is(.badge--feature-dev, .badge--feature-beta),
-.header-accent > :is(.badge--feature-dev, .badge--feature-beta) {
+.header-group__option > :is(.badge--feature-dev, .badge--feature-beta) {
     position: absolute;
     top: -6px;
     right: calc(-1 * var(--header-flag-overhang, 4px));
@@ -5347,8 +5275,7 @@ h1, h2, h3 {
 
   The name outlived its own claim and is kept anyway. The controls that wear it —
   the version, the sync phrase, Report issue and the Settings gear — are in the
-  app-shell footer now, so nothing in a header uses this at all, and the accent they used to sit behind (Ask AI) is a row
-  away. What the class describes is "quiet utility", never "in the header", so the
+  app-shell footer now, so nothing in a header uses this at all. What the class describes is "quiet utility", never "in the header", so the
   shape is unchanged by the move and renaming it would buy nothing.
 */
 .header-util {
@@ -5382,74 +5309,6 @@ h1, h2, h3 {
 .header-util:disabled {
     cursor: default;
     color: var(--color-text-disabled);
-}
-
-/* --- Azure Foundry AI assistant ------------------------------------------ */
-
-.ai-panel {
-    margin: 0 0 var(--spacing-md);
-    padding: var(--spacing-md);
-    border: var(--border-width) solid rgba(173, 181, 189, 0.35);
-    border-left: 4px solid var(--color-secondary);
-    border-radius: var(--border-radius-sm);
-    background: linear-gradient(90deg, rgba(173, 181, 189, 0.14), rgba(173, 181, 189, 0.04) 45%, transparent);
-}
-
-.ai-panel__header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--spacing-md);
-}
-
-.ai-panel__eyebrow {
-    margin: 0 0 var(--spacing-xs);
-    color: var(--color-primary);
-    font-size: var(--font-size-xs);
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-}
-
-.ai-panel__settings {
-    color: var(--color-text-link);
-    font-size: var(--font-size-sm);
-}
-
-.ai-panel__body,
-.ai-panel__answer p {
-    color: var(--color-text-secondary);
-}
-
-.ai-panel__question {
-    width: 100%;
-    min-height: 6rem;
-    padding: var(--spacing-sm);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--border-radius-sm);
-    background: var(--color-background-alt);
-    color: var(--color-text-primary);
-    font: inherit;
-    resize: vertical;
-}
-
-.ai-panel__question:focus-visible {
-    outline: var(--border-width-2) solid var(--color-border-focus);
-    outline-offset: 2px;
-}
-
-.ai-panel__actions {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: var(--spacing-sm);
-}
-
-.ai-panel__answer {
-    margin-top: var(--spacing-sm);
-    padding: var(--spacing-sm);
-    border: var(--border-width) solid rgba(173, 181, 189, 0.22);
-    border-radius: var(--border-radius-sm);
-    background: rgba(0, 0, 0, 0.16);
 }
 
 /* The workspace: the pane row, and nothing above it. The roadmap used to be a band

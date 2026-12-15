@@ -116,9 +116,9 @@ internal abstract class IsolatedHarnessFactory<TEntryPoint> : WebApplicationFact
 /// <para>
 /// Every variable in either harness's <c>Program</c> that names a file or a
 /// folder is here, and <see cref="HarnessIsolationTests"/> reads both files to
-/// keep it so. The two the desktop harness reads that do not are left alone, as
+/// keep it so. The one the desktop harness reads that does not is left alone, as
 /// <see cref="NotFiles"/>: <c>BACKLOG_REPOSITORY_ROOT</c> says which checkout to
-/// seed, and <c>BACKLOG_AZURE_FOUNDRY_LOCAL_ENDPOINT</c> is an address.
+/// seed.
 /// </para>
 /// </summary>
 internal static class HarnessIsolation
@@ -142,7 +142,6 @@ internal static class HarnessIsolation
         // A factory replaces the workspace store anyway; this keeps a host that does
         // not (HarnessWorkspaceTests) off the shared per-user workspace too.
         ("BACKLOG_DESKTOP_WORKSPACE_PATH", "workspace", true),
-        ("BACKLOG_AZURE_FOUNDRY_SETTINGS_PATH", "azure-foundry.settings.json", false),
         ("BACKLOG_AZURE_MAPS_SETTINGS_PATH", "azure-maps.settings.json", false),
         ("BACKLOG_FEATURE_SETTINGS_PATH", "feature.settings.json", false),
         ("BACKLOG_WORKING_HOURS_SETTINGS_PATH", "working-hours.settings.json", false),
@@ -165,7 +164,7 @@ internal static class HarnessIsolation
     /// <summary>The variables the harnesses read that name no file or folder, so
     /// are not redirected.</summary>
     public static IReadOnlyList<string> NotFiles { get; } =
-        ["BACKLOG_REPOSITORY_ROOT", "BACKLOG_AZURE_FOUNDRY_LOCAL_ENDPOINT"];
+        ["BACKLOG_REPOSITORY_ROOT"];
 
     /// <summary>Every variable this class redirects.</summary>
     public static IEnumerable<string> Redirected => Overrides.Select(entry => entry.Variable);

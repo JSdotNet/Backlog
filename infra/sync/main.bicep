@@ -3,9 +3,8 @@ targetScope = 'resourceGroup'
 // Sync infrastructure for local ADR 0005 — an Azure-hosted task replica carries
 // multi-device sync. Provisioned and deployed with `azd`; see docs/deployment/sync.md.
 //
-// The resource group itself is NOT created here. It is created by hand once, the
-// same way infra/foundry/ expects one to exist, so a mis-typed environment name
-// cannot spawn a second group nobody notices paying for.
+// The resource group itself is NOT created here. It is created by hand once, so a
+// mis-typed environment name cannot spawn a second group nobody notices paying for.
 
 @minLength(1)
 @maxLength(24)
@@ -18,9 +17,9 @@ param location string = resourceGroup().location
 
 // West Europe and North Europe both refuse new Cosmos accounts for this subscription
 // ("high demand in <region>", ServiceUnavailable, zone redundancy off or not; the fix each
-// offers is a region-access request), so the account lives next to the Foundry account
-// instead. Cross-region latency from the container app is a few milliseconds on a store
-// that is written by a sync round-trip, not a request path.
+// offers is a region-access request), so the account lives in Sweden Central instead.
+// Cross-region latency from the container app is a few milliseconds on a store that is
+// written by a sync round-trip, not a request path.
 @minLength(1)
 @description('Azure region for the Cosmos account. azd supplies this from AZURE_COSMOS_LOCATION; defaults to swedencentral.')
 param cosmosLocation string = 'swedencentral'
@@ -97,31 +96,6 @@ param gitHubOAuthClientId string = 'Ov23liBu5KgGALI2x3F2'
 // on record, the service refuses enrolment and recovery rather than orphan them.
 @description('Existing owner id (GUID) the devices of the owner join; empty derives one from the GitHub user id.')
 param ownerId string = ''
-
-// The Foundry account the dictation relay calls (local ADR 0045). It is provisioned by
-// infra/foundry/, not here: this template only grants the sync identity Cognitive Services
-// OpenAI User on it and points the container at its endpoint. The group defaults to this
-// one, which is where both templates are deployed.
-//
-// Off by default, on purpose. The relay needs the account to carry the transcription
-// deployment, and infra/foundry/ deploys gpt-4o-transcribe only behind includeSpeechModel,
-// which defaults to false. Pointed at an account without it, every call is a 404
-// DeploymentNotFound that reads as a 502, and the phone shows a failed turn instead of
-// falling back to on-device. An empty name grants nothing and sets no endpoint, so the route
-// answers 503 and every phone dictates on the device. Set it — through the azd environment
-// value SYNC_FOUNDRY_ACCOUNT_NAME (main.parameters.json), e.g. 'backlog-foundry' — only once
-// that account's speech deployment exists (backlog-ai.bicepparam turns it on).
-@description('Name of the existing Foundry account the dictation relay transcribes through; it must carry the transcriptionDeployment. Empty (the default) turns cloud dictation off.')
-param foundryAccountName string = ''
-
-@description('Resource group of the Foundry account. Defaults to this resource group.')
-param foundryResourceGroupName string = resourceGroup().name
-
-@description('Foundry transcription deployment the dictation relay calls (infra/foundry/ declares gpt-4o-transcribe behind includeSpeechModel).')
-param transcriptionDeployment string = 'gpt-4o-transcribe'
-
-@description('Azure OpenAI api-version of the transcription call.')
-param transcriptionApiVersion string = '2025-03-01-preview'
 
 @description('Tags applied to every resource.')
 param tags object = {
@@ -981,29 +955,6 @@ resource webPubSubServiceOwner 'Microsoft.Authorization/roleAssignments@2022-04-
   }
 }
 
-// ---------------------------------------------------------------------------
-// Foundry transcription
-//
-// The dictation relay (local ADR 0045 §5). The sync service sends a phone's recording to
-// the Foundry transcription deployment with its managed identity and keeps none of it, so
-// the identity needs Cognitive Services OpenAI User on that one account — scoped to the
-// account, never the group — and no key exists anywhere. The account is infra/foundry/'s;
-// the grant is a module because the account's group may not be this one.
-// ---------------------------------------------------------------------------
-
-var transcriptionEnabled = !empty(foundryAccountName)
-
-module foundryTranscriptionRole 'foundry-transcription-role.bicep' = if (transcriptionEnabled) {
-  name: 'foundry-transcription-role-${resourceToken}'
-  scope: resourceGroup(foundryResourceGroupName)
-  params: {
-    accountName: foundryAccountName
-    principalId: syncIdentity.properties.principalId
-  }
-}
-
-// The container's transcription settings, only where there is an account to call: with
-// none, the endpoint stays unset and the route answers 503.
 // The pinned owner id, only when one is given (see the ownerId parameter).
 var ownerEnv = empty(ownerId)
   ? []
@@ -1013,27 +964,6 @@ var ownerEnv = empty(ownerId)
         value: ownerId
       }
     ]
-
-var transcriptionEnv = transcriptionEnabled
-  ? [
-      {
-        name: 'Modules__Sync__Transcription__Endpoint'
-        value: foundryTranscriptionRole!.outputs.endpoint
-      }
-      {
-        name: 'Modules__Sync__Transcription__Deployment'
-        value: transcriptionDeployment
-      }
-      {
-        name: 'Modules__Sync__Transcription__ApiVersion'
-        value: transcriptionApiVersion
-      }
-      {
-        name: 'Modules__Sync__Transcription__Credential'
-        value: 'ManagedIdentity'
-      }
-    ]
-  : []
 
 // ---------------------------------------------------------------------------
 // Notification Hubs
@@ -1253,8 +1183,7 @@ resource syncApp 'Microsoft.App/containerApps@2024-03-01' = {
             cpu: json('0.25')
             memory: '0.5Gi'
           }
-          // The dictation relay's settings are appended, and only where there is a Foundry
-          // account to call (see the Foundry transcription section).
+          // The pinned owner id is appended only when one is given (see the ownerId parameter).
           env: concat([
             // Tells DefaultAzureCredential which user-assigned identity to present.
             {
@@ -1410,7 +1339,7 @@ resource syncApp 'Microsoft.App/containerApps@2024-03-01' = {
               name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
               secretRef: 'applicationinsights-connection-string'
             }
-          ], transcriptionEnv, ownerEnv)
+          ], ownerEnv)
         }
       ]
       scale: {

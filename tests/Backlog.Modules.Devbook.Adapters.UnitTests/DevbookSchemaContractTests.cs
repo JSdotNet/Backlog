@@ -84,7 +84,6 @@ public class DevbookSchemaContractTests
         // meta
         Assert.Equal(DevbookDatabaseSchema.Version.ToString(), database.Meta[DevbookDatabaseSchema.SchemaVersionKey]);
         Assert.Equal(seeded.GeneratedAt, database.GeneratedUtc);
-        Assert.Equal(seeded.EmbeddingModel, database.EmbeddingModel);
 
         // node
         var node = Assert.Single(database.Nodes(), candidate => candidate.Id == DevbookCorpus.ChapterId);
@@ -138,9 +137,6 @@ public class DevbookSchemaContractTests
         Assert.Equal(seeded.Size, chapter.Size);
         Assert.Equal(seeded.Mtime, chapter.Mtime);
         Assert.Equal(2, chapter.OpenAnnotations);
-
-        // chapter_embedding
-        Assert.True(database.HasEmbeddings);
 
         // problem
         var problem = Assert.Single(database.Problems(DevbookCorpus.Scope));

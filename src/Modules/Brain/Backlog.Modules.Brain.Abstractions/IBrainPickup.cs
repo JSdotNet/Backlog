@@ -3,15 +3,14 @@ namespace Backlog.Modules.Brain.Abstractions;
 /// <summary>
 /// Picks work up from a note in the Brain
 /// (<c>.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane</c>): a
-/// draft task made from the note or from one of its lines, or a plan drafted from a
-/// project note. Either way the work is made first and the link second, through
-/// <see cref="IBrainNoteLinkWriter"/> (local ADR 0052): a note whose top
-/// <c>meta</c> block does not parse keeps its task or plan, and the answer says the
-/// link was not written.
+/// draft task made from the note or from one of its lines. The work is made first
+/// and the link second, through <see cref="IBrainNoteLinkWriter"/> (local ADR 0052):
+/// a note whose top <c>meta</c> block does not parse keeps its task, and the answer
+/// says the link was not written.
 /// <para>
-/// Availability is a property, as the Inbox's plan drafter's is, because the pane
-/// reads it on every render: each action stays on screen, disabled, with its reason
-/// as its title. A host that composes no pickup offers neither action.
+/// Availability is a property because the pane reads it on every render: the
+/// action stays on screen, disabled, with its reason as its title. A host that
+/// composes no pickup offers no action.
 /// </para>
 /// </summary>
 public interface IBrainPickup
@@ -19,10 +18,6 @@ public interface IBrainPickup
     /// <summary>Why <see cref="CreateTaskAsync"/> cannot run here, in words a person
     /// can act on — no Brain is set, or no backlog is composed; null when it can.</summary>
     string? CreateTaskUnavailableReason { get; }
-
-    /// <summary>Why <see cref="PlanProjectAsync"/> cannot run here — no Brain, no
-    /// backlog, or no plan drafter configured; null when it can.</summary>
-    string? PlanUnavailableReason { get; }
 
     /// <summary>
     /// Makes a draft task from the note at <paramref name="notePath"/> (relative to
@@ -42,15 +37,6 @@ public interface IBrainPickup
     /// <c>tasks</c> — the clarify queue's <b>Create n tasks</b>.
     /// </summary>
     Task<BrainPickupResult> CreateTasksAsync(string notePath, IReadOnlyList<string> lines, string? life, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Asks the plan drafter Create plan uses for a plan about the project note at
-    /// <paramref name="notePath"/>, with the note and the Brain notes its
-    /// <c>related</c> field names as input, imports it under a fresh Roadmap Tag with a
-    /// <c>plan</c> entry whose Knowledge Ref is the note, and appends the tag to the
-    /// note's <c>roadmap</c>.
-    /// </summary>
-    Task<BrainPickupResult> PlanProjectAsync(string notePath, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Points the tasks <paramref name="taskIds"/> (the note's <c>tasks</c>) at
@@ -81,22 +67,19 @@ public enum BrainPickupOutcome
 }
 
 /// <summary>
-/// What a pickup did: the tasks it made, the Roadmap Tag of the plan it imported, and
-/// one sentence for the person.
+/// What a pickup did: the tasks it made, and one sentence for the person.
 /// </summary>
 /// <param name="Outcome">How it ended.</param>
 /// <param name="TaskIds">The tasks made, in order; empty when it failed.</param>
-/// <param name="RoadmapTag">The plan's Roadmap Tag, bare; null for a task.</param>
 /// <param name="Message">What happened, in a person's words — for a link not
 /// written, why.</param>
 public sealed record BrainPickupResult(
     BrainPickupOutcome Outcome,
     IReadOnlyList<Guid> TaskIds,
-    string? RoadmapTag,
     string Message)
 {
     /// <summary>Nothing was made, for <paramref name="message"/>.</summary>
-    public static BrainPickupResult Failed(string message) => new(BrainPickupOutcome.Failed, [], null, message);
+    public static BrainPickupResult Failed(string message) => new(BrainPickupOutcome.Failed, [], message);
 }
 
 /// <summary>The rules a pickup reads a note by, shared by the pane and the adapter.</summary>
@@ -155,15 +138,4 @@ public static class BrainPickupText
         "###### ", "##### ", "#### ", "### ", "## ", "# ",
         "- ", "* ", "+ ", "> ",
     ];
-
-    /// <summary>
-    /// Whether <paramref name="notePath"/> is a note under the Brain's projects area:
-    /// <paramref name="projectsFolder"/>, or <c>projects</c> when the Brain declares
-    /// none — the one note Plan this project is offered on.
-    /// </summary>
-    public static bool IsProjectNote(string? notePath, string? projectsFolder = null) =>
-        notePath is not null
-        && BrainNoteDestinations.ProjectFolderFor(
-            string.IsNullOrWhiteSpace(projectsFolder) ? BrainNoteDestinations.ProjectsFolder : projectsFolder,
-            notePath) is not null;
 }

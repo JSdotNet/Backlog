@@ -33,11 +33,6 @@
          packages stay behind Sync's own service adapters and this one depends on port
          implementations rather than on service drivers. -->
     <ProjectReference Include="..\Backlog.Modules.Sync.Api.Adapters\Backlog.Modules.Sync.Api.Adapters.csproj" />
-    <!-- The Foundry transcription client the dictation relay calls (local ADR 0045 §3).
-         The host answers the module's IDictationTranscriber over it, so the adapter itself
-         never references the Sync module and the desktop that also composes it does not
-         carry the server-side module along. -->
-    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.AzureFoundry\Backlog.Infrastructure.AzureFoundry.csproj" />
     <ProjectReference Include="..\Backlog.Modules.Sync\Backlog.Modules.Sync.csproj" />
     <!-- A rule's refusal as the errors dictionary of a 400 validation problem (local ADR 0079). -->
     <ProjectReference Include="..\..\..\Libraries\JSdotNet.Domain\src\JSdotNet.Validation\JSdotNet.Validation.csproj" />

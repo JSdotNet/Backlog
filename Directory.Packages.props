@@ -34,15 +34,14 @@
     <!-- AddDotnetProject: registers a project resource by path (Aspire 17, org ADR 0002). -->
     <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
     <!--
-      The Azure sign-in the Foundry cost reader borrows: Azure CLI, Azure
-      Developer CLI, or Visual Studio. Cost Management is a Resource Manager API
-      and takes an Entra token, which no Foundry API key can stand in for.
+      The sync service's Azure sign-in: its managed identity, deployed, reads
+      the signing key and the named secrets from Key Vault (local ADR 0058).
     -->
     <PackageVersion Include="Azure.Identity" Version="1.21.0" />
     <!-- The sync service reads its device-token signing key, with its versions, from Key Vault (local ADR 0058). -->
     <PackageVersion Include="Azure.Security.KeyVault.Secrets" Version="4.12.0" />
     <!--
-      Foundry Local, the MAUI project resource and the tracked browser behind
+      The MAUI project resource and the tracked browser behind
       WithBrowserLogs (org ADR 0002) ship one preview build per Aspire release,
       so their versions are that release's preview build rather than a version of
       their own. They move with Aspire.Hosting.AppHost above; a hosting package
@@ -50,7 +49,6 @@
       AppHost resolves.
     -->
     <PackageVersion Include="Aspire.Hosting.Browsers" Version="17.0.1-preview.1.26602.2" />
-    <PackageVersion Include="Aspire.Hosting.Foundry" Version="17.0.1-preview.1.26602.2" />
     <PackageVersion Include="Aspire.Hosting.Maui" Version="17.0.1-preview.1.26602.2" />
 
     <!--
@@ -128,11 +126,11 @@
       pages are served in a Debug build only (local ADR 0043 §7); keep the version at the ASP.NET
       Core patch of the SDK CI installs, and regenerate the lock files with it.
     -->
-    <PackageVersion Include="Microsoft.AspNetCore.App.Internal.Assets" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.App.Internal.Assets" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
-    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
 
     <!--
@@ -191,7 +189,7 @@
       library in, but without its source generator, so a project whose forms are
       [ValidatableType] references it directly. Keep it on the ASP.NET Core version above.
     -->
-    <PackageVersion Include="Microsoft.Extensions.Validation" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Validation" Version="11.0.1" />
 
     <!--
       The screen lock and unlock events the desktop head's presence reads (local ADR 0041).

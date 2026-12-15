@@ -114,10 +114,9 @@ public class SpendProjectionTests
     [Fact]
     public async Task The_cost_insights_project_every_answering_provider_against_its_own_budget()
     {
-        var budgets = new FixedBudgets { [SpendProvider.Claude] = 100m, [SpendProvider.AzureFoundry] = 500m };
+        var budgets = new FixedBudgets { [SpendProvider.Claude] = 100m, [SpendProvider.Copilot] = 500m };
         var costs = new CostInsights(
             new Source(Report(("2026-08-13", 7m), ("2026-08-19", 7m))),
-            new Source(available: false),
             new Source(Report("EUR", ("2026-08-19", 7m))),
             new FakeTimeProvider(new DateTimeOffset(2026, 8, 19, 9, 0, 0, TimeSpan.Zero)),
             budgets);
@@ -125,14 +124,14 @@ public class SpendProjectionTests
         var result = await costs.GetProjectionAsync(TestContext.Current.CancellationToken);
 
         Assert.True(result.HasValue);
-        Assert.Equal([SpendProvider.Claude, SpendProvider.AzureFoundry], result.Value!.Providers.Select(p => p.Provider));
+        Assert.Equal([SpendProvider.Claude, SpendProvider.Copilot], result.Value!.Providers.Select(p => p.Provider));
 
         var claude = result.Value.Providers[0];
         Assert.Equal(14m + (2m * 12), claude.Projected.Amount);
         Assert.False(claude.IsProjectedPastBudget);
 
-        var azure = result.Value.Providers[1];
-        Assert.Equal(new InsightsMoney(500m, "EUR"), azure.Budget);
+        var copilot = result.Value.Providers[1];
+        Assert.Equal(new InsightsMoney(500m, "EUR"), copilot.Budget);
     }
 
     /// <summary>A budget changed after the month was read counts on the next ask,
@@ -144,7 +143,6 @@ public class SpendProjectionTests
         var claude = new Source(Report(("2026-08-19", 10m)));
         var costs = new CostInsights(
             claude,
-            new Source(available: false),
             new Source(available: false),
             new FakeTimeProvider(new DateTimeOffset(2026, 8, 19, 9, 0, 0, TimeSpan.Zero)),
             budgets);
@@ -163,7 +161,6 @@ public class SpendProjectionTests
     {
         var costs = new CostInsights(
             new Source(Report(("2026-08-19", 10m))),
-            new Source(available: false),
             new Source(available: false),
             new FakeTimeProvider(new DateTimeOffset(2026, 8, 19, 9, 0, 0, TimeSpan.Zero)));
 
@@ -195,10 +192,10 @@ public class SpendProjectionTests
         }
     }
 
-    /// <summary>One stub for all three ports: these tests are about the projection,
+    /// <summary>One stub for both ports: these tests are about the projection,
     /// not about the ports being separate.</summary>
     private sealed class Source(SpendReport? report = null, bool available = true)
-        : IClaudeSpendSource, ICopilotSpendSource, IAzureFoundrySpendSource
+        : IClaudeSpendSource, ICopilotSpendSource
     {
         public int Calls { get; private set; }
 

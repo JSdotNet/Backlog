@@ -98,15 +98,13 @@ public sealed class GlobalPaneMarkupTests
         Assert.DoesNotContain("PressedChanged=\"CloseSurface\"", home, StringComparison.Ordinal);
         Assert.DoesNotContain("ListTestId=\"dashboard-tabs\"", home, StringComparison.Ordinal);
 
-        // A selection, not a disclosure. Only Ask AI keeps aria-expanded, because
-        // only its panel opens beside the content rather than replacing it.
+        // Each takeover toggle is a selection, not a disclosure.
         Assert.Contains("PressedChanged=\"ToggleTools\"", home, StringComparison.Ordinal);
         Assert.Contains("PressedChanged=\"ToggleInsights\"", home, StringComparison.Ordinal);
         Assert.Contains("PressedChanged=\"ToggleSessions\"", home, StringComparison.Ordinal);
         Assert.Contains("PressedChanged=\"TogglePullRequests\"", home, StringComparison.Ordinal);
         Assert.DoesNotContain("ToggleRoadmap", home, StringComparison.Ordinal);
-        Assert.Contains("aria-expanded=\"@(_aiExpanded ? \"true\" : \"false\")\"", home, StringComparison.Ordinal);
-        Assert.DoesNotContain("aria-expanded=\"@_aiExpanded\"", home, StringComparison.Ordinal);
+        Assert.DoesNotContain("_aiExpanded", home, StringComparison.Ordinal);
 
         // Each takeover group renders only when one of its takeovers is offered; the
         // view switch always renders, because it is the way back from a takeover, and
@@ -199,39 +197,36 @@ public sealed class GlobalPaneMarkupTests
     }
 
     /// <summary>
-    /// Navigation and cross-cutting concerns are separate regions of the header, not
-    /// one row of interchangeable pills. This pins the three regions, the fact that
-    /// only the navigation groups live inside the nav landmark, and that the
-    /// utilities end on Ask AI, the Settings gear having moved to the footer band.
+    /// Navigation and status are separate regions of the header, not one row of
+    /// interchangeable pills. This pins the two regions, the fact that only the
+    /// navigation groups live inside the nav landmark, and that the Settings gear
+    /// is in the footer band.
     /// </summary>
     [Fact]
-    public void The_header_separates_navigation_from_the_cross_cutting_utilities()
+    public void The_header_separates_navigation_from_the_status()
     {
         var home = NormalizeLineEndings(File.ReadAllText(FindHomeRazor()));
 
         Assert.DoesNotContain("class=\"app-header__identity\"", home, StringComparison.Ordinal);
         Assert.Contains("class=\"app-header__nav\" aria-label=\"Workspace views\"", home, StringComparison.Ordinal);
         Assert.Contains("class=\"app-header__status\"", home, StringComparison.Ordinal);
-        Assert.Contains("class=\"app-header__utilities\"", home, StringComparison.Ordinal);
+        Assert.DoesNotContain("class=\"app-header__utilities\"", home, StringComparison.Ordinal);
 
         var nav = home.IndexOf("class=\"app-header__nav\"", StringComparison.Ordinal);
         var status = home.IndexOf("class=\"app-header__status\"", StringComparison.Ordinal);
-        var utilities = home.IndexOf("class=\"app-header__utilities\"", StringComparison.Ordinal);
 
-        Assert.True(nav < status && status < utilities);
+        Assert.True(nav < status);
 
         Assert.InRange(home.IndexOf("TestId=\"view-switch\"", StringComparison.Ordinal), nav, status);
         Assert.InRange(home.IndexOf("AriaLabel=\"Repository scope\"", StringComparison.Ordinal), nav, status);
         Assert.InRange(home.IndexOf("TestId=\"sessions-switcher\"", StringComparison.Ordinal), nav, status);
         Assert.InRange(home.IndexOf("TestId=\"workspace-surface-switcher\"", StringComparison.Ordinal), nav, status);
 
-        Assert.True(home.IndexOf("TestId=\"ai-toggle-button\"", StringComparison.Ordinal) > utilities);
-
         // The Settings gear is not in the header: Home draws it into the footer
         // band's end, after the header closes.
-        var headerEnd = home.IndexOf("</header>", utilities, StringComparison.Ordinal);
+        var headerEnd = home.IndexOf("</header>", status, StringComparison.Ordinal);
         var footerEnd = home.IndexOf("<SectionContent SectionName=\"@AppFooter.EndSection\">", StringComparison.Ordinal);
-        Assert.True(headerEnd > utilities && footerEnd > headerEnd, "The gear is drawn into the footer's end, after the header.");
+        Assert.True(headerEnd > status && footerEnd > headerEnd, "The gear is drawn into the footer's end, after the header.");
         Assert.InRange(home.IndexOf("TestId=\"app-settings-menu\"", StringComparison.Ordinal), footerEnd, int.MaxValue);
         Assert.InRange(home.IndexOf("data-testid=\"settings-link\"", StringComparison.Ordinal), footerEnd, int.MaxValue);
         Assert.DoesNotContain("TestId=\"settings-menu\"", home, StringComparison.Ordinal);
@@ -242,42 +237,6 @@ public sealed class GlobalPaneMarkupTests
         Assert.DoesNotContain("\"pane-multiselect", home, StringComparison.Ordinal);
         Assert.DoesNotContain("pane-multiselect__option", home, StringComparison.Ordinal);
         Assert.DoesNotContain("header-tool-toggle", home, StringComparison.Ordinal);
-    }
-
-    /// <summary>
-    /// A DEV or BETA flag on the header's last control never widens the header.
-    /// <para>
-    /// Ask AI closes the row since the gear moved to the footer, and its flag sits on
-    /// the control's top-right corner, standing a few pixels past its edge. Past the
-    /// header's edge, that made the header's scroll width exceed its box, and
-    /// <c>backlogHeaderFit</c> in app.js — which folds while the header overflows —
-    /// folded every tier and wrapped the row at every width. The utilities keep the
-    /// flag's overhang as end padding, one custom property saying both.
-    /// </para>
-    /// </summary>
-    [Fact]
-    public void A_flag_on_the_last_header_control_stands_inside_the_header()
-    {
-        var css = NormalizeLineEndings(File.ReadAllText(FindAppCss()));
-
-        Assert.Contains("--header-flag-overhang: 4px;", RuleFor(css, ".app-header {"), StringComparison.Ordinal);
-
-        var flag = RuleFor(css, ".header-group__option > :is(.badge--feature-dev, .badge--feature-beta),");
-        Assert.Contains("position: absolute;", flag, StringComparison.Ordinal);
-        Assert.Contains("right: calc(-1 * var(--header-flag-overhang, 4px));", flag, StringComparison.Ordinal);
-
-        // The standalone utilities rule, not the shared region rule above it.
-        var at = css.LastIndexOf("\n.app-header__utilities {", StringComparison.Ordinal);
-        Assert.True(at >= 0, "`.app-header__utilities` has a rule of its own.");
-        Assert.Contains(
-            "padding-inline-end: var(--header-flag-overhang);",
-            css[at..css.IndexOf('}', at)],
-            StringComparison.Ordinal);
-
-        // Ask AI is still the control the flag rule positions, last in the utilities.
-        var home = NormalizeLineEndings(File.ReadAllText(FindHomeRazor()));
-        var utilities = home.IndexOf("class=\"app-header__utilities\"", StringComparison.Ordinal);
-        Assert.InRange(home.IndexOf("BaseClass=\"header-accent\"", StringComparison.Ordinal), utilities, home.IndexOf("</header>", utilities, StringComparison.Ordinal));
     }
 
     /// <summary>

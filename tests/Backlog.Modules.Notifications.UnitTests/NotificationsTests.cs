@@ -338,13 +338,16 @@ var owner = new OwnerNotifications(_store, new StubDeviceIdentity(new(Owner, "WO
     [Fact]
     public async Task A_question_waits_overnight()
     {
+        // Given a published question nobody has answered
         var handler = new RecordingAnswerHandler();
         var owner = Owner_(handler);
         var id = Assert.IsType<Ok<Guid>>((await owner.PublishAsync(Question(), TestContext.Current.CancellationToken)).Value).Value;
 
+        // When a day passes and the app starts again
         _time.Advance(TimeSpan.FromDays(1));
         await Startup(owner, [handler], new SetProbe("sessions")).RunAsync(TestContext.Current.CancellationToken);
 
+        // Then the question is still open, unanswered, and no handler received an answer
         var waiting = (await _store.GetAsync(id, TestContext.Current.CancellationToken))!;
         Assert.Equal(NotificationState.Open, waiting.State);
         Assert.Null(waiting.Answer);

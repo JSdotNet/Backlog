@@ -1,7 +1,6 @@
 ﻿using AngleSharp.Dom;
 using Backlog.Desktop.UI.Devbook.Extensions;
 using Backlog.Desktop.UI.PullRequests;
-using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.GitHub;
@@ -27,7 +26,6 @@ using Backlog.Modules.Work.UI.Goals;
 using Backlog.Modules.Work.UI.Tasks;
 using ITaskLookupCandidates = Backlog.Modules.Work.Abstractions.Tasks.Services.ITaskLookupCandidates;
 using PullRequestTaskQuestion = Backlog.Modules.Work.Abstractions.Tasks.Services.PullRequestTaskQuestion;
-using Backlog.SharedKernel.Ai;
 using Backlog.SharedKernel.Changes;
 using Bunit;
 using Microsoft.AspNetCore.Components.Sections;
@@ -625,6 +623,7 @@ public sealed class HomeWorkspaceSurfaceTests
     [Fact]
     public async Task Dialog_open()
     {
+        // Given the Tools pane open with its Add tool dialog open
         using var catalog = new TemporaryDirectory("backlog-tools-escape-tests");
         using var harness = CreateHarness(configureServices: services =>
             services.AddSingleton<IDevToolService>(CatalogOnlyTools(catalog.Path)));
@@ -634,8 +633,10 @@ public sealed class HomeWorkspaceSurfaceTests
         component.FindAll("[data-testid='tools-add-open']")[0].Click();
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='tools-add-dialog']")));
 
+        // When the person presses Escape in the dialog
         await component.Find("[data-testid='tools-add-dialog']").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
 
+        // Then the dialog closes and the pane stays open
         component.WaitForAssertion(() =>
         {
             Assert.Empty(component.FindAll("[data-testid='tools-add-dialog']"));
@@ -648,6 +649,7 @@ public sealed class HomeWorkspaceSurfaceTests
     [Fact]
     public async Task No_dialog()
     {
+        // Given the Tools pane open with no dialog
         using var catalog = new TemporaryDirectory("backlog-tools-escape-tests");
         using var harness = CreateHarness(configureServices: services =>
             services.AddSingleton<IDevToolService>(CatalogOnlyTools(catalog.Path)));
@@ -655,8 +657,10 @@ public sealed class HomeWorkspaceSurfaceTests
         component.Find("[data-testid='tools-toggle-button']").Click();
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='tools-surface'] [data-testid='tools-add-open']")));
 
+        // When the person presses Escape in the pane
         await component.Find("[data-testid='tools-surface']").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
 
+        // Then the pane closes
         component.WaitForAssertion(() =>
         {
             Assert.Empty(component.FindAll("[data-testid='tools-surface']"));
@@ -760,223 +764,6 @@ public sealed class HomeWorkspaceSurfaceTests
             Assert.Empty(component.FindAll("[data-testid='global-pane-multiselect']"));
             Assert.Empty(component.FindAll("[data-testid='roadmap-toggle-button']"));
             Assert.Empty(component.FindAll("[data-testid='workspace-surface-option']"));
-        });
-    }
-
-    /// <summary>
-    /// Ask AI answers from whichever area is open, so it stays offered across a
-    /// takeover — the Dashboard is an area too. An open panel goes with its button and comes back
-    /// with it: the flag behind it is not reset by a takeover. The sentence under
-    /// the title names the one area on screen, because with one there are no chips.
-    /// </summary>
-    [Fact]
-    public void Ask_ai_follows_the_open_areas_and_names_the_one_that_answers()
-    {
-        using var harness = CreateHarness(features => features.SetEnabled(AppFeatures.AiAssistant, true));
-        var component = Render(harness);
-
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='ai-toggle-button']")));
-        component.Find("[data-testid='ai-toggle-button']").Click();
-        component.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(component.FindAll("[data-testid='ai-assistant-panel']"));
-            Assert.Equal("Answers from the Tasks content.", component.Find(".ai-panel__body").TextContent.Trim());
-        });
-
-        component.Find("[data-testid='insights-toggle-button']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(component.FindAll("[data-testid='insights-surface']"));
-            Assert.NotEmpty(component.FindAll("[data-testid='ai-assistant-panel']"));
-            Assert.Equal("Answers from the Insights content.", component.Find(".ai-panel__body").TextContent.Trim());
-        });
-
-        // Sessions is its own surface and its own area.
-        component.Find("[data-testid='sessions-toggle-button']").Click();
-        component.WaitForAssertion(() =>
-            Assert.Equal("Answers from the Sessions content.", component.Find(".ai-panel__body").TextContent.Trim()));
-
-        // The Devbook takes the screen in the takeover's place, and is the one area
-        // asked: the task list under it is not on offer.
-        component.Find("[data-testid='devbook-pane-option']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(component.FindAll("[data-testid='devbook-surface']"));
-            Assert.NotEmpty(component.FindAll("[data-testid='ai-toggle-button']"));
-            Assert.Equal("Answers from the Devbook content.", component.Find(".ai-panel__body").TextContent.Trim());
-        });
-    }
-
-    /// <summary>The Inbox is an area like the others: with the screen to itself it is
-    /// the one area asked, and the task list under it is not on offer.</summary>
-    [Fact]
-    public void Ask_ai_offers_the_inbox_alone_while_it_has_the_screen()
-    {
-        using var harness = CreateHarness(features => features.SetEnabled(AppFeatures.AiAssistant, true));
-        var component = Render(harness);
-
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='inbox-pane-option']")));
-        component.Find("[data-testid='inbox-pane-option']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.Empty(component.FindAll("[data-testid='backlog-pane']"));
-            Assert.NotEmpty(component.FindAll("[data-testid='inbox-pane']"));
-            Assert.NotEmpty(component.FindAll("[data-testid='ai-toggle-button']"));
-        });
-
-        component.Find("[data-testid='ai-toggle-button']").Click();
-        component.WaitForAssertion(() =>
-            Assert.Equal("Answers from the Inbox content.", component.Find(".ai-panel__body").TextContent.Trim()));
-    }
-
-    /// <summary>
-    /// The Devbook is an area like the others: with the screen to itself it is the
-    /// one area asked, and its body is what is sent. Back on
-    /// the view, the question goes to the view's area again.
-    /// </summary>
-    [Fact]
-    public void Ask_ai_asks_the_devbook_while_it_has_the_screen_and_the_view_after()
-    {
-        // A fixed Devbook body: the harness has no devbook folder to read, and what
-        // is pinned is which source the shell asks, not what the Devbook finds.
-        using var harness = CreateHarness(
-            features => features.SetEnabled(AppFeatures.AiAssistant, true),
-            configureServices: services => services.AddScoped<IAiContentSource>(_ => new FixedSource("devbook", "Devbook")));
-        var component = Render(harness);
-
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='ai-toggle-button']")));
-        component.Find("[data-testid='ai-toggle-button']").Click();
-        OpenTheDevbook(component);
-
-        component.WaitForAssertion(() =>
-            Assert.Equal("Answers from the Devbook content.", component.Find(".ai-panel__body").TextContent.Trim()));
-
-        component.Find("[data-testid='ai-question-input']").Input("First?");
-        component.Find("[data-testid='ai-ask-button']").Click();
-        component.WaitForAssertion(() => Assert.Single(harness.FoundryChat.Requests));
-
-        component.Find("[data-testid='devbook-pane-option']").Click();
-        component.WaitForAssertion(() =>
-            Assert.Equal("Answers from the Tasks content.", component.Find(".ai-panel__body").TextContent.Trim()));
-
-        component.Find("[data-testid='ai-ask-button']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.Equal(2, harness.FoundryChat.Requests.Count);
-            Assert.StartsWith("Devbook: ", harness.FoundryChat.Requests[0].Content, StringComparison.Ordinal);
-            Assert.StartsWith("Tasks: ", harness.FoundryChat.Requests[1].Content, StringComparison.Ordinal);
-        });
-    }
-
-    /// <summary>A question goes to the chosen area's source, and what the client
-    /// receives as content is that source's body — here the plan's, headed the
-    /// way the budget heads every body.</summary>
-    [Fact]
-    public void Asking_sends_the_chosen_sources_body_as_the_content()
-    {
-        using var harness = CreateHarness(features => features.SetEnabled(AppFeatures.AiAssistant, true));
-        var component = Render(harness);
-
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='ai-toggle-button']")));
-        component.Find("[data-testid='ai-toggle-button']").Click();
-        OpenTheRoadmap(component);
-        component.WaitForAssertion(() =>
-            Assert.Equal("Answers from the Roadmap content.", component.Find(".ai-panel__body").TextContent.Trim()));
-
-        component.Find("[data-testid='ai-question-input']").Input("What ships first?");
-        component.Find("[data-testid='ai-ask-button']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            var request = Assert.Single(harness.FoundryChat.Requests);
-            Assert.Equal("What ships first?", request.Question);
-            Assert.StartsWith("Roadmap: ", request.Content, StringComparison.Ordinal);
-        });
-    }
-
-    /// <summary>
-    /// A source reads a store, and a store can throw. That is a fact about the
-    /// area rather than about the assistant, so it is said the way an assistant
-    /// failure is — on the toast, in the area's name — and it never reaches the
-    /// error boundary: the panel and the page are still there afterwards, and
-    /// nothing was sent.
-    /// </summary>
-    [Fact]
-    public void A_source_that_throws_is_reported_beside_the_question_and_the_page_survives()
-    {
-        using var harness = CreateHarness(
-            features => features.SetEnabled(AppFeatures.AiAssistant, true),
-            configureServices: services => services.AddScoped<IAiContentSource>(_ => new ThrowingSource("roadmap", "Roadmap")));
-        var component = Render(harness);
-
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='ai-toggle-button']")));
-        component.Find("[data-testid='ai-toggle-button']").Click();
-        OpenTheRoadmap(component);
-        component.WaitForAssertion(() =>
-            Assert.Equal("Answers from the Roadmap content.", component.Find(".ai-panel__body").TextContent.Trim()));
-
-        component.Find("[data-testid='ai-question-input']").Input("Anything?");
-        component.Find("[data-testid='ai-ask-button']").Click();
-
-        var toasts = harness.Context.Services.GetRequiredService<ToastChannel>();
-        component.WaitForAssertion(() =>
-        {
-            var toast = Assert.Single(toasts.Visible);
-            Assert.Equal("Could not gather the Roadmap content: The plan file is locked.", toast.Message);
-            Assert.Equal("ai-error", toast.TestId);
-        });
-
-        Assert.Empty(harness.FoundryChat.Requests);
-        Assert.NotEmpty(component.FindAll("[data-testid='ai-assistant-panel']"));
-        Assert.NotEmpty(component.FindAll("[data-testid='roadmap-band']"));
-        Assert.False(component.Find("[data-testid='ai-ask-button']").HasAttribute("disabled"));
-    }
-
-    /// <summary>
-    /// The old panel sent the rows the status chips had left in view. The Tasks
-    /// source sends the scope: an entry the chips hide is still in the body, and the
-    /// body is the source's own rather than anything the shell composed.
-    /// </summary>
-    [Fact]
-    public async Task The_tasks_body_sent_is_the_sources_body_and_not_the_filtered_rows()
-    {
-        using var harness = CreateHarness(features => features.SetEnabled(AppFeatures.AiAssistant, true));
-        var component = Render(harness);
-        var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
-
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='ai-toggle-button']")));
-
-        await component.InvokeAsync(async () =>
-        {
-            // The rail opens on Now, across plans; these entries are in no plan.
-            state.SetNowAcrossPlansFilter(false);
-            state.NewRow();
-            state.OnRawTextInput(state.Rows[^1], "# Ready entry\n`task` `!ready`\n");
-            await state.EndEditAsync(state.Rows[^1]);
-            state.NewRow();
-            state.OnRawTextInput(state.Rows[^1], "# Draft entry\n`task` `!draft`\n");
-            await state.EndEditAsync(state.Rows[^1]);
-            state.SetStatusFilter("draft");
-        });
-
-        Assert.Single(state.FilteredRows);
-
-        component.Find("[data-testid='ai-toggle-button']").Click();
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='ai-question-input']")));
-        component.Find("[data-testid='ai-question-input']").Input("What is ready?");
-        component.Find("[data-testid='ai-ask-button']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            var request = Assert.Single(harness.FoundryChat.Requests);
-            Assert.StartsWith("Tasks: 2 entries.", request.Content, StringComparison.Ordinal);
-            Assert.Contains("# Ready entry", request.Content, StringComparison.Ordinal);
-            Assert.Contains("# Draft entry", request.Content, StringComparison.Ordinal);
-            Assert.DoesNotContain("Visible tasks", request.Content, StringComparison.Ordinal);
         });
     }
 
@@ -1433,27 +1220,22 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>The Calendar is not the task list: while it shows there is no GitHub check
-    /// and no Ask AI with a Tasks area (local ADR 0056 §7).</summary>
+    /// (local ADR 0056 §7).</summary>
     [Fact]
-    public void While_the_calendar_shows_there_is_no_github_check_and_no_ask_ai()
+    public void While_the_calendar_shows_there_is_no_github_check()
     {
         using var harness = CreateHarness(
-            features =>
-            {
-                features.SetEnabled(AppFeatures.AiAssistant, true);
-                features.SetEnabled(TasksFeatures.GitHubIntegration, true);
-            },
+            features => features.SetEnabled(TasksFeatures.GitHubIntegration, true),
             configureServices: AddCalendarTasks);
         var component = Render(harness);
 
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='ai-toggle-button']")));
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='calendar-view-option']")));
 
         component.Find("[data-testid='calendar-view-option']").Click();
 
         component.WaitForAssertion(() =>
         {
             Assert.NotEmpty(component.FindAll("[data-testid='task-calendar']"));
-            Assert.Empty(component.FindAll("[data-testid='ai-toggle-button']"));
             Assert.Empty(component.FindAll("[data-testid='github-sync-button']"));
         });
     }
@@ -2417,46 +2199,6 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// The AI panel header is the library SectionHeader too, and it stays a div:
-    /// the panel is already a section named by this heading, so the header it had
-    /// was never a landmark of its own and adopting the component was not allowed
-    /// to make it one.
-    /// </summary>
-    [Fact]
-    public void The_ai_panel_header_is_the_shared_component_and_stays_a_div()
-    {
-        using var harness = CreateHarness(features => features.SetEnabled(AppFeatures.AiAssistant, true));
-
-        var component = Render(harness);
-
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='ai-toggle-button']")));
-        component.Find("[data-testid='ai-toggle-button']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            var header = component.Find(".ai-panel__header");
-
-            Assert.Equal("DIV", header.TagName);
-            Assert.Equal("ai-panel__header", header.GetAttribute("class"));
-
-            var text = header.Children[0];
-            Assert.Null(text.GetAttribute("class"));
-            Assert.Equal("ai-panel__eyebrow", text.Children[0].GetAttribute("class"));
-
-            // Styled by element in app.css, so the heading carries no class - and
-            // the id the panel aria-labelledby points at is on the heading.
-            var heading = text.Children[1];
-            Assert.Equal("H2", heading.TagName);
-            Assert.Null(heading.GetAttribute("class"));
-            Assert.Equal("ai-assistant-title", heading.GetAttribute("id"));
-
-            // The settings link is a direct child, as it was before the swap.
-            Assert.Equal("A", header.Children[1].TagName);
-            Assert.Equal("ai-panel__settings", header.Children[1].GetAttribute("class"));
-        });
-    }
-
-    /// <summary>
     /// The pull requests list is a takeover of its own, with its own segment right
     /// after Sessions, and the way back is its option pressed again — the pane draws
     /// no ✕ of its own.
@@ -2728,189 +2470,6 @@ public sealed class HomeWorkspaceSurfaceTests
         component.WaitForAssertion(() => Assert.True(pullRequests.RenderCount > pullRequestsBefore));
     }
 
-    /// <summary>The question box holds its own text: typing a question, keys and
-    /// all, draws the box again and not the shell around it — and the question
-    /// typed is still the one that is asked.</summary>
-    [Fact]
-    public void Typing_a_question_redraws_the_box_and_not_the_shell()
-    {
-        using var harness = CreateHarness(features => features.SetEnabled(AppFeatures.AiAssistant, true));
-        var component = Render(harness);
-
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='ai-toggle-button']")));
-        component.Find("[data-testid='ai-toggle-button']").Click();
-        component.WaitForElement("[data-testid='ai-question-input']");
-        var shellBefore = ShellRenderCount.Shell(component);
-
-        foreach (var typed in new[] { "W", "Wh", "Wha", "What", "What?" })
-        {
-            var input = component.Find("[data-testid='ai-question-input']");
-            input.KeyDown(new KeyboardEventArgs { Key = typed[^1..] });
-            input.Input(typed);
-        }
-
-        Assert.Equal(shellBefore, ShellRenderCount.Shell(component));
-
-        component.Find("[data-testid='ai-ask-button']").Click();
-
-        component.WaitForAssertion(() => Assert.Equal("What?", Assert.Single(harness.FoundryChat.Requests).Question));
-    }
-
-    /// <summary>Ctrl+Enter in the box asks, as the button does, with the question
-    /// typed.</summary>
-    [Fact]
-    public void Ctrl_enter_in_the_question_box_asks_the_typed_question()
-    {
-        using var harness = CreateHarness(features => features.SetEnabled(AppFeatures.AiAssistant, true));
-        var component = Render(harness);
-
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='ai-toggle-button']")));
-        component.Find("[data-testid='ai-toggle-button']").Click();
-        component.WaitForElement("[data-testid='ai-question-input']").Input("What is next?");
-
-        component.Find("[data-testid='ai-question-input']").KeyDown(new KeyboardEventArgs { Key = "Enter", CtrlKey = true });
-
-        component.WaitForAssertion(() => Assert.Equal("What is next?", Assert.Single(harness.FoundryChat.Requests).Question));
-    }
-
-    /// <summary>A question typed and left is still there when the panel opens
-    /// again: closing the panel ends an ask, not the question.</summary>
-    [Fact]
-    public void A_question_typed_survives_closing_and_reopening_the_panel()
-    {
-        using var harness = CreateHarness(features => features.SetEnabled(AppFeatures.AiAssistant, true));
-        var component = Render(harness);
-
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='ai-toggle-button']")));
-        component.Find("[data-testid='ai-toggle-button']").Click();
-        component.WaitForElement("[data-testid='ai-question-input']").Input("Kept for later");
-
-        component.Find("[data-testid='ai-toggle-button']").Click();
-        component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='ai-question-input']")));
-        component.Find("[data-testid='ai-toggle-button']").Click();
-
-        component.WaitForAssertion(() => Assert.Equal("Kept for later", component.Find("[data-testid='ai-question-input']").GetAttribute("value")));
-    }
-
-    /// <summary>The question a dashboard part's Ask AI begins.</summary>
-    private const string ThroughputPrefix = "About the \"Throughput\" chart: ";
-
-    /// <summary>
-    /// A dashboard part's Ask AI opens the panel on the Dashboard with a question
-    /// that names the part, takes focus to the box, and the question asked goes to
-    /// the Dashboard's source.
-    /// </summary>
-    [Fact]
-    public void A_dashboard_parts_ask_ai_opens_the_panel_on_the_dashboard_with_a_question_naming_the_part()
-    {
-        using var harness = CreateHarness(features => features.SetEnabled(AppFeatures.AiAssistant, true));
-        var component = Render(harness);
-        harness.Context.JSInterop.SetupVoid("backlogFocus", _ => true);
-
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='insights-toggle-button']")));
-        component.Find("[data-testid='insights-toggle-button']").Click();
-        component.WaitForElement("[data-testid='dashboard-headline-ask-ai']");
-        Assert.Empty(component.FindAll("[data-testid='ai-assistant-panel']"));
-
-        component.Find("[data-testid='dashboard-headline-ask-ai']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(component.FindAll("[data-testid='ai-assistant-panel']"));
-            Assert.Equal("Answers from the Insights content.", component.Find(".ai-panel__body").TextContent.Trim());
-            Assert.Equal(ThroughputPrefix, component.Find("[data-testid='ai-question-input']").GetAttribute("value"));
-            Assert.Contains(
-                harness.Context.JSInterop.Invocations["backlogFocus"],
-                invocation => Equals(invocation.Arguments[0], "ai-question-input"));
-        });
-
-        component.Find("[data-testid='ai-ask-button']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            var request = Assert.Single(harness.FoundryChat.Requests);
-            Assert.Equal(ThroughputPrefix, request.Question);
-            Assert.StartsWith("Insights (", request.Content, StringComparison.Ordinal);
-        });
-    }
-
-    /// <summary>An answer already in the panel was to another question, so a part's
-    /// Ask AI clears it as it begins the new one.</summary>
-    [Fact]
-    public void A_dashboard_parts_ask_ai_clears_an_earlier_answer()
-    {
-        using var harness = CreateHarness(features => features.SetEnabled(AppFeatures.AiAssistant, true));
-        var component = Render(harness);
-        harness.Context.JSInterop.SetupVoid("backlogFocus", _ => true);
-
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='insights-toggle-button']")));
-        component.Find("[data-testid='insights-toggle-button']").Click();
-        component.WaitForElement("[data-testid='dashboard-headline-ask-ai']");
-        component.Find("[data-testid='ai-toggle-button']").Click();
-        component.WaitForElement("[data-testid='ai-question-input']").Input("What changed?");
-        component.Find("[data-testid='ai-ask-button']").Click();
-        component.WaitForElement("[data-testid='ai-answer']");
-
-        component.Find("[data-testid='dashboard-headline-ask-ai']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.Empty(component.FindAll("[data-testid='ai-answer']"));
-            Assert.Equal(ThroughputPrefix, component.Find("[data-testid='ai-question-input']").GetAttribute("value"));
-        });
-    }
-
-    /// <summary>An ask still in flight ends when a part's Ask AI is pressed: its
-    /// answer would otherwise land under the new question and read as the answer to
-    /// it. The Ask button is offered again at once.</summary>
-    [Fact]
-    public void A_dashboard_parts_ask_ai_ends_an_ask_in_flight()
-    {
-        var hanging = new HangingSource("insights", "Insights");
-        using var harness = CreateHarness(
-            features => features.SetEnabled(AppFeatures.AiAssistant, true),
-            configureServices: services => services.AddScoped<IAiContentSource>(_ => hanging));
-        var component = Render(harness);
-        harness.Context.JSInterop.SetupVoid("backlogFocus", _ => true);
-
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='insights-toggle-button']")));
-        component.Find("[data-testid='insights-toggle-button']").Click();
-        component.WaitForElement("[data-testid='dashboard-headline-ask-ai']");
-        component.Find("[data-testid='ai-toggle-button']").Click();
-        component.WaitForElement("[data-testid='ai-question-input']").Input("What changed?");
-        component.Find("[data-testid='ai-ask-button']").Click();
-        component.WaitForAssertion(() =>
-        {
-            Assert.True(hanging.Started.Task.IsCompleted);
-            Assert.True(component.Find("[data-testid='ai-ask-button']").HasAttribute("disabled"));
-        });
-
-        component.Find("[data-testid='dashboard-headline-ask-ai']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.True(hanging.Started.Task.Result.IsCancellationRequested);
-            Assert.False(component.Find("[data-testid='ai-ask-button']").HasAttribute("disabled"));
-            Assert.Equal(ThroughputPrefix, component.Find("[data-testid='ai-question-input']").GetAttribute("value"));
-        });
-        Assert.Empty(harness.FoundryChat.Requests);
-    }
-
-    /// <summary>With the assistant switched off nothing could answer, so no part
-    /// offers Ask AI.</summary>
-    [Fact]
-    public void No_dashboard_part_offers_ask_ai_while_the_assistant_is_off()
-    {
-        using var harness = CreateHarness();
-        var component = Render(harness);
-
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='insights-toggle-button']")));
-        component.Find("[data-testid='insights-toggle-button']").Click();
-        component.WaitForElement("[data-testid='dashboard-headline-refresh']");
-
-        Assert.Empty(component.FindAll("[data-testid$='-ask-ai']"));
-    }
-
     /// <summary>A session opened from the pull requests list is the session list on
     /// that session, as it is from a task.</summary>
     [Fact]
@@ -3165,58 +2724,6 @@ public sealed class HomeWorkspaceSurfaceTests
         {
             Assert.NotEmpty(component.FindAll("[data-testid='goals-view']"));
             Assert.Equal("true", component.Find("[data-testid='goals-view-option']").GetAttribute("aria-pressed"));
-        });
-    }
-
-    /// <summary>Ask AI follows the Goals view as it follows every area: on screen, a
-    /// question goes to the source composed for <c>goals</c>.</summary>
-    [Fact]
-    public void Ask_ai_asks_the_goals_area_while_the_goals_view_is_on_screen()
-    {
-        using var harness = CreateHarness(
-            features => features.SetEnabled(AppFeatures.AiAssistant, true),
-            configureServices: services => services.AddScoped<IAiContentSource>(_ => new FixedSource("goals", "Goals")));
-        var component = Render(harness);
-
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='goals-view-option']")));
-        component.Find("[data-testid='goals-view-option']").Click();
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='ai-toggle-button']")));
-        component.Find("[data-testid='ai-toggle-button']").Click();
-
-        component.WaitForAssertion(() =>
-            Assert.Equal("Answers from the Goals content.", component.Find(".ai-panel__body").TextContent.Trim()));
-    }
-
-    /// <summary>With the desktop's own Goals source composed over the stand-up port, Ask AI
-    /// is offered on the Goals view and a question carries the stand-up as its content.</summary>
-    [Fact]
-    public void Ask_ai_is_offered_on_the_goals_view_and_sends_the_stand_up()
-    {
-        using var harness = CreateHarness(
-            features => features.SetEnabled(AppFeatures.AiAssistant, true),
-            configureServices: services =>
-            {
-                services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IStandUp>(new GoalsHostTests.FakeStandUp());
-                services.AddGoalsAiContentSource();
-            });
-        var component = Render(harness);
-
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='goals-view-option']")));
-        component.Find("[data-testid='goals-view-option']").Click();
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='ai-toggle-button']")));
-        component.Find("[data-testid='ai-toggle-button']").Click();
-        component.WaitForAssertion(() =>
-            Assert.Equal("Answers from the Goals content.", component.Find(".ai-panel__body").TextContent.Trim()));
-
-        component.Find("[data-testid='ai-question-input']").Input("What is at risk?");
-        component.Find("[data-testid='ai-ask-button']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            var request = Assert.Single(harness.FoundryChat.Requests);
-            Assert.StartsWith("Goals (stand-up: ", request.Content, StringComparison.Ordinal);
-            Assert.Contains("Goal: Customers get paid faster", request.Content, StringComparison.Ordinal);
-            Assert.Contains("Impediment: Bank sample files missing, escalated", request.Content, StringComparison.Ordinal);
         });
     }
 
@@ -4105,7 +3612,6 @@ public sealed class HomeWorkspaceSurfaceTests
         _ = featureSettings.SetEnabled(DevPcFeatures.SystemTools, true);
         _ = featureSettings.SetEnabled(SessionFeatures.Sessions, true);
         _ = featureSettings.SetEnabled(RepositoriesFeatures.PullRequests, true);
-        _ = featureSettings.SetEnabled(AppFeatures.AiAssistant, false);
         _ = featureSettings.SetEnabled(TasksFeatures.GitHubIntegration, false);
 
         configureFeatures?.Invoke(featureSettings);
@@ -4140,8 +3646,6 @@ public sealed class HomeWorkspaceSurfaceTests
         context.Services.AddSingleton(gitHubSettings);
         context.Services.AddSingleton(gitHub);
         context.Services.AddSingleton(new FeedbackReporter(gitHub));
-        var foundryChat = new StubAzureFoundryChatClient();
-        context.Services.AddSingleton<IAzureFoundryChatClient>(foundryChat);
         context.Services.AddSingleton<IDevToolService, UnsupportedDevToolService>();
 
         // The sessions takeover, with nothing on the machine behind it. A shell test
@@ -4213,44 +3717,17 @@ public sealed class HomeWorkspaceSurfaceTests
         // module, the same terms as the Tasks state above.
         _ = InboxTestHost.AddInboxState(context.Services);
 
-        // A test's own registrations go first, so a source it registers for an
-        // area is the one the shell takes for that area — the shell keeps the
-        // first registration per key.
         configureServices?.Invoke(context.Services);
 
-        // Every area's Ask AI source, the way the application hosts compose them,
-        // so the shell has one to offer for each area a test can open. The two
-        // whose ports this harness does not otherwise carry — the devbook index
-        // and the GitHub activity — get the real adapter over the test clone and
-        // an unavailable provider respectively, which is the state both are in on
-        // any machine running these tests.
-        context.Services.AddTasksAiContentSource();
-        context.Services.AddInboxAiContentSource();
+        // The devbook index over the test clone, the state it is in on any machine
+        // running these tests.
         context.Services.AddSingleton<IDevbookSearch>(sp =>
             new DevbookFullTextSearch(sp.GetRequiredService<IDevbookFolderSource>()));
-        context.Services.AddDevbookAiContentSource();
-        context.Services.AddRoadmapAiContentSource();
-        context.Services.AddSingleton<IActivitySource>(new UnavailableActivitySource());
-        context.Services.AddScoped<IAiContentSource>(sp => new InsightsAiContentSource(
-            sp.GetRequiredService<IActivitySource>(),
-            sp.GetRequiredService<IRepositoryDirectory>(),
-            sp.GetRequiredService<InsightsScopeInView>(),
-            new InsightsPorts(
-                sp.GetRequiredService<IProductivityInsights>(),
-                sp.GetRequiredService<ITaskInsights>(),
-                sp.GetRequiredService<ISessionInsights>(),
-                sp.GetRequiredService<IHoursWorkedInsights>(),
-                sp.GetRequiredService<IDriftInsights>(),
-                sp.GetRequiredService<ICostInsights>(),
-                sp.GetRequiredService<IAttentionInsights>()),
-            TimeProvider.System));
-        context.Services.AddScoped<IAiContentSource, SessionsAiContentSource>();
-        context.Services.AddToolsAiContentSource();
 
-        return new Harness(temp, context, foundryChat);
+        return new Harness(temp, context);
     }
 
-    private sealed record Harness(TemporaryDirectory Temp, BunitContext Context, StubAzureFoundryChatClient FoundryChat) : IDisposable
+    private sealed record Harness(TemporaryDirectory Temp, BunitContext Context) : IDisposable
     {
         public void Dispose()
         {
@@ -4287,56 +3764,5 @@ public sealed class HomeWorkspaceSurfaceTests
     {
         public Task<DeliveryRunCatalog> GetRunsAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(DeliveryRunCatalog.Empty);
-    }
-
-    private sealed class ThrowingSource(string areaKey, string areaTitle) : IAiContentSource
-    {
-        public string AreaKey => areaKey;
-
-        public string AreaTitle => areaTitle;
-
-        public Task<AiContent> ComposeAsync(AiContentRequest request, CancellationToken cancellationToken = default) =>
-            throw new IOException("The plan file is locked.");
-    }
-
-    /// <summary>A source that never finishes composing until its ask is cancelled,
-    /// and hands over that ask's token once it has started.</summary>
-    private sealed class HangingSource(string areaKey, string areaTitle) : IAiContentSource
-    {
-        public TaskCompletionSource<CancellationToken> Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        public string AreaKey => areaKey;
-
-        public string AreaTitle => areaTitle;
-
-        public async Task<AiContent> ComposeAsync(AiContentRequest request, CancellationToken cancellationToken = default)
-        {
-            Started.TrySetResult(cancellationToken);
-            await Task.Delay(Timeout.Infinite, cancellationToken);
-            throw new InvalidOperationException("Unreachable: the delay only ends by cancellation.");
-        }
-    }
-
-    private sealed class FixedSource(string areaKey, string areaTitle) : IAiContentSource
-    {
-        public string AreaKey => areaKey;
-
-        public string AreaTitle => areaTitle;
-
-        public Task<AiContent> ComposeAsync(AiContentRequest request, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new AiContent(areaKey, $"{areaTitle}: one chapter.", 1, 1, false));
-    }
-
-    private sealed class UnavailableActivitySource : IActivitySource
-    {
-        public Task<InsightAvailability> GetAvailabilityAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult(InsightAvailability.Unavailable(InsightsTestHost.UnavailableReason));
-
-        public Task<ActivityReport> GetActivityAsync(
-            IReadOnlyList<InsightsRepository> repositories,
-            DateTimeOffset from,
-            DateTimeOffset to,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult(ActivityReport.Empty);
     }
 }

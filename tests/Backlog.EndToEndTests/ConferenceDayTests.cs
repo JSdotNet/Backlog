@@ -31,9 +31,7 @@ public sealed class ConferenceDayTests
     [Fact(Timeout = 20 * 60 * 1000)]
     public async Task A_conference_day_on_the_phone_reaches_the_desktop_and_comes_back()
     {
-        Assert.SkipUnless(
-            Environment.GetEnvironmentVariable("BACKLOG_E2E") == "1",
-            "Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).");
+        E2EBrowser.SkipUnlessEnabled();
 
         var cancellationToken = TestContext.Current.CancellationToken;
         var appHost = AspireAppHost.ForThisWorktree();
@@ -53,11 +51,7 @@ public sealed class ConferenceDayTests
         var timed = new List<string>();
 
         using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
-        {
-            Headless = Environment.GetEnvironmentVariable("BACKLOG_E2E_HEADED") != "1",
-            Channel = Environment.GetEnvironmentVariable("BACKLOG_E2E_BROWSER_CHANNEL") is { Length: > 0 } channel ? channel : null,
-        });
+        await using var browser = await E2EBrowser.LaunchAsync(playwright);
 
         try
         {

@@ -119,9 +119,9 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/Libraries/JSdotNet.Domain/tests/JSdotNet.Validation.UnitTests` | Unit tests for the validation bridge on a sample form — the attributes through an `EditContext`, the error mappings, and a boundary `[ProofFact]` |
 | `src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.ArchitectureTests` | Keeps the `JSdotNet.Domain` folder movable — no `Backlog.*` project, undeclared package or path outside the folder |
 | `src/Core/Backlog.UI.Components` | Shared Razor control library — no domain in it, rendered on its own in the storybook |
-| `src/Modules/Inbox/Backlog.Modules.Inbox` | Inbox module — the Inbox Item, List and Group aggregates, the `IInboxItemRepository` and `IInboxOrganizerRepository` ports, and vertical-slice features (intake, capture, triage, route to backlog, create plan, organiser) |
-| `src/Modules/Inbox/Backlog.Modules.Inbox.Abstractions` | The Inbox module's published surface — DTOs, `IInboxItems`, and the `IInboxIntake`, `IInboxCaptureOutbox`, `IInboxBacklogTarget`, `IInboxPlanDrafter` and `IInboxTriageAdvisor` ports |
-| `src/Modules/Inbox/Backlog.Modules.Inbox.Adapters` | The Inbox's adapters (local ADR 0074) — the Azure Foundry plan drafter, triage advisor and recording transcriber, and the SQLite store behind `IInboxItemRepository` and `IInboxOrganizerRepository` (its `inbox_*` tables in `backlog.db`, and how the change journal restores an item); the routing rules file under `FileSystem/` (`InboxRoutingRulesStore`) |
+| `src/Modules/Inbox/Backlog.Modules.Inbox` | Inbox module — the Inbox Item, List and Group aggregates, the `IInboxItemRepository` and `IInboxOrganizerRepository` ports, and vertical-slice features (intake, capture, triage, route to backlog, organiser) |
+| `src/Modules/Inbox/Backlog.Modules.Inbox.Abstractions` | The Inbox module's published surface — DTOs, `IInboxItems`, and the `IInboxIntake`, `IInboxCaptureOutbox`, `IInboxBacklogTarget` and `IInboxRecordingTranscriber` ports |
+| `src/Modules/Inbox/Backlog.Modules.Inbox.Adapters` | The Inbox's adapters (local ADR 0074) — the SQLite store behind `IInboxItemRepository` and `IInboxOrganizerRepository` (its `inbox_*` tables in `backlog.db`, and how the change journal restores an item); the routing rules file under `FileSystem/` (`InboxRoutingRulesStore`) |
 | `src/Modules/Inbox/Backlog.Modules.Inbox.UI` | Inbox's desktop face — the pane, its side menu of lists and groups, and the per-kind detail view |
 | `src/Modules/Capture/Backlog.Modules.Capture` | Capture module — the capture run over the monitored sources, the `ICaptureSourceAdapter` and `ICaptureDelivery` ports, and the deterministic capture ids that keep a rerun from capturing twice |
 | `src/Modules/Capture/Backlog.Modules.Capture.Abstractions` | The Capture module's published surface — the source settings, the run result and run log DTOs, `ICaptureRunner`, `ICaptureRunLog` and `ICaptureSourceSettings` |
@@ -170,13 +170,12 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/Modules/DevPc/Backlog.Modules.DevPc.UI` | Dev PC Management's desktop face — the tools surface |
 | `src/Modules/Insights/Backlog.Modules.Insights` | Insights module — the derivations behind Insights: productivity scoring, weekly bucketing, churn rates, month-to-date spend, and the session cache in front of the providers |
 | `src/Modules/Insights/Backlog.Modules.Insights.Abstractions` | The Insights module's published surface — the scope, the insight DTOs, `IProductivityInsights` and `ICostInsights`, and the four ports its adapters answer |
-| `src/Modules/Insights/Backlog.Modules.Insights.Adapters` | The Insights module's adapters (local ADR 0074) — the GitHub, Claude and Azure Foundry sources behind its ports, registered through `AddInsightsAdapters`; the spend budget settings and usage read log files under `FileSystem/`, the log registered by `AddInsightsWorkspaceStores` |
+| `src/Modules/Insights/Backlog.Modules.Insights.Adapters` | The Insights module's adapters (local ADR 0074) — the GitHub and Claude sources behind its ports, registered through `AddInsightsAdapters`; the spend budget settings and usage read log files under `FileSystem/`, the log registered by `AddInsightsWorkspaceStores` |
 | `src/Modules/Insights/Backlog.Modules.Insights.UI` | The Insights face — the full-screen surface and its seven independent parts |
 | `src/Infrastructure/Backlog.Infrastructure.Sqlite` | SQLite, the technology (local ADR 0074 §1) — the one `backlog.db` every context's tables share, the open and the per-owner schema stamp ([ADR 0006](.devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md)), the bootstrap runner over every owner's registered setup, and the change journal and its restore. It references no module: each context's tables and repositories live in its own `.Adapters/Sqlite`. See [ADR 0003](.devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md) |
 | `src/Infrastructure/Backlog.Infrastructure.FileSystem` | Cross-cutting file-system technology — the JSON on local disk that no context owns: the workspace settings, window, navigation, device identity, MCP grant and feature-flag files, all per-device and deliberately unsynced; the GitHub clients' caches; the editors, backup, checkpoints and logging; and the file-store primitives each context's `.Adapters/FileSystem` writes with. It references no module (local ADR 0074 §1) |
 | `src/Infrastructure/Backlog.Infrastructure.Claude` | Cross-cutting adapter — Claude usage and spend from the Anthropic organization APIs, and the Claude transcript readers that return Claude's own model |
 | `src/Infrastructure/Backlog.Infrastructure.Copilot` | Cross-cutting adapter — starting the GitHub Copilot CLI from a Backlog workflow, and reading a Copilot session's event stream |
-| `src/Infrastructure/Backlog.Infrastructure.AzureFoundry` | Cross-cutting adapter — the Azure Foundry chat client behind the AI assistant |
 | `src/Modules/Events/Backlog.Modules.Events.Adapters/AzureMaps` | Events adapter — the Azure Maps geocoder an event's address is sent to on save, the Events map's tile source, and the sealed map key (local ADR 0061) |
 | `src/Infrastructure/Backlog.Infrastructure.GitHub` | Cross-cutting adapter — GitHub issue projection, pull request and issue activity with review detail, Copilot seats, and AI-credit billing |
 | `src/Infrastructure/Backlog.Infrastructure.Web` | Technology project — fetching a page or feed through the named `capture-feeds` HTTP client, and reading what it says: Atom and RSS entries, a page's title, links and dates, its schema.org events, and a YouTube channel page's feed. Each reader returns its own model and knows no context (local ADR 0074) |
@@ -189,7 +188,7 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/Modules/Sync/Backlog.Modules.Sync.Api.Adapters/NotificationHubs` | Sync adapter — the sync service's Android push to the phones, an Azure Notification Hubs hub behind `INotificationPushChannel` that keeps each phone's FCM v1 installation and sends the data-only message FCM relays. See [ADR 0039](.devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md) |
 | `src/Modules/Work/Backlog.Modules.Work.Adapters/SpecManager` | Work adapter — the spec-manager connector for linked tasks: OAuth sign-in with PKCE on a loopback redirect, the refresh token kept under DPAPI, a thin REST client with its own resilience pipeline, and the mapping of a product's backlog items onto `SourceItem`. See [ADR 0020](.devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md) |
 | `src/App/Backlog.Desktop.UI` | Desktop shell — layout, routes, settings, and the composition that decides which context panes are on screen |
-| `src/App/Backlog.Desktop.Composition` | What both desktop heads compose — every module, adapter, Ask AI source and settings page behind one `AddDesktopComposition` call, with `DesktopCompositionOptions` for what the MAUI head and the web harness do differently |
+| `src/App/Backlog.Desktop.Composition` | What both desktop heads compose — every module, adapter and settings page behind one `AddDesktopComposition` call, with `DesktopCompositionOptions` for what the MAUI head and the web harness do differently |
 | `src/App/Backlog.Desktop` | Desktop channel — .NET MAUI Blazor Hybrid (Windows) |
 | `src/App/Backlog.Mobile.UI` | Shared Razor components for the mobile channel |
 | `src/App/Backlog.Mobile` | Mobile channel — .NET MAUI Blazor Hybrid (Android) |
@@ -201,18 +200,17 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/Harness/Backlog.Desktop.WebHarness` | **Test harness, not shipped** — Blazor Server host of `Backlog.Desktop.UI` for Aspire/Playwright |
 | `src/Harness/Backlog.Mobile.WebHarness` | **Test harness, not shipped** — Blazor Server host of `Backlog.Mobile.UI` at phone width |
 | `src/Harness/Backlog.UI.Storybook` | **Test harness, not shipped** — the shared control library rendered on its own, with each page's governing `.devbook/design` rule beside it |
-| `src/Harness/Backlog.AzureFoundry.TestService` | **Test harness, not shipped** — a stand-in for Azure Foundry so the assistant can be driven without a cloud account |
-| `tests/Backlog.SharedKernel.UnitTests` | Unit tests for the shared kernel — the AI content budget |
+| `tests/Backlog.SharedKernel.UnitTests` | Unit tests for the shared kernel — the shared paths, the JSON file store, the Markdown preview, the surface catalog and the wire tokens |
 | `tests/Backlog.Aspire.ServiceDefaults.UnitTests` | Unit tests for the service defaults — how a clone, a worktree and a detached head are told apart |
 | `tests/Backlog.HostComposition.UnitTests` | Unit tests for how the hosts compose — the MCP server, the MCP and telemetry endpoint gates, and the web harness host |
 | `tests/Backlog.Modules.Inbox.UnitTests` | Unit tests for the Inbox module — the item and organizer aggregates, capture and intake, attachments, triage, and routing to the backlog |
-| `tests/Backlog.Modules.Inbox.Adapters.UnitTests` | Unit tests for the Inbox's Azure Foundry adapters — the plan drafter, the triage advisor and the recording transcriber, and the SQLite inbox store |
+| `tests/Backlog.Modules.Inbox.Adapters.UnitTests` | Unit tests for the Inbox's adapters — the SQLite inbox store, the transcription records, the routing rules and backlog, brain and event targets, the MCP tools, and note and capture replication |
 | `tests/Backlog.Modules.Capture.Adapters.UnitTests` | Unit tests for Capture's adapters — the YouTube, website, event page and import-file adapters, their registration, and delivery into the Inbox |
 | `tests/Backlog.Modules.Capture.UnitTests` | Unit tests for the Capture module — the capture run, the capture ids, and the source kinds |
 | `tests/Backlog.Modules.Sync.UnitTests` | Unit tests for the Sync module — device pairing, the attachment store handler, and change precedence in the in-memory replicas |
 | `tests/Backlog.Modules.Sync.Api.UnitTests` | Unit tests for the sync service's endpoints — tasks, sessions, annotations, attachments, captures, device pairing, and authentication |
 | `tests/Backlog.Modules.Insights.UnitTests` | Unit tests for the Insights module's derivations — scoring, bucketing, churn rates, spend aggregation, and the cache |
-| `tests/Backlog.Modules.Insights.Adapters.UnitTests` | Unit tests for the Insights adapters — the GitHub activity, baseline, drift-issue and Copilot spend sources, the Claude and Azure Foundry spend sources, and their registration |
+| `tests/Backlog.Modules.Insights.Adapters.UnitTests` | Unit tests for the Insights adapters — the GitHub activity, baseline, drift-issue and Copilot spend sources, the Claude spend source, and their registration |
 | `tests/Backlog.Modules.Work.UnitTests` | Unit tests for the Work module — the task domain, plan items, sequencing, the scheduling rules, where the task and the plan meet, and under `Goals/` one per goal and impediment invariant, the forecast, the stand-up reading and the replicated documents |
 | `tests/Backlog.Modules.Repositories.UnitTests` | Unit tests for the Repositories module — the one verdict per pull request, its stacks, its merge offer, the label filter and the `pull-requests` key, and the `IPullRequests` cache, archived repositories, commands and settled facts |
 | `tests/Backlog.Modules.Repositories.Adapters.UnitTests` | Unit tests for the Repositories adapters — the GitHub pull-request source and status mapping, and the environments file store |
@@ -221,9 +219,9 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `tests/Backlog.Modules.Factory.UnitTests` | Unit tests for the Factory module — the checker against devbook's conformance vectors (`tests/Fixtures/factory-conformance/`), the configuration use case: seed, versions, drafts and revert, and the Factory tab: the map's edits held to the checker and its screens in bUnit |
 | `tests/Backlog.Modules.Calendar.Adapters.UnitTests` | Unit tests for the Calendar adapters — each layer's join over its source's published surface and `AddCalendarAdapters` |
 | `tests/Backlog.Modules.Calendar.UnitTests` | Unit tests for the Calendar module — when the Plans and Events layers read, what a failed read leaves, the shelf start, and `AddCalendarModule` |
-| `tests/Backlog.Modules.DevPc.UnitTests` | Unit tests for the Dev PC Management module — the tools pane and its tabs, overview, run states and rail layout, the Ask AI source, the tool output parsers, the catalog and command specs, and MCP endpoint expansion |
+| `tests/Backlog.Modules.DevPc.UnitTests` | Unit tests for the Dev PC Management module — the tools pane and its tabs, overview, run states and rail layout, the tool output parsers, the catalog and command specs, and MCP endpoint expansion |
 | `tests/Backlog.Modules.Sessions.Adapters.UnitTests` | Unit tests for the Sessions adapters — the session and activity sources, delivery-run reading, the delivery surface lifecycle, and the validation question through it |
-| `tests/Backlog.Modules.Sessions.UnitTests` | Unit tests for the Sessions module — the question relay, the session alerts, the capacity reading, the grouping, views and environments, delivery-run merging, the Sessions pane and its run stages, the economics page, the Ask AI source, and the two settings pages |
+| `tests/Backlog.Modules.Sessions.UnitTests` | Unit tests for the Sessions module — the question relay, the session alerts, the capacity reading, the grouping, views and environments, delivery-run merging, the Sessions pane and its run stages, the economics page, and the two settings pages |
 | `tests/Backlog.Infrastructure.Sqlite.UnitTests` | Unit tests for the shared SQLite file — the open and its stamp, the bootstrap order, the change journal and its restore over every context's journalled kinds, and the MCP audit log |
 | `tests/Backlog.Modules.Work.Adapters.UnitTests` | Unit tests for the Work adapters — the SQLite task and roadmap plan stores, stale and pinned writes, and the task subject probe; under `Goals/` the SQLite goal and impediment stores, the goals' pull request reader, the iteration settings files and the goal and impediment tools |
 | `tests/Backlog.Modules.Notifications.Adapters.UnitTests` | Unit tests for the Notifications adapters — the SQLite notification store |
@@ -237,7 +235,6 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `tests/Backlog.Infrastructure.FileSystem.UnitTests` | Unit tests for the knowledge graph and the roadmap item rollup. The same adapter's workspace-settings and feature-flag tests sit in `Backlog.Desktop.UI.UnitTests`, where the collection fixture they serialize on lives |
 | `tests/Backlog.Infrastructure.GitHub.UnitTests` | Unit tests for the GitHub adapter — issue projection, activity, and billing |
 | `tests/Backlog.Infrastructure.Claude.UnitTests` | Unit tests for the Claude usage adapter and the transcript readers |
-| `tests/Backlog.Infrastructure.AzureFoundry.UnitTests` | Unit tests for the Azure Foundry adapter — the settings store, the chat, embeddings, transcription and cost clients, the plan fixture of the local test service, and its registrations |
 | `tests/Backlog.Modules.Events.Adapters.UnitTests/AzureMaps` | Unit tests for the Azure Maps adapter — the geocoder against a fake HTTP handler, the sealed key store, the tile source and the registration's pipeline |
 | `tests/Backlog.Infrastructure.Copilot.UnitTests` | Unit tests for the Copilot CLI launcher — what it starts, and that it releases the process handle |
 | `tests/Backlog.Infrastructure.Web.UnitTests` | Unit tests for the web readers — the fetcher, the feed reader, the page HTML, dates and URLs, and the schema.org events |
@@ -374,7 +371,7 @@ it every time. `aspire start` starts the AppHost in the background and exits `0`
 the AppHost failed to come up, so judge its health from the dashboard, not the exit code.
 Stop it with `aspire stop --apphost` and the same path.
 
-The AppHost starts the sync service, the Foundry test service, and the three web test
+The AppHost starts the sync service and the three web test
 harnesses. The remaining resources need something
 Aspire cannot provide on its own — a desktop window, an Android emulator, a CLI,
 or a VS Code extension host — so they are registered with **explicit start** and
@@ -382,7 +379,7 @@ launched on demand from the dashboard:
 
 | Resource | Starts | Needs |
 |---|---|---|
-| `sync`, `azure-foundry-test`, `desktop-web-harness`, `mobile-web-harness`, `ui-storybook` | automatically | — |
+| `sync`, `desktop-web-harness`, `mobile-web-harness`, `ui-storybook` | automatically | — |
 | `desktop` | on demand | Windows desktop session |
 | `mobile-android` | on demand | running Android emulator or attached device; its **Set run target** command chooses the target framework and the `adb` serial |
 | `mobile-maui-android-emulator` | on demand | Android emulator, started for you; reaches `sync` through `mobile-tunnel`, so start the tunnel first — the head waits for the tunnel's endpoint before it comes up |
@@ -394,15 +391,6 @@ launched on demand from the dashboard:
 is the parent `Aspire.Hosting.Maui` registration, a container whose build is
 deferred until one of its platform children runs; `mobile-maui-android-emulator`
 is that child, and the one with the start button.
-
-`foundry-local` is not in that table because it is not on every machine.
-`RunAsFoundryLocal()` launches the `foundry` CLI as the app model comes up rather
-than when the resource is started, so explicit start cannot hold it back and a
-machine without the CLI would carry a failed resource through every run. The
-AppHost therefore registers it **only when `foundry` is on PATH** — and where it
-is registered, it starts with the app model rather than on demand. Not seeing it
-in the dashboard means this machine has no Foundry Local, not that something went
-wrong.
 
 `desktop-web-harness` carries a **Reset local data** command that deletes the task
 database and the workspace settings. Every git worktree of this repository shares
@@ -442,24 +430,13 @@ dotnet test --project tests\Backlog.EndToEndTests
 
 ## Deploying everything at once
 
-**Deploy All** runs the Foundry models, the sync infrastructure and the release — both
+**Deploy All** runs the sync infrastructure and the release — both
 apps and the sync service, under one number — in a single GitHub Actions run, choosing
 which components take part and how far to take them.
 It owns no deployment logic — each component is the workflow below, called as a reusable
 workflow — so a component behaves the same whether it runs on its own or from there.
 
 See [`docs/deployment/all.md`](docs/deployment/all.md).
-
-## Deploying Azure Foundry models
-
-Azure AI Foundry model deployments are described in `infra/foundry/` and deployed
-through the manual **Deploy Foundry** GitHub Actions workflow, which runs on a
-self-hosted runner that already has Azure access. See
-[`docs/deployment/foundry.md`](docs/deployment/foundry.md) for the subscription
-target, model list, quota prerequisite, runner setup, and validate/what-if/deploy
-commands. A target is a GitHub environment plus a matching
-`infra/foundry/<environment>.bicepparam` file, so another subscription can be added
-without changing the workflow.
 
 ## Deploying the sync service
 

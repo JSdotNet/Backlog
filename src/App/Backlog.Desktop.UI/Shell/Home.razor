@@ -4,7 +4,6 @@
 @using Backlog.Modules.Sync.Adapters
 @using Backlog.Modules.Inbox.Abstractions.DataTransferObjects
 @using Backlog.SharedKernel
-@using Backlog.SharedKernel.Ai
 @using Backlog.Modules.Devbook.Abstractions
 @using Backlog.Modules.Work.Abstractions.Goals
 @using Microsoft.AspNetCore.Components.Sections
@@ -14,12 +13,6 @@
 @inject IToastChannel Toasts
 @inject IJSRuntime JS
 @inject IAppFeatureSettings Features
-@inject IAzureFoundryChatClient AzureFoundryChat
-@* Every area's answer to "what is your content", collected rather than named:
-   the shell picks one by which area is open and never learns what a task, an
-   item or a chapter looks like. Empty in a host that composes none, and the
-   panel is then simply not offered. *@
-@inject IEnumerable<IAiContentSource> AiSources
 @inject DevbookScope Devbook
 @* The surfaces modules register (local ADR 0043 §1), and this window's way of
    being asked to show one (§3). *@
@@ -28,8 +21,7 @@
 @inject ShellNavigationStore ShellNavigation
 
 @*
-    This page. It owns the header and the AI panel, and decides which surface sits
-    below them.
+    This page. It owns the header and decides which surface sits below it.
 
     It draws itself again for its own events, and for a Tasks or Inbox change only
     when that change moved something it draws — see HandleStateChanged. Every
@@ -55,8 +47,7 @@
 
     The header follows the surface. Every control in it acts on something, and a
     control whose something is off screen is a dead button: the GitHub check
-    refreshes the task list, and Ask AI answers from the content of an open area —
-    so each of them renders only while what it acts on does. The view switch, the
+    refreshes the task list, so it renders only while the list does. The view switch, the
     Inbox and Devbook toggles, the takeover groups and the repository scope stay,
     because they are true of the screen whatever is on it; during a takeover the
     view switch is the way back, since pressing a view closes the takeover and
@@ -74,9 +65,8 @@
 @{ _drawnShellInputs = ReadShellInputs(); }
 
 <div class="shell shell--wide">
-    @* The header is three regions rather than one row of controls: what you are
-       looking at and over which repositories, how the workspace is doing, and the
-       things that cut across all of it.
+    @* The header is two regions rather than one row of controls: what you are
+       looking at and over which repositories, and how the workspace is doing.
 
        They used to be one flat strip of near-identical pills, which made a
        multi-select, an exclusive view switch, a panel disclosure and two modal
@@ -395,9 +385,8 @@
                Tools, related only by each taking the screen. The takeover on screen is
                one field because a takeover cannot coexist with the workspace or
                with another takeover, and a group of pressed states describes that
-               exclusivity where independent aria-expanded buttons did not. Ask AI
-               keeps aria-expanded further down, because that one really is a
-               disclosure. Renders only while one of them is offered. *@
+               exclusivity where independent aria-expanded buttons did not. Renders
+               only while one of them is offered. *@
             @if (SurfaceSwitcherVisible)
             {
                 <ButtonGroup CssClass="header-group header-group--loose header-group--surface"
@@ -484,7 +473,7 @@
         @* Region C — how the workspace is doing. Ambient rather than actionable,
            which is why it is the quietest thing in the row and why it no longer
            sits in the middle of the navigation. The auto margin lives here now, so
-           the status and the utilities travel to the right edge together.
+           the status travels to the right edge.
 
            The save state used to lead this region and no longer does. It was the
            one thing here that was true of the window rather than of this screen,
@@ -521,49 +510,6 @@
                            title="Check GitHub for issue and pull request updates"
                            OnClick="() => State.SyncGitHubAsync()">
                     <Icon>⟳</Icon>
-                </AppButton>
-            }
-        </div>
-
-        @* Region D — Ask AI, at the far edge and last in reading order. The
-           Settings gear that used to close it is in the footer band now — see
-           the SectionContent after the header.
-
-           Ask AI is the one accented control in the whole header. It is a designed
-           first-class surface rather than a utility, and holding the accent back to
-           a single control is what lets it mean something instead of becoming the
-           header's wallpaper — which is what the old all-gold row had made it. *@
-        <div class="app-header__utilities">
-            @* Offered while there is content to ask about — while at least one area
-               with an Ask AI source behind it is on screen. The panel answers from that
-               area's own content, not from what the screen is showing of it, so a
-               takeover no longer hides the button: Insights and Tools are areas
-               too. What does hide it is a screen with no area at all, which is the one
-               case where the button would open nothing about this screen. *@
-            @if (AiAssistantOffered)
-            {
-                @* A disclosure, not a pressed state: this opens a panel beside the
-                   content, so it carries aria-expanded and stays AppButton rather
-                   than ToggleButton. The takeover group above is the other case —
-                   a selection, not an expansion.
-
-                   The state is written out rather than bound to the bool: Blazor
-                   renders a true bool attribute as `aria-expanded=""` and omits it
-                   entirely when false, and neither is a value aria-expanded accepts.
-                   Now that this is the header's only disclosure, it is the one place
-                   that has to say "true" or "false" — which is what the two takeover
-                   buttons did before they became a selection. *@
-                <AppButton BaseClass="header-accent"
-                           Variant="ButtonVariant.None"
-                           id="ai-toggle-button"
-                           TestId="ai-toggle-button"
-                           aria-controls="ai-assistant-panel"
-                           aria-expanded="@(_aiExpanded ? "true" : "false")"
-                           OnClick="ToggleAiPanel">
-                    Ask AI
-                    <FeatureStatusBadge Status="@FeatureStatusSlug(AppFeatures.AiAssistant)"
-                                        Title="@FeatureStatusTitle(AppFeatures.AiAssistant)"
-                                        TestId="ai-feature-status" />
                 </AppButton>
             }
         </div>
@@ -645,56 +591,6 @@
             </ChildContent>
         </PopoverButton>
     </SectionContent>
-
-    @* Gated the way its button is: the panel follows the areas it reads from, and
-       comes back open if the reader left it open, because _aiExpanded is not
-       touched by a takeover. *@
-    @if (AiAssistantOffered && _aiExpanded)
-    {
-        <section class="ai-panel" id="ai-assistant-panel" data-testid="ai-assistant-panel" aria-labelledby="ai-assistant-title">
-            @* The library's section header. This one stays a div: the panel is
-               already a section named by its heading, and the header it had was
-               never a landmark of its own. *@
-            <SectionHeader Element="div"
-                           BaseClass="ai-panel__header"
-                           TextCssClass=""
-                           EyebrowCssClass="ai-panel__eyebrow"
-                           TitleCssClass=""
-                           ActionsCssClass=""
-                           Eyebrow="Azure Foundry"
-                           TitleId="ai-assistant-title"
-                           Title="Ask about this content">
-                <Actions>
-                    <a class="ai-panel__settings" href="settings">Settings</a>
-                </Actions>
-            </SectionHeader>
-            @* Which area answers: the one on screen, named in the sentence. There
-               used to be a row of chips to choose between areas while a side pane
-               sat beside the view; one area is on screen at a time now, and a group
-               of one is a control with no choice in it. *@
-            <p class="ai-panel__body">
-                @AiPanelBody
-            </p>
-            @* The question box and the Ask button, in a component of their own so a
-               keystroke draws the box and not this page. The question is still kept
-               here, so it outlives the panel closing. *@
-            <AskAiQuestion Question="@_aiQuestion"
-                           KeepQuestion="KeepAiQuestion"
-                           Busy="@_aiBusy"
-                           OnAsk="AskAiAsync" />
-            @* The failure used to be a line under this box. It is a toast now: the
-               panel is a takeover the reader opens over their work, and a refusal
-               that stayed pinned inside it was still there next time they opened it.
-               See AskAiAsync, where each catch publishes on its way out. *@
-            @if (_aiAnswer is not null)
-            {
-                <article class="ai-panel__answer" data-testid="ai-answer">
-                    <h3>Answer</h3>
-                    <p>@_aiAnswer</p>
-                </article>
-            }
-        </section>
-    }
 
     @* Exactly one of these renders, and each one's root is the page's only
        <main>. A takeover is deliberately not a Modal: there is no scrim and no
@@ -791,26 +687,12 @@
 
     private static readonly IReadOnlyDictionary<string, string> NoQuery =
         new Dictionary<string, string>(StringComparer.Ordinal);
-    private bool _aiExpanded;
     private DotNetObjectReference<Home>? _selfReference;
 
     /// <summary>The header row backlogHeaderFit folds the navigation's words in.</summary>
     private ElementReference _header;
     private ElementReference _surfaceElement;
     private bool _focusSurfacePending;
-
-    private string _aiQuestion = string.Empty;
-    private string? _aiAnswer;
-    private bool _aiBusy;
-
-    /// <summary>The sources by area key, taken once: the collection is what a
-    /// host composed and does not change while the page is up.</summary>
-    private Dictionary<string, IAiContentSource> _aiSources = new(StringComparer.Ordinal);
-
-    /// <summary>The id the refusal carried while it was an inline alert under the
-    /// question box. It rides on the toast now, so a selector written against
-    /// either surface still finds the sentence.</summary>
-    private const string AiErrorTestId = "ai-error";
 
     protected override async Task OnInitializedAsync()
     {
@@ -852,13 +734,6 @@
         // failed to read, so the restore waits for a readable registry
         // (RememberRepositoryScope) and nothing is written over the file meanwhile.
         RememberRepositoryScope();
-
-        // First registration wins for a key, so a host that composed two
-        // sources for one area gets the one it wrote first rather than a throw
-        // on the page's first render.
-        _aiSources = AiSources
-            .GroupBy(source => source.AreaKey, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
 
         State.Changed += HandleStateChanged;
 
@@ -928,11 +803,6 @@
         // to them through the window's wiring before the first view draws.
         _tasksViewWiring = Services.GetService<TasksViewWiring>();
         WireTasksViews();
-
-        // Insights' Ask AI, which only this window offers: Ask AI stays in the
-        // main window (local ADR 0043 §4).
-        _dashboardWiring = Services.GetService<Backlog.Modules.Insights.UI.InsightsSurfaceWiring>();
-        WireInsights();
 
         await State.InitializeAsync();
         SynchronizeDevbookAvailability();
@@ -1172,8 +1042,8 @@
     /// <summary>Whether the task list is in front of the reader — the Tasks view, or
     /// the Board laying out the same filtered rows, on screen in the workspace, not
     /// merely chosen underneath a takeover. The GitHub check acts on the list and is
-    /// offered on this answer; so is the Tasks area of Ask AI. The Calendar is not the
-    /// list (local ADR 0056 §7): it carries neither.</summary>
+    /// offered on this answer. The Calendar is not the
+    /// list (local ADR 0056 §7): it does not carry it.</summary>
     private bool TasksListOnScreen => WorkspaceVisible && EffectiveView is TasksViewId or BoardViewId;
 
     /// <summary>Whether the Calendar is the main view on screen.</summary>
@@ -1200,47 +1070,6 @@
     /// scope is kept to its anchor.</summary>
     private bool RepositoryScopeTakesSeveral =>
         TasksListOnScreen || CalendarViewVisible || GoalsViewVisible || InsightsVisible || SessionsVisible || PullRequestsVisible || InboxVisible || DevbookVisible || NotificationsVisible || AtlasVisible;
-
-    /// <summary>Offered while the feature is on and there is an area to ask about.
-    /// It used to be the task list alone; every area answers now, so the button
-    /// follows whichever of them is on screen.</summary>
-    private bool AiAssistantOffered => IsFeatureEnabled(AppFeatures.AiAssistant) && OpenAiArea is not null;
-
-    /// <summary>
-    /// The area on screen, when a source answers for it; null otherwise.
-    /// <para>
-    /// One at a time: every area is a view or a surface, and the shell shows one of
-    /// each kind's at most, never two. The side panes once put a second area beside
-    /// the view and a row of chips chose between them; both went when the Devbook
-    /// took the screen. Only the keys a host actually composed a source for count,
-    /// so a host without a Devbook source offers no Ask AI on the Devbook.
-    /// </para>
-    /// </summary>
-    private IAiContentSource? OpenAiArea
-    {
-        get
-        {
-            string? key =
-                InboxVisible ? "inbox"
-                : TasksListOnScreen ? "tasks"
-                : RoadmapViewVisible ? "roadmap"
-                : GoalsViewVisible ? "goals"
-                : DevbookVisible ? "devbook"
-                : InsightsVisible ? "insights"
-                : SessionsVisible ? "sessions"
-                : ToolsVisible ? "tools"
-                : null;
-
-            return key is not null && _aiSources.TryGetValue(key, out var source) ? source : null;
-        }
-    }
-
-    /// <summary>The area a question goes to: the one on screen, or nothing — in
-    /// which case the panel is not offered at all.</summary>
-    private string? EffectiveAiScope => OpenAiArea?.AreaKey;
-
-    /// <summary>The sentence under the panel's title, naming the area that answers.</summary>
-    private string AiPanelBody => $"Answers from the {OpenAiArea?.AreaTitle} content.";
 
     /// <summary>Whether the loose takeover group — Insights, Notifications, Tools and the Atlas — is
     /// offered at all: with both features off it would be an empty group. Sessions
@@ -1282,23 +1111,13 @@
     }
 
     /// <summary>Makes <paramref name="viewId"/> the main view and remembers it for the
-    /// next fresh shell instance by its surface id. Ask AI follows it by itself:
-    /// it answers from whichever area is on screen.</summary>
+    /// next fresh shell instance by its surface id.</summary>
     private void SetView(string viewId, IReadOnlyDictionary<string, string> query)
     {
         _view = viewId;
         _viewQuery = query;
         ShellNavigation.SetLastView(viewId);
         KeepRepositoryScopeSingleWhereOnlyOneFits();
-    }
-
-    /// <summary>Opens or closes the panel. Closing it ends an ask in flight: the
-    /// answer would land in a panel nobody is looking at, and the quota it costs
-    /// is better kept for a question the reader waits for.</summary>
-    private void ToggleAiPanel()
-    {
-        _aiExpanded = !_aiExpanded;
-        if (!_aiExpanded) CancelAsk();
     }
 
     /// <summary>
@@ -1618,24 +1437,6 @@
         wiring.LinkedWork = _linkedWork;
     }
 
-    /// <summary>The window's Insights wiring, or null in a host that composes none.</summary>
-    private Backlog.Modules.Insights.UI.InsightsSurfaceWiring? _dashboardWiring;
-
-    /// <summary>What the shell hands Insights' parts: their Ask AI, while the
-    /// assistant is on and an Insights source answers — again whenever a feature switch
-    /// moves that. Raised on this page's dispatcher, which owns the panel it opens.</summary>
-    private Func<string, Task>? _dashboardAskAi;
-
-    private void WireInsights()
-    {
-        if (_dashboardWiring is not { } wiring) return;
-
-        _dashboardAskAi = InsightsAskAiOffered
-            ? title => InvokeAsync(() => AskAboutInsightsPartAsync(title))
-            : null;
-        wiring.AskAi = _dashboardAskAi;
-    }
-
     /// <summary>The fragment behind <see cref="LinkedWorkFor"/>. It reads the flags
     /// and the reader as it draws, so only whether it is offered at all is decided
     /// here, and that is a feature's to change.</summary>
@@ -1931,152 +1732,6 @@
         CloseTakeover();
         StateHasChanged();
         return Task.CompletedTask;
-    }
-
-    /// <summary>The question box's text, kept so the panel reopens with it. Not a
-    /// render: see <see cref="AskAiQuestion"/>.</summary>
-    private void KeepAiQuestion(string question) => _aiQuestion = question;
-
-    /// <summary>Whether Insights' parts offer Ask AI: the assistant is on and an
-    /// Insights source was composed, so the panel the control opens can answer.</summary>
-    private bool InsightsAskAiOffered =>
-        IsFeatureEnabled(AppFeatures.AiAssistant) && _aiSources.ContainsKey("insights");
-
-    /// <summary>
-    /// An Insights part's Ask AI: the panel opens on Insights with a question
-    /// that names the part, for the reader to finish.
-    /// <para>
-    /// The chart goes into the question and not into the content. Insights'
-    /// source sends every tab's figures whichever part was pressed, because what is on
-    /// screen is not a source's business; the reader's question is where something
-    /// about the screen belongs, and the prefix is just the start of one. A question
-    /// already begun about the same part is kept rather than reset, so a second press
-    /// does not throw away what was typed. The answer to an earlier question goes:
-    /// it was about something else — and so does an ask still in flight, ended the
-    /// way closing the panel ends one, or it would land under the new question and
-    /// read as the answer to it.
-    /// </para>
-    /// </summary>
-    private async Task AskAboutInsightsPartAsync(string title)
-    {
-        var prefix = $"About the \"{title}\" chart: ";
-
-        CancelAsk();
-        _aiExpanded = true;
-        if (!_aiQuestion.StartsWith(prefix, StringComparison.Ordinal)) _aiQuestion = prefix;
-        _aiAnswer = null;
-        StateHasChanged();
-
-        try
-        {
-            // The box is drawn by the render just requested, and backlogFocus waits a
-            // few frames for it, so the reader can type straight after the prefix.
-            await JS.InvokeVoidAsync("backlogFocus", AskAiQuestion.InputId, false);
-        }
-        catch (Exception)
-        {
-            // Focus is an improvement on where the browser would have left it, not
-            // something the panel depends on — the same rule the surfaces' focus keeps.
-        }
-    }
-
-    /// <summary>An ask, from the box's button or its Ctrl+Enter. The question is
-    /// the one the box already kept here; the text it was asked with is taken
-    /// again so the two cannot differ.</summary>
-    private async Task AskAiAsync(string question)
-    {
-        _aiQuestion = question;
-        if (EffectiveAiScope is not { } scope || !_aiSources.TryGetValue(scope, out var source)) return;
-
-        // One token per ask, and a new ask ends the one before it: an answer to
-        // the question the reader has moved on from is not worth its quota, and a
-        // compose still reading a store for it is not worth its I/O. The button is
-        // disabled while an ask is in flight, so this reaches a second ask only by
-        // the keyboard shortcut — and the one in flight is the older of the two.
-        var ask = ReplaceAsk();
-        _aiBusy = true;
-        _aiAnswer = null;
-
-        try
-        {
-            // The scoped area composes its own content for the question, within
-            // the budget the deployment can take in one turn. The shell hands over
-            // the body and learns nothing about what is in it.
-            //
-            // Its own try, because the source reads a store — the tool catalog's
-            // JSON, the plan's SQLite file, the devbook database, GitHub — and any
-            // of those can throw. That throw is a fact about the area, not about
-            // the assistant, so it is said as one; and it must not reach the error
-            // boundary, which would take the page for a question that was never
-            // sent.
-            AiContent content;
-            try
-            {
-                content = await source.ComposeAsync(new AiContentRequest(_aiQuestion, AiContentBudget.DefaultCharacters), ask.Token);
-            }
-            catch (OperationCanceledException) when (ask.IsCancellationRequested)
-            {
-                return;
-            }
-            catch (Exception ex)
-            {
-                Toasts.Publish(ToastMessage.Error($"Could not gather the {source.AreaTitle} content: {ex.Message}", AiErrorTestId));
-                return;
-            }
-
-            var response = await AzureFoundryChat.AskAsync(new AzureFoundryChatRequest(content.Body, _aiQuestion), ask.Token);
-            if (!ask.IsCancellationRequested) _aiAnswer = response.Answer;
-        }
-        catch (OperationCanceledException) when (ask.IsCancellationRequested)
-        {
-            // The reader closed the panel, left the page, or asked again: nothing
-            // to say about an answer nobody is waiting for.
-        }
-        catch (AzureFoundryException ex) when (!ask.IsCancellationRequested)
-        {
-            // The one exception the client throws for every way an answer fails
-            // to be one: a bad status, an endpoint that could not be reached, and
-            // a request that ran out of time - the pipeline's timeout included,
-            // which used to arrive here as Polly's own exception, past the two
-            // transport catches this handler kept, and stop the whole page.
-            Toasts.Publish(ToastMessage.Error(ex.Message, AiErrorTestId));
-        }
-        catch (AzureFoundryException)
-        {
-            // Cancelled mid-flight and the client said so in its own words; the
-            // reader has already moved on.
-        }
-        finally
-        {
-            // Only the ask that is still current clears the flag: a cancelled one
-            // finishing late must not mark its successor idle.
-            if (ReferenceEquals(_aiAsk, ask)) _aiBusy = false;
-        }
-    }
-
-    /// <summary>The in-flight ask's cancellation, or null when none is in flight.
-    /// Cancelled by the next ask, by closing the panel, and on dispose.</summary>
-    private CancellationTokenSource? _aiAsk;
-
-    /// <summary>Ends whatever ask is in flight and starts the token for the next.</summary>
-    private CancellationTokenSource ReplaceAsk()
-    {
-        CancelAsk();
-        return _aiAsk = new CancellationTokenSource();
-    }
-
-    /// <summary>Ends the ask in flight, if any. Disposed here rather than at the
-    /// end of the ask, so a token a late continuation still reads is a cancelled
-    /// token and not a disposed one.</summary>
-    private void CancelAsk()
-    {
-        var ask = _aiAsk;
-        if (ask is null) return;
-
-        _aiAsk = null;
-        _aiBusy = false;
-        ask.Cancel();
-        ask.Dispose();
     }
 
     private bool InboxPaneOptionVisible => TakeoverOffered(InboxSurfaceId);
@@ -2486,7 +2141,6 @@
     {
         _linkedWork = BuildLinkedWork();
         WireTasksViews();
-        WireInsights();
         SynchronizeDevbookAvailability();
 
         // Switched on after the list loaded: check now rather than at a reload
@@ -3006,8 +2660,6 @@
     // Escape or resize calls into.
     public async ValueTask DisposeAsync()
     {
-        CancelAsk();
-
         // Let go of what this page handed the Tasks views — unless the next page
         // mounted in this window has wired them already.
         if (_tasksViewWiring is { } wiring && ReferenceEquals(wiring.LinkedWork, _linkedWork)
@@ -3016,10 +2668,6 @@
             wiring.BrainNotesFor = null;
             wiring.DevbookImagesFor = null;
             wiring.LinkedWork = null;
-        }
-        if (_dashboardWiring is { } dashboard && dashboard.AskAi is not null && ReferenceEquals(dashboard.AskAi, _dashboardAskAi))
-        {
-            dashboard.AskAi = null;
         }
         State.Changed -= HandleStateChanged;
         if (_brainSettings is not null) _brainSettings.Changed -= HandleBrainSettingsChanged;

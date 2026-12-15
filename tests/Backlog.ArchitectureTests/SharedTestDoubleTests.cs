@@ -20,7 +20,6 @@ public partial class SharedTestDoubleTests
     [
         "StubGitHubClient",
         "StubProbe",
-        "StubAzureFoundryChatClient",
         "InMemoryTaskRepository",
         "RecordingHandler",
         "RecordingTelemetry",
