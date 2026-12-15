@@ -35,7 +35,7 @@ and a repository chapter's backlinks are still never written. What changes: the
 owner's own plans and tasks may now reference a Brain note.
 
 It **builds on** ADR 0052, which lets the app write the other end of the link, a
-task id or a Roadmap Tag, into the note.
+task id, into the note.
 
 ## Context
 

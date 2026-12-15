@@ -40,8 +40,8 @@ primary-path result.
 - The adapters registered through `AddHttpClient` therefore inherit it:
   `ClaudeAdminTransport`, the mobile `CloudSyncClient`, and the sync service's
   `sync-token` client, `DevicePairingClient`, and `InboxAttachmentSyncSource`.
-  `AzureFoundryChatClient` and the three replication clients used to inherit
-  it, and now carry their own pipeline. See below.
+  The three replication clients used to inherit it, and now carry their own
+  pipeline. See below.
 - The replication clients are `TaskSyncClient`, `SessionSyncClient`, and
   `AnnotationSyncClient`. `SyncClientRegistration.WithReplicationPipeline`
   removes the default pipeline from each and adds the replication pipeline.
@@ -81,7 +81,7 @@ primary-path result.
   mandatory-timeout rule is met; what is
   not is the circuit breaker, which the SDK has no equivalent for, and the retry
   is the SDK's 429-only policy rather than the standard pipeline's transient set.
-- **Six HTTP clients now set a purposeful per-dependency pipeline; the rest
+- **Five HTTP clients now set a purposeful per-dependency pipeline; the rest
   still inherit the standard handler's defaults.** The named `capture-feeds`
   client, read by `FeedFetcher` in `Backlog.Infrastructure.Web` and registered by
   `Backlog.Modules.Capture.Adapters`, configures its own
@@ -90,18 +90,7 @@ primary-path result.
   body cannot outlast the timeout that stopped the headers. The reason is where
   the call runs: capture is triggered by a button press on the user's own
   machine, so a hung request is a hung UI, not a background retry nobody is
-  watching. The `azure-foundry-chat` client
-  (`Backlog.Infrastructure.AzureFoundry`, `AzureFoundryRegistration`) goes the
-  other way for the opposite reason: a chat completion regularly takes longer
-  than the standard 10 s attempt, and every retry re-sends and re-pays the
-  prompt, so one answer gets the whole two-minute budget — attempt and total
-  are equal, so a slow answer is waited for once rather than retried into the
-  budget, while a fast 429 or 503 is still retried inside it. Under the
-  defaults the 30 s total timeout surfaced as Polly's
-  `TimeoutRejectedException` in the Home page's Ask handler and took the page
-  down; the client now translates every transport failure into its own
-  `AzureFoundryException` at the adapter boundary, which is the other half of
-  the same fix. The named `GitHub` client (`Backlog.Infrastructure.GitHub`,
+  watching. The named `GitHub` client (`Backlog.Infrastructure.GitHub`,
   `GitHubHttpRegistration`) removes the host's default pipeline and puts its own
   on. It carries writes that are not safe to send twice: an issue `POST`, a ref
   `POST`, and the backup's database `PUT`. Its pipeline therefore retries reads

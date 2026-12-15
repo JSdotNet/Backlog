@@ -1,8 +1,8 @@
 # ADR 0048: Meeting audio is recorded as AAC in an ADTS stream
 
 ```meta
-date: 2026-11-17
-related: [".devbook/domain/capture/features.md#meeting-recording", ".devbook/domain/inbox/requirements.md#recordings-on-a-note", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/tech/mobile.md#android-mediarecorder"]
+date: 2026-12-15
+related: [".devbook/domain/capture/features.md#meeting-recording", ".devbook/domain/inbox/requirements.md#recordings-on-a-note", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/tech/mobile.md#android-mediarecorder", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
 ```
 
 The phone records a meeting as AAC in an ADTS stream (`.aac`, `audio/aac`), 16 kHz
@@ -103,5 +103,6 @@ an encoder newer than that cannot be the only one.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-15 | Unchanged by ADR 0083: the format stands, and what it says of a transcription service now applies to whichever service the disabled Transcribe seam of ADR 0049 binds later. | ADR 0083 removed the Foundry transcriber and kept the seam. |
 | 2026-11-17 | Accepted and built: `MediaRecorder` writes ADTS into a pipe, `AdtsPartWriter` cuts 24 MiB parts on frame boundaries, and the sync service and the phone share the three-type audio allowlist. | Plan `+meeting-recording` merged into `main` in PR #1715, after PRs #1713, #1743 and #1796. |
 | 2026-11-10 | Proposed: meeting audio is AAC in an ADTS stream, 16 kHz mono, 32 kbps, in 24 MB parts, written by `MediaRecorder` in a microphone foreground service. | The Notes tab gains a meeting recorder, and a killed recording must stay playable. |

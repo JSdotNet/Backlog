@@ -1,9 +1,9 @@
 # ADR 0033: The Dashboard sends its figures to Foundry, whichever part was pressed
 
 ```meta
-date: 2026-10-16
-related: [".devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/domain/insights/features.md", ".devbook/domain/insights/requirements.md"]
-c4: [backlog.desktop.insights, azureFoundry]
+date: 2026-12-15
+related: [".devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/domain/insights/features.md", ".devbook/domain/insights/requirements.md", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
+c4: [backlog.desktop.insights]
 c4-touches: [github]
 ```
 
@@ -30,6 +30,12 @@ Personal Validation, because the change widens what leaves the machine.
 
 A **local** decision, numbered in the local sequence. Every bare ADR number below
 means the local one.
+
+> **Superseded, 2026-12-15, by
+> [ADR 0083](0083-backlog-calls-no-hosted-model-and-foundry-leaves.md).** Backlog
+> calls no hosted model: Ask AI leaves the shell header and every Insights part, so
+> the Dashboard sends its figures nowhere. This record stays as the history of what
+> was sent.
 
 ## Context
 
@@ -170,3 +176,13 @@ background.
 - **Ranking the figures with the pull requests** instead of pinning them. A
   question that shares no words with a figure's line would drop it. The model
   would then read the missing line as nothing to report.
+
+## History
+
+```meta
+```
+
+| Date | Change | Why |
+| --- | --- | --- |
+| 2026-12-15 | Superseded by ADR 0083: Ask AI is removed and no figure leaves the machine. | Foundry support is removed to simplify deployment and cut Azure cost. |
+| 2026-10-16 | Accepted: every part's figures are pinned into the body, whichever part was pressed. | PR #1316 widened the body, and the change widened what leaves the machine. |

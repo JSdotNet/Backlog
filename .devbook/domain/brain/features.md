@@ -56,7 +56,7 @@ related: [.devbook/domain/brain/requirements.md#bi-directional-linking, .devbook
 
 Link a Brain note to the tasks it is about, and see the link from both ends, so a note and its work find each other. A note names its tasks by id ([Task Link](domain.md#task-link)). The open note shows them as chips that open the task; an id this backlog does not hold reads *not in this backlog*, since one Brain is read beside several backlogs. A task row carries a badge counting the notes that name it, which opens the note or lists them to pick from.
 
-The link lives in the note alone. [Create task](requirements.md#requirement-create-task-links-the-task-from-its-note) and [Plan this project](requirements.md#requirement-plan-this-project-names-the-plan-in-its-note) write it, and the badge shows for the Brain's owner only ([Bi-directional linking](requirements.md#bi-directional-linking)).
+The link lives in the note alone. [Create task](requirements.md#requirement-create-task-links-the-task-from-its-note) writes it, and the badge shows for the Brain's owner only ([Bi-directional linking](requirements.md#bi-directional-linking)).
 
 ## Brain scope
 
@@ -90,7 +90,7 @@ related: [.devbook/domain/brain/requirements.md#brain-mode-of-the-devbook-pane, 
 
 Read and write the Brain in the pane that reads a repository's devbook, so notes and chapters work alike. On the Brain it shows one tab per area, then the [collections](#collections), filtered by the [life lens](#life-lens). **Show hidden** brings back what the Brain hides, and **Setup** lists the note templates, the conventions and the hidden folders.
 
-Every note is editable, its fields drawn as a Properties panel beside it. From a note, **Create task** and **Plan this project** pick work up and link it back ([Bi-directional linking](#bi-directional-linking)). **Open Brain in VS Code** opens the whole folder, and **Atlas** maps it ([Atlas edges](#atlas-edges)). [Brain mode of the Devbook pane](requirements.md#brain-mode-of-the-devbook-pane) holds the rules.
+Every note is editable, its fields drawn as a Properties panel beside it. From a note, **Create task** picks work up and links it back ([Bi-directional linking](#bi-directional-linking)). **Open Brain in VS Code** opens the whole folder, and **Atlas** maps it ([Atlas edges](#atlas-edges)). [Brain mode of the Devbook pane](requirements.md#brain-mode-of-the-devbook-pane) holds the rules.
 
 ## Life lens
 
@@ -250,8 +250,8 @@ It draws the header's repository scope: the Brain in the middle with each devboo
 ```meta
 type: feature
 depends-on: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
-related: [.devbook/domain/brain/requirements.md#capture-into-the-brain, .devbook/domain/inbox/features.md#route-to-brain, .devbook/domain/inbox/features.md#create-plan-from-an-item, .devbook/domain/inbox/domain.md#itemtriaged, .devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md, .devbook/domain/brain/domain.md#cross-linking]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainCaptureTests, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteWriterTests, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainNoteTextTests, unit:dotnet:Backlog.Modules.Brain.UnitTests.InboxBrainTargetTests.A_project_note_lands_in_the_projects_area_naming_the_plan_s_tag, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainNoteDestinationsTests, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_capture_lands_in_the_inbox_area_and_reads_back_as_written]
+related: [.devbook/domain/brain/requirements.md#capture-into-the-brain, .devbook/domain/inbox/features.md#route-to-brain, .devbook/domain/inbox/domain.md#itemtriaged, .devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md, .devbook/domain/brain/domain.md#cross-linking]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainCaptureTests, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteWriterTests, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainNoteTextTests, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainNoteDestinationsTests, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_capture_lands_in_the_inbox_area_and_reads_back_as_written]
 ```
 
 ```mermaid
@@ -259,11 +259,10 @@ flowchart LR
     Capture[Capture in the pane] --> Writer
     Triage[To Brain from Inbox triage] --> Writer
     Tool[capture_note over MCP] --> Writer
-    Plan[Create plan's project note] --> Writer
     Writer[One writer, IBrainNoteWriter] --> Note[A new note in the inbox area, or the area or project named]
 ```
 
-Get a thought into the Brain without leaving what is on screen. In Brain mode the pane's **Capture** takes a title and a body, writes a new note into the Brain's inbox, and opens it. Inbox triage's [To Brain](../inbox/features.md#route-to-brain), [Create plan](../inbox/features.md#create-plan-from-an-item)'s project note and an assistant's capture write through the same writer, into the inbox or the area or project named.
+Get a thought into the Brain without leaving what is on screen. In Brain mode the pane's **Capture** takes a title and a body, writes a new note into the Brain's inbox, and opens it. Inbox triage's [To Brain](../inbox/features.md#route-to-brain) and an assistant's capture write through the same writer, into the inbox or the area or project named.
 
 Typed text stays text, a target outside the Brain's areas writes nothing, and a taken name gets the next free one ([Capture into the Brain](requirements.md#capture-into-the-brain)). Capture only creates notes; linking an existing note is [Cross-Linking](domain.md#cross-linking)'s job.
 

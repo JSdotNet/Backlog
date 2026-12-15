@@ -641,21 +641,6 @@ brought up to date, and settled ones stay as the record, as
 [its requirements](requirements.task.md#requirement-re-import-replaces-the-plans-unstarted-tasks)
 set. Each entry keeps its id across versions.
 
-## AI assistance over the visible backlog
-
-```meta
-type: feature
-feature-flag: .devbook/domain/work/context.md#ai-assistant
-related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/insights/features.md#ai-productivity-tracking]
-```
-
-Ask questions about the work currently in view and get an answer grounded in it.
-The answer comes from the tasks the active filters leave visible plus
-the loaded backlog knowledge, not the entire backlog. Entries that were opened but not
-edited are left out. The assembled context is capped so a large backlog
-degrades into a partial answer rather than a failure. AI assistance is opt-in
-and the product stays fully usable with it off.
-
 ## Archive and lifecycle
 
 ```meta

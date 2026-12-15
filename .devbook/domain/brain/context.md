@@ -88,7 +88,7 @@ The Brain is downstream of Devbook, whose reading machinery it uses, and of the 
 
 The mechanism behind each row, and the one-way rules, are [Strategic rules](../../arc42/08-crosscutting-concepts.md#strategic-rules) and [local ADR 0040](../../arc42/adr/0040-the-brain-is-its-own-bounded-context.md#4-links-stay-one-way-and-neighbours-follow-the-brain).
 
-- **Tasks.** When the app makes a task or a plan from a note, [Cross-Linking](domain.md#cross-linking) appends the task's id to the note's `tasks` field, or the plan's Roadmap Tag to its `roadmap` list.
+- **Tasks.** When the app makes a task from a note, [Cross-Linking](domain.md#cross-linking) appends the task's id to the note's `tasks` field.
 - **Repositories.** The registry also lists the repositories whose devbooks the Lobes atlas draws. An alias the notes name that the registry does not hold is a ghost devbook there.
 
 ### Inbound dependents (known)

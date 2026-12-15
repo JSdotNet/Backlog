@@ -79,15 +79,9 @@ database tables and the Brain's use of the same builder.
     element and a `view` node per view, with `contains` and `relationship` edges, plus
     `embeds`, `c4` and `c4-touches` edges.
   - The app draws each view from the DSL on demand, so no rendering of it is stored.
-- **Structural first, semantic optional.** The structural tier is deterministic and
-  builds offline. Embeddings are keyed by chapter content hash, need a model, and
-  are versioned by it. A reader must work correctly with the semantic tier absent,
-  falling back to full-text search.
-
-  The app fills the semantic tier after each check, through the
-  Foundry deployment `text-embedding-3-small`. It embeds only the chapter texts the
-  database has no vector for and carries the rest across a rebuild. With no deployment
-  configured it calls nothing.
+- **Structural and full-text only.** The database is deterministic and builds
+  offline. Search is full-text; no chapter is embedded and no model is called
+  (local ADR 0004, as amended by local ADR 0083).
 - **The app builds it.** A C# builder beside the reader parses the folders the
   way the devbook generator does and writes every table; the reader stays
   read-only. `tools/devbook/build-database.mjs` remains as CI's build check. It is

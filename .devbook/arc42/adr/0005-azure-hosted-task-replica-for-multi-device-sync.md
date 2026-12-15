@@ -930,8 +930,7 @@ a judgement for the slice that builds sync, not a prerequisite for it.
 
 ### Deployment
 
-**Bicep under `infra/sync/`, provisioned and deployed with `azd`**, alongside the
-existing `infra/foundry/`. One environment (`prod`) is enough for a personal
+**Bicep under `infra/sync/`, provisioned and deployed with `azd`**. One environment (`prod`) is enough for a personal
 tool. GitHub Actions deploys on push to `main` using **OIDC federated
 credentials**, so no publish profile or service principal secret is stored in the
 repository.

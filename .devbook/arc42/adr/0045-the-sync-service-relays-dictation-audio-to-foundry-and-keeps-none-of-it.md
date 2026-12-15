@@ -1,8 +1,8 @@
 # ADR 0045: The sync service relays a phone dictation to Foundry for transcription and keeps none of it
 
 ```meta
-date: 2026-11-05
-related: [".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0033-the-dashboard-sends-its-figures-to-foundry-whichever-part-was-pressed.md", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/12-glossary.md#terms", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/05-building-block-view.md#mobile-app", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/adr/guidelines/0003-aspire-for-web-services.md", ".devbook/arc42/adr/guidelines/0005-modular-monolith-structure.md", ".devbook/arc42/adr/guidelines/0010-opentelemetry-observability.md", ".devbook/arc42/adr/guidelines/0013-authorization-zero-trust.md", ".devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md", ".devbook/arc42/adr/guidelines/0015-resilience-for-outbound-dependencies.md", ".devbook/domain/capture/features.md#speech-to-text-capture", ".devbook/tech/cloud.md#azure-ai-foundry"]
+date: 2026-12-15
+related: [".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0033-the-dashboard-sends-its-figures-to-foundry-whichever-part-was-pressed.md", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/12-glossary.md#terms", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/05-building-block-view.md#mobile-app", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/adr/guidelines/0003-aspire-for-web-services.md", ".devbook/arc42/adr/guidelines/0005-modular-monolith-structure.md", ".devbook/arc42/adr/guidelines/0010-opentelemetry-observability.md", ".devbook/arc42/adr/guidelines/0013-authorization-zero-trust.md", ".devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md", ".devbook/arc42/adr/guidelines/0015-resilience-for-outbound-dependencies.md", ".devbook/domain/capture/features.md#speech-to-text-capture", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
 ```
 
 The phone may send one dictation's recorded audio to the sync service, which hands
@@ -28,6 +28,13 @@ It amends the *Cloud is a thin sync/coordination layer* and *All capture runs
 locally* constraints in `.devbook/arc42/02-constraints.md#technical-constraints`,
 and the *Thin cloud* term in `.devbook/arc42/12-glossary.md#terms`. It leaves ADR
 0023 as it stands and says below how the two relate.
+
+> **Superseded, 2026-12-15, by
+> [ADR 0083](0083-backlog-calls-no-hosted-model-and-foundry-leaves.md).** Phone
+> dictation is on-device only: the transcription route, its Foundry client and the
+> phone's Engine setting leave the code, and the constraints and term this record
+> amended return to what they said before it. This record stays as the history of
+> the relay.
 
 ## Context
 
@@ -305,7 +312,7 @@ Negative, and accepted:
 
 - `.devbook/domain/capture/features.md#speech-to-text-capture` says transcription
   is on-device. It needs the Cloud engine, through the domain flow.
-- `.devbook/tech/cloud.md#azure-ai-foundry` lists chat completions as Foundry's
+- The tech chapter on Azure AI Foundry listed chat completions as Foundry's
   use. It needs transcription from the sync service.
 
 ## Rejected
@@ -337,5 +344,6 @@ Negative, and accepted:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-15 | Superseded by ADR 0083: the relay, its route and the Cloud engine are removed; dictation is on-device only. | Foundry support is removed to simplify deployment and cut Azure cost. |
 | 2026-11-05 | Built: the route, the Foundry transcription client and the host bridge, the stand-in route, the AppHost wiring, the role grant in `infra/sync` (off until `SYNC_FOUNDRY_ACCOUNT_NAME` names the account), and on the phone the Engine setting, the recorders, and the cloud and selecting transcribers. §3 now names the host bridge. | The decision was accepted with no code behind it. |
 | 2026-11-05 | Accepted at the flow-spec gate. Proposed: the sync service relays a phone dictation to `gpt-4o-transcribe` through `POST /api/sync/transcriptions` and keeps none of it, behind an opt-in Cloud engine with on-device as default and fallback. | The phone had one dictation engine, and the speech deployment was provisioned with no caller. |
