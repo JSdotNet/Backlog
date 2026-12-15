@@ -67,7 +67,7 @@ public sealed partial class ReadAJourneysPublishedEvidenceJourney
                 // an older fetch names its own commit until the pane fetches again.
                 var outcomes = ScenarioPage(desktop).GetByTestId("devbook-scenario-part-outcome");
                 await Expect(outcomes).ToHaveCountAsync(4);
-                await Expect(desktop.DevbookPane.GetByTestId("devbook-scenario-shot-source").First)
+                await Expect(ScenarioPage(desktop).GetByTestId("devbook-scenario-shot-source").First)
                     .ToHaveTextAsync(new Regex($"evidence @{published.Commit[..7]}$"), new() { Timeout = 120_000 });
                 await Expect(ScenarioPage(desktop)).Not.ToHaveAttributeAsync("data-state", "never-run");
                 foreach (var outcome in await outcomes.AllAsync())
@@ -79,7 +79,7 @@ public sealed partial class ReadAJourneysPublishedEvidenceJourney
 
         await run.PartAsync("a-screenshot-names-the-evidence-commit-it-came-from", async () =>
         {
-            var shown = desktop.DevbookPane.Locator("[data-testid='devbook-scenario-shot'][data-kind='shown']").First;
+            var shown = ScenarioPage(desktop).Locator("[data-testid='devbook-scenario-shot'][data-kind='shown']").First;
             await run.StepAsync("When the reader looks at a screenshot of the published run", () =>
             {
                 Assert.True(published.Folder is not null, $"{EvidenceRef} holds no run of this journey to show.");
@@ -103,28 +103,39 @@ public sealed partial class ReadAJourneysPublishedEvidenceJourney
 
         await run.PartAsync("a-requirement-shows-how-far-its-proof-reached", async () =>
         {
-            var passed = desktop.DevbookPane.Locator(".md-chapter-head")
-                .Filter(new LocatorFilterOptions { Has = desktop.Page.Locator("[data-testid='devbook-proof-mark'][data-rung='passed']") })
-                .Filter(new LocatorFilterOptions { HasTextRegex = new Regex("^\\s*Requirement:") })
-                .First;
-            await run.StepAsync("Given the evidence branch holds a trace table in which a requirement's linked tests passed", async () =>
+            // The Behaviour view, while on, folds a context's Requirements row into
+            // its Behaviour row; the walk reads the requirements file as written,
+            // and puts the flag back as it found it.
+            var behaviourWasOn = await desktop.DisableFeatureAsync(BehaviourViewFeature());
+            try
             {
-                var (exit, output) = await JourneyRun.RunAsync("git", ["ls-tree", "-r", "--name-only", published.Ref, "--"], cancellationToken);
-                Assert.True(exit == 0 && output.Split('\n').Any(path => path.EndsWith("/trace.json", StringComparison.Ordinal) && !path.StartsWith("branches/", StringComparison.Ordinal)),
-                    $"{EvidenceRef} holds no trace table: {output}");
-            });
-            await run.StepAsync("When the reader opens the devbook context's requirements", async () =>
+                var passed = desktop.DevbookPane.Locator(".md-chapter-head")
+                    .Filter(new LocatorFilterOptions { Has = desktop.Page.Locator("[data-testid='devbook-proof-mark'][data-rung='passed']") })
+                    .Filter(new LocatorFilterOptions { HasTextRegex = new Regex("^\\s*Requirement:") })
+                    .First;
+                await run.StepAsync("Given the evidence branch holds a trace table in which a requirement's linked tests passed", async () =>
+                {
+                    var (exit, output) = await JourneyRun.RunAsync("git", ["ls-tree", "-r", "--name-only", published.Ref, "--"], cancellationToken);
+                    Assert.True(exit == 0 && output.Split('\n').Any(path => path.EndsWith("/trace.json", StringComparison.Ordinal) && !path.StartsWith("branches/", StringComparison.Ordinal)),
+                        $"{EvidenceRef} holds no trace table: {output}");
+                });
+                await run.StepAsync("When the reader opens the devbook context's requirements", async () =>
+                {
+                    await OpenDevbookFileAsync(desktop, "Requirements");
+                    await Interactive.ClickAsync(desktop.DevbookPane.GetByRole(AriaRole.Button, new() { Name = "As written", Exact = true }), desktop.DevbookPane.Locator(".md-chapter-head").First);
+                });
+                await run.StepAsync("Then that requirement's heading carries a proof mark reading passed", async () =>
+                {
+                    await Expect(passed).ToBeVisibleAsync(new() { Timeout = 60_000 });
+                    await Expect(passed.GetByTestId("devbook-proof-mark")).ToContainTextAsync("passed");
+                    await passed.ScrollIntoViewIfNeededAsync();
+                });
+                await run.Shot("proof-mark");
+            }
+            finally
             {
-                await OpenDevbookFileAsync(desktop, "Requirements");
-                await Interactive.ClickAsync(desktop.DevbookPane.GetByRole(AriaRole.Button, new() { Name = "As written", Exact = true }), desktop.DevbookPane.Locator(".md-chapter-head").First);
-            });
-            await run.StepAsync("Then that requirement's heading carries a proof mark reading passed", async () =>
-            {
-                await Expect(passed).ToBeVisibleAsync(new() { Timeout = 60_000 });
-                await Expect(passed.GetByTestId("devbook-proof-mark")).ToContainTextAsync("passed");
-                await passed.ScrollIntoViewIfNeededAsync();
-            });
-            await run.Shot("proof-mark");
+                if (behaviourWasOn) await desktop.EnableFeatureAsync(BehaviourViewFeature());
+            }
         });
 
         await run.PartAsync("a-finished-runs-screenshots-outlive-its-worktree", async () =>
@@ -305,7 +316,13 @@ public sealed partial class ReadAJourneysPublishedEvidenceJourney
             $"opening the devbook context's {file}");
     }
 
-    private static ILocator ScenarioPage(DesktopHarness desktop) => desktop.DevbookPane.GetByTestId("devbook-scenario-page");
+    /// <summary>This journey's run above the scenarios file: the file draws one per
+    /// journey it holds, so the page is the one that lists this journey's first part.</summary>
+    private static ILocator ScenarioPage(DesktopHarness desktop) =>
+        desktop.DevbookPane.GetByTestId("devbook-scenario-page").Filter(new LocatorFilterOptions
+        {
+            Has = desktop.Page.Locator("[data-testid='devbook-scenario-part'][data-anchor='the-scenarios-page-shows-the-published-run']")
+        });
 
     /// <summary>Presses <c>backlog</c>'s chip alone, from the Tasks view: the
     /// Devbook, when it has the screen, hides the view's filters.</summary>
@@ -341,4 +358,7 @@ public sealed partial class ReadAJourneysPublishedEvidenceJourney
 
     [GeneratedRegex(@"^Sessions\b")]
     private static partial Regex SessionsFeature();
+
+    [GeneratedRegex("^Behaviour view")]
+    private static partial Regex BehaviourViewFeature();
 }

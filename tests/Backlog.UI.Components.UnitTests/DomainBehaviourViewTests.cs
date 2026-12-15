@@ -163,6 +163,9 @@ public sealed class DomainBehaviourViewTests
 
         Assert.Equal("journeys", view.Find("[data-testid='domain-behaviour']").GetAttribute("data-root"));
         Assert.NotNull(view.Find("[data-testid='domain-behaviour-part-body']"));
+        var steps = view.FindAll("[data-testid='domain-behaviour-part-body'] [data-testid='domain-behaviour-steps'] li");
+        Assert.NotEmpty(steps);
+        Assert.All(steps, step => Assert.Matches(@"^\s*(Given|When|Then|And) \S", step.TextContent));
     }
 
     [Fact]
