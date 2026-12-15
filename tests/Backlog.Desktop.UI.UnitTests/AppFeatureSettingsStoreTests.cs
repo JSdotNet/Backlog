@@ -130,17 +130,17 @@ public sealed class AppFeatureSettingsStoreTests
     }
 
     /// <summary>The Behaviour view is still being built: one Domain row per context that reads
-    /// features, requirements and journeys as one graph, marked Dev and off until a person asks
-    /// for it, so the Features and Requirements rows stay as they are by default. The key is a
+    /// features, requirements and journeys as one graph, marked Dev and on unless a person turns
+    /// it off, so a fresh workspace reads a context through its Behaviour row. The key is a
     /// persisted value and is pinned as a literal.</summary>
     [Fact]
-    public void The_behaviour_view_is_a_dev_product_area_that_starts_off()
+    public void The_behaviour_view_is_a_dev_product_area_that_starts_on()
     {
         var feature = Assert.Single(AppFeatures.All, feature => feature.Key == DevbookFeatures.BehaviourView);
 
         Assert.Equal("behaviour-view", feature.Key);
         Assert.Equal(AppFeatureStatus.Dev, feature.Status);
-        Assert.False(feature.EnabledByDefault);
+        Assert.True(feature.EnabledByDefault);
         Assert.Equal(AppFeatureGroup.Domain, feature.Group);
     }
 

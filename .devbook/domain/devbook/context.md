@@ -304,9 +304,9 @@ the lifecycle's own style, and the Domain page's Glossary lists the context's te
 ```meta
 type: feature-flag
 key: behaviour-view
-default: off
+default: on
 related: [".devbook/domain/devbook/features.md#behaviour-view", ".devbook/domain/devbook/requirements.md#requirement-the-flag-off-keeps-the-features-and-requirements-rows"]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.AppFeatureSettingsStoreTests.The_behaviour_view_is_a_dev_product_area_that_starts_off, unit:dotnet:Backlog.Desktop.UI.UnitTests.AppFeatureSettingsStoreTests.Features_are_listed_in_settings_order]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.AppFeatureSettingsStoreTests.The_behaviour_view_is_a_dev_product_area_that_starts_on, unit:dotnet:Backlog.Desktop.UI.UnitTests.AppFeatureSettingsStoreTests.Features_are_listed_in_settings_order]
 ```
 
 Turning it on replaces a context's Features and Requirements rows in the Domain
@@ -316,7 +316,7 @@ context's features, requirements and journeys as one graph; see
 requirements file then opens that page on the node it names. Off, the menu lists
 Features and Requirements as before.
 
-It ships off and marked `DEV` while the owner tries the graph against the two pages
+It ships on and marked `DEV` while the owner tries the graph against the two pages
 it replaces. Only the Domain area's menu and its pages read it. The menu is drawn
 again when it changes, with no restart. The flag is retired when the owner decides
 whether the graph replaces the two pages or is removed.
