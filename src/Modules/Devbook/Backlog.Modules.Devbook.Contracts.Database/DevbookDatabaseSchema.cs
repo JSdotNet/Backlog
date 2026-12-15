@@ -34,8 +34,11 @@ public static class DevbookDatabaseSchema
     /// <para>6 added the <c>tests</c> rows of <c>node_attribute</c>, one per
     /// test identifier a chapter's <c>tests</c> field names, so a reader can
     /// tell a proved requirement from a database that never recorded it.</para>
-    /// <para>7 dropped <c>archify_artifact</c> with Archify (local ADR 0057).</para></summary>
-    public const int Version = 7;
+    /// <para>7 dropped <c>archify_artifact</c> with Archify (local ADR 0057).</para>
+    /// <para>8 added the <c>rule</c> rows of <c>node_attribute</c>, the id of the
+    /// code rule an invariant names (devbook contract 41), so a rule id is
+    /// queryable from the database.</para></summary>
+    public const int Version = 8;
 
     /// <summary>The embedded resource holding <c>devbook-schema.sql</c>.</summary>
     internal const string DdlResourceName = "Backlog.Infrastructure.Devbook.devbook-schema.sql";

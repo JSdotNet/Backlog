@@ -79,9 +79,11 @@ export const GENERATOR = 'tools/devbook/build-database.mjs';
  *  address them — and `tests`, the `<level>:<runner>:<selector>` identifiers a
  *  chapter is proved by, which name tests rather than chapters — and `source`,
  *  the generated Mermaid file a C4 `image` view draws a component's code from
- *  (devbook contract 39, `c4-graph.mjs`), which only a view node carries. One
- *  row per value, so a reader filters instead of splitting. */
-const LIST_ATTRIBUTES = ['feature-flag', 'roadmap', 'aliases', 'alternatives', 'tests', 'source'];
+ *  (devbook contract 39, `c4-graph.mjs`), which only a view node carries — and
+ *  `rule`, the id of the code rule an invariant names (devbook contract 41),
+ *  which the checker holds to one value. One row per value, so a reader filters
+ *  instead of splitting. */
+const LIST_ATTRIBUTES = ['feature-flag', 'roadmap', 'aliases', 'alternatives', 'tests', 'source', 'rule'];
 
 /** Generated output and vendored trees hold no authored Markdown. `_archify` is
  *  skipped although this repository has none left: other repositories may still
