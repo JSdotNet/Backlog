@@ -1,0 +1,178 @@
+@implements IDisposable
+@inject IServiceProvider Services
+
+@*
+    The Domain view's Behaviour page (.devbook/domain/devbook/features.md#behaviour-view),
+    behind the behaviour-view flag: a context's features, requirements and journeys read
+    as one graph. The context's files come through DomainViewContextFilesPage, the trace
+    table and the journeys' runs through their stores; DomainBehaviourGraph joins them
+    and the library's DomainBehaviourView draws them. A screenshot is read only when
+    its frame is drawn.
+*@
+
+<DomainViewContextFilesPage RepositoryAlias="@RepositoryAlias" SelectedPath="@SelectedPath" Title="Behaviour">
+    <DomainBehaviourView Graph="@GraphOf(context)"
+                         Root="@_root"
+                         RootChanged="root => _root = root"
+                         Open="@Open"
+                         ShotImage="@ShotImageAsync" />
+</DomainViewContextFilesPage>
+
+@code {
+    [Parameter]
+    public string? RepositoryAlias { get; set; }
+
+    /// <summary>The Behaviour row: <c>tasks/@behaviour</c>.</summary>
+    [Parameter]
+    public string? SelectedPath { get; set; }
+
+    /// <summary>A node a followed reference names, by its key — a feature, a
+    /// requirement or a journey, <c>tasks/requirements.md#requirement-…</c>. The page
+    /// opens on the root that lists it, unfolded down to it.</summary>
+    [Parameter]
+    public string? Open { get; set; }
+
+    private DevbookTraceStore? _traces;
+    private DevbookScenarioStore? _scenarios;
+    private IDevbookFolderSource? _folders;
+    private DevbookTraceTable? _trace;
+    private DevbookScenarioCatalog? _catalog;
+    private bool _loaded;
+    private string? _loadedFor;
+    private string? _openSeen;
+    private DomainBehaviourRoot _root;
+    private CancellationTokenSource? _loading;
+    private bool _disposed;
+
+    private (DomainViewContextRead Read, DevbookTraceTable? Trace, DevbookScenarioCatalog? Catalog, DomainBehaviour Graph)? _built;
+
+    protected override void OnInitialized()
+    {
+        // Resolved rather than injected, as the pane resolves its stores: a host
+        // without them draws the graph from the files alone.
+        _traces = Services.GetService<DevbookTraceStore>();
+        _scenarios = Services.GetService<DevbookScenarioStore>();
+        _folders = Services.GetService<IDevbookFolderSource>();
+        if (_traces is not null) _traces.Changed += OnStoreChanged;
+        if (_scenarios is not null) _scenarios.Changed += OnStoreChanged;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!string.Equals(_openSeen, Open, StringComparison.Ordinal))
+        {
+            _openSeen = Open;
+            if (Open is { Length: > 0 } key) _root = RootOf(key);
+        }
+
+        // Read once per repository; a null alias is a repository too, so "loaded"
+        // is its own flag. A store's change clears it.
+        if (_loaded && string.Equals(_loadedFor, RepositoryAlias, StringComparison.Ordinal)) return;
+        _loaded = true;
+        _loadedFor = RepositoryAlias;
+        await LoadAsync();
+    }
+
+    /// <summary>The root a followed reference opens on: the file it names.</summary>
+    private static DomainBehaviourRoot RootOf(string key)
+    {
+        var file = key.Split('#')[0];
+        var name = file[(file.LastIndexOf('/') + 1)..];
+        return name.StartsWith("requirements", StringComparison.OrdinalIgnoreCase) ? DomainBehaviourRoot.Requirements
+            : ScenarioPageParser.IsScenariosFileName(name) ? DomainBehaviourRoot.Journeys
+            : DomainBehaviourRoot.Features;
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading?.Cancel();
+        _loading?.Dispose();
+        var loading = _loading = new CancellationTokenSource();
+        var alias = RepositoryAlias;
+
+        // Read side by side, each failing to its own empty value: a trace that cannot
+        // be read must not cost the journeys, nor a catalog the trace.
+        var trace = _traces is null ? Task.FromResult<DevbookTraceTable?>(null) : OrNullAsync(token => _traces.LoadAsync(alias, token), loading.Token);
+        var catalog = _scenarios is null ? Task.FromResult<DevbookScenarioCatalog?>(null) : OrNullAsync(async token => (DevbookScenarioCatalog?)await _scenarios.LoadAsync(alias, token), loading.Token);
+        await Task.WhenAll(trace, catalog);
+        if (_disposed || loading.IsCancellationRequested) return;
+
+        _trace = trace.Result;
+        _catalog = catalog.Result;
+    }
+
+    /// <summary>A read, or null when it was cancelled or failed: no evidence to read is
+    /// a graph drawn from the files, whose marks stop at linked.</summary>
+    private static async Task<T?> OrNullAsync<T>(Func<CancellationToken, Task<T?>> read, CancellationToken cancellationToken)
+        where T : class
+    {
+        try
+        {
+            return await read(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The graph of what was read, built once per read, trace and catalog.</summary>
+    private DomainBehaviour GraphOf(DomainViewContextRead read)
+    {
+        if (_built is { } built && ReferenceEquals(built.Read, read) && ReferenceEquals(built.Trace, _trace) && ReferenceEquals(built.Catalog, _catalog))
+        {
+            return built.Graph;
+        }
+
+        var slug = (SelectedPath ?? string.Empty).Replace('\\', '/').Trim('/').Split('/')[0];
+        var graph = DomainBehaviourGraph.Build(read.ContextName, slug, read.Files, _trace, _catalog, _folders?.Folders(RepositoryAlias));
+        _built = (read, _trace, _catalog, graph);
+        return graph;
+    }
+
+    /// <summary>A shot's picture, read through the journey's own scenario so a run on
+    /// the evidence branch is fetched first.</summary>
+    private async Task<string?> ShotImageAsync(DomainBehaviourShot shot, CancellationToken cancellationToken)
+    {
+        if (_scenarios is null || _catalog is null || shot.Image is null) return null;
+
+        var scenario = _catalog.Scenarios.FirstOrDefault(candidate =>
+            string.Equals($"{DomainUnits.Normalize(candidate.DomainPath)}#{candidate.Slug}", shot.Journey, StringComparison.Ordinal));
+        if (scenario is null) return null;
+
+        try
+        {
+            return await _scenarios.ImageAsync(scenario, shot.Image, cancellationToken);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private void OnStoreChanged()
+    {
+        if (_disposed) return;
+        _ = InvokeAsync(async () =>
+        {
+            // Read again for the repository already shown; the parameters have not
+            // moved, so the next parameter set keeps what this read.
+            await LoadAsync();
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        _loading?.Cancel();
+        _loading?.Dispose();
+        _loading = null;
+        if (_traces is not null) _traces.Changed -= OnStoreChanged;
+        if (_scenarios is not null) _scenarios.Changed -= OnStoreChanged;
+    }
+}

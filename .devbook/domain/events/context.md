@@ -11,6 +11,8 @@ code: [src/Modules/Events]
 Events keeps the knowledge events a person attends to learn something: what they
 are, whether to go, and what was learned there.
 
+It has no journey: the backlog works without knowledge events, an optional area, so its requirements are proved below the end-to-end level.
+
 Inside the boundary:
 
 - each [Knowledge Event](domain.md#knowledge-event): its dates, place, link, key
@@ -72,7 +74,8 @@ A knowledge event is a document of kind `knowledge-event` on a replica container
 its own, `knowledgeEvents`. An event series rides the same container as kind `event-series`,
 and the `events` switch a desktop last moved as kind `events-area` ([Events area](#events-area)).
 Sync stores and carries the documents and reads none of their fields. Each desktop keeps the person's events in its own store and pushes
-its changes.
+its changes. A removed event travels marked removed, and the first version offers no way to
+bring it back.
 
 - **Writers.** Every desktop of the person may change an event. The latest write
   wins, as for tasks ([Change Precedence](../sync/domain.md#change-precedence)).
@@ -144,7 +147,14 @@ it: the policy reads the date and files the task.
 
 Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0073 §6).
 
-- `EventTools`: `add_knowledge_event`, behind the [`events`](#events-area) flag.
+- `EventTools`: `add_knowledge_event`, behind the [`events`](#events-area) flag. Only the
+  title is required; a call may also name the series, the start and end in ISO 8601, online
+  or a venue, the link, what to learn, the ticket state and the cost. A series name joins the
+  series of that name whatever its case, and an unknown name starts one. A time with no offset
+  takes this desktop's offset for that day, as the pane does. A date not in ISO 8601 or an
+  unknown ticket word is refused before the pane is asked, and a rule the pane refuses comes
+  back with its code. The tool answers the new event's id, title, state, series and dates,
+  and a second identical call adds a second event.
 
 ## Interfaces
 

@@ -82,11 +82,15 @@ public sealed class SettingsDevbookFolderStatusTests
     }
 
     [Fact]
-    public void A_section_whose_folder_is_absent_names_the_path_that_was_looked_at()
+    public void A_location_the_clone_lacks()
     {
+        // Given
         using var settings = RenderSettings(cloneDirectory: CloneDirectory.Empty);
+
+        // When
         OpenRepositoryCard(settings.Component);
 
+        // Then
         var marker = Marker(Row(settings.Component, ".arc42"))!;
         Assert.Equal("Folder not found.", marker.GetAttribute("aria-label"));
         Assert.Contains("devbook-folder__marker--missing", marker.ClassName, StringComparison.Ordinal);

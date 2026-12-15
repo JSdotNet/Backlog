@@ -52,15 +52,22 @@ public sealed class WaitingForScopeTests
         Assert.Equal("3", chip.QuerySelector(".chip__count")?.TextContent);
     }
 
+    /// <summary>Requirement "The Waiting scope lists the soonest follow-up first",
+    /// .devbook/domain/work/requirements.task.md.</summary>
     [Fact]
-    public async Task The_slice_keeps_the_waiting_tasks_soonest_follow_up_first_and_undated_last()
+    public async Task Three_waiting_tasks()
     {
+        // Given waiting tasks with follow-ups on 1 December and 20 November and one with
+        // none, written in an order that is none of those, beside a ticked-off one and
+        // one waiting on nobody
         var (host, undated, later, sooner, ticked, plain) = await FiveAsync();
         using var _host = host;
-
         var pane = host.Render();
+
+        // When the person turns Waiting on
         await pane.Find(Chip).ClickAsync(new());
 
+        // Then the task due a follow-up soonest leads the list, the undated one last
         Assert.Equal("true", pane.Find(Chip).GetAttribute("aria-pressed"));
         Assert.True(host.State.WaitingForOnly);
 
@@ -173,6 +180,25 @@ public sealed class WaitingForScopeTests
         Assert.Null(row.PreviewWaitingFor);
         Assert.DoesNotContain("waiting:", row.RawText, StringComparison.Ordinal);
         Assert.EndsWith("`task` `*medium` `!ready`\n", row.RawText, StringComparison.Ordinal);
+    }
+
+    /// <summary>Requirement "Clearing who clears the follow-up date",
+    /// .devbook/domain/work/requirements.task.md.</summary>
+    [Fact]
+    public async Task Clearing_who()
+    {
+        // Given a task waiting on Jansen Roofing with a follow-up date
+        using var host = await TasksPaneHost.CreateAsync();
+        var row = await host.WriteEntryAsync("# Fix the roof\n`task` `!ready` `waiting:Jansen Roofing` `followup:2099-11-20`\n");
+        var pane = host.Render();
+
+        // When the person clears who it waits on
+        await pane.Find("[data-testid='entry-action-waiting-clear']").ClickAsync(new());
+
+        // Then the task has no follow-up date
+        Assert.Null(row.PreviewWaitingFor?.FollowUpOn);
+        Assert.DoesNotContain("followup:", row.RawText, StringComparison.Ordinal);
+        Assert.Empty(pane.FindAll("[data-testid='entry-action-followup-on']"));
     }
 
     /// <summary>A passed follow-up date reads overdue, as a passed reminder does: in

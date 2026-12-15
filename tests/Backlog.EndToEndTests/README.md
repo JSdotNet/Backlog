@@ -110,6 +110,21 @@ Layout page (`ui-storybook`, `/layout`). It needs only `ui-storybook` and writes
 | `A_tab_the_keyboard_moves_to_is_wholly_in_view` | At 390 × 844, in *A strip narrower than its tabs*, each tab ArrowRight reaches, then Home, End and ArrowLeft, has the focus and sticks out of the strip by less than 1 px. |
 | `A_tab_in_a_row_that_scrolls_around_the_strip_is_wholly_in_view` | The same walk in the story's second strip, where the row around the tabs and a trailing link scrolls rather than the tablist — as the dashboard's and the tools pane's do. |
 
+`SyncDirectionKeysTests` and `StageChipsTests` prove the design requirements of
+`.devbook/design/accessibility.md` and `.devbook/design/effort-and-mode-chips.md` on the
+storybook, one test per scenario, each listed under its requirement's `tests`. They open
+the page through `Storybook`, need only `ui-storybook`, and write nothing:
+
+| Test | Proves |
+| --- | --- |
+| `An_arrow_states_its_direction` | On `/devbook/state`, ArrowRight on the inheriting sync picker states `push`, raises one pick, and leaves the focus on the picker. |
+| `A_held_arrow_states_once` | ArrowUp held through four repeats states `report` and raises one pick. |
+| `A_modified_arrow_is_not_the_picker_s` | Alt, Ctrl, Shift and Meta with ArrowLeft raise nothing; the plain ArrowRight after them is the one pick. |
+| `Effort_not_recorded` | On `/session-list`, *A stage list*'s Scope row, which recorded no effort, holds no effort chip and no "unknown". |
+| `Effort_recorded` | Implement's row holds one effort chip reading `high` in the `high` treatment. |
+| `Modes_compared_without_colour` | With the page in greyscale, inline has no outline, delegate a solid one, fork a dashed one, and gate is the one filled box: four distinct shapes. |
+| `Mode_named_for_assistive_technology` | The delegate chip is an image named "delegate: Handed to a sub-agent". |
+
 ## Running
 
 Docker must be running: the setup starts the Cosmos and storage emulators with the rest of

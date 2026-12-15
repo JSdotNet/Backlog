@@ -132,3 +132,49 @@ Agents reach this context through the [MCP channel](../../arc42/05-building-bloc
 - `SessionRequestTools`: `claim_session_request`, `mark_session_request`, `list_session_requests`, `claim_delivery`, `mark_delivery` and `list_deliveries`, behind the [`session-requests`](#session-requests) flag (local ADRs 0038, 0041).
 
 Every group but `SessionRequestTools` is behind the [`sessions`](#sessions-area) flag. `TrackerTools`, a [Work](../work/context.md#over-mcp) group, composes the two contexts: its `link_session` tells this context's request queue that a session picked an entry up.
+
+**Reading an environment.**
+
+- The Claude desktop app's store is read once per reading, before the agents; it alone
+  says which Claude sessions the app holds open. A store that fails to read puts
+  "Claude desktop app" on the unreadable sources and the Claude sessions answer
+  unstamped; a malformed record costs only itself, and a missing store means no desktop app.
+- Liveness is assessed last, per session, against one clock per reading.
+- An open list reads the Loop Register again every 30 seconds while it holds a loop session.
+  Records arriving from another machine change nothing on screen until the list is read again.
+
+**Claude Code telemetry.**
+
+Claude Code sends its OpenTelemetry logs to `/v1/logs` on the MCP listener's port (local
+ADR 0024). Settings' **Claude Code** page shows the `env` block to merge into the user-level
+`~/.claude/settings.json`: telemetry on, the OTLP logs exporter and endpoint, an
+`otelHeadersHelper` that fetches a short-lived token for the Telemetry grant, and
+`OTEL_LOG_TOOL_DETAILS=1` so a request names its sub-agent and skill. Prompt and response
+events stay off. `.claude/skills/run-backlog/SKILL.md` has the exact keys and the check.
+
+**Run usage for reports.**
+
+`list_run_usage` answers a window of runs, the last seven days by default. A run is placed in
+the repository it named, else its session's, else its linked work's; a run nothing places is
+kept with no repository. The run a session drives is not handed these figures through the
+delivery surface. The `backlog-tools` weekly cost analysis reads it.
+
+**Scheduled runs.**
+
+A `backlog-tools` hook reports a scheduled run's start through `report_schedule_run`, and
+another its finish with its verdict and any Needs-you lines, a failure with its error line, or a
+skip naming the run that holds it (local ADR 0051).
+
+**The session queue.**
+
+While the `session-requests` flag is on the app reads the queue every five seconds, because a
+dispatcher moves a request without telling it; the same read keeps the count, the ages and the
+no-dispatcher warning current. The pause and the order are kept on this machine. The warning
+names `/loop /backlog-tools:dispatch-sessions` in a pinned Claude Desktop session as the remedy.
+
+**Linked work in a task's side panel.**
+
+Linking from the side panel writes the same record as the `link_session` and `link_change`
+tools. A linked pull request the open read did not list is read by number, at most
+twenty-five numbers a query: a merged one once, kept on this device; a closed or open one again
+at most once a minute. The side panel starts no read of its own.

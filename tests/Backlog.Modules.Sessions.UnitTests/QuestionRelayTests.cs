@@ -43,7 +43,7 @@ public sealed class QuestionRelayTests : IDisposable
     public void Dispose() => GC.SuppressFinalize(this);
 
     [Fact]
-    public async Task Asked_while_away_it_is_routed_to_backlog_and_published_at_once()
+    public async Task A_question_asked_while_away_is_routed_to_backlog_and_published_at_once()
     {
         _presence.IsAway = true;
 
@@ -452,14 +452,19 @@ public sealed class QuestionRelayTests : IDisposable
     }
 
     [Fact]
-    public async Task An_answer_in_the_session_after_backlog_answered_withdraws_the_delivery_quietly()
+    public async Task Answered_in_the_session_after_Backlog_answered()
     {
+        // Given a question dialog open in the session, answered on the phone, whose delivery is still Pending
         _presence.IsAway = true;
         var asked = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", "toolu_1", [Pick], Ct)).Value).Value;
         await _relay.HandleAnswerAsync(Answer(asked, 0, ["option-1"]), Ct);
+        Assert.Equal(AnswerDeliveryState.Pending, (await _relay.GetAsync(asked.Id, Ct))!.Delivery);
 
+        // When the person answers the dialog in the session
         var closed = await _relay.CloseAsync(asked.Id, WaitingQuestionCloseReason.AnsweredInSession, [new RelayAnswer(["Postgres"])], Ct);
 
+        // Then the question stays Answered with the phone's answers
+        // And no delivery is sent to the session
         var ok = Assert.IsType<Ok<WaitingQuestion>>(closed.Value);
         Assert.Equal(WaitingQuestionState.Answered, ok.Value.State);
         Assert.Null(ok.Value.Delivery);
@@ -610,16 +615,171 @@ public sealed class QuestionRelayTests : IDisposable
     }
 
     [Fact]
-    public async Task With_notifications_unavailable_nothing_is_registered()
+    public async Task The_flag_is_off()
     {
+        // Given the notifications flag is off, with the person away so a relay that was on
+        // would publish at once
+        _presence.IsAway = true;
         var off = new QuestionRelay(_store, _presence, () => NotifyAfter, () => _notifications, _clock, available: () => false);
 
+        // When a session's hook calls ask with its session id, and the escalation sweeps
         var asked = await off.AskAsync("session-1", "toolu_1", [Pick], Ct);
+        var escalated = await off.EscalateDueAsync(Ct);
 
+        // Then ask answers that notifications are not available, and nothing is registered or published
         var error = Assert.IsType<Error>(asked.Value);
         Assert.Equal("notifications.not_available", error.Code);
         Assert.Empty(await _store.ListAsync(cancellationToken: Ct));
-        Assert.Equal(0, await off.EscalateDueAsync(Ct));
+        Assert.Equal(0, escalated);
+        Assert.Empty(_notifications.Published);
+        // And the session asks in place: the hook's part, linked beside this test as
+        // AskBacklogScriptTests.Pre_lets_the_dialog_open_when_ask_is_refused
+    }
+
+    // --- The relay requirements, case by case ----------------------------------------------
+
+    /// <summary>A relay over the real presence rule, reading <paramref name="input"/>, with
+    /// the default ten minutes "away after".</summary>
+    private QuestionRelay Relay(Input input) =>
+        new(_store, new Presence(input, new SessionPrompts(_clock), () => PresenceSettings.Default.AwayAfter, _clock), () => NotifyAfter, () => _notifications, _clock);
+
+    private static readonly RelayQuestion Prose = RelayQuestion.Prose("Should the cache live beside the database?");
+
+    [Fact]
+    public async Task The_person_left_the_desk()
+    {
+        // Given no input on the desktop for 12 minutes
+        var relay = Relay(new Input { LastInputAt = Noon - TimeSpan.FromMinutes(12) });
+
+        // When a Claude session asks a question through ask
+        var asked = Assert.IsType<Ok<WaitingQuestion>>((await relay.AskAsync("session-1", null, [Prose], Ct)).Value).Value;
+
+        // Then the question is Notified
+        Assert.Equal(WaitingQuestionState.Notified, asked.State);
+        // And a notification about the session is published
+        var (_, draft) = Assert.Single(_notifications.Published);
+        Assert.Equal(new NotificationSubject("sessions", "session", "session-1"), draft.Subject);
+        // And ask answers the route backlog
+        Assert.Equal(WaitingQuestionRoute.Backlog, asked.Route);
+    }
+
+    [Fact]
+    public async Task The_screen_is_locked()
+    {
+        // Given the screen of the desktop is locked
+        var relay = Relay(new Input { LastInputAt = Noon, IsScreenLocked = true });
+
+        // When a session asks a question
+        var asked = Assert.IsType<Ok<WaitingQuestion>>((await relay.AskAsync("session-1", null, [Prose], Ct)).Value).Value;
+
+        // Then the question is Notified at once
+        Assert.Equal(WaitingQuestionState.Notified, asked.State);
+        Assert.Single(_notifications.Published);
+    }
+
+    [Fact]
+    public async Task Answered_in_time()
+    {
+        // Given the person typed a minute ago and a session opens a question dialog
+        var relay = Relay(new Input { LastInputAt = Noon - TimeSpan.FromMinutes(1) });
+        var asked = Assert.IsType<Ok<WaitingQuestion>>((await relay.AskAsync("session-1", "toolu_1", [Pick], Ct)).Value).Value;
+
+        // When the person answers the dialog after five minutes, and the escalation's time
+        // comes around after it
+        _clock.Advance(TimeSpan.FromMinutes(5));
+        await relay.CloseAsync(asked.Id, WaitingQuestionCloseReason.AnsweredInSession, [new RelayAnswer(["SQLite"])], Ct);
+        _clock.Advance(NotifyAfter);
+        await relay.EscalateDueAsync(Ct);
+
+        // Then the question is Answered
+        Assert.Equal(WaitingQuestionState.Answered, (await relay.GetAsync(asked.Id, Ct))!.State);
+        // And nothing is published
+        Assert.Empty(_notifications.Published);
+    }
+
+    [Fact]
+    public async Task Left_open()
+    {
+        // Given the person typed a minute ago and a session asks in prose
+        var relay = Relay(new Input { LastInputAt = Noon - TimeSpan.FromMinutes(1) });
+        var asked = Assert.IsType<Ok<WaitingQuestion>>((await relay.AskAsync("session-1", null, [Prose], Ct)).Value).Value;
+        Assert.Equal(WaitingQuestionState.InSession, asked.State);
+
+        // When 15 minutes pass with no answer
+        using var escalation = new QuestionRelayEscalation(relay, _clock);
+        _clock.Advance(TimeSpan.FromMinutes(15));
+        await escalation.Idle;
+
+        // Then the question is Notified and a notification about the session is published
+        Assert.Equal(WaitingQuestionState.Notified, (await relay.GetAsync(asked.Id, Ct))!.State);
+        var (_, draft) = Assert.Single(_notifications.Published);
+        Assert.Equal(new NotificationSubject("sessions", "session", "session-1"), draft.Subject);
+    }
+
+    [Fact]
+    public async Task Back_at_the_desk()
+    {
+        // Given a question was Notified while the person was away
+        var input = new Input { LastInputAt = Noon - TimeSpan.FromMinutes(12) };
+        var relay = Relay(input);
+        var asked = Assert.IsType<Ok<WaitingQuestion>>((await relay.AskAsync("session-1", null, [Prose], Ct)).Value).Value;
+        Assert.Equal(WaitingQuestionState.Notified, asked.State);
+
+        // When the person moves the mouse and opens Backlog
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        input.LastInputAt = _clock.GetUtcNow();
+        await relay.EscalateDueAsync(Ct);
+        var opened = await relay.GetAsync(asked.Id, Ct);
+
+        // Then the question stays Notified and its notification stays Open
+        Assert.Equal(WaitingQuestionState.Notified, opened!.State);
+        Assert.Empty(_notifications.ClosedById);
+        Assert.Empty(_notifications.Closed);
+    }
+
+    [Fact]
+    public async Task Answered_at_the_desk_after_it_was_notified()
+    {
+        // Given a Notified prose question
+        _presence.IsAway = true;
+        var asked = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", null, [Prose], Ct)).Value).Value;
+        Assert.Equal(WaitingQuestionState.Notified, asked.State);
+
+        // When the person types the answer into the session
+        var closed = await _relay.CloseAsync(asked.Id, WaitingQuestionCloseReason.AnsweredInSession, [RelayAnswer.Open("Yes, beside it")], Ct);
+
+        // Then the question is Answered
+        var ok = Assert.IsType<Ok<WaitingQuestion>>(closed.Value);
+        Assert.Equal(WaitingQuestionState.Answered, ok.Value.State);
+        // And its notification closes showing it was answered in the session
+        Assert.Equal([(asked.NotificationIds[0], "Answered in the session: Yes, beside it")], _notifications.ClosedById);
+        // And no delivery is made
+        Assert.Null(ok.Value.Delivery);
+        Assert.Empty(WaitingQuestions.DueDeliveries(await _store.ListAsync(cancellationToken: Ct), _clock.GetUtcNow()));
+    }
+
+    [Fact]
+    public async Task Asked_while_away()
+    {
+        // Given the person is away
+        var relay = Relay(new Input { LastInputAt = Noon - TimeSpan.FromMinutes(12) });
+
+        // When a session opens a question dialog with two questions and its hook registers them through ask
+        var asked = Assert.IsType<Ok<WaitingQuestion>>((await relay.AskAsync("session-1", "toolu_1", [Pick, Tags], Ct)).Value).Value;
+
+        // Then the dialog opens in the session (the hook's part: AskBacklogScriptTests)
+        // And the question is Notified with one notification per question
+        Assert.Equal(WaitingQuestionState.Notified, asked.State);
+        Assert.Equal(2, asked.NotificationIds.Count);
+        Assert.Equal(2, _notifications.Published.Count);
+    }
+
+    /// <summary>The platform's input reading, set by the test.</summary>
+    private sealed class Input : IInputActivity
+    {
+        public DateTimeOffset? LastInputAt { get; set; }
+
+        public bool IsScreenLocked { get; set; }
     }
 
     [Fact]

@@ -471,24 +471,36 @@ public sealed class MyDayScopeTests
         Assert.DoesNotContain("10:45", pane.Find(Card(carried)).TextContent, StringComparison.Ordinal);
     }
 
-    /// <summary>Taking a carried task out clears its stamp and writes nothing
-    /// else.</summary>
+    /// <summary>Requirement "An unfinished task carries over when My Day is kept",
+    /// .devbook/domain/work/requirements.task.md: taking a carried task out clears its
+    /// stamp and writes nothing else.</summary>
     [Fact]
-    public async Task With_the_switch_off_removing_a_carried_task_clears_only_its_stamp()
+    public async Task Taking_a_carried_task_out()
     {
+        // Given Clear My Day overnight is off and a carried task is in today's My Day on
+        // the desktop, beside another carried task and one picked today
         using var host = await TasksPaneHost.CreateAsync();
         Assert.Null(host.MyDay.SetClearsOvernight(false));
-
+        var todays = await host.WriteEntryAsync($"# Provision the box\n`task` `!ready` `@backlog` `myday:{Token(Today)}`\n");
+        var other = await host.WriteEntryAsync($"# Book the room\n`task` `!ready` `@backlog` `myday:{Token(Yesterday)}`\n");
         var carried = await host.WriteEntryAsync($"# Deploy it\n`task` `!ready` `@backlog` `myday:{Token(Yesterday)}`\n\nShip it.\n");
+        await host.State.SelectAsync(null);
         var saved = carried.RawText;
-        Assert.Contains($" `myday:{Token(Yesterday)}`", saved, StringComparison.Ordinal);
-
+        var others = (todays.RawText, other.RawText);
         var pane = host.Render();
-        await pane.Find("[data-testid='entry-action-myday-set']").ClickAsync(new());
+        await pane.Find(Chip).ClickAsync(new());
+        Assert.Contains(carried, host.State.FilteredRows);
 
+        // When the reader chooses Remove from My Day on it
+        await OpenMenuAsync(pane, carried);
+        Assert.Equal("Remove from My Day", MenuLabel(pane, "myday"));
+        await pane.Find("[data-testid='entry-menu-item-myday']").ClickAsync(new());
+
+        // Then the task leaves My Day with its myday: date cleared, and no other task changes
         Assert.Null(carried.PreviewInMyDayOn);
         Assert.Equal(saved.Replace($" `myday:{Token(Yesterday)}`", string.Empty, StringComparison.Ordinal), carried.RawText);
-        Assert.Contains("Add to My Day", pane.Find("[data-testid='entry-action-myday']").TextContent, StringComparison.Ordinal);
+        Assert.Equal([todays, other], host.State.FilteredRows);
+        Assert.Equal(others, (todays.RawText, other.RawText));
     }
 
     /// <summary>The switch moved with the list on screen — here, or in a copy a sync

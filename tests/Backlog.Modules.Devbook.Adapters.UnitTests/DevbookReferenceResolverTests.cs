@@ -670,17 +670,24 @@ public sealed class DevbookReferenceResolverTests : IDisposable
         Assert.True(ScenarioAcceptance.From([answer]).IsProved);
     }
 
-    /// <summary>A part that passed on a page edited since is stale, not passed — so
-    /// the entry is not proved.</summary>
+    /// <summary>Requirement "A part passes only on the journey as it stands",
+    /// .devbook/domain/work/requirements.task.md. A part that passed on a page edited
+    /// since is stale, not passed — so the entry is not proved — and carries no step.
+    /// The open task lists its parts from this answer.</summary>
     [Fact]
-    public async Task A_run_on_an_older_signature_makes_every_part_stale()
+    public async Task A_journey_edited_since_its_run()
     {
+        // Given a part whose last run passed before its journey was edited: the run
+        // recorded a signature the journey no longer has
         Write(ScenarioPagePath, ScenarioMarkdown);
         WriteRun("00000000", "passed", "passed");
 
+        // When the open task lists its parts
         var answer = await ResolveOne(ScenarioPagePath);
 
+        // Then the part reads stale and shows no step
         Assert.All(answer.ScenarioParts, part => Assert.Equal(ScenarioPartState.Stale, part.State));
+        Assert.All(answer.ScenarioParts, part => Assert.Null(part.FailedStep));
         Assert.False(ScenarioAcceptance.From([answer]).IsProved);
     }
 

@@ -58,6 +58,17 @@ public static class DevbookFeatures
     /// </para></summary>
     public const string Status = "devbook-status";
 
+    /// <summary>Read a bounded context's features, requirements and journeys as one
+    /// graph: one Behaviour row per context in the Domain menu in place of its
+    /// Features and Requirements rows
+    /// (<c>.devbook/domain/devbook/context.md#behaviour-view</c>).
+    /// <para>
+    /// A devbook key by the same rule as its neighbours: what it switches is a way
+    /// of reading the Domain area. Its own key, never the retired
+    /// <c>devbook-domain-view</c>, whose string a settings file may still hold.
+    /// </para></summary>
+    public const string BehaviourView = "behaviour-view";
+
     /// <summary>Map the Brain and every registered devbook as brains in one
     /// full-window atlas (<c>.devbook/domain/brain/context.md#lobes-atlas</c>).
     /// <para>

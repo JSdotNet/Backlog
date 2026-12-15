@@ -1132,24 +1132,25 @@ public sealed class TasksBulkEditTests
 
     // --- Tags (AC2, AC3) ---------------------------------------------------
 
-    /// <summary>Tags are added rather than replaced, which is the one field where
-    /// that is the whole point: a bulk edit that wrote the picked set would take
-    /// every other tag off every row, and tags are how this backlog is
-    /// cross-cut.</summary>
+    /// <summary>Requirement "Bulk tags add or withdraw without replacing",
+    /// .devbook/domain/work/requirements.task.md. Tags are added rather than
+    /// replaced, which is the one field where that is the whole point: a bulk edit
+    /// that wrote the picked set would take every other tag off every row, and tags
+    /// are how this backlog is cross-cut.</summary>
     [Fact]
-    public async Task Adding_tags_leaves_each_rows_own_tags_where_they_were()
+    public async Task Adding_a_tag()
     {
+        // Given two selected tasks with different tags
         using var host = await TasksPaneHost.CreateAsync();
         var (pane, one, two) = await TwoPickedAsync(host);
 
-        await AddPickedTagAsync(pane, "q4");
+        // When the person adds the tag review
+        await AddPickedTagAsync(pane, "review");
         await pane.Find("[data-testid='bulk-tags-apply']").ClickAsync(new());
 
-        Assert.Contains("`#q4`", one.RawText, StringComparison.Ordinal);
-        Assert.Contains("`#q4`", two.RawText, StringComparison.Ordinal);
-
-        Assert.Contains("`#infra`", one.RawText, StringComparison.Ordinal);
-        Assert.Contains("`#writing`", two.RawText, StringComparison.Ordinal);
+        // Then each task holds its own tags and review
+        Assert.Equal(["infra", "review"], one.PreviewTags.Order(StringComparer.Ordinal));
+        Assert.Equal(["review", "writing"], two.PreviewTags.Order(StringComparer.Ordinal));
     }
 
     /// <summary>Removing takes one named tag off every row and nothing else. The
@@ -1314,6 +1315,29 @@ public sealed class TasksBulkEditTests
         Assert.Equal(EntryStatus.Ready, two.PreviewStatus);
     }
 
+    /// <summary>Requirement "A bulk change sets only its field",
+    /// .devbook/domain/work/requirements.task.md.</summary>
+    [Fact]
+    public async Task One_task_already_high()
+    {
+        // Given three selected tasks, one of them already high priority
+        using var host = await TasksPaneHost.CreateAsync();
+        var (pane, one, two) = await TwoPickedAsync(host);
+        var three = await host.WriteEntryAsync("# Order the cables\n`task` `*medium` `!ready` `#infra`\n");
+        await host.State.SelectAsync(null);
+        await PickAsync(pane, three);
+        var untouched = one.RawText;
+
+        // When the person sets the priority to high
+        var priority = await OpenSelectAsync(pane, "priority");
+        await priority.ChangeAsync(new() { Value = nameof(Priority.High) });
+
+        // Then two tasks are reported changed and one unchanged
+        Assert.Equal("2 tasks updated, 1 already up to date.", Result(host));
+        Assert.Equal(untouched, one.RawText);
+        Assert.Equal([Priority.High, Priority.High, Priority.High], new[] { one, two, three }.Select(row => row.PreviewPriority));
+    }
+
     /// <summary>A failure is a value, never a throw
     /// (<c>.devbook/arc42/adr/guidelines/0004-result-objects-for-expected-failures.md</c>).
     /// A row whose text no longer parses to a title is the failure the module
@@ -1341,6 +1365,39 @@ public sealed class TasksBulkEditTests
         Assert.Single(outcome.Failures);
         Assert.Equal(two.TaskId, outcome.Failures[0].Id);
         Assert.NotEqual(string.Empty, outcome.Failures[0].Error.Code);
+    }
+
+    /// <summary>A bulk save is pinned to the version each row was read at, as a
+    /// single save is: a task another device saved since the list read it is
+    /// refused rather than written over, and the rest of the batch still lands.</summary>
+    [Fact]
+    public async Task One_task_changed_elsewhere()
+    {
+        // Given three selected tasks, one changed on another device meanwhile
+        using var host = await TasksPaneHost.CreateAsync();
+        var one = await host.WriteEntryAsync(First);
+        var two = await host.WriteEntryAsync(Second);
+        var three = await host.WriteEntryAsync("# Order the cables\n`task` `*medium` `!ready` `#infra`\n");
+        await host.State.SelectAsync(null);
+        host.State.SetSelection([one.TaskId, two.TaskId, three.TaskId]);
+
+        var elsewhere = host.EntriesElsewhere();
+        var token = TestContext.Current.CancellationToken;
+        var theirs = (await elsewhere.ListAsync(token)).Single(entry => entry.Id == three.Id);
+        var theirText = EntryTextParser.ToRawText(theirs) + "\nOrdered from the other supplier.\n";
+        Assert.IsType<Ok<SavedTaskDto>>((await elsewhere.SaveFromTextAsync(theirs.Id, theirText, theirs.Order, cancellationToken: token)).Value);
+
+        // When the person sets their status
+        var outcome = await host.State.BulkChangeStatusAsync(EntryStatus.InProgress);
+
+        // Then two tasks change and the outcome names the third as not saved
+        Assert.Equal(2, outcome.Updated);
+        var failure = Assert.Single(outcome.Failures);
+        Assert.Equal(three.TaskId, failure.Id);
+        Assert.Equal("Order the cables", failure.Title);
+
+        var stored = (await elsewhere.ListAsync(token)).Single(entry => entry.Id == three.Id);
+        Assert.Contains("Ordered from the other supplier.", EntryTextParser.ToRawText(stored), StringComparison.Ordinal);
     }
 
     [Fact]

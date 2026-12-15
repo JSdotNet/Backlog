@@ -1217,27 +1217,38 @@ public sealed class TagFilterTests
         Assert.Equal(["+alpha", "+zeta"], host.State.TagFilters.Select(option => option.Value));
     }
 
-    /// <summary>On the rendered strip: pressing a plan that is not first makes its pair
-    /// — the chip and its copy — the strip's first child, the one components.js reserves
-    /// width for, whatever casing it was pressed in.</summary>
+    /// <summary>Requirement "A pressed plan leads the tag strip with its copy",
+    /// .devbook/domain/work/requirements.task.md. On the rendered strip: pressing a plan
+    /// that is not first makes its pair — the chip and its copy — the strip's first child,
+    /// the one components.js reserves width for, and hands the focus back to the chip.</summary>
     [Fact]
-    public async Task Pressing_a_plan_further_along_the_strip_leads_it_with_its_copy()
+    public async Task Pressing_a_plan_further_along()
     {
+        // Given a plan chip further along the strip, not first
         var (host, _, _, _, _) = await PlansAsync();
         using var _host = host;
+        host.Context.JSInterop.SetupVoid("backlogFocusTagChip", _ => true);
         var pane = host.Render();
 
-        var before = pane.FindAll($"#tag-filter-strip > {Chip}").Select(chip => chip.TextContent).ToList();
-        Assert.True(before.FindIndex(text => text.StartsWith("+roadmap-import", StringComparison.Ordinal)) > 0);
+        var before = pane.FindAll($"#tag-filter-strip > {Chip}").ToList();
+        var at = before.FindIndex(chip => chip.TextContent.StartsWith("+roadmap-import", StringComparison.Ordinal));
+        Assert.True(at > 0);
+        var id = before[at].Id;
 
-        host.State.ToggleTagFilter("+Roadmap-Import");
-        pane.Render();
+        // When the person presses it
+        before[at].Click();
 
-        var lead = pane.Find("#tag-filter-strip").FirstElementChild!;
-        Assert.Equal("tag-filter-plan-pair", lead.GetAttribute("data-testid"));
-        Assert.StartsWith("+roadmap-import", lead.FirstElementChild!.TextContent, StringComparison.Ordinal);
-        Assert.Equal("true", lead.FirstElementChild!.GetAttribute("aria-pressed"));
-        Assert.NotNull(lead.QuerySelector("[data-testid='tag-filter-copy-plan']"));
+        // Then it moves to the front with its copy and keeps the focus
+        pane.WaitForAssertion(() =>
+        {
+            var lead = pane.Find("#tag-filter-strip").FirstElementChild!;
+            Assert.Equal("tag-filter-plan-pair", lead.GetAttribute("data-testid"));
+            Assert.StartsWith("+roadmap-import", lead.FirstElementChild!.TextContent, StringComparison.Ordinal);
+            Assert.Equal("true", lead.FirstElementChild!.GetAttribute("aria-pressed"));
+            Assert.NotNull(lead.QuerySelector("[data-testid='tag-filter-copy-plan']"));
+            Assert.Equal(id, lead.FirstElementChild!.Id);
+            Assert.Equal(id, host.Context.JSInterop.Invocations["backlogFocusTagChip"][^1].Arguments[0]);
+        });
     }
 
     /// <summary>The pressed plan takes the lead from "No plan" too, which follows it

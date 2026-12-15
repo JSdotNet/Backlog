@@ -349,6 +349,66 @@ public sealed class SessionQueueColumnTests
         Assert.Contains("session-queue-column__dot--unheard", pane.Find(".session-queue-column__dot").ClassList);
     }
 
+    // --- The sessions requirements, case by case ------------------------------------
+
+    [Fact]
+    public async Task A_wide_pane()
+    {
+        // Given a 90rem pane with a waiting question, a Started request, a Requested one and a merge today
+        var seeded = await SeedAsync();
+        using var _host = seeded.Host;
+        var now = seeded.Clock.GetUtcNow();
+        seeded.Attention.Answer = new([new SessionQueueQuestion(Guid.NewGuid(), "session-1", "Offer the client accounts too?", now.AddMinutes(-4))], new SessionQueueSlots(1, 3));
+        var landed = await seeded.Host.WriteEntryAsync($"# Ship the tray\n`prompt` `!done` `completed:{Token(Today)}`\n");
+        landed.PullRequestStates = new Dictionary<EntryPullRequestLink, LinkedPullRequestState> { [new(Backlog, 1841)] = LinkedPullRequestState.Merged };
+        await seeded.Host.State.SelectAsync(null);
+        seeded.Queue.Open[seeded.Report.Id!.Value] = new EntrySessionRequest(Guid.NewGuid(), EntrySessionRequestState.Started, Backlog, now.AddMinutes(-9));
+        seeded.Queue.Open[seeded.Export.Id!.Value] = new EntrySessionRequest(Guid.NewGuid(), EntrySessionRequestState.Requested, Backlog, now.AddMinutes(-5), 0);
+
+        // When the person opens Tasks, and the list's width script reports the 90rem column
+        // against the width it folds at (the pane takes its width only as that word)
+        var pane = RenderWithoutPlan(seeded.Host);
+        await pane.InvokeAsync(() => pane.Instance.ListNarrowChangedAsync(90 <= TasksPane.ListNarrowRem));
+
+        // Then the docked column lists them in turn under Needs you, Running, Up next and Landed today
+        pane.WaitForAssertion(() => Assert.Equal(
+            ["session-queue-needs", "session-queue-running", "session-queue-next", "session-queue-landed", "session-queue-agents"],
+            Column(pane).QuerySelectorAll("section[data-testid]").Select(section => section.GetAttribute("data-testid"))));
+        Assert.Contains("Offer the client accounts too?", pane.Find("[data-testid='session-queue-needs'] [data-testid='session-queue-question']").TextContent, StringComparison.Ordinal);
+        Assert.Equal("Fix the report", pane.Find("[data-testid='session-queue-running'] [data-testid='session-queue-jump']").TextContent.Trim());
+        Assert.Equal("Add the export", pane.Find("[data-testid='session-queue-next'] [data-testid='session-queue-jump']").TextContent.Trim());
+        Assert.Equal("Ship the tray · PR #1841 merged", Normalise(pane.Find("[data-testid='session-queue-landed-select']").TextContent));
+        // And the question offers Answer
+        Assert.NotNull(pane.Find("[data-testid='session-queue-needs'] [data-testid='session-queue-answer']"));
+    }
+
+    [Fact]
+    public async Task A_narrow_pane()
+    {
+        // Given the docked column is shown
+        var seeded = await SeedAsync();
+        using var _host = seeded.Host;
+        var now = seeded.Clock.GetUtcNow();
+        seeded.Queue.Open[seeded.Report.Id!.Value] = new EntrySessionRequest(Guid.NewGuid(), EntrySessionRequestState.Started, Backlog, now.AddMinutes(-9));
+        seeded.Queue.Open[seeded.Export.Id!.Value] = new EntrySessionRequest(Guid.NewGuid(), EntrySessionRequestState.Requested, Backlog, now.AddMinutes(-5), 0);
+        var pane = RenderWithoutPlan(seeded.Host);
+        Column(pane);
+
+        // When the pane narrows to 48rem, as the list's width script reports it
+        await pane.InvokeAsync(() => pane.Instance.ListNarrowChangedAsync(48 <= TasksPane.ListNarrowRem));
+
+        // Then the column is gone
+        pane.WaitForAssertion(() => Assert.Empty(pane.FindAll("[data-testid='session-queue-column']")));
+        // And the filter bar ends in the session queue button, whose popover lists the same requests
+        var trigger = pane.Find("[data-testid='session-queue-button']");
+        Assert.Equal("filter-group filter-group--queue", trigger.ParentElement!.ParentElement!.GetAttribute("class"));
+        trigger.Click();
+        pane.WaitForElement("[data-testid='session-queue-panel']");
+        Assert.Equal(
+            ["Fix the report", "Add the export"],
+            pane.FindAll("[data-testid='session-queue-row'] [data-testid='session-queue-jump']").Select(jump => jump.TextContent.Trim()));
+    }
+
     // --- Selecting an item filters the list -----------------------------------------
 
     [Fact]

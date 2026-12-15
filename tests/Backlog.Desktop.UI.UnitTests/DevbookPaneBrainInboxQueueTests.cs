@@ -17,7 +17,7 @@ public sealed class DevbookPaneBrainInboxQueueTests
 
     private const string Capture = "get new running shoes before december\n";
 
-    private static (DevbookPaneBrainHarness Harness, IRenderedComponent<DevbookPane> Pane, RecordingPickup Pickup) Open(bool inbox = true, string meeting = Meeting)
+    private static (DevbookPaneBrainHarness Harness, IRenderedComponent<DevbookPane> Pane, RecordingPickup Pickup) Open(bool inbox = true, string meeting = Meeting, TimeSpan? slowReRead = null)
     {
         var harness = DevbookPaneBrainHarness.Create();
         harness.WriteNote("_inbox/amsterdam/meeting 01-10-2026.md", meeting);
@@ -27,7 +27,11 @@ public sealed class DevbookPaneBrainInboxQueueTests
 
         var pickup = new RecordingPickup();
         harness.Context.Services.AddSingleton<IBrainPickup>(pickup);
-        if (inbox) harness.Context.Services.AddSingleton<IBrainInbox>(new BrainInbox(harness.Brain));
+        if (inbox)
+        {
+            IBrainInbox real = new BrainInbox(harness.Brain);
+            harness.Context.Services.AddSingleton(slowReRead is { } delay ? new SlowReReadInbox(real, delay) : real);
+        }
 
         var component = harness.RenderBrain();
         return (harness, component, pickup);
@@ -251,6 +255,29 @@ public sealed class DevbookPaneBrainInboxQueueTests
         });
     }
 
+    /// <summary>
+    /// The move raises the Brain's change, so the pane reads its menu again and
+    /// hands the queue the inbox's next note while the queue is still reading the
+    /// inbox again. That hand-over picks the note the queue was about to pick; it
+    /// must not wipe what the move said. The re-read is held back here so the
+    /// hand-over always lands inside it, as it does by chance on a slow disk.
+    /// </summary>
+    [Fact]
+    public async Task File_it_keeps_its_status_when_the_pane_hands_over_the_next_note_mid_move()
+    {
+        var (harness, component, _) = Open(slowReRead: TimeSpan.FromMilliseconds(500));
+        await using var _ = harness;
+        component.WaitForAssertion(() => Assert.False(component.Find("[data-testid='brain-inbox-file']").HasAttribute("disabled")));
+
+        component.Find("[data-testid='brain-inbox-file']").Click();
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal("get new running shoes before december", component.Find("[data-testid='brain-inbox-title']").TextContent.Trim());
+            Assert.Contains("Filed at areas/work/meeting 01-10-2026.md.", component.Find("[data-testid='brain-inbox-status']").TextContent, StringComparison.Ordinal);
+        });
+    }
+
     [Fact]
     public async Task A_note_with_no_tasks_repoints_none()
     {
@@ -316,6 +343,36 @@ public sealed class DevbookPaneBrainInboxQueueTests
 
         component.WaitForAssertion(() => Assert.NotNull(component.Find(".devbook-stack__menu-column")));
         Assert.Empty(component.FindAll("[data-testid='brain-inbox']"));
+    }
+
+    /// <summary>The real inbox, with every list after the first move held back
+    /// by <paramref name="delay"/>: a slow disk, on any machine.</summary>
+    // Differs from BrainInbox: wraps it and only delays the re-read after a move.
+    private sealed class SlowReReadInbox(IBrainInbox inner, TimeSpan delay) : IBrainInbox
+    {
+        private volatile bool _moved;
+
+        public async Task<IReadOnlyList<BrainInboxNote>> ListAsync(CancellationToken cancellationToken = default)
+        {
+            if (_moved) await Task.Delay(delay, cancellationToken);
+            return await inner.ListAsync(cancellationToken);
+        }
+
+        public Task<BrainInboxMove> FileAsync(string notePath, string folder, CancellationToken cancellationToken = default) =>
+            Moved(inner.FileAsync(notePath, folder, cancellationToken));
+
+        public Task<BrainInboxMove> JournalAsync(string notePath, CancellationToken cancellationToken = default) =>
+            Moved(inner.JournalAsync(notePath, cancellationToken));
+
+        public Task<BrainInboxMove> ProcessAsync(string notePath, CancellationToken cancellationToken = default) =>
+            Moved(inner.ProcessAsync(notePath, cancellationToken));
+
+        private async Task<BrainInboxMove> Moved(Task<BrainInboxMove> move)
+        {
+            var result = await move;
+            _moved = true;
+            return result;
+        }
     }
 
     private sealed class RecordingPickup : IBrainPickup

@@ -123,12 +123,15 @@ public sealed class TasksPaneBoardTests
         Assert.Empty(pane.FindAll("[data-testid='board-column-add']"));
     }
 
-    /// <summary>By plan the board shows what is still to do: a ticked-off or
-    /// archived entry is no card, a plan with nothing left has no column, and the
-    /// plans drawn are the plans the tag chips offer.</summary>
+    /// <summary>Requirement "Columns by plan leave out finished work",
+    /// .devbook/domain/work/requirements.task.md. By plan the board shows what is
+    /// still to do: a ticked-off or archived entry is no card, a plan with nothing
+    /// left has no column, and the plans drawn are the plans the tag chips offer.</summary>
     [Fact]
-    public async Task Columns_by_plan_leave_out_finished_work_and_a_plan_with_nothing_left_has_no_column()
+    public async Task A_finished_plan()
     {
+        // Given a plan whose tasks are all ticked off (+sync-hardening), beside a plan
+        // with one task still open among a ticked-off and an archived one
         using var host = await TasksPaneHost.CreateAsync();
         var open = await host.WriteEntryAsync("# Build the board\n`task` `!ready` `+task-views` `effort:5`\n");
         var ticked = await host.WriteEntryAsync("# Sketch the board\n`task` `!in-progress` `+task-views` `effort:3` `completed:2026-10-01`\n");
@@ -137,8 +140,10 @@ public sealed class TasksPaneBoardTests
         var loose = await host.WriteEntryAsync("# Banner copy\n`task` `effort:1`\n");
         var looseTicked = await host.WriteEntryAsync("# Hours report\n`task` `!in-progress` `completed:2026-10-01`\n");
 
+        // When the person lays the Board out by plan
         var pane = RenderBoard(host, TaskBoardGrouping.Plan);
 
+        // Then the plan has no column, and no finished task is a card
         Assert.Equal(["+task-views", "No plan"], ColumnTitles(pane));
         Assert.Equal([open.TaskId], CardIdsIn(pane, "plan:+task-views"));
         Assert.Equal("1", Text(pane, "plan:+task-views", "board-column-count"));
@@ -235,23 +240,26 @@ public sealed class TasksPaneBoardTests
         Assert.Empty(pane.FindAll("[data-board-column='InProgress'] [data-testid='board-column-slot-detail']"));
     }
 
+    /// <summary>Requirement "A dropped card takes only a lifecycle move",
+    /// .devbook/domain/work/requirements.task.md. The Done column says, while the card
+    /// is held, the step the move needs first.</summary>
     [Fact]
-    public async Task Dropping_a_ready_card_on_done_is_refused_with_the_step_it_needs_first()
+    public async Task Ready_dropped_on_Done()
     {
+        // Given a ready task on the Board by status
         using var host = await TasksPaneHost.CreateAsync();
         var ready = await host.WriteEntryAsync("# Build the board\n`task` `!ready`\n");
-
         var pane = RenderBoard(host);
         var board = pane.FindComponent<TaskBoard>();
 
+        // When the person drops it on Done — the column refusing it while it is held
         await board.InvokeAsync(() => board.Instance.PointerDragStart(ready.TaskId));
-
         Assert.Contains("task-board__column--refused", pane.Find("[data-board-column='Done']").ClassName);
         Assert.Equal("Ready can't move straight to Done — start it first", Text(pane, "Done", "board-column-refusal"));
-
         await board.InvokeAsync(() => board.Instance.PointerDragOver("Done"));
         await board.InvokeAsync(() => board.Instance.PointerDragEnd());
 
+        // Then the task stays ready
         Assert.Equal(EntryStatus.Ready, ready.PreviewStatus);
         Assert.Equal([ready.TaskId], CardIdsIn(pane, "Ready"));
     }

@@ -143,14 +143,18 @@ public sealed class ImpedimentsTests : IDisposable
 
     /// <summary>Requirements scenario "Escalating on a Friday", through the port.</summary>
     [Fact]
-    public async Task Each_move_is_dated_today_and_records_who_it_is_with()
+    public async Task Escalating_on_a_Friday()
     {
+        // Given the history reads New Wed 14, Reported · bank support Thu 15
         var bank = await RaiseAsync();
         On(15);
         await Impediments.MoveAsync(bank.Id, ImpedimentState.Reported, "bank support", Cancellation);
+
+        // When the person escalates it to the account manager on Friday 16 October
         On(16);
         var escalated = Assert.IsType<Ok<ImpedimentDto>>((await Impediments.MoveAsync(bank.Id, ImpedimentState.Escalated, "account manager", Cancellation)).Value).Value;
 
+        // Then its history adds Escalated · account manager Fri 16
         Assert.Equal(
             [
                 new ImpedimentStateChangeDto(ImpedimentState.New, new DateOnly(2026, 10, 14), null),
@@ -163,13 +167,17 @@ public sealed class ImpedimentsTests : IDisposable
 
     /// <summary>Requirements scenario "Skipping Escalated".</summary>
     [Fact]
-    public async Task A_reported_impediment_moves_straight_to_Being_handled()
+    public async Task Skipping_Escalated()
     {
+        // Given "Android build runner flaky" is Reported to the platform team
         var runner = await RaiseAsync("Android build runner flaky");
         await Impediments.MoveAsync(runner.Id, ImpedimentState.Reported, "platform team", Cancellation);
 
+        // When the person moves it to Being handled
         var handled = Assert.IsType<Ok<ImpedimentDto>>((await Impediments.MoveAsync(runner.Id, ImpedimentState.BeingHandled, "platform team", Cancellation)).Value).Value;
 
+        // Then it is Being handled, and its history reads New, Reported, Being handled
+        Assert.Equal(ImpedimentState.BeingHandled, handled.State);
         Assert.Equal(
             [ImpedimentState.New, ImpedimentState.Reported, ImpedimentState.BeingHandled],
             handled.History.Select(step => step.State));
@@ -177,32 +185,51 @@ public sealed class ImpedimentsTests : IDisposable
 
     /// <summary>Requirements scenario "Moving back".</summary>
     [Fact]
-    public async Task A_refused_move_stores_nothing()
+    public async Task Moving_back()
     {
+        // Given "Bank sample files missing" is Escalated
         var bank = await RaiseAsync();
         await Impediments.MoveAsync(bank.Id, ImpedimentState.Reported, cancellationToken: Cancellation);
         await Impediments.MoveAsync(bank.Id, ImpedimentState.Escalated, cancellationToken: Cancellation);
         var saves = _repository.Saves;
 
+        // When the person moves it to Reported
         var back = await Impediments.MoveAsync(bank.Id, ImpedimentState.Reported, cancellationToken: Cancellation);
 
+        // Then the move is refused and it stays Escalated
         Assert.Equal("work.impediment.moves-forward", Assert.IsType<Error>(back.Value).Code);
         Assert.Equal(saves, _repository.Saves);
         Assert.Equal(ImpedimentState.Escalated, Assert.IsType<Ok<ImpedimentDto>>((await Impediments.GetAsync(bank.Id, Cancellation)).Value).Value.State);
     }
 
-    /// <summary>Requirements scenarios "Resolved while New" and "A resolved impediment stays resolved".</summary>
+    /// <summary>Requirements scenario "Resolved while New".</summary>
     [Fact]
-    public async Task A_New_impediment_resolves_and_then_stays_resolved()
+    public async Task Resolved_while_New()
     {
+        // Given "Credit note numbering unclear" is New
         var credit = await RaiseAsync("Credit note numbering unclear");
 
+        // When the person resolves it
         var resolved = Assert.IsType<Ok<ImpedimentDto>>((await Impediments.MoveAsync(credit.Id, ImpedimentState.Resolved, cancellationToken: Cancellation)).Value).Value;
-        Assert.Equal([ImpedimentState.New, ImpedimentState.Resolved], resolved.History.Select(step => step.State));
 
-        Assert.Equal(
-            "work.impediment.resolved-stays-resolved",
-            Assert.IsType<Error>((await Impediments.MoveAsync(credit.Id, ImpedimentState.Reported, cancellationToken: Cancellation)).Value).Code);
+        // Then it is Resolved, and its history reads New, Resolved
+        Assert.Equal(ImpedimentState.Resolved, resolved.State);
+        Assert.Equal([ImpedimentState.New, ImpedimentState.Resolved], resolved.History.Select(step => step.State));
+    }
+
+    /// <summary>Requirements scenario "A resolved impediment stays resolved".</summary>
+    [Fact]
+    public async Task A_resolved_impediment_stays_resolved()
+    {
+        // Given "Credit note numbering unclear" is Resolved
+        var credit = await RaiseAsync("Credit note numbering unclear");
+        await Impediments.MoveAsync(credit.Id, ImpedimentState.Resolved, cancellationToken: Cancellation);
+
+        // When the person tries to move it to Reported
+        var moved = await Impediments.MoveAsync(credit.Id, ImpedimentState.Reported, cancellationToken: Cancellation);
+
+        // Then the move is refused
+        Assert.Equal("work.impediment.resolved-stays-resolved", Assert.IsType<Error>(moved.Value).Code);
     }
 
     [Fact]

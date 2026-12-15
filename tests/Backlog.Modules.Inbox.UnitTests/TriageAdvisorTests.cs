@@ -82,6 +82,43 @@ public sealed class TriageAdvisorTests
     }
 
     [Fact]
+    public async Task An_item_with_a_photo()
+    {
+        var store = new InMemoryInboxStore();
+        var item = InboxItem.Capture(
+            "Whiteboard after standup",
+            new InboxSource("mobile", Person: null),
+            sourceUrl: null,
+            ContentKind.Note,
+            capturedAt: Items.Noon,
+            receivedAt: Items.Noon,
+            replicaBacked: false);
+        item.EditNote("Whiteboard after standup", "Ask Dana about the retry budget.", Items.Noon);
+        var photo = InboxAttachment.Named(Guid.CreateVersion7(), "IMG_0042.jpg", "image/jpeg", 3, new string('a', 64));
+        item.RecordAttachments([photo]);
+        item.MarkAttachmentDownloaded(photo.Id, "attachments/IMG_0042.jpg", Items.Noon);
+        var archived = Items.Manual("Archived capture");
+        archived.Archive(Items.Noon);
+        store.Seed(item);
+        store.Seed(archived);
+        var open = Task("Fix the login page", isOpen: true, status: "ready");
+        var closed = Task("Ship the old thing", isOpen: false, status: "done");
+        var advisor = new FakeTriageAdvisor();
+
+        await Advise(store, advisor, item.Id, new FakeTaskReferences(open, closed));
+
+        var (sent, context) = Assert.Single(advisor.AdviceRequests);
+        Assert.Equal("Ask Dana about the retry budget.", sent.BodyMd);
+        // The DTO has no attachment field, so a photo can only leak through the
+        // fields that do leave: none of them names the file or where it lies.
+        Assert.DoesNotContain(
+            new[] { sent.Title, sent.BodyMd, sent.SourceUrl ?? string.Empty }.Concat(sent.Tags),
+            field => field.Contains("IMG_0042", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal([open.Id], context.OpenTasks.Select(task => task.Id));
+        Assert.DoesNotContain(context.OtherItems, other => other.Id == archived.Id);
+    }
+
+    [Fact]
     public async Task A_duplicate_of_an_open_task_comes_back_under_the_tasks_own_title()
     {
         var (store, item, _) = Inbox();

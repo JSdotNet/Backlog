@@ -261,6 +261,7 @@
                                   DevbookFolder="@Folder.Folder"
                                   DevbookDocumentPath="@DocumentPath(file)"
                                   ChapterAdornment="@DevbookSyncAdornment.For(_syncVerdicts, _folders, RepositoryAlias, DocumentPath(file), _traces?.Peek(RepositoryAlias))"
+                                  ChapterInsert="@DevbookProofInsert.For(_folders, RepositoryAlias, DocumentPath(file), _chapter.Text, _traces?.Peek(RepositoryAlias), PaneImages)"
                                   CanEditDevbookStatus="@CanEditRating"
                                   ShowDevbookStatus="@StatusShown"
                                   OnDevbookStatusChanged="change => ChangeChapterStatusAsync(file, change)"
@@ -404,6 +405,11 @@
 
     [Parameter]
     public string? RepositoryAlias { get; set; }
+
+    /// <summary>The pane's scenario images: the journeys and runs a rule chapter's
+    /// Proof fold shows, and where their screenshots are read from.</summary>
+    [CascadingParameter]
+    public IDevbookImageSource? PaneImages { get; set; }
 
     [Parameter]
     public string? SelectedPath { get; set; }

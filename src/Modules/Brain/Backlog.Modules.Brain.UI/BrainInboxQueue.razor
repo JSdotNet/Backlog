@@ -558,8 +558,6 @@
         try
         {
             var (message, failed, moved) = await act(note.Path);
-            _message = message;
-            _failed = failed;
             await LoadAsync();
 
             if (moved)
@@ -569,6 +567,12 @@
                 _home = null;
                 _unticked.Clear();
             }
+
+            // Said last: the move raises the Brain's change, and the pane can hand
+            // over the next note while the queue reads itself again — a pick, which
+            // clears the line, landing after it was written.
+            _message = message;
+            _failed = failed;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or HttpRequestException or OperationCanceledException)
         {

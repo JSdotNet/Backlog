@@ -71,25 +71,66 @@ public sealed class CarriedTaskScreenTests
         Assert.Empty(app.FindAll("[data-testid='task-detail-focus']"));
     }
 
+    /// <summary>Requirement "An unfinished task carries over when My Day is kept",
+    /// .devbook/domain/work/requirements.task.md.</summary>
     [Fact]
-    public void Mark_done_on_a_carried_task_puts_it_under_Done_today()
+    public void Finishing_a_carried_task_on_the_phone()
     {
+        // Given Clear My Day overnight is off and the phone shows the page of a carried task
         var tasks = new ScriptedTaskService(Preferences(clearsOvernight: false), Carried("Finish the review"));
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now), tasks: tasks);
         var app = host.Open($"tasks/{Id}");
-
         app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='task-detail-done']")));
         tasks.State = InboxServiceState.Unreachable;
 
+        // When the reader presses Mark done
         app.Find("[data-testid='task-detail-done']").Click();
 
+        // Then the phone is on Today with the task under Done today
         app.WaitForAssertion(() =>
         {
             Assert.Equal(host.Navigation.BaseUri, host.Navigation.Uri);
+            Assert.NotNull(app.Find("[data-testid='today']"));
             Assert.Equal(["Finish the review"], Titles(app, "done"));
         });
-
         Assert.Equal(Today, host.Service<TaskViewProjection>().Find(Id)!.Task.CompletedOn);
+    }
+
+    /// <summary>Requirement "A carried task ticked off today stays until the day ends",
+    /// .devbook/domain/work/requirements.task.md.</summary>
+    [Fact]
+    public void Ticked_off_today()
+    {
+        // Given Clear My Day overnight is off and a task picked for two days ago was ticked
+        // off this morning
+        var tasks = new ScriptedTaskService(
+            Preferences(clearsOvernight: false),
+            Ticked(TestTasks.Task("Book the room", Now, inMyDayOn: Today.AddDays(-2), status: "done", id: Id), Today));
+        using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now), tasks: tasks);
+
+        // When the reader opens Today on the phone
+        var app = host.Open("");
+
+        // Then the task is under Done today
+        app.WaitForAssertion(() => Assert.Equal(["Book the room"], Titles(app, "done")));
+    }
+
+    /// <summary>Requirement "A device that never set the switch reads it as on",
+    /// .devbook/domain/work/requirements.task.md.</summary>
+    [Fact]
+    public void A_phone_before_any_choice_arrives()
+    {
+        // Given no desktop has ever set Clear My Day overnight — the feed carries no
+        // preferences document — and an open task was picked for yesterday
+        var tasks = new ScriptedTaskService(Carried("Finish the review"));
+        using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now), tasks: tasks);
+
+        // When the phone opens Today
+        var app = host.Open("");
+
+        // Then the task is not in today's My Day
+        app.WaitForAssertion(() => Assert.Contains("Nothing picked for today", app.Find("[data-testid='tasks-empty']").TextContent, StringComparison.Ordinal));
+        Assert.DoesNotContain("Finish the review", app.Markup, StringComparison.Ordinal);
     }
 
     [Fact]

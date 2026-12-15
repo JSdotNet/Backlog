@@ -223,19 +223,22 @@ public sealed class ReviewFolderSettingsTests : IDisposable
     }
 
     /// <summary>The scenario "A device with no clone": the second device has never
-    /// cloned the repository and still gets the folder.</summary>
+    /// cloned the repository and still gets the folder, in the registry document
+    /// it syncs.</summary>
     [Fact]
-    public void The_list_travels_to_a_paired_device_in_the_registry_document()
+    public void A_device_with_no_clone()
     {
+        // Given: the person adds the review folder defaults to app-defaults on one device.
         var a = Configured("a");
         var b = Store("b");
         Assert.Null(a.AddReviewFolder("app-defaults", "defaults"));
 
+        // When: a second device with no clone of app-defaults syncs.
         var copy = a.ReadReplica(GitHubSharedDocument.Registry);
         Assert.NotNull(copy);
-
         var outcome = b.ApplyReplica(GitHubSharedDocument.Registry, copy);
 
+        // Then
         Assert.Equal(ReplicaOutcome.Taken, outcome);
         Assert.Equal(["defaults"], b.Current.Find("app-defaults")!.ReviewFolders);
         Assert.Null(b.Current.Find("app-defaults")!.CloneDirectory);

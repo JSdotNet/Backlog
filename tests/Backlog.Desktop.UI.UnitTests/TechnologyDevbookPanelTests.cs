@@ -25,12 +25,15 @@ public sealed class TechnologyDevbookPanelTests : IDisposable
     private readonly List<TemporaryDirectory> _roots = [];
 
     [Fact]
-    public async Task One_tab_bar_offers_the_five_views_and_no_atlas_or_layers()
+    public async Task Opening_the_Technology_area()
     {
+        // Given: a repository whose devbook has a technology folder.
         await using var harness = CreateHarness();
 
+        // When
         var component = await harness.RenderOverviewAsync();
 
+        // Then
         var tabs = component.FindAll("[role='tab']").Select(tab => tab.TextContent.Trim()).ToArray();
         Assert.Equal(["Overview", "Dependencies", "Complexity", "Clusters", "Type lenses"], tabs);
         Assert.Equal("true", component.Find("[data-testid='technology-overview-tab']").GetAttribute("aria-selected"));
