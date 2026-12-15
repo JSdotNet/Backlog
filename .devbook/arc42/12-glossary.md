@@ -9,7 +9,7 @@ related: [".devbook/arc42/08-crosscutting-concepts.md#shared-data-types", ".devb
 ## Terms
 
 ```meta
-related: [".devbook/domain/inbox/domain.md#note", ".devbook/domain/inbox/domain.md#meeting", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/domain/capture/features.md#talk-note", ".devbook/domain/brain/domain.md#brain", ".devbook/domain/sync/context.md", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md", ".devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/domain/events/domain.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/domain/calendar/domain.md#calendar-layer", ".devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md", ".devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md"]
+related: [".devbook/domain/inbox/domain.md#note", ".devbook/domain/inbox/domain.md#meeting", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/domain/capture/features.md#talk-note", ".devbook/domain/brain/domain.md#brain", ".devbook/domain/sync/context.md", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md", ".devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/domain/events/domain.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/domain/calendar/domain.md#calendar-layer", ".devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md", ".devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md"]
 ```
 
 | Term | Definition |
@@ -19,7 +19,7 @@ related: [".devbook/domain/inbox/domain.md#note", ".devbook/domain/inbox/domain.
 | **Connected mode** | Desktop additionally syncing state to the cloud for phone access and webhook forwarding. |
 | **Dot-folder contract** | Scope-portable `.inbox/` folders present at workspace, repo, and project levels. |
 | **Fetch worker** | A local desktop background job that polls an external source (YouTube, website, email, GitHub). |
-| **Thin cloud** | Coordinates sync, forwards webhooks, pushes notifications, hosts the PC registry and relays dictation statelessly ([ADR 0045](adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md)); holds no domain data and fetches nothing. |
+| **Thin cloud** | Coordinates sync, forwards webhooks, pushes notifications, hosts the PC registry; holds no domain data and fetches nothing. |
 | **Last-write-wins** | Conflict policy where the most recent edit prevails; new items always create rather than overwrite. |
 | **WoL relay** | Wake-on-LAN relay in the cloud PC registry that can wake a registered sleeping/offline machine. |
 | **Sanitization boundary** | The line between what a session record may carry off the machine and what stays. |

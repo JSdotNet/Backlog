@@ -105,8 +105,7 @@ Agents reach this context through the [MCP channel](../../arc42/05-building-bloc
   tombstone returns as its sync echo and writes nothing.
 - **The routing ports:** `IInboxBacklogTarget`, `IInboxBrainTarget`, `IInboxEventTarget`
   and the other interfaces in `Backlog.Modules.Inbox.Abstractions`, which adapters
-  outside the module implement. Tasks lists its open plans to the AI cards through
-  `IBacklogPlanSource`. Done now writes `completed:`, Waiting for writes `waiting:`
+  outside the module implement. Done now writes `completed:`, Waiting for writes `waiting:`
   and `followup:`, and a batch writes its kept dependencies as `after:` tokens.
   To Brain files a note chosen under `projects/` beside that project's note
   (`projects/launch/` for `projects/launch/brief.md`).

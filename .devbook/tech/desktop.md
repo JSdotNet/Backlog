@@ -115,11 +115,11 @@ The .NET wrapper over the Windows Data Protection API (DPAPI).
   - `DpapiDeviceKeyStore` seals the desktop web harness's software device key.
   - `DpapiSpecManagerTokenStore` in `Backlog.Modules.Work.Adapters/SpecManager` seals the
     spec-manager sign-in tokens.
-  - `SecretEnvelope` seals the token and key values in `github.json`,
-    `claude.json` and `azure-foundry.json`. The GitHub adapter holds it, and the
-    Claude and Azure Foundry adapters compile it in.
+  - `SecretEnvelope` seals the token and key values in `github.json` and
+    `claude.json`. The GitHub adapter holds it, and the Claude adapter compiles
+    it in.
   - All of them seal through one `UserDpapi` call pair. The GitHub adapter holds
-    it, and the Claude, Azure Foundry, Sync and spec-manager adapters compile it
+    it, and the Claude, Sync and spec-manager adapters compile it
     in, since they share no project it could live in.
 - **Why** — it is the OS-protected envelope every stored credential goes through
   ([local ADR 0030](../arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md)).
