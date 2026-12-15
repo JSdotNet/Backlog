@@ -9,7 +9,6 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.Tests;
 
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -87,8 +86,6 @@ public sealed class ReturnToInboxStaleDeleteTests : IDisposable
         services.AddSingleton<IRepositoryDirectory>(new NoRepositories());
 
         services.AddInboxAdapters(ServiceLifetime.Scoped);
-        // The Foundry transcriber AddInboxAdapters brings needs a client this test composes none of.
-        services.RemoveAll<IInboxRecordingTranscriber>();
 
         return services.BuildServiceProvider();
     }

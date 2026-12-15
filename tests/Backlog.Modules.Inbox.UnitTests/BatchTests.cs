@@ -190,6 +190,5 @@ public sealed class BatchTests
             related: null!,
             linkToTask: null!,
             editNote: null!,
-            routeToEvent: null!,
-            retryTranscription: null!);
+            routeToEvent: null!);
 }

@@ -279,10 +279,6 @@ if (app.Configuration.GetValue(EventsSeed.ConfigurationKey, false)
 // can test against the harness.
 _ = app.Services.GetRequiredService<TaskSyncWorker>();
 
-// And the Inbox's transcription of meeting recordings (local ADR 0049), started as the
-// desktop head starts it, against the harness's local Foundry stand-in.
-app.Services.GetRequiredService<Backlog.Modules.Inbox.Services.InboxRecordingTranscriptionWorker>().Start();
-
 // And the journal's catch-up on start (local ADR 0076 §7), as the desktop head runs it.
 app.Services.GetRequiredService<Backlog.Modules.Inbox.Services.InboxJournalCatchUp>().Start();
 

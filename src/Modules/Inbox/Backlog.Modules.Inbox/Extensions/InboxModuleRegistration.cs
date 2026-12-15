@@ -26,7 +26,6 @@ using Backlog.Modules.Inbox.Features.Related;
 using Backlog.Modules.Inbox.Features.RenameGroup;
 using Backlog.Modules.Inbox.Features.RenameList;
 using Backlog.Modules.Inbox.Features.RetryAttachment;
-using Backlog.Modules.Inbox.Features.RetryTranscription;
 using Backlog.Modules.Inbox.Features.ResurfaceDueItems;
 using Backlog.Modules.Inbox.Features.ResurfaceItem;
 using Backlog.Modules.Inbox.Features.RestoreItem;
@@ -157,19 +156,15 @@ public static class InboxModuleRegistration
         services.AddTransient<ICommandHandler<MarkNotesPushedCommand, Result>, MarkNotesPushedCommandHandler>();
         services.AddTransient<IInboxNoteReplication, InboxNoteReplication>();
 
-        // A note's meeting recordings, transcribed in the background once they have come
-        // down (local ADR 0049). The transcriber and its record store are optional ports: a
-        // host without them leaves every recording on its note. The
-        // handler is transient for the worker, which resolves it from the root provider;
-        // the worker is the queue the note pull hands notes to, and the host starts it.
+        // The write-back of a note's meeting recordings (local ADR 0049), kept as a seam
+        // with nothing calling it: no transcriber is bound and a download queues nothing
+        // (local ADR 0083 §2). The transcriber and its record store are optional ports, so
+        // the handler leaves every recording on its note without them.
         services.AddTransient<ICommandHandler<TranscribeRecordingsCommand, Result<int>>, TranscribeRecordingsCommandHandler>();
-        services.AddScoped<ICommandHandler<RetryTranscriptionCommand, Result>, RetryTranscriptionCommandHandler>();
-        services.TryAddSingleton<InboxRecordingTranscriptionWorker>();
-        services.TryAddSingleton<IInboxRecordingQueue>(provider => provider.GetRequiredService<InboxRecordingTranscriptionWorker>());
 
         // Every journal note handed to the Brain once more on start (local ADR 0076 §7),
         // so lines held back while no Brain was set or an append failed do not wait for
-        // the phone's next line. The host starts it, as it starts the worker above.
+        // the phone's next line. The host starts it.
         services.TryAddSingleton<InboxJournalCatchUp>();
 
         return services;

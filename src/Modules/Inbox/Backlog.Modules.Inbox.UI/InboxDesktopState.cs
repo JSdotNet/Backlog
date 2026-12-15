@@ -1256,12 +1256,6 @@ public sealed class InboxDesktopState : IDisposable
     public Task RetryAttachmentAsync(Guid attachmentId) =>
         RetryAsync(attachmentId, (itemId, fileId) => _inbox.RetryAttachmentAsync(itemId, fileId));
 
-    /// <summary>Sends one of the selected note's recordings to transcription again, after
-    /// three failures (local ADR 0049 §6), then reloads so the row drops the failure. The
-    /// recording itself goes out in the background; a success takes it off the note.</summary>
-    public Task RetryTranscriptionAsync(Guid attachmentId) =>
-        RetryAsync(attachmentId, (itemId, fileId) => _inbox.RetryTranscriptionAsync(itemId, fileId));
-
     /// <summary>One Retry on a file row at a time: the row shows it busy, the answer is
     /// reported, and the reload shows what came of it.</summary>
     private async Task RetryAsync(Guid attachmentId, Func<Guid, Guid, Task<Result>> retry)

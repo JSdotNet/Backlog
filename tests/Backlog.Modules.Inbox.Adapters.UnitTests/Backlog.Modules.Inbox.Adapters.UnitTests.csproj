@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The suite of the Inbox's adapters: the Azure Foundry adapters, and its SQLite store
+    The suite of the Inbox's adapters: its file stores and joins, its SQLite store
     over a database in a temporary folder, the way the app opens one (local ADR 0074 §6),
     and its MCP tool group (Mcp/).
   -->

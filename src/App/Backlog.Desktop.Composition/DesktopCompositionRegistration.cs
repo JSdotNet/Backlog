@@ -425,13 +425,9 @@ public static partial class DesktopCompositionRegistration
         // AzureFoundryRegistration. The cost client is each head's: the harness
         // points it at its local stand-in.
         services.AddAzureFoundryChatClient();
-        // A meeting recording on a note, transcribed and summarized once it has come down
-        // (local ADR 0049): the transcription deployment with the desktop's own key and
-        // settings, and the summary over the chat client above.
-        services.AddAzureFoundryDesktopTranscriptionClient();
-        // The Inbox's recording transcriber over the transcription client, its joins
-        // with Tasks and Events and its workspace files. A host that wants a stand-in
-        // replaces a registration after the call.
+        // The Inbox's joins with Tasks and Events and its workspace files; no recording
+        // transcriber (local ADR 0083 §2). A host that wants a stand-in replaces a
+        // registration after the call.
         services.AddInboxAdapters(options.WindowStateLifetime);
         // The embedding deployment beside the chat one: the devbook databases'
         // semantic tier (local ADR 0004), embedded by the refresher below and

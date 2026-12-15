@@ -376,11 +376,6 @@ public static partial class MauiProgram
         // And annotation replication's loop, the third sibling, on the same terms.
         _ = app.Services.GetRequiredService<AnnotationSyncWorker>();
 
-        // And the Inbox's transcription of meeting recordings (local ADR 0049): started
-        // here, for the reason the sync loops are, so a recording that came down while the
-        // app was closed — or failed last time — is tried on this start.
-        app.Services.GetRequiredService<Backlog.Modules.Inbox.Services.InboxRecordingTranscriptionWorker>().Start();
-
         // And the journal's catch-up (local ADR 0076 §7): every journal note handed to the
         // Brain once on this start, so phone lines held back while no Brain was set, or an
         // append failed, reach their day without waiting for the phone's next line.

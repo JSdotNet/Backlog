@@ -1081,8 +1081,8 @@ internal sealed class FakeInboxItems : IInboxItems
         return _items[index];
     }
 
-    /// <summary>Writes an item behind the pane's back, as a worker outside it does — the
-    /// recording transcription worker appending a transcript and taking the file off.</summary>
+    /// <summary>Writes an item behind the pane's back, as a writer outside it does — the
+    /// recording write-back appending a transcript and taking the file off.</summary>
     public void Rewrite(Guid itemId, Func<InboxItemDto, InboxItemDto> change)
     {
         if (Update(itemId, change).Result.Value is Error) throw new InvalidOperationException($"No seeded item {itemId}.");
@@ -1108,23 +1108,6 @@ internal sealed class FakeInboxItems : IInboxItems
             Ok => updated,
             Error => updated,
         };
-    }
-
-    /// <summary>The recordings Retry sent to transcription again, in order.</summary>
-    public List<Guid> RetriedTranscriptions { get; } = [];
-
-    /// <summary>The module's Retry on a recording whose transcription failed three times:
-    /// the failure record is cleared, so the row drops it on the reload.</summary>
-    public Task<Result> RetryTranscriptionAsync(Guid id, Guid attachmentId, CancellationToken cancellationToken = default)
-    {
-        RetriedTranscriptions.Add(attachmentId);
-
-        return Update(id, item => item with
-        {
-            Attachments = [.. item.Attachments.Select(attachment => attachment.Id != attachmentId
-                ? attachment
-                : attachment with { TranscriptionFailure = null })],
-        });
     }
 
     public Task<Result<byte[]>> ReadAttachmentAsync(Guid id, Guid attachmentId, CancellationToken cancellationToken = default) =>

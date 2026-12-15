@@ -124,22 +124,10 @@ public static class InboxErrors
         "There is already a group with that name.");
 
     /// <summary>A meeting recording could not be transcribed or summarized (local ADR 0049).
-    /// The detail is this adapter's own words, never Foundry's, which may quote the audio.</summary>
+    /// The detail is the transcriber's own words, never the service's, which may quote the audio.</summary>
     public static Error TranscriptionFailed(string detail) => new(
         "inbox.transcription.failed",
         detail);
-
-    /// <summary>A host that keeps no transcription records transcribes nothing, so there is
-    /// nothing to retry (local ADR 0049).</summary>
-    public static readonly Error TranscriptionUnavailable = new(
-        "inbox.transcription.unavailable",
-        "Recordings are not transcribed on this machine.");
-
-    /// <summary>The failure record could not be cleared — its file is locked or cannot be
-    /// read — so the recording would only be refused again.</summary>
-    public static readonly Error TranscriptionRetryFailed = new(
-        "inbox.transcription.retry_failed",
-        "The recording's failed attempts could not be cleared on this machine. Try again in a moment.");
 
     /// <summary>The code of <see cref="BatchRefused"/>, which wraps another
     /// error's message and so cannot be compared whole.</summary>

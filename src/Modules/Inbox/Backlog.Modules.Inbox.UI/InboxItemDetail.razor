@@ -870,9 +870,9 @@
     /// <summary>One row per file that is not drawn as a thumbnail: its name and
     /// size, Open when it is on this machine, and Retry with the reason when its
     /// download failed. A file still waiting for its first fetch says so. A
-    /// recording on this machine plays in its row, under its name, and one whose
-    /// transcription failed three times says so with the last reason and Retry
-    /// (local ADR 0049 §6).</summary>
+    /// recording on this machine plays in its row, under its name, beside Transcribe,
+    /// disabled with its reason as its title: no transcription service is set up
+    /// (local ADR 0083 §2).</summary>
     private RenderFragment FileRows(InboxItemDto item) => @<text>
         @{ var files = item.Attachments.Where(attachment => !InboxDesktopState.ShowsAsThumbnail(attachment)).ToList(); }
         @if (files.Count > 0)
@@ -892,6 +892,10 @@
                             {
                                 var itemId = item.Id;
                                 var fileId = file.Id;
+                                <AppButton Size="ButtonSize.Small"
+                                           Disabled="true"
+                                           title="@NoTranscriptionReason"
+                                           TestId="@($"inbox-attachment-transcribe-{file.Id:N}")">Transcribe</AppButton>
                                 <AudioPlayer @key="file.Id"
                                              Source="@(new AudioSource(file.ContentType, cancellation => State.OpenAttachmentStreamAsync(itemId, fileId, cancellation)))"
                                              AriaLabel="@($"Play {file.Name}")"
@@ -899,19 +903,6 @@
                                              CssClass="inbox-pane__file-player"
                                              TestId="@($"inbox-attachment-player-{file.Id:N}")"
                                              MissingTestId="@($"inbox-attachment-player-missing-{file.Id:N}")" />
-                            }
-                            @if (file.TranscriptionFailure is { } failure)
-                            {
-                                <AppButton Size="ButtonSize.Small"
-                                           Busy="@(State.RetryingAttachmentId == file.Id)"
-                                           BusyLabel="Queuing"
-                                           Disabled="@(State.RetryingAttachmentId is not null)"
-                                           OnClick="() => State.RetryTranscriptionAsync(file.Id)"
-                                           TestId="@($"inbox-attachment-transcription-retry-{file.Id:N}")">Retry</AppButton>
-                                <Alert BaseClass="inbox-pane__file-error"
-                                       Role="status"
-                                       Message="@($"Transcription failed: {failure.LastReason}")"
-                                       TestId="@($"inbox-attachment-transcription-error-{file.Id:N}")" />
                             }
                         }
                         else if (file.LastError is { } error)
@@ -939,6 +930,10 @@
             </ul>
         }
     </text>;
+
+    /// <summary>Why Transcribe is disabled on every recording row: no transcriber is bound
+    /// (local ADR 0083 §2).</summary>
+    internal const string NoTranscriptionReason = "No transcription service is set up";
 
     /// <summary>A size the way a file manager writes one.</summary>
     internal static string Size(long bytes) => bytes switch
