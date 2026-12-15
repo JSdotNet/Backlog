@@ -137,11 +137,11 @@ Every container is composed from the same kinds of project. Infrastructure is or
 
 | Project | Holds | May reference |
 | --- | --- | --- |
-| `Backlog.Infrastructure.<Technology>`, under `src/Infrastructure/`: AzureFoundry, Claude, Copilot, Cosmos, FileSystem, GitHub, Mcp, Sqlite, Web | Context-free code: clients and connections, the SQLite open and bootstrap runner, file-store primitives, readers that return the technology's own model. It answers no module port, and no folder or namespace in it names a context. | `Backlog.SharedKernel`, other technology projects |
+| `Backlog.Infrastructure.<Technology>`, under `src/Infrastructure/`: Claude, Copilot, Cosmos, FileSystem, GitHub, Mcp, Sqlite, Web | Context-free code: clients and connections, the SQLite open and bootstrap runner, file-store primitives, readers that return the technology's own model. It answers no module port, and no folder or namespace in it names a context. | `Backlog.SharedKernel`, other technology projects |
 | `Backlog.Modules.<C>` | The context's rules. | its `.Abstractions`, other modules' `.Abstractions` |
 | `Backlog.Modules.<C>.Abstractions` | The ports and contracts other projects see. | `Backlog.SharedKernel` |
 | `Backlog.Modules.<C>.Contracts.*` | A surface published beyond the ports: screens to embed, a database reader. | its own context's projects, technology projects |
-| `Backlog.Modules.<C>.Adapters` | The adapters that answer the module's ports, its joins over other modules' published surfaces, its MCP tool group, its persisted mappings and bootstrap DDL, and one registration extension. Its folders are named by technology: `Sqlite/`, `FileSystem/`, `GitHub/`, `Mcp/`, `Sync/`, `AzureFoundry/`. | its module and `.Abstractions`, other modules' `.Abstractions` and `.Contracts.*`, technology projects |
+| `Backlog.Modules.<C>.Adapters` | The adapters that answer the module's ports, its joins over other modules' published surfaces, its MCP tool group, its persisted mappings and bootstrap DDL, and one registration extension. Its folders are named by technology: `Sqlite/`, `FileSystem/`, `GitHub/`, `Mcp/`, `Sync/`. | its module and `.Abstractions`, other modules' `.Abstractions` and `.Contracts.*`, technology projects |
 | `Backlog.Modules.<C>.UI` | The context's screens (local ADR 0067). | its module, `.Abstractions` and `.Adapters`, other modules' `.Abstractions` and `.Contracts.*`, technology projects |
 | composition roots | The desktop, phone, service and harness heads. | every `.Adapters` they register |
 
@@ -155,7 +155,7 @@ Every container is composed from the same kinds of project. Infrastructure is or
 ## Desktop App
 
 ```meta
-related: [".devbook/arc42/06-runtime-view.md#task-to-github-issue", ".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/arc42/adr/0017-inbox-import-is-a-capture-source-with-a-markdown-manifest.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0033-the-dashboard-sends-its-figures-to-foundry-whichever-part-was-pressed.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md", ".devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/domain/events/context.md", ".devbook/domain/calendar/context.md", ".devbook/domain/sync/domain.md#device-assertion", ".devbook/domain/sync/features.md#pairing-a-device"]
+related: [".devbook/arc42/06-runtime-view.md#task-to-github-issue", ".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/arc42/adr/0017-inbox-import-is-a-capture-source-with-a-markdown-manifest.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md", ".devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/domain/events/context.md", ".devbook/domain/calendar/context.md", ".devbook/domain/sync/domain.md#device-assertion", ".devbook/domain/sync/features.md#pairing-a-device", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
 ```
 
 The desktop app is the local-first Windows client and the one channel that serves every domain. It runs **Standalone** or **Connected** (`.devbook/arc42/12-glossary.md#terms`).
@@ -167,7 +167,7 @@ graph TB
   McpCallers["MCP clients\n(agents, IDE extensions)"]
 
   subgraph "Desktop App (Backlog.Desktop)"
-    Shell["Shell UI — Backlog.Desktop.UI\n(.NET MAUI Blazor Hybrid, Ask AI panel)"]
+    Shell["Shell UI — Backlog.Desktop.UI\n(.NET MAUI Blazor Hybrid)"]
 
     subgraph "Module UIs"
       WorkUI["Backlog.Modules.Work.UI\n(Tasks pane, Roadmap view,\nGoals view, weekly review)"]
@@ -220,7 +220,6 @@ graph TB
       FileSystem["Infrastructure.FileSystem\n(workspace files, backups)"]
       Mcp["Infrastructure.Mcp\n(MCP server, loopback only)"]
       Web["Infrastructure.Web\n(feed, HTML, schema.org readers)"]
-      Foundry["Infrastructure.AzureFoundry\n(chat, embeddings, Ask AI)"]
       Claude["Infrastructure.Claude"]
       Copilot["Infrastructure.Copilot"]
       GitHubInfra["Infrastructure.GitHub"]
@@ -230,10 +229,9 @@ graph TB
   SyncAPI["Cloud Sync API\n(optional)"]
   GitHub["GitHub API"]
   Sources["YouTube, websites / feeds,\nimport manifests"]
-  FoundryApi["Azure AI Foundry"]
 
   Shell --> WorkUI & InboxUI & DevbookUI & InsightsUI & CaptureUI & ToolsUI & SessionsUI & SyncUI & EventsUI & FactoryUI & CalendarUI
-  Shell --> Foundry & Claude & GitHubInfra & FileSystem & SyncClient & Mcp
+  Shell --> Claude & GitHubInfra & FileSystem & SyncClient & Mcp
 
   WorkUI -->|Abstractions| Work
   InboxUI -->|Abstractions| Inbox
@@ -264,7 +262,6 @@ graph TB
   Work -->|"pace, view choices, project notes\n(Work.Adapters/FileSystem)"| FileSystem
   Inbox --> Sqlite
   Inbox -->|"IInboxBacklogTarget (Inbox.Adapters)\nover ITaskItems"| Work
-  Inbox -->|"IInboxPlanDrafter, IInboxTriageAdvisor\n(Inbox.Adapters)"| Foundry
   Insights -->|"spend sources (Insights.Adapters)"| Claude
   RepoMgmt -->|"IPullRequestSource, IRegisteredRepositories\n(Repositories.Adapters)"| GitHubInfra
   RepoMgmt -->|"ISettledPullRequestStore\n(Repositories.Adapters)"| FileSystem
@@ -292,7 +289,6 @@ graph TB
   Mcp -->|"tool groups from each .Adapters/Mcp,\none context's Abstractions each"| Work & Inbox & Events & Devbook & Sessions
 
   GitHubInfra --> GitHub
-  Foundry --> FoundryApi
 ```
 
 Capture sources and background workers run inside the desktop process, so external credentials stay on the machine. `MauiProgram` starts the sync, backup and MCP workers at launch.
@@ -453,49 +449,11 @@ A followed reference's `#anchor` reaches a scenarios file as a `DevbookFocus`, p
 - filing;
 - archive;
 - route to backlog;
-- create plan;
 - the list and group organiser.
 
 The Inbox reaches Work only through the `IInboxBacklogTarget` port. `InboxBacklogTarget` in `Backlog.Modules.Inbox.Adapters/FileSystem/` answers it over Work's `ITaskItems`. What the entry text says is the Inbox module's `InboxEntryText`, written in Work's published task grammar (local ADR 0074 §3). A batch goes through `CreateBatchTasksAsync` as one multi-entry document into Work's `ImportPlanAsync`. The adapter maps created entries back to items by `import_item_id` and names each entry's item as its source. `Backlog.Modules.Inbox.UI` references its own Abstractions and nothing of Tasks (local ADR 0009).
 
-Two AI ports reach the one configured deployment through the Inbox's adapters in `Backlog.Modules.Inbox.Adapters/AzureFoundry/`, over the client in `Backlog.Infrastructure.AzureFoundry`. `IInboxPlanDrafter` serves the plan drafter. `IInboxTriageAdvisor` serves the AI triage of local ADR 0023: the cards over an item in triage, and the triage pass. If either is unregistered, the Inbox reads the feature as unavailable. The desktop web harness swaps in a deterministic advisor, so triage surfaces can be driven without Azure.
-
-**Ask AI content** flows from one source per area to the shell's Ask AI panel:
-
-```mermaid
-flowchart LR
-  Budget["AiContentBudget\n(character budget)"]
-  Sources["IAiContentSource, one per area UI\n(Tasks, Inbox, Devbook, Roadmap,\nGoals, Insights, Sessions, Tools)"]
-  Panel["Shell Ask AI panel\n(the area on screen)"]
-  Client["Azure Foundry client\n(Infrastructure.AzureFoundry)"]
-  Model["Azure AI Foundry\ndeployment"]
-
-  Budget --> Sources
-  Sources -->|"body; first line states the scope"| Panel
-  Panel -->|"chosen source's body + question"| Client
-  Client --> Model
-```
-
-The port is `IAiContentSource` under `Backlog.SharedKernel.Ai`. Each area's UI project answers it:
-
-- `TasksAiContentSource`
-- `InboxAiContentSource`
-- `DevbookAiContentSource`
-- `RoadmapAiContentSource`
-- `GoalsAiContentSource`
-- `InsightsAiContentSource`
-- `SessionsAiContentSource`
-- `ToolsAiContentSource`
-
-Each source composes a body for a question within the character budget, choosing among its records the one way `AiContentBudget` defines. The shell therefore learns nothing about what a task, item or chapter looks like. The panel asks the one area on screen, since the shell never shows two areas at once, and is offered only while that area has a composed source.
-
-A source never describes the screen. Filter text, sort, layout and selection stay out, apart from pinning the open record, because the visible task rows exceeded the deployment's quota on every press. The scope that defines an area's records is content. The body's first line states it, such as a dashboard's repositories and period or a task list's repository scope.
-
-A source may pin the records every question needs. `AiContentBudget` charges a pinned record first, so no question's words can rank it out. Tasks pins the open entry.
-
-Insights pins one line per insight across every tab, worded as its part words it, whichever tab is on show. The figures lead the body, under a line saying they are not entries. The first line counts only merged pull requests and closed issues, so the assistant never reports a figure line as a pull request. An insight that cannot answer keeps its line with the reason. Local ADR 0033 records what this sends to Foundry and why.
-
-An area may also open the panel itself: `InsightsPane.OnAskAi` hands a dashboard part's title to the shell, which opens the panel on Insights. The part travels in the question and never in the body, because which part was pressed is screen state. What the question begins with, and when a part offers the control, are [Asking AI about a part](../domain/insights/requirements.md#asking-ai-about-a-part).
+The Inbox calls no model (local ADR 0083). It keeps one unbound port, `IInboxRecordingTranscriber`, for a meeting recording's transcription (local ADR 0049): no adapter answers it, so each recording row's Transcribe button is shown disabled with "No transcription service is set up".
 
 **Sync Client** is `Backlog.Modules.Sync.Adapters`, shared by the desktop head and both web harnesses. The harnesses register it separately, so they pair as two distinct devices. Its parts:
 
@@ -505,7 +463,7 @@ An area may also open the panel itself: `InsightsPane.OnAskAi` hands a dashboard
 - `SyncAuthenticationHandler` attaches the token to outbound requests.
 - `DevicePairingClient` drives the enrolment and pairing calls, sending the device's public key where it has a key store and refusing both, with nothing sent (`sync.device_key_unavailable`), where that store cannot open or make the key, and awaits the store's `SaveAsync`, so the Android store never blocks the pairing screen.
 
-The GitHub, Claude and Azure Foundry settings stores seal their keys with the same DPAPI scope, one value at a time (local ADR 0030).
+The GitHub and Claude settings stores seal their keys with the same DPAPI scope, one value at a time (local ADR 0030).
 
 On the desktop the Sync Client routes the task feed. `TaskFeedMerge` reduces a pulled page to one document per id and routes each by its kind. A task goes to Work through `ITaskReplication`: `TaskReplication` in `Backlog.Modules.Work.Adapters/Sync` maps the document, and `TaskReplicaMerge` in `Backlog.Modules.Work` decides whether it replaces the local task (local ADR 0074 §3). A remark goes to Devbook's `IDevbookAnnotationReplication` on the same terms.
 
@@ -528,10 +486,10 @@ Five app-wide pages (Features, AI providers, Storage & backup, GitHub accounts, 
 
 - **Features:** `<on>/<total>` over `AppFeatures.All`.
 - **Repositories and GitHub accounts:** their counts.
-- **AI providers:** how many of Claude usage, GitHub usage and Azure Foundry are set up, out of three.
+- **AI providers:** how many of Claude usage and GitHub usage are set up, out of two.
 - **A module page:** its source's value.
 
-The feature store, badge sources and the GitHub, Claude and Azure Foundry settings raise `Changed`, and the screen redraws the menu. A module page whose feature is off stays in the menu with an `Off` badge. Opening it shows a note pointing at the Features page while the module's component is disposed.
+The feature store, badge sources and the GitHub and Claude settings raise `Changed`, and the screen redraws the menu. A module page whose feature is off stays in the menu with an `Off` badge. Opening it shows a note pointing at the Features page while the module's component is disposed.
 
 Two conventions hold for a module's page:
 
@@ -916,7 +874,7 @@ carries.
 ## Mobile App
 
 ```meta
-related: [".devbook/arc42/06-runtime-view.md#mobile-capture-and-sync", ".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push", ".devbook/arc42/06-runtime-view.md#sync-item-lifecycle", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md", ".devbook/domain/capture/features.md#mobile-capture", ".devbook/arc42/07-deployment-view.md#installation-and-updates-mobile", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/domain/notifications/features.md#answering-from-another-device", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/arc42/06-runtime-view.md#talk-note-attach", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/domain/events/features.md#attach-a-talk-note", ".devbook/domain/work/features.goals.md#goals-on-the-phone"]
+related: [".devbook/arc42/06-runtime-view.md#mobile-capture-and-sync", ".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push", ".devbook/arc42/06-runtime-view.md#sync-item-lifecycle", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md", ".devbook/domain/capture/features.md#mobile-capture", ".devbook/arc42/07-deployment-view.md#installation-and-updates-mobile", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/domain/notifications/features.md#answering-from-another-device", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md", ".devbook/arc42/06-runtime-view.md#talk-note-attach", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/domain/events/features.md#attach-a-talk-note", ".devbook/domain/work/features.goals.md#goals-on-the-phone"]
 ```
 
 The mobile app is an Android-first, offline-first capture app serving Capture, Inbox and lightweight Tasks. It owns mobile UI, push plumbing and sync transport, not domain lifecycle rules.
@@ -951,7 +909,7 @@ graph TB
 
   subgraph "Platform (Backlog.Mobile)"
     Picker["Attachment picker\n(camera, pictures, files)"]
-    Speech["Speech transcriber\n(on-device, or Cloud engine)"]
+    Speech["Speech transcriber\n(on-device)"]
     Share["Share target"]
     Shortcut["Launcher shortcut (Capture)"]
     Creds["Android Keystore\n(device key)"]
@@ -998,7 +956,6 @@ graph TB
   EventsTab -->|"attachment request"| Outbox
   NoteTab --> EventView
   Files -->|"PUT /api/sync/attachments/{id}"| API
-  Speech -.->|"POST /api/sync/transcriptions (Cloud engine)"| API
   Outbox -->|"POST /api/sync/inbox, /api/sync/tasks"| API
   API -->|"GET /api/sync/inbox"| InboxCache
   API -->|"GET /api/sync/tasks (task feed)"| TaskView
@@ -1044,9 +1001,8 @@ Everything the phone sends leaves through the outbox, oldest first, with backoff
 
 A note's files, and a leftover talk note's, wait in `talk-notes/outbox/`, the attachment upload queue. Each file is uploaded before the document that names it and checkpointed into the entry, so a retry never sends one twice. A note document then goes to `POST /api/sync/tasks`, a leftover talk note's capture to `POST /api/sync/inbox`. An attachment request takes the task route too, as `.devbook/arc42/06-runtime-view.md#talk-note-attach` shows. See `.devbook/arc42/06-runtime-view.md#mobile-note-sync`, `.devbook/arc42/06-runtime-view.md#talk-note-upload`, `.devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push` and `.devbook/arc42/adr/0025-notes-ride-the-task-feed.md`.
 
-The speech transcriber listens on-device by default. With the Cloud engine picked
-in Settings, it records the turn and sends it to the sync API for transcription.
-It falls back to on-device when the cloud cannot answer (local ADR 0045).
+The speech transcriber listens on-device only; no dictation leaves the phone
+(local ADR 0083).
 
 The phone reaches the cloud only through the sync API. No device store goes
 through a file-sync product (`.devbook/arc42/02-constraints.md#technical-constraints`).
@@ -1114,7 +1070,7 @@ This capture channel is distinct from the session record Sessions keeps for moni
 ## Cloud Service
 
 ```meta
-related: [".devbook/arc42/06-runtime-view.md#state-sync-and-webhook-forwarding", ".devbook/arc42/06-runtime-view.md#notification-reply", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md"]
+related: [".devbook/arc42/06-runtime-view.md#state-sync-and-webhook-forwarding", ".devbook/arc42/06-runtime-view.md#notification-reply", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md"]
 ```
 
 The cloud service is the glossary's *Thin cloud* (`.devbook/arc42/12-glossary.md#terms`), deliberately not the backbone. It persists only sync-oriented state, much of it TTL-based, and never canonical domain data or external credentials (local ADR 0005).
@@ -1214,17 +1170,6 @@ the phone's own or the desktop's pushed one, releases them, best effort; the con
 
 ![Component Diagram — Cloud Service](c4:components-cloud)
 
-Local ADR 0045: `POST /api/sync/transcriptions` takes
-one phone dictation's audio and answers its text. It sits behind the same
-authorization and owner-scope filters as every other sync route. The service hands
-the audio to the Azure Foundry `gpt-4o-transcribe` deployment through
-`Backlog.Infrastructure.AzureFoundry`, with its managed identity, through a bridge in the host. It keeps neither
-the audio nor the text.
-
-The cap, the audio allowlist, the endpoint, the deployment
-and the api-version are `Modules:Sync:Transcription` settings. With no endpoint set,
-the route answers `503 sync.transcription_unavailable`, and the phone dictates
-on-device.
 
 | Component | Responsibility |
 |---|---|

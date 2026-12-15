@@ -1,8 +1,8 @@
 # ADR 0054: Clarify outcomes follow GTD, and each item has one home
 
 ```meta
-date: 2026-12-01
-related: [".devbook/domain/inbox/requirements.md#clarify-outcomes", ".devbook/domain/brain/requirements.md#para-default-gains-someday", ".devbook/domain/work/features.goals.md#the-weekly-review", ".devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md", ".devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md", ".devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/domain/inbox/features.md#per-item-triage-actions", ".devbook/domain/inbox/features.md#quick-triage-shortcuts", ".devbook/domain/inbox/features.md#route-to-brain", ".devbook/domain/inbox/features.md#work-the-queue-over-mcp", ".devbook/domain/brain/domain.md#para-category", ".devbook/domain/work/domain.md#waiting-for", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens"]
+date: 2026-12-15
+related: [".devbook/domain/inbox/requirements.md#clarify-outcomes", ".devbook/domain/brain/requirements.md#para-default-gains-someday", ".devbook/domain/work/features.goals.md#the-weekly-review", ".devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md", ".devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md", ".devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/domain/inbox/features.md#per-item-triage-actions", ".devbook/domain/inbox/features.md#quick-triage-shortcuts", ".devbook/domain/inbox/features.md#route-to-brain", ".devbook/domain/inbox/features.md#work-the-queue-over-mcp", ".devbook/domain/brain/domain.md#para-category", ".devbook/domain/work/domain.md#waiting-for", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
 ```
 
 Every Inbox decision is one outcome of the GTD clarify step, and every item ends
@@ -76,13 +76,12 @@ flowchart TD
     C -- Maybe one day --> S["Someday (s): To Brain, someday area"]
     C -- Look again later --> T["Defer (d): the tickler"]
     B -- Yes --> D{More than one step?}
-    D -- Yes --> PJ[Create plan]
+    D -- Yes --> PJ[A plan]
     D -- No --> E{Done in two minutes?}
     E -- Yes --> DN["Done now (n): a task created ticked"]
     E -- No --> F{Mine to do?}
     F -- Someone else --> WF["Waiting for (w): a task with a waiting-for"]
     F -- Me --> MB["Move to backlog (r), optional due date or My Day"]
-    B -- Already tracked --> MG[Merge into a task]
 ```
 
 ### 1. Each item has one home, and links join them
@@ -225,6 +224,7 @@ Look for tests that show these behaviours:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-15 | Create plan and Merge into a task leave the clarify tree. | ADR 0083 removed the plan drafter, and Merge was reachable only from the AI duplicate card and the triage pass. |
 | 2026-12-01 | §3's order changed: `someday` follows `resources`, and People and the journal left the default set to become collections (ADR 0076 §3). | The design draws the tabs in that order; plan `brain-lens-journal-books` built it (PR #2138). |
 | 2026-11-11 | §8 shown in the app: the Weekly review takeover beside the Inbox walks get clear, get current and get creative, behind the `weekly-review` flag. | Plan entry gtd-para:21. |
 | 2026-11-11 | §6 built: both database builders keep a Brain note's `review` date, and the weekly review reads the notes whose date has come. | Plan entry gtd-para:12. |

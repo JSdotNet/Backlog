@@ -5,11 +5,9 @@
     "ui-storybook",
     "mobile-web-harness",
     "desktop-web-harness",
-    "azure-foundry-test",
     "mobile-tunnel",
     "mobile-tunnel-*",
     "ide-vscode-build",
-    "foundry-local",
     "chat"
   ],
   "resources": {
@@ -35,7 +33,7 @@
     "sync": {
       "element": "backlog.cloud",
       "name": "Cloud Service",
-      "description": "Thin optional sync layer: device sync, attachments, dictation transcription and push.",
+      "description": "Thin optional sync layer: device sync, attachments and push.",
       "technology": "ASP.NET Core"
     },
     "cosmos": {

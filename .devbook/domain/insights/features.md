@@ -72,10 +72,10 @@ Import token, cost and session usage from the AI vendors the person works throug
 type: sub-feature
 feature-flag: .devbook/domain/insights/context.md#ai-usage-metrics
 related: [.devbook/domain/insights/features.md#ai-vendor-usage-import, .devbook/domain/insights/context.md#ai-usage-metrics]
-tests: [unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.UsageReadLogStoreTests, unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.ClaudeSpendSourceTests, unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.CopilotSpendSourceReadTests, unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.AzureFoundrySpendSourceReadTests]
+tests: [unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.UsageReadLogStoreTests, unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.ClaudeSpendSourceTests, unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.CopilotSpendSourceReadTests]
 ```
 
-See how fresh each usage figure is: the AI providers settings say when each usage source was last read, or why its last read failed. Each Claude organization, the GitHub AI-credit report and Azure Foundry's cost scope is a source of its own. [AI usage metrics](context.md#ai-usage-metrics) says what counts as a read.
+See how fresh each usage figure is: the AI providers settings say when each usage source was last read, or why its last read failed. Each Claude organization and the GitHub AI-credit report is a source of its own. [AI usage metrics](context.md#ai-usage-metrics) says what counts as a read.
 
 ### AI providers overview
 
@@ -86,7 +86,7 @@ related: [.devbook/domain/insights/features.md#when-each-usage-source-was-last-r
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.AiProvidersOverviewTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsAiUsageTests]
 ```
 
-Read at a glance which AI providers report usage. The settings page opens on one sentence naming the providers set up and those that are not, then a tile per provider with its figure and when its usage was last read or why that read failed. A provider not set up is a dashed tile.
+Read at a glance which AI providers report usage: Claude and GitHub Copilot. The settings page opens on one sentence naming the providers set up and those that are not, then a tile per provider with its figure and when its usage was last read or why that read failed. A provider not set up is a dashed tile.
 
 ### Local usage accumulation
 
@@ -258,14 +258,3 @@ flowchart TD
 ```
 
 See which plans will land in their window. The Tasks tab draws them as a timeline with an outlook per plan; one [behind pace](requirements.md#requirement-behind-pace-counts-every-plan-the-same-way) is listed under [What needs you](#what-needs-you).
-
-### Asking AI about a part
-
-```meta
-type: sub-feature
-feature-flag: .devbook/domain/work/context.md#ai-assistant
-related: [.devbook/domain/work/features.task.md#ai-assistance-over-the-visible-backlog, .devbook/domain/insights/requirements.md#asking-ai-about-a-part, .devbook/arc42/05-building-block-view.md#desktop-app, .devbook/domain/insights/context.md#runtime]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPartFrameTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsAiContentSourceTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_dashboard_parts_ask_ai_opens_the_panel_on_the_dashboard_with_a_question_naming_the_part]
-```
-
-Ask the assistant about one chart without describing it first. Each part's Ask AI [opens the assistant with a question begun](requirements.md#requirement-a-parts-ask-ai-begins-a-question-naming-the-part) for the person to finish, and the assistant [reads every tab's figures](requirements.md#requirement-the-assistant-reads-every-tabs-figures), so a question about rework can be answered from the plan or the spend.

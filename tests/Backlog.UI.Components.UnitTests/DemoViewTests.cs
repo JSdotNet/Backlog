@@ -178,6 +178,25 @@ public sealed class DemoViewTests
         Assert.DoesNotContain("matchMedia", demos, StringComparison.Ordinal);
     }
 
+    /// <summary>A host that shows the demo in place of a page hands the frame its
+    /// own height; anywhere else the frame keeps its fixed one.</summary>
+    [Fact]
+    public void Fill_marks_the_view_to_take_its_containers_height_and_is_off_by_default()
+    {
+        using var context = Context();
+
+        var standing = Render(context);
+        var filling = context.Render<DemoView>(parameters => parameters
+            .Add(view => view.Html, Html)
+            .Add(view => view.Fill, true)
+            .Add(view => view.CssClass, "host-demo"));
+
+        Assert.DoesNotContain("demo-view--fill", standing.Find("[data-testid='demo-view']").ClassList);
+        Assert.Equal(
+            ["diagram-view", "demo-view", "demo-view--fill", "host-demo"],
+            filling.Find("[data-testid='demo-view']").ClassList);
+    }
+
     private static BunitContext Context()
     {
         var context = new BunitContext();

@@ -9431,6 +9431,31 @@ button.task-panel__check:focus-visible {
     border-radius: 0;
 }
 
+/* Fill: the view is a column that takes the height its host hands it, and the
+   frame takes what the header, places and path leave. The least height keeps a
+   demo usable in a short pane, where the host scrolls as before. */
+.demo-view--fill {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 24rem;
+    margin: 0;
+}
+
+.demo-view--fill > .diagram-view__canvas,
+.demo-view--fill .diagram-view__stage {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.demo-view--fill .demo-view__frame {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+}
+
 .demo-view__places {
     display: flex;
     flex-wrap: wrap;

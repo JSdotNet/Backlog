@@ -6,8 +6,8 @@ related: [".devbook/tech/technology-graph.md", ".devbook/arc42/07-deployment-vie
 ```
 
 > The Azure side of the system: a deliberately thin sync service (sync
-> coordination, webhook forwarding, push, and the machine registry) and the
-> managed AI service the desktop calls.
+> coordination, webhook forwarding, push, and the machine registry). Backlog
+> calls no hosted model ([local ADR 0083](../arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md)).
 >
 > [.NET Aspire](shared.md#net-aspire) runs this service locally. It composes
 > every channel, so it lives in `shared.md`.
@@ -111,27 +111,17 @@ rating: adopted
 type: package
 version: "1.21.0"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/tech/cloud.md#azure-ai-foundry", ".devbook/tech/cloud.md#azure-web-pubsub", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md"]
+related: [".devbook/tech/cloud.md#azure-web-pubsub"]
 ```
 
 Microsoft Entra token credentials.
 
-- **Used for** — three callers, each with the credential it needs:
-  - `DeveloperSignInTokenSource` in `Backlog.Infrastructure.AzureFoundry`,
-    behind the `IAzureManagementTokenSource` port, reads Foundry cost data from
-    the management plane. It uses an explicit `ChainedTokenCredential` of Azure
-    CLI, Azure Developer CLI, and Visual Studio, not `DefaultAzureCredential`
-    and its probing chain.
-  - `AzureFoundryTranscriptionRegistration`, in the same project, gives the
-    sync service's transcription client a `ManagedIdentityCredential` for the
-    Foundry data plane (local ADR 0045).
-  - `Backlog.Modules.Sync.Api.Adapters/WebPubSub` reaches the hub through
-    `Aspire.Azure.Messaging.WebPubSub`, which registers the service client with
-    `DefaultAzureCredential`. In Azure that resolves to the sync service's
-    managed identity.
+- **Used for** — `Backlog.Modules.Sync.Api.Adapters/WebPubSub` reaches the hub
+  through `Aspire.Azure.Messaging.WebPubSub`, which registers the service client
+  with `DefaultAzureCredential`. In Azure that resolves to the sync service's
+  managed identity.
 - **Why** — the governed way to obtain an Entra token, so the sync service holds
-  no key. The desktop's chat completions still use the API key and take no
-  Entra token.
+  no key.
 
 ## Azure Container Apps
 
@@ -151,84 +141,6 @@ and [Provisioning and Delivery](../arc42/07-deployment-view.md#provisioning-and-
   ([local ADR 0005](../arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md)).
 - **Rating** — `trial`: the `Deploy Sync` workflow has completed only a `preview`
   run, and no second device has synced against the service in real use.
-
-## Azure AI Foundry
-
-```meta
-rating: adopted
-type: service
-related: [".devbook/tech/tooling.md#bicep", ".devbook/tech/tooling.md#azure-cli", ".devbook/tech/cloud.md#azureidentity", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/arc42/adr/0049-the-desktop-transcribes-a-meeting-recording-through-foundry-then-removes-the-audio.md"]
-alternatives: ["Anthropic API directly", "local models"]
-```
-
-The managed model endpoint the product's own AI features call. It has two
-callers, each configured on its own.
-
-- **Used for** — two calls, both made from `Backlog.Infrastructure.AzureFoundry`,
-  which keeps the endpoint settings, the credentials, and the HTTP details out of
-  the UI and the modules:
-  - **Chat completions from the desktop**, with the API key the desktop stores.
-  - **Transcription from the sync service.** `AzureFoundryTranscriptionClient`
-    sends a phone dictation's audio to the `gpt-4o-transcribe` deployment and
-    returns the text, keeping neither (local ADR 0045). It authenticates with the
-    sync service's managed identity, which holds Cognitive Services OpenAI User
-    on the account. `infra/sync/main.bicep` grants that role only once
-    `SYNC_FOUNDRY_ACCOUNT_NAME` names the account.
-  - **Meeting transcription from the desktop** (local ADR 0049). The desktop
-    sends a downloaded meeting recording to the same client and deployment with
-    its own API key, and summarizes the transcript through its chat deployment
-    (see **gpt-4o-transcribe** below).
-- **Why** — one governed Azure resource with per-model deployments and a content
-  filter policy, rather than a vendor key per developer machine.
-- **How** — `infra/foundry/main.bicep` declares a `Microsoft.CognitiveServices`
-  account of kind `AIServices` and its deployments, each behind a parameter.
-  Three models are required. Three are optional: a balanced model, speech
-  transcription behind `includeSpeechModel`, and a `text-embedding-3-small`
-  deployment behind `includeEmbeddingModel`. The sync service calls the speech
-  deployment. The devbook database's semantic tier would call the embedding
-  deployment; nothing does yet, and the database is correct without it
-  (`.devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md`).
-  `.github/workflows/deploy-foundry.yml` runs build → validate → what-if → deploy
-  from a self-hosted runner.
-- **Local runs** — development runs never touch it: the Aspire AppHost starts
-  `Backlog.AzureFoundry.TestService` instead. It points the desktop harness at
-  it through `BACKLOG_AZURE_FOUNDRY_LOCAL_ENDPOINT`, for chat and for meeting
-  transcription, and the sync service at its transcription stand-in through
-  `Modules__Sync__Transcription__Endpoint`, with no credential.
-
-## gpt-4o-transcribe
-
-```meta
-rating: trial
-type: service
-depends-on: [".devbook/tech/cloud.md#azure-ai-foundry"]
-related: [".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/arc42/adr/0049-the-desktop-transcribes-a-meeting-recording-through-foundry-then-removes-the-audio.md"]
-alternatives: ["gpt-4o-transcribe-diarize", "Azure AI Speech batch transcription", "whisper"]
-```
-
-The speech-to-text model deployed on the `backlog-foundry` account, behind
-`includeSpeechModel` in `infra/foundry/main.bicep`.
-
-- **Used for** — transcribing a phone dictation through the sync service (local
-  ADR 0045), and a meeting recording from the desktop (local ADR 0049). The model
-  detects the language itself.
-- **Desktop** — `AddAzureFoundryDesktopTranscriptionClient` reads the endpoint,
-  the API key and `AzureFoundrySettings.TranscriptionDeployment` (default
-  `gpt-4o-transcribe`) on every call; Settings › AI providers shows the deployment
-  as *Transcription deployment* on the Azure Foundry AI card. `AdtsRemuxer` reads
-  the AAC frames of an ADTS recording and `Mp4AacReader` those of an MP4 or M4A
-  one; `AacRemuxer` cuts either into M4A parts of at most five minutes, with no
-  codec (local ADR 0049, §3).
-  `AzureFoundryInboxRecordingTranscriber` sends them in order, then asks the
-  chat deployment for the summary.
-- **Limits** — per Microsoft's documentation, read 2026-11-10: 25 MB per request;
-  mp3, mp4, mpeg, mpga, m4a, wav and webm only, so AAC in ADTS is remuxed to M4A
-  first; 15 to 30 minutes of audio per synchronous request; `json` responses only,
-  so no timestamps or speaker labels from the model.
-- **Why** — the deployment was already provisioned, and it reuses the Foundry
-  client and account both callers have.
-- **Rating** — `trial`: dictation and meeting transcription both call it; the
-  meeting path landed in PR #1806 and has no record yet of use in practice.
 
 ## Azure Maps
 
