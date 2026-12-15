@@ -246,6 +246,21 @@ public sealed partial class FactoryConfigurationSyncSession
                     counts.HeldBack = true;
                     return null;
                 }
+                else if (response is Failure { Error: var firstError })
+                {
+                    if (!holdsBack || firstError.Type != ErrorType.Validation || !string.Equals(firstError.Code, SyncErrorCodes.FactoryConfigurationInvalid, StringComparison.Ordinal))
+                    {
+                        return firstError;
+                    }
+
+                    if (Interlocked.Exchange(ref s_autonomyHeldBackLogged, 1) == 0)
+                    {
+                        LogAutonomyHeldBack(_log, firstError.Code);
+                    }
+
+                    counts.HeldBack = true;
+                    return null;
+                }
             }
 
             if (ReplicaRoutes.WatermarkAfter(batch, final: start + batch.Count >= pending.Count, change => change.UpdatedAt) is { } advanced)
@@ -287,6 +302,7 @@ public sealed partial class FactoryConfigurationSyncSession
             {
                 Ok<PullFactoryConfigurationsResponse>(var feed) => Applied(feed),
                 Error error => StartedOverOr(error),
+                Failure { Error: var error } => StartedOverOr(error),
             };
             if (failure is { } failed) return failed;
         }
@@ -338,6 +354,7 @@ public sealed partial class FactoryConfigurationSyncSession
         {
             Ok<FactoryConfigurationSyncSummary>(var pushSummary) => await PullAfterAsync(pushSummary).ConfigureAwait(false),
             Error error => NotYetOr(error),
+            Failure { Error: var error } => NotYetOr(error),
         };
 
         async Task<Result<FactoryConfigurationSyncSummary>> PullAfterAsync(FactoryConfigurationSyncSummary pushSummary)
@@ -356,6 +373,7 @@ public sealed partial class FactoryConfigurationSyncSession
                     AutonomyNotYetServed = pushSummary.AutonomyNotYetServed,
                 }),
                 Error error => NotYetOr(error),
+                Failure { Error: var error } => NotYetOr(error),
             };
         }
     }

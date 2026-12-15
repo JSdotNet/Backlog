@@ -256,7 +256,7 @@ public sealed class DevicePairingClientTests
 
         var result = await fixture.Client.RegisterAsync("Workshop PC", TestContext.Current.CancellationToken);
 
-        Assert.True(result is Ok<DeviceCredential>, result is Error error ? error.Message : null);
+        Assert.True(result is Ok<DeviceCredential>, result is Error error ? error.Message : result is Failure failure ? failure.Error.Message : null);
         Assert.Equal(gitHub, browser.Opened);
         Assert.Equal(EnrolmentCode, JsonSerializer.Deserialize<RegisterDeviceRequest>(fixture.LastBody, JsonSerializerOptions.Web)!.EnrolmentCode);
     }
@@ -332,7 +332,7 @@ public sealed class DevicePairingClientTests
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var result = await fixture.Client.RegisterAsync("Workshop PC", TestContext.Current.CancellationToken);
 
-        Assert.True(result is Ok<DeviceCredential>, result is Error error ? error.Message : null);
+        Assert.True(result is Ok<DeviceCredential>, result is Error error ? error.Message : result is Failure failure ? failure.Error.Message : null);
         Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20), $"The answer took {clock.Elapsed.TotalSeconds:0.0} s.");
     }
 

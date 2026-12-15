@@ -99,6 +99,7 @@ internal static class AuthorizationServerEndpoints
         {
             Ok<Uri>(var redirect) => Results.Redirect(redirect.AbsoluteUri),
             Error error => ConnectorPages.Refusal(context, settings, error.Message),
+            Failure { Error: var error } => ConnectorPages.Refusal(context, settings, error.Message),
         };
     }
 
@@ -115,6 +116,7 @@ internal static class AuthorizationServerEndpoints
         {
             Ok<ConnectorConsentPrompt>(var prompt) => ConnectorPages.Consent(context, settings, prompt),
             Error error => ConnectorPages.Refusal(context, settings, error.Message),
+            Failure { Error: var error } => ConnectorPages.Refusal(context, settings, error.Message),
         };
     }
 
@@ -146,6 +148,7 @@ internal static class AuthorizationServerEndpoints
         {
             Ok<Uri>(var redirect) => Results.Redirect(redirect.AbsoluteUri),
             Error error => ConnectorPages.Refusal(context, settings, error.Message),
+            Failure { Error: var error } => ConnectorPages.Refusal(context, settings, error.Message),
         };
     }
 
@@ -195,6 +198,7 @@ internal static class AuthorizationServerEndpoints
         {
             Ok<ConnectorTokenResponse>(var response) => Results.Json(response),
             Error error => OAuthError(context, error.Code, error.Message, usedBasic: basic is not null),
+            Failure { Error: var error } => OAuthError(context, error.Code, error.Message, usedBasic: basic is not null),
         };
     }
 

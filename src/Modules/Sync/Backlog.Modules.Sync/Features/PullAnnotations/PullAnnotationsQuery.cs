@@ -40,6 +40,7 @@ public sealed class PullAnnotationsQueryHandler(IAnnotationReplica replica, ISyn
         {
             Ok<SyncCursor>(var since) => await PageAsync(new AnnotationReplicaCursor(since)),
             Error error => Rejected(error),
+            Failure { Error: var error } => Rejected(error),
         };
 
         async Task<Result<PullAnnotationsResponse>> PageAsync(AnnotationReplicaCursor? cursor)

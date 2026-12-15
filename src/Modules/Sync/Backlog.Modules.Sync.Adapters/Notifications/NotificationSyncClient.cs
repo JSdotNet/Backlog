@@ -100,6 +100,7 @@ public sealed class NotificationSyncClient
         {
             Ok<bool> => Result.Success(),
             Error error => error,
+            Failure failure => failure,
         };
     }
 }

@@ -167,6 +167,7 @@ public sealed class SessionSyncSession
             {
                 Ok<PushSessionsResponse>(var answer) => Sent(answer),
                 Error error => error,
+                Failure { Error: var error } => error,
             };
             if (failure is { } failed) return failed;
 
@@ -323,6 +324,7 @@ public sealed class SessionSyncSession
                 {
                     Ok<PullSessionsResponse>(var feed) => Kept(feed),
                     Error error => StartedOverOr(error),
+                    Failure { Error: var error } => StartedOverOr(error),
                 };
                 if (failure is { } failed) return failed;
             }
@@ -422,6 +424,7 @@ public sealed class SessionSyncSession
         {
             Ok<SessionSyncSummary>(var pushSummary) => await PullAfterAsync(pushSummary).ConfigureAwait(false),
             Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<SessionSyncSummary>> PullAfterAsync(SessionSyncSummary pushSummary)
@@ -435,6 +438,7 @@ public sealed class SessionSyncSession
                     pullSummary.Applied,
                     _time.GetUtcNow())),
                 Error error => error,
+                Failure failure => failure,
             };
         }
     }

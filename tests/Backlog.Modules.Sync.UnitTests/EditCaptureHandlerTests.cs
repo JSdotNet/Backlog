@@ -93,7 +93,7 @@ public sealed class EditCaptureHandlerTests
         var result = await new EditCaptureCommandHandler(_replica, _clock)
             .Handle(new EditCaptureCommand(scope, id, "Reworded", null), Cancellation);
 
-        Assert.True(result is Error, what);
+        Assert.True(result is Error or Failure, what);
         Assert.Equal(SyncErrorCodes.InboxItemNotFound, Assert.IsType<Error>(result.Value).Code);
         Assert.Equal(ErrorType.NotFound, Assert.IsType<Error>(result.Value).Type);
         Assert.Equal(before, await _replica.Find(Phone.OwnerId, id, Cancellation));

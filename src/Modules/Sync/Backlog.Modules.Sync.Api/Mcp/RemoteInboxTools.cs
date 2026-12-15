@@ -88,6 +88,7 @@ public sealed class RemoteInboxTools(
         {
             Ok<CaptureOutcome>(var captured) => Captured(captured),
             Error error => throw Failure(error),
+            Failure { Error: var error } => throw Failure(error),
         };
 
         static RemoteCapturePayload Captured(CaptureOutcome captured)

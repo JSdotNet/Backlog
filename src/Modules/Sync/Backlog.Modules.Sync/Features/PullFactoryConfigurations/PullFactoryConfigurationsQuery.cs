@@ -39,6 +39,7 @@ public sealed class PullFactoryConfigurationsQueryHandler(IFactoryConfigurationR
         {
             Ok<SyncCursor>(var since) => await PageAsync(new FactoryConfigurationReplicaCursor(since)),
             Error error => Rejected(error),
+            Failure { Error: var error } => Rejected(error),
         };
 
         async Task<Result<PullFactoryConfigurationsResponse>> PageAsync(FactoryConfigurationReplicaCursor? cursor)

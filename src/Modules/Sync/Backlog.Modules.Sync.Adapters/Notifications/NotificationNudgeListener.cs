@@ -243,6 +243,7 @@ public sealed partial class NotificationNudgeListener : IDisposable
         {
             Ok<Uri?>(var hub) => await ListenAsync(hub).ConfigureAwait(false),
             Error error => NotNegotiated(error),
+            Failure { Error: var error } => NotNegotiated(error),
         };
 
         Attempt NotNegotiated(Error error)
@@ -315,6 +316,7 @@ public sealed partial class NotificationNudgeListener : IDisposable
         {
             Ok<NotificationNudgeNegotiateResponse>(var negotiated) => Result.Success(negotiated.Url),
             Error error => Result.Failure<Uri?>(error),
+            Failure failure => failure,
         };
     }
 

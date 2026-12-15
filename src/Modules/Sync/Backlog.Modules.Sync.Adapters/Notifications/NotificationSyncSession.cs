@@ -190,6 +190,7 @@ public sealed partial class NotificationSyncSession
         {
             Ok<(int Pushed, bool Settled)>(var pushCounts) => await RepliedAsync(pushCounts).ConfigureAwait(false),
             Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<NotificationSyncSummary>> RepliedAsync((int Pushed, bool Settled) pushCounts)
@@ -208,6 +209,7 @@ public sealed partial class NotificationSyncSession
             {
                 Ok<(int Accepted, int Rejected)>(var replyCounts) => await PushedAfterAsync(replyCounts).ConfigureAwait(false),
                 Error error => error,
+                Failure failure => failure,
             };
 
             async Task<Result<NotificationSyncSummary>> PushedAfterAsync((int Accepted, int Rejected) replyCounts)
@@ -217,6 +219,7 @@ public sealed partial class NotificationSyncSession
                 {
                     Ok<(int Pushed, bool Settled)>(var laterPushCounts) => Summed(laterPushCounts),
                     Error error => error,
+                    Failure failure => failure,
                 };
 
                 Result<NotificationSyncSummary> Summed((int Pushed, bool Settled) laterPushCounts)
@@ -358,6 +361,7 @@ public sealed partial class NotificationSyncSession
             {
                 Ok<PushNotificationsResponse>(var answer) => await SentAsync(answer).ConfigureAwait(false),
                 Error error => error,
+                Failure { Error: var error } => error,
             };
             if (failure is { } failed) return failed;
 
@@ -469,6 +473,7 @@ public sealed partial class NotificationSyncSession
             {
                 Ok<StoredAttachment> => Named(),
                 Error refusal => Refused(refusal),
+                Failure { Error: var refusal } => Refused(refusal),
             };
 
             if (waiting) return (true, null);
@@ -580,6 +585,7 @@ public sealed partial class NotificationSyncSession
         {
             Ok<PullNotificationRepliesResponse>(var replyPage) => await ProcessedAsync(replyPage).ConfigureAwait(false),
             Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<(int Accepted, int Rejected)>> ProcessedAsync(PullNotificationRepliesResponse replyPage)
@@ -609,6 +615,7 @@ public sealed partial class NotificationSyncSession
 
                         // Stop here, before the delete: the reply is listed again next cycle.
                         if (paired is Error unread) return Result.Failure<(int, int)>(unread);
+                        if (paired is Failure failure) return failure;
 
                         outcome = paired is Ok<bool> { Value: true }
                             ? await _notifications.AcceptReplyAsync(record.Reply, FromDevice(record, me), cancellationToken).ConfigureAwait(false)
@@ -651,6 +658,11 @@ public sealed partial class NotificationSyncSession
                     // Stop here: the reply is still listed next time, and processing it again
                     // only deletes it.
                     return notDeleted;
+                }
+
+                if (deleted is Failure notDeletedFailure && notDeletedFailure.Error.Code != SyncErrorCodes.NotificationReplyNotFound)
+                {
+                    return notDeletedFailure;
                 }
             }
 

@@ -73,7 +73,7 @@ public class SyncCursorCodecTests
         {
             var verified = codec.Verify(nonsense, Mine);
 
-            Assert.True(verified is Error, nonsense);
+            Assert.True(verified is Error or Failure, nonsense);
             Assert.Equal(SyncErrorCodes.SyncCursorMalformed, Assert.IsType<Error>(verified.Value).Code);
             Assert.Equal(ErrorType.Validation, Assert.IsType<Error>(verified.Value).Type);
         }

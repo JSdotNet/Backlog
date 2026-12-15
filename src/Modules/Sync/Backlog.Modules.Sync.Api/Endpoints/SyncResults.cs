@@ -26,6 +26,7 @@ internal static class SyncResults
         {
             Ok<TValue>(var value) => onSuccess(value),
             Error error => Problem(context, StatusFor(error), error.Code, error.Message),
+            Failure { Error: var error } => Problem(context, StatusFor(error), error.Code, error.Message),
         };
     }
 
@@ -42,6 +43,7 @@ internal static class SyncResults
         {
             Ok => onSuccess(),
             Error error => Problem(context, StatusFor(error), error.Code, error.Message),
+            Failure { Error: var error } => Problem(context, StatusFor(error), error.Code, error.Message),
         };
     }
 

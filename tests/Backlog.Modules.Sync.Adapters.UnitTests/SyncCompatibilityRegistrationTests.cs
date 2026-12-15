@@ -85,7 +85,7 @@ public sealed class SyncCompatibilityRegistrationTests
 
         var answer = await host.CallAsync(nameof(TaskSyncClient));
 
-        Assert.True(answer is Ok, answer is Error error ? error.Message : null);
+        Assert.True(answer is Ok, answer is Error error ? error.Message : answer is Failure failure ? failure.Error.Message : null);
         Assert.Contains(host.Wire.Requests, request => request.Path == SyncRoutes.Absolute(SyncRoutes.Tasks));
     }
 
@@ -183,6 +183,7 @@ public sealed class SyncCompatibilityRegistrationTests
         {
             Ok<TValue> => Result.Success(),
             Error error => error,
+            Failure failure => failure,
         };
     }
 }

@@ -300,6 +300,7 @@ public sealed partial class PairingSubjects : IPairings, IDisposable
             {
                 Ok<DeviceListResponse>(var devices) => ClaimAsync(devices),
                 Error error => NotRead(error),
+                Failure { Error: var error } => NotRead(error),
             }).ConfigureAwait(false);
 
             Task NotRead(Error error)

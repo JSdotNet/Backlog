@@ -369,7 +369,7 @@ public sealed class NotificationSyncTests
 
         var synced = await fixture.Session().SyncAsync(Cancellation);
 
-        Assert.True(synced is Ok<NotificationSyncSummary>, synced is Error error ? error.Message : null);
+        Assert.True(synced is Ok<NotificationSyncSummary>, synced is Error error ? error.Message : synced is Failure failure ? failure.Error.Message : null);
         var summary = Assert.IsType<Ok<NotificationSyncSummary>>(synced.Value).Value;
         Assert.Equal(1, summary.Rejected);
         Assert.Empty(fixture.Replies.Accepted);
