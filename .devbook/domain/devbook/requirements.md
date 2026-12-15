@@ -3216,8 +3216,8 @@ related: [.devbook/domain/devbook/features.md#behaviour-view]
 
 > The requirements of the Behaviour page, behind the
 > [Behaviour view](context.md#behaviour-view) switch: one menu row for a context's
-> features and requirements, a graph read from three roots, each requirement's
-> proof, and where that proof came from.
+> features and requirements, a graph read from three roots and unfolded a level
+> at a time, each requirement's proof, and where that proof came from.
 
 ### Requirement: The flag off keeps the Features and Requirements rows
 
@@ -3317,6 +3317,50 @@ The system SHALL draw every feature, requirement, case, journey and part folded,
 - **When** the reader opens the Features root
 - **Then** *Capture* shows its title, its first sentence and its weakest mark
 - **And** its requirements are hidden until it is unfolded
+
+### Requirement: Unfold one level opens the next level down
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.Unfold_one_level_opens_the_next_level_down_on_each_press, seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.Unfold_one_level_opens_the_top_level_of_any_root, seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.A_root_with_nothing_to_fold_draws_neither_control]
+```
+
+The system SHALL unfold every folded node the current root draws when the reader presses *Unfold one level*, and offer it only while a node is folded.
+
+#### Scenario: Unfold one level opens the next level down on each press
+
+- **Given** a feature *Capture* with two requirements, one with two cases
+- **When** the reader presses *Unfold one level* three times on the Features root
+- **Then** every requirement and case is unfolded
+- **And** *Unfold one level* is gone
+
+#### Scenario: Unfold one level opens the top level of any root
+
+- **Given** a context with three requirements and one journey
+- **When** the reader presses *Unfold one level* on the Requirements or Journeys root
+- **Then** every requirement or the journey is unfolded
+
+#### Scenario: A root with nothing to fold draws neither control
+
+- **Given** a context *Tasks* with no journeys
+- **When** the reader opens the Journeys root
+- **Then** neither *Unfold one level* nor *Fold all* is drawn
+
+### Requirement: Fold all folds every node back
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.Fold_all_folds_every_node_back_to_its_first_line]
+```
+
+The system SHALL fold every node back to its first line when the reader presses *Fold all*, and offer it only while a node is unfolded.
+
+#### Scenario: Fold all folds every node back to its first line
+
+- **Given** a followed reference has unfolded a requirement and its feature
+- **When** the reader presses *Fold all*
+- **Then** every node shows only its first line
+- **And** *Unfold one level* is offered in place of *Fold all*
 
 ### Requirement: The graph joins features, requirements, cases and journeys
 

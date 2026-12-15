@@ -301,6 +301,72 @@ public sealed class DomainBehaviourViewTests
         Assert.DoesNotContain(marks, rung => beyondLinked.Contains(rung));
     }
 
+    [Fact]
+    public void Unfold_one_level_opens_the_next_level_down_on_each_press()
+    {
+        using var context = new BunitContext();
+        var view = View(context, Graph());
+
+        Assert.Empty(view.FindAll("[data-testid='domain-behaviour-fold-all']"));
+
+        view.Find("[data-testid='domain-behaviour-unfold']").Click();
+
+        Assert.NotNull(view.Find("[data-testid='domain-behaviour-feature-body']"));
+        Assert.Equal(2, view.FindAll("[data-testid='domain-behaviour-requirement']").Count);
+        Assert.Empty(view.FindAll("[data-testid='domain-behaviour-requirement-body']"));
+
+        view.Find("[data-testid='domain-behaviour-unfold']").Click();
+
+        Assert.Equal(2, view.FindAll("[data-testid='domain-behaviour-requirement-body']").Count);
+        Assert.Equal(2, view.FindAll("[data-testid='domain-behaviour-case']").Count);
+        Assert.Empty(view.FindAll("[data-testid='domain-behaviour-case-body']"));
+
+        view.Find("[data-testid='domain-behaviour-unfold']").Click();
+
+        Assert.Equal(2, view.FindAll("[data-testid='domain-behaviour-case-body']").Count);
+        Assert.Empty(view.FindAll("[aria-expanded='false']"));
+        Assert.Empty(view.FindAll("[data-testid='domain-behaviour-unfold']"));
+    }
+
+    [Theory]
+    [InlineData(DomainBehaviourRoot.Requirements, "domain-behaviour-requirement-body", 3)]
+    [InlineData(DomainBehaviourRoot.Journeys, "domain-behaviour-journey-body", 1)]
+    public void Unfold_one_level_opens_the_top_level_of_any_root(DomainBehaviourRoot root, string body, int count)
+    {
+        using var context = new BunitContext();
+        var view = View(context, Graph(), parameters => parameters.Add(p => p.Root, root));
+
+        view.Find("[data-testid='domain-behaviour-unfold']").Click();
+
+        Assert.Equal(count, view.FindAll($"[data-testid='{body}']").Count);
+    }
+
+    [Fact]
+    public void Fold_all_folds_every_node_back_to_its_first_line()
+    {
+        using var context = new BunitContext();
+        var view = View(context, Graph(), parameters => parameters
+            .Add(p => p.Open, "tasks/requirements.md#requirement-a-captured-task-keeps-its-words"));
+
+        Assert.NotNull(view.Find("[data-testid='domain-behaviour-requirement-body']"));
+
+        view.Find("[data-testid='domain-behaviour-fold-all']").Click();
+
+        Assert.Empty(view.FindAll("[aria-expanded='true']"));
+        Assert.Empty(view.FindAll("[data-testid='domain-behaviour-feature-body']"));
+        Assert.Empty(view.FindAll("[data-testid='domain-behaviour-fold-all']"));
+        Assert.NotNull(view.Find("[data-testid='domain-behaviour-unfold']"));
+    }
+
+    [Fact]
+    public void A_root_with_nothing_to_fold_draws_neither_control()
+    {
+        using var context = new BunitContext();
+        var view = View(context, Graph(journeys: false), parameters => parameters.Add(p => p.Root, DomainBehaviourRoot.Journeys));
+
+        Assert.Empty(view.FindAll("[data-testid='domain-behaviour-folds']"));
+    }
+
     [Theory]
     [InlineData(DomainBehaviourRoot.Features)]
     [InlineData(DomainBehaviourRoot.Requirements)]
