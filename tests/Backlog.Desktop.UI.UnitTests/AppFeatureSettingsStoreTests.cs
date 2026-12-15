@@ -100,7 +100,8 @@ public sealed class AppFeatureSettingsStoreTests
 
     /// <summary>Maturity and the default switch are two decisions, and graduating
     /// a feature is meant to be one of them at a time. Sync moved one step, from
-    /// not usable to worth trying, and stays opt-in. Pinned so that the next
+    /// not usable to worth trying, and stays opt-in. The behaviour view graduated
+    /// from Dev to Beta and starts on. Pinned so that the next
     /// graduation is a deliberate edit here too, not a side effect of tidying the
     /// catalog.</summary>
     [Theory]
