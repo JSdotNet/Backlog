@@ -73,6 +73,7 @@ internal static class AgentImages
             {
                 Ok<NotificationImage>(var image) => Files(remaining, checkouts, [.. images, image]),
                 Error error => error,
+                Failure failure => failure,
             };
         }
 

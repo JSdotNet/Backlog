@@ -60,6 +60,7 @@ internal sealed class OwnerNotifications(
         {
             Ok<Notification>(var notification) => await SavedAsync(notification).ConfigureAwait(false),
             Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<Guid>> SavedAsync(Notification notification)

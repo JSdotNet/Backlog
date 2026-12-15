@@ -528,7 +528,12 @@
             {
                 // The module's refusal, so the words are the same as anywhere else.
                 var refused = await Pane.AddAsync(_newTitle);
-                _addError = refused is Error error ? error.Message : null;
+                _addError = refused switch
+                {
+                    Error error => error.Message,
+                    Failure { Error: var error } => error.Message,
+                    _ => null,
+                };
                 if (refused is Ok<KnowledgeEventDto>(var addedBlank)) await AddedAsync(addedBlank);
                 return;
             }
@@ -549,6 +554,7 @@
                     {
                         Ok<EventSeriesDto>(var startedSeries) => startedSeries.Id,
                         Error error => SeriesRefused(error),
+                        Failure { Error: var error } => SeriesRefused(error),
                     };
                     if (seriesId is null) return;
                 }
@@ -559,6 +565,7 @@
             {
                 Ok<KnowledgeEventDto>(var addedEvent) => AddedAsync(addedEvent),
                 Error error => Refused(error),
+                Failure { Error: var error } => Refused(error),
             });
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

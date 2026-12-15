@@ -156,6 +156,7 @@ public sealed class ShellWeeklyReviewSource : IWeeklyReviewSource, IDisposable
             {
                 Ok<string> => Result.Success(),
                 Error error => error,
+                Failure failure => failure,
             };
         }
 

@@ -844,7 +844,9 @@ public sealed partial class GitHubSettingsStore
         if (_registryState is RegistryState.Unreadable) return RegistryUnreadable;
 
         var next = NormalizeRepositories([.. repositories.Select(PreserveExistingRepositorySettings)]);
-        if (LastActiveRepositoryStays.Enforce(next) is Error lastActive) return lastActive.Message;
+        var lastActiveVerdict = LastActiveRepositoryStays.Enforce(next);
+        if (lastActiveVerdict is Error lastActive) return lastActive.Message;
+        if (lastActiveVerdict is Failure { Error: var lastActiveFirst }) return lastActiveFirst.Message;
 
         // A line dropped from the list is a removal, remembered like one from
         // the card; a line kept or added again is spent by Save.
@@ -995,10 +997,11 @@ public sealed partial class GitHubSettingsStore
         if (string.Equals(parsed.FullName, target.FullName, StringComparison.OrdinalIgnoreCase)) return RenameUnchanged;
 
         var into = Current.Repositories.FirstOrDefault(r => !IsSame(r, target) && IsSame(r, parsed));
-        if (into is not null && LastActiveRepositoryStays.Enforce([.. Current.Repositories.Where(r => !IsSame(r, target))]) is Error lastActive)
-        {
-            return lastActive.Message;
-        }
+        var keepsLastActive = into is null
+            ? Result.Success()
+            : LastActiveRepositoryStays.Enforce([.. Current.Repositories.Where(r => !IsSame(r, target))]);
+        if (keepsLastActive is Error lastActive) return lastActive.Message;
+        if (keepsLastActive is Failure { Error: var firstLastActive }) return firstLastActive.Message;
 
         // Recorded under the id the registry will state, so a merge names the
         // kept row's own spelling rather than however the new name was typed.
@@ -1163,7 +1166,9 @@ public sealed partial class GitHubSettingsStore
     {
         if (_registryState is RegistryState.Unreadable) return RegistryUnreadable;
         if (Find(alias) is not { } target) return NotConfigured;
-        if (LastActiveRepositoryStays.Enforce([.. Current.Repositories.Where(r => !IsSame(r, target))]) is Error lastActive) return lastActive.Message;
+        var lastActiveVerdict = LastActiveRepositoryStays.Enforce([.. Current.Repositories.Where(r => !IsSame(r, target))]);
+        if (lastActiveVerdict is Error lastActive) return lastActive.Message;
+        if (lastActiveVerdict is Failure { Error: var lastActiveFirst }) return lastActiveFirst.Message;
 
         RememberRemoved([target]);
 
@@ -1626,11 +1631,11 @@ public sealed partial class GitHubSettingsStore
         if (_registryState is RegistryState.Unreadable) return RegistryUnreadable;
         if (Find(alias) is not { } target) return NotConfigured;
 
-        if (archived && !target.Archived
-            && LastActiveRepositoryStays.Enforce([.. Current.Repositories.Select(r => IsSame(r, target) ? r with { Archived = true } : r)]) is Error lastActive)
-        {
-            return lastActive.Message;
-        }
+        var keepsLastActive = archived && !target.Archived
+            ? LastActiveRepositoryStays.Enforce([.. Current.Repositories.Select(r => IsSame(r, target) ? r with { Archived = true } : r)])
+            : Result.Success();
+        if (keepsLastActive is Error lastActive) return lastActive.Message;
+        if (keepsLastActive is Failure { Error: var firstLastActive }) return firstLastActive.Message;
 
         var rows = Current.Repositories.ToList();
         ArchivingKeepsIdentityAndSettings.Apply(rows, (Index: rows.FindIndex(r => IsSame(r, target)), Archived: archived), static (held, change) =>

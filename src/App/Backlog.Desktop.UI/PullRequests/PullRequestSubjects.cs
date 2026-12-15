@@ -61,6 +61,7 @@ public sealed partial class PullRequestSubjects(
 
             var closed = await port.CloseForSubjectAsync(subject, reason, cancellationToken).ConfigureAwait(false);
             if (closed is Error error) LogNotificationsNotClosed(_logger, id, error.Message);
+            if (closed is Failure { Error: var firstError }) LogNotificationsNotClosed(_logger, id, firstError.Message);
         }
         catch (Exception exception)
         {

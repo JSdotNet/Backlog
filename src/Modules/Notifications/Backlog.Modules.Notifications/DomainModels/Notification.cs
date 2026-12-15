@@ -171,8 +171,13 @@ public sealed class Notification : AggregateRoot<Guid>
                 : NotificationsErrors.AlertWithAnswerSpec();
         }
 
-        if (draft.Kind == NotificationKind.Question && draft.Answer is not null && AnswerSpecRules.Validate(draft.Answer) is Error shapeError)
+        var shape = draft.Kind == NotificationKind.Question && draft.Answer is not null
+            ? AnswerSpecRules.Validate(draft.Answer)
+            : Result.Success();
+        if (shape is Error shapeError)
             return shapeError;
+        if (shape is Failure shapeFailure)
+            return shapeFailure;
 
         var title = draft.Title?.Trim() ?? string.Empty;
         if (title.Length == 0 || !NotificationText.IsOneLine(title))
@@ -194,6 +199,7 @@ public sealed class Notification : AggregateRoot<Guid>
         {
             Ok<NotificationOrigin?>(var checkedOrigin) => WithActions(checkedOrigin),
             Error error => error,
+            Failure failure => failure,
         };
 
         Result<Notification> WithActions(NotificationOrigin? checkedOrigin)
@@ -203,6 +209,7 @@ public sealed class Notification : AggregateRoot<Guid>
             {
                 Ok<IReadOnlyList<NotificationAction>>(var checkedActions) => Made(checkedOrigin, checkedActions),
                 Error error => error,
+                Failure failure => failure,
             };
         }
 
@@ -229,6 +236,7 @@ public sealed class Notification : AggregateRoot<Guid>
                     checkedActions,
                     checkedImages),
                 Error error => error,
+                Failure failure => failure,
             };
         }
     }
@@ -368,9 +376,12 @@ public sealed class Notification : AggregateRoot<Guid>
 
         if (!ReplyRules.FitsTheAnswerSpec.Check((AnswerSpec, reply.ChoiceIds, reply.Text, reply.Note)))
         {
-            return ReplyValidation.Validate(AnswerSpec, reply.ChoiceIds, reply.Text, reply.Note) is Error fitsError
-                ? fitsError
-                : NotificationsErrors.ReplyInvalid("The reply does not fit the question.");
+            return ReplyValidation.Validate(AnswerSpec, reply.ChoiceIds, reply.Text, reply.Note) switch
+            {
+                Error fitsError => fitsError,
+                Failure fitsFailure => fitsFailure,
+                _ => NotificationsErrors.ReplyInvalid("The reply does not fit the question."),
+            };
         }
 
         var answer = new NotificationAnswer(

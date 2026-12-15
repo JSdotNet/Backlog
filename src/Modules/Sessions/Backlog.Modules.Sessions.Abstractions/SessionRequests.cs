@@ -378,12 +378,20 @@ public static class SessionRequests
         var who = Required(dispatcher, nameof(dispatcher));
         var state = request.StateAt(now);
 
-        if (OnlyARequestedRequestCanBeClaimed.Enforce(state) is Error notRequested)
+        var notRequestedVerdict = OnlyARequestedRequestCanBeClaimed.Enforce(state);
+        if (notRequestedVerdict is Error notRequested)
         {
             return SessionRequestOutcome.Refused(request, notRequested.Message);
         }
 
-        if (APausedQueueHandsOutNoRequest.Enforce(paused) is Error isPaused) return SessionRequestOutcome.Refused(request, isPaused.Message);
+        if (notRequestedVerdict is Failure { Error: var firstNotRequested })
+        {
+            return SessionRequestOutcome.Refused(request, firstNotRequested.Message);
+        }
+
+        var isPausedVerdict = APausedQueueHandsOutNoRequest.Enforce(paused);
+        if (isPausedVerdict is Error isPaused) return SessionRequestOutcome.Refused(request, isPaused.Message);
+        if (isPausedVerdict is Failure { Error: var isPausedFirst }) return SessionRequestOutcome.Refused(request, isPausedFirst.Message);
 
         return SessionRequestOutcome.Done(request with
         {
@@ -472,9 +480,15 @@ public static class SessionRequests
 
         var state = request.StateAt(now);
 
-        if (LinkedAndCancelledAreFinal.Enforce(state) is Error final)
+        var finalVerdict = LinkedAndCancelledAreFinal.Enforce(state);
+        if (finalVerdict is Error final)
         {
             return SessionRequestOutcome.Refused(request, final.Message);
+        }
+
+        if (finalVerdict is Failure { Error: var firstFinal })
+        {
+            return SessionRequestOutcome.Refused(request, firstFinal.Message);
         }
 
         return SessionRequestOutcome.Done(Unclaimed(request) with { State = SessionRequestState.Cancelled });
@@ -572,9 +586,15 @@ public static class SessionRequests
 
         var state = moving.StateAt(now);
 
-        if (OnlyARequestedRequestMoves.Enforce(state) is Error notRequested)
+        var notRequestedVerdict = OnlyARequestedRequestMoves.Enforce(state);
+        if (notRequestedVerdict is Error notRequested)
         {
             return new SessionQueueMove(SessionRequestOutcome.Refused(moving, notRequested.Message), []);
+        }
+
+        if (notRequestedVerdict is Failure { Error: var firstNotRequested })
+        {
+            return new SessionQueueMove(SessionRequestOutcome.Refused(moving, firstNotRequested.Message), []);
         }
 
         // Every open request is ranked, not only the Requested ones: a Claimed or Started

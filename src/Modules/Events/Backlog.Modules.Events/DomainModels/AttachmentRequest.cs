@@ -38,7 +38,9 @@ public sealed class AttachmentRequest : AggregateRoot<Guid>
     /// unless it names both (<see cref="AttachmentRequestRules.NamesOneEventAndOneNote"/>).</summary>
     public static Result<AttachmentRequest> Create(Guid id, Guid eventId, Guid noteId, string? noteTitle)
     {
-        if (AttachmentRequestRules.NamesOneEventAndOneNote.Enforce((eventId, noteId)) is Error refused) return refused;
+        var refusedVerdict = AttachmentRequestRules.NamesOneEventAndOneNote.Enforce((eventId, noteId));
+        if (refusedVerdict is Error refused) return refused;
+        if (refusedVerdict is Failure refusedFailure) return refusedFailure;
 
         return new AttachmentRequest(id, eventId, noteId, noteTitle?.Trim() ?? string.Empty);
     }

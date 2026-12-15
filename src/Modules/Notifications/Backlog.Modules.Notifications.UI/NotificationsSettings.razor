@@ -307,6 +307,12 @@
                     _error = withdrawError.Message;
                     return;
                 }
+
+                if (withdrawn is Failure { Error: var firstWithdrawError } && firstWithdrawError.Code != "notification.already_settled")
+                {
+                    _error = firstWithdrawError.Message;
+                    return;
+                }
             }
 
             var subject = TestNotifications.NewSubject();
@@ -316,6 +322,7 @@
             {
                 Ok<Guid>(var publishedId) => ShownAsync(publishedId),
                 Error error => Refused(error),
+                Failure { Error: var error } => Refused(error),
             });
         }
         finally
@@ -352,6 +359,7 @@
         {
             var closed = await Notifications.CloseAsync(test.Id, TestNotifications.ClearedReason);
             if (closed is Error error) _error = error.Message;
+            if (closed is Failure { Error: var firstError }) _error = firstError.Message;
         }
         finally
         {

@@ -29,7 +29,7 @@ public partial class ResultPayloadCastTests
         Assert.True(
             offenders.Count == 0,
             "These lines cast a Result's payload, which no compiler check covers. Read the union with a "
-            + "switch expression — `x switch { Ok<T>(var v) => …, Error e => … }`, the rest of the method "
+            + "switch expression — `x switch { Ok<T>(var v) => …, Error e => …, Failure f => … }`, the rest of the method "
             + "as a local function where a guard returned early:\n"
             + string.Join('\n', offenders));
     }
@@ -45,14 +45,17 @@ public partial class ResultPayloadCastTests
     [InlineData("@(((Error)result.Value!).Message)")]
     [InlineData("throw Failure((Error)captured.Value!);")]
     [InlineData("return NotYetOr( (Error) push.Value!);")]
+    [InlineData("var failure = (Failure)result.Value!;")]
     public void The_rule_catches_a_payload_cast(string line) =>
         Assert.Matches(PayloadCast(), CodeOf(line));
 
     [Theory]
     [InlineData("if (string.IsNullOrWhiteSpace(Error)) return;")]
     [InlineData("<p hidden=\"@string.IsNullOrEmpty(Error)\">")]
-    [InlineData("return result switch { Ok<int>(var value) => value, Error error => 0 };")]
+    [InlineData("return result switch { Ok<int>(var value) => value, Error error => 0, Failure failure => 0 };")]
     [InlineData("if (result is Error error) return error;")]
+    [InlineData("if (result is Failure failure) return failure;")]
+    [InlineData("return Result.Failure(error);")]
     [InlineData("Result<int> Failed(Error error) => error;")]
     [InlineData("var types = new[] { typeof(Error), typeof(Ok<int>) };")]
     [InlineData("ErrorType type = (ErrorType)value;")]
@@ -75,6 +78,6 @@ public partial class ResultPayloadCastTests
     /// type arguments included) followed by an operand — a cast. The lookbehind skips a
     /// parenthesis that opens an argument list, as in <c>string.IsNullOrWhiteSpace(Error)</c>
     /// or <c>typeof(Error)</c>.</summary>
-    [GeneratedRegex(@"(?<![\w>\]\)])\(\s*(?:Error|Ok(?:<.+?>)?)\s*\)\s*[\w@(]")]
+    [GeneratedRegex(@"(?<![\w>\]\)])\(\s*(?:Error|Failure|Ok(?:<.+?>)?)\s*\)\s*[\w@(]")]
     private static partial Regex PayloadCast();
 }

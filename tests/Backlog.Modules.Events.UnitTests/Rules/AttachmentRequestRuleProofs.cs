@@ -16,6 +16,6 @@ public sealed class AttachmentRequestRuleProofs
     {
         var result = AttachmentRequest.Create(Guid.NewGuid(), Guid.Empty, Guid.NewGuid(), "Keynote");
 
-        Assert.True(result is Error { Code: "events.attachment-request.names-one-event-and-one-note" });
+        Assert.True(result is Error { Code: "events.attachment-request.names-one-event-and-one-note" } or Failure { Error: { Code: "events.attachment-request.names-one-event-and-one-note" } });
     }
 }

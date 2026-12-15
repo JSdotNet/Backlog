@@ -200,7 +200,12 @@ public sealed class NotificationsTests
                 TestContext.Current.CancellationToken)));
 
         Assert.Single(replies, reply => reply is Ok<NotificationAnswer>);
-        Assert.All(replies.Where(reply => reply is Error), reply => Assert.Equal("notification.already_answered", Assert.IsType<Error>(reply.Value).Code));
+        Assert.All(replies.Where(reply => reply is Error or Failure), reply => Assert.Equal("notification.already_answered", reply switch
+        {
+            Error error => error.Code,
+            Failure { Error: var error } => error.Code,
+            _ => null,
+        }));
     }
 
     [Fact]

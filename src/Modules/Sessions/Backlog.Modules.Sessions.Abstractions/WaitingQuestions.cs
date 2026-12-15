@@ -460,8 +460,11 @@ public static class WaitingQuestions
         ArgumentNullException.ThrowIfNull(question);
         ArgumentNullException.ThrowIfNull(notificationIds);
 
-        if (PresenceNeverTakesAQuestionBack.Enforce(question.State) is Error notInSession)
+        var notInSessionVerdict = PresenceNeverTakesAQuestionBack.Enforce(question.State);
+        if (notInSessionVerdict is Error notInSession)
             return WaitingQuestionOutcome.Refused(question, notInSession.Message);
+        if (notInSessionVerdict is Failure { Error: var firstNotInSession })
+            return WaitingQuestionOutcome.Refused(question, firstNotInSession.Message);
 
         if (notificationIds.Count != question.Questions.Count)
             return WaitingQuestionOutcome.Refused(question, "A waiting question is published as one notification per question.");
@@ -557,8 +560,11 @@ public static class WaitingQuestions
             return WaitingQuestionOutcome.Done(withdrawn.Value!);
         }
 
-        if (AnsweredAndClosedAreFinal.Enforce(question) is Error final)
+        var finalVerdict = AnsweredAndClosedAreFinal.Enforce(question);
+        if (finalVerdict is Error final)
             return WaitingQuestionOutcome.Refused(question, final.Message);
+        if (finalVerdict is Failure { Error: var firstFinal })
+            return WaitingQuestionOutcome.Refused(question, firstFinal.Message);
 
         if (reason == WaitingQuestionCloseReason.AnsweredInSession
             && (answers is null || answers.Count != question.Questions.Count || answers.Any(given => given is null)))
@@ -638,9 +644,15 @@ public static class WaitingQuestions
         var who = Required(dispatcher, nameof(dispatcher));
         var state = question.DeliveryAt(now);
 
-        if (OnlyOneManagerHoldsADelivery.Enforce(state) is Error notPending)
+        var notPendingVerdict = OnlyOneManagerHoldsADelivery.Enforce(state);
+        if (notPendingVerdict is Error notPending)
         {
             return WaitingQuestionOutcome.Refused(question, notPending.Message);
+        }
+
+        if (notPendingVerdict is Failure { Error: var firstNotPending })
+        {
+            return WaitingQuestionOutcome.Refused(question, firstNotPending.Message);
         }
 
         if (!question.DeliveryIsDueAt(now))

@@ -27,5 +27,6 @@ public static class McpFailure
         {
             Ok<T>(var value) => value,
             Error error => throw From(error),
+            Failure { Error: var error } => throw From(error),
         };
 }

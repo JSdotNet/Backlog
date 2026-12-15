@@ -52,7 +52,12 @@ public sealed class GitHubMergeQueueSupportTests
 
         Assert.Equal(new PullRequestReference("JSdotNet/Example", 900), opened is Ok<PullRequestReference> ok ? ok.Value : null);
         Assert.Equal(41, client.Reverted);
-        Assert.Equal("The revert conflicts.", refused is Error error ? error.Message : null);
+        Assert.Equal("The revert conflicts.", refused switch
+        {
+            Error error => error.Message,
+            Failure { Error: var error } => error.Message,
+            _ => null,
+        });
     }
 
     private sealed class FakeClient : IGitHubMergeQueueClient

@@ -207,9 +207,15 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         ArgumentException.ThrowIfNullOrWhiteSpace(skillId);
         ArgumentNullException.ThrowIfNull(stages);
 
-        if (AnUnknownTriggerIsRefused.Enforce(trigger) is Error refused)
+        var refusedVerdict = AnUnknownTriggerIsRefused.Enforce(trigger);
+        if (refusedVerdict is Error refused)
         {
             throw new ArgumentException(refused.Message, nameof(trigger));
+        }
+
+        if (refusedVerdict is Failure { Error: var firstRefused })
+        {
+            throw new ArgumentException(firstRefused.Message, nameof(trigger));
         }
 
         // Reattach before starting. The engine calls start_run on every session that
@@ -486,9 +492,15 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         // Out of range is refused rather than ignored. A caller that is one stage off
         // is reporting the wrong stage for the rest of the run, and a silent no-op
         // leaves it doing that with a surface that looks merely stalled.
-        if (AStageOutsideTheListIsRefused.Enforce((stageIndex, stages.Count, runId)) is Error outside)
+        var outsideVerdict = AStageOutsideTheListIsRefused.Enforce((stageIndex, stages.Count, runId));
+        if (outsideVerdict is Error outside)
         {
             throw new ArgumentOutOfRangeException(nameof(stageIndex), stageIndex, outside.Message);
+        }
+
+        if (outsideVerdict is Failure { Error: var firstOutside })
+        {
+            throw new ArgumentOutOfRangeException(nameof(stageIndex), stageIndex, firstOutside.Message);
         }
 
         if (stages[stageIndex] is not JsonObject stage)
@@ -592,9 +604,15 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         JsonObject? quality = null,
         CancellationToken cancellationToken = default)
     {
-        if (ARecordedRunIsWrittenInOneStatusVocabulary.Enforce(status) is Error unknown)
+        var unknownVerdict = ARecordedRunIsWrittenInOneStatusVocabulary.Enforce(status);
+        if (unknownVerdict is Error unknown)
         {
             throw new ArgumentException(unknown.Message, nameof(status));
+        }
+
+        if (unknownVerdict is Failure { Error: var firstUnknown })
+        {
+            throw new ArgumentException(firstUnknown.Message, nameof(status));
         }
 
         string? repository;
