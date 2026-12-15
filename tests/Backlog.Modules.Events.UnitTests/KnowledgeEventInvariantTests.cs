@@ -19,7 +19,7 @@ public sealed class KnowledgeEventInvariantTests
     {
         var result = KnowledgeEvent.Create(Guid.NewGuid(), title);
 
-        Assert.Equal("events.knowledge-event.has-a-title", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("events.knowledge-event.has-a-title", Assert.IsType<Failure>(result.Value).Error.Code);
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public sealed class KnowledgeEventInvariantTests
 
         var result = spotted.Rename(" ");
 
-        Assert.Equal("events.knowledge-event.has-a-title", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("events.knowledge-event.has-a-title", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Equal("Techorama", spotted.Title);
     }
 
@@ -77,7 +77,7 @@ public sealed class KnowledgeEventInvariantTests
 
         var result = spotted.SetDates(Day(2026, 10, 28), Day(2026, 10, 26), DateSource.EventPage);
 
-        Assert.Equal("events.knowledge-event.end-not-before-start", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("events.knowledge-event.end-not-before-start", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Null(spotted.Start);
     }
 
@@ -97,7 +97,7 @@ public sealed class KnowledgeEventInvariantTests
     {
         var result = Spotted().SetDates(start: null, Day(2026, 10, 28), DateSource.Typed);
 
-        Assert.Equal("events.knowledge-event.end-not-before-start", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("events.knowledge-event.end-not-before-start", Assert.IsType<Failure>(result.Value).Error.Code);
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public sealed class KnowledgeEventInvariantTests
     {
         var result = Spotted().SetDates(Day(2026, 10, 26), Day(2026, 10, 28), source: null);
 
-        Assert.Equal("events.knowledge-event.dates-name-their-source", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("events.knowledge-event.dates-name-their-source", Assert.IsType<Failure>(result.Value).Error.Code);
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public sealed class KnowledgeEventInvariantTests
     {
         var result = Spotted().SetDates(start: null, end: null, DateSource.Typed);
 
-        Assert.Equal("events.knowledge-event.dates-name-their-source", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("events.knowledge-event.dates-name-their-source", Assert.IsType<Failure>(result.Value).Error.Code);
     }
 
     [Fact]
@@ -187,7 +187,7 @@ public sealed class KnowledgeEventInvariantTests
     {
         var knowledgeEvent = At(from);
 
-        Assert.Equal("events.knowledge-event.state-moves-only-forward", Assert.IsType<Error>(knowledgeEvent.MoveTo(to).Value).Code);
+        Assert.Equal("events.knowledge-event.state-moves-only-forward", Assert.IsType<Failure>(knowledgeEvent.MoveTo(to).Value).Error.Code);
         Assert.Equal(from, knowledgeEvent.State);
     }
 
@@ -200,7 +200,7 @@ public sealed class KnowledgeEventInvariantTests
     {
         var knowledgeEvent = At(from);
 
-        var refused = Assert.IsType<Error>(knowledgeEvent.MoveTo(KnowledgeEventState.Skipped).Value);
+        var refused = Assert.IsType<Failure>(knowledgeEvent.MoveTo(KnowledgeEventState.Skipped).Value).Error;
 
         Assert.Equal("events.knowledge-event.state-moves-only-forward", refused.Code);
         Assert.Equal("Skipped is reached by skipping the event, with a reason.", refused.Message);
@@ -227,7 +227,7 @@ public sealed class KnowledgeEventInvariantTests
     {
         var attended = At(KnowledgeEventState.Attended);
 
-        Assert.Equal("events.knowledge-event.skipped-only-before-attended", Assert.IsType<Error>(attended.Skip("Changed my mind").Value).Code);
+        Assert.Equal("events.knowledge-event.skipped-only-before-attended", Assert.IsType<Failure>(attended.Skip("Changed my mind").Value).Error.Code);
         Assert.Equal(KnowledgeEventState.Attended, attended.State);
         Assert.Null(attended.SkipReason);
     }
@@ -241,7 +241,7 @@ public sealed class KnowledgeEventInvariantTests
     {
         var spotted = Spotted();
 
-        Assert.Equal("events.knowledge-event.skipped-has-a-reason", Assert.IsType<Error>(spotted.Skip(reason).Value).Code);
+        Assert.Equal("events.knowledge-event.skipped-has-a-reason", Assert.IsType<Failure>(spotted.Skip(reason).Value).Error.Code);
         Assert.Equal(KnowledgeEventState.Spotted, spotted.State);
         Assert.Null(spotted.SkipReason);
     }
@@ -279,7 +279,7 @@ public sealed class KnowledgeEventInvariantTests
     {
         var knowledgeEvent = At(final);
 
-        Assert.Equal("events.knowledge-event.harvested-and-skipped-are-final", Assert.IsType<Error>(knowledgeEvent.MoveTo(target).Value).Code);
+        Assert.Equal("events.knowledge-event.harvested-and-skipped-are-final", Assert.IsType<Failure>(knowledgeEvent.MoveTo(target).Value).Error.Code);
         Assert.Equal(final, knowledgeEvent.State);
     }
 
@@ -290,7 +290,7 @@ public sealed class KnowledgeEventInvariantTests
     {
         var knowledgeEvent = At(final);
 
-        Assert.Equal("events.knowledge-event.harvested-and-skipped-are-final", Assert.IsType<Error>(knowledgeEvent.Skip("Once more").Value).Code);
+        Assert.Equal("events.knowledge-event.harvested-and-skipped-are-final", Assert.IsType<Failure>(knowledgeEvent.Skip("Once more").Value).Error.Code);
         Assert.Equal(final, knowledgeEvent.State);
     }
 
@@ -319,7 +319,7 @@ public sealed class KnowledgeEventInvariantTests
         var going = At(KnowledgeEventState.Going);
         going.LinkHarvestTask("task-harvest");
 
-        Assert.Equal("events.knowledge-event.removed-only-without-harvest-task", Assert.IsType<Error>(going.Remove().Value).Code);
+        Assert.Equal("events.knowledge-event.removed-only-without-harvest-task", Assert.IsType<Failure>(going.Remove().Value).Error.Code);
         Assert.False(going.IsRemoved);
         Assert.Equal("task-harvest", Assert.Single(going.Tasks).TaskId);
     }
@@ -346,7 +346,7 @@ public sealed class KnowledgeEventInvariantTests
     {
         var knowledgeEvent = At(state);
 
-        Assert.Equal("events.knowledge-event.verdict-waits-for-the-event", Assert.IsType<Error>(knowledgeEvent.SetVerdict("Worth it").Value).Code);
+        Assert.Equal("events.knowledge-event.verdict-waits-for-the-event", Assert.IsType<Failure>(knowledgeEvent.SetVerdict("Worth it").Value).Error.Code);
         Assert.Null(knowledgeEvent.Verdict);
     }
 
@@ -374,7 +374,7 @@ public sealed class KnowledgeEventInvariantTests
     [Fact]
     public void Clearing_a_verdict_waits_for_the_event_too()
     {
-        Assert.Equal("events.knowledge-event.verdict-waits-for-the-event", Assert.IsType<Error>(Spotted().SetVerdict(null).Value).Code);
+        Assert.Equal("events.knowledge-event.verdict-waits-for-the-event", Assert.IsType<Failure>(Spotted().SetVerdict(null).Value).Error.Code);
     }
 
     // --- An event holds at most one harvest task ----------------------------------------
@@ -395,7 +395,7 @@ public sealed class KnowledgeEventInvariantTests
         var going = At(KnowledgeEventState.Going);
         going.LinkHarvestTask("task-harvest");
 
-        Assert.Equal("events.knowledge-event.at-most-one-harvest-task", Assert.IsType<Error>(going.LinkHarvestTask("task-other").Value).Code);
+        Assert.Equal("events.knowledge-event.at-most-one-harvest-task", Assert.IsType<Failure>(going.LinkHarvestTask("task-other").Value).Error.Code);
         Assert.Equal("task-harvest", Assert.Single(going.Tasks).TaskId);
     }
 
@@ -427,7 +427,7 @@ public sealed class KnowledgeEventInvariantTests
         going.LinkHarvestTask("task-harvest");
         going.LinkTask(EventTaskLink.Create("task-1", TaskPurpose.Prep));
 
-        Assert.Equal("events.knowledge-event.at-most-one-harvest-task", Assert.IsType<Error>(going.LinkHarvestTask("task-1").Value).Code);
+        Assert.Equal("events.knowledge-event.at-most-one-harvest-task", Assert.IsType<Failure>(going.LinkHarvestTask("task-1").Value).Error.Code);
         Assert.Equal(TaskPurpose.Prep, going.Tasks.Single(task => task.TaskId == "task-1").Purpose);
     }
 
@@ -439,7 +439,7 @@ public sealed class KnowledgeEventInvariantTests
 
         var result = going.LinkTask(EventTaskLink.Create("task-other", TaskPurpose.Harvest));
 
-        Assert.Equal("events.knowledge-event.at-most-one-harvest-task", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("events.knowledge-event.at-most-one-harvest-task", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Single(going.Tasks);
     }
 

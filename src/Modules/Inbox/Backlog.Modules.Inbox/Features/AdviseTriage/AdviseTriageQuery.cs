@@ -51,7 +51,6 @@ public sealed class AdviseTriageQueryHandler(
         return advice switch
         {
             Ok<InboxTriageAdviceDto>(var held) => InboxTriageContext.Hold(held, subject, context),
-            Error error => error,
             Failure failure => failure,
         };
     }

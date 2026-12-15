@@ -28,7 +28,7 @@ public sealed class CreatePlanTests
 
         var result = await Create(store, target, drafter: null, item.Id);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("inbox.plan.not_configured", error.Code);
         Assert.Empty(target.Imports);
         Assert.False(item.IsRouted);
@@ -45,8 +45,8 @@ public sealed class CreatePlanTests
 
         var result = await Create(store, target, drafter, item.Id);
 
-        Assert.Equal("inbox.plan.not_configured", Assert.IsType<Error>(result.Value).Code);
-        Assert.Equal("Configure Azure Foundry in Settings.", Assert.IsType<Error>(result.Value).Message);
+        Assert.Equal("inbox.plan.not_configured", Assert.IsType<Failure>(result.Value).Error.Code);
+        Assert.Equal("Configure Azure Foundry in Settings.", Assert.IsType<Failure>(result.Value).Error.Message);
         Assert.Empty(drafter.Requests);
         Assert.Empty(target.Imports);
     }
@@ -62,7 +62,7 @@ public sealed class CreatePlanTests
 
         var result = await Create(store, target, drafter, item.Id);
 
-        Assert.Equal("inbox.plan.empty", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("inbox.plan.empty", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(target.Imports);
         Assert.False(item.IsRouted);
         Assert.Empty(store.ItemWrites);
@@ -78,7 +78,7 @@ public sealed class CreatePlanTests
 
         var result = await Create(store, new FakeBacklogTarget(), drafter, item.Id);
 
-        Assert.Equal("inbox.plan.failed", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("inbox.plan.failed", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.False(item.IsRouted);
     }
 
@@ -127,7 +127,7 @@ public sealed class CreatePlanTests
 
         var result = await Create(store, target, new FakePlanDrafter(), item.Id);
 
-        Assert.Equal("import.duplicate_item_id", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("import.duplicate_item_id", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.False(item.IsRouted);
     }
 

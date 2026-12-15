@@ -2,16 +2,29 @@
 
 Domain building blocks for .NET applications:
 
-- `JSdotNet.Domain.Results` — `Result`, `Result<T>`, `Ok`, `Ok<T>` and `Error`: the outcome of an
-  operation that can fail for a reason the caller is expected to handle, as a C# union read with
-  an exhaustive `switch`.
+- `JSdotNet.Domain.Results` — `Result`, `Result<T>`, `Ok`, `Ok<T>`, `Failure` and `Error`: the
+  outcome of an operation that can fail for a reason the caller is expected to handle, as a C#
+  union read with an exhaustive `switch`. A result is `Ok` (or `Ok<T>`, holding the value) or a
+  `Failure` carrying one `Error` or more, in the order they were found; `Error` is a record struct,
+  not a case. Returning an `Error`, or an `ImmutableArray<Error>`, where a result is expected
+  converts it to the `Failure` carrying it, so a switch has exactly two arms:
+
+  ```csharp
+  return result switch
+  {
+      Ok<Entry>(var entry) => entry.Title,
+      Failure failure => failure.Error.Message, // failure.Errors holds them all
+  };
+  ```
+
+  CS8509 is an error, so a switch that misses the `Failure` arm does not build.
 - `JSdotNet.Domain.Entities` — `IEntity<TId>`, `Entity<TId>` (equal by type and id),
   `IAggregateRoot` and `AggregateRoot<TId>` with its `Version` concurrency token and the domain
   events its behaviour raises — each an `IDomainEvent`, handed to the saving caller by
   `DequeueEvents()` — and `ImmutableAggregateRoot<TSelf, TId>`, its immutable counterpart
   (below).
 - `JSdotNet.Domain.Rules` — named rules. `Rule.Guard<T>(id, predicate, message)` rejects a
-  change: `Enforce` returns a `Result` whose `Error` code is the rule id, `Check` answers the same
+  change: `Enforce` returns a `Result` whose `Failure` carries an `Error` coded by the rule id, `Check` answers the same
   question for callers that only read. `Rule.Effect(id)` makes a change happen through a
   `static` lambda, so the hot path allocates no closure. A rule id is
   `<context>.<aggregate>.<rule>` in kebab case, as `work.task.status-lifecycle`.
@@ -38,8 +51,8 @@ public static readonly Guard<(EntryStatus From, EntryStatus To)> StatusLifecycle
 
 public Result ChangeStatus(EntryStatus target)
 {
-    if (StatusLifecycle.Enforce((Status, target)) is Error error)
-        return error;
+    if (StatusLifecycle.Enforce((Status, target)) is Failure refused)
+        return refused;
 
     Status = target;
     return Result.Success();
@@ -130,7 +143,7 @@ public void Should_RefuseTheMove_When_DoneGoesBackToDraft()
 
     var result = task.ChangeStatus(EntryStatus.Draft);
 
-    Assert.True(result is Error { Code: "work.task.status-lifecycle" });
+    Assert.True(result is Failure { Error.Code: "work.task.status-lifecycle" });
     Assert.Equal(EntryStatus.Done, task.Status);
 }
 

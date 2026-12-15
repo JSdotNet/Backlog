@@ -182,7 +182,7 @@ public sealed class TranscribeRecordingsTests
         var retried = await new RetryTranscriptionCommandHandler(_store, _records, queue)
             .Handle(new RetryTranscriptionCommand(note.Id, recording.Id), Cancellation);
 
-        Assert.Equal(InboxErrors.TranscriptionRetryFailed.Code, Assert.IsType<Error>(retried.Value).Code);
+        Assert.Equal(InboxErrors.TranscriptionRetryFailed.Code, Assert.IsType<Failure>(retried.Value).Error.Code);
         Assert.Empty(queue.Requested);
     }
 
@@ -296,7 +296,7 @@ public sealed class TranscribeRecordingsTests
         var retried = await new RetryTranscriptionCommandHandler(_store, _records, new FakeQueue())
             .Handle(new RetryTranscriptionCommand(note.Id, Guid.CreateVersion7()), Cancellation);
 
-        Assert.Equal(InboxErrors.AttachmentNotFound.Code, Assert.IsType<Error>(retried.Value).Code);
+        Assert.Equal(InboxErrors.AttachmentNotFound.Code, Assert.IsType<Failure>(retried.Value).Error.Code);
     }
 
     [Fact]

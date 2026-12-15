@@ -162,7 +162,7 @@ public sealed class RoadmapBandShelfTests : RoadmapBandHarness
         var written = await TasksTestHost.EntriesFor(Settings).ImportPlanAsync(
             "# One\n`prompt` `+shelf` `effort:5`\n\n# Two\n`prompt` `+shelf` `effort:3`\n\n# Three\n`prompt` `+shelf`\n",
             cancellationToken: TestContext.Current.CancellationToken);
-        Assert.IsNotType<Error>(written.Value);
+        Assert.IsNotType<Failure>(written.Value);
 
         using var context = ContextWith(Shelf, Release);
         var band = Loaded(context);
@@ -216,7 +216,7 @@ public sealed class RoadmapBandShelfTests : RoadmapBandHarness
     private async Task WrittenAsync(string text)
     {
         var written = await TasksTestHost.EntriesFor(Settings).ImportPlanAsync(text, cancellationToken: TestContext.Current.CancellationToken);
-        Assert.IsNotType<Error>(written.Value);
+        Assert.IsNotType<Failure>(written.Value);
     }
 
     /// <summary>Requirement "The shelf lists the plan tags no item holds", scenario "A plan
@@ -278,7 +278,7 @@ public sealed class RoadmapBandShelfTests : RoadmapBandHarness
         var written = await entries.ImportPlanAsync(
             "# One\n`task` `+payments-export` `repo:app` `effort:4`\n\n# Two\n`task` `+payments-export` `repo:app` `effort:4`\n",
             cancellationToken: TestContext.Current.CancellationToken);
-        Assert.IsNotType<Error>(written.Value);
+        Assert.IsNotType<Failure>(written.Value);
         using var context = Context();
         context.Services.AddSingleton<IImportedPlanSource>(new Backlog.Modules.Work.Services.ImportedPlanSource(entries, directory));
         var band = context.Render<RoadmapBand>();

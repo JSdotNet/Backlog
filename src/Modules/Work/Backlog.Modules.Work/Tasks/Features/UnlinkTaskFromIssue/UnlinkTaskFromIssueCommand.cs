@@ -44,7 +44,6 @@ public sealed class UnlinkTaskFromIssueCommandHandler(ITaskRepository entries)
             Ok => entries.SaveAsync(entry, cancellationToken),
             // Nothing was linked (work.task.unlink-of-nothing-changes-nothing): the entry is
             // as it was, so there is nothing to save and the unlink still succeeds.
-            Error => Task.CompletedTask,
             Failure => Task.CompletedTask,
         };
         await saving;

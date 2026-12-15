@@ -40,7 +40,7 @@ public sealed class InboxGroup : AggregateRoot<Guid>
     public Result Rename(string name)
     {
         var refused = InboxGroupRules.Named.Enforce(name);
-        if (refused is Error or Failure) return refused;
+        if (refused is Failure) return refused;
 
         Name = (name ?? string.Empty).Trim();
         Touch();

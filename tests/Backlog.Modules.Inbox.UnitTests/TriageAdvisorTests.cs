@@ -27,7 +27,7 @@ public sealed class TriageAdvisorTests
 
         var result = await Advise(store, advisor: null, item.Id);
 
-        Assert.Equal("inbox.triage.not_configured", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("inbox.triage.not_configured", Assert.IsType<Failure>(result.Value).Error.Code);
     }
 
     [Fact]
@@ -38,7 +38,7 @@ public sealed class TriageAdvisorTests
 
         var result = await Advise(store, advisor, item.Id);
 
-        Assert.Equal("inbox.triage.not_configured", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("inbox.triage.not_configured", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(advisor.AdviceRequests);
     }
 
@@ -51,8 +51,8 @@ public sealed class TriageAdvisorTests
         store.Seed(decided);
         var advisor = new FakeTriageAdvisor();
 
-        Assert.Equal(InboxErrors.ItemNotFound.Code, Assert.IsType<Error>((await Advise(store, advisor, Guid.NewGuid())).Value).Code);
-        Assert.Equal(InboxErrors.ItemAlreadyDecided.Code, Assert.IsType<Error>((await Advise(store, advisor, decided.Id)).Value).Code);
+        Assert.Equal(InboxErrors.ItemNotFound.Code, Assert.IsType<Failure>((await Advise(store, advisor, Guid.NewGuid())).Value).Error.Code);
+        Assert.Equal(InboxErrors.ItemAlreadyDecided.Code, Assert.IsType<Failure>((await Advise(store, advisor, decided.Id)).Value).Error.Code);
         Assert.Empty(advisor.AdviceRequests);
     }
 
@@ -190,8 +190,8 @@ public sealed class TriageAdvisorTests
 
         var result = await Advise(store, advisor, item.Id);
 
-        Assert.Equal("inbox.triage.failed", Assert.IsType<Error>(result.Value).Code);
-        Assert.Equal("Azure Foundry returned 503: busy", Assert.IsType<Error>(result.Value).Message);
+        Assert.Equal("inbox.triage.failed", Assert.IsType<Failure>(result.Value).Error.Code);
+        Assert.Equal("Azure Foundry returned 503: busy", Assert.IsType<Failure>(result.Value).Error.Message);
     }
 
     // --- The pass -----------------------------------------------------------------
@@ -203,7 +203,7 @@ public sealed class TriageAdvisorTests
 
         var result = await Pass(store, advisor: null, [item.Id]);
 
-        Assert.Equal("inbox.triage.not_configured", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("inbox.triage.not_configured", Assert.IsType<Failure>(result.Value).Error.Code);
     }
 
     [Fact]
@@ -396,7 +396,7 @@ public sealed class TriageAdvisorTests
 
         var result = await Pass(store, advisor, [item.Id]);
 
-        Assert.Equal("inbox.triage.failed", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("inbox.triage.failed", Assert.IsType<Failure>(result.Value).Error.Code);
     }
 
     private static (InMemoryInboxStore Store, InboxItem Item, InboxItem Other) Inbox()

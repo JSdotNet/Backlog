@@ -70,7 +70,7 @@ internal static class EnrolmentEndpoints
         return connectorResult switch
         {
             Ok<ConnectorSignInOutcome>(var outcome) => Signed(outcome),
-            Error connectorError => await NotTheConnectorsAsync(connectorError),
+            Failure { Error: var connectorError } => await NotTheConnectorsAsync(connectorError),
         };
 
         static IResult Signed(ConnectorSignInOutcome outcome) => outcome switch

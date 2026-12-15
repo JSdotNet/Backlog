@@ -40,7 +40,6 @@ public sealed class UpdateMilestoneCommandHandler(IRoadmapPlanRepository plans, 
         return updated switch
         {
             Ok<Milestone>(var milestone) => await SavedAsync(milestone),
-            Error error => error,
             Failure failure => failure,
         };
 

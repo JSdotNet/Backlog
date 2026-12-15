@@ -302,12 +302,6 @@
             if (_test is { IsOpen: true } previous)
             {
                 var withdrawn = await Notifications.CloseAsync(previous.Id, TestNotifications.ReplacedReason);
-                if (withdrawn is Error withdrawError && withdrawError.Code != "notification.already_settled")
-                {
-                    _error = withdrawError.Message;
-                    return;
-                }
-
                 if (withdrawn is Failure { Error: var firstWithdrawError } && firstWithdrawError.Code != "notification.already_settled")
                 {
                     _error = firstWithdrawError.Message;
@@ -321,7 +315,6 @@
             await (published switch
             {
                 Ok<Guid>(var publishedId) => ShownAsync(publishedId),
-                Error error => Refused(error),
                 Failure { Error: var error } => Refused(error),
             });
         }
@@ -358,7 +351,6 @@
         try
         {
             var closed = await Notifications.CloseAsync(test.Id, TestNotifications.ClearedReason);
-            if (closed is Error error) _error = error.Message;
             if (closed is Failure { Error: var firstError }) _error = firstError.Message;
         }
         finally

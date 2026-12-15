@@ -98,13 +98,9 @@ public static class ChangeNoteEndpoint
         return ChangeNotes.Post(annotations, folders, repositories, request) switch
         {
             Ok<ChangeNotePayload> ok => new Reply(201, JsonSerializer.SerializeToUtf8Bytes(ok.Value, Json)),
-            Error { Type: ErrorType.NotFound } error => Refused(404, error.Message, error.Code),
-            Error { Type: ErrorType.Conflict } error => Refused(409, error.Message, error.Code),
-            Error error => Refused(400, error.Message, error.Code),
             Failure { Error: { Type: ErrorType.NotFound } error } => Refused(404, error.Message, error.Code),
             Failure { Error: { Type: ErrorType.Conflict } error } => Refused(409, error.Message, error.Code),
             Failure { Error: var error } => Refused(400, error.Message, error.Code),
-            _ => Refused(400, "The note was refused."),
         };
     }
 

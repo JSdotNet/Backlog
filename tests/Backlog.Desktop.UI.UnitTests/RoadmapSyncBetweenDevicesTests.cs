@@ -74,10 +74,10 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
 
         await a.AddItemAsync("Ship sync");
         await a.Planning(planning => planning.AddMilestoneAsync("1.0", new DateOnly(2026, 10, 31)));
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
 
         var pulled = await b.SyncAsync();
-        Assert.IsNotType<Error>(pulled.Value);
+        Assert.IsNotType<Failure>(pulled.Value);
 
         var plan = await b.Planning(planning => planning.GetPlanAsync());
         Assert.Equal("Ship sync", Assert.Single(plan.Items).Title);
@@ -106,13 +106,13 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         Assert.True(later.UpdatedAt > (await a.PlanCopyAsync())!.UpdatedAt);
 
         // When the devices sync
-        Assert.IsNotType<Error>((await b.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await b.SyncAsync()).Value);
 
         var refused = await a.PushAsync();
         Assert.Equal(1, refused.Refused);
 
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
-        Assert.IsNotType<Error>((await b.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await b.SyncAsync()).Value);
 
         // Then both hold the plan saved later, without the earlier save's changes
         Assert.Equal(later, await a.PlanCopyAsync());
@@ -128,7 +128,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         using var b = Device("b");
 
         await a.AddItemAsync("Saved first, on A");
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
         await b.AddItemAsync("Saved later, on B");
         var mine = await b.PlanCopyAsync();
 
@@ -151,8 +151,8 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         using var b = Device("b");
 
         await a.AddItemAsync("Moved on B meanwhile");
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
-        Assert.IsNotType<Error>((await b.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await b.SyncAsync()).Value);
         var item = Assert.Single((await b.Planning(planning => planning.GetPlanAsync())).Items);
 
         // When the person changes the pace on the first device and moves a plan on the
@@ -162,11 +162,11 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         Assert.Null(a.Pace.Set(3.5m, "backlog"));
         var moved = await b.Planning(planning => planning.RescheduleItemAsync(
             item.Id, new DateOnly(2026, 10, 12), new DateOnly(2026, 10, 16)));
-        Assert.IsNotType<Error>(moved.Value);
+        Assert.IsNotType<Failure>(moved.Value);
 
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
-        Assert.IsNotType<Error>((await b.SyncAsync()).Value);
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await b.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
 
         // Then both devices hold the new pace and the moved plan
         Assert.Equal(12m, a.Pace.StoryPointsPerWeek);
@@ -206,9 +206,9 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         var imported = await a.Planning(planning => planning.ImportPlanItemsAsync(
             [new PlanImportEntryDto("Ship", "ship", RepositoryAliases: ["backlog"])],
             cancellationToken: Cancellation));
-        Assert.IsNotType<Error>(imported.Value);
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
-        Assert.IsNotType<Error>((await b.SyncAsync()).Value);
+        Assert.IsNotType<Failure>(imported.Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await b.SyncAsync()).Value);
 
         var ship = Assert.Single((await b.Planning(planning => planning.GetPlanAsync())).Items);
         var onB = b.Roadmap();
@@ -221,9 +221,9 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         onA.WaitForElement("[data-testid='roadmap-pace-manual'] input").Change("14");
         onA.WaitForAssertion(() => Assert.Equal(Window(ship.Start, 14, 14m), DrawnWindow(onA, ship.Id)));
 
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
-        Assert.IsNotType<Error>((await b.SyncAsync()).Value);
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await b.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
 
         // B's edit survived on both: A's pace change sent no plan to win over it.
         Assert.Equal(await b.PlanCopyAsync(), await a.PlanCopyAsync());
@@ -254,9 +254,9 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         var imported = await a.Planning(planning => planning.ImportPlanItemsAsync(
             [new PlanImportEntryDto("Ship", "ship", RepositoryAliases: ["backlog"])],
             cancellationToken: Cancellation));
-        Assert.IsNotType<Error>(imported.Value);
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
-        Assert.IsNotType<Error>((await b.SyncAsync()).Value);
+        Assert.IsNotType<Failure>(imported.Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await b.SyncAsync()).Value);
 
         var ship = Assert.Single((await b.Planning(planning => planning.GetPlanAsync())).Items);
         var onA = a.Roadmap();
@@ -274,8 +274,8 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
             Assert.Null(a.Week.SetDay(day, false, morning.Start, morning.End));
         }
 
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
-        Assert.IsNotType<Error>((await b.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await b.SyncAsync()).Value);
 
         Assert.True(WorkingHoursSettingsStore.SameWeek(a.Week.Current, b.Week.Current));
         Assert.True(WorkingHoursSettingsStore.SameWeek(
@@ -296,7 +296,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         onB.WaitForAssertion(() => Assert.Equal(expected, DrawnWindow(onB, ship.Id)));
 
         // And A, having pulled nothing newer, still holds its own week at its own stamp.
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
         Assert.True(WorkingHoursSettingsStore.SameWeek(a.Week.Current, b.Week.Current));
     }
 
@@ -332,7 +332,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         // Given a device holding a plan
         using var a = Device("a");
         await a.AddItemAsync("A's plan");
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
         var aPlan = await a.PlanCopyAsync();
 
         // And a newly paired device that has never saved one
@@ -341,7 +341,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
 
         // When the devices sync
         var synced = Assert.IsType<Ok<TaskSyncSummary>>((await b.SyncAsync()).Value).Value;
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
 
         // Then both show the first device's plan
         Assert.Equal(0, synced.Pushed);
@@ -362,15 +362,15 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         // Given a device placing plans at 12 points a week
         using var a = Device("a");
         Assert.Null(a.Pace.Set(12m));
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
 
         // And a newly paired device on which no pace was set
         using var b = Device("b");
         Assert.Equal(PlanningVelocitySettingsStore.Default, await b.Velocity(velocity => velocity.GetStoryPointsPerWeekAsync()));
 
         // When the devices sync
-        Assert.IsNotType<Error>((await b.SyncAsync()).Value);
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await b.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
 
         // Then both place plans at 12 points a week
         Assert.Equal(12m, await a.Velocity(velocity => velocity.GetStoryPointsPerWeekAsync()));
@@ -393,8 +393,8 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         using var b = Device("b");
         await a.AddItemAsync("Ship sync");
         Assert.Null(a.Pace.Set(9m));
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
-        Assert.IsNotType<Error>((await b.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await b.SyncAsync()).Value);
         Assert.Equal(TimeSpan.FromHours(8.5), b.Week.Current.WorkedOn(Friday9October));
 
         // When the person blocks Friday 9 October on the first device
@@ -419,7 +419,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         using var b = Device("b");
         await a.AddItemAsync("Ship sync");
         Assert.Null(a.Pace.Set(9m));
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
         Assert.False(File.Exists(b.Pace.SettingsPath));
         Assert.Equal(TimeSpan.FromHours(8.5), b.Week.Current.WorkedOn(Friday9October));
 
@@ -436,8 +436,8 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         roadmap.Find($"[data-testid='roadmap-timeline-day-{Friday9October:yyyy-MM-dd}']").Click();
         roadmap.WaitForAssertion(() => Assert.False(blocking.Week.Current.IsWorked(Friday9October)));
 
-        Assert.IsNotType<Error>((await blocking.SyncAsync()).Value);
-        Assert.IsNotType<Error>((await receiving.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await blocking.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await receiving.SyncAsync()).Value);
     }
 
     private static void AssertNoHoursOnFriday(DesktopDevice device)
@@ -464,12 +464,12 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         Assert.Null(b.Pace.Set(9m));
         Assert.Null(a.Pace.ToggleWorkedDay(Friday9October));
         Assert.False(a.Week.Current.IsWorked(Friday9October));
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
 
         // When the person changes Monday's hours on the second device and the devices sync
         Assert.Null(b.Week.SetDay(DayOfWeek.Monday, true, new TimeOnly(8, 0), new TimeOnly(12, 0)));
-        Assert.IsNotType<Error>((await b.SyncAsync()).Value);
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await b.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
 
         // Then both devices hold the second device's working week
         Assert.True(WorkingHoursSettingsStore.SameWeek(a.Week.Current, b.Week.Current));
@@ -495,7 +495,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         using var b = Device("b");
         await b.AddItemAsync("Ship sync");
         Assert.Null(b.Pace.ToggleWorkedDay(Friday9October));
-        Assert.IsNotType<Error>((await b.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await b.SyncAsync()).Value);
 
         var legacyRoot = _temp.Combine("legacy");
         Directory.CreateDirectory(Path.Combine(legacyRoot, "velocity"));
@@ -519,10 +519,10 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
             """);
         using (var legacy = new DesktopDevice(legacyRoot, _replica, Guid.NewGuid()))
         {
-            Assert.IsNotType<Error>((await legacy.SyncAsync()).Value);
+            Assert.IsNotType<Failure>((await legacy.SyncAsync()).Value);
         }
 
-        Assert.IsNotType<Error>((await b.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await b.SyncAsync()).Value);
 
         // When the roadmap opens
         var roadmap = b.Roadmap(new DateOnly(2026, 10, 3));
@@ -548,15 +548,15 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         try
         {
             await a.AddItemAsync("Ship sync");
-            Assert.IsNotType<Error>((await a.SyncAsync()).Value);
-            Assert.IsNotType<Error>((await b.SyncAsync()).Value);
+            Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
+            Assert.IsNotType<Failure>((await b.SyncAsync()).Value);
 
             // And the person turned the Hours switch off on the first
             var onA = a.Roadmap(Monday12October);
             HoursSwitch(onA).Click();
             onA.WaitForAssertion(() => Assert.Equal("false", HoursSwitch(onA).GetAttribute("aria-checked")));
-            Assert.IsNotType<Error>((await a.SyncAsync()).Value);
-            Assert.IsNotType<Error>((await b.SyncAsync()).Value);
+            Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
+            Assert.IsNotType<Failure>((await b.SyncAsync()).Value);
 
             // When the person restarts the first and opens the roadmap on the second
             var restarted = Restart(a);
@@ -589,8 +589,8 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         using var b = Device("b");
         await a.AddItemAsync("Ship sync");
         Assert.Null(a.Pace.Set(9m));
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
-        Assert.IsNotType<Error>((await b.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await b.SyncAsync()).Value);
 
         // When the person adds days off from Monday 12 October to Sunday 25 October on
         // the first device
@@ -601,8 +601,8 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         CalendarDay(onA, new DateOnly(2026, 10, 25)).Click(new MouseEventArgs { ShiftKey = true });
         onA.WaitForAssertion(() => Assert.Equal(10, a.Week.Current.Overrides.Count));
 
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
-        Assert.IsNotType<Error>((await b.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await b.SyncAsync()).Value);
 
         // Then the second device's Days off dialog lists the same ten blocked dates
         var onB = b.Roadmap(Saturday3October);
@@ -773,14 +773,14 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
             using var scope = _provider.CreateScope();
             var saved = await scope.ServiceProvider.GetRequiredService<ITaskItems>()
                 .SaveFromTextAsync(null, text, 0, cancellationToken: Cancellation);
-            Assert.IsNotType<Error>(saved.Value);
+            Assert.IsNotType<Failure>(saved.Value);
         }
 
         public async Task AddItemAsync(string title)
         {
             var added = await Planning(planning => planning.AddItemAsync(
                 title, new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 9)));
-            Assert.IsNotType<Error>(added.Value);
+            Assert.IsNotType<Failure>(added.Value);
         }
 
         public Task<RoadmapReplicaCopyDto?> PlanCopyAsync() =>

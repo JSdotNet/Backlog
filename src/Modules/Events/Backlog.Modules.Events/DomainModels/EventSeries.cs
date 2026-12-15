@@ -39,7 +39,6 @@ public sealed class EventSeries : AggregateRoot<Guid>
     {
         var trimmed = name?.Trim() ?? string.Empty;
         var refusedVerdict = EventSeriesRules.HasAName.Enforce(trimmed);
-        if (refusedVerdict is Error refused) return refused;
         if (refusedVerdict is Failure refusedFailure) return refusedFailure;
 
         return new EventSeries(id, trimmed, Blank(organiser), Blank(link));
@@ -56,7 +55,6 @@ public sealed class EventSeries : AggregateRoot<Guid>
     {
         var trimmed = name?.Trim() ?? string.Empty;
         var refusedVerdict = EventSeriesRules.HasAName.Enforce(trimmed);
-        if (refusedVerdict is Error refused) return refused;
         if (refusedVerdict is Failure refusedFailure) return refusedFailure;
 
         Name = trimmed;

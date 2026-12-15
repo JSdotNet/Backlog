@@ -402,7 +402,7 @@ public sealed class QuestionRelayTests : IDisposable
     {
         var refused = await _relay.AskAsync("session-1", null, [Pick], Ct);
 
-        Assert.IsType<Error>(refused.Value);
+        Assert.IsType<Failure>(refused.Value);
         Assert.Empty(await _store.ListAsync(cancellationToken: Ct));
     }
 
@@ -484,7 +484,7 @@ public sealed class QuestionRelayTests : IDisposable
 
         var refused = await _relay.CloseAsync(asked.Id, WaitingQuestionCloseReason.AnsweredInSession, [new RelayAnswer(["Postgres"])], Ct);
 
-        Assert.Equal("relay.already_ended", Assert.IsType<Error>(refused.Value).Code);
+        Assert.Equal("relay.already_ended", Assert.IsType<Failure>(refused.Value).Error.Code);
         Assert.Equal(AnswerDeliveryState.Delivered, (await _relay.GetAsync(asked.Id, Ct))!.Delivery);
     }
 
@@ -568,7 +568,7 @@ public sealed class QuestionRelayTests : IDisposable
         Assert.Equal(WaitingQuestionState.Closed, ok.Value.State);
         Assert.Equal(reason, ok.Value.CloseReason);
         Assert.Equal([(asked.NotificationIds[0], because)], _notifications.ClosedById);
-        Assert.IsType<Error>((await _relay.CloseAsync(asked.Id, reason, null, Ct)).Value);
+        Assert.IsType<Failure>((await _relay.CloseAsync(asked.Id, reason, null, Ct)).Value);
     }
 
     [Fact]
@@ -627,7 +627,7 @@ public sealed class QuestionRelayTests : IDisposable
         var escalated = await off.EscalateDueAsync(Ct);
 
         // Then ask answers that notifications are not available, and nothing is registered or published
-        var error = Assert.IsType<Error>(asked.Value);
+        var error = Assert.IsType<Failure>(asked.Value).Error;
         Assert.Equal("notifications.not_available", error.Code);
         Assert.Empty(await _store.ListAsync(cancellationToken: Ct));
         Assert.Equal(0, escalated);
@@ -791,7 +791,7 @@ public sealed class QuestionRelayTests : IDisposable
 
         var asked = await relay.AskAsync("session-1", "toolu_1", [Pick], Ct);
 
-        Assert.IsType<Error>(asked.Value);
+        Assert.IsType<Failure>(asked.Value);
         var held = Assert.Single(await _store.ListAsync(cancellationToken: Ct));
         Assert.Equal(WaitingQuestionState.InSession, held.State);
         Assert.Equal(Noon + NotifyAfter, held.EscalateAt);

@@ -127,7 +127,7 @@ public sealed class TaskSyncSessionOutboxTests
 
         var result = await fixture.Session.PushAsync(TestContext.Current.CancellationToken);
 
-        Assert.IsType<Error>(result.Value);
+        Assert.IsType<Failure>(result.Value);
         Assert.Empty(outbox.MarkedSent);
         Assert.Single(outbox.Pending);
     }
@@ -176,7 +176,7 @@ public sealed class TaskSyncSessionOutboxTests
 
         var result = await fixture.Session.PushAsync(TestContext.Current.CancellationToken);
 
-        Assert.IsType<Error>(result.Value);
+        Assert.IsType<Failure>(result.Value);
         Assert.Equal(2, fixture.Bodies.Count);
         Assert.Equal(first, outbox.MarkedSent);
         Assert.Equal(250, outbox.Pending.Count);

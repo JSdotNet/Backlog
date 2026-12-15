@@ -77,7 +77,7 @@ public sealed class EventsPaneLinkTests : EventsPaneFixture
 
         var linked = await Pane.LinkBrainNoteAsync(id, " ", cancellationToken: Token);
 
-        Assert.Equal("note_link.path_missing", Assert.IsType<Error>(linked.Value).Code);
+        Assert.Equal("note_link.path_missing", Assert.IsType<Failure>(linked.Value).Error.Code);
     }
 
     [Fact]
@@ -141,7 +141,7 @@ public sealed class EventsPaneLinkTests : EventsPaneFixture
 
         var read = await Pane.AddPrepTaskAsync(id, "  ", Token);
 
-        Assert.Equal("event_task.title_missing", Assert.IsType<Error>(read.Value).Code);
+        Assert.Equal("event_task.title_missing", Assert.IsType<Failure>(read.Value).Error.Code);
         Assert.Equal(0, Tasks.Writes);
     }
 
@@ -153,7 +153,7 @@ public sealed class EventsPaneLinkTests : EventsPaneFixture
 
         var read = await Pane.AddPrepTaskAsync(id, "Book hotel", Token);
 
-        Assert.Equal("entry.needs_title", Assert.IsType<Error>(read.Value).Code);
+        Assert.Equal("entry.needs_title", Assert.IsType<Failure>(read.Value).Error.Code);
         Assert.Empty(Assert.IsType<Ok<KnowledgeEventDto>>((await Pane.GetAsync(id, Token)).Value).Value.Tasks);
     }
 
@@ -162,7 +162,7 @@ public sealed class EventsPaneLinkTests : EventsPaneFixture
     {
         var read = await Pane.AddPrepTaskAsync(Guid.NewGuid(), "Book hotel", Token);
 
-        Assert.Equal("knowledge_event.not_found", Assert.IsType<Error>(read.Value).Code);
+        Assert.Equal("knowledge_event.not_found", Assert.IsType<Failure>(read.Value).Error.Code);
         Assert.Equal(0, Tasks.Writes);
     }
 
@@ -191,8 +191,8 @@ public sealed class EventsPaneLinkTests : EventsPaneFixture
 
         var read = await Pane.LinkExistingTaskAsync(id, taskId, Token);
 
-        Assert.Equal("event_task.not_in_backlog", Assert.IsType<Error>(read.Value).Code);
-        Assert.Equal("No task with that id in this backlog.", Assert.IsType<Error>(read.Value).Message);
+        Assert.Equal("event_task.not_in_backlog", Assert.IsType<Failure>(read.Value).Error.Code);
+        Assert.Equal("No task with that id in this backlog.", Assert.IsType<Failure>(read.Value).Error.Message);
         Assert.Empty(Assert.IsType<Ok<KnowledgeEventDto>>((await Pane.GetAsync(id, Token)).Value).Value.Tasks);
     }
 

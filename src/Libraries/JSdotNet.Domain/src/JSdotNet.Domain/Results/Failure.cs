@@ -8,9 +8,8 @@ namespace JSdotNet.Domain.Results;
 /// than the first (local ADR 0079 §2).
 /// </summary>
 /// <remarks>
-/// Added beside the <see cref="Results.Error"/> case as step 1 of local ADR 0079 §8:
-/// an <see cref="Results.Error"/> still converts to the <see cref="Results.Error"/>
-/// case, so no existing producer returns a failure yet.
+/// The only failure case: an <see cref="Results.Error"/> returned as a result
+/// converts to a failure carrying it.
 /// </remarks>
 public sealed record Failure
 {

@@ -64,7 +64,6 @@ public sealed record PlannedWindow : IValueObject
     public static Result<PlannedWindow> Create(DateOnly start, DateOnly end) =>
         AWindowDoesNotEndBeforeItStarts.Enforce((start, end)) switch
         {
-            Error refused => Result.Failure<PlannedWindow>(refused),
             Failure failure => failure,
             _ => Result.Success(new PlannedWindow(start, end)),
         };

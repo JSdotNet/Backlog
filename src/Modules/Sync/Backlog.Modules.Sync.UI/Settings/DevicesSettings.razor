@@ -633,12 +633,6 @@
         {
             var revoked = await _devicePairing.RevokeDeviceAsync(device.DeviceId);
 
-            if (revoked is Error error && !string.Equals(error.Code, SyncErrorCodes.DeviceNotFound, StringComparison.Ordinal))
-            {
-                _revokeFailure = (device.DeviceId, error.Message);
-                return;
-            }
-
             if (revoked is Failure { Error: var firstError } && !string.Equals(firstError.Code, SyncErrorCodes.DeviceNotFound, StringComparison.Ordinal))
             {
                 _revokeFailure = (device.DeviceId, firstError.Message);
@@ -684,7 +678,6 @@
             _devices = listed is Ok<DeviceListResponse> { Value.Devices: not null } ok ? ok.Value : null;
             _devicesUnread = _devices is null;
 
-            if (listed is Error unread && _deviceLog is not null) LogDeviceListNotRead(_deviceLog, unread.Message);
             if (listed is Failure { Error: var firstUnread } && _deviceLog is not null) LogDeviceListNotRead(_deviceLog, firstUnread.Message);
         }
         catch (Exception ex)
@@ -962,7 +955,6 @@
             await (result switch
             {
                 Ok<DeviceCredential>(var registered) => RegisteredAsync(registered),
-                Error error => DeviceRefused(error),
                 Failure { Error: var error } => DeviceRefused(error),
             });
         }
@@ -1007,7 +999,6 @@
             await (result switch
             {
                 Ok<DeviceCredential>(var paired) => PairedAsync(paired),
-                Error error => DeviceRefused(error),
                 Failure { Error: var error } => DeviceRefused(error),
             });
         }
@@ -1048,7 +1039,6 @@
             await (result switch
             {
                 Ok<PairingCodeResponse>(var issued) => IssuedAsync(issued),
-                Error error => NotIssued(error),
                 Failure { Error: var error } => NotIssued(error),
             });
         }
@@ -1375,7 +1365,6 @@
         return result switch
         {
             Ok<DeviceStatusResponse>(var status) => Recorded(status),
-            Error error => NotRecorded(error),
             Failure { Error: var error } => NotRecorded(error),
         };
 

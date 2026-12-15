@@ -54,7 +54,6 @@ public sealed class GitHubMergeQueueSupportTests
         Assert.Equal(41, client.Reverted);
         Assert.Equal("The revert conflicts.", refused switch
         {
-            Error error => error.Message,
             Failure { Error: var error } => error.Message,
             _ => null,
         });

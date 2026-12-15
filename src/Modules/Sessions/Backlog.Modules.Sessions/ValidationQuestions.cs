@@ -154,7 +154,6 @@ internal static partial class ValidationQuestions
                         ["closed"] = false,
                         ["armed"] = false
                     },
-                    Error error => NotPublished(error),
                     Failure { Error: var error } => NotPublished(error),
                 };
 
@@ -173,11 +172,6 @@ internal static partial class ValidationQuestions
                 if (!settled && Guid.TryParse(Text(asked!, "notificationId"), out var open))
                 {
                     var closed = await port.CloseAsync(open, SessionNotificationSubjects.ValidationDecidedReason, cancellationToken).ConfigureAwait(false);
-
-                    if (closed is Error error)
-                    {
-                        QuestionNotClosed(logger, runId, error.Message);
-                    }
 
                     if (closed is Failure { Error: var firstError })
                     {

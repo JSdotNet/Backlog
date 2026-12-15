@@ -23,7 +23,6 @@ public sealed class OpenAttachmentCommandHandler(IInboxItemRepository items, IIn
         return found switch
         {
             Ok<InboxAttachment>(var attachment) => Opened(attachment),
-            Error error => Result.Failure(error),
             Failure failure => failure,
         };
 

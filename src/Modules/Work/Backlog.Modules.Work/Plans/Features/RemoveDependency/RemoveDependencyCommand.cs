@@ -17,7 +17,7 @@ public sealed class RemoveDependencyCommandHandler(IRoadmapPlanRepository plans,
         var plan = await plans.LoadAsync(cancellationToken);
         var removed = plan.RemoveDependency(command.NodeId, command.DependsOnId);
 
-        if (removed is Error or Failure) return removed;
+        if (removed is Failure) return removed;
 
         await plans.SaveAsync(plan, cancellationToken);
         return Result.Success();

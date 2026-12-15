@@ -94,7 +94,7 @@ public sealed class TasksPullRequestContractTests : IDisposable
         var sent = world.Sent();
         await world.State.CheckPullRequestsAsync();
 
-        Assert.IsNotType<Error>(merged.Value);
+        Assert.IsNotType<Failure>(merged.Value);
         Assert.Equal(1, recheckAsked);
         Assert.Equal(EntryStatus.Done, world.Row(row).Status);
         Assert.Equal(sent, world.Sent());

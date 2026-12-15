@@ -79,7 +79,7 @@ public class ImportPlanItemsTests
         params PlanTagEffortDto[] effort)
     {
         var result = await ImportAsync(entries, effort);
-        Assert.True(result is Ok<PlanImportResultDto>, result is Error error ? error.ToString() : result is Failure failure ? failure.ToString() : null);
+        Assert.True(result is Ok<PlanImportResultDto>, result is Failure failure ? failure.ToString() : null);
         return Assert.IsType<Ok<PlanImportResultDto>>(result.Value).Value;
     }
 
@@ -414,7 +414,7 @@ public class ImportPlanItemsTests
         var result = await new ImportPlanItemsCommandHandler(_plans, _velocity, _work, _clock, new RoadmapPlanGate()).Handle(
             new ImportPlanItemsCommand([Entry("plan-a") with { Start = monday }], [new PlanTagEffortDto("plan-a", 14, 0)]),
             TestContext.Current.CancellationToken);
-        Assert.True(result is Ok<PlanImportResultDto>, result is Error error ? error.ToString() : result is Failure failure ? failure.ToString() : null);
+        Assert.True(result is Ok<PlanImportResultDto>, result is Failure failure ? failure.ToString() : null);
 
         var item = Stored("plan-a");
         Assert.Equal(monday, item.Window.Start);
@@ -432,7 +432,7 @@ public class ImportPlanItemsTests
         var result = await new ImportPlanItemsCommandHandler(_plans, _velocity, _work, _clock, new RoadmapPlanGate()).Handle(
             new ImportPlanItemsCommand([Entry("plan-a") with { Start = Today }], [new PlanTagEffortDto("plan-a", 7, 0)]),
             TestContext.Current.CancellationToken);
-        Assert.True(result is Ok<PlanImportResultDto>, result is Error error ? error.ToString() : result is Failure failure ? failure.ToString() : null);
+        Assert.True(result is Ok<PlanImportResultDto>, result is Failure failure ? failure.ToString() : null);
 
         Assert.Equal(Today, Stored("plan-a").Window.Start);
     }
@@ -527,7 +527,7 @@ public class ImportPlanItemsTests
         // the dependency that closed the circle
         Assert.Equal(["Untouched"], _plans.Current.Items.Select(item => item.Title));
         Assert.Equal(0, _plans.Saves);
-        var refusal = Assert.IsType<Error>(result.Value);
+        var refusal = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("work.plan.a-cycle-is-refused", refusal.Code);
         Assert.Contains("beta", refusal.Message, StringComparison.Ordinal);
         Assert.Contains("alpha", refusal.Message, StringComparison.Ordinal);
@@ -541,7 +541,7 @@ public class ImportPlanItemsTests
 
         var result = await ImportAsync([Entry("plan-c", after: "plan-b"), Entry("plan-a", after: "plan-c")]);
 
-        Assert.IsType<Error>(result.Value);
+        Assert.IsType<Failure>(result.Value);
         Assert.Equal(saves, _plans.Saves);
         Assert.Empty(Stored("plan-a").Dependencies.All);
     }

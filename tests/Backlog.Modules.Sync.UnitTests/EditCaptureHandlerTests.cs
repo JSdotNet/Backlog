@@ -93,9 +93,9 @@ public sealed class EditCaptureHandlerTests
         var result = await new EditCaptureCommandHandler(_replica, _clock)
             .Handle(new EditCaptureCommand(scope, id, "Reworded", null), Cancellation);
 
-        Assert.True(result is Error or Failure, what);
-        Assert.Equal(SyncErrorCodes.InboxItemNotFound, Assert.IsType<Error>(result.Value).Code);
-        Assert.Equal(ErrorType.NotFound, Assert.IsType<Error>(result.Value).Type);
+        Assert.True(result is Failure, what);
+        Assert.Equal(SyncErrorCodes.InboxItemNotFound, Assert.IsType<Failure>(result.Value).Error.Code);
+        Assert.Equal(ErrorType.NotFound, Assert.IsType<Failure>(result.Value).Error.Type);
         Assert.Equal(before, await _replica.Find(Phone.OwnerId, id, Cancellation));
     }
 
@@ -108,8 +108,8 @@ public sealed class EditCaptureHandlerTests
         var id = await Captured("Call the dentist", null);
         var racing = new TombstoneBeforeUpsert(_replica, Stored.AddSeconds(1));
 
-        var result = Assert.IsType<Error>((await new EditCaptureCommandHandler(racing, _clock)
-            .Handle(new EditCaptureCommand(Phone, id, "Reworded", null), Cancellation)).Value);
+        var result = Assert.IsType<Failure>((await new EditCaptureCommandHandler(racing, _clock)
+            .Handle(new EditCaptureCommand(Phone, id, "Reworded", null), Cancellation)).Value).Error;
 
         Assert.Equal(SyncErrorCodes.InboxItemNotFound, result.Code);
         var document = (await _replica.Find(Phone.OwnerId, id, Cancellation))!.Change;

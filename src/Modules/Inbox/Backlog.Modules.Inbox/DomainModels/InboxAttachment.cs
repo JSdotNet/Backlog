@@ -105,8 +105,6 @@ public sealed record InboxAttachment : IValueObject
     {
         var digest = (sha256 ?? string.Empty).Trim().ToLowerInvariant();
         var verdict = UnfetchableFileIsRefused.Enforce((id, sizeBytes, digest));
-        if (verdict is Error refused)
-            throw new ArgumentException(refused.Message, nameof(sha256));
         if (verdict is Failure { Error: var firstRefused })
             throw new ArgumentException(firstRefused.Message, nameof(sha256));
 

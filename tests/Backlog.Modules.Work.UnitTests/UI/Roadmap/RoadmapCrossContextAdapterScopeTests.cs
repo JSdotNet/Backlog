@@ -139,7 +139,7 @@ public sealed class RoadmapCrossContextAdapterScopeTests : IDisposable
             tag: "qa472-stale",
             cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.IsNotType<Error>(added.Value);
+        Assert.IsNotType<Failure>(added.Value);
         Assert.True(announced > 0);
         Assert.Contains("+qa472-stale", await tagSource.TagsInUseAsync(TestContext.Current.CancellationToken));
     }

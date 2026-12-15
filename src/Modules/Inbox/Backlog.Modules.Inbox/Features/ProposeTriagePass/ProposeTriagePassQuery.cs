@@ -57,7 +57,6 @@ public sealed class ProposeTriagePassQueryHandler(
         return pass switch
         {
             Ok<InboxTriagePassDto>(var proposed) => InboxTriageContext.Hold(proposed, batch, context),
-            Error error => error,
             Failure failure => failure,
         };
     }

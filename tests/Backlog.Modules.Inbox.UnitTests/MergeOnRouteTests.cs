@@ -134,7 +134,7 @@ public sealed class MergeOnRouteTests
             ],
             Merges: Merge(kept2.Id, duplicate2.Id)));
 
-        var loopedError = Assert.IsType<Error>(looped.Value);
+        var loopedError = Assert.IsType<Failure>(looped.Value).Error;
         Assert.Equal("inbox.batch.dependency_loop", loopedError.Code);
     }
 

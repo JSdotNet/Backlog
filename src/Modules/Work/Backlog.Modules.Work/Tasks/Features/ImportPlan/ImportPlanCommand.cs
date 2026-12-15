@@ -166,7 +166,6 @@ public sealed class ImportPlanCommandHandler(
             Error? failure = resolved switch
             {
                 Ok<EntryTextParser.ParsedEntry>(var entry) => Resolved(entry),
-                Error error => error,
                 Failure { Error: var error } => error,
             };
             if (failure is { } failed) return failed;
@@ -897,7 +896,6 @@ public sealed class ImportPlanCommandHandler(
         return resolver.ResolveOrRegister(parsed.RepoIds, matches) switch
         {
             Ok<IReadOnlyList<string>>(var repoIds) => parsed with { RepoIds = repoIds },
-            Error error => error,
             Failure failure => failure,
         };
     }

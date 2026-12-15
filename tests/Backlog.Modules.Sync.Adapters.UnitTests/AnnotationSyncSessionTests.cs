@@ -132,7 +132,7 @@ public sealed class AnnotationSyncSessionTests
 
         var result = await fixture.Session.PushAsync(TestContext.Current.CancellationToken);
 
-        Assert.True(result is Ok<AnnotationSyncSummary>, result is Error error ? error.Code : result is Failure failure ? failure.Error.Code : null);
+        Assert.True(result is Ok<AnnotationSyncSummary>, result is Failure failure ? failure.Error.Code : null);
         var summary = Assert.IsType<Ok<AnnotationSyncSummary>>(result.Value).Value;
         Assert.Equal(1, summary.Pushed);
 
@@ -160,7 +160,7 @@ public sealed class AnnotationSyncSessionTests
 
         var result = await fixture.Session.PushAsync(TestContext.Current.CancellationToken);
 
-        Assert.True(result is Ok<AnnotationSyncSummary>, result is Error error ? error.Code : result is Failure failure ? failure.Error.Code : null);
+        Assert.True(result is Ok<AnnotationSyncSummary>, result is Failure failure ? failure.Error.Code : null);
         var change = Assert.Single(Pushed(fixture.Bodies[0]));
         Assert.Equal(valid.Id, change.Id);
     }
@@ -179,7 +179,7 @@ public sealed class AnnotationSyncSessionTests
 
         var result = await fixture.Session.PushAsync(TestContext.Current.CancellationToken);
 
-        Assert.True(result is Ok<AnnotationSyncSummary>, result is Error error ? error.Code : result is Failure failure ? failure.Error.Code : null);
+        Assert.True(result is Ok<AnnotationSyncSummary>, result is Failure failure ? failure.Error.Code : null);
         var summary = Assert.IsType<Ok<AnnotationSyncSummary>>(result.Value).Value;
         Assert.Equal(1, summary.Pushed);
         Assert.Equal(valid.Id, Assert.Single(Pushed(fixture.Bodies[0])).Id);
@@ -226,7 +226,7 @@ public sealed class AnnotationSyncSessionTests
 
         var result = await fixture.Session.PushAsync(TestContext.Current.CancellationToken);
 
-        Assert.True(result is Ok<AnnotationSyncSummary>, result is Error error ? error.Code : result is Failure failure ? failure.Error.Code : null);
+        Assert.True(result is Ok<AnnotationSyncSummary>, result is Failure failure ? failure.Error.Code : null);
         var summary = Assert.IsType<Ok<AnnotationSyncSummary>>(result.Value).Value;
         Assert.Empty(fixture.Handler.Requests);
         Assert.Equal(0, summary.Pushed);
@@ -248,7 +248,7 @@ public sealed class AnnotationSyncSessionTests
 
         var result = await fixture.Session.PushAsync(TestContext.Current.CancellationToken);
 
-        Assert.True(result is Ok<AnnotationSyncSummary>, result is Error error ? error.Code : result is Failure failure ? failure.Error.Code : null);
+        Assert.True(result is Ok<AnnotationSyncSummary>, result is Failure failure ? failure.Error.Code : null);
         var summary = Assert.IsType<Ok<AnnotationSyncSummary>>(result.Value).Value;
         Assert.Equal(1, summary.Pushed);
         Assert.Equal(0, summary.Skipped);
@@ -342,7 +342,7 @@ public sealed class AnnotationSyncSessionTests
 
         var result = await fixture.Session.SyncAsync(TestContext.Current.CancellationToken);
 
-        Assert.True(result is Ok<AnnotationSyncSummary>, result is Error error ? error.Code : result is Failure failure ? failure.Error.Code : null);
+        Assert.True(result is Ok<AnnotationSyncSummary>, result is Failure failure ? failure.Error.Code : null);
         var summary = Assert.IsType<Ok<AnnotationSyncSummary>>(result.Value).Value;
         Assert.Equal([HttpMethod.Post, HttpMethod.Get], fixture.Handler.Requests.Select(request => request.Method).ToArray());
         Assert.Equal(1, summary.Pushed);
@@ -362,7 +362,7 @@ public sealed class AnnotationSyncSessionTests
 
         var result = await fixture.Session.PushAsync(TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(SyncErrorCodes.ReplicaUnavailable, error.Code);
         Assert.Equal(Noon, state.Current.PushWatermark);
         Assert.Empty(state.Saved);
@@ -418,7 +418,7 @@ public sealed class AnnotationSyncSessionTests
 
         var result = await fixture.Session.PullAsync(TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(SyncErrorCodes.SyncCursorNotYours, error.Code);
         Assert.Equal("somebody-elses-cursor", state.Current.PullCursor);
     }
@@ -476,7 +476,7 @@ public sealed class AnnotationSyncSessionTests
 
         var stopped = await failing.Session.SyncAsync(TestContext.Current.CancellationToken);
 
-        Assert.IsType<Error>(stopped.Value);
+        Assert.IsType<Failure>(stopped.Value);
         Assert.Single(failing.Handler.Requests);
     }
 

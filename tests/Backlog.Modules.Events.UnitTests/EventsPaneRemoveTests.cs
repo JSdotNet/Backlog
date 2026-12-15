@@ -21,8 +21,8 @@ public sealed class EventsPaneRemoveTests : EventsPaneFixture
 
         Assert.IsType<Ok>(removed.Value);
         Assert.Equal([kept], (await Pane.ListAsync(Token)).SelectMany(group => group.Events).Select(e => e.Id));
-        Assert.Equal("knowledge_event.not_found", Assert.IsType<Error>((await Pane.GetAsync(duplicate, Token)).Value).Code);
-        Assert.Equal("knowledge_event.not_found", Assert.IsType<Error>((await Pane.RemoveAsync(duplicate, Token)).Value).Code);
+        Assert.Equal("knowledge_event.not_found", Assert.IsType<Failure>((await Pane.GetAsync(duplicate, Token)).Value).Error.Code);
+        Assert.Equal("knowledge_event.not_found", Assert.IsType<Failure>((await Pane.RemoveAsync(duplicate, Token)).Value).Error.Code);
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public sealed class EventsPaneRemoveTests : EventsPaneFixture
         var removed = await Pane.RemoveAsync(id, Token);
 
         var opened = await Pane.GetAsync(id, Token);
-        Assert.Equal("events.knowledge-event.removed-only-without-harvest-task", Assert.IsType<Error>(removed.Value).Code);
+        Assert.Equal("events.knowledge-event.removed-only-without-harvest-task", Assert.IsType<Failure>(removed.Value).Error.Code);
         Assert.Equal(saves, Store.Saves);
         Assert.False(Assert.IsType<Ok<KnowledgeEventDto>>(opened.Value).Value.RemoveOffered);
         Assert.Equal(KnowledgeEventState.Going, Assert.IsType<Ok<KnowledgeEventDto>>(opened.Value).Value.State);

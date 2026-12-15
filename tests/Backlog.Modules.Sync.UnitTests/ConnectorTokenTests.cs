@@ -53,7 +53,7 @@ public sealed class ConnectorTokenTests
     {
         await _connector.Secret();
 
-        var tokens = Assert.IsType<Error>((await _connector.Exchanged(presented!)).Value);
+        var tokens = Assert.IsType<Failure>((await _connector.Exchanged(presented!)).Value).Error;
 
         Assert.Equal(OAuthErrors.InvalidClient, tokens.Code);
     }
@@ -64,9 +64,9 @@ public sealed class ConnectorTokenTests
         var secret = await _connector.Secret();
         var code = await _connector.AuthorizationCode(EnrolmentPkce.CreateVerifier());
 
-        var tokens = Assert.IsType<Error>((await _connector.Exchange.Handle(
+        var tokens = Assert.IsType<Failure>((await _connector.Exchange.Handle(
             new ExchangeAuthorizationCodeCommand(ConnectorFixture.Credentials(secret), code, ConnectorSettings.DefaultRedirectUri, EnrolmentPkce.CreateVerifier()),
-            Cancellation)).Value);
+            Cancellation)).Value).Error;
 
         Assert.Equal(OAuthErrors.InvalidGrant, tokens.Code);
     }
@@ -78,9 +78,9 @@ public sealed class ConnectorTokenTests
         var verifier = EnrolmentPkce.CreateVerifier();
         var code = await _connector.AuthorizationCode(verifier);
 
-        var tokens = Assert.IsType<Error>((await _connector.Exchange.Handle(
+        var tokens = Assert.IsType<Failure>((await _connector.Exchange.Handle(
             new ExchangeAuthorizationCodeCommand(ConnectorFixture.Credentials(secret), code, "https://claude.ai/elsewhere", verifier),
-            Cancellation)).Value);
+            Cancellation)).Value).Error;
 
         Assert.Equal(OAuthErrors.InvalidGrant, tokens.Code);
     }
@@ -94,9 +94,9 @@ public sealed class ConnectorTokenTests
         var exchange = new ExchangeAuthorizationCodeCommand(ConnectorFixture.Credentials(secret), code, ConnectorSettings.DefaultRedirectUri, verifier);
 
         var first = Assert.IsType<Ok<ConnectorTokenResponse>>((await _connector.Exchange.Handle(exchange, Cancellation)).Value).Value;
-        var reuse = Assert.IsType<Error>((await _connector.Exchange.Handle(exchange, Cancellation)).Value);
-        var refresh = Assert.IsType<Error>((await _connector.Refresh.Handle(
-            new RefreshConnectorTokenCommand(ConnectorFixture.Credentials(secret), first.RefreshToken, Scope: null), Cancellation)).Value);
+        var reuse = Assert.IsType<Failure>((await _connector.Exchange.Handle(exchange, Cancellation)).Value).Error;
+        var refresh = Assert.IsType<Failure>((await _connector.Refresh.Handle(
+            new RefreshConnectorTokenCommand(ConnectorFixture.Credentials(secret), first.RefreshToken, Scope: null), Cancellation)).Value).Error;
 
         Assert.Equal(OAuthErrors.InvalidGrant, reuse.Code);
         Assert.Equal(OAuthErrors.InvalidGrant, refresh.Code);
@@ -123,8 +123,8 @@ public sealed class ConnectorTokenTests
         var first = Assert.IsType<Ok<ConnectorTokenResponse>>((await _connector.Exchanged(secret)).Value).Value;
         var rotated = Assert.IsType<Ok<ConnectorTokenResponse>>((await _connector.Refresh.Handle(new RefreshConnectorTokenCommand(ConnectorFixture.Credentials(secret), first.RefreshToken, null), Cancellation)).Value).Value;
 
-        var replay = Assert.IsType<Error>((await _connector.Refresh.Handle(new RefreshConnectorTokenCommand(ConnectorFixture.Credentials(secret), first.RefreshToken, null), Cancellation)).Value);
-        var victim = Assert.IsType<Error>((await _connector.Refresh.Handle(new RefreshConnectorTokenCommand(ConnectorFixture.Credentials(secret), rotated.RefreshToken, null), Cancellation)).Value);
+        var replay = Assert.IsType<Failure>((await _connector.Refresh.Handle(new RefreshConnectorTokenCommand(ConnectorFixture.Credentials(secret), first.RefreshToken, null), Cancellation)).Value).Error;
+        var victim = Assert.IsType<Failure>((await _connector.Refresh.Handle(new RefreshConnectorTokenCommand(ConnectorFixture.Credentials(secret), rotated.RefreshToken, null), Cancellation)).Value).Error;
 
         Assert.Equal(OAuthErrors.InvalidGrant, replay.Code);
         Assert.Equal(OAuthErrors.InvalidGrant, victim.Code);
@@ -137,7 +137,7 @@ public sealed class ConnectorTokenTests
         var first = Assert.IsType<Ok<ConnectorTokenResponse>>((await _connector.Exchanged(secret)).Value).Value;
         _connector.Clock.Advance(TimeSpan.FromDays(30) + TimeSpan.FromSeconds(1));
 
-        var refresh = Assert.IsType<Error>((await _connector.Refresh.Handle(new RefreshConnectorTokenCommand(ConnectorFixture.Credentials(secret), first.RefreshToken, null), Cancellation)).Value);
+        var refresh = Assert.IsType<Failure>((await _connector.Refresh.Handle(new RefreshConnectorTokenCommand(ConnectorFixture.Credentials(secret), first.RefreshToken, null), Cancellation)).Value).Error;
 
         Assert.Equal(OAuthErrors.InvalidGrant, refresh.Code);
     }
@@ -148,8 +148,8 @@ public sealed class ConnectorTokenTests
         var secret = await _connector.Secret();
         var first = Assert.IsType<Ok<ConnectorTokenResponse>>((await _connector.Exchanged(secret)).Value).Value;
 
-        var refresh = Assert.IsType<Error>((await _connector.Refresh.Handle(
-            new RefreshConnectorTokenCommand(ConnectorFixture.Credentials(secret), first.RefreshToken, McpScopes.WorkRead), Cancellation)).Value);
+        var refresh = Assert.IsType<Failure>((await _connector.Refresh.Handle(
+            new RefreshConnectorTokenCommand(ConnectorFixture.Credentials(secret), first.RefreshToken, McpScopes.WorkRead), Cancellation)).Value).Error;
 
         Assert.Equal(OAuthErrors.InvalidScope, refresh.Code);
     }
@@ -161,9 +161,9 @@ public sealed class ConnectorTokenTests
         var first = Assert.IsType<Ok<ConnectorTokenResponse>>((await _connector.Exchanged(secret)).Value).Value;
 
         var revoked = await _connector.RevokeSecret.Handle(new RevokeConnectorSecretCommand(_connector.OwnerDevice), Cancellation);
-        var withOld = Assert.IsType<Error>((await _connector.Refresh.Handle(new RefreshConnectorTokenCommand(ConnectorFixture.Credentials(secret), first.RefreshToken, null), Cancellation)).Value);
+        var withOld = Assert.IsType<Failure>((await _connector.Refresh.Handle(new RefreshConnectorTokenCommand(ConnectorFixture.Credentials(secret), first.RefreshToken, null), Cancellation)).Value).Error;
         var newSecret = await _connector.Secret();
-        var withNew = Assert.IsType<Error>((await _connector.Refresh.Handle(new RefreshConnectorTokenCommand(ConnectorFixture.Credentials(newSecret), first.RefreshToken, null), Cancellation)).Value);
+        var withNew = Assert.IsType<Failure>((await _connector.Refresh.Handle(new RefreshConnectorTokenCommand(ConnectorFixture.Credentials(newSecret), first.RefreshToken, null), Cancellation)).Value).Error;
 
         Assert.IsType<Ok>(revoked.Value);
         Assert.Equal(OAuthErrors.InvalidClient, withOld.Code);
@@ -176,7 +176,7 @@ public sealed class ConnectorTokenTests
         var old = await _connector.Secret();
         await _connector.Secret();
 
-        var tokens = Assert.IsType<Error>((await _connector.Exchanged(old)).Value);
+        var tokens = Assert.IsType<Failure>((await _connector.Exchanged(old)).Value).Error;
 
         Assert.Equal(OAuthErrors.InvalidClient, tokens.Code);
     }
@@ -189,8 +189,8 @@ public sealed class ConnectorTokenTests
         var code = await _connector.AuthorizationCode(verifier);
         var fresh = await _connector.Secret();
 
-        var tokens = Assert.IsType<Error>((await _connector.Exchange.Handle(
-            new ExchangeAuthorizationCodeCommand(ConnectorFixture.Credentials(fresh), code, ConnectorSettings.DefaultRedirectUri, verifier), Cancellation)).Value);
+        var tokens = Assert.IsType<Failure>((await _connector.Exchange.Handle(
+            new ExchangeAuthorizationCodeCommand(ConnectorFixture.Credentials(fresh), code, ConnectorSettings.DefaultRedirectUri, verifier), Cancellation)).Value).Error;
 
         Assert.NotEqual(old, fresh);
         Assert.Equal(OAuthErrors.InvalidGrant, tokens.Code);
@@ -216,9 +216,9 @@ public sealed class ConnectorTokenTests
     {
         var stranger = new DomainModels.OwnerScope(new DomainModels.OwnerId(Guid.CreateVersion7()), new DomainModels.DeviceId(Guid.CreateVersion7()));
 
-        var created = Assert.IsType<Error>((await _connector.CreateSecret.Handle(new CreateConnectorSecretCommand(stranger), Cancellation)).Value);
-        var revoked = Assert.IsType<Error>((await _connector.RevokeSecret.Handle(new RevokeConnectorSecretCommand(stranger), Cancellation)).Value);
-        var described = Assert.IsType<Error>((await _connector.Describe.Handle(new DescribeConnectorQuery(stranger), Cancellation)).Value);
+        var created = Assert.IsType<Failure>((await _connector.CreateSecret.Handle(new CreateConnectorSecretCommand(stranger), Cancellation)).Value).Error;
+        var revoked = Assert.IsType<Failure>((await _connector.RevokeSecret.Handle(new RevokeConnectorSecretCommand(stranger), Cancellation)).Value).Error;
+        var described = Assert.IsType<Failure>((await _connector.Describe.Handle(new DescribeConnectorQuery(stranger), Cancellation)).Value).Error;
 
         Assert.Equal(SyncErrorCodes.ConnectorNotOwner, created.Code);
         Assert.Equal(SyncErrorCodes.ConnectorNotOwner, revoked.Code);

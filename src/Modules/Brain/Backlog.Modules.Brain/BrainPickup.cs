@@ -153,9 +153,6 @@ public sealed class BrainPickup : IBrainPickup
             var stopped = saved switch
             {
                 Ok<SavedTaskDto>(var savedTask) => await ReferAsync(savedTask.Entry.Id).ConfigureAwait(false),
-                Error refused => created.Count == 0
-                    ? BrainPickupResult.Failed($"The task was not created: {refused.Message}")
-                    : await LinkTasksAsync(note.Path, created, $"Only {created.Count} of {targets.Count} tasks were created: {refused.Message}", cancellationToken).ConfigureAwait(false),
                 Failure { Error: var refused } => created.Count == 0
                     ? BrainPickupResult.Failed($"The task was not created: {refused.Message}")
                     : await LinkTasksAsync(note.Path, created, $"Only {created.Count} of {targets.Count} tasks were created: {refused.Message}", cancellationToken).ConfigureAwait(false),
@@ -172,11 +169,6 @@ public sealed class BrainPickup : IBrainPickup
             created.Add(id);
 
             var referenced = await tasks.SetDevbookReferencesAsync(id, [reference], cancellationToken).ConfigureAwait(false);
-            if (referenced is Error error)
-            {
-                return await LinkTasksAsync(note.Path, created, $"The task does not point back at the note: {error.Message}", cancellationToken).ConfigureAwait(false);
-            }
-
             if (referenced is Failure { Error: var firstError })
             {
                 return await LinkTasksAsync(note.Path, created, $"The task does not point back at the note: {firstError.Message}", cancellationToken).ConfigureAwait(false);
@@ -213,7 +205,6 @@ public sealed class BrainPickup : IBrainPickup
         return draft switch
         {
             Ok<InboxPlanDraftDto>(var drafted) => await ImportAsync(drafted).ConfigureAwait(false),
-            Error error => BrainPickupResult.Failed($"The plan was not drafted: {error.Message}"),
             Failure { Error: var error } => BrainPickupResult.Failed($"The plan was not drafted: {error.Message}"),
         };
 
@@ -239,7 +230,6 @@ public sealed class BrainPickup : IBrainPickup
             return imported switch
             {
                 Ok<ImportPlanResultDto>(var plan) => await LinkAsync(plan).ConfigureAwait(false),
-                Error error => BrainPickupResult.Failed($"The plan was not imported: {error.Message}"),
                 Failure { Error: var error } => BrainPickupResult.Failed($"The plan was not imported: {error.Message}"),
             };
         }
@@ -285,7 +275,7 @@ public sealed class BrainPickup : IBrainPickup
                 .ToList();
             if (!moved) continue;
 
-            if (await tasks.SetDevbookReferencesAsync(id, references, cancellationToken).ConfigureAwait(false) is not (Error or Failure)) repointed++;
+            if (await tasks.SetDevbookReferencesAsync(id, references, cancellationToken).ConfigureAwait(false) is not Failure) repointed++;
         }
 
         return repointed;

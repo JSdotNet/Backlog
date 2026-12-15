@@ -30,7 +30,6 @@ public sealed class GoalChanges(IGoalRepository repository, GoalsGate gate, Goal
         return changed switch
         {
             Ok<IReadOnlyList<Goal>>(var others) => await SavedAsync(goal, others).ConfigureAwait(false),
-            Error error => error,
             Failure failure => failure,
         };
 

@@ -318,7 +318,6 @@ public sealed class NotificationTools(
         _ = await OwnStatusAsync(id, sessionId, cancellationToken).ConfigureAwait(false);
 
         var closed = await notifications.CloseAsync(id, reason, cancellationToken).ConfigureAwait(false);
-        if (closed is Error error) throw McpFailure.From(error);
         if (closed is Failure { Error: var firstError }) throw McpFailure.From(firstError);
 
         return NotificationAnswerPayload.From(

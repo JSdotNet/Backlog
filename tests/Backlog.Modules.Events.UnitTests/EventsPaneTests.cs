@@ -28,7 +28,7 @@ public sealed class EventsPaneTests : EventsPaneFixture
     {
         var added = await Pane.AddAsync("  ", cancellationToken: Token);
 
-        Assert.Equal("events.knowledge-event.has-a-title", Assert.IsType<Error>(added.Value).Code);
+        Assert.Equal("events.knowledge-event.has-a-title", Assert.IsType<Failure>(added.Value).Error.Code);
         Assert.Empty(await Pane.ListAsync(Token));
         Assert.Equal(0, Store.Saves);
     }
@@ -38,7 +38,7 @@ public sealed class EventsPaneTests : EventsPaneFixture
     {
         var read = await Pane.GetAsync(Guid.NewGuid(), Token);
 
-        Assert.Equal("knowledge_event.not_found", Assert.IsType<Error>(read.Value).Code);
+        Assert.Equal("knowledge_event.not_found", Assert.IsType<Failure>(read.Value).Error.Code);
     }
 
     // --- Saves made elsewhere -----------------------------------------------------------

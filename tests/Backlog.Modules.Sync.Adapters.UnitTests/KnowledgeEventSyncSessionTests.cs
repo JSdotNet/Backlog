@@ -44,7 +44,7 @@ public sealed class KnowledgeEventSyncSessionTests
 
         var result = await fixture.Session.PushAsync(TestContext.Current.CancellationToken);
 
-        Assert.True(result is Ok<KnowledgeEventSyncSummary>, result is Error error ? error.Code : result is Failure failure ? failure.Error.Code : null);
+        Assert.True(result is Ok<KnowledgeEventSyncSummary>, result is Failure failure ? failure.Error.Code : null);
         var summary = Assert.IsType<Ok<KnowledgeEventSyncSummary>>(result.Value).Value;
         Assert.Equal(2, summary.Pushed);
 
@@ -142,7 +142,7 @@ public sealed class KnowledgeEventSyncSessionTests
 
         var result = await fixture.Session.PushAsync(TestContext.Current.CancellationToken);
 
-        Assert.True(result is Ok<KnowledgeEventSyncSummary>, result is Error error ? error.Code : result is Failure failure ? failure.Error.Code : null);
+        Assert.True(result is Ok<KnowledgeEventSyncSummary>, result is Failure failure ? failure.Error.Code : null);
         var summary = Assert.IsType<Ok<KnowledgeEventSyncSummary>>(result.Value).Value;
         Assert.Equal(1, summary.Pushed);
         Assert.Equal(1, summary.Skipped);
@@ -166,7 +166,7 @@ public sealed class KnowledgeEventSyncSessionTests
 
         var result = await fixture.Session.PushAsync(TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(SyncErrorCodes.ReplicaUnavailable, error.Code);
         Assert.Equal(Noon, state.Current.PushWatermark);
         Assert.Empty(state.Saved);
@@ -256,7 +256,7 @@ public sealed class KnowledgeEventSyncSessionTests
 
         var stopped = await failing.Session.SyncAsync(TestContext.Current.CancellationToken);
 
-        Assert.IsType<Error>(stopped.Value);
+        Assert.IsType<Failure>(stopped.Value);
         Assert.Single(failing.Handler.Requests);
     }
 
@@ -347,7 +347,7 @@ public sealed class KnowledgeEventSyncSessionTests
 
         var result = await fixture.Session.SyncAsync(TestContext.Current.CancellationToken);
 
-        Assert.True(result is Ok<KnowledgeEventSyncSummary>, result is Error error ? error.Code : result is Failure failure ? failure.Error.Code : null);
+        Assert.True(result is Ok<KnowledgeEventSyncSummary>, result is Failure failure ? failure.Error.Code : null);
         var summary = Assert.IsType<Ok<KnowledgeEventSyncSummary>>(result.Value).Value;
         Assert.True(summary.NotYetServed);
         Assert.Equal(0, summary.Pushed);
@@ -364,7 +364,7 @@ public sealed class KnowledgeEventSyncSessionTests
 
         var result = await fixture.Session.SyncAsync(TestContext.Current.CancellationToken);
 
-        Assert.True(result is Ok<KnowledgeEventSyncSummary>, result is Error error ? error.Code : result is Failure failure ? failure.Error.Code : null);
+        Assert.True(result is Ok<KnowledgeEventSyncSummary>, result is Failure failure ? failure.Error.Code : null);
         var summary = Assert.IsType<Ok<KnowledgeEventSyncSummary>>(result.Value).Value;
         Assert.True(summary.NotYetServed);
         Assert.Equal([HttpMethod.Get], fixture.Handler.Requests.Select(request => request.Method).ToArray());
@@ -385,7 +385,7 @@ public sealed class KnowledgeEventSyncSessionTests
 
         var result = await fixture.Session.SyncAsync(TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("sync.owner_not_found", error.Code);
         Assert.Equal(Noon, state.Current.PushWatermark);
     }

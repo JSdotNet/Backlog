@@ -103,11 +103,6 @@ public sealed partial class IssueDeviceTokenCommandHandler(
                 ? await ByMigration(command, device, cancellationToken)
                 : ByCredential(command, device);
 
-        if (proven is Error error)
-        {
-            return error;
-        }
-
         if (proven is Failure failure)
         {
             return failure;
@@ -162,14 +157,13 @@ public sealed partial class IssueDeviceTokenCommandHandler(
         return validated switch
         {
             Ok<string>(var key) => await BindAsync(key),
-            Error error => Result.Failure(error),
             Failure failure => failure,
         };
 
         async Task<Result> BindAsync(string key)
         {
             var possession = await ByAssertion(command, device.Id, key, cancellationToken);
-            if (possession is Error or Failure)
+            if (possession is Failure)
             {
                 return possession;
             }

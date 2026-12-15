@@ -19,11 +19,6 @@
     <!-- An exhaustive switch over a Result union proves every outcome is handled. -->
     <WarningsAsErrors>$(WarningsAsErrors);CS8509</WarningsAsErrors>
     <NoWarn>$(NoWarn);CS8524</NoWarn>
-    <!-- Plan jsdotnet-domain-refactor-prep: off while Result gains its Failure
-         case beside Error (local ADR 0079 §8); step 12 of the plan deletes this
-         NoWarn. A NoWarn, because the WarningsAsErrors entry outranks an
-         .editorconfig severity. -->
-    <NoWarn>$(NoWarn);CS8509</NoWarn>
     <!-- Committed lock files, restored in locked mode by CI. -->
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <!-- MSBuild looks for Directory.Build.targets on its own, independently of this

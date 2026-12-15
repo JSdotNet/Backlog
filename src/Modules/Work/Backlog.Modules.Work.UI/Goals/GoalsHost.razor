@@ -331,7 +331,6 @@ else
         var reading = standUp switch
         {
             Ok<StandUpDto>(var read) => read,
-            Error error => NotRead<StandUpDto>(error),
             Failure { Error: var error } => NotRead<StandUpDto>(error),
         };
         if (reading is null) return;
@@ -341,7 +340,6 @@ else
         var summaries = goals switch
         {
             Ok<IReadOnlyList<GoalSummaryDto>>(var listed) => listed,
-            Error error => NotRead<IReadOnlyList<GoalSummaryDto>>(error),
             Failure { Error: var error } => NotRead<IReadOnlyList<GoalSummaryDto>>(error),
         };
         if (summaries is null) return;
@@ -428,7 +426,6 @@ else
                 return created switch
                 {
                     Ok<GoalDto>(var goal) => Created(goal),
-                    Error error => Refused(error),
                     Failure { Error: var error } => Refused(error),
                 };
             }
@@ -468,7 +465,6 @@ else
                 return attached switch
                 {
                     Ok<GoalDto>(var goal) => new Written(true, goal),
-                    Error refused => await RefusedAsync(refused),
                     Failure { Error: var refused } => await RefusedAsync(refused),
                 };
             }
@@ -519,7 +515,6 @@ else
                 return created switch
                 {
                     Ok<Guid>(var taskId) => await AttachTaskAsync(taskId),
-                    Error error => NotCreated(error),
                     Failure { Error: var error } => NotCreated(error),
                 };
             }
@@ -535,7 +530,6 @@ else
             return attached switch
             {
                 Ok<GoalDto>(var goal) => new Written(true, goal),
-                Error error => NotAttached(error),
                 Failure { Error: var error } => NotAttached(error),
             };
         }
@@ -614,7 +608,6 @@ else
                 return written switch
                 {
                     Ok<GoalDto>(var goal) => Picked(goal),
-                    Error error => Refused(error),
                     Failure { Error: var error } => Refused(error),
                 };
             }
@@ -660,7 +653,6 @@ else
                 var edited = await goals.EditAsync(goalId, new SetGoalRequest(request.Title, request.Outcome, request.DueDate));
                 _editError = edited switch
                 {
-                    Error error => error.Message,
                     Failure { Error: var error } => error.Message,
                     _ => null,
                 };
@@ -685,8 +677,7 @@ else
             try
             {
                 var deleted = await goals.DeleteAsync(id);
-                if (deleted is Error error) _writeError = error.Message;
-                else if (deleted is Failure { Error: var failed }) _writeError = failed.Message;
+                if (deleted is Failure { Error: var failed }) _writeError = failed.Message;
                 else if (_selectedGoalId == goalId) _selectedGoalId = null;
                 return true;
             }
@@ -712,7 +703,6 @@ else
                 return detached switch
                 {
                     Ok<GoalDto>(var goal) => new Written(true, goal),
-                    Error error => Refused(error),
                     Failure { Error: var error } => Refused(error),
                 };
             }
@@ -742,8 +732,7 @@ else
             try
             {
                 var moved = await goals.MoveAsync(goalId, request.ToIndex);
-                if (moved is Error error) _writeError = error.Message;
-                else if (moved is Failure { Error: var failed }) _writeError = failed.Message;
+                if (moved is Failure { Error: var failed }) _writeError = failed.Message;
                 return true;
             }
             finally
@@ -768,8 +757,7 @@ else
                 // again too, so the picker draws the stored state from a fresh reading.
                 var with = _reading?.Impediments.FirstOrDefault(impediment => impediment.Id == id)?.With;
                 var moved = await impediments.MoveAsync(id, GoalsMapper.State(request.State), with);
-                if (moved is Error error) _writeError = error.Message;
-                else if (moved is Failure { Error: var failed }) _writeError = failed.Message;
+                if (moved is Failure { Error: var failed }) _writeError = failed.Message;
                 return true;
             }
             finally
@@ -790,8 +778,7 @@ else
             try
             {
                 var edited = await impediments.EditNoteAsync(id, request.Note);
-                if (edited is Error error) _writeError = error.Message;
-                else if (edited is Failure { Error: var failed }) _writeError = failed.Message;
+                if (edited is Failure { Error: var failed }) _writeError = failed.Message;
                 return true;
             }
             finally
@@ -823,12 +810,6 @@ else
                     request.Title,
                     [.. request.Items.Select(GoalSubjects.ToHeldBack)],
                     request.Note));
-                if (raised is Error error)
-                {
-                    _raiseError = error.Message;
-                    return false;
-                }
-
                 if (raised is Failure { Error: var failed })
                 {
                     _raiseError = failed.Message;
@@ -874,7 +855,6 @@ else
                 var written = await write(impediments, id, item);
                 Error? refused = written switch
                 {
-                    Error refusal => refusal,
                     Failure failure => failure.Error,
                     _ => null,
                 };

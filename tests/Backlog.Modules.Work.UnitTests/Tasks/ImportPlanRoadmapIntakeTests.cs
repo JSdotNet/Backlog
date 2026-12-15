@@ -65,7 +65,7 @@ public sealed class ImportPlanRoadmapIntakeTests
             .Handle(new ImportPlanCommand(MixedDocument.Replace("`effort:3`", "`effort:3` `repo:newcomer`", StringComparison.Ordinal)),
                 TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("The registry could not be written.", error.Message);
         Assert.Empty(intake.Requests);
         Assert.Empty(store.Entries);
@@ -171,7 +171,7 @@ public sealed class ImportPlanRoadmapIntakeTests
             new ImportPlanCommand("# A prompt\n`prompt` `+myplan` `devbook:#brain:../outside.md`\n"),
             TestContext.Current.CancellationToken);
 
-        var refusedError = Assert.IsType<Error>(refused.Value);
+        var refusedError = Assert.IsType<Failure>(refused.Value).Error;
         Assert.Equal("import.invalid_devbook_reference", refusedError.Code);
         Assert.Empty(store.Entries);
         Assert.Empty(intake.Requests);
@@ -197,7 +197,7 @@ public sealed class ImportPlanRoadmapIntakeTests
             .Handle(new ImportPlanCommand("# The plan\n`plan` `+myplan` `devbook:#brain:../outside.md`\n\n# A prompt\n`prompt` `+myplan`\n"),
                 TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("import.invalid_devbook_reference", error.Code);
         Assert.Empty(store.Entries);
     }

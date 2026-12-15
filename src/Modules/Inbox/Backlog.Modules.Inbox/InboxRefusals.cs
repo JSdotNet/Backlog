@@ -15,7 +15,6 @@ internal static class InboxRefusals
     public static Result AsInvalidTransition(this Result result) => result switch
     {
         Ok => result,
-        Error refused => InboxErrors.InvalidTransition(refused.Message),
         Failure { Error: var refused } => InboxErrors.InvalidTransition(refused.Message),
     };
 
@@ -24,7 +23,6 @@ internal static class InboxRefusals
     public static Result<T> AsInvalidTransition<T>(this Result<T> result) => result switch
     {
         Ok<T> => result,
-        Error refused => InboxErrors.InvalidTransition(refused.Message),
         Failure { Error: var refused } => InboxErrors.InvalidTransition(refused.Message),
     };
 
@@ -35,7 +33,6 @@ internal static class InboxRefusals
         _ = result switch
         {
             Ok => true,
-            Error refused => throw new InvalidOperationException($"The item refused {step}, which its caller had checked it allows: {refused}"),
             Failure { Error: var refused } => throw new InvalidOperationException($"The item refused {step}, which its caller had checked it allows: {refused}"),
         };
     }
@@ -45,7 +42,6 @@ internal static class InboxRefusals
     public static T Expect<T>(this Result<T> result, string step) => result switch
     {
         Ok<T> ok => ok.Value,
-        Error refused => throw new InvalidOperationException($"The item refused {step}, which its caller had checked it allows: {refused}"),
         Failure { Error: var refused } => throw new InvalidOperationException($"The item refused {step}, which its caller had checked it allows: {refused}"),
     };
 }

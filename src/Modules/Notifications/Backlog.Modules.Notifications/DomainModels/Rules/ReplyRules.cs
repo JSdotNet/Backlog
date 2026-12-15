@@ -24,7 +24,6 @@ public static class ReplyRules
             reply => ReplyValidation.Validate(reply.Spec, reply.ChoiceIds, reply.Text, reply.Note) is Ok,
             reply => ReplyValidation.Validate(reply.Spec, reply.ChoiceIds, reply.Text, reply.Note) switch
             {
-                Error error => error.Message,
                 Failure { Error: var error } => error.Message,
                 _ => "The reply does not fit the question.",
             });

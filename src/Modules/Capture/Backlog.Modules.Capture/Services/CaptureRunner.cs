@@ -51,7 +51,6 @@ internal sealed class CaptureRunner(
         return result switch
         {
             Ok<CaptureRunResultDto>(var run) => run,
-            Error error => throw new InvalidOperationException(error.Message),
             Failure { Error: var error } => throw new InvalidOperationException(error.Message),
         };
     }

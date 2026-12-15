@@ -82,7 +82,7 @@ public sealed class SessionSyncClientTests
 
         var result = await fixture.Client.PushAsync([Record("first")], TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(code, error.Code);
     }
 
@@ -96,7 +96,7 @@ public sealed class SessionSyncClientTests
 
         var result = await fixture.Client.PullAsync("v1.stale", cancellationToken: TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(SyncErrorCodes.SyncCursorExpired, error.Code);
         Assert.Equal("Start again from the beginning.", error.Message);
     }
@@ -114,9 +114,9 @@ public sealed class SessionSyncClientTests
         var push = await fixture.Client.PushAsync([Record("first")], TestContext.Current.CancellationToken);
         var pull = await fixture.Client.PullAsync(null, cancellationToken: TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(push.Value);
+        var error = Assert.IsType<Failure>(push.Value).Error;
         Assert.Equal(DevicePairingClient.UnreachableCode, error.Code);
-        var pullError = Assert.IsType<Error>(pull.Value);
+        var pullError = Assert.IsType<Failure>(pull.Value).Error;
         Assert.Equal(DevicePairingClient.UnreachableCode, pullError.Code);
     }
 

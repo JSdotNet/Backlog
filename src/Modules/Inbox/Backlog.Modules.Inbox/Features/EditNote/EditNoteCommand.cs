@@ -26,7 +26,7 @@ public sealed class EditNoteCommandHandler(IInboxItemRepository items, TimeProvi
         using var change = TriageChangeSet.BeginEdit(item.Title);
 
         var refused = item.EditNote(command.Title, command.BodyMd, clock.GetUtcNow()).AsInvalidTransition();
-        if (refused is Error or Failure) return refused;
+        if (refused is Failure) return refused;
 
         await items.SaveAsync(item, cancellationToken).ConfigureAwait(false);
 

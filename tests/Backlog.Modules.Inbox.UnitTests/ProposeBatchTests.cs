@@ -140,7 +140,7 @@ public sealed class ProposeBatchTests
     {
         var result = await Propose(new InMemoryInboxStore(), [Guid.CreateVersion7()], Guid.CreateVersion7());
 
-        Assert.Equal(InboxErrors.ListNotFound, Assert.IsType<Error>(result.Value));
+        Assert.Equal(InboxErrors.ListNotFound, Assert.IsType<Failure>(result.Value).Error);
     }
 
     [Fact]

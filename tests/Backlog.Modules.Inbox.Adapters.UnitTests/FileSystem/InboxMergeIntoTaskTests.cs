@@ -107,7 +107,7 @@ public sealed class InboxMergeIntoTaskTests : IDisposable
             new InboxMergeRequestDto(Guid.CreateVersion7(), task.Id, "Ship the parser", null, "## A heading\n- [ ] a step"),
             TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(TaskComments.NotProseCode, error.Code);
         Assert.Equal(before, EntryTextParser.ToRawText(await EntryAsync(task.Id)));
     }
@@ -119,7 +119,7 @@ public sealed class InboxMergeIntoTaskTests : IDisposable
             new InboxMergeRequestDto(Guid.CreateVersion7(), Guid.CreateVersion7(), "Ship the parser", null, string.Empty),
             TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(TaskComments.NotFoundCode, error.Code);
         Assert.Empty(await Tasks.ListAsync(TestContext.Current.CancellationToken));
     }

@@ -29,7 +29,7 @@ public partial class ResultPayloadCastTests
         Assert.True(
             offenders.Count == 0,
             "These lines cast a Result's payload, which no compiler check covers. Read the union with a "
-            + "switch expression — `x switch { Ok<T>(var v) => …, Error e => …, Failure f => … }`, the rest of the method "
+            + "switch expression — `x switch { Ok<T>(var v) => …, Failure f => … }`, the rest of the method "
             + "as a local function where a guard returned early:\n"
             + string.Join('\n', offenders));
     }
@@ -52,8 +52,8 @@ public partial class ResultPayloadCastTests
     [Theory]
     [InlineData("if (string.IsNullOrWhiteSpace(Error)) return;")]
     [InlineData("<p hidden=\"@string.IsNullOrEmpty(Error)\">")]
-    [InlineData("return result switch { Ok<int>(var value) => value, Error error => 0, Failure failure => 0 };")]
-    [InlineData("if (result is Error error) return error;")]
+    [InlineData("return result switch { Ok<int>(var value) => value, Failure failure => 0 };")]
+    [InlineData("if (result is Failure { Error: var error }) return error;")]
     [InlineData("if (result is Failure failure) return failure;")]
     [InlineData("return Result.Failure(error);")]
     [InlineData("Result<int> Failed(Error error) => error;")]

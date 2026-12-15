@@ -134,7 +134,7 @@ public sealed class SqliteTaskPinnedWriteTests : IDisposable
 
     private static void AssertStale(object? outcome)
     {
-        var error = Assert.IsType<Error>(outcome);
+        var error = Assert.IsType<Failure>(outcome).Error;
         Assert.Equal(TaskEntryErrorCodes.StaleWrite, error.Code);
         Assert.Equal(ErrorType.Conflict, error.Type);
     }

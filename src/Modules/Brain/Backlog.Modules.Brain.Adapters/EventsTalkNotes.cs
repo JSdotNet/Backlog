@@ -51,7 +51,7 @@ public sealed class EventsTalkNotes(IInboxItems? inbox, IBrainNoteWriter writer,
         if (inbox is null) return Result.Failure(NoInbox);
 
         var archived = await inbox.ArchiveAsync(noteId, cancellationToken).ConfigureAwait(false);
-        if (archived is not (Error or Failure)) changes?.Raise();
+        if (archived is not Failure) changes?.Raise();
         return archived;
     }
 

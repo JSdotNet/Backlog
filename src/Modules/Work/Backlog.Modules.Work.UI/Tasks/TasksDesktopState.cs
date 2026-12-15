@@ -2449,14 +2449,13 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         Rows.Add(row);
 
         var saved = await ApplySegmentAsync(row, text, rewriteText: true);
-        if (saved is Error or Failure || row.Id is not { } id)
+        if (saved is Failure || row.Id is not { } id)
         {
             Rows.Remove(row);
             ApplyFilter();
             Changed?.Invoke();
             return Result.Failure<Guid>(saved switch
             {
-                Error error => error,
                 Failure { Error: var error } => error,
                 _ => Error.Unexpected("entry.save_failed", "The task was not saved."),
             });
@@ -2516,7 +2515,6 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         return result switch
         {
             Ok<ImportPlanResultDto>(var imported) => await ImportedAsync(imported),
-            Error error => error.Message,
             Failure { Error: var error } => error.Message,
         };
 
@@ -2634,7 +2632,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         // (local ADR 0071 §2), as they are one Ctrl+Z.
         using var change = ChangeContext.BeginIfNone(ChangeActor.Person, $"deleting “{row.PreviewTitle}”");
 
-        if (await DeleteOneAsync(row) is Error or Failure) return;
+        if (await DeleteOneAsync(row) is Failure) return;
 
         await NormalizeOrderAsync();
         ApplyFilter();
@@ -2673,7 +2671,6 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
                 var deleted = await _entryUseCases.DeleteAsync(id);
                 Error? refusal = deleted switch
                 {
-                    Error error => error,
                     Failure failure => failure.Error,
                     _ => null,
                 };
@@ -3007,7 +3004,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         var text = row.RawText;
         var index = Rows.IndexOf(row);
 
-        if (await DeleteOneAsync(row) is Error or Failure) return null;
+        if (await DeleteOneAsync(row) is Failure) return null;
 
         await NormalizeOrderAsync();
         return (text, index);
@@ -3933,8 +3930,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
             var removed = await DeleteOneAsync(row);
 
-            if (removed is Error error) failures.Add(new BulkEditFailure(row.TaskId, row.PreviewTitle, error));
-            else if (removed is Failure { Error: var failed }) failures.Add(new BulkEditFailure(row.TaskId, row.PreviewTitle, failed));
+            if (removed is Failure { Error: var failed }) failures.Add(new BulkEditFailure(row.TaskId, row.PreviewTitle, failed));
             else deleted++;
         }
 
@@ -4016,8 +4012,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
             var saved = await RewriteMetadataAsync(row, rewritten, force, version);
 
-            if (saved is Error error) failures.Add(new BulkEditFailure(row.TaskId, row.PreviewTitle, error));
-            else if (saved is Failure { Error: var failed }) failures.Add(new BulkEditFailure(row.TaskId, row.PreviewTitle, failed));
+            if (saved is Failure { Error: var failed }) failures.Add(new BulkEditFailure(row.TaskId, row.PreviewTitle, failed));
             else updated++;
         }
 
@@ -4642,7 +4637,6 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         await (saved switch
         {
             Ok<TaskItemDto>(var entry) => Saved(entry),
-            Error error => Refused(error),
             Failure { Error: var error } => Refused(error),
         });
 
@@ -4798,7 +4792,6 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         return saved switch
         {
             Ok<TaskItemDto>(var entry) => Saved(entry),
-            Error error => Refused(error),
             Failure { Error: var error } => Refused(error),
         };
 
@@ -4896,7 +4889,6 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         return linked switch
         {
             Ok<TaskItemDto>(var updated) => Linked(updated),
-            Error error => NotLinked(error),
             Failure { Error: var error } => NotLinked(error),
         };
 
@@ -4971,7 +4963,6 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         return unlinked switch
         {
             Ok<TaskItemDto>(var updated) => Unlinked(updated),
-            Error error => NotUnlinked(error),
             Failure { Error: var error } => NotUnlinked(error),
         };
 
@@ -5016,7 +5007,6 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         return saved switch
         {
             Ok => null,
-            Error error => string.IsNullOrWhiteSpace(error.Message) ? refusal : error.Message,
             Failure { Error: var error } => string.IsNullOrWhiteSpace(error.Message) ? refusal : error.Message,
         };
     }
@@ -5828,7 +5818,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             ApplyFilter();
             Changed?.Invoke();
 
-            if (saved is Error or Failure)
+            if (saved is Failure)
             {
                 lock (_finishLock)
                 {
@@ -5975,8 +5965,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             try
             {
                 var acted = await act(states, Key(pr));
-                if (acted is Error error) AnnounceRowFailure(row, error.Message, GitHubFailureTestId);
-                else if (acted is Failure { Error: var failed }) AnnounceRowFailure(row, failed.Message, GitHubFailureTestId);
+                if (acted is Failure { Error: var failed }) AnnounceRowFailure(row, failed.Message, GitHubFailureTestId);
             }
             catch (Exception)
             {
@@ -6409,7 +6398,6 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         return saved switch
         {
             Ok<SavedTaskDto>(var savedTask) => Applied(savedTask),
-            Error error => await RefusedAsync(error),
             Failure { Error: var error } => await RefusedAsync(error),
         };
 
@@ -6597,7 +6585,6 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         Error? refusal = reordered switch
         {
-            Error error => error,
             Failure failure => failure.Error,
             _ => null,
         };

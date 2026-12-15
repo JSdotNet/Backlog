@@ -22,7 +22,7 @@ namespace JSdotNet.Domain.Testing;
 ///
 ///     var result = task.ChangeStatus(EntryStatus.Draft);
 ///
-///     Assert.True(result is Error { Code: "work.task.status-lifecycle" });
+///     Assert.True(result is Failure { Error: { Code: "work.task.status-lifecycle" } });
 ///     Assert.Equal(EntryStatus.Done, task.Status);
 /// }
 /// </code>

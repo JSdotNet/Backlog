@@ -27,7 +27,7 @@ public sealed class InferBatchOrderTests
 
         var result = await Infer(store, target, drafter: null, [first.Id, second.Id]);
 
-        Assert.Equal("inbox.plan.not_configured", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("inbox.plan.not_configured", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(target.OrderReads);
     }
 
@@ -39,8 +39,8 @@ public sealed class InferBatchOrderTests
 
         var result = await Infer(store, new FakeBacklogTarget(), drafter, [first.Id, second.Id]);
 
-        Assert.Equal("inbox.plan.not_configured", Assert.IsType<Error>(result.Value).Code);
-        Assert.Equal("Configure Azure Foundry in Settings to create plans.", Assert.IsType<Error>(result.Value).Message);
+        Assert.Equal("inbox.plan.not_configured", Assert.IsType<Failure>(result.Value).Error.Code);
+        Assert.Equal("Configure Azure Foundry in Settings to create plans.", Assert.IsType<Failure>(result.Value).Error.Message);
         Assert.Empty(drafter.Requests);
     }
 
@@ -112,8 +112,8 @@ public sealed class InferBatchOrderTests
 
         var result = await Infer(store, target, new FakePlanDrafter(), [first.Id, second.Id]);
 
-        Assert.Equal("inbox.order.unknown_repository", Assert.IsType<Error>(result.Value).Code);
-        Assert.Contains("made/up", Assert.IsType<Error>(result.Value).Message, StringComparison.Ordinal);
+        Assert.Equal("inbox.order.unknown_repository", Assert.IsType<Failure>(result.Value).Error.Code);
+        Assert.Contains("made/up", Assert.IsType<Failure>(result.Value).Error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -125,7 +125,7 @@ public sealed class InferBatchOrderTests
 
         var result = await Infer(store, target, drafter, [first.Id, second.Id]);
 
-        Assert.Equal("inbox.plan.failed", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("inbox.plan.failed", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(target.OrderReads);
     }
 

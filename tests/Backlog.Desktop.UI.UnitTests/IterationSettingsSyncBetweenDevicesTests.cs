@@ -60,7 +60,7 @@ public sealed class IterationSettingsSyncBetweenDevicesTests : IDisposable
 
         a.Settings.SetLength(IterationLength.TwoWeeks, Wednesday21);
         Assert.Equal(Monday19, a.Settings.TwoWeekStart);
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
 
         var travelled = _replica.Held(IterationReplicaDocuments.SettingsId);
         Assert.NotNull(travelled);
@@ -68,7 +68,7 @@ public sealed class IterationSettingsSyncBetweenDevicesTests : IDisposable
 
         var heard = 0;
         b.Settings.Changed += () => heard++;
-        Assert.IsNotType<Error>((await b.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await b.SyncAsync()).Value);
 
         Assert.Equal((IterationLength.TwoWeeks, (DateOnly?)Monday19), (b.Settings.Length, b.Settings.TwoWeekStart));
         Assert.Equal(1, heard);
@@ -95,7 +95,7 @@ public sealed class IterationSettingsSyncBetweenDevicesTests : IDisposable
             Assert.Equal(1, Assert.IsType<Ok<PushTasksResponse>>(pushed.Value).Value.Accepted);
         }
 
-        Assert.IsNotType<Error>((await b.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await b.SyncAsync()).Value);
 
         Assert.Equal((IterationLength.TwoWeeks, (DateOnly?)Monday19), (b.Settings.Length, b.Settings.TwoWeekStart));
         // The store keeps its file indented, so the copy reads back key for key, not byte for byte.
@@ -125,9 +125,9 @@ public sealed class IterationSettingsSyncBetweenDevicesTests : IDisposable
         b.Settings.SetTwoWeekStart(Monday12);
         b.Settings.SetLength(IterationLength.Day, Wednesday21);
 
-        Assert.IsNotType<Error>((await b.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await b.SyncAsync()).Value);
         Assert.Equal(1, (await a.PushAsync()).Refused);
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
 
         Assert.Equal((IterationLength.Day, (DateOnly?)Monday12), (a.Settings.Length, a.Settings.TwoWeekStart));
         Assert.Equal((IterationLength.Day, (DateOnly?)Monday12), (b.Settings.Length, b.Settings.TwoWeekStart));
@@ -140,7 +140,7 @@ public sealed class IterationSettingsSyncBetweenDevicesTests : IDisposable
     {
         using var a = Device("a");
         a.Settings.SetLength(IterationLength.TwoWeeks, Wednesday21);
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
 
         using var fresh = Device("fresh");
         var pushed = await fresh.PushAsync();
@@ -148,7 +148,7 @@ public sealed class IterationSettingsSyncBetweenDevicesTests : IDisposable
         Assert.Equal(0, _replica.PushesFrom(fresh.DeviceId));
         Assert.False(File.Exists(fresh.SettingsPath));
 
-        Assert.IsNotType<Error>((await fresh.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await fresh.SyncAsync()).Value);
 
         Assert.Equal((IterationLength.TwoWeeks, (DateOnly?)Monday19), (fresh.Settings.Length, fresh.Settings.TwoWeekStart));
         Assert.Equal((IterationLength.TwoWeeks, (DateOnly?)Monday19), (a.Settings.Length, a.Settings.TwoWeekStart));
@@ -164,10 +164,10 @@ public sealed class IterationSettingsSyncBetweenDevicesTests : IDisposable
         using var b = Device("b");
         Assert.Equal((IterationLength.TwoWeeks, (DateOnly?)Monday5), (a.Settings.Length, a.Settings.TwoWeekStart));
 
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
         Assert.Equal(IterationSettingsStore.FloorStamp, _replica.Held(IterationReplicaDocuments.SettingsId)!.UpdatedAt);
 
-        Assert.IsNotType<Error>((await b.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await b.SyncAsync()).Value);
 
         Assert.Equal((IterationLength.TwoWeeks, (DateOnly?)Monday5), (b.Settings.Length, b.Settings.TwoWeekStart));
     }
@@ -179,14 +179,14 @@ public sealed class IterationSettingsSyncBetweenDevicesTests : IDisposable
     {
         using var a = Device("a");
         a.Settings.SetLength(IterationLength.Month, Wednesday21);
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
 
         using var late = Device("late", legacy: ("two-weeks", Monday5));
-        Assert.IsNotType<Error>((await late.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await late.SyncAsync()).Value);
 
         Assert.Equal(IterationLength.Month, late.Settings.Length);
         Assert.Equal("month", new IterationSettingsStore(late.SettingsPath).Choice!.Length);
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
         Assert.Equal(IterationLength.Month, a.Settings.Length);
     }
 
@@ -198,9 +198,9 @@ public sealed class IterationSettingsSyncBetweenDevicesTests : IDisposable
         using var a = Device("a", legacy: ("two-weeks", Monday5));
         using var b = Device("b", legacy: ("month", null));
 
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
-        Assert.IsNotType<Error>((await b.SyncAsync()).Value);
-        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await b.SyncAsync()).Value);
+        Assert.IsNotType<Failure>((await a.SyncAsync()).Value);
 
         // A pushed first, so the feed holds A's seeded copy; B's equal-stamped push was
         // refused, and B took A's copy at the floor rather than reading it as an echo.

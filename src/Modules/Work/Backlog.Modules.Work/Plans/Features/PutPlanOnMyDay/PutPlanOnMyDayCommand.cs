@@ -34,7 +34,6 @@ public sealed class PutPlanOnMyDayCommandHandler(IRoadmapPlanRepository plans, R
         return put switch
         {
             Ok<IReadOnlyList<RoadmapItem>>(var items) => await PutAsync(items),
-            Error error => error,
             Failure failure => failure,
         };
 

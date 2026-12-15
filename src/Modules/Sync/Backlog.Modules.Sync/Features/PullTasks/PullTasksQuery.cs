@@ -51,7 +51,6 @@ public sealed class PullTasksQueryHandler(ITaskReplica replica, ISyncCursorCodec
         return verified switch
         {
             Ok<SyncCursor>(var since) => await PageAsync(new TaskReplicaCursor(since)),
-            Error error => Rejected(error),
             Failure { Error: var error } => Rejected(error),
         };
 

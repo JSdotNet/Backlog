@@ -196,7 +196,6 @@ public sealed class RoadmapPlan : AggregateRoot<string>
         return window switch
         {
             Ok<PlannedWindow>(var pinned) => Pinned(item, pinned),
-            Error error => error,
             Failure failure => failure,
         };
 
@@ -254,7 +253,6 @@ public sealed class RoadmapPlan : AggregateRoot<string>
         return added switch
         {
             Ok<RoadmapItem>(var created) => PutOn([created]),
-            Error error => error,
             Failure failure => failure,
         };
 
@@ -550,7 +548,6 @@ public sealed class RoadmapPlan : AggregateRoot<string>
         }
 
         var waitsForItself = RoadmapPlanRules.NothingWaitsForItself.Enforce((nodeId, dependsOnId));
-        if (waitsForItself is Error itself) return itself;
         if (waitsForItself is Failure failure) return failure;
         if (!RoadmapPlanRules.ADependencyDeclaredTwiceIsOne.Check((dependencies, dependsOnId))) return Result.Success();
 

@@ -294,7 +294,7 @@ public sealed class MyDayCarryOverBetweenDevicesTests : IDisposable
         public async Task SyncAsync()
         {
             var synced = await _session.SyncAsync(Cancellation);
-            Assert.True(synced is not Error, (synced.Value as Error?)?.Message);
+            Assert.True(synced is not Failure, (synced.Value as Failure)?.Error.Message);
             await Host.State.ReloadFromStoreAsync();
         }
 

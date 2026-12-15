@@ -70,7 +70,7 @@ internal sealed partial class AnswerDelivery(
             var marked = notification.MarkAnswerDelivered(time.GetUtcNow()) switch
             {
                 Ok => true,
-                Error => false,
+                Failure => false,
             };
             if (!marked) return false;
 

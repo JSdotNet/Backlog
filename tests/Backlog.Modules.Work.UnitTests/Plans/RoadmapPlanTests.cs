@@ -55,8 +55,8 @@ public class RoadmapPlanTests
 
         var added = plan.AddItem(title, Window(5, 9));
 
-        Assert.IsType<Error>(added.Value);
-        Assert.Equal("roadmap.title_required", Assert.IsType<Error>(added.Value).Code);
+        Assert.IsType<Failure>(added.Value);
+        Assert.Equal("roadmap.title_required", Assert.IsType<Failure>(added.Value).Error.Code);
         Assert.Empty(plan.Items);
     }
 
@@ -102,8 +102,8 @@ public class RoadmapPlanTests
 
         var rescheduled = plan.Reschedule(Guid.NewGuid(), Window(5, 9));
 
-        Assert.IsType<Error>(rescheduled.Value);
-        Assert.Equal("roadmap.item_not_found", Assert.IsType<Error>(rescheduled.Value).Code);
+        Assert.IsType<Failure>(rescheduled.Value);
+        Assert.Equal("roadmap.item_not_found", Assert.IsType<Failure>(rescheduled.Value).Error.Code);
     }
 
     [Fact]

@@ -59,7 +59,6 @@ public sealed class ImpedimentChanges(IImpedimentRepository repository, GoalsGat
         if (impediment is null) return GoalsErrors.ImpedimentNotFound(impedimentId);
 
         var changed = change(impediment);
-        if (changed is Error error) return error;
         if (changed is Failure failure) return failure;
 
         await repository.SaveAsync(impediment, cancellationToken).ConfigureAwait(false);

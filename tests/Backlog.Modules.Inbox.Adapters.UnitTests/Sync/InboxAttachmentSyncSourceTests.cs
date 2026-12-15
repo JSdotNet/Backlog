@@ -29,7 +29,7 @@ public sealed class InboxAttachmentSyncSourceTests
 
         var fetched = await source.FetchAsync(Guid.NewGuid(), Cancellation);
 
-        var error = Assert.IsType<Error>(fetched.Value);
+        var error = Assert.IsType<Failure>(fetched.Value).Error;
         Assert.Equal(ErrorType.NotFound, error.Type);
         Assert.Equal(
             "The file is no longer on the sync service. It is kept for 30 days, or until another device has dealt with the capture.",
@@ -44,7 +44,7 @@ public sealed class InboxAttachmentSyncSourceTests
 
         var fetched = await source.FetchAsync(Guid.NewGuid(), Cancellation);
 
-        Assert.Equal(unavailable, Assert.IsType<Error>(fetched.Value));
+        Assert.Equal(unavailable, Assert.IsType<Failure>(fetched.Value).Error);
     }
 
     private sealed class Downloads(Result<byte[]> answer) : ISyncAttachmentDownloads

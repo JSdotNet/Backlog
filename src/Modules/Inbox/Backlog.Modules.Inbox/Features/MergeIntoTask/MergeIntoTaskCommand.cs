@@ -79,11 +79,6 @@ public sealed class MergeIntoTaskCommandHandler(
                 cancellationToken)
             .ConfigureAwait(false);
 
-        if (commented is Error commentError)
-        {
-            return Result.Failure(commentError.Code == CommentTaskNotFound ? InboxErrors.MergeTaskNotFound : commentError);
-        }
-
         if (commented is Failure { Error: var firstCommentError })
         {
             return Result.Failure(firstCommentError.Code == CommentTaskNotFound ? InboxErrors.MergeTaskNotFound : firstCommentError);
@@ -96,7 +91,6 @@ public sealed class MergeIntoTaskCommandHandler(
         return archived switch
         {
             Ok => archived,
-            Error error => Result.Failure(InboxErrors.MergeArchiveFailed(error.Message)),
             Failure { Error: var error } => Result.Failure(InboxErrors.MergeArchiveFailed(error.Message)),
         };
     }

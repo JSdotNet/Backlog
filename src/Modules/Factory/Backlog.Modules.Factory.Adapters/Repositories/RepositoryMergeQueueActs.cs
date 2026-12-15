@@ -32,7 +32,6 @@ public sealed class RepositoryMergeQueueActs(IPullRequests pullRequests, IBranch
         return await pullRequests.MergeAsync(reference, cancellationToken).ConfigureAwait(false) switch
         {
             Ok => null,
-            Error error => error.Message,
             Failure { Error: var error } => error.Message,
         };
     }
@@ -52,7 +51,6 @@ public sealed class RepositoryMergeQueueActs(IPullRequests pullRequests, IBranch
         await reverts.OpenRevertAsync(new PullRequestReference(repository, pullRequest), cancellationToken).ConfigureAwait(false) switch
         {
             Ok<PullRequestReference> opened => (opened.Value.Number, null),
-            Error error => (null, error.Message),
             Failure { Error: var error } => (null, error.Message),
         };
 }

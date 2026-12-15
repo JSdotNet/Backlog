@@ -34,7 +34,7 @@ internal sealed class EventAttachmentRequests(IKnowledgeEventRepository events, 
 
         // Nothing refuses a link, so an Error here is a rule this answer does not know yet:
         // the request is left for a later pass rather than called incomplete.
-        if (knowledgeEvent.LinkNote(link) is Error or Failure) return EventAttachmentOutcome.UnknownEvent;
+        if (knowledgeEvent.LinkNote(link) is Failure) return EventAttachmentOutcome.UnknownEvent;
 
         await events.SaveAsync(knowledgeEvent, cancellationToken).ConfigureAwait(false);
 

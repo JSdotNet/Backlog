@@ -75,7 +75,7 @@ public sealed class AzureFoundryInboxRecordingTranscriberTests : IDisposable
 
         var answer = await Transcriber().TranscribeAsync(new InboxRecordingDto(m4a, "audio/mp4"), Cancellation);
 
-        var error = Assert.IsType<Error>(answer.Value);
+        var error = Assert.IsType<Failure>(answer.Value).Error;
         Assert.Equal("inbox.transcription.failed", error.Code);
         Assert.Equal("The recording could not be read as an M4A file.", error.Message);
         Assert.Empty(_transcription.Sent);
@@ -88,7 +88,7 @@ public sealed class AzureFoundryInboxRecordingTranscriberTests : IDisposable
 
         var answer = await Transcriber().TranscribeAsync(new InboxRecordingDto(Adts(4688), "audio/aac"), Cancellation);
 
-        var error = Assert.IsType<Error>(answer.Value);
+        var error = Assert.IsType<Failure>(answer.Value).Error;
         Assert.Equal("inbox.transcription.failed", error.Code);
         Assert.Equal("Part 2 of 2 could not be transcribed.", error.Message);
         Assert.Empty(_summary.Asked);
@@ -101,7 +101,7 @@ public sealed class AzureFoundryInboxRecordingTranscriberTests : IDisposable
 
         var answer = await Transcriber().TranscribeAsync(new InboxRecordingDto(Adts(3), "audio/aac"), Cancellation);
 
-        var error = Assert.IsType<Error>(answer.Value);
+        var error = Assert.IsType<Failure>(answer.Value).Error;
         Assert.DoesNotContain("private", error.Message, StringComparison.Ordinal);
     }
 
@@ -110,9 +110,9 @@ public sealed class AzureFoundryInboxRecordingTranscriberTests : IDisposable
     {
         var unconfigured = Transcriber(configured: false);
         Assert.False(unconfigured.IsAvailable);
-        Assert.IsType<Error>((await unconfigured.TranscribeAsync(new InboxRecordingDto(Adts(3), "audio/aac"), Cancellation)).Value);
+        Assert.IsType<Failure>((await unconfigured.TranscribeAsync(new InboxRecordingDto(Adts(3), "audio/aac"), Cancellation)).Value);
 
-        Assert.IsType<Error>((await Transcriber().TranscribeAsync(new InboxRecordingDto(new byte[] { 0xFF, 0xF1, 0x60 }, "audio/aac"), Cancellation)).Value);
+        Assert.IsType<Failure>((await Transcriber().TranscribeAsync(new InboxRecordingDto(new byte[] { 0xFF, 0xF1, 0x60 }, "audio/aac"), Cancellation)).Value);
         Assert.Empty(_transcription.Sent);
     }
 

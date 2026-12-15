@@ -68,7 +68,7 @@ public sealed class RoadmapAiContentSourceTests : IDisposable
     public async Task An_item_sized_by_its_effort_is_written_with_the_end_its_effort_reaches_at_the_pace_in_use()
     {
         var planning = Planning();
-        Assert.IsNotType<Error>((await planning.ImportPlanItemsAsync(
+        Assert.IsNotType<Failure>((await planning.ImportPlanItemsAsync(
             [new PlanImportEntryDto("Ship sync", "sync", RepositoryAliases: ["backlog"])],
             cancellationToken: TestContext.Current.CancellationToken)).Value);
         var stored = Assert.Single((await planning.GetPlanAsync(TestContext.Current.CancellationToken)).Items);
@@ -91,7 +91,7 @@ public sealed class RoadmapAiContentSourceTests : IDisposable
     public async Task An_item_sized_by_its_effort_nobody_began_is_written_from_the_day_it_is_read()
     {
         var planning = Planning();
-        Assert.IsNotType<Error>((await planning.ImportPlanItemsAsync(
+        Assert.IsNotType<Failure>((await planning.ImportPlanItemsAsync(
             [new PlanImportEntryDto("Ship sync", "sync", RepositoryAliases: ["backlog"])],
             cancellationToken: TestContext.Current.CancellationToken)).Value);
         var stored = Assert.Single((await planning.GetPlanAsync(TestContext.Current.CancellationToken)).Items);

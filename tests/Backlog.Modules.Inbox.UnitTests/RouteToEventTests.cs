@@ -111,7 +111,7 @@ public sealed class RouteToEventTests
 
         var result = await Route(store, target, item.Id);
 
-        Assert.Equal(InboxErrors.EventsUnavailableCode, Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal(InboxErrors.EventsUnavailableCode, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(target.Requests);
         Assert.Equal(InboxStatus.Unprocessed, item.Status);
     }
@@ -126,7 +126,7 @@ public sealed class RouteToEventTests
         var result = await new RouteToEventCommandHandler(store, new FakeTimeProvider(Decision), target: null)
             .Handle(new RouteToEventCommand(item.Id), Cancellation);
 
-        Assert.Equal(InboxErrors.EventsUnavailableCode, Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal(InboxErrors.EventsUnavailableCode, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Null(item.Routing);
     }
 
@@ -141,7 +141,7 @@ public sealed class RouteToEventTests
 
         var result = await Route(store, target, item.Id);
 
-        Assert.Equal(InboxErrors.EventNotMadeCode, Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal(InboxErrors.EventNotMadeCode, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Equal(InboxStatus.Unprocessed, item.Status);
         Assert.Null(item.Routing);
     }
@@ -157,7 +157,7 @@ public sealed class RouteToEventTests
 
         var again = await Route(store, target, item.Id);
 
-        Assert.IsType<Error>(again.Value);
+        Assert.IsType<Failure>(again.Value);
         Assert.Single(target.Requests);
     }
 
@@ -172,7 +172,7 @@ public sealed class RouteToEventTests
 
         var result = await Route(store, target, item.Id);
 
-        Assert.IsType<Error>(result.Value);
+        Assert.IsType<Failure>(result.Value);
         Assert.Empty(target.Requests);
     }
 

@@ -414,7 +414,7 @@ public class SyncClientRegistrationTests
 
         var pushed = await PushAsync(provider, client);
 
-        Assert.IsType<Error>(pushed.Value);
+        Assert.IsType<Failure>(pushed.Value);
         // The compatibility check's own GET / is not the push.
         Assert.Single(wire.Requests, request => request.Path != "/");
     }
@@ -435,7 +435,7 @@ public class SyncClientRegistrationTests
 
         var pulled = await PullAsync(provider, client);
 
-        Assert.IsType<Error>(pulled.Value);
+        Assert.IsType<Failure>(pulled.Value);
         var pulls = wire.Requests.Count(request => request.Path != "/");
         Assert.True(pulls > 1, $"Expected a retry, saw {pulls} request(s).");
     }
@@ -489,7 +489,7 @@ public class SyncClientRegistrationTests
 
         var pushed = await PushAsync(provider, client);
 
-        var error = Assert.IsType<Error>(pushed.Value);
+        var error = Assert.IsType<Failure>(pushed.Value).Error;
         Assert.Equal(DevicePairingClient.UnreachableCode, error.Code);
     }
 
@@ -533,7 +533,6 @@ public class SyncClientRegistrationTests
     private static Result Outcome<TValue>(Result<TValue> result) => result switch
     {
         Ok<TValue> => Result.Success(),
-        Error error => error,
         Failure failure => failure,
     };
 

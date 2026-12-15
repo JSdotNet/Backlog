@@ -103,7 +103,7 @@ public sealed class CaptureItemTests
         var result = await new CaptureItemCommandHandler(store, Clock)
             .Handle(new CaptureItemCommand("   "), TestContext.Current.CancellationToken);
 
-        Assert.Equal("inbox.item.needs_title", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("inbox.item.needs_title", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(store.Items);
     }
 
@@ -138,7 +138,7 @@ public sealed class CaptureItemTests
         var result = await new CaptureItemCommandHandler(store, Clock)
             .Handle(new CaptureItemCommand("Something", SourceUrl: sourceUrl), TestContext.Current.CancellationToken);
 
-        Assert.Equal(InboxErrors.SourceUrlNotALink.Code, Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal(InboxErrors.SourceUrlNotALink.Code, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(store.Items);
     }
 
@@ -152,7 +152,7 @@ public sealed class CaptureItemTests
         var result = await new SetTagsCommandHandler(store)
             .Handle(new SetTagsCommand(item.Id, ["deploy", "@bob"]), TestContext.Current.CancellationToken);
 
-        Assert.Equal("inbox.tag.person_not_a_tag", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("inbox.tag.person_not_a_tag", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(item.Tags);
     }
 
@@ -167,7 +167,7 @@ public sealed class CaptureItemTests
         var result = await new ArchiveItemCommandHandler(store, Clock)
             .Handle(new ArchiveItemCommand(item.Id), TestContext.Current.CancellationToken);
 
-        Assert.Equal("inbox.item.invalid_transition", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("inbox.item.invalid_transition", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Equal(InboxStatus.Triaged, item.Status);
     }
 

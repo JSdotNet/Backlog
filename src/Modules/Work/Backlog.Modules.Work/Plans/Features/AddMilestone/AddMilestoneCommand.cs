@@ -38,7 +38,6 @@ public sealed class AddMilestoneCommandHandler(IRoadmapPlanRepository plans, Roa
         return added switch
         {
             Ok<Milestone>(var milestone) => await SavedAsync(milestone),
-            Error error => error,
             Failure failure => failure,
         };
 

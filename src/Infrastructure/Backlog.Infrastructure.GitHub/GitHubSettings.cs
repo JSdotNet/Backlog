@@ -845,7 +845,6 @@ public sealed partial class GitHubSettingsStore
 
         var next = NormalizeRepositories([.. repositories.Select(PreserveExistingRepositorySettings)]);
         var lastActiveVerdict = LastActiveRepositoryStays.Enforce(next);
-        if (lastActiveVerdict is Error lastActive) return lastActive.Message;
         if (lastActiveVerdict is Failure { Error: var lastActiveFirst }) return lastActiveFirst.Message;
 
         // A line dropped from the list is a removal, remembered like one from
@@ -1000,7 +999,6 @@ public sealed partial class GitHubSettingsStore
         var keepsLastActive = into is null
             ? Result.Success()
             : LastActiveRepositoryStays.Enforce([.. Current.Repositories.Where(r => !IsSame(r, target))]);
-        if (keepsLastActive is Error lastActive) return lastActive.Message;
         if (keepsLastActive is Failure { Error: var firstLastActive }) return firstLastActive.Message;
 
         // Recorded under the id the registry will state, so a merge names the
@@ -1167,7 +1165,6 @@ public sealed partial class GitHubSettingsStore
         if (_registryState is RegistryState.Unreadable) return RegistryUnreadable;
         if (Find(alias) is not { } target) return NotConfigured;
         var lastActiveVerdict = LastActiveRepositoryStays.Enforce([.. Current.Repositories.Where(r => !IsSame(r, target))]);
-        if (lastActiveVerdict is Error lastActive) return lastActive.Message;
         if (lastActiveVerdict is Failure { Error: var lastActiveFirst }) return lastActiveFirst.Message;
 
         RememberRemoved([target]);
@@ -1634,7 +1631,6 @@ public sealed partial class GitHubSettingsStore
         var keepsLastActive = archived && !target.Archived
             ? LastActiveRepositoryStays.Enforce([.. Current.Repositories.Select(r => IsSame(r, target) ? r with { Archived = true } : r)])
             : Result.Success();
-        if (keepsLastActive is Error lastActive) return lastActive.Message;
         if (keepsLastActive is Failure { Error: var firstLastActive }) return firstLastActive.Message;
 
         var rows = Current.Repositories.ToList();

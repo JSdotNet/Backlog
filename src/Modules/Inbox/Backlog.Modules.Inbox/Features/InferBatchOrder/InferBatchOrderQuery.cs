@@ -86,7 +86,6 @@ public sealed class InferBatchOrderQueryHandler(
         return draft switch
         {
             Ok<InboxPlanDraftDto>(var drafted) => Ordered(drafted),
-            Error error => error,
             Failure failure => failure,
         };
 
@@ -96,7 +95,6 @@ public sealed class InferBatchOrderQueryHandler(
             return read switch
             {
                 Ok<IReadOnlyList<InboxBatchEdge>>(var edges) => Proposed(edges),
-                Error error => error,
                 Failure failure => failure,
             };
         }

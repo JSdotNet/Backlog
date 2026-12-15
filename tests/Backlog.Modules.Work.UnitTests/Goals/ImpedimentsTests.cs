@@ -74,7 +74,7 @@ public sealed class ImpedimentsTests : IDisposable
             new RaiseImpedimentRequest("Bank sample files missing", [HeldBackItemDto.ForTask(Guid.NewGuid()), new HeldBackItemDto(HeldBackKind.PullRequest, Number: 412)]),
             Cancellation);
 
-        Assert.Equal("work.impediment.held-back-item-names-its-identity", Assert.IsType<Error>(raised.Value).Code);
+        Assert.Equal("work.impediment.held-back-item-names-its-identity", Assert.IsType<Failure>(raised.Value).Error.Code);
         Assert.Equal(0, _repository.Saves);
     }
 
@@ -107,10 +107,10 @@ public sealed class ImpedimentsTests : IDisposable
 
         Assert.Equal(
             "work.impediment.held-back-item-names-its-identity",
-            Assert.IsType<Error>((await Impediments.HoldBackAsync(bank.Id, new HeldBackItemDto(HeldBackKind.PullRequest, Number: 412), Cancellation)).Value).Code);
+            Assert.IsType<Failure>((await Impediments.HoldBackAsync(bank.Id, new HeldBackItemDto(HeldBackKind.PullRequest, Number: 412), Cancellation)).Value).Error.Code);
         Assert.Equal(
             "work.impediment.held-back-item-names-its-identity",
-            Assert.IsType<Error>((await Impediments.ReleaseAsync(bank.Id, HeldBackItemDto.ForPlan("+"), Cancellation)).Value).Code);
+            Assert.IsType<Failure>((await Impediments.ReleaseAsync(bank.Id, HeldBackItemDto.ForPlan("+"), Cancellation)).Value).Error.Code);
         Assert.Equal(saves, _repository.Saves);
     }
 
@@ -125,7 +125,7 @@ public sealed class ImpedimentsTests : IDisposable
 
         var nothing = await Impediments.ReleaseAsync(bank.Id, HeldBackItemDto.ForPullRequest("acme/payments", 412), Cancellation);
 
-        Assert.Equal("work.impediment.release-of-nothing-changes-nothing", Assert.IsType<Error>(nothing.Value).Code);
+        Assert.Equal("work.impediment.release-of-nothing-changes-nothing", Assert.IsType<Failure>(nothing.Value).Error.Code);
         Assert.Equal(saves, _repository.Saves);
 
         var released = await Impediments.ReleaseAsync(bank.Id, HeldBackItemDto.ForPlan("goals-standup"), Cancellation);
@@ -137,7 +137,7 @@ public sealed class ImpedimentsTests : IDisposable
     [Fact]
     public async Task Raising_without_a_title_is_refused_and_stores_nothing()
     {
-        Assert.Equal("work.impediment.has-a-title", Assert.IsType<Error>((await Impediments.RaiseAsync(new RaiseImpedimentRequest(" "), Cancellation)).Value).Code);
+        Assert.Equal("work.impediment.has-a-title", Assert.IsType<Failure>((await Impediments.RaiseAsync(new RaiseImpedimentRequest(" "), Cancellation)).Value).Error.Code);
         Assert.Equal(0, _repository.Saves);
     }
 
@@ -197,7 +197,7 @@ public sealed class ImpedimentsTests : IDisposable
         var back = await Impediments.MoveAsync(bank.Id, ImpedimentState.Reported, cancellationToken: Cancellation);
 
         // Then the move is refused and it stays Escalated
-        Assert.Equal("work.impediment.moves-forward", Assert.IsType<Error>(back.Value).Code);
+        Assert.Equal("work.impediment.moves-forward", Assert.IsType<Failure>(back.Value).Error.Code);
         Assert.Equal(saves, _repository.Saves);
         Assert.Equal(ImpedimentState.Escalated, Assert.IsType<Ok<ImpedimentDto>>((await Impediments.GetAsync(bank.Id, Cancellation)).Value).Value.State);
     }
@@ -229,7 +229,7 @@ public sealed class ImpedimentsTests : IDisposable
         var moved = await Impediments.MoveAsync(credit.Id, ImpedimentState.Reported, cancellationToken: Cancellation);
 
         // Then the move is refused
-        Assert.Equal("work.impediment.resolved-stays-resolved", Assert.IsType<Error>(moved.Value).Code);
+        Assert.Equal("work.impediment.resolved-stays-resolved", Assert.IsType<Failure>(moved.Value).Error.Code);
     }
 
     [Fact]
@@ -257,9 +257,9 @@ public sealed class ImpedimentsTests : IDisposable
     {
         var id = Guid.NewGuid();
 
-        Assert.Equal("work.impediment_not_found", Assert.IsType<Error>((await Impediments.GetAsync(id, Cancellation)).Value).Code);
-        Assert.Equal("work.impediment_not_found", Assert.IsType<Error>((await Impediments.MoveAsync(id, ImpedimentState.Reported, cancellationToken: Cancellation)).Value).Code);
-        Assert.Equal("work.impediment_not_found", Assert.IsType<Error>((await Impediments.EditNoteAsync(id, "x", Cancellation)).Value).Code);
+        Assert.Equal("work.impediment_not_found", Assert.IsType<Failure>((await Impediments.GetAsync(id, Cancellation)).Value).Error.Code);
+        Assert.Equal("work.impediment_not_found", Assert.IsType<Failure>((await Impediments.MoveAsync(id, ImpedimentState.Reported, cancellationToken: Cancellation)).Value).Error.Code);
+        Assert.Equal("work.impediment_not_found", Assert.IsType<Failure>((await Impediments.EditNoteAsync(id, "x", Cancellation)).Value).Error.Code);
     }
 
     [Fact]

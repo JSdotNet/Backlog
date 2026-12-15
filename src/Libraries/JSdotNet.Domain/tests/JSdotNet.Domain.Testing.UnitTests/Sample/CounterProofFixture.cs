@@ -20,7 +20,7 @@ internal sealed class CounterProofFixture
 
         var result = counter.Increment(1, Today);
 
-        Assert.True(result is Error { Code: "sample.counter.stays-under-limit" });
+        Assert.True(result is Failure { Error: { Code: "sample.counter.stays-under-limit" } });
         Assert.Equal(Counter.Limit, counter.Count);
     }
 

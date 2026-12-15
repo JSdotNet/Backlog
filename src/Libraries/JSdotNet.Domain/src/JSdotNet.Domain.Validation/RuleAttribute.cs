@@ -113,7 +113,7 @@ public abstract class RuleAdapter<TModel, TInput> : RuleAdapter
         return Guard.Enforce(input) switch
         {
             Ok => null,
-            Error error => error,
+            Failure { Error: var error } => error,
         };
     }
 }

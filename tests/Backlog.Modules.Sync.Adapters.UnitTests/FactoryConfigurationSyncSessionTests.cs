@@ -187,7 +187,7 @@ public sealed class FactoryConfigurationSyncSessionTests
 
         var result = await fixture.Session.PushAsync(TestContext.Current.CancellationToken);
 
-        Assert.True(result is Ok<FactoryConfigurationSyncSummary>, result is Error error ? error.Code : result is Failure failure ? failure.Error.Code : null);
+        Assert.True(result is Ok<FactoryConfigurationSyncSummary>, result is Failure failure ? failure.Error.Code : null);
         var summary = Assert.IsType<Ok<FactoryConfigurationSyncSummary>>(result.Value).Value;
         Assert.Equal(1, summary.Pushed);
         Assert.Equal(1, summary.Skipped);
@@ -213,7 +213,7 @@ public sealed class FactoryConfigurationSyncSessionTests
 
         var result = await fixture.Session.PushAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal(SyncErrorCodes.ReplicaUnavailable, Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal(SyncErrorCodes.ReplicaUnavailable, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Equal(Noon, state.Current.PushWatermark);
         Assert.Empty(state.Saved);
     }
@@ -303,7 +303,7 @@ public sealed class FactoryConfigurationSyncSessionTests
 
         var stopped = await failing.Session.SyncAsync(TestContext.Current.CancellationToken);
 
-        Assert.IsType<Error>(stopped.Value);
+        Assert.IsType<Failure>(stopped.Value);
         Assert.Single(failing.Handler.Requests);
     }
 
@@ -321,7 +321,7 @@ public sealed class FactoryConfigurationSyncSessionTests
 
         var result = await fixture.Session.SyncAsync(TestContext.Current.CancellationToken);
 
-        Assert.True(result is Ok<FactoryConfigurationSyncSummary>, result is Error error ? error.Code : result is Failure failure ? failure.Error.Code : null);
+        Assert.True(result is Ok<FactoryConfigurationSyncSummary>, result is Failure failure ? failure.Error.Code : null);
         var summary = Assert.IsType<Ok<FactoryConfigurationSyncSummary>>(result.Value).Value;
         Assert.True(summary.NotYetServed);
         Assert.Equal(0, summary.Pushed);
@@ -338,7 +338,7 @@ public sealed class FactoryConfigurationSyncSessionTests
 
         var result = await fixture.Session.SyncAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal("sync.owner_not_found", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("sync.owner_not_found", Assert.IsType<Failure>(result.Value).Error.Code);
     }
 
     [Fact]

@@ -3300,7 +3300,7 @@ public sealed class HomeWorkspaceSurfaceTests
             taskId: linked,
             tag: "plan-a",
             cancellationToken: TestContext.Current.CancellationToken);
-        Assert.IsNotType<Error>(added.Value);
+        Assert.IsNotType<Failure>(added.Value);
 
         OpenTheRoadmap(component);
 
@@ -3339,7 +3339,7 @@ public sealed class HomeWorkspaceSurfaceTests
             new DateOnly(2026, 1, 9),
             repositoryAliases: ["backlog"],
             cancellationToken: TestContext.Current.CancellationToken);
-        Assert.IsNotType<Error>(added.Value);
+        Assert.IsNotType<Failure>(added.Value);
 
         var component = Render(harness);
         var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
@@ -4099,7 +4099,7 @@ public sealed class HomeWorkspaceSurfaceTests
             // the item id exactly as an import leaves them.
             var saved = TasksTestHost.EntriesFor(store).SaveFromTextAsync(null, seeds[order], order).GetAwaiter().GetResult();
 
-            Assert.IsNotType<Error>(saved.Value);
+            Assert.IsNotType<Failure>(saved.Value);
         }
 
         var gitHubSettings = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));

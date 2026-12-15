@@ -58,7 +58,6 @@ public sealed class RemoteConnectorClient : IRemoteConnector
         return revoked switch
         {
             Ok<bool> => Result.Success(),
-            Error error => error,
             Failure failure => failure,
         };
     }

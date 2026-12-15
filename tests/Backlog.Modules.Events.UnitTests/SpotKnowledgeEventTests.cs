@@ -162,7 +162,7 @@ public sealed class SpotKnowledgeEventTests
     {
         var spotted = await Events().SpotAsync(new SpotKnowledgeEventDto(" ", null, null, null, null, "https://dotnetfriday.nl", "dotNET Friday"), Ct);
 
-        Assert.Equal("events.knowledge-event.has-a-title", Assert.IsType<Error>(spotted.Value).Code);
+        Assert.Equal("events.knowledge-event.has-a-title", Assert.IsType<Failure>(spotted.Value).Error.Code);
         Assert.Empty(_events.Saved);
         Assert.Empty(await _series.ListAsync(Ct));
     }

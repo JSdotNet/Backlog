@@ -114,7 +114,7 @@ public sealed class UndoDecisionTests
 
         var result = await Restore(store, item.Id);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("inbox.item.invalid_transition", error.Code);
         Assert.Empty(store.ItemWrites);
     }
@@ -177,8 +177,8 @@ public sealed class UndoDecisionTests
         var result = await new ReturnToInboxCommandHandler(store, target, new FakeTimeProvider(Undone))
             .Handle(new ReturnToInboxCommand(item.Id, DeleteTasks: true, TakeBackPlan: true), TestContext.Current.CancellationToken);
 
-        Assert.Equal(InboxErrors.UndoPlanEditedCode, Assert.IsType<Error>(result.Value).Code);
-        Assert.Equal("Can't undo — the roadmap item Sync rework has been changed", Assert.IsType<Error>(result.Value).Message);
+        Assert.Equal(InboxErrors.UndoPlanEditedCode, Assert.IsType<Failure>(result.Value).Error.Code);
+        Assert.Equal("Can't undo — the roadmap item Sync rework has been changed", Assert.IsType<Failure>(result.Value).Error.Message);
         Assert.True(item.IsRouted);
         Assert.Empty(store.ItemWrites);
     }
@@ -208,7 +208,7 @@ public sealed class UndoDecisionTests
 
         var result = await Return(store, target, item.Id, deleteTasks: true);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(InboxErrors.UndoTaskStartedCode, error.Code);
         Assert.Equal("Can't undo — Call the dentist has started", error.Message);
         Assert.True(item.IsRouted);
@@ -243,7 +243,7 @@ public sealed class UndoDecisionTests
 
         var result = await Return(store, target, item.Id, deleteTasks: true);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("inbox.item.invalid_transition", error.Code);
         Assert.Empty(target.Deletions);
     }
@@ -253,8 +253,8 @@ public sealed class UndoDecisionTests
     {
         var store = new InMemoryInboxStore();
 
-        Assert.Equal(InboxErrors.ItemNotFound, Assert.IsType<Error>((await Restore(store, Guid.CreateVersion7())).Value));
-        Assert.Equal(InboxErrors.ItemNotFound, Assert.IsType<Error>((await Return(store, new FakeBacklogTarget(), Guid.CreateVersion7(), true)).Value));
+        Assert.Equal(InboxErrors.ItemNotFound, Assert.IsType<Failure>((await Restore(store, Guid.CreateVersion7())).Value).Error);
+        Assert.Equal(InboxErrors.ItemNotFound, Assert.IsType<Failure>((await Return(store, new FakeBacklogTarget(), Guid.CreateVersion7(), true)).Value).Error);
     }
 
     /// <summary>Done now's undo deletes the one entry it made, telling the

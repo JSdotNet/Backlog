@@ -208,11 +208,6 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         ArgumentNullException.ThrowIfNull(stages);
 
         var refusedVerdict = AnUnknownTriggerIsRefused.Enforce(trigger);
-        if (refusedVerdict is Error refused)
-        {
-            throw new ArgumentException(refused.Message, nameof(trigger));
-        }
-
         if (refusedVerdict is Failure { Error: var firstRefused })
         {
             throw new ArgumentException(firstRefused.Message, nameof(trigger));
@@ -493,11 +488,6 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         // is reporting the wrong stage for the rest of the run, and a silent no-op
         // leaves it doing that with a surface that looks merely stalled.
         var outsideVerdict = AStageOutsideTheListIsRefused.Enforce((stageIndex, stages.Count, runId));
-        if (outsideVerdict is Error outside)
-        {
-            throw new ArgumentOutOfRangeException(nameof(stageIndex), stageIndex, outside.Message);
-        }
-
         if (outsideVerdict is Failure { Error: var firstOutside })
         {
             throw new ArgumentOutOfRangeException(nameof(stageIndex), stageIndex, firstOutside.Message);
@@ -605,11 +595,6 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         CancellationToken cancellationToken = default)
     {
         var unknownVerdict = ARecordedRunIsWrittenInOneStatusVocabulary.Enforce(status);
-        if (unknownVerdict is Error unknown)
-        {
-            throw new ArgumentException(unknown.Message, nameof(status));
-        }
-
         if (unknownVerdict is Failure { Error: var firstUnknown })
         {
             throw new ArgumentException(firstUnknown.Message, nameof(status));

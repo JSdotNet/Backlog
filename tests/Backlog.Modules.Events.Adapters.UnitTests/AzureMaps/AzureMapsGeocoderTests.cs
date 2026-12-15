@@ -370,7 +370,6 @@ public sealed class AzureMapsGeocoderTests : IDisposable
         Address.Create(street, postcode, town, country) switch
         {
             Ok<Address>(var address) => address,
-            Error error => throw new InvalidOperationException(error.Code),
             Failure { Error: var error } => throw new InvalidOperationException(error.Code)
         };
 
@@ -378,7 +377,6 @@ public sealed class AzureMapsGeocoderTests : IDisposable
         MapPoint.Create(latitude, longitude) switch
         {
             Ok<MapPoint>(var point) => point,
-            Error error => throw new InvalidOperationException(error.Code),
             Failure { Error: var error } => throw new InvalidOperationException(error.Code)
         };
 

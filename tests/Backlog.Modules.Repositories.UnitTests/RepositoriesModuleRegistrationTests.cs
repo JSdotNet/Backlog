@@ -32,7 +32,7 @@ public sealed class RepositoriesModuleRegistrationTests
         Assert.Empty(listing.PullRequests);
         Assert.Empty(listing.Failures);
         Assert.Empty(read.PullRequests);
-        Assert.Equal(PullRequestErrors.NotConfiguredCode, Assert.IsType<Error>(merged.Value).Code);
+        Assert.Equal(PullRequestErrors.NotConfiguredCode, Assert.IsType<Failure>(merged.Value).Error.Code);
         Assert.Same(pullRequests, provider.GetRequiredService<IPullRequests>());
     }
 

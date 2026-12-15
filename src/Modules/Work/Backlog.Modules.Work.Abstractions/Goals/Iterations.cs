@@ -108,11 +108,6 @@ public static class Iterations
     private static void OneOfFourLengths(IterationLength length)
     {
         var verdict = IterationRules.OneOfFourLengths.Enforce(length);
-        if (verdict is Error error)
-        {
-            throw new ArgumentOutOfRangeException(nameof(length), length, error.ToString());
-        }
-
         if (verdict is Failure { Error: var firstError })
         {
             throw new ArgumentOutOfRangeException(nameof(length), length, firstError.ToString());

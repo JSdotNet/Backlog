@@ -34,7 +34,6 @@ public sealed class PullNotificationsQueryHandler(INotificationReplica replica, 
         return verified switch
         {
             Ok<SyncCursor>(var since) => await PageAsync(new NotificationReplicaCursor(since)),
-            Error error => Rejected(error),
             Failure { Error: var error } => Rejected(error),
         };
 

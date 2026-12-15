@@ -70,7 +70,7 @@ public class OwnerPinTests
 
         var result = await Register(fixture, unpinned, log).Handle(await fixture.Enrolled("New laptop"), Cancellation);
 
-        var resultError = Assert.IsType<Error>(result.Value);
+        var resultError = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(SyncErrorCodes.EnrolmentOwnerUnpinned, resultError.Code);
         Assert.Contains("Owner__OwnerId", resultError.Message, StringComparison.Ordinal);
         Assert.Equal([legacy], await fixture.Devices.ListByOwner(Pinned, Cancellation));
@@ -91,7 +91,7 @@ public class OwnerPinTests
         var command = await fixture.Enrolled("New laptop");
 
         var refused = await Register(fixture, unpinned).Handle(command, Cancellation);
-        Assert.Equal(SyncErrorCodes.EnrolmentOwnerUnpinned, Assert.IsType<Error>(refused.Value).Code);
+        Assert.Equal(SyncErrorCodes.EnrolmentOwnerUnpinned, Assert.IsType<Failure>(refused.Value).Error.Code);
 
         Assert.True(await fixture.Devices.Remove(Pinned, legacy.Id, Cancellation));
         var retried = await Register(fixture, unpinned).Handle(command, Cancellation);

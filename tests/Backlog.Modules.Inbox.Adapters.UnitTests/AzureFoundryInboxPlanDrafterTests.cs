@@ -105,7 +105,7 @@ public sealed class AzureFoundryInboxPlanDrafterTests : IDisposable
             new InboxPlanDraftRequestDto(Guid.NewGuid(), "Fix the login page", "", null, "text", [], [], "fix-login"),
             TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("inbox.plan.failed", error.Code);
         Assert.Equal("Azure Foundry returned 503: busy", error.Message);
         Assert.Equal(ErrorType.Failure, error.Type);
@@ -124,7 +124,7 @@ public sealed class AzureFoundryInboxPlanDrafterTests : IDisposable
             new InboxPlanDraftRequestDto(Guid.NewGuid(), "Fix the login page", "", null, "text", [], [], "fix-login"),
             TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("inbox.plan.failed", error.Code);
         Assert.Equal("Could not reach Azure Foundry: No connection could be made because the target machine actively refused it.", error.Message);
         Assert.Equal(ErrorType.Failure, error.Type);
@@ -144,7 +144,7 @@ public sealed class AzureFoundryInboxPlanDrafterTests : IDisposable
             new InboxPlanDraftRequestDto(Guid.NewGuid(), "Fix the login page", "", null, "text", [], [], "fix-login"),
             callerCancellation.Token);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("inbox.plan.failed", error.Code);
         Assert.Equal("Azure Foundry did not answer before the request timed out.", error.Message);
         Assert.Equal(ErrorType.Failure, error.Type);

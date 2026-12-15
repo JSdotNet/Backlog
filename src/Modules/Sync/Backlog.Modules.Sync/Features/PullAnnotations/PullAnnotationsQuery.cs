@@ -39,7 +39,6 @@ public sealed class PullAnnotationsQueryHandler(IAnnotationReplica replica, ISyn
         return verified switch
         {
             Ok<SyncCursor>(var since) => await PageAsync(new AnnotationReplicaCursor(since)),
-            Error error => Rejected(error),
             Failure { Error: var error } => Rejected(error),
         };
 

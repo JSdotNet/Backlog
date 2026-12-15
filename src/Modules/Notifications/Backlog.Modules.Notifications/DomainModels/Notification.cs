@@ -174,8 +174,6 @@ public sealed class Notification : AggregateRoot<Guid>
         var shape = draft.Kind == NotificationKind.Question && draft.Answer is not null
             ? AnswerSpecRules.Validate(draft.Answer)
             : Result.Success();
-        if (shape is Error shapeError)
-            return shapeError;
         if (shape is Failure shapeFailure)
             return shapeFailure;
 
@@ -198,7 +196,6 @@ public sealed class Notification : AggregateRoot<Guid>
         return origin switch
         {
             Ok<NotificationOrigin?>(var checkedOrigin) => WithActions(checkedOrigin),
-            Error error => error,
             Failure failure => failure,
         };
 
@@ -208,7 +205,6 @@ public sealed class Notification : AggregateRoot<Guid>
             return actions switch
             {
                 Ok<IReadOnlyList<NotificationAction>>(var checkedActions) => Made(checkedOrigin, checkedActions),
-                Error error => error,
                 Failure failure => failure,
             };
         }
@@ -235,7 +231,6 @@ public sealed class Notification : AggregateRoot<Guid>
                     checkedOrigin,
                     checkedActions,
                     checkedImages),
-                Error error => error,
                 Failure failure => failure,
             };
         }
@@ -378,7 +373,6 @@ public sealed class Notification : AggregateRoot<Guid>
         {
             return ReplyValidation.Validate(AnswerSpec, reply.ChoiceIds, reply.Text, reply.Note) switch
             {
-                Error fitsError => fitsError,
                 Failure fitsFailure => fitsFailure,
                 _ => NotificationsErrors.ReplyInvalid("The reply does not fit the question."),
             };

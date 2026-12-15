@@ -101,7 +101,7 @@ public sealed class RoadmapBandStepsTests : RoadmapBandHarness
         var written = await TasksTestHost.EntriesFor(Settings).ImportPlanAsync(
             "# Done\n`task` `+launch` `effort:4` `!done`\n\n# Open\n`task` `+launch` `effort:4`\n\n# Unsized\n`task` `+launch`\n",
             cancellationToken: TestContext.Current.CancellationToken);
-        Assert.IsNotType<Error>(written.Value);
+        Assert.IsNotType<Failure>(written.Value);
         using var context = Context();
 
         // When the roadmap draws the item

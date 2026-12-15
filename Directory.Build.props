@@ -48,17 +48,6 @@
     <WarningsAsErrors>$(WarningsAsErrors);CS8509</WarningsAsErrors>
     <NoWarn>$(NoWarn);CS8524</NoWarn>
 
-    <!--
-      Plan jsdotnet-domain-refactor-prep: Result and Result<T> gain a Failure
-      case beside Error (local ADR 0079 §8), so every switch that names only Ok
-      and Error stops being exhaustive. CS8509 is off while the switches gain
-      their Failure arms area by area; step 12 of the plan, which removes the
-      Error case, deletes this NoWarn and so restores it. Until then a switch
-      missing an arm builds, an enum switch included. It is a NoWarn rather
-      than an .editorconfig severity because the WarningsAsErrors entry above
-      outranks a severity and the Razor-generated code takes none.
-    -->
-    <NoWarn>$(NoWarn);CS8509</NoWarn>
   </PropertyGroup>
 
   <!-- On a runner only: it maps the source paths in the PDBs, which a debugger

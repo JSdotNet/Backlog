@@ -38,7 +38,7 @@ public sealed class DeleteItemCommandHandler(
         using var change = TriageChangeSet.Begin(item.Title);
 
         var refused = item.Delete(clock.GetUtcNow()).AsInvalidTransition();
-        if (refused is Error or Failure) return refused;
+        if (refused is Failure) return refused;
 
         await items.DeleteAsync(item, cancellationToken).ConfigureAwait(false);
 

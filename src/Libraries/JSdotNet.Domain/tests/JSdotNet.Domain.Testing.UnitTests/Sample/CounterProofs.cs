@@ -22,7 +22,7 @@ public class CounterProofs
 
         var result = counter.Increment(1, Today);
 
-        Assert.True(result is Error { Code: "sample.counter.stays-under-limit" });
+        Assert.True(result is Failure { Error: { Code: "sample.counter.stays-under-limit" } });
         Assert.Equal(Counter.Limit, counter.Count);
     }
 
@@ -44,7 +44,7 @@ public class CounterProofs
 
         var result = counter.Rename(" ");
 
-        Assert.True(result is Error { Code: "sample.counter.name-is-set" });
+        Assert.True(result is Failure { Error: { Code: "sample.counter.name-is-set" } });
         Assert.Equal("Main", counter.Name);
     }
 
@@ -55,7 +55,7 @@ public class CounterProofs
 
         var result = counter.Increment(-1, Today);
 
-        Assert.True(result is Error { Code: "sample.counter.step-is-positive" });
+        Assert.True(result is Failure { Error: { Code: "sample.counter.step-is-positive" } });
         Assert.Equal(0, counter.Count);
     }
 
@@ -67,7 +67,7 @@ public class CounterProofs
 
         var result = counter.SetNote(null);
 
-        Assert.True(result is Error { Code: "sample.counter.note-is-set" });
+        Assert.True(result is Failure { Error: { Code: "sample.counter.note-is-set" } });
         Assert.Equal("draft", counter.Note);
     }
 }

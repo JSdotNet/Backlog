@@ -88,7 +88,7 @@ public sealed class CreatePlanUndoAcrossRoadmapTests : IDisposable
 
         var result = await UndoAsync(taskIds);
 
-        Assert.True(result is not (Error or Failure), (result.Value as Error?)?.Message ?? (result.Value as Failure)?.Error.Message);
+        Assert.True(result is not Failure, (result.Value as Failure)?.Error.Message);
         Assert.Empty((await PlanAsync()).Items);
         Assert.Empty(await TaskIdsAsync());
     }
@@ -104,7 +104,7 @@ public sealed class CreatePlanUndoAcrossRoadmapTests : IDisposable
 
         var result = await UndoAsync(taskIds);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(InboxErrors.UndoPlanEditedCode, error.Code);
         Assert.Equal("Can't undo — the roadmap item Sync rework, phase one has been changed", error.Message);
         Assert.Single((await PlanAsync()).Items);
@@ -121,7 +121,7 @@ public sealed class CreatePlanUndoAcrossRoadmapTests : IDisposable
 
         var result = await UndoAsync(taskIds);
 
-        Assert.Equal(InboxErrors.UndoPlanEditedCode, Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal(InboxErrors.UndoPlanEditedCode, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Single((await PlanAsync()).Items);
     }
 
@@ -137,13 +137,13 @@ public sealed class CreatePlanUndoAcrossRoadmapTests : IDisposable
             {
                 var saved = await tasks.SaveFromTextAsync(
                     entry!.Id, $"# {entry.Title}\n`prompt` `+{Tag}` `{status}`\n", entry.Order, cancellationToken: TestContext.Current.CancellationToken);
-                Assert.True(saved is not (Error or Failure), (saved.Value as Error?)?.Message ?? (saved.Value as Failure)?.Error.Message);
+                Assert.True(saved is not Failure, (saved.Value as Failure)?.Error.Message);
             }
         }
 
         var result = await UndoAsync(taskIds);
 
-        Assert.Equal(InboxErrors.UndoTaskStartedCode, Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal(InboxErrors.UndoTaskStartedCode, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Single((await PlanAsync()).Items);
         Assert.Equal(2, (await TaskIdsAsync()).Count);
     }
@@ -168,7 +168,7 @@ public sealed class CreatePlanUndoAcrossRoadmapTests : IDisposable
     {
         using var scope = _provider.CreateScope();
         var edited = await edit(scope.ServiceProvider.GetRequiredService<IRoadmapPlanning>());
-        Assert.True(edited is not (Error or Failure), (edited.Value as Error?)?.Message ?? (edited.Value as Failure)?.Error.Message);
+        Assert.True(edited is not Failure, (edited.Value as Failure)?.Error.Message);
     }
 
     private async Task<RoadmapPlanDto> PlanAsync()

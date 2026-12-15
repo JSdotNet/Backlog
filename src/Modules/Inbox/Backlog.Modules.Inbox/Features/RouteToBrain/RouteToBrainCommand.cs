@@ -53,7 +53,6 @@ public sealed class RouteToBrainCommandHandler(
         return written switch
         {
             Ok<InboxBrainNoteWrittenDto>(var note) => await RoutedAsync(note).ConfigureAwait(false),
-            Error error => error,
             Failure failure => failure,
         };
 

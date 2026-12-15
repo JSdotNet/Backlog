@@ -64,7 +64,6 @@ public sealed partial class RegisterFirstDeviceCommandHandler(
         return validName switch
         {
             Ok<string>(var name) => await NamedAsync(name),
-            Error error => error,
             Failure failure => failure,
         };
 
@@ -76,7 +75,6 @@ public sealed partial class RegisterFirstDeviceCommandHandler(
             return validated switch
             {
                 Ok<string>(var validKey) => await RegisterAsync(name, validKey),
-                Error error => error,
                 Failure failure => failure,
             };
         }
