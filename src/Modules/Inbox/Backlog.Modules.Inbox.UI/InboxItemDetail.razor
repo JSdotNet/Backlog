@@ -871,8 +871,8 @@
     /// size, Open when it is on this machine, and Retry with the reason when its
     /// download failed. A file still waiting for its first fetch says so. A
     /// recording on this machine plays in its row, under its name, beside Transcribe,
-    /// disabled with its reason as its title: no transcription service is set up
-    /// (local ADR 0083 §2).</summary>
+    /// disabled with its reason — no transcription service is set up (local ADR 0083
+    /// §2) — as its wrapper's title and its own aria-describedby.</summary>
     private RenderFragment FileRows(InboxItemDto item) => @<text>
         @{ var files = item.Attachments.Where(attachment => !InboxDesktopState.ShowsAsThumbnail(attachment)).ToList(); }
         @if (files.Count > 0)
@@ -892,10 +892,18 @@
                             {
                                 var itemId = item.Id;
                                 var fileId = file.Id;
-                                <AppButton Size="ButtonSize.Small"
-                                           Disabled="true"
-                                           title="@NoTranscriptionReason"
-                                           TestId="@($"inbox-attachment-transcribe-{file.Id:N}")">Transcribe</AppButton>
+                                var reasonId = $"inbox-attachment-transcribe-reason-{file.Id:N}";
+                                @* The TaskAction pattern for a refused act: the title sits on the
+                                   wrapper, because a disabled button raises no pointer events of its
+                                   own, and the same sentence reaches a screen reader through the
+                                   button's aria-describedby. *@
+                                <span title="@NoTranscriptionReason" data-testid="@($"inbox-attachment-transcribe-wrap-{file.Id:N}")">
+                                    <AppButton Size="ButtonSize.Small"
+                                               Disabled="true"
+                                               aria-describedby="@reasonId"
+                                               TestId="@($"inbox-attachment-transcribe-{file.Id:N}")">Transcribe</AppButton>
+                                    <span id="@reasonId" class="sr-only">@NoTranscriptionReason</span>
+                                </span>
                                 <AudioPlayer @key="file.Id"
                                              Source="@(new AudioSource(file.ContentType, cancellation => State.OpenAttachmentStreamAsync(itemId, fileId, cancellation)))"
                                              AriaLabel="@($"Play {file.Name}")"

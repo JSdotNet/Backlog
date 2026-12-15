@@ -38,6 +38,25 @@ public sealed class DictationSessionTests
         Assert.Equal("still mine", (await turn).Text);
     }
 
+    /// <summary>A page left while the recogniser is still getting ready — asking for the
+    /// microphone, checking it has one — cancels the turn: the recogniser never starts, nothing
+    /// is stopped, and no status reaches the page.</summary>
+    [Fact]
+    public async Task Leaving_a_turn_the_recogniser_has_not_taken_yet_starts_none()
+    {
+        var device = new GatedTranscriber();
+        var dictation = new DictationSession(device);
+
+        var turn = dictation.ListenAsync(Dispatch, _statuses.Add);
+        await dictation.LeaveAsync();
+        device.Ready.SetResult();
+
+        Assert.True((await turn).IsError);
+        Assert.Equal(0, device.Started);
+        Assert.Equal(0, device.StopCount);
+        Assert.Empty(_statuses);
+    }
+
     [Fact]
     public async Task Leaving_with_no_turn_does_nothing()
     {
@@ -63,6 +82,41 @@ public sealed class DictationSessionTests
     {
         work();
         return Task.CompletedTask;
+    }
+
+    /// <summary>A recogniser that takes the turn only once <see cref="Ready"/> completes, and
+    /// starts none when the turn was cancelled before then, as the real ones do while they
+    /// ask for the microphone.</summary>
+    private sealed class GatedTranscriber : ISpeechTranscriber
+    {
+        public TaskCompletionSource Ready { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public int Started { get; private set; }
+
+        public int StopCount { get; private set; }
+
+        public ValueTask<bool> IsSupportedAsync(CancellationToken cancellationToken = default) => ValueTask.FromResult(true);
+
+        public Task<SpeechTranscript> ListenAsync(CancellationToken cancellationToken = default) =>
+            ListenAsync(null, cancellationToken);
+
+        public async Task<SpeechTranscript> ListenAsync(Action<SpeechTurnStage>? onStage, CancellationToken cancellationToken = default)
+        {
+            await Ready.Task;
+            if (cancellationToken.IsCancellationRequested) return SpeechTranscript.Failed("Left before listening.");
+
+            Started++;
+            onStage?.Invoke(SpeechTurnStage.Listening);
+            return SpeechTranscript.Heard("heard");
+        }
+
+        public ValueTask StopAsync()
+        {
+            StopCount++;
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class ThrowingTranscriber : ISpeechTranscriber

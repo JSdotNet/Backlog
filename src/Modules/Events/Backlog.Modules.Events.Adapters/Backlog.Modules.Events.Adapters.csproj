@@ -55,7 +55,7 @@
 
   <ItemGroup>
     <!-- The one envelope every settings file seals its secret in (local ADR 0030),
-         compiled in from the GitHub adapter as the Azure Foundry adapter does. -->
+         compiled in from the GitHub adapter as the Claude adapter does. -->
     <Compile Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\SecretEnvelope.cs" Link="AzureMaps\SecretEnvelope.cs" />
     <Compile Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\UserDpapi.cs" Link="AzureMaps\UserDpapi.cs" />
   </ItemGroup>

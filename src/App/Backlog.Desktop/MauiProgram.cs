@@ -186,7 +186,7 @@ public static partial class MauiProgram
             RegisteredClones = sp => new SettingsSessionRepositoryResolver(sp.GetRequiredService<GitHubSettingsStore>()),
             // One set per window (local ADR 0043, §5): the panes' state, the save-state
             // band, the toast channel, the Report issue channel, the update window's
-            // requests, the Inbox's drafter and advisor and the Devbook's domain store
+            // requests and the Devbook's domain store
             // live in the scope each window's BlazorWebView opens, the way the harness
             // keeps one per circuit. Data and change signals stay singletons, so a task
             // saved in one window reaches the others through ITaskChangeSignal. Nothing

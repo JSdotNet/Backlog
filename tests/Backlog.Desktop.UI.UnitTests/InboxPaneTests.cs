@@ -774,7 +774,13 @@ public sealed class InboxPaneTests
         Assert.NotNull(transcribe);
         Assert.Equal("Transcribe", transcribe.TextContent.Trim());
         Assert.True(transcribe.HasAttribute("disabled"));
-        Assert.Equal("No transcription service is set up", transcribe.GetAttribute("title"));
+        // A disabled button raises no pointer events, so the pointer's copy is the wrapper's
+        // title; keyboard and screen-reader users get the same words through aria-describedby.
+        Assert.Equal("No transcription service is set up",
+            row.QuerySelector($"[data-testid='inbox-attachment-transcribe-wrap-{recording.Id:N}']")!.GetAttribute("title"));
+        var reasonId = transcribe.GetAttribute("aria-describedby");
+        Assert.False(string.IsNullOrEmpty(reasonId));
+        Assert.Equal("No transcription service is set up", row.QuerySelector($"#{reasonId}")!.TextContent.Trim());
     }
 
     [Fact]

@@ -49,7 +49,7 @@
 
   <ItemGroup>
     <!-- The one envelope every stored secret is sealed in (local ADR 0030), compiled in
-         the way the Claude and Azure Foundry adapters do: it is internal to the GitHub
+         the way the Claude and Events adapters do: it is internal to the GitHub
          adapter, and one copy of the rule is the point. -->
     <Compile Include="..\Backlog.Infrastructure.GitHub\SecretEnvelope.cs" Link="SecretEnvelope.cs" />
     <Compile Include="..\Backlog.Infrastructure.GitHub\UserDpapi.cs" Link="UserDpapi.cs" />
