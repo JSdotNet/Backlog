@@ -19,11 +19,6 @@ package Backlog takes from outside.
 ```
 
 ```csharp
-// Today, and while local ADR 0079 §8 runs; Failure joins as a third case.
-public union Result(Ok, Error);
-public union Result<TValue>(Ok<TValue>, Error);
-
-// Once §8 completes.
 public union Result(Ok, Failure);
 public union Result<TValue>(Ok<TValue>, Failure);
 
@@ -43,10 +38,11 @@ return await handler.Handle(command, ct) switch
   value, and `Failure` for a failure: one `Error` or more, each with its `Code`, `Message` and
   `ErrorType`, and `Error` the first of them. A failure carries several errors so a command's
   validation reports every field that fails. This departs from the single-`Error` union of
-  inherited ADR 0004. Until local ADR 0079 §8 completes, `Error` is also a case of its own.
+  inherited ADR 0004. `Error` is a record struct, not a case.
 - **Creating:** `Result.Success(...)` and `Result.Failure(...)`, or a plain
   `return value;`, `return error;` or `return errors;` for an `ImmutableArray<Error>`, which
-  convert implicitly. `Failure` refuses `Error.None`.
+  convert implicitly to the `Failure` carrying them. `Failure` refuses `Error.None` and an empty
+  array.
 - **Aggregates:** a mutable aggregate derives from `AggregateRoot<TId>`; an immutable one is a
   `record` deriving from `ImmutableAggregateRoot<TSelf, TId>`, equal by `Id`, with a `Version`
   and `ImmutableArray<IDomainEvent> PendingEvents`, whose behaviour returns `Result<TSelf>`.
@@ -63,7 +59,12 @@ return await handler.Handle(command, ct) switch
 - **Entities and rules:** `JSdotNet.Domain.Entities` and `JSdotNet.Domain.Rules`, per
   local ADR 0079, with the package's analyzers `JSDOM001`–`JSDOM003`, and `JSDOM004`–`JSDOM007`,
   errors that keep an `ImmutableAggregateRoot<TSelf, TId>` subtype and the records nested in it
-  free of setters, non-private `init` accessors, writable fields and mutable collections.
+  free of setters, `public` or `protected` `init` accessors, writable fields and mutable
+  collections.
+- **Proving a rule:** a `[ProofFact("<rule-id>")]` in `JSdotNet.Domain.Testing` knocks the rule
+  out and passes only when the test then fails. One that names `Adapter = typeof(X)` proves a
+  `RuleAdapter` asks its guard, and a `RuleCoverageGate` given the forms' assemblies fails
+  while an adapter in them has no such proof.
 
 ## Integration
 
@@ -75,16 +76,16 @@ same way:
 
 - **Reading:** an exhaustive `switch` expression over the cases, with no `_` arm.
   **Why:** CS8509 is a build error here, so a new case breaks every switch that does
-  not handle it. The one exception is the window local ADR 0079 §8 opens: CS8509 is
-  suppressed solution-wide from adding `Failure` until the `Error` case is removed, while each
-  area's switches gain their `Failure` arm in turn — Sync, Work, Inbox with Brain, then the rest.
+  not handle it. Local ADR 0079 §8 suppressed it only while `Failure` replaced the `Error`
+  case; that window is closed.
 - **Guarding:** a multi-step method switches on each step and goes on from the `Ok` arm
   in a local function:
-  `return step switch { Ok<T>(var value) => await RestAsync(value), Error error => error };`.
+  `return step switch { Ok<T>(var value) => await RestAsync(value), Failure failure => failure };`.
   Inside a loop, the `Ok` arm's local function answers `null` and the loop returns the
-  `Error?` the switch gave, when there is one. A union's own `Value` is the case it holds,
+  failure the switch gave, when there is one. An arm that needs one error reads it as
+  `Failure { Error: var error }`. A union's own `Value` is the case it holds,
   typed `object?`, so it is never cast to a case. `ResultPayloadCastTests` fails on a cast
-  such as `(Error)step.Value!` anywhere in `src/`.
+  such as `(Failure)step.Value!` anywhere in `src/`.
 - **Several statements per arm:** a switch expression over a local function per arm,
   never a `switch` statement with `case Ok<T>:` labels. **Why:** a statement compiles
   without the CS8509 check, so a new case would pass it unnoticed.
@@ -94,13 +95,12 @@ same way:
   LastError = result switch
   {
       Ok<TaskSyncSummary>(var summary) => Completed(summary),
-      Error error => Failed(error),
+      Failure { Error: var error } => Failed(error),
   };
   ```
 
 - **Asserting:** a test reads the case with `Assert.IsType<Ok<T>>(result.Value).Value`
-  or `Assert.IsType<Error>(result.Value)`, and `Assert.IsType<Failure>(result.Value)` once
-  `Failure` is the case a failure produces.
+  or `Assert.IsType<Failure>(result.Value)`, and its errors from the failure's `Errors`.
 - **Mapping to HTTP:** `ErrorType` picks the status of the Problem Details answer that
   inherited ADR 0017 defines, at the sync edge described in
   [Sync's interfaces](../../domain/sync/context.md#interfaces).
