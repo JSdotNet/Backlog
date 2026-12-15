@@ -966,6 +966,7 @@
             {
                 Ok<int>(var count) => $"Deleted {TaskCount(count)} from {source.Target}.",
                 Error error => error.Message,
+                Failure { Error: var error } => error.Message,
             };
         }
         catch (Exception ex)
@@ -1026,6 +1027,7 @@
             {
                 Ok<int>(var count) => $"Restored {TaskCount(count)} from {target.Target}. The next sync brings {(count == 1 ? "it" : "them")} up to date.",
                 Error error => error.Message,
+                Failure { Error: var error } => error.Message,
             };
         }
         catch (Exception ex)

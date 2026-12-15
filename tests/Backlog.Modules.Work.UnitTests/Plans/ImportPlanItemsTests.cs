@@ -79,7 +79,7 @@ public class ImportPlanItemsTests
         params PlanTagEffortDto[] effort)
     {
         var result = await ImportAsync(entries, effort);
-        Assert.True(result is Ok<PlanImportResultDto>, result is Error error ? error.ToString() : null);
+        Assert.True(result is Ok<PlanImportResultDto>, result is Error error ? error.ToString() : result is Failure failure ? failure.ToString() : null);
         return Assert.IsType<Ok<PlanImportResultDto>>(result.Value).Value;
     }
 
@@ -414,7 +414,7 @@ public class ImportPlanItemsTests
         var result = await new ImportPlanItemsCommandHandler(_plans, _velocity, _work, _clock, new RoadmapPlanGate()).Handle(
             new ImportPlanItemsCommand([Entry("plan-a") with { Start = monday }], [new PlanTagEffortDto("plan-a", 14, 0)]),
             TestContext.Current.CancellationToken);
-        Assert.True(result is Ok<PlanImportResultDto>, result is Error error ? error.ToString() : null);
+        Assert.True(result is Ok<PlanImportResultDto>, result is Error error ? error.ToString() : result is Failure failure ? failure.ToString() : null);
 
         var item = Stored("plan-a");
         Assert.Equal(monday, item.Window.Start);
@@ -432,7 +432,7 @@ public class ImportPlanItemsTests
         var result = await new ImportPlanItemsCommandHandler(_plans, _velocity, _work, _clock, new RoadmapPlanGate()).Handle(
             new ImportPlanItemsCommand([Entry("plan-a") with { Start = Today }], [new PlanTagEffortDto("plan-a", 7, 0)]),
             TestContext.Current.CancellationToken);
-        Assert.True(result is Ok<PlanImportResultDto>, result is Error error ? error.ToString() : null);
+        Assert.True(result is Ok<PlanImportResultDto>, result is Error error ? error.ToString() : result is Failure failure ? failure.ToString() : null);
 
         Assert.Equal(Today, Stored("plan-a").Window.Start);
     }

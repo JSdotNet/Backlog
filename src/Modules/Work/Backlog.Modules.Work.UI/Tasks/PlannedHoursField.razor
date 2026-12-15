@@ -126,6 +126,11 @@
         {
             _saveMessages.Add(_editContext, error);
         }
+
+        if (saved is Failure { Error: var failed })
+        {
+            _saveMessages.Add(_editContext, failed);
+        }
     }
 
     public void Dispose() => _validation?.Dispose();

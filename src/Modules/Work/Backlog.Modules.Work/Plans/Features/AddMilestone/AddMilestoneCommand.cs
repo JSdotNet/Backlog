@@ -39,6 +39,7 @@ public sealed class AddMilestoneCommandHandler(IRoadmapPlanRepository plans, Roa
         {
             Ok<Milestone>(var milestone) => await SavedAsync(milestone),
             Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<RoadmapMilestoneDto>> SavedAsync(Milestone milestone)

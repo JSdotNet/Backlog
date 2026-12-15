@@ -76,6 +76,7 @@ public sealed class ListGoalsQueryHandler(IGoalRepository repository, GoalTasks 
             Ok<GoalAttachment>(var item) => Result.Success(
                 GoalAssignment.HolderOf(await repository.ListAsync(cancellationToken).ConfigureAwait(false), item)?.ToDto()),
             Error error => Result.Failure<GoalDto?>(error),
+            Failure failure => failure,
         };
     }
 }

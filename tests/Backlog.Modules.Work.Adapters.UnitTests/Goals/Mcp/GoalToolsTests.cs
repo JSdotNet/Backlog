@@ -608,6 +608,7 @@ internal sealed class FakeGoals : IGoals
         {
             Ok<GoalDto>(var goal) => Remove(goal),
             Error error => Result.Failure(error),
+            Failure failure => failure,
         });
 
     private Result Remove(GoalDto goal)

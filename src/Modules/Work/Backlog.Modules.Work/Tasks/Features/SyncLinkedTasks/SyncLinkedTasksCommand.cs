@@ -355,6 +355,7 @@ public sealed partial class SyncLinkedTasksCommandHandler(
             {
                 Ok => true,
                 Error refused => throw new InvalidOperationException($"The linked task's path took a step the lifecycle refuses: {refused}"),
+                Failure { Error: var refused } => throw new InvalidOperationException($"The linked task's path took a step the lifecycle refuses: {refused}"),
             };
         }
 
@@ -414,6 +415,7 @@ public sealed partial class SyncLinkedTasksCommandHandler(
             {
                 Ok => true,
                 Error refused => throw new InvalidOperationException($"A non-negative effort was refused: {refused}"),
+                Failure { Error: var refused } => throw new InvalidOperationException($"A non-negative effort was refused: {refused}"),
             };
         }
         if (item.DueOn is { } dueOn) task.SetDueOn(dueOn);

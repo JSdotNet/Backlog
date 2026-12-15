@@ -54,6 +54,7 @@ public sealed class SetDevbookReferencesCommandHandler(ITaskRepository entries)
         {
             Ok => true,
             Error => throw new StaleTaskWriteException(entry.Id),
+            Failure => throw new StaleTaskWriteException(entry.Id),
         };
 
         entry.SetDevbookReferences(references);

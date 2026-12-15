@@ -65,6 +65,7 @@ public sealed record PlannedWindow : IValueObject
         AWindowDoesNotEndBeforeItStarts.Enforce((start, end)) switch
         {
             Error refused => Result.Failure<PlannedWindow>(refused),
+            Failure failure => failure,
             _ => Result.Success(new PlannedWindow(start, end)),
         };
 

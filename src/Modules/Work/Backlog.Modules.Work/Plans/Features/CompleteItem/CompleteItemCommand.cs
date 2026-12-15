@@ -41,7 +41,9 @@ public sealed class CompleteItemCommandHandler(IRoadmapPlanRepository plans, Roa
         ArgumentNullException.ThrowIfNull(command);
 
         var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
-        if (ACompletionDayIsNotAfterToday.Enforce((command.On, today)) is Error future) return Result.Failure<RoadmapItemDto>(future);
+        var completionDay = ACompletionDayIsNotAfterToday.Enforce((command.On, today));
+        if (completionDay is Error future) return Result.Failure<RoadmapItemDto>(future);
+        if (completionDay is Failure afterToday) return afterToday;
 
         using var held = await gate.EnterAsync(cancellationToken);
         var plan = await plans.LoadAsync(cancellationToken);
@@ -50,6 +52,7 @@ public sealed class CompleteItemCommandHandler(IRoadmapPlanRepository plans, Roa
         {
             Ok<RoadmapItem>(var item) => await SavedAsync(item),
             Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<RoadmapItemDto>> SavedAsync(RoadmapItem item)

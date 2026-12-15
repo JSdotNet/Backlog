@@ -66,5 +66,6 @@ internal static class TaskTextSync
         {
             Ok => true,
             Error refused => throw new InvalidOperationException(refused.ToString()),
+            Failure { Error: var refused } => throw new InvalidOperationException(refused.ToString()),
         };
 }

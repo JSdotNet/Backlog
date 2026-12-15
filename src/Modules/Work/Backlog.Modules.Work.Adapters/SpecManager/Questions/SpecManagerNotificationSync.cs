@@ -155,7 +155,8 @@ internal sealed partial class SpecManagerNotificationSync :IDisposable
         var draft = SpecManagerNotificationMapper.ToDraft(notification, _client.Root, _defaultInstallation, place);
         var published = await _notifications.PublishAsync(draft, cancellationToken).ConfigureAwait(false);
 
-        if (published is Error error)
+        Error? refused = published switch { Error e => e, Failure f => f.Error, _ => null };
+        if (refused is { } error)
         {
             // Never the notification's subject or text: only which one, and the rule it broke.
             NotificationNotPublished(
@@ -204,7 +205,8 @@ internal sealed partial class SpecManagerNotificationSync :IDisposable
             if (unread.Contains(notificationId)) continue;
 
             var closed = await _notifications.CloseAsync(open.Id, SpecManagerNotificationMapper.ReadReason, cancellationToken).ConfigureAwait(false);
-            if (closed is Error error)
+            Error? refused = closed switch { Error e => e, Failure f => f.Error, _ => null };
+            if (refused is { } error)
             {
                 AlertNotClosed(
                     _log,

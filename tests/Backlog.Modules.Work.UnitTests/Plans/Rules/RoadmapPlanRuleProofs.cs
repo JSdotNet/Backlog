@@ -35,7 +35,7 @@ public sealed class RoadmapPlanRuleProofs
 
         var added = plan.AddDependency(draft.Id, review.Id);
 
-        Assert.True(added.Value is Error { Code: "work.plan.a-cycle-is-refused", Type: ErrorType.Conflict });
+        Assert.True(added.Value is Error { Code: "work.plan.a-cycle-is-refused", Type: ErrorType.Conflict } or Failure { Error.Code: "work.plan.a-cycle-is-refused", Error.Type: ErrorType.Conflict });
         Assert.Empty(draft.Dependencies.All);
     }
 
@@ -47,7 +47,7 @@ public sealed class RoadmapPlanRuleProofs
 
         var added = plan.AddDependency(draft.Id, Guid.NewGuid());
 
-        Assert.True(added.Value is Error { Code: "work.plan.a-dependency-names-a-node", Type: ErrorType.NotFound });
+        Assert.True(added.Value is Error { Code: "work.plan.a-dependency-names-a-node", Type: ErrorType.NotFound } or Failure { Error.Code: "work.plan.a-dependency-names-a-node", Error.Type: ErrorType.NotFound });
         Assert.Empty(draft.Dependencies.All);
     }
 
@@ -59,7 +59,7 @@ public sealed class RoadmapPlanRuleProofs
 
         var added = plan.AddDependency(draft.Id, draft.Id);
 
-        Assert.True(added.Value is Error { Code: "work.plan.nothing-waits-for-itself" });
+        Assert.True(added.Value is Error { Code: "work.plan.nothing-waits-for-itself" } or Failure { Error.Code: "work.plan.nothing-waits-for-itself" });
         Assert.Empty(draft.Dependencies.All);
     }
 
@@ -107,7 +107,7 @@ public sealed class RoadmapPlanRuleProofs
 
         var moved = plan.PlaceByImport(placed.Id, Window(16, 20), ImportPlacement.Effort);
 
-        Assert.True(moved.Value is Error { Code: "work.plan.the-importer-never-moves-a-window-a-person-placed", Type: ErrorType.Conflict });
+        Assert.True(moved.Value is Error { Code: "work.plan.the-importer-never-moves-a-window-a-person-placed", Type: ErrorType.Conflict } or Failure { Error.Code: "work.plan.the-importer-never-moves-a-window-a-person-placed", Error.Type: ErrorType.Conflict });
         Assert.Equal(Window(2, 6), placed.Window);
     }
 
@@ -121,7 +121,7 @@ public sealed class RoadmapPlanRuleProofs
         var result = await new CompleteItemCommandHandler(plans, new RoadmapPlanGate(), clock)
             .Handle(new CompleteItemCommand(item.Id, Day(11)), TestContext.Current.CancellationToken);
 
-        Assert.True(result.Value is Error { Code: "work.plan.a-completion-day-is-not-after-today" });
+        Assert.True(result.Value is Error { Code: "work.plan.a-completion-day-is-not-after-today" } or Failure { Error.Code: "work.plan.a-completion-day-is-not-after-today" });
         Assert.Equal(0, plans.Saves);
         Assert.Null(item.CompletedOn);
     }

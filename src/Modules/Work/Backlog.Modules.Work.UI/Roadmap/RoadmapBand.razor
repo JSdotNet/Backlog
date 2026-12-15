@@ -896,6 +896,13 @@
                 return;
             }
 
+            if (result is Failure { Error: var failed })
+            {
+                _shelfRefused = true;
+                _shelfNews = $"+{row.Tag} could not be planned: {failed.Message}";
+                return;
+            }
+
             _shelfNews = $"Planned +{row.Tag} on the roadmap.";
             await Load();
         }
@@ -1134,6 +1141,12 @@
             return;
         }
 
+        if (saved is Failure { Error: var failed })
+        {
+            _editor?.Refuse(failed.Message);
+            return;
+        }
+
         _editing = false;
         _edited = null;
         await Load();
@@ -1149,6 +1162,12 @@
         if (removed is Error error)
         {
             _editor?.Refuse(error.Message);
+            return;
+        }
+
+        if (removed is Failure { Error: var failed })
+        {
+            _editor?.Refuse(failed.Message);
             return;
         }
 
@@ -1186,6 +1205,12 @@
             return;
         }
 
+        if (saved is Failure { Error: var failed })
+        {
+            _dateEditor?.Refuse(failed.Message);
+            return;
+        }
+
         _editingDate = false;
         _editedDate = null;
         await Load();
@@ -1200,6 +1225,12 @@
         if (removed is Error error)
         {
             _dateEditor?.Refuse(error.Message);
+            return;
+        }
+
+        if (removed is Failure { Error: var failed })
+        {
+            _dateEditor?.Refuse(failed.Message);
             return;
         }
 
@@ -1225,7 +1256,13 @@
 
         await Load();
 
-        if (result is Error error)
+        Error? refused = result switch
+        {
+            Error refusal => refusal,
+            Failure failure => failure.Error,
+            _ => null,
+        };
+        if (refused is { } error)
         {
             // Whichever dialog raised it: a milestone waits on things just as an item
             // does, and the refusal has to land where the person is looking.
@@ -1280,6 +1317,7 @@
         // redraw is what puts the bar back where it was, so a refused change never
         // leaves the chart showing something that was not stored.
         if (rescheduled is Error error) _error = error.Message;
+        else if (rescheduled is Failure { Error: var failed }) _error = failed.Message;
 
         await Load();
     }
@@ -1329,6 +1367,12 @@
         if (result is Error error)
         {
             _editor?.Refuse(error.Message);
+            return;
+        }
+
+        if (result is Failure { Error: var failed })
+        {
+            _editor?.Refuse(failed.Message);
             return;
         }
 
@@ -1417,6 +1461,12 @@
                 return;
             }
 
+            if (completed is Failure { Error: var failed })
+            {
+                _error = failed.Message;
+                return;
+            }
+
             await Load();
         }
         finally
@@ -1444,6 +1494,12 @@
         if (result is Error error)
         {
             _editor?.Refuse(error.Message);
+            return;
+        }
+
+        if (result is Failure { Error: var failed })
+        {
+            _editor?.Refuse(failed.Message);
             return;
         }
 
@@ -1494,6 +1550,7 @@
         {
             var added = await AsPersonAsync("adding a roadmap dependency", () => Planning.AddDependencyAsync(waiting.Value, dependsOn.Value));
             if (added is Error error) _error = error.Message;
+            else if (added is Failure { Error: var failed }) _error = failed.Message;
         }
 
         await Load();

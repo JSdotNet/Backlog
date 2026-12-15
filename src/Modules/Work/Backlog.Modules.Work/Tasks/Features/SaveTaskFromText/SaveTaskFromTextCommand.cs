@@ -154,6 +154,7 @@ public sealed class SaveTaskFromTextCommandHandler(
         {
             Ok => true,
             Error => throw new StaleTaskWriteException(entry.Id),
+            Failure => throw new StaleTaskWriteException(entry.Id),
         };
 
         // Read before anything is applied, because "this save completed the

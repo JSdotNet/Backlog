@@ -32,7 +32,7 @@ public sealed class RoadmapBandForecastTests : RoadmapBandHarness
     {
         var entries = TasksTestHost.EntriesFor(TasksTestHost.RepositoryFor(Settings), new ConfiguredRepositories(RepositorySettings));
         var written = await entries.ImportPlanAsync(tasks, cancellationToken: Cancellation);
-        Assert.True(written is not Error, (written.Value as Error?)?.Message);
+        Assert.True(written is not (Error or Failure), (written.Value as Error?)?.Message ?? (written.Value as Failure)?.Error.Message);
     }
 
     /// <summary>Lays plans out the way an import does.</summary>

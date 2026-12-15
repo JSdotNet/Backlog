@@ -167,6 +167,7 @@ public sealed class ImportPlanCommandHandler(
             {
                 Ok<EntryTextParser.ParsedEntry>(var entry) => Resolved(entry),
                 Error error => error,
+                Failure { Error: var error } => error,
             };
             if (failure is { } failed) return failed;
         }
@@ -897,6 +898,7 @@ public sealed class ImportPlanCommandHandler(
         {
             Ok<IReadOnlyList<string>>(var repoIds) => parsed with { RepoIds = repoIds },
             Error error => error,
+            Failure failure => failure,
         };
     }
 

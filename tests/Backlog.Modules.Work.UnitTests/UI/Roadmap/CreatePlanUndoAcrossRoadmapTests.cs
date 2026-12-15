@@ -88,7 +88,7 @@ public sealed class CreatePlanUndoAcrossRoadmapTests : IDisposable
 
         var result = await UndoAsync(taskIds);
 
-        Assert.True(result is not Error, (result.Value as Error?)?.Message);
+        Assert.True(result is not (Error or Failure), (result.Value as Error?)?.Message ?? (result.Value as Failure)?.Error.Message);
         Assert.Empty((await PlanAsync()).Items);
         Assert.Empty(await TaskIdsAsync());
     }
@@ -137,7 +137,7 @@ public sealed class CreatePlanUndoAcrossRoadmapTests : IDisposable
             {
                 var saved = await tasks.SaveFromTextAsync(
                     entry!.Id, $"# {entry.Title}\n`prompt` `+{Tag}` `{status}`\n", entry.Order, cancellationToken: TestContext.Current.CancellationToken);
-                Assert.True(saved is not Error, (saved.Value as Error?)?.Message);
+                Assert.True(saved is not (Error or Failure), (saved.Value as Error?)?.Message ?? (saved.Value as Failure)?.Error.Message);
             }
         }
 
@@ -168,7 +168,7 @@ public sealed class CreatePlanUndoAcrossRoadmapTests : IDisposable
     {
         using var scope = _provider.CreateScope();
         var edited = await edit(scope.ServiceProvider.GetRequiredService<IRoadmapPlanning>());
-        Assert.True(edited is not Error, (edited.Value as Error?)?.Message);
+        Assert.True(edited is not (Error or Failure), (edited.Value as Error?)?.Message ?? (edited.Value as Failure)?.Error.Message);
     }
 
     private async Task<RoadmapPlanDto> PlanAsync()

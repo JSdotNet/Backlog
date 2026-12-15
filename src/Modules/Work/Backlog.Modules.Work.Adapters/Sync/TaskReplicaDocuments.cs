@@ -173,6 +173,7 @@ public static class TaskReplicaDocuments
         {
             Ok => true,
             Error refused => throw new InvalidDataException($"Task {task.Id} arrived with an effort the task refuses: {refused}"),
+            Failure { Error: var refused } => throw new InvalidDataException($"Task {task.Id} arrived with an effort the task refuses: {refused}"),
         };
         task.SetImportPlanId(payload.ImportPlanId);
         task.SetImportItemId(payload.ImportItemId);

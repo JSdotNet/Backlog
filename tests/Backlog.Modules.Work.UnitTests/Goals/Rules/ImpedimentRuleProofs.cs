@@ -46,7 +46,7 @@ public sealed class ImpedimentRuleProofs
 
         var moved = impediment.MoveTo(ImpedimentState.BeingHandled, Thu15, "Finance");
 
-        Assert.True(moved is Error { Code: "work.impediment.moves-forward" });
+        Assert.True(moved is Error { Code: "work.impediment.moves-forward" } or Failure { Error.Code: "work.impediment.moves-forward" });
         Assert.Equal(ImpedimentState.New, impediment.State);
         Assert.Single(impediment.History);
     }
@@ -71,7 +71,7 @@ public sealed class ImpedimentRuleProofs
 
         var moved = impediment.MoveTo(ImpedimentState.Reported, Fri16, "Finance");
 
-        Assert.True(moved is Error { Code: "work.impediment.resolved-stays-resolved" });
+        Assert.True(moved is Error { Code: "work.impediment.resolved-stays-resolved" } or Failure { Error.Code: "work.impediment.resolved-stays-resolved" });
         Assert.Equal(ImpedimentState.Resolved, impediment.State);
     }
 
@@ -82,7 +82,7 @@ public sealed class ImpedimentRuleProofs
 
         var backwards = impediment.MoveTo(ImpedimentState.Reported, Wed14, "Finance");
 
-        Assert.True(backwards is Error { Code: "work.impediment.every-move-is-recorded" });
+        Assert.True(backwards is Error { Code: "work.impediment.every-move-is-recorded" } or Failure { Error.Code: "work.impediment.every-move-is-recorded" });
         Assert.Single(impediment.History);
 
         impediment.MoveTo(ImpedimentState.Reported, Fri16, "Finance");

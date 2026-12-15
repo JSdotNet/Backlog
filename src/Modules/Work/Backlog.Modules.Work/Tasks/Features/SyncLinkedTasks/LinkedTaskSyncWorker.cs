@@ -291,6 +291,7 @@ public sealed partial class LinkedTaskSyncWorker : ILinkedTaskSync, IDisposable
                 {
                     Ok<LinkedTaskSyncSummary>(var summary) => Synced(summary),
                     Error error => NotSynced(error),
+                    Failure { Error: var error } => NotSynced(error),
                 };
             }
         }

@@ -41,6 +41,7 @@ public sealed class UpdateMilestoneCommandHandler(IRoadmapPlanRepository plans, 
         {
             Ok<Milestone>(var milestone) => await SavedAsync(milestone),
             Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<RoadmapMilestoneDto>> SavedAsync(Milestone milestone)

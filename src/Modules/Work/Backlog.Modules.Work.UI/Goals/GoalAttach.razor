@@ -167,6 +167,7 @@
             {
                 Ok<GoalDto>(var goal) => Shown(goal),
                 Error error => Refused(error),
+                Failure { Error: var error } => Refused(error),
             };
             if (!shown) return;
         }
