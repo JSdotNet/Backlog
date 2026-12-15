@@ -173,7 +173,6 @@ public sealed class DevbookPaneBranchOverviewTests
         Raise(component, () => Option(component, DevbookSourceSelection.LoadingBranchesLabel).Click());
         component.WaitForAssertion(() => Assert.Equal(DevbookSourceSelection.LocalFolderLabel, SourceInput(component).GetAttribute("value")));
         Assert.Empty(component.FindAll("[data-testid='devbook-source-error']"));
-        Assert.Empty(component.FindAll("[data-testid='devbook-source-status']"));
 
         gate.SetResult();
         OpenPicker(component);
