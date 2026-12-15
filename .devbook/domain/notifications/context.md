@@ -163,8 +163,9 @@ These parts are built:
   Replies wait in `notificationReplies` until the owner deletes them.
 - **Exchange:** The owner desktop pushes what it published or settled. It lists the
   replies addressed to it every two minutes while a question or an alert is open. It accepts
-  the first valid reply, rejects the rest as already answered, closed or invalid, and puts
-  each rejection on the notification it pushes next. A quiet desktop sends nothing.
+  the first valid reply and rejects the rest as already answered, closed or invalid. It
+  takes a later acknowledgement of an alert already acknowledged without changing it.
+  It puts each rejection on the notification it pushes next. A quiet desktop sends nothing.
 - **Realtime:** A nudge only says "pull now". Desktops get it through Azure Web PubSub, one group per owner, on a
   socket the sync service's negotiate route hands out. The Android phone gets it through
   Azure Notification Hubs to FCM, as a data-only push with the tray text. It goes only when a
@@ -223,7 +224,8 @@ On the owner desktop the person reads and answers on two screens:
   note sit in an answer block, which holds the whole answer instead when there is
   no list to mark. A closed card puts its reason, verbatim, in the same block.
   Under it an outcome line says how and when, such as "Answered from phone · 1 min
-  ago", so the card still names the device.
+  ago", so an answered card still names the device; an acknowledged one reads
+  "Acknowledged".
 - **Windows app notifications**, raised for every
   notification the desktop publishes, and taken down once it settles. Set answers
   become action buttons, at most three, and an open answer an inline text box
