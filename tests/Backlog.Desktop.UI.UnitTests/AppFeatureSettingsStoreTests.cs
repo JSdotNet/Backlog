@@ -1,5 +1,6 @@
 using System.Text.Json;
 
+using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Repositories.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
 
@@ -104,6 +105,7 @@ public sealed class AppFeatureSettingsStoreTests
     /// catalog.</summary>
     [Theory]
     [InlineData(SyncFeatures.Sync, AppFeatureStatus.Beta, false)]
+    [InlineData(DevbookFeatures.BehaviourView, AppFeatureStatus.Beta, true)]
     public void Graduated_features_keep_their_maturity_and_default_apart(string key, AppFeatureStatus status, bool enabledByDefault)
     {
         var feature = Assert.Single(AppFeatures.All, feature => feature.Key == key);
