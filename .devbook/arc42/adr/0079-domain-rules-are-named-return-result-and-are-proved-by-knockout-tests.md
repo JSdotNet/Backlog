@@ -57,8 +57,12 @@ other repository could reuse them.
 | --- | --- |
 | `JSdotNet.Domain` | `Result`, `Ok`, `Error`, `Result<T>`; `Entity<TId>`, `AggregateRoot<TId>` with Id, Version and domain events; `IEntity<TId>`, `IAggregateRoot`; the named `Guard<T>` and `Effect` rules. Under `analyzers/dotnet/cs` it also carries the Roslyn rules `JSDOM001`–`JSDOM003` over rule ids and their use, built from the unpackable `JSdotNet.Domain.Analyzers` project, and the `RuleCatalog` source generator from `JSdotNet.Domain.Generators` |
 | `JSdotNet.Domain.Testing` | `[ProofFact]`, the knockout scope and the verdicts |
-| `JSdotNet.Domain.Validation` | `[Rule<T>]` and the mapping from a rule violation to a validation result |
-| `JSdotNet.Domain.Validation.Blazor` | The bridge from a violation to a Blazor form's field messages |
+| `JSdotNet.Validation` | `[Rule<T>]` and the mapping from a rule violation to a validation result, for the UI and API edge |
+| `JSdotNet.Validation.Blazor` | The bridge from a violation to a Blazor form's field messages |
+
+The validation packages carry no `Domain` in their name: they serve the UI and API edge, not the
+domain layer, and depend on `JSdotNet.Domain` for the rules they surface. They incubate in the
+same folder.
 
 Moving the folder to `JSdotNet/app-defaults`, publishing it to nuget.org and updating the
 app-defaults guidance is a follow-up plan, outside `proven-domain-rules`.
@@ -167,5 +171,6 @@ is implemented; so does every open invariant elsewhere.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-15 | Amended in place: §1's validation packages are `JSdotNet.Validation` and `JSdotNet.Validation.Blazor`, renamed from `JSdotNet.Domain.Validation` and `JSdotNet.Domain.Validation.Blazor`, for the UI and API edge. | Entry `rename-validation` of plan `jsdotnet-validation-rename`: the packages serve the edge, not the domain layer, and take that name before the family moves to `JSdotNet/app-defaults`. |
 | 2026-12-08 | Built; §1's table says the analyzers and the `RuleCatalog` generator ship inside the `JSdotNet.Domain` package rather than as packages of their own; Consequences name the coverage gate, the `.editorconfig` severities, the CI rule-proofs report and the open `Effect` limit. | The final check of plan `proven-domain-rules`: PR #2300 built them that way. |
 | 2026-12-04 | Proposed and accepted. | Entry `record-adr` of plan `proven-domain-rules` records the choices the research page settled. |

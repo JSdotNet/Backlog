@@ -1,9 +1,9 @@
 using JSdotNet.Domain.Results;
-using JSdotNet.Domain.Validation.Blazor;
-using JSdotNet.Domain.Validation.UnitTests.Sample;
+using JSdotNet.Validation.Blazor;
+using JSdotNet.Validation.UnitTests.Sample;
 using Microsoft.AspNetCore.Components.Forms;
 
-namespace JSdotNet.Domain.Validation.UnitTests;
+namespace JSdotNet.Validation.UnitTests;
 
 /// <summary>A save's <see cref="Error"/> put on a Blazor form as a field message.</summary>
 public sealed class ValidationMessageStoreRuleExtensionsTests

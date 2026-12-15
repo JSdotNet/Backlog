@@ -910,7 +910,7 @@
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
-          "JSdotNet.Domain.Validation.Blazor": "[1.0.0, )"
+          "JSdotNet.Validation.Blazor": "[1.0.0, )"
         }
       },
       "backlog.sharedkernel": {
@@ -928,16 +928,16 @@
       "jsdotnet.domain": {
         "type": "Project"
       },
-      "jsdotnet.domain.validation": {
+      "jsdotnet.validation": {
         "type": "Project",
         "dependencies": {
           "JSdotNet.Domain": "[1.0.0, )"
         }
       },
-      "jsdotnet.domain.validation.blazor": {
+      "jsdotnet.validation.blazor": {
         "type": "Project",
         "dependencies": {
-          "JSdotNet.Domain.Validation": "[1.0.0, )"
+          "JSdotNet.Validation": "[1.0.0, )"
         }
       },
       "Azure.Identity": {

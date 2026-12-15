@@ -4,7 +4,7 @@ using System.Reflection;
 using JSdotNet.Domain.Results;
 using Microsoft.AspNetCore.Components.Forms;
 
-namespace JSdotNet.Domain.Validation.Blazor;
+namespace JSdotNet.Validation.Blazor;
 
 /// <summary>
 /// Puts a rule's <see cref="Error"/> on a Blazor <see cref="EditContext"/>, for the error a

@@ -8,9 +8,9 @@
     adds it. Packable, but not published yet, like JSdotNet.Domain.
   -->
   <PropertyGroup>
-    <RootNamespace>JSdotNet.Domain.Validation</RootNamespace>
+    <RootNamespace>JSdotNet.Validation</RootNamespace>
     <IsPackable>true</IsPackable>
-    <PackageId>JSdotNet.Domain.Validation</PackageId>
+    <PackageId>JSdotNet.Validation</PackageId>
     <Description>Surfaces JSdotNet.Domain rules as Microsoft.Extensions.Validation attributes keyed by the rule id, and maps a rule's Error onto a ValidationResult or a validation problem.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
