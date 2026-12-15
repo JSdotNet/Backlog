@@ -847,32 +847,14 @@ The system SHALL make, from a Brain note's **Create task**, a draft task titled 
 - **Then** a draft task titled Buy boxes is filed in the Brain scope
 - **And** the note's `tasks` lists its id
 
-### Requirement: Plan this project names the plan in its note
-
-```meta
-type: requirement
-tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.Plan_this_project_drafts_from_the_note_and_its_links_imports_under_a_plan_entry_and_names_the_tag, integration:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.A_plan_naming_a_repository_the_note_does_not_is_refused_before_import, integration:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.A_note_naming_a_repository_the_workspace_does_not_have_makes_nothing, integration:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.Plan_this_project_is_refused_on_a_note_outside_projects, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Plan_this_project_is_offered_on_a_project_note_and_asks_for_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.A_note_outside_projects_offers_no_plan]
-```
-
-The system SHALL offer **Plan this project** on a projects-area note only, draft the plan from it and the notes its `related` names, import it with the note as Knowledge Ref, and add its Roadmap Tag to the note's `roadmap`.
-
-#### Scenario: A project note becomes a plan
-
-- **Given** a project note relating one resource note
-- **And** a plan drafter is configured
-- **When** the reader presses Plan this project
-- **Then** the drafter is asked with both notes
-- **And** the plan's roadmap item references the note
-- **And** the note's `roadmap` names the plan's tag
-
 ### Requirement: The open note shows the link a pickup wrote
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Create_task_lists_the_new_task_on_the_open_note_at_once, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Plan_this_project_reads_the_note_it_named_the_plan_in_again, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.A_link_the_note_refused_lists_no_task_the_note_does_not_name]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Create_task_lists_the_new_task_on_the_open_note_at_once, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.A_link_the_note_refused_lists_no_task_the_note_does_not_name]
 ```
 
-The system SHALL read the open note again once Create task or Plan this project has linked it, listing in its Properties panel every task its `tasks` field names, before the Brain database is rebuilt.
+The system SHALL read the open note again once Create task has linked it, listing in its Properties panel every task its `tasks` field names, before the Brain database is rebuilt.
 
 #### Scenario: The new task's chip without reopening the note
 
@@ -884,10 +866,10 @@ The system SHALL read the open note again once Create task or Plan this project 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.A_note_whose_meta_block_does_not_parse_keeps_the_task_and_says_the_link_was_not_written, integration:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.A_refused_roadmap_link_keeps_the_plan_and_says_so, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.A_link_the_note_refused_is_said_as_a_warning_and_the_work_stays]
+tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.A_note_whose_meta_block_does_not_parse_keeps_the_task_and_says_the_link_was_not_written, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.A_link_the_note_refused_is_said_as_a_warning_and_the_work_stays]
 ```
 
-The system SHALL keep a task or plan made from a note whose top `meta` block it cannot parse, and say the link was not written and why.
+The system SHALL keep a task made from a note whose top `meta` block it cannot parse, and say the link was not written and why.
 
 #### Scenario: A note with a broken meta block
 
@@ -901,26 +883,25 @@ The system SHALL keep a task or plan made from a note whose top `meta` block it 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.Without_a_brain_or_a_backlog_both_actions_are_unavailable_with_a_reason, integration:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.Without_a_drafter_only_plan_is_unavailable, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Each_action_that_cannot_run_stays_disabled_with_its_reason]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Each_action_that_cannot_run_stays_disabled_with_its_reason]
 ```
 
-The system SHALL show Create task and Plan this project disabled with their reason while no Brain folder is set, and Plan this project so while no plan drafter is configured.
+The system SHALL show Create task disabled with its reason while no Brain folder is set.
 
-#### Scenario: No plan drafter
+#### Scenario: No Brain folder
 
-- **Given** a Brain folder is set and no plan drafter is configured
-- **When** the pane shows a project note
-- **Then** Plan this project is disabled with its reason
-- **And** Create task is enabled
+- **Given** no Brain folder is set
+- **When** the pane offers Create task
+- **Then** Create task is disabled with its reason
 
 ### Requirement: A pickup on an unknown repository makes nothing
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.A_note_naming_a_repository_the_workspace_does_not_have_makes_nothing, integration:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.A_plan_naming_a_repository_the_note_does_not_is_refused_before_import]
+tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.A_note_naming_a_repository_the_workspace_does_not_have_makes_nothing]
 ```
 
-The system SHALL make no task or plan from a note whose `repos` names a repository this workspace does not have, and SHALL refuse whole a drafted plan naming a repository the note's `repos` does not.
+The system SHALL make no task from a note whose `repos` names a repository this workspace does not have.
 
 #### Scenario: A note naming a repository the workspace does not have makes nothing
 
@@ -928,13 +909,6 @@ The system SHALL make no task or plan from a note whose `repos` names a reposito
 - **When** the reader presses Create task
 - **Then** no task is made
 - **And** the pane says why
-
-#### Scenario: A plan naming a repository the note does not is refused before import
-
-- **Given** a project note whose `repos` names one repository
-- **And** a drafted plan that names another
-- **When** the reader presses Plan this project
-- **Then** nothing is imported
 
 ## Atlas edges
 

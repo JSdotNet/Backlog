@@ -12,6 +12,9 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PLUGINS = path.join(ROOT, "..");
 const standing = fs.readFileSync(path.join(ROOT, "resources", "standing-session.md"), "utf8");
+// Marking a session (title, Agents section, pin) is Claude Desktop's alone, so it lives in backlog-desktop.
+const MARK_FILE = path.join(PLUGINS, "backlog-desktop", "resources", "mark-session.md");
+const mark = fs.readFileSync(MARK_FILE, "utf8");
 
 // Every plugin beside this one in the repository: backlog-desktop's dispatch-sessions is a loop too.
 const loopStarted = fs
@@ -25,6 +28,8 @@ const loopStarted = fs
 
 // This plugin's skills name the contract by relative path, a sibling's by this plugin's name.
 const STANDING = String.raw`(?:\.\./\.\./|backlog-tools/)resources/standing-session\.md`;
+// backlog-desktop's own skills name the mark contract by relative path, every other plugin's by its name.
+const MARK = String.raw`(?:\.\./\.\./|backlog-desktop/)resources/mark-session\.md`;
 
 // standing-session.md's table: one row per loop skill, `| skill | title | kind |`, the kind `—`
 // for a loop that holds nothing back and so never checks in (local ADR 0051 §3).
@@ -83,7 +88,26 @@ test("standing-session.md stays within the 60-line contract body budget", () => 
   assert.ok(lines <= 60, `standing-session.md body is ${lines} lines`);
 });
 
-for (const { name, text } of loopStarted) {
+// The shared contract keeps the titles; how a session is marked with one is Claude Desktop's.
+test("standing-session.md keeps the titles and leaves marking to backlog-desktop's mark-session.md", () => {
+  assert.equal(section(standing, "Mark"), "", "standing-session.md still has a ## Mark section");
+  assert.match(standing, /backlog-desktop\/resources\/mark-session\.md/);
+});
+
+test("mark-session.md is a contract: name and description, never applyTo, within 60 lines", () => {
+  const frontmatter = mark.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? "";
+  assert.match(frontmatter, /^name: mark-session$/m);
+  assert.match(frontmatter, /^description: .+$/m);
+  assert.doesNotMatch(frontmatter, /applyTo/);
+  const lines = mark.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "").trim().split(/\r?\n/).length;
+  assert.ok(lines <= 60, `mark-session.md body is ${lines} lines`);
+  for (const step of ["Title", "File", "Pin"]) assert.match(mark, new RegExp("\\*\\*" + step + "\\*\\*"));
+  assert.match(mark, /`Agents`/);
+  // Another plugin's skill marks only where backlog-desktop is loaded, and says nothing where it is not.
+  assert.match(mark, /`backlog-desktop` is loaded[\s\S]*skips the mark silently/);
+});
+
+for (const { plugin, name, text } of loopStarted) {
   const body = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "").replace(/^\s*\r?\n/, "");
 
   test(`${name} is started under /loop, so the Skill tool may invoke it`, () => {
@@ -91,8 +115,8 @@ for (const { name, text } of loopStarted) {
     assert.doesNotMatch(frontmatter, /^disable-model-invocation:\s*true\s*$/m);
   });
 
-  // A long-running agent marks its session (icon, ALL CAPS title, pinned, Agents section).
-  test(`${name} marks its session per standing-session.md, which names its title`, () => {
+  // A long-running agent has a title (icon, ALL CAPS) in standing-session.md.
+  test(`${name} has its title in standing-session.md`, () => {
     assert.match(text, new RegExp(STANDING));
     const row = rowOf(name);
     assert.ok(row, `standing-session.md has no row for ${name}`);
@@ -100,6 +124,26 @@ for (const { name, text } of loopStarted) {
     assert.match(icon, /\p{Extended_Pictographic}/u);
     assert.equal(words.join(" "), words.join(" ").toUpperCase());
   });
+
+  // Marking (title, Agents section, pin) is Claude Desktop's: a herdr skill never marks or asks the
+  // person to pin; a skill that also runs in Claude Desktop marks per mark-session.md, and one of
+  // another plugin only where backlog-desktop is loaded.
+  if (plugin === "backlog-herdr") {
+    test(`${name} marks nothing and asks for no pin: herdr has no session-title, section or pin tool`, () => {
+      assert.doesNotMatch(body, new RegExp(MARK));
+      assert.doesNotMatch(body, /#mark\b/);
+      assert.doesNotMatch(body, /no title, section or pin tool|pins this tab yourself|say once that the person (pins|starts)/);
+    });
+  } else {
+    test(`${name} marks its Claude Desktop session per backlog-desktop's mark-session.md`, () => {
+      assert.match(body, new RegExp(MARK));
+      assert.doesNotMatch(body, new RegExp(STANDING + "#mark"));
+      if (plugin !== "backlog-desktop") {
+        assert.match(body, /`backlog-desktop` loaded/, `${name} marks without checking backlog-desktop is loaded`);
+        assert.match(text, /`\.\.\/\.\.\/\.\.\/backlog-desktop\/`[\s\S]*`\.\.\/\.\.\/\.\.\/\.\.\/backlog-desktop\/`/, `${name} never says where backlog-desktop/ resolves`);
+      }
+    });
+  }
 
   // Every tick opens with a check-in, so the person's pause, resume or stop reaches the loop.
   test(`${name} checks in first on every tick, as the kind check_in accepts, or never without one`, () => {

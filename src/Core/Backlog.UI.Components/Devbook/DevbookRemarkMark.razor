@@ -1,0 +1,53 @@
+@*
+    The mark beside a Devbook page that has remarks (.devbook/design/interaction-guidelines.md,
+    Devbook Status Marks): a filled pill with the open count while any remark is open, a
+    hollow ring once every one is resolved, nothing at all without remarks. Told apart by
+    shape as well as colour, and the resolved ring is the quieter of the two: it is
+    there to say the page was talked about, not that it waits on anyone.
+
+    The drawing is hidden from assistive technology and the state is read in words
+    straight after the row's label — "05 Building block view, 2 open remarks" — the
+    way a menu row's count is.
+*@
+@if (Open > 0)
+{
+    <span class="devbook-remark-mark devbook-remark-mark--open"
+          title="@OpenName(Open)"
+          data-testid="@TestId"
+          data-state="open"><span class="devbook-remark-mark__pill" aria-hidden="true">@Open</span><span class="sr-only">@SpokenWords(Open, Resolved)</span></span>
+}
+else if (Resolved > 0)
+{
+    <span class="devbook-remark-mark devbook-remark-mark--resolved"
+          title="@ResolvedName"
+          data-testid="@TestId"
+          data-state="resolved"><span class="devbook-remark-mark__ring" aria-hidden="true"></span><span class="sr-only">@SpokenWords(Open, Resolved)</span></span>
+}
+
+@code {
+    /// <summary>How many remarks are open on the page — or beneath the folder. Any
+    /// draws the open mark with this count.</summary>
+    [Parameter]
+    public int Open { get; set; }
+
+    /// <summary>How many remarks are resolved. Drawn, without a count, only when none
+    /// is open.</summary>
+    [Parameter]
+    public int Resolved { get; set; }
+
+    [Parameter]
+    public string? TestId { get; set; } = "devbook-remark-mark";
+
+    private const string ResolvedName = "Remarks resolved";
+
+    private static string OpenName(int open) => open == 1 ? "1 open remark" : $"{open} open remarks";
+
+    /// <summary>What a screen reader hears for the mark, read straight after a row's
+    /// label — ", 2 open remarks", ", remarks resolved" — or null for no mark. Public
+    /// for a host whose row is named by an <c>aria-label</c>, which hides the mark's
+    /// own words, so the label carries these instead of a copy of them.</summary>
+    public static string? SpokenWords(int open, int resolved) =>
+        open > 0 ? ", " + OpenName(open)
+        : resolved > 0 ? ", " + ResolvedName.ToLowerInvariant()
+        : null;
+}

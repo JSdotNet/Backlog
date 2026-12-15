@@ -1,10 +1,9 @@
 # ADR 0070: Model calls stay on the Foundry adapter, not Agent Framework, and the prompts gain an evaluation set
 
 ```meta
-date: 2026-11-25
-related: [".devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md", ".devbook/arc42/adr/0033-the-dashboard-sends-its-figures-to-foundry-whichever-part-was-pressed.md", ".devbook/arc42/adr/0049-the-desktop-transcribes-a-meeting-recording-through-foundry-then-removes-the-audio.md", ".devbook/arc42/adr/0063-the-sync-tier-deploys-from-hand-written-bicep-through-azd.md", ".devbook/arc42/09-architecture-decisions.md"]
+date: 2026-12-15
+related: [".devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md", ".devbook/arc42/adr/0033-the-dashboard-sends-its-figures-to-foundry-whichever-part-was-pressed.md", ".devbook/arc42/adr/0049-the-desktop-transcribes-a-meeting-recording-through-foundry-then-removes-the-audio.md", ".devbook/arc42/adr/0063-the-sync-tier-deploys-from-hand-written-bicep-through-azd.md", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
 c4: [backlog.desktop]
-c4-touches: [azureFoundry]
 ```
 
 Backlog calls Foundry through `Backlog.Infrastructure.AzureFoundry`, a hand-written
@@ -22,6 +21,11 @@ Proposed, 2026-11-25. Plan `app-defaults-rollout`, entry 37 (`backlog-deviation-
 
 A **local** decision. It records one deliberate difference from, and one move to,
 [org ADR 0012: Agents in Applications](https://github.com/JSdotNet/app-defaults/blob/main/defaults/arc42/adr/0012-agents-in-applications.md).
+
+> **Superseded, 2026-12-15, by
+> [ADR 0083](0083-backlog-calls-no-hosted-model-and-foundry-leaves.md), never
+> accepted.** Backlog calls no hosted model, so there is no adapter to keep and no
+> prompt to evaluate. This record stays as the history of the org ADR 0012 difference.
 
 ## Context
 
@@ -102,4 +106,5 @@ shape (`AzureFoundryPlanFixtureTests`), never for whether the advice got worse.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-15 | Superseded by ADR 0083 before acceptance: the adapter and its prompts leave the code. | Foundry support is removed to simplify deployment and cut Azure cost. |
 | 2026-11-25 | Proposed: keep the Foundry adapter for one-shot calls; add evaluation sets for the triage advisor and the plan drafter. | Step 15 of plan `app-defaults-rollout` (PR #1967) listed the org ADR 0012 difference with no local decision. |

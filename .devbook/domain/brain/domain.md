@@ -43,11 +43,11 @@ The fields live in the note's fenced `meta` block only. YAML `---` front matter 
 
 The file is the note. What the app derives from it stays out of the folder ([Nothing derived lands in the folder](requirements.md#requirement-nothing-derived-lands-in-the-folder)). The folder's own sync carries the note between machines, not the task feed, which tells it apart from an Inbox [Note](../inbox/domain.md#note) (local ADR 0025). An Inbox Note waits for triage, and triaging it **To Brain** makes a Knowledge Note of it.
 
-As any devbook chapter, a note may also carry the two [planning fields](../devbook/domain.md#shared-value-objects), an Effort and a `roadmap` list. Devbook registers and owns them; the Brain only writes them.
+As any devbook chapter, a note may also carry the two [planning fields](../devbook/domain.md#shared-value-objects), an Effort and a `roadmap` list. Devbook registers and owns them; the person writes them.
 
 The person and their agent write the note, and the pane saves the person's own edits. Of its own accord, the app changes an existing note in two ways only (local ADR 0052):
 
-- **A link.** [Cross-Linking](#cross-linking) appends a task id to the `tasks` field, or a [Roadmap Tag](../work/domain.plan.md#roadmap-tag) to the `roadmap` list ([Only the two lists change](domain.invariants.md#invariant-only-the-two-lists-change)).
+- **A link.** [Cross-Linking](#cross-linking) appends a task id to the `tasks` field ([Only the tasks list changes](domain.invariants.md#invariant-only-the-tasks-list-changes)).
 - **An archive move.** When the plan a project note names in its `roadmap` list is done, the person may press to move the note's file into the Brain's archive area. The move changes no byte inside the file, and a Brain without an archive area gets no offer.
 
 The aggregate has no independently identified child entities; `Project Ref`, `Tag` and `Task Link` are value objects owned by the root.
@@ -156,16 +156,16 @@ A view of every note of one `type`, wherever it is filed: a name, the note `type
 
 ```meta
 type: domain-service
-related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md, .devbook/domain/brain/domain.invariants.md#cross-linking]
+related: [.devbook/domain/work/domain.task.md#task, .devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md, .devbook/domain/brain/domain.invariants.md#cross-linking]
 ```
 
-Cross-Linking writes a link from a Knowledge Note to a Task or a plan into the note. When the app makes a task from a note, the service appends the task's id to the note's `tasks` field. For a plan, it appends the plan's [Roadmap Tag](../work/domain.plan.md#roadmap-tag) to the `roadmap` list (local ADR 0052). It is a service because the link crosses two contexts: the note is the Brain's, and the task or plan it names is not.
+Cross-Linking writes a link from a Knowledge Note to a Task into the note. When the app makes a task from a note, the service appends the task's id to the note's `tasks` field (local ADR 0052). It writes no plan's Roadmap Tag (local ADR 0083). It is a service because the link crosses two contexts: the note is the Brain's, and the task it names is not.
 
-The service only appends, and only to those two lists ([Only the two lists change](domain.invariants.md#invariant-only-the-two-lists-change)). A missing field is added as the last line of the block. Its rules are in [its invariants](domain.invariants.md#cross-linking).
+The service only appends, and only to that list ([Only the tasks list changes](domain.invariants.md#invariant-only-the-tasks-list-changes)). A missing field is added as the last line of the block. Its rules are in [its invariants](domain.invariants.md#cross-linking).
 
 It is a second writer beside capture, which only creates notes ([local ADR 0052 §6](../../arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md#6-capture-stays-create-only-and-the-link-writer-is-a-second-port)). Removing or reordering a link stays the person's edit to the note.
 
-Invocation semantics: invoked when the app makes a task or a plan from a note. [An unparsable block is not written](domain.invariants.md#invariant-an-unparsable-block-is-not-written), and the caller is told why.
+Invocation semantics: invoked when the app makes a task from a note. [An unparsable block is not written](domain.invariants.md#invariant-an-unparsable-block-is-not-written), and the caller is told why.
 
 ## Ubiquitous Language
 

@@ -54,8 +54,7 @@ a gap.
 **Technology projects are organised by context inside.** `FileSystem` has eight
 context folders (Calendar, DevPc, Events, Goals, Inbox, Insights, Roadmap, Tasks) and a
 `Workspace/` folder of about 51 per-context stores. `Sqlite` has six context folders,
-`Cosmos` six, `Sync` five, and `GitHub`, `Claude` and `AzureFoundry` an `Insights/`
-folder each. `Mcp` keeps one tool file per context. Most FileSystem folders are joins
+`Cosmos` six, `Sync` five, and `GitHub` and `Claude` an `Insights/` folder each. `Mcp` keeps one tool file per context. Most FileSystem folders are joins
 between two contexts, each with its own `*CrossContextAdapterRegistration`.
 
 **The architecture tests allow it.** `InfrastructureGraphTests` caps an infrastructure

@@ -17,6 +17,11 @@ pane, with their tests. Every skill keeps its name and behaviour; only its plugi
 so it is started as `/backlog-desktop:<name>`, and the Backlog app's own briefs and loop commands
 say so.
 
+`resources/mark-session.md` is how a `/loop` skill marks its own Claude Desktop session on its first
+turn — titled, filed under the `Agents` sidebar section, pinned. It is this plugin's because only
+Claude Desktop has those tools: `dispatch-sessions` follows it, and `backlog-tools`' `tend-brain` and
+`track-goals` follow it only in a session where this plugin is loaded.
+
 A skill here names a file of the shared plugin as `backlog-tools/<path>` —
 `resources/standing-session.md`, `resources/chat-reports.md`,
 `resources/repository-conventions.md`, `skills/import-plan/assets/backlog-import-grammar.md`:
@@ -228,3 +233,9 @@ In Claude Desktop, inside a session started at the repository root, after `backl
 ```
 
 Not under herdr: there, install `backlog-herdr`.
+
+Claude Desktop and herdr share `~/.claude/settings.json`, so the user scope enables
+`backlog-tools@jsdotnet-backlog` and `backlog-desktop@jsdotnet-backlog` only. herdr turns
+`backlog-herdr` on and `backlog-desktop` off for its own sessions through its launcher,
+`start-claude.ps1` ([backlog-herdr's Install](../backlog-herdr/README.md#install)), so never enable
+`backlog-herdr` at user scope: it would load in Claude Desktop too.

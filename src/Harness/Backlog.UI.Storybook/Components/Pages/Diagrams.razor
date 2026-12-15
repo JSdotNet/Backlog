@@ -43,6 +43,16 @@ The places a chapter names in the demo are offered above the frame. The first is
                   Addresses="@DemoPlaces" />
     </Story>
 
+    <Story Name="A click demo filling its container"
+           Description="Fill hands the frame the height its host gives the view instead of a fixed screen's worth: here a 32rem example area, the frame taking what the header and path leave. A host that shows a demo in place of a page — the Domain view's Demo reading — sets it; a demo in running content leaves it off."
+           Code="@DemoFillCode">
+        <div class="sb-frame sb-tall" data-testid="demo-view-fill">
+            <DemoView Html="@StorybookDemos.Sample"
+                      Path="@StorybookDemos.SamplePath"
+                      Fill="true" />
+        </div>
+    </Story>
+
     <Story Name="A language that cannot be rendered"
            Code="@PlantUmlCode"
            Description="CanRender is false for plantuml, so the component shows the source instead of pretending it failed. Nothing is lost and nothing is loaded.">
@@ -161,6 +171,16 @@ The places a chapter names in the demo are offered above the frame. The first is
         <DemoView Html="@html"
                   Path=".devbook/domain/ordering/features.demo.html"
                   Addresses="@(["walkthrough/a-declined-card-keeps-the-basket", "checkout-declined"])" />
+        """;
+
+    private const string DemoFillCode = """
+        @* The host gives the view a height — a flex column here — and Fill hands it
+           to the frame. *@
+        <div class="pane">
+            <DemoView Html="@html"
+                      Path=".devbook/domain/ordering/features.demo.html"
+                      Fill="true" />
+        </div>
         """;
 
     private const string PlantUmlCode = """

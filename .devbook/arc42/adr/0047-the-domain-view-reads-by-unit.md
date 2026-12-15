@@ -152,6 +152,7 @@ Look for tests that show these behaviours:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-15 | The Demo button became a Demo option of the page's view switch, *Unit view \| As written \| Demo*, that shows the demo in the page's place at full height (PR #2525). The 2026-11-09 row stays as written. | A strip above the page kept the page underneath and could show several demos at once; the layout itself is the feature's. |
 | 2026-12-03 | Decision reduced to its contract: units derived from file names and kinds, no metadata field, the devbook's own state fields read. The file table and §1 to §8's page layout moved to the feature, which already stated them. | A record keeps the architecture only; the menu and page layout is the feature's. |
 | 2026-11-12 | §7 and the file table: the Flow row and page are gone; a legacy `flow.md` opens as any other file. | A page kept for a retired file showed stale lifecycles beside the ones now drawn in place; a devbook before contract 37 is updated, not given a page of its own. |
 | 2026-11-10 | The file table and §3: `assets/` is hidden, its images shown where the chapters embed them. §8: Model's Diagram draws no proposed state, and a dashed line there is a reference by id. | The table named no row for the `assets` folder the view already hid (PR #1453), and PR #1440 left open whether Diagram draws proposed parts dashed. |

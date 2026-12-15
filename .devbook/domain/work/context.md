@@ -117,19 +117,6 @@ related: [".devbook/domain/work/features.task.md#hand-off-to-copilot-cli"]
 - **Key:** In the shared kernel's `AppFeatureKeys` rather than in either context.
 - **Why:** Two contexts read this one key.
 
-## AI assistant
-
-```meta
-type: feature-flag
-key: ai-assistant
-default: on
-related: [".devbook/domain/work/features.task.md#ai-assistance-over-the-visible-backlog"]
-```
-
-- **On:** Shows the assistant panel in the app chrome, which answers questions about the visible task content through Azure Foundry.
-- **Default:** On, and marked `DEV`.
-- **Retired:** When the assistant leaves `DEV`.
-
 ## Clear My Day overnight
 
 ```meta

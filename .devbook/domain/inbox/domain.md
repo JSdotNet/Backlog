@@ -18,12 +18,12 @@ aliases: [InboxItem, InboxItemDto, inbox_items, dismissed_suggestions, Duplicate
 ```mermaid
 stateDiagram-v2
     [*] --> Unprocessed : Capture delivers item / typed by hand
-    Unprocessed --> Routed : Route to Tasks / Create plan / To Brain / To Event
+    Unprocessed --> Routed : Route to Tasks / To Brain / To Event
     Unprocessed --> Deferred : Defer for later review
     Unprocessed --> Archived : Dismiss / not actionable
     Deferred --> Deferred : Change the review date
     Deferred --> Unprocessed : Review date reached / Return to inbox
-    Deferred --> Routed : Route to Tasks / Create plan / To Brain / To Event
+    Deferred --> Routed : Route to Tasks / To Brain / To Event
     Deferred --> Archived : Dismissed after deferral
     Routed --> Unprocessed : Undo (return to the inbox)
     Archived --> Unprocessed : Undo (restore)
@@ -101,7 +101,8 @@ An item archived as the same capture as something else remembers what, as
 
 - another inbox item, for "Archive as duplicate of…": the one kept, at the root
   of its own chain;
-- a backlog task the item was merged into ([Triage](#triage)).
+- a backlog task, on an item archived before Merge into a task was removed
+  (local ADR 0083).
 
 The Inbox cannot see a task, so a link to one ends a duplicate chain.
 
@@ -393,8 +394,8 @@ and then removes the group
 ```meta
 type: domain-service
 related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/features.task.md#import, .devbook/domain/brain/domain.md#knowledge-note, .devbook/domain/inbox/domain.md#batch, .devbook/domain/inbox/features.md#route-a-batch-to-tasks, .devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md]
-tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.MergeIntoTaskTests, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxMergeIntoTaskTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.CreatePlanTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.AttachmentIntakeTests.Routing_hands_the_items_folder_to_the_task_as_its_attachment, unit:dotnet:Backlog.Modules.Inbox.UnitTests.AttachmentIntakeTests.Creating_a_plan_hands_the_items_folder_to_the_import_as_its_attachment]
-aliases: [RouteToBacklogCommand, CreatePlanCommand, RouteBatchToBacklogCommand, ArchiveItemCommand, MergeIntoTaskCommand, InboxMergeRequestDto]
+tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.AttachmentIntakeTests.Routing_hands_the_items_folder_to_the_task_as_its_attachment]
+aliases: [RouteToBacklogCommand, RouteBatchToBacklogCommand, ArchiveItemCommand]
 ```
 
 Coordinates the triage decision for an Inbox Item and the resulting
@@ -410,18 +411,12 @@ It is a service because routing crosses bounded-context boundaries rather
 than mutating a single aggregate. A command invokes it on a human or automated
 triage decision.
 
-Three decisions route to Tasks, and all end in the same `Routing Target`:
+Two decisions route to Tasks, and both end in the same `Routing Target`:
 
 - **Route to Tasks**, the **Move to backlog** button, creates one draft task
   per assigned repository, or one untargeted task when none is assigned. Each
   task is stamped with the item's id as its `source_inbox_id`. A failure from
   Tasks leaves the item unrouted.
-- **Create plan** asks an AI drafter for an import plan about the item
-  (`.devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md`) and hands
-  it to Tasks' import. Every entry carries the item's [Plan tag](#plan-tag), so
-  two items with one title cannot clear each other's plan. The entries are born
-  Draft whatever the plan says, because nobody has read them yet. A plan naming
-  a repository the item was not assigned is refused whole before Tasks sees it.
 - **Route a batch** sends several items to Tasks as one plan import under a
   fresh [Plan tag](#plan-tag), so routing the same list twice makes two plans.
   Each entry carries its own item's id as its `source_inbox_id`, and every
@@ -438,21 +433,8 @@ Three decisions route to Tasks, and all end in the same `Routing Target`:
   [Batch route](features.md#routing) shows the path.
 
 An item with attachments hands its [attachment folder](#attachment-folder) to
-every task Route to Tasks, Route a batch or Create plan creates, as that task's
+every task Route to Tasks or Route a batch creates, as that task's
 attachment.
-
-A fourth decision reaches Tasks without making anything. **Merge into a task**
-folds an open item into a task it repeats. The item's title, then its link when
-it has one, then its notes become one comment on the task. The comment follows
-the rule the `backlog` MCP server's `comment` tool uses.
-The item is then archived with `DuplicateOf` naming the task.
-
-The Inbox refuses before it writes anything when the item is already decided or
-the backlog no longer has the task. A comment Tasks will not take as prose, because
-the notes hold a heading, a checklist item or a fence, leaves the item open.
-The comment is written first, so a failure never leaves an item archived against
-a task that never heard of it. [Merge and To Brain](features.md#routing) shows
-the order.
 
 **To Brain** writes a capture or a note into the person's
 [Brain](../brain/domain.md#brain) as a new Knowledge Note in its inbox area,
@@ -669,7 +651,8 @@ related: [.devbook/domain/inbox/domain.md#content-kind, .devbook/domain/inbox/do
 An Inbox Item of `Content Kind` `meeting`: a note the phone starts with a
 [meeting recording](../capture/features.md#meeting-recording) already running.
 It syncs, edits and is triaged exactly as a [Note](#note) does. Its body is the
-reader's notes, and the desktop appends the transcript and summary to it.
+reader's notes, and the desktop keeps the recording on it, untranscribed; the
+recording's Transcribe button is disabled.
 
 ### Journal
 
@@ -700,10 +683,8 @@ a `#tag` is a general tag and would be a different plan. The shape is
 `+{slug}-{last eight hex digits of an id}`, at most forty characters after the
 sigil (`InboxPlanTag.For`).
 
-- For a plan drafted from an item, the slug is the item's title and the id is
-  the item's.
-- For a [batch](#batch), the slug is the list's name when a list is routed, or
-  `inbox-batch` for a selection, and the id is minted fresh for the batch.
+For a [batch](#batch), the slug is the list's name when a list is routed, or
+`inbox-batch` for a selection, and the id is minted fresh for the batch.
 
 Each plan is therefore new, and importing one never clears another's entries.
 
@@ -726,8 +707,8 @@ side menu.
 
 ```meta
 type: term
-aliases: [DependencyTier, ProposedDependency, Stated, Inferred]
-related: [.devbook/domain/inbox/features.md#before-you-route, .devbook/domain/inbox/features.md#order-a-batch-with-the-drafter, .devbook/domain/inbox/domain.md#batch, .devbook/domain/work/features.task.md#import]
+aliases: [DependencyTier, ProposedDependency, Stated]
+related: [.devbook/domain/inbox/features.md#before-you-route, .devbook/domain/inbox/domain.md#batch, .devbook/domain/work/features.task.md#import]
 ```
 
 How sure the Inbox is of a dependency it proposes before a [batch](#batch)
@@ -739,10 +720,9 @@ none.
 - **Stated** — the item's own text names the other thing: another item's
   source link or title, or an open task's issue, pull request or source link.
   Always proposed, quoting that text.
-- **Inferred** — the plan drafter's reading of the whole batch, proposed only
-  when the person asks for it, and only between two items of the batch.
 
-A guess from similar wording would sit between the two and is not built.
+Stated is the only tier: a guess from similar wording, or a model's reading of
+the batch, is not built.
 
 ### Attachment folder
 

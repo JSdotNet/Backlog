@@ -196,7 +196,7 @@ that records the usage, or the `.devbook/tech` chapter that registers the techno
 
 | Term | In this repository |
 |---|---|
-| Model provider | Two: Anthropic for the harness, via [Claude Code](../tech/ai-development.md#claude-code), and [Azure AI Foundry](../tech/cloud.md#azure-ai-foundry) for the product |
+| Model provider | Anthropic, for the harness, via [Claude Code](../tech/ai-development.md#claude-code). The product calls no hosted model ([ADR 0083](../arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md)). |
 | Model, inference, next-token prediction, parameters, training | Vendor-side concepts. Nothing here configures them. |
 | Harness | [Claude Code](../tech/ai-development.md#claude-code) |
 | Effort | Not configured. `CLAUDE.md` records that this repository sets no model or effort override. |
