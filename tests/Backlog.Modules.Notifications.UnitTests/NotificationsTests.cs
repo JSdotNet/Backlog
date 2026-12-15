@@ -213,6 +213,62 @@ public sealed class NotificationsTests
         Assert.Equal(NotificationState.Acknowledged, (await _store.GetAsync(id, TestContext.Current.CancellationToken))!.State);
     }
 
+    // --- A viewer acknowledges an alert through its owner (local ADR 0039 §2) -----------
+
+    private static NotificationReply AcknowledgementOf(Guid id, Guid from) =>
+        new(Guid.NewGuid(), id, Owner, from, [], null, Now);
+
+    /// <summary><c>requirements.md</c> — "A viewer acknowledges an alert through its owner",
+    /// scenario "Dismissing an alert on the phone": the owner's gate takes the phone's
+    /// acknowledgement, moves the alert to Acknowledged and records the phone.</summary>
+    [Fact]
+    public async Task Dismissing_an_alert_on_the_phone_marks_it_acknowledged_with_the_phone()
+    {
+        var owner = Owner_();
+        var id = Assert.IsType<Ok<Guid>>((await owner.PublishAsync(Alert(), TestContext.Current.CancellationToken)).Value).Value;
+
+        Assert.IsType<Ok>((await owner.AcknowledgeAsync(AcknowledgementOf(id, Phone), TestContext.Current.CancellationToken)).Value);
+
+        var stored = (await _store.GetAsync(id, TestContext.Current.CancellationToken))!;
+        Assert.Equal(NotificationState.Acknowledged, stored.State);
+        Assert.Equal(Phone, stored.AcknowledgedFromDeviceId);
+        Assert.Null(stored.Answer);
+    }
+
+    /// <summary>Scenario "Dismissed on two devices": the owner takes the first and the second
+    /// changes nothing.</summary>
+    [Fact]
+    public async Task Dismissed_on_two_devices_the_owner_takes_the_first_and_ignores_the_second()
+    {
+        var owner = Owner_();
+        var id = Assert.IsType<Ok<Guid>>((await owner.PublishAsync(Alert(), TestContext.Current.CancellationToken)).Value).Value;
+
+        var first = await owner.AcknowledgeAsync(AcknowledgementOf(id, Phone), TestContext.Current.CancellationToken);
+        _time.Advance(TimeSpan.FromMinutes(1));
+        var second = await owner.AcknowledgeAsync(AcknowledgementOf(id, OtherDesktop), TestContext.Current.CancellationToken);
+
+        Assert.IsType<Ok>(first.Value);
+        Assert.IsType<Ok>(second.Value);
+        var stored = (await _store.GetAsync(id, TestContext.Current.CancellationToken))!;
+        Assert.Equal(Phone, stored.AcknowledgedFromDeviceId);
+        Assert.Equal(Now, stored.SettledAt);
+    }
+
+    /// <summary>Scenario "The alert closed first": the acknowledgement is rejected as closed and
+    /// the alert stays Closed.</summary>
+    [Fact]
+    public async Task The_alert_closed_first_rejects_the_acknowledgement_as_closed()
+    {
+        var owner = Owner_();
+        var id = Assert.IsType<Ok<Guid>>((await owner.PublishAsync(Alert(), TestContext.Current.CancellationToken)).Value).Value;
+        Assert.IsType<Ok>((await owner.CloseAsync(id, "Run finished", TestContext.Current.CancellationToken)).Value);
+
+        var result = await owner.AcknowledgeAsync(AcknowledgementOf(id, Phone), TestContext.Current.CancellationToken);
+
+        Assert.Equal("reply.closed", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal(NotificationState.Closed, (await _store.GetAsync(id, TestContext.Current.CancellationToken))!.State);
+    }
+
     // --- Delivery and replay ----------------------------------------------------------
 
     [Fact]

@@ -20,10 +20,11 @@ public enum NotificationStanding
     /// <summary>An open question that says <c>answerOn: owner</c>: shown, never answered here.</summary>
     OwnerOnly,
 
-    /// <summary>An open alert: there is nothing to answer.</summary>
+    /// <summary>An open alert nobody here dismissed: there is nothing to answer, only Dismiss.</summary>
     Alert,
 
-    /// <summary>A reply made here is still in the outbox.</summary>
+    /// <summary>A reply made here — an answer, or an alert's acknowledgement — is still in the
+    /// outbox.</summary>
     Sending,
 
     /// <summary>A reply made here has reached the sync service and waits for the owner to
@@ -31,7 +32,8 @@ public enum NotificationStanding
     AwaitingOwner,
 
     /// <summary>The owner rejected the last reply made here, with a reason, or cloud sync
-    /// refused to take it; the question is still open, so the phone may reply again.</summary>
+    /// refused to take it; the notification is still open, so the phone may reply, or dismiss,
+    /// again.</summary>
     Rejected,
 
     /// <summary>The owner accepted a reply made on this phone.</summary>
@@ -40,21 +42,25 @@ public enum NotificationStanding
     /// <summary>The owner accepted a reply made on another device.</summary>
     AnsweredElsewhere,
 
-    /// <summary>An alert someone acknowledged.</summary>
-    Acknowledged,
+    /// <summary>The owner took this phone's acknowledgement of an alert.</summary>
+    AcknowledgedHere,
+
+    /// <summary>An alert acknowledged on another device: the owner's own screen, or another
+    /// viewer.</summary>
+    AcknowledgedElsewhere,
 
     /// <summary>The publisher closed it, or its subject ended.</summary>
     Closed
 }
 
 /// <summary>Whether the desktop that owns a notification is running, as far as the phone can
-/// tell from the stamps of its open questions.</summary>
+/// tell from the stamps of its open notifications.</summary>
 public enum OwnerPresence
 {
-    /// <summary>Nothing to read it from: the notification is settled or an alert.</summary>
+    /// <summary>Nothing to read it from: the notification is settled.</summary>
     Unknown,
 
-    /// <summary>The owner pushed an open question within
+    /// <summary>The owner pushed an open notification within
     /// <see cref="NotificationSyncSession.PresenceWindow"/>.</summary>
     Online,
 
@@ -70,7 +76,7 @@ public enum OwnerPresence
 /// <param name="Notification">The notification as its owner pushed it.</param>
 /// <param name="OwnerName">The owner desktop's name, or null from an owner that sends none.</param>
 /// <param name="Presence">Whether the owner is running.</param>
-/// <param name="OwnerSeenAt">The newest stamp of the owner's open questions, or null.</param>
+/// <param name="OwnerSeenAt">The newest stamp of the owner's open notifications, or null.</param>
 /// <param name="Standing">Where it stands for this phone.</param>
 /// <param name="Verdict">The winning answer, the rejection's reason, or the close reason, in words.</param>
 /// <param name="Waiting">The outbox entry still carrying this phone's reply, or null.</param>
@@ -92,6 +98,12 @@ public sealed record PhoneNotification(
 
     /// <summary>Whether the answer controls are drawn: an open question nobody has to wait on.</summary>
     public bool CanAnswer => Standing is NotificationStanding.Answerable or NotificationStanding.Rejected;
+
+    /// <summary>Whether Dismiss is drawn: an open alert with no acknowledgement of this phone's
+    /// on its way — none sent, or the last one turned down (local ADR 0039 §2).</summary>
+    public bool CanDismiss =>
+        Notification.Kind == NotificationKind.Alert
+        && Standing is NotificationStanding.Alert or NotificationStanding.Rejected;
 
     public bool IsOpen => Notification.State == NotificationState.Open;
 }
@@ -128,17 +140,21 @@ public static class NotificationStandings
                     answer is null ? null : AnswerText(notification.AnswerSpec, answer.ChoiceIds, answer.Text, answer.Note));
 
             case NotificationState.Acknowledged:
-                return (NotificationStanding.Acknowledged, null);
+                // The owner records the device it took the acknowledgement from; an owner that
+                // predates the field records none, and took no viewer's acknowledgement either.
+                var acknowledgedHere = deviceId is { } phone && notification.AcknowledgedFromDeviceId == phone;
+                return (acknowledgedHere ? NotificationStanding.AcknowledgedHere : NotificationStanding.AcknowledgedElsewhere, null);
 
             case NotificationState.Closed:
                 return (NotificationStanding.Closed, string.IsNullOrWhiteSpace(notification.CloseReason) ? null : notification.CloseReason);
         }
 
-        if (notification.Kind == NotificationKind.Alert) return (NotificationStanding.Alert, null);
+        if (notification.Kind == NotificationKind.Question && notification.AnswerSpec?.AnswerOn == AnswerOn.Owner)
+            return (NotificationStanding.OwnerOnly, null);
 
-        if (notification.AnswerSpec?.AnswerOn == AnswerOn.Owner) return (NotificationStanding.OwnerOnly, null);
-
-        if (mine.LastOrDefault() is not { } last) return (NotificationStanding.Answerable, null);
+        // An alert's acknowledgement is a reply too, and stands the way an answer does.
+        if (mine.LastOrDefault() is not { } last)
+            return (notification.Kind == NotificationKind.Alert ? NotificationStanding.Alert : NotificationStanding.Answerable, null);
 
         if (queued(last.Id) is { } entry)
         {

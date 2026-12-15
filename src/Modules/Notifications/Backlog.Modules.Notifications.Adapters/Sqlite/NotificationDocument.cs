@@ -37,7 +37,8 @@ internal sealed record NotificationDocument(
     DateTimeOffset? AnswerDeliveredAt,
     NotificationOrigin? Origin = null,
     IReadOnlyList<NotificationAction>? Actions = null,
-    IReadOnlyList<NotificationImage>? Images = null)
+    IReadOnlyList<NotificationImage>? Images = null,
+    Guid? AcknowledgedFromDeviceId = null)
 {
     internal static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -73,7 +74,9 @@ internal sealed record NotificationDocument(
         // Written only when there are some, so a document without actions reads as it always did.
         notification.Actions.Count == 0 ? null : notification.Actions,
         // Likewise the screenshots: a document without them reads as it always did.
-        notification.Images.Count == 0 ? null : notification.Images);
+        notification.Images.Count == 0 ? null : notification.Images,
+        // Written only once an alert is acknowledged; an older row reads as not recorded.
+        notification.AcknowledgedFromDeviceId);
 
     /// <summary>The notification this document holds. Throws <see cref="JsonException"/> for one
     /// that parsed but does not read as a notification — a missing owner, source or title — so the
@@ -118,7 +121,8 @@ internal sealed record NotificationDocument(
         // An action that lost its label or link reads as none, rather than costing the row.
         Actions?.Where(action => action is not null && !string.IsNullOrWhiteSpace(action.Label) && !string.IsNullOrWhiteSpace(action.Link)).ToList(),
         // A screenshot that lost its name or path reads as none, rather than costing the row.
-        Images?.Where(image => image is not null && !string.IsNullOrWhiteSpace(image.Name) && !string.IsNullOrWhiteSpace(image.Path)).ToList());
+        Images?.Where(image => image is not null && !string.IsNullOrWhiteSpace(image.Name) && !string.IsNullOrWhiteSpace(image.Path)).ToList(),
+        AcknowledgedFromDeviceId);
 
     /// <summary>A task subject stored under the context it carried before Tasks and Roadmap
     /// Planning merged into Work reads under the new one (local ADR 0073 §10), so closing a

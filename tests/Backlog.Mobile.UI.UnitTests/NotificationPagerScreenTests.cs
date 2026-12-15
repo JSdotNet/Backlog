@@ -357,7 +357,7 @@ public sealed class NotificationPagerScreenTests
     }
 
     [Fact]
-    public void An_alert_is_in_the_stack_with_no_answer_control()
+    public void An_alert_is_in_the_stack_with_dismiss_and_no_answer_control()
     {
         var (host, _, _) = Phone(TestNotifications.Alert("Remark left on the tech chapter", Now.AddMinutes(-3)));
         using var disposing = host;
@@ -366,6 +366,62 @@ public sealed class NotificationPagerScreenTests
         app.WaitForAssertion(() => Assert.Equal("1 / 1", Position(app)));
         Assert.Equal("Alert", app.Find("[data-testid='notification-kind']").TextContent.Trim());
         Assert.Empty(app.FindAll("[data-testid='notification-answer']"));
+        Assert.NotNull(app.Find("[data-testid='notification-dismiss']"));
+    }
+
+    /// <summary><c>requirements.md</c> — "A viewer acknowledges an alert through its owner",
+    /// scenario "Dismissing an alert on the phone": Dismiss queues one acknowledgement — a reply
+    /// with nothing in it — confirms it, and the alert leaves the stack.</summary>
+    [Fact]
+    public void Dismissing_an_alert_on_the_phone_queues_one_acknowledgement_and_it_leaves_the_stack()
+    {
+        var alert = TestNotifications.Alert("Remark left on the tech chapter", Now.AddMinutes(-30));
+        var (host, service, clock) = Phone(Newer, alert);
+        using var disposing = host;
+        var app = host.Open("notifications");
+        app.WaitForAssertion(() => Assert.Equal(alert.Title, Title(app)));
+
+        app.Find("[data-testid='notification-dismiss']").Click();
+
+        app.WaitForAssertion(() => Assert.Equal(
+            "Dismissed ✓",
+            app.Find("[data-testid='notifications-pager-confirmation']").TextContent.Trim()));
+        clock.Advance(NotificationPager.ConfirmationPause);
+
+        app.WaitForAssertion(() => Assert.Equal(Newer.Title, Title(app)));
+        Assert.Equal("1 / 1", Position(app));
+        app.WaitForAssertion(() => Assert.Single(service.Replies));
+        Assert.Equal(alert.Id, service.Replies[0].NotificationId);
+        Assert.Empty(service.Replies[0].ChoiceIds);
+    }
+
+    /// <summary>Scenario "Refused by cloud sync": the service will not take the acknowledgement,
+    /// so the alert comes back into the stack with the reason, to dismiss again.</summary>
+    [Fact]
+    public void Refused_by_cloud_sync_returns_the_alert_to_the_stack_with_the_reason()
+    {
+        var alert = TestNotifications.Alert("Remark left on the tech chapter", Now.AddMinutes(-30));
+        var (host, service, clock) = Phone(alert);
+        using var disposing = host;
+        service.RefuseReplies = "The reply is not for a notification this owner holds.";
+        var app = host.Open("notifications");
+        app.WaitForAssertion(() => Assert.Equal(alert.Title, Title(app)));
+
+        app.Find("[data-testid='notification-dismiss']").Click();
+        app.WaitForAssertion(() => Assert.NotEmpty(app.FindAll("[data-testid='notifications-pager-confirmation']")));
+        clock.Advance(NotificationPager.ConfirmationPause);
+
+        // Back in the stack: the end screen counts it as still waiting, and going through them
+        // again lands on it with the reason and Dismiss.
+        app.WaitForAssertion(() => Assert.Contains("1 skipped", app.Find("[data-testid='notifications-pager-end']").TextContent, StringComparison.Ordinal));
+        app.Find("[data-testid='notifications-pager-again']").Click();
+
+        app.WaitForAssertion(() => Assert.Contains(
+            "Your dismissal was not sent: The reply is not for a notification this owner holds.",
+            app.Find("[data-testid='notification-rejected']").TextContent,
+            StringComparison.Ordinal));
+        Assert.Equal(alert.Title, Title(app));
+        Assert.NotNull(app.Find("[data-testid='notification-dismiss']"));
     }
 
     [Fact]

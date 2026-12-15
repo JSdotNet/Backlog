@@ -38,5 +38,6 @@ internal sealed class NotificationSnapshots(INotificationRepository repository) 
             notification.CloseReason,
             notification.Answer,
             notification.Origin,
-            notification.Images.Count == 0 ? null : notification.Images);
+            notification.Images.Count == 0 ? null : notification.Images,
+            notification.AcknowledgedFromDeviceId);
 }

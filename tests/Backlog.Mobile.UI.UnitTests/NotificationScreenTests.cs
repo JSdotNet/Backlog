@@ -527,8 +527,10 @@ public sealed class NotificationScreenTests
         Assert.Contains("phone-notification__choices--stack", app.Find("[data-testid='notification-choices']").ClassList);
     }
 
+    /// <summary>An alert takes no answer: its one control is Dismiss, and the owner's presence
+    /// is read for it as for a question, since an acknowledgement waits on the owner too.</summary>
     [Fact]
-    public void An_alert_draws_no_answer_controls()
+    public void An_alert_draws_dismiss_and_no_answer_controls()
     {
         var (host, _, _) = Phone(TestNotifications.Alert("Remark left on “Storage and sync”", Now.AddHours(-1)));
         using var disposing = host;
@@ -540,7 +542,141 @@ public sealed class NotificationScreenTests
         Assert.Equal("1h ago", app.Find("[data-testid='notification-age']").TextContent);
         Assert.Empty(app.FindAll("[data-testid='notification-answer']"));
         Assert.Empty(app.FindAll("[data-testid='notification-standing']"));
-        Assert.Equal("Owned by WORKSTATION-01", app.Find("[data-testid='notification-owner']").TextContent.Trim());
+        Assert.Equal("Dismiss", app.Find("[data-testid='notification-dismiss']").TextContent.Trim());
+        Assert.Equal("Owned by WORKSTATION-01 · online", app.Find("[data-testid='notification-owner']").TextContent.Trim());
+    }
+
+    // --- A viewer acknowledges an alert through its owner (local ADR 0039 §2) ----------
+
+    /// <summary><c>requirements.md</c> — scenario "The owner is offline": the owner stopped
+    /// pushing, so the detail reads "delivers on wake" and the dismissal waits for it.</summary>
+    [Fact]
+    public void The_owner_is_offline_and_a_dismiss_delivers_on_wake()
+    {
+        var clock = Clock();
+        var service = new ScriptedNotificationService();
+        var alert = TestNotifications.Alert("Build failed on main", Now.AddMinutes(-40));
+        service.Publish(alert, Now.AddMinutes(-31), ownerName: "LAPTOP-JS");
+        using var host = ShellHost.Paired(clock: clock, notifications: service);
+        var app = host.Open($"notifications/{alert.Id}");
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='notification-dismiss']")));
+
+        app.Find("[data-testid='notification-dismiss']").Click();
+
+        app.WaitForAssertion(() => Assert.Single(service.Replies));
+        var acknowledgement = service.Replies[0];
+        Assert.Equal(alert.Id, acknowledgement.NotificationId);
+        Assert.Empty(acknowledgement.ChoiceIds);
+        Assert.Null(acknowledgement.Text);
+        Assert.Null(acknowledgement.Note);
+        app.WaitForAssertion(() => Assert.Equal(
+            "Dismissed. It counts once LAPTOP-JS wakes and takes it.",
+            app.Find("[data-testid='notification-standing']").TextContent));
+        Assert.Equal(
+            "Owned by LAPTOP-JS · offline since 09:10, delivers on wake",
+            app.Find("[data-testid='notification-owner']").TextContent.Trim());
+        Assert.Empty(app.FindAll("[data-testid='notification-dismiss']"));
+    }
+
+    /// <summary>Scenario "The phone is offline": the acknowledgement waits in the outbox and
+    /// the detail reads "Sending".</summary>
+    [Fact]
+    public void The_phone_is_offline_and_the_dismiss_waits_in_the_outbox_sending()
+    {
+        var alert = TestNotifications.Alert("Build failed on main", Now.AddMinutes(-5));
+        var (host, service, _) = Phone(alert);
+        using var disposing = host;
+        var app = OpenCard(host);
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='notification-dismiss']")));
+        service.State = InboxServiceState.Unreachable;
+
+        app.Find("[data-testid='notification-dismiss']").Click();
+
+        app.WaitForAssertion(() => Assert.StartsWith(
+            "Sending",
+            app.Find("[data-testid='notification-standing']").TextContent,
+            StringComparison.Ordinal));
+        var entry = Assert.Single(host.Outbox.Entries);
+        Assert.Equal(ReplyOutboxKind.Token, entry.Kind);
+        Assert.Empty(ReplyOutboxKind.Read(entry).ChoiceIds);
+        Assert.Empty(service.Replies);
+    }
+
+    /// <summary>Scenario "The alert closed first": the owner rejects the phone's acknowledgement
+    /// as closed, and the phone shows the alert Closed with the reason.</summary>
+    [Fact]
+    public void The_alert_closed_first_and_every_device_shows_closed()
+    {
+        var alert = TestNotifications.Alert("Build failed on main", Now.AddMinutes(-5));
+        var (host, service, _) = Phone(alert);
+        using var disposing = host;
+        var app = OpenCard(host);
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='notification-dismiss']")));
+        app.Find("[data-testid='notification-dismiss']").Click();
+        app.WaitForAssertion(() => Assert.Single(service.Replies));
+
+        service.Publish(TestNotifications.Closed(alert, "Run finished", Now.AddMinutes(1)), Now.AddMinutes(1), rejected:
+            [new NotificationReplyRejection(service.Replies[0].Id, Guid.NewGuid(), NotificationReplyReasons.Closed, "reply.closed", "The alert was closed, so it takes no acknowledgement.", Now.AddMinutes(1))]);
+        PullAgain(host);
+
+        app.WaitForAssertion(() => Assert.Equal(
+            "Closed · Run finished",
+            app.Find("[data-testid='notification-standing']").TextContent));
+        Assert.Equal("closed", app.Find("[data-testid='notification-card']").GetAttribute("data-standing"));
+        Assert.Empty(app.FindAll("[data-testid='notification-dismiss']"));
+    }
+
+    [Fact]
+    public void The_owner_taking_the_phones_dismiss_reads_acknowledged_on_this_phone()
+    {
+        var alert = TestNotifications.Alert("Build failed on main", Now.AddMinutes(-5));
+        var (host, service, _) = Phone(alert);
+        using var disposing = host;
+        var app = OpenCard(host);
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='notification-dismiss']")));
+        app.Find("[data-testid='notification-dismiss']").Click();
+        app.WaitForAssertion(() => Assert.Single(service.Replies));
+
+        service.Publish(TestNotifications.Acknowledged(alert, host.Credentials.Current!.DeviceId, Now.AddMinutes(1)), Now.AddMinutes(1));
+        PullAgain(host);
+
+        app.WaitForAssertion(() => Assert.Equal(
+            "Acknowledged on this phone",
+            app.Find("[data-testid='notification-standing']").TextContent));
+        Assert.Equal("acknowledged-here", app.Find("[data-testid='notification-card']").GetAttribute("data-standing"));
+    }
+
+    [Fact]
+    public void An_acknowledgement_from_elsewhere_reads_acknowledged_elsewhere()
+    {
+        var alert = TestNotifications.Alert("Build failed on main", Now.AddMinutes(-5));
+        var (host, service, _) = Phone(alert);
+        using var disposing = host;
+        service.Publish(TestNotifications.Acknowledged(alert, TestNotifications.Owner, Now), Now);
+
+        var app = OpenCard(host);
+
+        app.WaitForAssertion(() => Assert.Equal(
+            "Acknowledged elsewhere",
+            app.Find("[data-testid='notification-standing']").TextContent));
+        Assert.Equal("acknowledged-elsewhere", app.Find("[data-testid='notification-card']").GetAttribute("data-standing"));
+        Assert.Empty(app.FindAll("[data-testid='notification-dismiss']"));
+    }
+
+    /// <summary><c>requirements.md</c> — "An alert's actions stay on its owner", scenario "A
+    /// schedule alert on the phone": what an alert offers to open in Backlog never travels, so
+    /// the phone's card offers Dismiss alone.</summary>
+    [Fact]
+    public void A_schedule_alert_with_actions_on_the_owner_offers_dismiss_alone_on_the_phone()
+    {
+        var alert = TestNotifications.Alert("The Schedules Manager is offline", Now.AddMinutes(-5));
+        var (host, _, _) = Phone(alert);
+        using var disposing = host;
+
+        var app = OpenCard(host);
+
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='notification-dismiss']")));
+        Assert.Equal(["Dismiss"], app.FindAll("[data-testid='notification-card'] button").Select(button => button.TextContent.Trim()));
     }
 
     [Fact]
