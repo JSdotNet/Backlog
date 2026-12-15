@@ -199,6 +199,7 @@ public sealed class AnnotationSyncSessionTests
     [InlineData("author over 255")]
     [InlineData("body over 8000")]
     [InlineData("block hash over 128")]
+    [InlineData("quote over 1000")]
     public async Task A_batch_of_nothing_the_service_would_store_is_not_sent(string shape)
     {
         var local = Annotations.Local("Kept here", Noon.AddHours(1));
@@ -212,6 +213,7 @@ public sealed class AnnotationSyncSessionTests
             "author over 255" => local with { Author = new string('w', 256) },
             "body over 8000" => local with { Body = new string('b', 8_001) },
             "block hash over 128" => local with { BlockHash = new string('h', 129) },
+            "quote over 1000" => local with { Quote = new string('q', 1_001) },
             _ => throw new ArgumentOutOfRangeException(nameof(shape), shape, "No such shape."),
         };
 
@@ -303,6 +305,27 @@ public sealed class AnnotationSyncSessionTests
         Assert.Contains("alias of the repository", line.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("A private thought", line.Message, StringComparison.Ordinal);
         Assert.DoesNotContain(line.Properties.Values, value => value?.ToString()?.Contains("A private thought", StringComparison.Ordinal) == true);
+    }
+
+    /// <summary>The quote is the person's own selection, so a remark left out for its
+    /// quote is named by the reason, never by the words.</summary>
+    [Fact]
+    public async Task A_remark_left_out_for_its_quote_is_named_in_a_warning_that_leaves_out_the_quote()
+    {
+        var store = new InMemoryDevbookAnnotationStore();
+        var passage = "a private passage " + new string('q', AnnotationRecordLimits.QuoteLength);
+        store.Seed(Annotations.Local("Kept here", Noon.AddHours(1)) with { Quote = passage });
+        var state = new InMemoryAnnotationSyncStateStore(Mine(Noon, null));
+        var log = new CapturingLogger<AnnotationSyncSession>();
+
+        using var fixture = Fixture.Create(store, state, new FakeTimeProvider(Noon.AddHours(6)), AsTheServiceAnswers, log);
+
+        await fixture.Session.PushAsync(TestContext.Current.CancellationToken);
+
+        var line = Assert.Single(log.Lines);
+        Assert.Contains("quote", line.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("a private passage", line.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(line.Properties.Values, value => value?.ToString()?.Contains("a private passage", StringComparison.Ordinal) == true);
     }
 
     /// <summary>The refusal used to end the exchange before the pull, so a

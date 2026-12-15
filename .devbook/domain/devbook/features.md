@@ -112,9 +112,10 @@ related: [.devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-contai
 ```
 
 Leave a [remark](domain.md#remark) on one block of a chapter while reading it: a
-comment, question, suggestion or flag beside the prose. It is the reader's own,
-kept by the app and synced to their devices, so a chapter on a branch nobody can
-edit still takes one. Resolve it to keep it quiet, or delete it.
+comment, question, suggestion or flag beside the prose, [quoting the words
+selected](requirements.md#requirement-a-remark-keeps-the-passage-the-reader-selected).
+It is the reader's own, synced to their devices, so a chapter on a branch nobody
+can edit still takes one. Resolve it to keep it quiet, or delete it.
 
 ### Review notes in a chapter
 

@@ -7,8 +7,9 @@ namespace Backlog.EndToEndTests;
 
 /// <summary>
 /// A remark on an Architecture chapter in the Devbook can be started from a
-/// selection, written and kept with Enter, and deleted with an ordinary click, at
-/// every window width the Devbook is read at.
+/// selection, keeps the selected words as its quote, is written and kept with
+/// Enter, and deleted with an ordinary click, at every window width the Devbook
+/// is read at.
 ///
 /// <para>The defect this holds down: while the Devbook was a side pane, at a 1689px
 /// window with the pane at its 24rem minimum the margin layout kept its 18rem
@@ -35,8 +36,9 @@ public sealed class DevbookRemarkTests
     /// <summary>
     /// Opens backlog's Architecture › 01 Introduction and Goals in the Devbook,
     /// checks the comment button that floats beside a selection in block 3 is the
-    /// top element where it is drawn, comments on block 3, types a body and keeps
-    /// it with Enter, checks every control the kept remark offers is the top
+    /// top element where it is drawn, presses it to comment on block 3, types a
+    /// body and keeps it with Enter, checks the card quotes the selected words,
+    /// checks every control the kept remark offers is the top
     /// element where it is drawn, and deletes it — Delete as a real click, no
     /// <c>Force</c>.
     /// </summary>
@@ -83,7 +85,6 @@ public sealed class DevbookRemarkTests
                 string.Create(CultureInfo.InvariantCulture, $"viewport {viewportWidth}x{viewportHeight}, the Devbook at the window's width"));
 
             before = await desktop.RemarkIdsAsync();
-            var comment = desktop.ArchitectureChapter.GetByTestId($"markdown-comment-{Block}");
 
             // The button beside a selection: checked, not pressed, since pressing
             // it adds a draft exactly as the corner button below does.
@@ -94,16 +95,19 @@ public sealed class DevbookRemarkTests
             TestContext.Current.SendDiagnosticMessage($"Selection comment: {await desktop.TopmostAtCentreAsync(selectionComment)}");
             await selectionComment.ClickAsync(new LocatorClickOptions { Trial = true, Timeout = 5_000 });
             await evidence.ScreenshotAsync(desktop.Page, "selection-comment");
-            await desktop.Page.EvaluateAsync("() => window.getSelection()?.removeAllRanges()");
-            await Expect(selectionComment).ToBeHiddenAsync();
+            var quoted = await desktop.SelectedQuoteAsync();
 
             // Repeated only while no remark has appeared: the first press can land
             // before the circuit attaches, and every press that lands adds one.
+            // Each try selects the block again, since a press that missed may
+            // have taken the selection with it.
             await Interactive.RepeatAsync(
                 async () =>
                 {
                     if ((await desktop.RemarkIdsAsync()).Except(before).Any()) return;
-                    await comment.ClickAsync();
+                    await desktop.SelectBlockTextAsync(Block);
+                    await Expect(selectionComment).ToBeVisibleAsync();
+                    await selectionComment.ClickAsync();
                 },
                 async () => (await desktop.RemarkIdsAsync()).Except(before).Any(),
                 $"commenting on block {Block}");
@@ -125,6 +129,7 @@ public sealed class DevbookRemarkTests
             await editor.PressAsync("Enter");
 
             await Expect(desktop.Remark(id).Locator(".md-comment__body")).ToHaveTextAsync(body);
+            await Expect(desktop.Remark(id).Locator(".md-comment__quote")).ToHaveTextAsync(quoted);
             TestContext.Current.SendDiagnosticMessage($"layout with the remark kept: {await desktop.RemarkLayoutAsync()}");
             await evidence.ScreenshotAsync(desktop.Page, "remark-saved");
 

@@ -173,7 +173,8 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
         string author,
         string? blockHash = null,
         DevbookAnnotationKind kind = DevbookAnnotationKind.Comment,
-        string? branch = null)
+        string? branch = null,
+        string? quote = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(chapterPath);
         ArgumentOutOfRangeException.ThrowIfNegative(blockIndex);
@@ -197,7 +198,8 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
             now,
             BlockHash: NullIfBlank(blockHash),
             Kind: kind,
-            Branch: branch);
+            Branch: branch,
+            Quote: DevbookAnnotation.QuoteOf(quote));
 
         // What the store now holds, never what was constructed: a caller that
         // goes on to ask for this remark by its chapter path has to be given the
@@ -692,7 +694,8 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
         entry.DeletedAt,
         NullIfBlank(entry.BlockHash),
         DevbookAnnotationKinds.Parse(entry.Kind),
-        DevbookAnnotation.BranchKey(entry.Branch));
+        DevbookAnnotation.BranchKey(entry.Branch),
+        NullIfBlank(entry.Quote));
 
     private static AnnotationDto ToDto(DevbookAnnotation annotation) => new()
     {
@@ -708,6 +711,7 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
         BlockHash = annotation.BlockHash,
         Kind = DevbookAnnotationKinds.Name(annotation.Kind),
         Branch = annotation.Branch,
+        Quote = annotation.Quote,
     };
 
     /// <summary><see cref="Put"/> without the save: the document settled and held
@@ -989,5 +993,10 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
         /// <summary>The branch the remark was left on. Absent, or null, for the
         /// default branch, which is every remark written before the field existed.</summary>
         public string? Branch { get; init; }
+
+        /// <summary>The passage the reader had selected when they left the remark.
+        /// Absent, or null, when nothing was selected, which is every remark written
+        /// before the field existed.</summary>
+        public string? Quote { get; init; }
     }
 }
