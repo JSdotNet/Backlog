@@ -262,17 +262,17 @@
       "jsdotnet.domain": {
         "type": "Project"
       },
-      "jsdotnet.domain.validation": {
+      "jsdotnet.validation": {
         "type": "Project",
         "dependencies": {
           "JSdotNet.Domain": "[1.0.0, )",
           "Microsoft.Extensions.Validation": "[11.0.0, )"
         }
       },
-      "jsdotnet.domain.validation.blazor": {
+      "jsdotnet.validation.blazor": {
         "type": "Project",
         "dependencies": {
-          "JSdotNet.Domain.Validation": "[1.0.0, )",
+          "JSdotNet.Validation": "[1.0.0, )",
           "Microsoft.AspNetCore.Components.Forms": "[11.0.0, )"
         }
       },

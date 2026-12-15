@@ -1101,7 +1101,7 @@
           "Backlog.Infrastructure.AzureFoundry": "[1.0.0, )",
           "Backlog.Modules.Sync": "[1.0.0, )",
           "Backlog.Modules.Sync.Api.Adapters": "[1.0.0, )",
-          "JSdotNet.Domain.Validation": "[1.0.0, )",
+          "JSdotNet.Validation": "[1.0.0, )",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.0, )",
           "Microsoft.AspNetCore.OpenApi": "[11.0.0, )",
           "Microsoft.IdentityModel.JsonWebTokens": "[8.25.0, )",
@@ -1181,7 +1181,7 @@
           "xunit.v3.extensibility.core": "[4.0.4, )"
         }
       },
-      "jsdotnet.domain.validation": {
+      "jsdotnet.validation": {
         "type": "Project",
         "dependencies": {
           "JSdotNet.Domain": "[1.0.0, )",

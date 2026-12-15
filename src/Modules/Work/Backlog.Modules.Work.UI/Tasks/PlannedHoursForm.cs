@@ -1,6 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Tasks;
 using JSdotNet.Domain.Rules;
-using JSdotNet.Domain.Validation;
+using JSdotNet.Validation;
 using Microsoft.Extensions.Validation;
 
 namespace Backlog.Modules.Work.UI.Tasks;

@@ -1,5 +1,5 @@
 using Backlog.Modules.Sync.Abstractions;
-using JSdotNet.Domain.Validation;
+using JSdotNet.Validation;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;
 

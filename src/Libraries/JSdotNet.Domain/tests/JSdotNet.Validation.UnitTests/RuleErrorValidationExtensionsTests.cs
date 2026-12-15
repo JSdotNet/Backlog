@@ -1,6 +1,6 @@
 using JSdotNet.Domain.Results;
 
-namespace JSdotNet.Domain.Validation.UnitTests;
+namespace JSdotNet.Validation.UnitTests;
 
 /// <summary>An <see cref="Error"/> and a <see cref="Result"/> in the shapes validation speaks.</summary>
 public sealed class RuleErrorValidationExtensionsTests

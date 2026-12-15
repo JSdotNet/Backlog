@@ -64,7 +64,7 @@
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
     <!-- The validation bridge: a Work rule surfaced on the editor's forms as [Rule<T>],
          and a save's Error put on the field that carries the rule (local ADR 0079). -->
-    <ProjectReference Include="..\..\..\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Validation.Blazor\JSdotNet.Domain.Validation.Blazor.csproj" />
+    <ProjectReference Include="..\..\..\Libraries\JSdotNet.Domain\src\JSdotNet.Validation.Blazor\JSdotNet.Validation.Blazor.csproj" />
   </ItemGroup>
 
 </Project>
