@@ -47,4 +47,44 @@ internal static class Descriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: "A broken rule comes back as a Result coded by the rule id, which a form or an endpoint can map. An exception stays for an argument no caller should have passed.");
+
+    /// <summary>JSDOM004, on a <c>set</c> accessor of an immutable aggregate or a record nested in one.</summary>
+    public static readonly DiagnosticDescriptor ImmutableSetter = new(
+        id: "JSDOM004",
+        title: "An immutable aggregate has no set accessor",
+        messageFormat: "'{0}' of '{1}' has a set accessor; declare it get-only or private init and return a new version built with 'with'",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "An ImmutableAggregateRoot subtype never changes in place: each transition returns a new version. A set accessor, of any accessibility, would let it change.");
+
+    /// <summary>JSDOM005, on a <c>public</c> or <c>protected</c> <c>init</c> accessor.</summary>
+    public static readonly DiagnosticDescriptor ImmutableOpenInit = new(
+        id: "JSDOM005",
+        title: "An immutable aggregate has no public or protected init accessor",
+        messageFormat: "'{0}' of '{1}' has a {2} init accessor; make it private init so only the type's own members can use 'with' on it",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "An init accessor outside code can reach lets that code build a version of the aggregate with 'with' or an object initializer, past the rules its behaviour checks.");
+
+    /// <summary>JSDOM006, on a field that is not <c>readonly</c>.</summary>
+    public static readonly DiagnosticDescriptor ImmutableWritableField = new(
+        id: "JSDOM006",
+        title: "An immutable aggregate's fields are readonly",
+        messageFormat: "The field '{0}' of '{1}' is not readonly; declare it readonly",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "A field that is not readonly can be written after construction, so the aggregate would change in place.");
+
+    /// <summary>JSDOM007, on a member typed as a mutable collection.</summary>
+    public static readonly DiagnosticDescriptor ImmutableMutableCollection = new(
+        id: "JSDOM007",
+        title: "An immutable aggregate holds no mutable collection",
+        messageFormat: "'{0}' of '{1}' is a {2}, which can change in place; hold an ImmutableArray, an ImmutableList or another System.Collections.Immutable type",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "A list, dictionary, set or array the aggregate holds can be changed through any reference to it, so every version sharing it changes together.");
 }
