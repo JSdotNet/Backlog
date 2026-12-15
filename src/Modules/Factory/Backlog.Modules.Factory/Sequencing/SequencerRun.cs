@@ -87,6 +87,15 @@ public sealed class SequencerRun
     /// when the run reaches the gate again.</summary>
     public Dictionary<string, string> GateQuestions { get; init; } = new(StringComparer.Ordinal);
 
+    /// <summary>The gate visit — its <see cref="GateReachedAt"/> — the project manager hold below was
+    /// read for, or null while none was: a later visit reads the hold afresh (local ADR 0080 §3).</summary>
+    public DateTimeOffset? ProjectManagerHoldFor { get; set; }
+
+    /// <summary>Until when the decision gate the run stands at is held for the repository's
+    /// project manager, who answers it first (local ADR 0080 §3); null when no project manager was
+    /// checked in as the run reached it. While it holds, the gate is routed nowhere else.</summary>
+    public DateTimeOffset? ProjectManagerHoldUntil { get; set; }
+
     /// <summary>Whether the parked-run watch cleared the gate the run parked at and owes it a
     /// resume session — kept until one is queued or refused for good.</summary>
     public bool ResumeDue { get; set; }
@@ -138,7 +147,7 @@ public sealed record SkippedGate(string Step, string Gate, string Condition, str
 /// <param name="Choice">The answer the Personal Validation question gave — <c>approve</c>,
 /// <c>approve-follow-up</c>, <c>revise</c> or <c>reject</c> — or null.</param>
 /// <param name="FollowUpEntryId">The entry Approve + follow-up filed, or null.</param>
-/// <param name="By"><c>person</c>, <c>session</c> or <c>stand-in</c>; null for a fact.</param>
+/// <param name="By"><c>person</c>, <c>session</c>, <c>stand-in</c> or <c>project-manager</c>; null for a fact.</param>
 /// <param name="Provider">The stand-in reviewer's provider, or null.</param>
 /// <param name="Model">The stand-in reviewer's model, or null.</param>
 /// <param name="At">When the answer was recorded.</param>
@@ -181,6 +190,10 @@ public static class SequencerSteps
 
     /// <summary>The reviewer and every merge check answered, at Factory or Dark.</summary>
     public const string ByStandIn = "stand-in";
+
+    /// <summary>The repository's project manager answered, delegated, inside the person's queue
+    /// approval (local ADR 0080 §3).</summary>
+    public const string ByProjectManager = "project-manager";
 
     /// <summary>The engine's three decisions.</summary>
     public const string Approve = "approve";

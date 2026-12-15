@@ -158,7 +158,8 @@ public static class BacklogMcpServerRegistration
             provider.GetService<IAgentSessionSource>(),
             provider.GetService<IDeliveryRunSource>(),
             provider.GetService<INotificationCentre>(),
-            provider.GetService<IRepositoryDirectory>()));
+            provider.GetService<IRepositoryDirectory>(),
+            provider.GetService<IHeldQuestions>()));
         services.TryAddScoped<IQuestionRepositoryReader>(provider => provider.GetRequiredService<McpRepositoryReach>());
 
         return services
@@ -325,7 +326,28 @@ public static class BacklogMcpServerRegistration
                     "The Manager grant answers only an open question a Claude session asked about itself; this one is the person's.");
             }
 
-            return await next(request, cancellationToken).ConfigureAwait(false);
+            // What a project manager answers or decides goes in the digest the person reads (local
+            // ADR 0080 §2–§3): read before the call, written once it succeeded.
+            var digested = McpProjectManagerAccess.RepositoryOf(request.User) is { } managed
+                ? await McpProjectManagerDigestRecording.PrepareAsync(
+                    managed,
+                    name,
+                    arguments,
+                    request.Services?.GetService<IHeldQuestions>(),
+                    request.Services?.GetService<INotificationCentre>(),
+                    (request.Services?.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow(),
+                    cancellationToken).ConfigureAwait(false)
+                : null;
+
+            var result = await next(request, cancellationToken).ConfigureAwait(false);
+
+            if (digested is not null && McpProjectManagerDigestRecording.Confirmed(digested, result) is { } kept)
+            {
+                await McpProjectManagerDigestRecording.RecordAsync(
+                    request.Services?.GetService<IProjectManagerDigest>(), kept, cancellationToken).ConfigureAwait(false);
+            }
+
+            return result;
         };
 
     /// <summary>

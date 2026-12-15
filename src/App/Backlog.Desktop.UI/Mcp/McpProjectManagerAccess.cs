@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using System.Security.Claims;
 using System.Text.Json;
+using Backlog.SharedKernel.Mcp;
 
 namespace Backlog.Desktop.UI.Mcp;
 
@@ -9,7 +10,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// repository, bound to it, and its token carries <see cref="RepositoryClaim"/>, read from the
 /// grant store and never from the token. A caller holding it reaches the fixed list in
 /// <see cref="Tools"/> — the read tools, <c>list_needs_you</c>, <c>list_sessions</c>,
-/// <c>answer_question</c>, <c>decide_gate</c>, <c>transition</c> and its own <c>check_in</c> —
+/// <c>answer_question</c>, <c>decide_gate</c> and <c>list_held_gates</c>, <c>transition</c> and its own <c>check_in</c> —
 /// whatever scopes the grant holds, and nothing else: no <c>start_session</c>, no write beyond
 /// <c>transition</c>.
 /// <para>
@@ -23,7 +24,7 @@ public static class McpProjectManagerAccess
 {
     /// <summary>The claim a token of a grant bound to one repository carries: the repository,
     /// as <c>owner/name</c>.</summary>
-    public const string RepositoryClaim = "backlog_repository";
+    public const string RepositoryClaim = McpGrantClaims.Repository;
 
     /// <summary>How a listed tool names the repository it reaches.</summary>
     internal enum Reach
@@ -70,6 +71,7 @@ public static class McpProjectManagerAccess
         ["list_sessions"] = Reach.RepositoryArgument,
         ["answer_question"] = Reach.Question,
         ["decide_gate"] = Reach.Run,
+        ["list_held_gates"] = Reach.RepositoryArgument,
         ["transition"] = Reach.Entry,
         // Its tick.
         ["check_in"] = Reach.CheckIn,
@@ -80,12 +82,7 @@ public static class McpProjectManagerAccess
 
     /// <summary>The repository <paramref name="user"/>'s grant is bound to, or null for a caller
     /// whose grant names none.</summary>
-    public static string? RepositoryOf(ClaimsPrincipal? user) =>
-        user?.Identity?.IsAuthenticated == true
-        && !string.Equals(user.Identity.AuthenticationType, McpScopePolicies.StaticAuthenticationType, StringComparison.Ordinal)
-        && user.FindFirst(RepositoryClaim)?.Value is { Length: > 0 } repository
-            ? repository.Trim()
-            : null;
+    public static string? RepositoryOf(ClaimsPrincipal? user) => McpGrantClaims.BoundRepositoryOf(user);
 
     /// <summary>Whether <paramref name="user"/> holds a grant bound to one repository.</summary>
     public static bool IsBound(ClaimsPrincipal? user) => RepositoryOf(user) is not null;

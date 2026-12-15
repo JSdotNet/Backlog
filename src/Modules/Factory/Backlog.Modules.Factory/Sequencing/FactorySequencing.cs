@@ -33,6 +33,13 @@ public sealed record SequencerWaitOptions(TimeSpan MaxWait, TimeSpan Poll, TimeS
 /// person says continue — is resumed by a queued session request (§6).
 /// </para>
 /// <para>
+/// A project manager first (local ADR 0080 §3): while one is checked in for the run's repository,
+/// a decision gate the run reaches is held for one of its ticks — no <c>ask</c> question goes out
+/// and no stand-in is asked — and the project manager may decide it through <c>decide_gate</c>,
+/// delegated, only when the run carries the person's queue approval. The person's own answer
+/// still wins whenever it comes.
+/// </para>
+/// <para>
 /// The limits that stop a repository's factory (§7), at an effective Factory or Dark only — below
 /// it the person drives every run: <c>start_run</c> refuses while the repository's open pull
 /// requests are at their limit, and a run that reports <c>blocked</c> pauses the repository once
@@ -54,13 +61,15 @@ public sealed class FactorySequencing(
     IRunResumer? resumer = null,
     IRepositoryPauses? pauses = null,
     IOpenPullRequestCount? openPullRequests = null,
-    IMergeQueueNotices? pauseNotices = null)
+    IMergeQueueNotices? pauseNotices = null,
+    IProjectManagerGates? projectManagers = null)
 {
     private readonly IGateFacts _facts = gateFacts ?? new UnreadableGateFacts();
     private readonly IGateNotices _notices = notices ?? new SilentGateNotices();
     private readonly IRunResumer _resumer = resumer ?? new NoRunResumer();
     private readonly IOpenPullRequestCount _openPullRequests = openPullRequests ?? new UnreadableOpenPullRequestCount();
     private readonly IMergeQueueNotices _pauseNotices = pauseNotices ?? new NoMergeQueueNotices();
+    private readonly IProjectManagerGates _projectManagers = projectManagers ?? new NoProjectManagerGates();
 
     /// <summary>The stage a block reports under, by its phase id, as the flows name them.</summary>
     private static readonly Dictionary<string, string> StageNames = new(StringComparer.Ordinal)
@@ -428,14 +437,45 @@ public sealed class FactorySequencing(
     /// answer — and for Personal Validation records it on the run so its question reads as
     /// decided.
     /// </summary>
-    public async Task<JsonObject> DecideGateAsync(string runId, string gate, string decision, string? note, CancellationToken cancellationToken = default)
+    public Task<JsonObject> DecideGateAsync(string runId, string gate, string decision, string? note, CancellationToken cancellationToken = default) =>
+        DecideGateAsync(runId, gate, decision, note, GateDecider.Session, cancellationToken);
+
+    /// <summary>
+    /// <c>decide_gate</c> as <paramref name="decider"/> gives it. The session records the person's
+    /// words, <c>by: session</c>. A project manager (local ADR 0080 §3) decides only a gate of its
+    /// own repository's run that carries the person's queue approval — never a fixer's, a ship
+    /// block's or work nobody queued, which stay the person's and are refused with
+    /// <c>sequencer.not_queued_work</c> — recorded <c>by: project-manager</c> as delegated,
+    /// "project manager, under your queue approval".
+    /// </summary>
+    public async Task<JsonObject> DecideGateAsync(string runId, string gate, string decision, string? note, GateDecider decider, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(gate);
         ArgumentException.ThrowIfNullOrWhiteSpace(decision);
+        ArgumentNullException.ThrowIfNull(decider);
 
         if (decision is not (SequencerSteps.Approve or SequencerSteps.Revise or SequencerSteps.Decline))
         {
             throw new SequencerRefusal("sequencer.unknown_decision", $"'{decision}' is not a decision: approve, revise or decline.");
+        }
+
+        RunQueueApproval? approval = null;
+
+        if (decider.ProjectManagerOf is { } managed)
+        {
+            // Read before the lock: the queue lives in another context, and the run's place is
+            // checked again under it.
+            var asked = Require(runId);
+
+            if (!SameRepository(asked.Repository, managed))
+            {
+                throw new SequencerRefusal("sequencer.not_its_repository", $"A project manager for {managed} decides only {managed}'s gates; this run is {asked.Repository}'s.");
+            }
+
+            approval = await BestEffortAsync(() => _projectManagers.ApprovalOfAsync(asked.Repository, asked.Worktree, asked.RunId, asked.EntryId, cancellationToken)).ConfigureAwait(false)
+                ?? throw new SequencerRefusal(
+                    "sequencer.not_queued_work",
+                    "A project manager decides a gate only inside work the person queued; this run's session was started from no entry or plan request — a fixer's, a ship block's, or nobody's — so its gate is the person's.");
         }
 
         string? moot = null;
@@ -456,7 +496,9 @@ public sealed class FactorySequencing(
 
             if (run.Decisions.TryGetValue(gate, out var held)) return DecisionAnswer(gate, held);
 
-            var recorded = new GateDecision(decision, note, null, null, SequencerSteps.BySession, null, null, _clock.GetUtcNow());
+            var recorded = approval is null
+                ? new GateDecision(decision, note, null, null, SequencerSteps.BySession, null, null, _clock.GetUtcNow())
+                : new GateDecision(decision, DelegatedNote(note, approval), null, null, SequencerSteps.ByProjectManager, null, null, _clock.GetUtcNow());
             run.Decisions[gate] = recorded;
             run.GateQuestions.Remove(gate, out moot);
             runs.Save(run);
@@ -467,7 +509,7 @@ public sealed class FactorySequencing(
                     run.Worktree,
                     run.RunId,
                     decision == SequencerSteps.Approve ? "approved" : "rejected",
-                    note ?? "Decided in the session's chat.",
+                    approval is null ? note ?? "Decided in the session's chat." : $"by: {SequencerSteps.ByProjectManager} — {recorded.Note}",
                     cancellationToken).ConfigureAwait(false);
             }
 
@@ -482,6 +524,98 @@ public sealed class FactorySequencing(
         if (moot is not null) await BestEffortAsync(() => _notices.CloseAsync(moot, "Answered in the session.", cancellationToken)).ConfigureAwait(false);
 
         return answer;
+    }
+
+    /// <summary>The note a project manager's delegated decision is recorded with: what it rests
+    /// on, then its own words — the line of the entry, plan or chapter that settled it.</summary>
+    internal static string DelegatedNote(string? note, RunQueueApproval approval) =>
+        string.IsNullOrWhiteSpace(note)
+            ? $"{GateDecider.DelegatedNote} ({approval.What})."
+            : $"{GateDecider.DelegatedNote} ({approval.What}): {note.Trim()}";
+
+    /// <summary>
+    /// <c>list_held_gates</c>: the decision gates <paramref name="repository"/>'s runs stand at
+    /// that are held for its project manager now (local ADR 0080 §3) — undecided, inside the hold
+    /// — each with the queue approval it carries, or null where a project manager may not decide
+    /// it: <c>{ gates: [{ runId, gate, kind, entryId, reachedAt, heldUntil, approval }] }</c>.
+    /// </summary>
+    public async Task<JsonObject> ListHeldGatesAsync(string repository, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(repository);
+
+        var now = _clock.GetUtcNow();
+        var gates = new JsonArray();
+
+        foreach (var run in runs.ListOpen())
+        {
+            if (run.Done || !SameRepository(run.Repository, repository)) continue;
+            if (run.ProjectManagerHoldUntil is not { } until || until <= now || run.ProjectManagerHoldFor != HoldKey(run)) continue;
+            if (run.Decisions.ContainsKey(run.Current)) continue;
+
+            string kind;
+
+            try
+            {
+                kind = LaneWalker.GateKind(RequireGate(run, run.Current));
+            }
+            catch (SequencerRefusal)
+            {
+                continue;
+            }
+
+            var approval = await BestEffortAsync(() => _projectManagers.ApprovalOfAsync(run.Repository, run.Worktree, run.RunId, run.EntryId, cancellationToken)).ConfigureAwait(false);
+
+            gates.Add(new JsonObject
+            {
+                ["runId"] = run.RunId,
+                ["gate"] = run.Current,
+                ["kind"] = kind,
+                ["entryId"] = run.EntryId?.ToString("D"),
+                ["reachedAt"] = run.GateReachedAt,
+                ["heldUntil"] = until,
+                ["approval"] = approval is null ? null : new JsonObject { ["what"] = approval.What, ["approvedAt"] = approval.ApprovedAt },
+            });
+        }
+
+        return new JsonObject { ["repository"] = repository.Trim(), ["gates"] = gates };
+    }
+
+    /// <summary>The visit a project manager hold is read for: the run's arrival at its gate.</summary>
+    private static DateTimeOffset HoldKey(SequencerRun run) => run.GateReachedAt ?? DateTimeOffset.MinValue;
+
+    /// <summary>
+    /// Whether the decision gate the run stands at is held for the repository's project manager
+    /// now (local ADR 0080 §3). The first look of a visit asks whether one is checked in and, if
+    /// one is, holds the gate for its tick from the run's arrival; later looks read what was kept.
+    /// A project manager that cannot be read holds nothing.
+    /// </summary>
+    private async Task<bool> HeldForProjectManagerAsync(SequencerRun run, string gate, CancellationToken cancellationToken)
+    {
+        if (run.ProjectManagerHoldFor == HoldKey(run)) return run.ProjectManagerHoldUntil is { } kept && _clock.GetUtcNow() < kept;
+
+        var tick = await BestEffortAsync(() => _projectManagers.TickForAsync(run.Repository, cancellationToken)).ConfigureAwait(false);
+
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var current = Require(run.RunId);
+            if (!StillAt(current, run, gate)) return false;
+
+            if (current.ProjectManagerHoldFor != HoldKey(current))
+            {
+                current.ProjectManagerHoldFor = HoldKey(current);
+                current.ProjectManagerHoldUntil = tick is { } span && span > TimeSpan.Zero
+                    ? (current.GateReachedAt ?? _clock.GetUtcNow()) + span
+                    : null;
+                runs.Save(current);
+            }
+
+            return current.ProjectManagerHoldUntil is { } until && _clock.GetUtcNow() < until;
+        }
+        finally
+        {
+            _gate.Release();
+        }
     }
 
     /// <summary>One look at the gate's answers; null when none has come.</summary>
@@ -522,8 +656,18 @@ public sealed class FactorySequencing(
             _gate.Release();
         }
 
+        // A decision gate goes to the repository's project manager first, held for one of its
+        // ticks (local ADR 0080 §3): nothing routes it onward meanwhile.
+        var heldForManager = !FactGates.Is(kind) && await HeldForProjectManagerAsync(run, gate, cancellationToken).ConfigureAwait(false);
+
         // The waiting question and the facts are read through other contexts, outside the lock.
-        if (kind == SequencerSteps.NotificationAsk) return await AskAnswerAsync(run, gate, gateObject, cancellationToken).ConfigureAwait(false);
+        if (kind == SequencerSteps.NotificationAsk)
+        {
+            // Its question is asked once the hold ends; one asked already is read as before.
+            if (heldForManager && !run.GateQuestions.ContainsKey(gate)) return null;
+
+            return await AskAnswerAsync(run, gate, gateObject, cancellationToken).ConfigureAwait(false);
+        }
         if (FactGates.Is(kind)) return await FactAnswerAsync(run, gate, gateObject, kind, byWatch: false, cancellationToken).ConfigureAwait(false);
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -539,6 +683,9 @@ public sealed class FactorySequencing(
             if (PersonAnswer(record?.Approval, run.GateReachedAt) is { } person) return Record(run, gate, person);
 
             if (kind != SequencerSteps.PersonalValidation || EffectiveLevel(run) < AutonomyLevel.Factory) return null;
+
+            // The stand-in is asked only once the project manager's hold has ended.
+            if (heldForManager) return null;
         }
         finally
         {
@@ -995,6 +1142,7 @@ public sealed class FactorySequencing(
         if (approval?.DecidedAt is not { } decidedAt) return null;
         if (reachedAt is { } since && decidedAt < since) return null;
         if (approval.Note?.TrimStart().StartsWith("by: stand-in", StringComparison.OrdinalIgnoreCase) == true) return null;
+        if (approval.Note?.TrimStart().StartsWith($"by: {SequencerSteps.ByProjectManager}", StringComparison.OrdinalIgnoreCase) == true) return null;
 
         // The question's choice says which of its four answers it was — Revise is recorded
         // rejected with the revise choice — and a desktop decision without one reads by itself.

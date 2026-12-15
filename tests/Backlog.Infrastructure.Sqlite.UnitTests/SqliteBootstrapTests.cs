@@ -21,7 +21,7 @@ public sealed class SqliteBootstrapTests : IDisposable
     /// <summary>Today's order: the change journal's tables, then the stores in the order
     /// <c>AddSqlite</c> registered them — tasks, the roadmap plan, goals, impediments, the
     /// inbox, notifications, knowledge events, event series, and the Sessions context's
-    /// seven — each table before the triggers that journal it.</summary>
+    /// eight — each table before the triggers that journal it.</summary>
     private static readonly string[] TodaysOrder =
     [
         "change_sets", "journal",
@@ -31,6 +31,7 @@ public sealed class SqliteBootstrapTests : IDisposable
         "notifications",
         "events_knowledge_events", "journal:events_knowledge_events", "events_series",
         "claude_api_requests", "model_prices", "session_requests", "waiting_questions", "schedules", "loop_check_ins", "agent_limits",
+        "project_manager_digest",
     ];
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "backlog-bootstrap-" + Guid.NewGuid().ToString("N"));

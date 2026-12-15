@@ -350,6 +350,12 @@ public static class WaitingQuestions
     /// given, else a prose question. Its route is <c>backlog</c> when the person is away
     /// — due at once — and <c>session</c> otherwise, due <paramref name="notifyAfter"/>
     /// from now.
+    /// <para>
+    /// With <paramref name="projectManagerTick"/>, a project manager is checked in for the
+    /// session's repository (local ADR 0080 §3): the question goes to it first and is held from
+    /// the person for that one tick, so it is due no sooner than <c>now + tick</c>. The route is
+    /// still the presence's, and the later of the two times is when it is published.
+    /// </para>
     /// </summary>
     /// <exception cref="ArgumentException">The questions are not one to four dialog
     /// questions, or one open question for prose.</exception>
@@ -359,7 +365,8 @@ public static class WaitingQuestions
         IReadOnlyList<RelayQuestion> questions,
         bool isAway,
         TimeSpan notifyAfter,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        TimeSpan? projectManagerTick = null)
     {
         ArgumentNullException.ThrowIfNull(questions);
 
@@ -391,7 +398,50 @@ public static class WaitingQuestions
             if (away) question.Value = question.Value! with { Route = WaitingQuestionRoute.Backlog, EscalateAt = question.Value.AskedAt };
         });
 
+        if (projectManagerTick is { } tick && tick > TimeSpan.Zero && asked.Value!.EscalateAt < now + tick)
+        {
+            asked.Value = asked.Value with { EscalateAt = now + tick };
+        }
+
         return asked.Value!;
+    }
+
+    /// <summary>
+    /// Records a project manager's answer to question <paramref name="index"/> of a question
+    /// Backlog still holds — InSession, published to nobody (local ADR 0080 §3). Once every
+    /// question has one, the question is Answered and its answers become a Pending delivery, as
+    /// an answer accepted in Backlog does (local ADR 0041 §3). Refused on any other state, on an
+    /// index it does not hold, and on a question already answered.
+    /// </summary>
+    public static WaitingQuestionOutcome AnswerHeld(
+        WaitingQuestion question,
+        int index,
+        RelayAnswer answer,
+        DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(question);
+        ArgumentNullException.ThrowIfNull(answer);
+
+        if (index < 0 || index >= question.Questions.Count)
+            return WaitingQuestionOutcome.Refused(question, "The question holds no such part.");
+        if (question.State != WaitingQuestionState.InSession)
+            return WaitingQuestionOutcome.Refused(question, $"The question is {question.State}, and only a question Backlog still holds takes a project manager's answer here.");
+        if (question.Answers[index] is not null)
+            return WaitingQuestionOutcome.Refused(question, "That question already has its answer.");
+
+        var answers = question.Answers.ToArray();
+        answers[index] = answer;
+
+        var changed = question with { Answers = answers };
+
+        if (answers.Any(given => given is null)) return WaitingQuestionOutcome.Done(changed);
+
+        return WaitingQuestionOutcome.Done(changed with
+        {
+            State = WaitingQuestionState.Answered,
+            EndedAt = now,
+            Delivery = AnswerDeliveryState.Pending
+        });
     }
 
     /// <summary>Why <paramref name="questions"/> cannot be asked as <paramref name="kind"/>,

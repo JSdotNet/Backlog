@@ -11,4 +11,10 @@ public interface IQuestionRepositoryReader
     /// <summary>The repository <paramref name="question"/> belongs to, as <c>owner/name</c>, or
     /// null when it belongs to none this host can name — which no repository's list then holds.</summary>
     Task<string?> RepositoryOfAsync(NotificationView question, CancellationToken cancellationToken = default);
+
+    /// <summary>The repository the Claude session <paramref name="sessionId"/> runs in, as
+    /// <c>owner/name</c>, or null when unknown — what a question Backlog holds for a project
+    /// manager first is read by (local ADR 0080 §3). A host that cannot place a session names none.</summary>
+    Task<string?> RepositoryOfSessionAsync(string? sessionId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<string?>(null);
 }

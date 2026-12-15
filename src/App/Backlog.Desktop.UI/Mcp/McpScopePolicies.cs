@@ -51,7 +51,7 @@ public static class McpScopePolicies
     public const string CallerClaim = McpGrantClaims.Caller;
 
     /// <summary>What a static caller's identity is authenticated as.</summary>
-    public const string StaticAuthenticationType = "mcp-static";
+    public const string StaticAuthenticationType = McpGrantClaims.StaticAuthenticationType;
 
     /// <summary>The policy name for <paramref name="scope"/>: <see cref="Prefix"/> and the scope.</summary>
     public static string PolicyName(string scope) => Prefix + scope;
