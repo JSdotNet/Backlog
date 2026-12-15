@@ -170,8 +170,16 @@ The system SHALL carry day overrides inside the working week of the synced pace 
 #### Scenario: A blocked day reaches the other device
 
 - **Given** two paired devices with sync on
+- **And** the first device keeps a pace of its own
 - **When** the person blocks Friday 9 October on the first device
 - **Then** the second device counts no hours on Friday 9 October
+
+#### Scenario: A blocked day reaches a device that never saved a pace
+
+- **Given** the first device keeps a pace of its own
+- **And** a paired device never saved or pulled one
+- **When** the person blocks Friday 9 October on the first device and the devices sync
+- **Then** the paired device counts no hours on Friday 9 October
 
 #### Scenario: A newer change to the week wins with its overrides
 
