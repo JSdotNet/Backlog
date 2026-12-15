@@ -227,6 +227,7 @@ A direction is set per file. A devbook pane cascades a `DevbookSyncScope` that d
                 <p class="sb-label">A file inheriting from its context — pick, or use the arrows, to state its own</p>
                 <DevbookSyncSelector State="@_inheriting" Editable="true" Label="Sync direction" TestId="devbook-state-sync-inheriting" OnChanged="PickSync" />
                 <p class="sb-state" data-testid="devbook-state-sync-picked">@_syncPicked</p>
+                <p class="sb-state" data-testid="devbook-state-sync-picks">@($"Picks raised: {_syncPicks}")</p>
             </div>
             <div class="sb-stack">
                 <p class="sb-label">A file stating its own</p>
@@ -302,11 +303,15 @@ Derive the folder rather than asking for it: `DevbookFolders.FromPath` answers f
 
     private string _syncPicked = "Nothing picked yet.";
 
+    /// <summary>How many picks the picker raised, so a held arrow can be seen to raise one.</summary>
+    private int _syncPicks;
+
     /// <summary>What a host does with a pick: write it, and read the block back.
     /// Here the read-back is the state held on the page.</summary>
     private Task PickSync(string? direction)
     {
         _inheriting = Restate(InheritedPush, direction);
+        _syncPicks++;
         _syncPicked = direction is null ? "Picked: inherit (the line is removed)." : $"Picked: sync: {direction}";
         return Task.CompletedTask;
     }

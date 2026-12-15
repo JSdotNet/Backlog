@@ -17,6 +17,8 @@ related: [.devbook/domain/brain/domain.md#knowledge-note]
 > Brain declares. The planning fields it carries as any devbook chapter are
 > [Devbook's](../devbook/domain.invariants.md#shared-value-objects).
 
+Not yet built, so not an invariant: a note's `updated_at` moving forward on every change. No code keeps the time, and the note's file carries none.
+
 ### Invariant: A note sits in one area
 
 ```meta
@@ -34,22 +36,13 @@ Enforced at: `BrainCorpusProfile.NoteSitsInOneArea` (`brain.knowledge-note.note-
 
 ```meta
 type: invariant
+tests: unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.CrossLinkingTests.A_link_is_written_into_the_note_and_kept_nowhere_else
 ```
 
 A note's links to tasks and to other notes change only through the note.
 Even [Cross-Linking](#cross-linking) changes them by writing into the note, never by keeping a link anywhere else.
 
-Enforced at: open
-
-### Invariant: The change time moves forward
-
-```meta
-type: invariant
-```
-
-A note's `updated_at` moves forward on every change.
-
-Enforced at: open
+Enforced at: `BrainNoteLinks.Append()`, the app's one link write, which takes the note's text, answers its next text and keeps nothing of its own
 
 ### Invariant: An area is one plain folder, declared once
 
