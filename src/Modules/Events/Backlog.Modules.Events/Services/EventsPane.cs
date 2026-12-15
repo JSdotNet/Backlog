@@ -203,11 +203,14 @@ internal sealed partial class EventsPane(
         {
             Ok<KnowledgeEvent>(var added) => await SavedAsync(added).ConfigureAwait(false),
             Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<KnowledgeEventDto>> SavedAsync(KnowledgeEvent added)
         {
-            if (added.SetSeries(seriesId) is Error refused) return refused;
+            var refusedVerdict = added.SetSeries(seriesId);
+            if (refusedVerdict is Error refused) return refused;
+            if (refusedVerdict is Failure refusedFailure) return refusedFailure;
 
             await events.SaveAsync(added, cancellationToken).ConfigureAwait(false);
             saved?.Raise();
@@ -228,17 +231,21 @@ internal sealed partial class EventsPane(
         {
             Ok<KnowledgeEvent>(var added) => await FilledAsync(added).ConfigureAwait(false),
             Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<KnowledgeEventDto>> FilledAsync(KnowledgeEvent added)
         {
-            if (Fill(added, request) is Error filledError) return filledError;
+            var filledErrorVerdict = Fill(added, request);
+            if (filledErrorVerdict is Error filledError) return filledError;
+            if (filledErrorVerdict is Failure filledErrorFailure) return filledErrorFailure;
 
             var joined = await SeriesNamedAsync(request.SeriesName, cancellationToken).ConfigureAwait(false);
             return joined switch
             {
                 Ok<(EventSeries Series, bool IsNew)?>(var seriesNamed) => await SavedAsync(added, seriesNamed).ConfigureAwait(false),
                 Error error => error,
+                Failure failure => failure,
             };
         }
 
@@ -253,7 +260,9 @@ internal sealed partial class EventsPane(
                 if (seriesNamed is { } named)
                 {
                     // Nothing refuses a series, so this is checked before the new one is saved.
-                    if (added.SetSeries(named.Series.Id) is Error refused) return refused;
+                    var refusedVerdict = added.SetSeries(named.Series.Id);
+                    if (refusedVerdict is Error refused) return refused;
+                    if (refusedVerdict is Failure refusedFailure) return refusedFailure;
 
                     if (named.IsNew)
                     {
@@ -306,7 +315,7 @@ internal sealed partial class EventsPane(
             return Result.Failure(EventsErrors.KnowledgeEventNotFound(id));
 
         var removed = found.Remove();
-        if (removed is Error) return removed;
+        if (removed is Error or Failure) return removed;
 
         await events.SaveAsync(found, cancellationToken).ConfigureAwait(false);
         saved?.Raise();
@@ -329,7 +338,9 @@ internal sealed partial class EventsPane(
             if (await events.GetAsync(id, cancellationToken).ConfigureAwait(false) is not { } loaded)
                 return EventsErrors.KnowledgeEventNotFound(id);
 
-            if (ApplyPlace(loaded, place) is Error error) return error;
+            var errorVerdict = ApplyPlace(loaded, place);
+            if (errorVerdict is Error error) return error;
+            if (errorVerdict is Failure errorFailure) return errorFailure;
 
             await SaveOnlyAsync(loaded, cancellationToken).ConfigureAwait(false);
             found = loaded;
@@ -436,6 +447,7 @@ internal sealed partial class EventsPane(
                 {
                     Ok<KeyDate>(var madeOne) => Added(madeOne),
                     Error error => error,
+                    Failure { Error: var error } => error,
                 };
                 if (refused is { } failed) return failed;
             }
@@ -475,6 +487,7 @@ internal sealed partial class EventsPane(
         {
             Ok<EventSeries>(var started) => await SavedAsync(started).ConfigureAwait(false),
             Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<EventSeriesDto>> SavedAsync(EventSeries started)
@@ -534,6 +547,7 @@ internal sealed partial class EventsPane(
             // Loaded again: filing waits on Tasks, and a change saved elsewhere meanwhile is kept.
             Ok<string>(var taskId) => await ChangeAsync(id, e => e.LinkTask(EventTaskLink.Create(taskId, TaskPurpose.Prep)), cancellationToken).ConfigureAwait(false),
             Error error => error,
+            Failure failure => failure,
         };
     }
 
@@ -563,6 +577,7 @@ internal sealed partial class EventsPane(
     private async Task<Result<KnowledgeEventDto>> SaveAsync(KnowledgeEvent changed, Result outcome, CancellationToken cancellationToken, Func<KnowledgeEvent, Task>? afterSave = null)
     {
         if (outcome is Error error) return error;
+        if (outcome is Failure outcomeFailure) return outcomeFailure;
 
         using var mark = BeginWrite();
 
@@ -751,8 +766,11 @@ internal sealed partial class EventsPane(
         if (await events.GetAsync(id, cancellationToken).ConfigureAwait(false) is not { } current) return null;
 
         var before = current.Place;
-        if (current.RecordLookup(address, answer.Lookup, answer.Point) is Error error)
+        var recorded = current.RecordLookup(address, answer.Lookup, answer.Point);
+        if (recorded is Error error)
             throw new InvalidOperationException($"A geocode answer carries a point exactly when it placed the address ({error.Code}).");
+        if (recorded is Failure { Error: var firstError })
+            throw new InvalidOperationException($"A geocode answer carries a point exactly when it placed the address ({firstError.Code}).");
 
         if (current.Place != before) await SaveOnlyAsync(current, cancellationToken).ConfigureAwait(false);
         return current;
@@ -902,6 +920,7 @@ internal sealed partial class EventsPane(
         {
             Ok<EventDate>(var made) => Result.Success<EventDate?>(made),
             Error error => Result.Failure<EventDate?>(error),
+            Failure failure => failure,
         };
     }
 
@@ -911,19 +930,19 @@ internal sealed partial class EventsPane(
     private static Result Fill(KnowledgeEvent e, NewKnowledgeEventDto request)
     {
         var dated = ApplyTypedDates(e, request.Start, request.End);
-        if (dated is Error) return dated;
+        if (dated is Error or Failure) return dated;
 
         var placed = ApplyPlace(e, request.Place);
-        if (placed is Error) return placed;
+        if (placed is Error or Failure) return placed;
 
         var costed = ApplyCost(e, request.Cost);
-        if (costed is Error) return costed;
+        if (costed is Error or Failure) return costed;
 
         var linked = e.SetLink(request.Link);
-        if (linked is Error) return linked;
+        if (linked is Error or Failure) return linked;
 
         var learning = e.SetWhatToLearn(request.WhatToLearn);
-        if (learning is Error) return learning;
+        if (learning is Error or Failure) return learning;
 
         return e.SetTicket(request.Ticket);
     }
@@ -937,6 +956,7 @@ internal sealed partial class EventsPane(
         {
             Ok<EventDate?>(var fromDate) => Until(fromDate),
             Error error => error,
+            Failure failure => failure,
         };
 
         Result Until(EventDate? fromDate)
@@ -946,6 +966,7 @@ internal sealed partial class EventsPane(
             {
                 Ok<EventDate?>(var toDate) => e.SetDates(fromDate, toDate, fromDate is null ? null : DateSource.Typed),
                 Error error => error,
+                Failure failure => failure,
             };
         }
     }
@@ -964,6 +985,7 @@ internal sealed partial class EventsPane(
         {
             Ok<Address>(var madeAddress) => Placed(madeAddress),
             Error error => error,
+            Failure failure => failure,
         };
 
         Result Placed(Address? address)
@@ -973,6 +995,7 @@ internal sealed partial class EventsPane(
             {
                 Ok<Place>(var placed) => e.SetPlace(placed),
                 Error error => error,
+                Failure failure => failure,
             };
         }
     }
@@ -987,6 +1010,7 @@ internal sealed partial class EventsPane(
         {
             Ok<Cost>(var priced) => e.SetCost(priced),
             Error error => error,
+            Failure failure => failure,
         };
     }
 
@@ -1011,6 +1035,7 @@ internal sealed partial class EventsPane(
         {
             Ok<EventSeries>(var newSeries) => Result.Success<(EventSeries, bool)?>((newSeries, true)),
             Error error => Result.Failure<(EventSeries, bool)?>(error),
+            Failure failure => failure,
         };
     }
 

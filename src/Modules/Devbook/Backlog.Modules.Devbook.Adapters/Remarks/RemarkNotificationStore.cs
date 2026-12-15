@@ -131,6 +131,7 @@ public sealed partial class RemarkNotificationStore(
 
             var published = await notifications.PublishAsync(Draft(remark)).ConfigureAwait(false);
             if (published is Error error) AlertNotRaised(_logger, remark.Id, error.Message);
+            if (published is Failure { Error: var firstError }) AlertNotRaised(_logger, remark.Id, firstError.Message);
         }
         catch (Exception exception)
         {
@@ -172,6 +173,7 @@ public sealed partial class RemarkNotificationStore(
 
             var closed = await notifications.CloseForSubjectAsync(Subject(id), DevbookNotificationSubjects.ResolvedReason).ConfigureAwait(false);
             if (closed is Error error) NotificationsNotClosed(_logger, id, error.Message);
+            if (closed is Failure { Error: var firstError }) NotificationsNotClosed(_logger, id, firstError.Message);
         }
         catch (Exception exception)
         {

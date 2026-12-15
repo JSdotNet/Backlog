@@ -160,7 +160,7 @@ public sealed class ClearTools(
         if (notification.Kind == NotificationKind.Alert)
         {
             var acknowledged = await centre!.AcknowledgeAsync(notification.Id, cancellationToken).ConfigureAwait(false);
-            return acknowledged is Error refused ? Settlement.Skipped(SkipOf(refused)) : Settlement.Settled(AcknowledgedOutcome);
+            return acknowledged switch { Error refused => Settlement.Skipped(SkipOf(refused)), Failure { Error: var refused } => Settlement.Skipped(SkipOf(refused)), _ => Settlement.Settled(AcknowledgedOutcome) };
         }
 
         if (!includeQuestions) return Settlement.Skipped(QuestionNotIncluded);
@@ -170,7 +170,7 @@ public sealed class ClearTools(
         if (await IsWaitingInSessionAsync(notification, cancellationToken).ConfigureAwait(false)) return Settlement.Skipped(WaitingInSession);
 
         var closed = await notifications.CloseAsync(notification.Id, closeReason, cancellationToken).ConfigureAwait(false);
-        return closed is Error error ? Settlement.Skipped(SkipOf(error)) : Settlement.Settled(ClosedOutcome);
+        return closed switch { Error error => Settlement.Skipped(SkipOf(error)), Failure { Error: var error } => Settlement.Skipped(SkipOf(error)), _ => Settlement.Settled(ClosedOutcome) };
     }
 
     /// <summary>Whether <paramref name="notification"/> is a question a run's gate waits on: a

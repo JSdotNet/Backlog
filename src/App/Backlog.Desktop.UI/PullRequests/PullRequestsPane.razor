@@ -887,6 +887,7 @@
                 // Qualified: this component's own Ok is a check-state constant.
                 global::JSdotNet.Domain.Results.Ok => ToastMessage.Info(done, "pull-requests-act-done"),
                 Error error => ToastMessage.Error(error.Message, "pull-requests-act-failed"),
+                Failure { Error: var error } => ToastMessage.Error(error.Message, "pull-requests-act-failed"),
             });
 
             // A merge — now, or by auto-merge while the reader looks elsewhere — is

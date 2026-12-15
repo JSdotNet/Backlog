@@ -43,6 +43,11 @@ internal static partial class SessionSubjectEnds
             {
                 NotificationsNotClosed(logger, subject.Type, subject.Id, error.Message);
             }
+
+            if (closed is Failure { Error: var firstError })
+            {
+                NotificationsNotClosed(logger, subject.Type, subject.Id, firstError.Message);
+            }
         }
         catch (Exception exception)
         {

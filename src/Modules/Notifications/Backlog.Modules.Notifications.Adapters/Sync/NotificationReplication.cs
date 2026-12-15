@@ -127,6 +127,7 @@ public sealed class NotificationReplication : INotificationReplication
         {
             Ok<NotificationAnswer> => NotificationReplyResult.Accepted,
             Error refusal => Refused(refusal),
+            Failure { Error: var refusal } => Refused(refusal),
         };
     }
 
@@ -135,7 +136,7 @@ public sealed class NotificationReplication : INotificationReplication
         if (_owner is null) return OwnedElsewhereOutcome.NotKept;
 
         var closed = await _owner.CloseAsync(notificationId, OwnedElsewhereReason, cancellationToken).ConfigureAwait(false);
-        return closed is Error ? OwnedElsewhereOutcome.NotClosed : OwnedElsewhereOutcome.Closed;
+        return closed is Error or Failure ? OwnedElsewhereOutcome.NotClosed : OwnedElsewhereOutcome.Closed;
     }
 
     private static NotificationReplyResult Refused(Error error) =>

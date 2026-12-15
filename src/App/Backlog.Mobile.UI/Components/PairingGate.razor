@@ -115,6 +115,12 @@
                 return;
             }
 
+            if (result is Failure { Error: var firstError })
+            {
+                _pairingError = firstError.Message;
+                return;
+            }
+
             _pairingCode = string.Empty;
 
             // What waited through the old pairing, or through none, goes now:

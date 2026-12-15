@@ -27,16 +27,25 @@ internal sealed class KnowledgeEvents(
         {
             Ok<KnowledgeEvent>(var knowledgeEvent) => await SpottedAsync(knowledgeEvent).ConfigureAwait(false),
             Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<SpottedKnowledgeEventDto>> SpottedAsync(KnowledgeEvent knowledgeEvent)
         {
-            if (knowledgeEvent.SetLink(request.Link) is Error linkRefused) return linkRefused;
-            if (SetFoundDates(knowledgeEvent, request.Start, request.End) is Error datesRefused) return datesRefused;
-            if (knowledgeEvent.SetPlace(PlaceOf(request.Place)) is Error placeRefused) return placeRefused;
+            var linkRefusedVerdict = knowledgeEvent.SetLink(request.Link);
+            if (linkRefusedVerdict is Error linkRefused) return linkRefused;
+            if (linkRefusedVerdict is Failure linkRefusedFailure) return linkRefusedFailure;
+            var datesRefusedVerdict = SetFoundDates(knowledgeEvent, request.Start, request.End);
+            if (datesRefusedVerdict is Error datesRefused) return datesRefused;
+            if (datesRefusedVerdict is Failure datesRefusedFailure) return datesRefusedFailure;
+            var placeRefusedVerdict = knowledgeEvent.SetPlace(PlaceOf(request.Place));
+            if (placeRefusedVerdict is Error placeRefused) return placeRefused;
+            if (placeRefusedVerdict is Failure placeRefusedFailure) return placeRefusedFailure;
 
             var (seriesId, started) = await SeriesForAsync(request, cancellationToken).ConfigureAwait(false);
-            if (knowledgeEvent.SetSeries(seriesId) is Error seriesRefused) return seriesRefused;
+            var seriesRefusedVerdict = knowledgeEvent.SetSeries(seriesId);
+            if (seriesRefusedVerdict is Error seriesRefused) return seriesRefused;
+            if (seriesRefusedVerdict is Failure seriesRefusedFailure) return seriesRefusedFailure;
 
             await events.SaveAsync(knowledgeEvent, cancellationToken).ConfigureAwait(false);
             saved?.Raise();

@@ -523,6 +523,7 @@ public sealed partial class QuestionRelay : IQuestionRelay
         {
             Ok<WaitingQuestion>(var question) => QuestionRelayResult.Of(question),
             Error error => QuestionRelayResult.Refused(error.Code, error.Message),
+            Failure { Error: var error } => QuestionRelayResult.Refused(error.Code, error.Message),
         };
 
     /// <summary>Completes and drops the completion source a held wait on <paramref name="id"/> awaits.</summary>
@@ -573,6 +574,7 @@ public sealed partial class QuestionRelay : IQuestionRelay
                 {
                     Ok<Guid>(var notificationId) => Added(notificationId),
                     Error refused => await PostponedAsync(refused).ConfigureAwait(false),
+                    Failure { Error: var refused } => await PostponedAsync(refused).ConfigureAwait(false),
                 };
                 if (failure is { } failed) return failed;
             }
@@ -655,6 +657,11 @@ public sealed partial class QuestionRelay : IQuestionRelay
             {
                 QuestionNotificationNotClosed(_logger, question.NotificationIds[i], question.Id, error.Message);
             }
+
+            if (closed is Failure { Error: var firstError })
+            {
+                QuestionNotificationNotClosed(_logger, question.NotificationIds[i], question.Id, firstError.Message);
+            }
         }
     }
 
@@ -664,6 +671,7 @@ public sealed partial class QuestionRelay : IQuestionRelay
         {
             var closed = await notifications.CloseAsync(notificationId, reason, cancellationToken).ConfigureAwait(false);
             if (closed is Error error) NotificationNotClosed(_logger, notificationId, error.Message);
+            if (closed is Failure { Error: var firstError }) NotificationNotClosed(_logger, notificationId, firstError.Message);
         }
     }
 

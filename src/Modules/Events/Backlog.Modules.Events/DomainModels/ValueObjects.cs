@@ -37,9 +37,12 @@ public sealed record EventDate : IValueObject
     /// <summary>An event date. Refused for a time with no offset
     /// (<see cref="TimeCarriesItsOffset"/>); an offset with no time is kept, since no rule forbids it.</summary>
     public static Result<EventDate> Create(DateOnly date, TimeOnly? time, TimeSpan? utcOffset) =>
-        TimeCarriesItsOffset.Enforce((time, utcOffset)) is Error refused
-            ? refused
-            : new EventDate(date, time, utcOffset);
+        TimeCarriesItsOffset.Enforce((time, utcOffset)) switch
+        {
+            Error refused => refused,
+            Failure failure => failure,
+            _ => new EventDate(date, time, utcOffset),
+        };
 }
 
 /// <summary>
@@ -125,14 +128,18 @@ public sealed record Place : IValueObject
 
         var trimmed = string.IsNullOrWhiteSpace(venue) ? null : venue.Trim();
 
-        if (VenueOrOnline.Enforce((trimmed, online, address)) is Error neither) return neither;
+        var neitherVerdict = VenueOrOnline.Enforce((trimmed, online, address));
+        if (neitherVerdict is Error neither) return neither;
+        if (neitherVerdict is Failure neitherFailure) return neitherFailure;
 
         if (online)
         {
-            return OnlineHasNoAddress.Enforce((address, lookup, point)) is Error both ? both : Online;
+            return OnlineHasNoAddress.Enforce((address, lookup, point)) switch { Error both => both, Failure failure => failure, _ => Online };
         }
 
-        if (PointWhenPlaced.Enforce((address, lookup, point)) is Error mismatch) return mismatch;
+        var mismatchVerdict = PointWhenPlaced.Enforce((address, lookup, point));
+        if (mismatchVerdict is Error mismatch) return mismatch;
+        if (mismatchVerdict is Failure mismatchFailure) return mismatchFailure;
 
         return new Place(trimmed, isOnline: false, address, lookup, point);
     }
@@ -178,7 +185,7 @@ public sealed record Address : IValueObject
     {
         var address = new Address(Part(street), Part(postcode), Part(town), Part(country));
 
-        return HasAPart.Enforce(address) is Error refused ? refused : address;
+        return HasAPart.Enforce(address) switch { Error refused => refused, Failure failure => failure, _ => address };
     }
 
     private static string? Part(string? part) => string.IsNullOrWhiteSpace(part) ? null : part.Trim();
@@ -213,9 +220,12 @@ public sealed record MapPoint : IValueObject
     /// 180, bounds included, and for a coordinate that is not a number
     /// (<see cref="LiesOnTheGlobe"/>).</summary>
     public static Result<MapPoint> Create(double latitude, double longitude) =>
-        LiesOnTheGlobe.Enforce((latitude, longitude)) is Error refused
-            ? refused
-            : new MapPoint(latitude, longitude);
+        LiesOnTheGlobe.Enforce((latitude, longitude)) switch
+        {
+            Error refused => refused,
+            Failure failure => failure,
+            _ => new MapPoint(latitude, longitude),
+        };
 }
 
 /// <summary>
@@ -247,7 +257,7 @@ public sealed record KeyDate : IValueObject
     {
         var trimmed = label?.Trim() ?? string.Empty;
 
-        return HasALabel.Enforce(trimmed) is Error refused ? refused : new KeyDate(date, trimmed);
+        return HasALabel.Enforce(trimmed) switch { Error refused => refused, Failure failure => failure, _ => new KeyDate(date, trimmed) };
     }
 }
 
@@ -284,7 +294,7 @@ public sealed record Cost : IValueObject
     {
         var code = currency?.Trim().ToUpperInvariant() ?? string.Empty;
 
-        return NotNegativeWithCurrency.Enforce((amount, code)) is Error refused ? refused : new Cost(amount, code);
+        return NotNegativeWithCurrency.Enforce((amount, code)) switch { Error refused => refused, Failure failure => failure, _ => new Cost(amount, code) };
     }
 }
 

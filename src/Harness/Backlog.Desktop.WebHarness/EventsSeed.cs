@@ -228,5 +228,6 @@ internal static class EventsSeed
     {
         Ok<T>(var value) => value,
         Error error => throw new InvalidOperationException($"The events seed is not valid: {error}"),
+        Failure { Error: var error } => throw new InvalidOperationException($"The events seed is not valid: {error}"),
     };
 }

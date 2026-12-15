@@ -33,6 +33,7 @@ public sealed class RepositoryMergeQueueActs(IPullRequests pullRequests, IBranch
         {
             Ok => null,
             Error error => error.Message,
+            Failure { Error: var error } => error.Message,
         };
     }
 
@@ -52,5 +53,6 @@ public sealed class RepositoryMergeQueueActs(IPullRequests pullRequests, IBranch
         {
             Ok<PullRequestReference> opened => (opened.Value.Number, null),
             Error error => (null, error.Message),
+            Failure { Error: var error } => (null, error.Message),
         };
 }

@@ -155,6 +155,7 @@ internal static partial class ValidationQuestions
                         ["armed"] = false
                     },
                     Error error => NotPublished(error),
+                    Failure { Error: var error } => NotPublished(error),
                 };
 
                 if (question is not null) run[Key] = question;
@@ -176,6 +177,11 @@ internal static partial class ValidationQuestions
                     if (closed is Error error)
                     {
                         QuestionNotClosed(logger, runId, error.Message);
+                    }
+
+                    if (closed is Failure { Error: var firstError })
+                    {
+                        QuestionNotClosed(logger, runId, firstError.Message);
                     }
 
                     asked!["closed"] = true;

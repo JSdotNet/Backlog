@@ -696,6 +696,9 @@ internal sealed class FakeInboxItems : IInboxItems
                 case Error refused:
                     failed.Add(new InboxBatchFailureDto(id, refused));
                     break;
+                case Failure { Error: var firstRefused }:
+                    failed.Add(new InboxBatchFailureDto(id, firstRefused));
+                    break;
             }
         }
 
@@ -1262,7 +1265,7 @@ internal sealed class FakeInboxItems : IInboxItems
     /// recording transcription worker appending a transcript and taking the file off.</summary>
     public void Rewrite(Guid itemId, Func<InboxItemDto, InboxItemDto> change)
     {
-        if (Update(itemId, change).Result.Value is Error) throw new InvalidOperationException($"No seeded item {itemId}.");
+        if (Update(itemId, change).Result.Value is Error or Failure) throw new InvalidOperationException($"No seeded item {itemId}.");
     }
 
     public async Task<Result> RetryAttachmentAsync(Guid id, Guid attachmentId, CancellationToken cancellationToken = default)

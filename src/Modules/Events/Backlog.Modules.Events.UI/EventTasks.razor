@@ -109,6 +109,7 @@
             {
                 Ok<KnowledgeEventDto>(var filed) => FiledAsync(filed),
                 Error error => Refused(error),
+                Failure { Error: var error } => Refused(error),
             });
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -148,6 +149,7 @@
             {
                 Ok<KnowledgeEventDto>(var linked) => LinkedAsync(linked),
                 Error error => Refused(error),
+                Failure { Error: var error } => Refused(error),
             });
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

@@ -352,6 +352,7 @@ public sealed partial class McpAccessDesk : IAgentGrants
         {
             var published = await _notifications.PublishAsync(draft, cancellationToken).ConfigureAwait(false);
             if (published is Error error) LogDelegationNotificationNotPublished(_log, what, target.Id, error.Code);
+            if (published is Failure { Error: var firstError }) LogDelegationNotificationNotPublished(_log, what, target.Id, firstError.Code);
         }
 #pragma warning disable CA1031 // The grant stands without its notification; the page shows it.
         catch (Exception ex)

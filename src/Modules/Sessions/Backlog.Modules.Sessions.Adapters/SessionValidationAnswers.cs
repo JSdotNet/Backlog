@@ -106,6 +106,7 @@ public sealed partial class SessionValidationAnswers(
         {
             Ok<Guid>(var followUpId) => followUpId,
             Error error => NotFiled(error),
+            Failure { Error: var error } => NotFiled(error),
         };
 
         Guid? NotFiled(Error error)

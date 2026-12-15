@@ -193,7 +193,7 @@ internal sealed partial class HarvestTaskPolicy(
                 if (await talkNotes.FileIntoBrainAsync(noteId, token).ConfigureAwait(false) is not { } filed) continue;
 
                 var brain = NoteLink.Create(NoteLinkKind.Brain, filed.Path, filed.Title);
-                if (harvested.ReplaceNoteLink(talk, brain) is Error) continue;
+                if (harvested.ReplaceNoteLink(talk, brain) is Error or Failure) continue;
                 moved.Add((noteId, talk, brain));
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -230,6 +230,7 @@ internal sealed partial class HarvestTaskPolicy(
                 {
                     Ok => true,
                     Error refused => NotRestored(refused),
+                    Failure { Error: var refused } => NotRestored(refused),
                 };
             }
 
@@ -249,7 +250,7 @@ internal sealed partial class HarvestTaskPolicy(
         {
             try
             {
-                if (await talkNotes.ArchiveAsync(noteId, CancellationToken.None).ConfigureAwait(false) is Error)
+                if (await talkNotes.ArchiveAsync(noteId, CancellationToken.None).ConfigureAwait(false) is Error or Failure)
                     LogTalkNoteNotArchived(_log, null, noteId, harvested.Id);
             }
 #pragma warning disable CA1031 // Best effort: the note is in the Brain and linked there; a fault leaves it in the Inbox too.
@@ -285,7 +286,7 @@ internal sealed partial class HarvestTaskPolicy(
 
         if (await events.GetAsync(due.Id, cancellationToken).ConfigureAwait(false) is not { } current
             || !IsDue(current, today)
-            || current.LinkHarvestTask(taskId) is Error)
+            || current.LinkHarvestTask(taskId) is Error or Failure)
         {
             LogNotLinked(_log, taskId, due.Id);
             return false;

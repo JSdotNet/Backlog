@@ -48,9 +48,15 @@ public static partial class DevbookSubjectRules
         ArgumentNullException.ThrowIfNull(subject);
         ArgumentNullException.ThrowIfNull(by);
 
-        if (DevbookSubjectStateRules.StateInKindsRow.Enforce((subject, state)) is Error refused)
+        var inKindsRow = DevbookSubjectStateRules.StateInKindsRow.Enforce((subject, state));
+        if (inKindsRow is Error refused)
         {
             return DevbookSubjectOutcome.Refuse(DevbookSubjectRefusal.BadState, refused.Message);
+        }
+
+        if (inKindsRow is Failure { Error: var firstRefused })
+        {
+            return DevbookSubjectOutcome.Refuse(DevbookSubjectRefusal.BadState, firstRefused.Message);
         }
 
         var next = new StrongBox<DevbookSubjectState>(
@@ -115,11 +121,19 @@ public static partial class DevbookSubjectRules
 
         if (Refusal(subject, fingerprint, "accept") is { } refused) return refused;
 
-        if (DevbookSubjectStateRules.AcceptanceStandsOnApproval.Enforce((subject, current?.Approval, fingerprint)) is Error notAccepted)
+        var accepted = DevbookSubjectStateRules.AcceptanceStandsOnApproval.Enforce((subject, current?.Approval, fingerprint));
+        if (accepted is Error notAccepted)
         {
             return DevbookSubjectOutcome.Refuse(
                 current?.Approval is null ? DevbookSubjectRefusal.NotApproved : DevbookSubjectRefusal.FingerprintMismatch,
                 notAccepted.Message);
+        }
+
+        if (accepted is Failure { Error: var firstNotAccepted })
+        {
+            return DevbookSubjectOutcome.Refuse(
+                current?.Approval is null ? DevbookSubjectRefusal.NotApproved : DevbookSubjectRefusal.FingerprintMismatch,
+                firstNotAccepted.Message);
         }
 
         return DevbookSubjectOutcome.Done(Start(current, repositoryAlias, subject, at) with
@@ -207,6 +221,7 @@ public static partial class DevbookSubjectRules
         return DevbookSubjectStateRules.DecisionsTakeAProposalAlone.Enforce((subject, fingerprint, operation)) switch
         {
             Error refused => DevbookSubjectOutcome.Refuse(DevbookSubjectRefusal.BadState, refused.Message),
+            Failure { Error: var refused } => DevbookSubjectOutcome.Refuse(DevbookSubjectRefusal.BadState, refused.Message),
             Ok => null,
         };
     }

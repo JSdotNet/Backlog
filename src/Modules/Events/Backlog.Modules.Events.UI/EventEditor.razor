@@ -690,6 +690,7 @@
             {
                 Ok<TValue>(var value) => await HeldAsync(value),
                 Error error => error,
+                Failure { Error: var error } => error,
             };
 
             async Task<Error?> HeldAsync(TValue value)
@@ -703,7 +704,9 @@
     private Task<Error?> RunWriteAsync(Func<Task<Result>> write, string threw, Func<Task> held) =>
         RunCountedAsync(async () =>
         {
-            if (await Writes.RunAsync(write) is Error error) return error;
+            var written = await Writes.RunAsync(write);
+            if (written is Error error) return error;
+            if (written is Failure { Error: var firstError }) return firstError;
 
             await held();
             return null;
@@ -1003,7 +1006,12 @@
             var looked = await Pane.LookUpAddressAsync(Event.Id);
             if (looked is not Ok<AddressLookUpDto>(var answer))
             {
-                _lookUpNote = ((global::JSdotNet.Domain.Results.Error)looked.Value!).Message;
+                _lookUpNote = looked switch
+                {
+                    Error error => error.Message,
+                    Failure { Error: var error } => error.Message,
+                    _ => null,
+                };
                 return;
             }
 
@@ -1259,6 +1267,7 @@
             {
                 Ok<EventSeriesDto>(var series) => JoinAsync(series),
                 Error error => Refused(error),
+                Failure { Error: var error } => Refused(error),
             });
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

@@ -181,6 +181,7 @@ public sealed partial class MergeQueueNotices(Func<INotifications?> notification
             var result = await port.PublishAsync(draft, cancellationToken).ConfigureAwait(false);
             if (result is Ok<Guid> ok) return ok.Value;
             if (result is Error error) NoticeNotRaised(_logger, about, error.Message);
+            if (result is Failure { Error: var firstError }) NoticeNotRaised(_logger, about, firstError.Message);
             return null;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
