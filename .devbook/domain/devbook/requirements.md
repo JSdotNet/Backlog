@@ -2389,13 +2389,13 @@ type: requirement
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewDemoTests.The_Features_page_shows_a_Demo_button_that_shows_its_demo_with_the_places_its_chapters_name, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuDomainUnitsTests.Draws_no_row_for_invariants_dependencies_demo_or_underscore_files]
 ```
 
-The system SHALL offer a `*.demo.html` file as a Demo button on the page it belongs to and give it no row of its own.
+The system SHALL offer a `*.demo.html` file as a Demo option of the view switch on the page it belongs to and give it no row of its own.
 
 #### Scenario: A page with a demo
 
 - **Given** a context holding `features.md` and `features.demo.html`
 - **When** the reader opens Features
-- **Then** the page offers a Demo button
+- **Then** the page offers a Demo option
 - **And** the menu has no row for the demo
 
 ### Requirement: Dependencies are the neighbours atop the context's page

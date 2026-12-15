@@ -268,7 +268,7 @@ it. The chapter stays so the references to the switch keep resolving.
 The plan has built every page: the Context map, a context's page with its
 neighbours and its **Overview**, Domain, Features, Requirements, Model, Flow, and
 any other file as written. The pages carry the Brain notes and tasks that link to
-each, and the **Demo** button for a click demo.
+each, and a **Demo** option in the view switch for each click demo.
 
 Model opens on **Diagram**, headed by the root's name. It draws each `classDiagram`
 of the model file as the aggregate's consistency boundary. The root card sits in the

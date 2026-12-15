@@ -432,7 +432,7 @@ public sealed class DevbookFolderChangeRefreshTests
             .Add(parameter => parameter.RepositoryAlias, DevbookWorkspace.Alias));
 
         // The Domain view's two listeners on the open page — the Context map page
-        // and its Demo strip, each through the domain store — the other two
+        // and the view's own demo reading, each through the domain store — the other two
         // panels, and the two stores behind the first two: each keeps a per-file
         // parse cache and listens so a folder change empties it. The instructions
         // panel reads through discovery, which keeps none.
