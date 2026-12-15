@@ -74,7 +74,7 @@ public class UnlinkTaskFromIssueTests
         var result = await new UnlinkTaskFromIssueCommandHandler(new InMemoryTaskRepository())
             .Handle(new UnlinkTaskFromIssueCommand(Guid.NewGuid(), "JSdotNet/Backlog", "655", "pull-request"), TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(UnlinkTaskFromIssueCommandHandler.NotFound, error);
     }
 

@@ -118,7 +118,6 @@ public sealed partial class TranscribeRecordingsCommandHandler(
         return answer switch
         {
             Ok<InboxRecordingTranscriptDto>(var transcript) => await WrittenAsync(transcript).ConfigureAwait(false),
-            Error error => await FailedAsync(error).ConfigureAwait(false),
             Failure { Error: var error } => await FailedAsync(error).ConfigureAwait(false),
         };
 
@@ -225,7 +224,6 @@ public sealed partial class TranscribeRecordingsCommandHandler(
         var appended = note.AppendTranscript(recordingId, sections, clock.GetUtcNow()) switch
         {
             Ok<bool> changed => changed.Value,
-            Error => false,
             Failure => false,
         };
         if (!appended) return false;

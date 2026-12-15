@@ -189,7 +189,6 @@ public sealed partial class NotificationSyncSession
         return pushed switch
         {
             Ok<(int Pushed, bool Settled)>(var pushCounts) => await RepliedAsync(pushCounts).ConfigureAwait(false),
-            Error error => error,
             Failure failure => failure,
         };
 
@@ -208,7 +207,6 @@ public sealed partial class NotificationSyncSession
             return processed switch
             {
                 Ok<(int Accepted, int Rejected)>(var replyCounts) => await PushedAfterAsync(replyCounts).ConfigureAwait(false),
-                Error error => error,
                 Failure failure => failure,
             };
 
@@ -218,7 +216,6 @@ public sealed partial class NotificationSyncSession
                 return pushedAfter switch
                 {
                     Ok<(int Pushed, bool Settled)>(var laterPushCounts) => Summed(laterPushCounts),
-                    Error error => error,
                     Failure failure => failure,
                 };
 
@@ -360,7 +357,6 @@ public sealed partial class NotificationSyncSession
             Error? failure = response switch
             {
                 Ok<PushNotificationsResponse>(var answer) => await SentAsync(answer).ConfigureAwait(false),
-                Error error => error,
                 Failure { Error: var error } => error,
             };
             if (failure is { } failed) return failed;
@@ -472,7 +468,6 @@ public sealed partial class NotificationSyncSession
             var waiting = uploaded switch
             {
                 Ok<StoredAttachment> => Named(),
-                Error refusal => Refused(refusal),
                 Failure { Error: var refusal } => Refused(refusal),
             };
 
@@ -584,7 +579,6 @@ public sealed partial class NotificationSyncSession
         return listed switch
         {
             Ok<PullNotificationRepliesResponse>(var replyPage) => await ProcessedAsync(replyPage).ConfigureAwait(false),
-            Error error => error,
             Failure failure => failure,
         };
 
@@ -614,7 +608,6 @@ public sealed partial class NotificationSyncSession
                         var paired = await FromPairedDeviceAsync(record, snapshot, me, standings, cancellationToken).ConfigureAwait(false);
 
                         // Stop here, before the delete: the reply is listed again next cycle.
-                        if (paired is Error unread) return Result.Failure<(int, int)>(unread);
                         if (paired is Failure failure) return failure;
 
                         outcome = paired is Ok<bool> { Value: true }
@@ -653,13 +646,6 @@ public sealed partial class NotificationSyncSession
                 }
 
                 var deleted = await _client.DeleteReplyAsync(reply.Id, cancellationToken).ConfigureAwait(false);
-                if (deleted is Error notDeleted && notDeleted.Code != SyncErrorCodes.NotificationReplyNotFound)
-                {
-                    // Stop here: the reply is still listed next time, and processing it again
-                    // only deletes it.
-                    return notDeleted;
-                }
-
                 if (deleted is Failure notDeletedFailure && notDeletedFailure.Error.Code != SyncErrorCodes.NotificationReplyNotFound)
                 {
                     return notDeletedFailure;

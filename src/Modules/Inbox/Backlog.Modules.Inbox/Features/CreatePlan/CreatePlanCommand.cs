@@ -87,7 +87,6 @@ public sealed class CreatePlanCommandHandler(
         return draft switch
         {
             Ok<InboxPlanDraftDto>(var drafted) => await DraftedAsync(drafted).ConfigureAwait(false),
-            Error error => error,
             Failure failure => failure,
         };
 
@@ -106,7 +105,6 @@ public sealed class CreatePlanCommandHandler(
                 Ok<InboxBrainNoteWrittenDto>(var written) => await ImportAsync(
                     WithPlanEntry(drafted.PlanMarkdown, item.Title, planTag, [.. item.RepoIds], written.NotePath),
                     written.NotePath).ConfigureAwait(false),
-                Error error => error,
                 Failure failure => failure,
             };
         }
@@ -130,7 +128,6 @@ public sealed class CreatePlanCommandHandler(
             return imported switch
             {
                 Ok<IReadOnlyList<Guid>>(var taskIds) => await RoutedAsync(taskIds, notePath).ConfigureAwait(false),
-                Error error => error,
                 Failure failure => failure,
             };
         }

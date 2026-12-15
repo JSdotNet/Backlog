@@ -47,7 +47,7 @@ public sealed class NotificationsTests
     [Fact]
     public async Task A_refused_draft_stores_nothing()
     {
-        var result = Assert.IsType<Error>((await Owner_().PublishAsync(Question() with { Subject = null }, TestContext.Current.CancellationToken)).Value);
+        var result = Assert.IsType<Failure>((await Owner_().PublishAsync(Question() with { Subject = null }, TestContext.Current.CancellationToken)).Value).Error;
 
         Assert.Equal("notification.question_incomplete", result.Code);
         Assert.Equal(0, _store.Saves);
@@ -58,7 +58,7 @@ public sealed class NotificationsTests
     {
         var owner = new OwnerNotifications(_store, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), Delivery(), _time, new Flags(enabled: false));
 
-        var result = Assert.IsType<Error>((await owner.PublishAsync(Alert(), TestContext.Current.CancellationToken)).Value);
+        var result = Assert.IsType<Failure>((await owner.PublishAsync(Alert(), TestContext.Current.CancellationToken)).Value).Error;
 
         Assert.Equal("notifications.not_available", result.Code);
         Assert.Equal(0, _store.Saves);
@@ -106,7 +106,7 @@ public sealed class NotificationsTests
     [Fact]
     public async Task An_empty_named_id_is_refused()
     {
-        var result = Assert.IsType<Error>((await Owner_().PublishAsync(Question() with { Id = Guid.Empty }, TestContext.Current.CancellationToken)).Value);
+        var result = Assert.IsType<Failure>((await Owner_().PublishAsync(Question() with { Id = Guid.Empty }, TestContext.Current.CancellationToken)).Value).Error;
 
         Assert.Equal("notification.id_required", result.Code);
         Assert.Equal(0, _store.Saves);
@@ -123,13 +123,13 @@ public sealed class NotificationsTests
         Assert.IsType<Ok>((await owner.CloseAsync(id, "No longer needed", TestContext.Current.CancellationToken)).Value);
 
         var reply = await owner.AcceptReplyAsync(ReplyTo(id, "yes"), TestContext.Current.CancellationToken);
-        Assert.Equal("reply.closed", Assert.IsType<Error>(reply.Value).Code);
+        Assert.Equal("reply.closed", Assert.IsType<Failure>(reply.Value).Error.Code);
     }
 
     [Fact]
     public async Task Closing_an_unknown_notification_is_refused()
     {
-        var result = Assert.IsType<Error>((await Owner_().CloseAsync(Guid.NewGuid(), null, TestContext.Current.CancellationToken)).Value);
+        var result = Assert.IsType<Failure>((await Owner_().CloseAsync(Guid.NewGuid(), null, TestContext.Current.CancellationToken)).Value).Error;
 
         Assert.Equal("notification.not_found", result.Code);
     }
@@ -183,7 +183,7 @@ public sealed class NotificationsTests
     [Fact]
     public async Task Reading_the_answer_of_an_unknown_notification_is_refused()
     {
-        var result = Assert.IsType<Error>((await Owner_().GetAnswerAsync(Guid.NewGuid(), TestContext.Current.CancellationToken)).Value);
+        var result = Assert.IsType<Failure>((await Owner_().GetAnswerAsync(Guid.NewGuid(), TestContext.Current.CancellationToken)).Value).Error;
 
         Assert.Equal("notification.not_found", result.Code);
     }
@@ -200,9 +200,8 @@ public sealed class NotificationsTests
                 TestContext.Current.CancellationToken)));
 
         Assert.Single(replies, reply => reply is Ok<NotificationAnswer>);
-        Assert.All(replies.Where(reply => reply is Error or Failure), reply => Assert.Equal("notification.already_answered", reply switch
+        Assert.All(replies.Where(reply => reply is Failure), reply => Assert.Equal("notification.already_answered", reply switch
         {
-            Error error => error.Code,
             Failure { Error: var error } => error.Code,
             _ => null,
         }));
@@ -490,7 +489,7 @@ var owner = new OwnerNotifications(_store, new StubDeviceIdentity(new(Owner, "WO
     [Fact]
     public async Task The_status_of_an_unknown_notification_is_refused()
     {
-        var result = Assert.IsType<Error>((await new OwnerNotificationStatuses(_store).GetStatusAsync(Guid.NewGuid(), TestContext.Current.CancellationToken)).Value);
+        var result = Assert.IsType<Failure>((await new OwnerNotificationStatuses(_store).GetStatusAsync(Guid.NewGuid(), TestContext.Current.CancellationToken)).Value).Error;
 
         Assert.Equal("notification.not_found", result.Code);
     }
@@ -503,13 +502,13 @@ var owner = new OwnerNotifications(_store, new StubDeviceIdentity(new(Owner, "WO
         var viewer = new ViewerNotifications();
         var ct = TestContext.Current.CancellationToken;
 
-        Assert.Equal("notifications.viewer_only", Assert.IsType<Error>((await viewer.PublishAsync(Alert(), ct)).Value).Code);
-        Assert.Equal("notifications.viewer_only", Assert.IsType<Error>((await viewer.CloseAsync(Guid.NewGuid(), null, ct)).Value).Code);
-        Assert.Equal("notifications.viewer_only", Assert.IsType<Error>((await viewer.CloseForSubjectAsync(Session, "gone", ct)).Value).Code);
-        Assert.Equal("notifications.viewer_only", Assert.IsType<Error>((await viewer.GetAnswerAsync(Guid.NewGuid(), ct)).Value).Code);
-        Assert.Equal("notifications.viewer_only", Assert.IsType<Error>((await viewer.AcceptReplyAsync(ReplyTo(Guid.NewGuid(), "yes"), ct)).Value).Code);
-        Assert.Equal("notifications.viewer_only", Assert.IsType<Error>((await viewer.AcknowledgeAsync(Guid.NewGuid(), ct)).Value).Code);
-        Assert.Equal("notifications.viewer_only", Assert.IsType<Error>((await new ViewerNotificationStatuses().GetStatusAsync(Guid.NewGuid(), ct)).Value).Code);
+        Assert.Equal("notifications.viewer_only", Assert.IsType<Failure>((await viewer.PublishAsync(Alert(), ct)).Value).Error.Code);
+        Assert.Equal("notifications.viewer_only", Assert.IsType<Failure>((await viewer.CloseAsync(Guid.NewGuid(), null, ct)).Value).Error.Code);
+        Assert.Equal("notifications.viewer_only", Assert.IsType<Failure>((await viewer.CloseForSubjectAsync(Session, "gone", ct)).Value).Error.Code);
+        Assert.Equal("notifications.viewer_only", Assert.IsType<Failure>((await viewer.GetAnswerAsync(Guid.NewGuid(), ct)).Value).Error.Code);
+        Assert.Equal("notifications.viewer_only", Assert.IsType<Failure>((await viewer.AcceptReplyAsync(ReplyTo(Guid.NewGuid(), "yes"), ct)).Value).Error.Code);
+        Assert.Equal("notifications.viewer_only", Assert.IsType<Failure>((await viewer.AcknowledgeAsync(Guid.NewGuid(), ct)).Value).Error.Code);
+        Assert.Equal("notifications.viewer_only", Assert.IsType<Failure>((await new ViewerNotificationStatuses().GetStatusAsync(Guid.NewGuid(), ct)).Value).Error.Code);
     }
 
     // --- Registration ----------------------------------------------------------------------

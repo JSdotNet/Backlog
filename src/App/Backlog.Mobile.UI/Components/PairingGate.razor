@@ -109,12 +109,6 @@
         {
             var result = await Pairing.PairAsync(_pairingCode, DeviceName, timeout.Token);
 
-            if (result is Error error)
-            {
-                _pairingError = error.Message;
-                return;
-            }
-
             if (result is Failure { Error: var firstError })
             {
                 _pairingError = firstError.Message;

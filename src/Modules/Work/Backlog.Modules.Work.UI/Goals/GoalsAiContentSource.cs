@@ -54,14 +54,6 @@ internal sealed class GoalsAiContentSource(IStandUp standUp) : IAiContentSource
         return read switch
         {
             Ok<StandUpDto>(var reading) => Composed(reading),
-            Error error => AiContentBudget.Compose<GoalsRecord>(
-                AreaKey,
-                AreaTitle,
-                [],
-                record => record.Text,
-                request.Question,
-                request.BudgetCharacters,
-                note: $"The stand-up could not be read: {error.Message}"),
             Failure { Error: var error } => AiContentBudget.Compose<GoalsRecord>(
                 AreaKey,
                 AreaTitle,

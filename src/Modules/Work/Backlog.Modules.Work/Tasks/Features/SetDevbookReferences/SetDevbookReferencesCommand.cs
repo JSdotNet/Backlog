@@ -53,7 +53,6 @@ public sealed class SetDevbookReferencesCommandHandler(ITaskRepository entries)
         _ = entry.RequireLoadedAt(command.ExpectedUpdatedAt) switch
         {
             Ok => true,
-            Error => throw new StaleTaskWriteException(entry.Id),
             Failure => throw new StaleTaskWriteException(entry.Id),
         };
 

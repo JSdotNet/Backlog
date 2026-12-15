@@ -112,7 +112,7 @@ public sealed class ChangeNotesTests : IDisposable
     {
         var (store, folders, repositories) = Setup();
 
-        var error = Assert.IsType<Error>(Posted(store, folders, repositories, Request(path: path)));
+        var error = Assert.IsType<Failure>(Posted(store, folders, repositories, Request(path: path))).Error;
 
         Assert.Equal("note.path", error.Code);
         Assert.Empty(store.All);
@@ -126,7 +126,7 @@ public sealed class ChangeNotesTests : IDisposable
     {
         var (store, folders, repositories) = Setup();
 
-        var error = Assert.IsType<Error>(Posted(store, folders, repositories, Request(line: line, body: body, side: side)));
+        var error = Assert.IsType<Failure>(Posted(store, folders, repositories, Request(line: line, body: body, side: side))).Error;
 
         Assert.Equal(code, error.Code);
         Assert.Empty(store.All);
@@ -137,8 +137,8 @@ public sealed class ChangeNotesTests : IDisposable
     {
         var (store, folders, repositories) = Setup();
 
-        var error = Assert.IsType<Error>(Posted(
-            store, folders, repositories, Request(body: new string('x', ChangeNotes.MaxBodyLength + 1))));
+        var error = Assert.IsType<Failure>(Posted(
+            store, folders, repositories, Request(body: new string('x', ChangeNotes.MaxBodyLength + 1)))).Error;
 
         Assert.Equal("note.body_too_long", error.Code);
     }
@@ -148,8 +148,8 @@ public sealed class ChangeNotesTests : IDisposable
     {
         var (store, folders, repositories) = Setup();
 
-        var error = Assert.IsType<Error>(Posted(
-            store, folders, repositories, Request() with { Repository = "someone/elsewhere" }));
+        var error = Assert.IsType<Failure>(Posted(
+            store, folders, repositories, Request() with { Repository = "someone/elsewhere" })).Error;
 
         Assert.Equal(ErrorType.NotFound, error.Type);
         Assert.Equal(RepositoryScope.NotFoundCode, error.Code);
@@ -160,7 +160,7 @@ public sealed class ChangeNotesTests : IDisposable
     {
         var (store, folders, repositories) = Setup(null, Backlog with { IsArchived = true });
 
-        var error = Assert.IsType<Error>(Posted(store, folders, repositories, Request()));
+        var error = Assert.IsType<Failure>(Posted(store, folders, repositories, Request())).Error;
 
         Assert.Equal(ErrorType.Conflict, error.Type);
         Assert.Equal(ChangeNotes.ArchivedCode, error.Code);

@@ -31,7 +31,6 @@ public sealed class RescheduleItemCommandHandler(IRoadmapPlanRepository plans, R
         return window switch
         {
             Ok<PlannedWindow>(var planned) => await RescheduleAsync(planned),
-            Error error => error,
             Failure failure => failure,
         };
 
@@ -45,7 +44,6 @@ public sealed class RescheduleItemCommandHandler(IRoadmapPlanRepository plans, R
             return rescheduled switch
             {
                 Ok<RoadmapItem>(var item) => await SavedAsync(plan, item),
-                Error error => error,
                 Failure failure => failure,
             };
         }

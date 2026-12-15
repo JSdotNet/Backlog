@@ -91,7 +91,7 @@ public sealed class RestoreDeletedLinkedTasksTests
 
         var result = await RestoreAsync(StubTaskConnector.Id, OtherRepo);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(RestoreDeletedLinkedTasksCommand.NotConnectedCode, error.Code);
         Assert.Contains(OtherRepo, error.Message, StringComparison.Ordinal);
         Assert.NotNull(task.DeletedAt);
@@ -107,7 +107,7 @@ public sealed class RestoreDeletedLinkedTasksTests
 
         var result = await RestoreAsync(connectorId, target);
 
-        Assert.IsType<Error>(result.Value);
+        Assert.IsType<Failure>(result.Value);
         Assert.Equal(0, _tasks.Writes);
     }
 

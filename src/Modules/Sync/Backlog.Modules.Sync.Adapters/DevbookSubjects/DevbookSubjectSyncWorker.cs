@@ -207,7 +207,6 @@ public sealed partial class DevbookSubjectSyncWorker : IDisposable
             LastError = result switch
             {
                 Ok<DevbookSubjectSyncSummary>(var summary) => Completed(summary),
-                Error error => Failed(error),
                 Failure { Error: var error } => Failed(error),
             };
 

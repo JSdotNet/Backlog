@@ -607,7 +607,6 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
             LastError = result switch
             {
                 Ok<TaskSyncSummary>(var summary) => Completed(summary),
-                Error error => Failed(error),
                 Failure { Error: var error } => Failed(error),
             };
 

@@ -163,7 +163,6 @@ public sealed class ReconcileRepositoryIdsCommandHandler(ITaskRepository entries
         return repositories.Register(value) switch
         {
             Ok<TasksRepositoryRef>(var registered) => registered.Id,
-            Error => value,
             Failure => value,
         };
     }

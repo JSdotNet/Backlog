@@ -756,7 +756,6 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
             _ = current.ReturnFromBacklog(stamp) switch
             {
                 Ok => true,
-                Error refused => throw new InvalidOperationException($"Writing back item {current.Id} refused its return from the backlog: {refused}"),
                 Failure { Error: var refused } => throw new InvalidOperationException($"Writing back item {current.Id} refused its return from the backlog: {refused}"),
             };
             written = current;
@@ -767,7 +766,6 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
             _ = current.Restore(stamp) switch
             {
                 Ok => true,
-                Error refused => throw new InvalidOperationException($"Writing back item {current.Id} refused its restore: {refused}"),
                 Failure { Error: var refused } => throw new InvalidOperationException($"Writing back item {current.Id} refused its restore: {refused}"),
             };
             written = current;

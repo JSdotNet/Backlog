@@ -231,21 +231,6 @@ public sealed partial class FactoryConfigurationSyncSession
                     counts.Pushed += answer.Accepted;
                     counts.Refused += Math.Max(0, changes.Count - answer.Accepted);
                 }
-                else if (response is Error error)
-                {
-                    if (!holdsBack || error.Type != ErrorType.Validation || !string.Equals(error.Code, SyncErrorCodes.FactoryConfigurationInvalid, StringComparison.Ordinal))
-                    {
-                        return error;
-                    }
-
-                    if (Interlocked.Exchange(ref s_autonomyHeldBackLogged, 1) == 0)
-                    {
-                        LogAutonomyHeldBack(_log, error.Code);
-                    }
-
-                    counts.HeldBack = true;
-                    return null;
-                }
                 else if (response is Failure { Error: var firstError })
                 {
                     if (!holdsBack || firstError.Type != ErrorType.Validation || !string.Equals(firstError.Code, SyncErrorCodes.FactoryConfigurationInvalid, StringComparison.Ordinal))
@@ -301,7 +286,6 @@ public sealed partial class FactoryConfigurationSyncSession
             Error? failure = page switch
             {
                 Ok<PullFactoryConfigurationsResponse>(var feed) => Applied(feed),
-                Error error => StartedOverOr(error),
                 Failure { Error: var error } => StartedOverOr(error),
             };
             if (failure is { } failed) return failed;
@@ -353,7 +337,6 @@ public sealed partial class FactoryConfigurationSyncSession
         return push switch
         {
             Ok<FactoryConfigurationSyncSummary>(var pushSummary) => await PullAfterAsync(pushSummary).ConfigureAwait(false),
-            Error error => NotYetOr(error),
             Failure { Error: var error } => NotYetOr(error),
         };
 
@@ -372,7 +355,6 @@ public sealed partial class FactoryConfigurationSyncSession
                     Skipped = pushSummary.Skipped,
                     AutonomyNotYetServed = pushSummary.AutonomyNotYetServed,
                 }),
-                Error error => NotYetOr(error),
                 Failure { Error: var error } => NotYetOr(error),
             };
         }

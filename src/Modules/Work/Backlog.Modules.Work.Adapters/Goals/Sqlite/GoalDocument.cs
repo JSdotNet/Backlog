@@ -95,7 +95,6 @@ internal sealed record GoalDocument
             attachments.Add(attachment switch
             {
                 Ok<GoalAttachment>(var read) => read,
-                Error error => throw new JsonException($"A goal document holds an attachment that does not read: {error.Code}."),
                 Failure { Error: var error } => throw new JsonException($"A goal document holds an attachment that does not read: {error.Code}."),
             });
         }

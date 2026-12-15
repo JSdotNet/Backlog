@@ -39,7 +39,7 @@ public sealed class CaptureRuleProofs
 
         var result = await Capture(new CaptureInboxItemCommand(Phone, "Keynote", "phone", Id: id, Attachments: [claimed]));
 
-        Assert.Equal(SyncErrorCodes.CaptureAttachmentMissing, Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal(SyncErrorCodes.CaptureAttachmentMissing, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Null(await _replica.Find(Phone.OwnerId, id, Cancellation));
     }
 
@@ -66,7 +66,7 @@ public sealed class CaptureRuleProofs
             new StoreAttachmentCommand(Phone, id, "image/png", Sha256(Bytes(10, seed: 2)), new MemoryStream(bytes), 1_000),
             Cancellation);
 
-        Assert.Equal(SyncErrorCodes.AttachmentInvalid, Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal(SyncErrorCodes.AttachmentInvalid, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Null(await _store.Find(Phone.OwnerId, id, Cancellation));
     }
 
@@ -92,7 +92,7 @@ public sealed class CaptureRuleProofs
         var result = await new EditCaptureCommandHandler(_replica, _clock)
             .Handle(new EditCaptureCommand(Phone, id, "Reworded", null), Cancellation);
 
-        Assert.Equal(SyncErrorCodes.InboxItemNotFound, Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal(SyncErrorCodes.InboxItemNotFound, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Equal(before, await _replica.Find(Phone.OwnerId, id, Cancellation));
     }
 

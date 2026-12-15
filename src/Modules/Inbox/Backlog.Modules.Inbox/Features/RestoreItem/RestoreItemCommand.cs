@@ -21,7 +21,7 @@ public sealed class RestoreItemCommandHandler(IInboxItemRepository items, TimePr
         if (item is null) return Result.Failure(InboxErrors.ItemNotFound);
 
         var refused = item.Restore(clock.GetUtcNow()).AsInvalidTransition();
-        if (refused is Error or Failure) return refused;
+        if (refused is Failure) return refused;
 
         await items.SaveAsync(item, cancellationToken).ConfigureAwait(false);
 

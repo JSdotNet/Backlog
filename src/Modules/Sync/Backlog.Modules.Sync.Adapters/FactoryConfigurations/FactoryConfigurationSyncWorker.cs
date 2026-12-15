@@ -207,7 +207,6 @@ public sealed partial class FactoryConfigurationSyncWorker : IDisposable
             LastError = result switch
             {
                 Ok<FactoryConfigurationSyncSummary>(var summary) => Completed(summary),
-                Error error => Failed(error),
                 Failure { Error: var error } => Failed(error),
             };
 

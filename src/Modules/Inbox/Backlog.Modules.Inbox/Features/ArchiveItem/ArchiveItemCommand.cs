@@ -55,7 +55,7 @@ public sealed class ArchiveItemCommandHandler(IInboxItemRepository items, TimePr
             var archived = item
                 .Archive(clock.GetUtcNow(), duplicateOf, task: duplicateOf is not null && command.DuplicateOfTask)
                 .AsInvalidTransition();
-            if (archived is Error or Failure) return archived;
+            if (archived is Failure) return archived;
         }
         catch (ArgumentException)
         {

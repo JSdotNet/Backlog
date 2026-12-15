@@ -710,7 +710,7 @@ public sealed class RoadmapBandPaceTests : RoadmapBandHarness
         var plan = await ImportedAsync("plan-a", "backlog");
         var moved = await Planning.RescheduleItemAsync(
             plan.Id, plan.Start, plan.End.AddDays(2), cancellationToken: TestContext.Current.CancellationToken);
-        Assert.IsNotType<Error>(moved.Value);
+        Assert.IsNotType<Failure>(moved.Value);
 
         using var context = GatheringContext(14);
         var band = Banded(context);
@@ -832,7 +832,7 @@ public sealed class RoadmapBandPaceTests : RoadmapBandHarness
         var imported = await Planning.ImportPlanItemsAsync(
             [new PlanImportEntryDto("Plan", tag, RepositoryAliases: [repository])],
             cancellationToken: TestContext.Current.CancellationToken);
-        Assert.IsNotType<Error>(imported.Value);
+        Assert.IsNotType<Failure>(imported.Value);
         return await StoredAsync(tag);
     }
 
@@ -841,7 +841,7 @@ public sealed class RoadmapBandPaceTests : RoadmapBandHarness
         var imported = await Planning.ImportPlanItemsAsync(
             [new PlanImportEntryDto("Plan", tag, RepositoryAliases: [])],
             cancellationToken: TestContext.Current.CancellationToken);
-        Assert.IsNotType<Error>(imported.Value);
+        Assert.IsNotType<Failure>(imported.Value);
         return await StoredAsync(tag);
     }
 

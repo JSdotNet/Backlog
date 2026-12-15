@@ -54,7 +54,7 @@ public class SigningKeyRotationTests
         await closed.RefreshAsync(Cancellation);
 
         Assert.IsType<Ok<Backlog.Modules.Sync.DomainModels.SyncCursor>>(new HmacSyncCursorCodec(open).Verify(minted, owner).Value);
-        Assert.IsType<Error>(new HmacSyncCursorCodec(closed).Verify(minted, owner).Value);
+        Assert.IsType<Failure>(new HmacSyncCursorCodec(closed).Verify(minted, owner).Value);
     }
 
     [Theory]

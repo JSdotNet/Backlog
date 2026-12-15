@@ -393,7 +393,7 @@ public sealed class TaskItem : AggregateRoot<Guid>
     public Result SetEffort(int? effort)
     {
         var verdict = TaskRules.EffortIsNeverNegative.Enforce(effort);
-        if (verdict is Error or Failure)
+        if (verdict is Failure)
             return verdict;
 
         Effort = effort;
@@ -760,7 +760,7 @@ public sealed class TaskItem : AggregateRoot<Guid>
     {
         if (target == Status) return Result.Success();
         var verdict = TaskRules.StatusLifecycle.Enforce((Status, target));
-        if (verdict is Error or Failure)
+        if (verdict is Failure)
             return verdict;
 
         Status = target;
@@ -981,7 +981,7 @@ public sealed class TaskItem : AggregateRoot<Guid>
             !TaskRules.UnlinkRemovesTheNamedArtifact.Check((existing, projectionRef, anyRepository)));
 
         var verdict = TaskRules.UnlinkOfNothingChangesNothing.Enforce(removed);
-        if (verdict is Error or Failure) return verdict;
+        if (verdict is Failure) return verdict;
 
         Touch();
         return Result.Success();

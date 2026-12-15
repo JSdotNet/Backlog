@@ -50,18 +50,20 @@ public static class RuleErrorValidationExtensions
     {
         /// <summary>
         /// The result as the errors dictionary a validation problem holds: empty when it
-        /// succeeded, else the error's message under <paramref name="memberName"/>, or under
-        /// its code — the rule id — when no member is named.
+        /// succeeded, else every error's message under <paramref name="memberName"/>, or each
+        /// under its own code — the rule id — when no member is named.
         /// </summary>
         /// <param name="memberName">The member the error is about, or null to key it by its code.</param>
         public IDictionary<string, string[]> ToValidationProblem(string? memberName = null) =>
             result switch
             {
                 Ok => new Dictionary<string, string[]>(StringComparer.Ordinal),
-                Error error => new Dictionary<string, string[]>(StringComparer.Ordinal)
-                {
-                    [memberName ?? error.Code] = [error.Message],
-                },
+                Failure failure => failure.Errors
+                    .GroupBy(error => memberName ?? error.Code, StringComparer.Ordinal)
+                    .ToDictionary(
+                        errors => errors.Key,
+                        errors => errors.Select(error => error.Message).ToArray(),
+                        StringComparer.Ordinal),
             };
     }
 }

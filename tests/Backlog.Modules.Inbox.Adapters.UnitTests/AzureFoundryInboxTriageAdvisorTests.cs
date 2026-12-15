@@ -266,7 +266,7 @@ public sealed class AzureFoundryInboxTriageAdvisorTests : IDisposable
     {
         var result = await Advisor(new StubTriageClient { Answer = answer }).AdviseAsync(Item(), Context(), TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("inbox.triage.failed", error.Code);
         Assert.Equal(AzureFoundryInboxTriageAdvisor.UnreadableMessage, error.Message);
     }
@@ -335,7 +335,7 @@ public sealed class AzureFoundryInboxTriageAdvisorTests : IDisposable
 
         var result = await Advisor(client).AdviseAsync(Item(), Context(), TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("inbox.triage.failed", error.Code);
         Assert.Equal("Azure Foundry returned 503: busy", error.Message);
         Assert.Equal(ErrorType.Failure, error.Type);
@@ -349,8 +349,8 @@ public sealed class AzureFoundryInboxTriageAdvisorTests : IDisposable
         var timedOut = await Advisor(new StubTriageClient { Failure = new TaskCanceledException("timeout") })
             .ProposePassAsync([Item()], Context(), TestContext.Current.CancellationToken);
 
-        Assert.Equal("Could not reach Azure Foundry: refused", Assert.IsType<Error>(unreachable.Value).Message);
-        Assert.Equal("Azure Foundry did not answer before the request timed out.", Assert.IsType<Error>(timedOut.Value).Message);
+        Assert.Equal("Could not reach Azure Foundry: refused", Assert.IsType<Failure>(unreachable.Value).Error.Message);
+        Assert.Equal("Azure Foundry did not answer before the request timed out.", Assert.IsType<Failure>(timedOut.Value).Error.Message);
     }
 
     [Fact]

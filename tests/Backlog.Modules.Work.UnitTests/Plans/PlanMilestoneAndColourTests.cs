@@ -90,8 +90,8 @@ public class PlanMilestoneAndColourTests
 
         var updated = plan.UpdateMilestone(milestone.Id, title, March, MilestoneKind.Release);
 
-        Assert.IsType<Error>(updated.Value);
-        Assert.Equal("roadmap.title_required", Assert.IsType<Error>(updated.Value).Code);
+        Assert.IsType<Failure>(updated.Value);
+        Assert.Equal("roadmap.title_required", Assert.IsType<Failure>(updated.Value).Error.Code);
         Assert.Equal("1.0", milestone.Title);
     }
 
@@ -102,8 +102,8 @@ public class PlanMilestoneAndColourTests
 
         var updated = plan.UpdateMilestone(Guid.NewGuid(), "Anything", March, MilestoneKind.Release);
 
-        Assert.IsType<Error>(updated.Value);
-        Assert.Equal("roadmap.node_not_found", Assert.IsType<Error>(updated.Value).Code);
+        Assert.IsType<Failure>(updated.Value);
+        Assert.Equal("roadmap.node_not_found", Assert.IsType<Failure>(updated.Value).Error.Code);
     }
 
     // --- Band colours ---------------------------------------------------------

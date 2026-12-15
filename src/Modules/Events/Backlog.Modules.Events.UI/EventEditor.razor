@@ -689,7 +689,6 @@
             return result switch
             {
                 Ok<TValue>(var value) => await HeldAsync(value),
-                Error error => error,
                 Failure { Error: var error } => error,
             };
 
@@ -705,7 +704,6 @@
         RunCountedAsync(async () =>
         {
             var written = await Writes.RunAsync(write);
-            if (written is Error error) return error;
             if (written is Failure { Error: var firstError }) return firstError;
 
             await held();
@@ -1008,7 +1006,6 @@
             {
                 _lookUpNote = looked switch
                 {
-                    Error error => error.Message,
                     Failure { Error: var error } => error.Message,
                     _ => null,
                 };
@@ -1266,7 +1263,6 @@
             await (started switch
             {
                 Ok<EventSeriesDto>(var series) => JoinAsync(series),
-                Error error => Refused(error),
                 Failure { Error: var error } => Refused(error),
             });
         }

@@ -67,7 +67,7 @@ public class DevicePairingTests
     [Fact]
     public async Task A_device_has_to_be_called_something()
     {
-        var result = Assert.IsType<Error>((await _sync.Register.Handle(new RegisterFirstDeviceCommand("   "), Cancellation)).Value);
+        var result = Assert.IsType<Failure>((await _sync.Register.Handle(new RegisterFirstDeviceCommand("   "), Cancellation)).Value).Error;
 
         Assert.Equal(SyncErrorCodes.DeviceNameRequired, result.Code);
         Assert.Equal(ErrorType.Validation, result.Type);
@@ -129,7 +129,7 @@ public class DevicePairingTests
     [Fact]
     public async Task A_code_that_is_not_a_code_is_a_validation_failure()
     {
-        var result = Assert.IsType<Error>((await _sync.Redeem.Handle(new RedeemPairingCodeCommand("no", "Phone"), Cancellation)).Value);
+        var result = Assert.IsType<Failure>((await _sync.Redeem.Handle(new RedeemPairingCodeCommand("no", "Phone"), Cancellation)).Value).Error;
 
         Assert.Equal(SyncErrorCodes.PairingCodeMalformed, result.Code);
         Assert.Equal(ErrorType.Validation, result.Type);
@@ -138,7 +138,7 @@ public class DevicePairingTests
     [Fact]
     public async Task A_well_formed_code_nobody_issued_is_not_found()
     {
-        var result = Assert.IsType<Error>((await _sync.Redeem.Handle(new RedeemPairingCodeCommand("23456789", "Phone"), Cancellation)).Value);
+        var result = Assert.IsType<Failure>((await _sync.Redeem.Handle(new RedeemPairingCodeCommand("23456789", "Phone"), Cancellation)).Value).Error;
 
         Assert.Equal(SyncErrorCodes.PairingCodeNotFound, result.Code);
         Assert.Equal(ErrorType.NotFound, result.Type);
@@ -152,8 +152,8 @@ public class DevicePairingTests
 
         _sync.Clock.Advance(TimeSpan.FromMinutes(10));
 
-        var result = Assert.IsType<Error>((await _sync.Redeem.Handle(
-            new RedeemPairingCodeCommand(issued.Code, "Phone"), Cancellation)).Value);
+        var result = Assert.IsType<Failure>((await _sync.Redeem.Handle(
+            new RedeemPairingCodeCommand(issued.Code, "Phone"), Cancellation)).Value).Error;
 
         Assert.Equal(SyncErrorCodes.PairingCodeExpired, result.Code);
         Assert.Equal(ErrorType.Conflict, result.Type);
@@ -182,8 +182,8 @@ public class DevicePairingTests
         Assert.IsType<Ok<DeviceRegistrationResponse>>((await _sync.Redeem.Handle(
             new RedeemPairingCodeCommand(issued.Code, "Phone"), Cancellation)).Value);
 
-        var second = Assert.IsType<Error>((await _sync.Redeem.Handle(
-            new RedeemPairingCodeCommand(issued.Code, "Tablet"), Cancellation)).Value);
+        var second = Assert.IsType<Failure>((await _sync.Redeem.Handle(
+            new RedeemPairingCodeCommand(issued.Code, "Tablet"), Cancellation)).Value).Error;
 
         Assert.Equal(SyncErrorCodes.PairingCodeUsed, second.Code);
         Assert.Equal(ErrorType.Conflict, second.Type);
@@ -207,8 +207,8 @@ public class DevicePairingTests
     {
         var (scope, _) = await _sync.RegisterFirstDevice();
 
-        var result = Assert.IsType<Error>((await _sync.IssueToken.Handle(
-            new IssueDeviceTokenCommand(scope.DeviceId.Value, "not-the-credential"), Cancellation)).Value);
+        var result = Assert.IsType<Failure>((await _sync.IssueToken.Handle(
+            new IssueDeviceTokenCommand(scope.DeviceId.Value, "not-the-credential"), Cancellation)).Value).Error;
 
         Assert.Equal(SyncErrorCodes.DeviceCredentialInvalid, result.Code);
         Assert.Empty(_sync.Tokens.Issued);
@@ -219,8 +219,8 @@ public class DevicePairingTests
     {
         var (_, credential) = await _sync.RegisterFirstDevice();
 
-        var result = Assert.IsType<Error>((await _sync.IssueToken.Handle(
-            new IssueDeviceTokenCommand(Guid.CreateVersion7(), credential), Cancellation)).Value);
+        var result = Assert.IsType<Failure>((await _sync.IssueToken.Handle(
+            new IssueDeviceTokenCommand(Guid.CreateVersion7(), credential), Cancellation)).Value).Error;
 
         Assert.Equal(SyncErrorCodes.DeviceCredentialInvalid, result.Code);
     }
@@ -231,8 +231,8 @@ public class DevicePairingTests
         var (first, _) = await _sync.RegisterFirstDevice("One");
         var second = Assert.IsType<Ok<DeviceRegistrationResponse>>((await _sync.Register.Handle(await _sync.Enrolled("Two"), Cancellation)).Value).Value;
 
-        var result = Assert.IsType<Error>((await _sync.IssueToken.Handle(
-            new IssueDeviceTokenCommand(first.DeviceId.Value, second.Credential), Cancellation)).Value);
+        var result = Assert.IsType<Failure>((await _sync.IssueToken.Handle(
+            new IssueDeviceTokenCommand(first.DeviceId.Value, second.Credential), Cancellation)).Value).Error;
 
         Assert.Equal(SyncErrorCodes.DeviceCredentialInvalid, result.Code);
     }
@@ -268,7 +268,7 @@ public class DevicePairingTests
     {
         var scope = new OwnerScope(OwnerId.New(), DeviceId.New());
 
-        var result = Assert.IsType<Error>((await _sync.Describe.Handle(new DescribeOwnerQuery(scope), Cancellation)).Value);
+        var result = Assert.IsType<Failure>((await _sync.Describe.Handle(new DescribeOwnerQuery(scope), Cancellation)).Value).Error;
 
         Assert.Equal(SyncErrorCodes.DeviceCredentialInvalid, result.Code);
     }

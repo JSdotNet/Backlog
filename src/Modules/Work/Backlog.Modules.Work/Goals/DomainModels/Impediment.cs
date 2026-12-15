@@ -95,7 +95,6 @@ public sealed class Impediment : AggregateRoot<Guid>
         return CleanTitle(title) switch
         {
             Ok<string>(var clean) => New(clean),
-            Error error => error,
             Failure failure => failure,
         };
 
@@ -145,7 +144,6 @@ public sealed class Impediment : AggregateRoot<Guid>
         return cleaned switch
         {
             Ok<string>(var clean) => Renamed(clean),
-            Error error => Result.Failure(error),
             Failure failure => failure,
         };
 
@@ -226,7 +224,6 @@ public sealed class Impediment : AggregateRoot<Guid>
         ArgumentNullException.ThrowIfNull(item);
 
         var held = ImpedimentRules.ReleaseOfNothingChangesNothing.Enforce(Holds(item));
-        if (held is Error nothing) return nothing;
         if (held is Failure failure) return failure;
 
         _holdsBack.Remove(item);

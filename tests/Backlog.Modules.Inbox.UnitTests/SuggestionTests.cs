@@ -301,8 +301,8 @@ public sealed class SuggestionTests
         Assert.IsType<Ok>(again.Value);
         Assert.Single(store.ItemWrites);
         Assert.Equal(["tag:sync"], item.DismissedSuggestions);
-        Assert.Equal(InboxErrors.SuggestionKeyRequired, Assert.IsType<Error>(blank.Value));
-        Assert.Equal(InboxErrors.ItemNotFound, Assert.IsType<Error>(missing.Value));
+        Assert.Equal(InboxErrors.SuggestionKeyRequired, Assert.IsType<Failure>(blank.Value).Error);
+        Assert.Equal(InboxErrors.ItemNotFound, Assert.IsType<Failure>(missing.Value).Error);
     }
 
     [Fact]

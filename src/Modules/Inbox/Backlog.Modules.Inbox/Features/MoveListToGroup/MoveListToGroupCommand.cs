@@ -34,7 +34,6 @@ public sealed class MoveListToGroupCommandHandler(IInboxOrganizerRepository orga
         var moved = list.MoveToGroup(command.GroupId) switch
         {
             Ok => list.SetOrder(siblings.Count == 0 ? 0 : siblings.Max(sibling => sibling.Order) + 1),
-            Error refused => refused,
             Failure failure => failure,
         };
 

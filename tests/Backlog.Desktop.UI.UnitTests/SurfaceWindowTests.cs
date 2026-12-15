@@ -217,7 +217,7 @@ public sealed class SurfaceWindowTests
         // Off the renderer's thread, as a request to the MCP endpoint is.
         var renamed = await Task.Run(() => elsewhere.SaveFromTextAsync(
             saved.Entry.Id, "# Renamed in the main window\n`task` `!ready`\n", 0));
-        Assert.IsNotType<Error>(renamed.Value);
+        Assert.IsNotType<Failure>(renamed.Value);
 
         window.WaitForAssertion(
             () => Assert.Equal(["Renamed in the main window"], RowTitles(window)),
@@ -272,7 +272,7 @@ public sealed class SurfaceWindowTests
 
         var renamed = await Task.Run(() => elsewhere.SaveFromTextAsync(
             saved.Entry.Id, "# Renamed after the window closed\n`task` `!ready`\n", 0));
-        Assert.IsNotType<Error>(renamed.Value);
+        Assert.IsNotType<Failure>(renamed.Value);
 
         // Long enough for a reload the dispatcher had queued to land; none should.
         await Task.Delay(TimeSpan.FromMilliseconds(500), TestContext.Current.CancellationToken);

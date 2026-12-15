@@ -77,7 +77,7 @@ public sealed class WorkspaceInboxAttachmentFilesTests : IDisposable
 
         Assert.Null(await files.ReadAsync(outside, TestContext.Current.CancellationToken));
         Assert.False(await files.HoldsAsync(outside, new string('0', 64), TestContext.Current.CancellationToken));
-        Assert.IsType<Error>(files.Open(outside).Value);
+        Assert.IsType<Failure>(files.Open(outside).Value);
     }
 
     [Fact]

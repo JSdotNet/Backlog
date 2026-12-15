@@ -94,8 +94,8 @@ public sealed class CreatePlanProjectNoteTests
 
         var result = await Create(store, target, drafter, brain, item.Id);
 
-        Assert.Equal(InboxErrors.BrainUnavailableCode, Assert.IsType<Error>(result.Value).Code);
-        Assert.Equal("Choose a Brain folder in Settings.", Assert.IsType<Error>(result.Value).Message);
+        Assert.Equal(InboxErrors.BrainUnavailableCode, Assert.IsType<Failure>(result.Value).Error.Code);
+        Assert.Equal("Choose a Brain folder in Settings.", Assert.IsType<Failure>(result.Value).Error.Message);
         Assert.Empty(drafter.Requests);
         Assert.Empty(brain.Requests);
         Assert.Empty(target.Imports);
@@ -111,8 +111,8 @@ public sealed class CreatePlanProjectNoteTests
 
         var result = await Create(store, new FakeBacklogTarget(), new FakePlanDrafter(), brain: null, item.Id);
 
-        Assert.Equal(InboxErrors.BrainUnavailableCode, Assert.IsType<Error>(result.Value).Code);
-        Assert.Equal(InboxErrors.NoBrainHere, Assert.IsType<Error>(result.Value).Message);
+        Assert.Equal(InboxErrors.BrainUnavailableCode, Assert.IsType<Failure>(result.Value).Error.Code);
+        Assert.Equal(InboxErrors.NoBrainHere, Assert.IsType<Failure>(result.Value).Error.Message);
     }
 
     [Fact]
@@ -125,7 +125,7 @@ public sealed class CreatePlanProjectNoteTests
 
         var result = await Create(store, new FakeBacklogTarget(), new FakePlanDrafter { Answer = "Three steps, roughly." }, brain, item.Id);
 
-        Assert.Equal("inbox.plan.empty", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("inbox.plan.empty", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(brain.Requests);
     }
 
@@ -140,7 +140,7 @@ public sealed class CreatePlanProjectNoteTests
 
         var result = await Create(store, target, new FakePlanDrafter(), brain, item.Id);
 
-        Assert.Equal(InboxErrors.BrainUnavailableCode, Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal(InboxErrors.BrainUnavailableCode, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(target.Imports);
         Assert.False(item.IsRouted);
     }

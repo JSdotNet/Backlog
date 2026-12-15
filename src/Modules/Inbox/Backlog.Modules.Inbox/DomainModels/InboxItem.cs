@@ -293,7 +293,7 @@ public sealed class InboxItem : AggregateRoot<Guid>
         {
             var written = (tag.Name ?? string.Empty).Trim();
             var refused = InboxItemRules.PersonIsNeverATag.Enforce(BareTag(written));
-            if (refused is Error or Failure) return refused;
+            if (refused is Failure) return refused;
 
             if (BareTag(written).Length == 0) continue;
 
@@ -555,7 +555,7 @@ public sealed class InboxItem : AggregateRoot<Guid>
     public Result Defer(DateOnly? until, DateTimeOffset now)
     {
         var refused = InboxItemRules.StatusLifecycle.Enforce((Status, IsRouted, InboxMove.Defer));
-        if (refused is Error or Failure) return refused;
+        if (refused is Failure) return refused;
 
         Status = InboxStatus.Deferred;
         InboxItemRules.DeferralSetsReviewDate.Apply(this, until, static (item, date) => item.DeferredUntil = date);
@@ -585,7 +585,7 @@ public sealed class InboxItem : AggregateRoot<Guid>
     public Result Resurface(DateTimeOffset now)
     {
         var refused = InboxItemRules.StatusLifecycle.Enforce((Status, IsRouted, InboxMove.Resurface));
-        if (refused is Error or Failure) return refused;
+        if (refused is Failure) return refused;
 
         BackToTheQueue(now);
         return Result.Success();
@@ -620,9 +620,9 @@ public sealed class InboxItem : AggregateRoot<Guid>
     public Result Archive(DateTimeOffset now, Guid? duplicateOf = null, bool task = false)
     {
         var routed = InboxItemRules.RoutedItemNeverArchived.Enforce(IsRouted);
-        if (routed is Error or Failure) return routed;
+        if (routed is Failure) return routed;
         var refused = InboxItemRules.StatusLifecycle.Enforce((Status, IsRouted, InboxMove.Archive));
-        if (refused is Error or Failure) return refused;
+        if (refused is Failure) return refused;
 
         if (duplicateOf is { } original)
         {
@@ -678,9 +678,9 @@ public sealed class InboxItem : AggregateRoot<Guid>
     public Result CanRoute()
     {
         var again = InboxItemRules.RoutedOnce.Enforce(IsRouted);
-        if (again is Error or Failure) return again;
+        if (again is Failure) return again;
         var archived = InboxItemRules.ArchivedItemNeverRouted.Enforce(Status);
-        if (archived is Error or Failure) return archived;
+        if (archived is Failure) return archived;
         return InboxItemRules.StatusLifecycle.Enforce((Status, IsRouted, InboxMove.Route));
     }
 
@@ -695,7 +695,7 @@ public sealed class InboxItem : AggregateRoot<Guid>
     private Result Route(RoutingTarget target, DateTimeOffset now)
     {
         var refused = CanRoute();
-        if (refused is Error or Failure) return refused;
+        if (refused is Failure) return refused;
 
         Routing = target;
         Status = InboxStatus.Triaged;
@@ -790,7 +790,7 @@ public sealed class InboxItem : AggregateRoot<Guid>
     public Result Restore(DateTimeOffset now)
     {
         var refused = InboxItemRules.StatusLifecycle.Enforce((Status, IsRouted, InboxMove.Restore));
-        if (refused is Error or Failure) return refused;
+        if (refused is Failure) return refused;
 
         Status = InboxStatus.Unprocessed;
         DeferredUntil = null;
@@ -821,7 +821,7 @@ public sealed class InboxItem : AggregateRoot<Guid>
     public Result ReturnFromBacklog(DateTimeOffset now)
     {
         var refused = InboxItemRules.StatusLifecycle.Enforce((Status, IsRouted, InboxMove.ReturnFromBacklog));
-        if (refused is Error or Failure) return refused;
+        if (refused is Failure) return refused;
 
         Routing = null;
         Status = InboxStatus.Unprocessed;

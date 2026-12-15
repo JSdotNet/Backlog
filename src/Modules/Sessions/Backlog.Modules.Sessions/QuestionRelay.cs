@@ -522,7 +522,6 @@ public sealed partial class QuestionRelay : IQuestionRelay
         result switch
         {
             Ok<WaitingQuestion>(var question) => QuestionRelayResult.Of(question),
-            Error error => QuestionRelayResult.Refused(error.Code, error.Message),
             Failure { Error: var error } => QuestionRelayResult.Refused(error.Code, error.Message),
         };
 
@@ -573,7 +572,6 @@ public sealed partial class QuestionRelay : IQuestionRelay
                 Error? failure = published switch
                 {
                     Ok<Guid>(var notificationId) => Added(notificationId),
-                    Error refused => await PostponedAsync(refused).ConfigureAwait(false),
                     Failure { Error: var refused } => await PostponedAsync(refused).ConfigureAwait(false),
                 };
                 if (failure is { } failed) return failed;
@@ -653,11 +651,6 @@ public sealed partial class QuestionRelay : IQuestionRelay
             var closed = await notifications.CloseAsync(question.NotificationIds[i], CloseReasonFor(question, i), cancellationToken).ConfigureAwait(false);
 
             // One already answered in Backlog is settled, and stays as it was answered.
-            if (closed is Error error)
-            {
-                QuestionNotificationNotClosed(_logger, question.NotificationIds[i], question.Id, error.Message);
-            }
-
             if (closed is Failure { Error: var firstError })
             {
                 QuestionNotificationNotClosed(_logger, question.NotificationIds[i], question.Id, firstError.Message);
@@ -670,7 +663,6 @@ public sealed partial class QuestionRelay : IQuestionRelay
         foreach (var notificationId in ids)
         {
             var closed = await notifications.CloseAsync(notificationId, reason, cancellationToken).ConfigureAwait(false);
-            if (closed is Error error) NotificationNotClosed(_logger, notificationId, error.Message);
             if (closed is Failure { Error: var firstError }) NotificationNotClosed(_logger, notificationId, firstError.Message);
         }
     }

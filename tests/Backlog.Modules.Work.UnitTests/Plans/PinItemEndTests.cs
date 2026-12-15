@@ -81,7 +81,7 @@ public class PinItemEndTests
 
     [Fact]
     public void PinEnd_RefusesAnUnknownItem() =>
-        Assert.Equal("roadmap.item_not_found", Assert.IsType<Error>(_plans.Plan.PinEnd(Guid.NewGuid(), Day(9)).Value).Code);
+        Assert.Equal("roadmap.item_not_found", Assert.IsType<Failure>(_plans.Plan.PinEnd(Guid.NewGuid(), Day(9)).Value).Error.Code);
 
     [Fact]
     public void PinEnd_HandsTheWindowToThePerson_SoAnImportKeepsIt()
@@ -109,7 +109,7 @@ public class PinItemEndTests
 
     [Fact]
     public void UnpinEnd_RefusesAnUnknownItem() =>
-        Assert.Equal("roadmap.item_not_found", Assert.IsType<Error>(_plans.Plan.UnpinEnd(Guid.NewGuid()).Value).Code);
+        Assert.Equal("roadmap.item_not_found", Assert.IsType<Failure>(_plans.Plan.UnpinEnd(Guid.NewGuid()).Value).Error.Code);
 
     [Fact]
     public void MovingAPinnedItem_KeepsItPinned()
@@ -143,7 +143,7 @@ public class PinItemEndTests
         var result = await new PinItemEndCommandHandler(_plans, new RoadmapPlanGate())
             .Handle(new PinItemEndCommand(Guid.NewGuid(), Day(1)), TestContext.Current.CancellationToken);
 
-        Assert.IsType<Error>(result.Value);
+        Assert.IsType<Failure>(result.Value);
         Assert.Equal(0, _plans.Saves);
     }
 
@@ -167,7 +167,7 @@ public class PinItemEndTests
         var result = await new UnpinItemEndCommandHandler(_plans, new RoadmapPlanGate())
             .Handle(new UnpinItemEndCommand(Guid.NewGuid()), TestContext.Current.CancellationToken);
 
-        Assert.IsType<Error>(result.Value);
+        Assert.IsType<Failure>(result.Value);
         Assert.Equal(0, _plans.Saves);
     }
 

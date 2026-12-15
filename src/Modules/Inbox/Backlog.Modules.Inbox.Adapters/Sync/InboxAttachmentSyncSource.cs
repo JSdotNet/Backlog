@@ -18,8 +18,7 @@ public sealed class InboxAttachmentSyncSource(ISyncAttachmentDownloads downloads
     {
         var fetched = await _downloads.FetchAsync(attachmentId, cancellationToken).ConfigureAwait(false);
 
-        if (fetched is Failure { Error: { Type: ErrorType.NotFound } firstGone }) return NoLongerKept(firstGone);
-        if (fetched is not Error { Type: ErrorType.NotFound } gone) return fetched;
+        if (fetched is not Failure { Error: { Type: ErrorType.NotFound } gone }) return fetched;
 
         return NoLongerKept(gone);
     }

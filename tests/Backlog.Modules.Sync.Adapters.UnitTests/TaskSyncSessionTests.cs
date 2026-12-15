@@ -177,7 +177,7 @@ public sealed class TaskSyncSessionTests
 
         var result = await fixture.Session.PushAsync(TestContext.Current.CancellationToken);
 
-        Assert.IsType<Error>(result.Value);
+        Assert.IsType<Failure>(result.Value);
 
         // The last distinct stamp below the boundary, so both tasks carrying the
         // shared one are selected again next run.
@@ -267,7 +267,7 @@ public sealed class TaskSyncSessionTests
 
         var result = await fixture.Session.PushAsync(TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(SyncErrorCodes.ReplicaUnavailable, error.Code);
         Assert.Equal(DateTimeOffset.MinValue, state.Current.PushWatermark);
         Assert.Empty(state.Saved);
@@ -295,7 +295,7 @@ public sealed class TaskSyncSessionTests
 
         var interrupted = await fixture.Session.PullAsync(TestContext.Current.CancellationToken);
 
-        Assert.IsType<Error>(interrupted.Value);
+        Assert.IsType<Failure>(interrupted.Value);
         Assert.Equal("cursor-1", state.Current.PullCursor);
 
         var resumed = await fixture.Session.PullAsync(TestContext.Current.CancellationToken);
@@ -398,7 +398,7 @@ public sealed class TaskSyncSessionTests
 
         var result = await fixture.Session.PullAsync(TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(SyncErrorCodes.SyncCursorExpired, error.Code);
         Assert.Equal(2, fixture.Handler.Requests.Count);
     }
@@ -421,7 +421,7 @@ public sealed class TaskSyncSessionTests
 
         var result = await fixture.Session.PullAsync(TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(SyncErrorCodes.SyncCursorNotYours, error.Code);
         Assert.Single(fixture.Handler.Requests);
         Assert.Equal("somebody-elses-cursor", state.Current.PullCursor);
@@ -530,7 +530,7 @@ public sealed class TaskSyncSessionTests
 
         var result = await fixture.Session.SyncAsync(TestContext.Current.CancellationToken);
 
-        Assert.IsType<Error>(result.Value);
+        Assert.IsType<Failure>(result.Value);
         Assert.Single(fixture.Handler.Requests);
     }
 

@@ -526,7 +526,7 @@ public sealed class PullRequestsPaneTests : IDisposable
         var result = await context.Services.GetRequiredService<IPullRequests>()
             .MergeAsync(new PullRequestReference("JSdotNet/Backlog", 1), TestContext.Current.CancellationToken);
 
-        Assert.IsNotType<Error>(result.Value);
+        Assert.IsNotType<Failure>(result.Value);
         pane.WaitForAssertion(() =>
         {
             Assert.Equal(["JSdotNet/Almanac#2"], RowKeys(pane));

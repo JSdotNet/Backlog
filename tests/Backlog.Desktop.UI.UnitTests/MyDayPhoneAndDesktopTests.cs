@@ -391,13 +391,13 @@ public sealed class MyDayPhoneAndDesktopTests : IDisposable
         public async Task WriteAsync(string text)
         {
             var saved = await TasksTestHost.EntriesFor(_workspace).SaveFromTextAsync(null, text, 0, cancellationToken: Cancellation);
-            Assert.IsNotType<Error>(saved.Value);
+            Assert.IsNotType<Failure>(saved.Value);
         }
 
         public async Task SyncAsync()
         {
             var synced = await _session.SyncAsync(Cancellation);
-            Assert.True(synced is not Error, (synced.Value as Error?)?.Message);
+            Assert.True(synced is not Failure, (synced.Value as Failure)?.Error.Message);
         }
 
         /// <summary>Forgets where this desktop's feed stopped, so its next pull reads

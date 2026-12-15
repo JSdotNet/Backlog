@@ -197,7 +197,6 @@ public sealed partial class LinkedTaskWriteBack : ILinkedTaskWriteBack, IDisposa
             return result switch
             {
                 Ok<LinkedTaskWriteBackOutcome>(var outcome) => outcome,
-                Error error => NotRun(error),
                 Failure { Error: var error } => NotRun(error),
             };
         }

@@ -56,7 +56,6 @@ public static class GoalAssignment
             if (!move) return GoalsErrors.ItemInOtherGoal(holder!.Title);
             // The holder was found by holding the item, so this detach always takes it out.
             var detached = holder!.Detach(item);
-            if (detached is Error unheld) return unheld;
             if (detached is Failure failure) return failure;
         }
 

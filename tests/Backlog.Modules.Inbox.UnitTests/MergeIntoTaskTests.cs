@@ -69,7 +69,7 @@ public sealed class MergeIntoTaskTests
 
         var result = await Merge(store, target, item.Id, Existing.Id);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("inbox.item.invalid_transition", error.Code);
         Assert.Empty(target.Comments);
         Assert.Null(item.DuplicateOf);
@@ -83,7 +83,7 @@ public sealed class MergeIntoTaskTests
 
         var result = await Merge(new InMemoryInboxStore(), target, Guid.CreateVersion7(), Existing.Id);
 
-        Assert.Equal(InboxErrors.ItemNotFound, Assert.IsType<Error>(result.Value));
+        Assert.Equal(InboxErrors.ItemNotFound, Assert.IsType<Failure>(result.Value).Error);
         Assert.Empty(target.Comments);
     }
 
@@ -97,7 +97,7 @@ public sealed class MergeIntoTaskTests
 
         var result = await Merge(store, target, item.Id, Guid.CreateVersion7(), new FakeTaskReferences(Existing));
 
-        Assert.Equal(InboxErrors.MergeTaskNotFound, Assert.IsType<Error>(result.Value));
+        Assert.Equal(InboxErrors.MergeTaskNotFound, Assert.IsType<Failure>(result.Value).Error);
         Assert.Empty(target.Comments);
         Assert.Equal(InboxStatus.Unprocessed, item.Status);
         Assert.Empty(store.ItemWrites);
@@ -113,7 +113,7 @@ public sealed class MergeIntoTaskTests
 
         var result = await Merge(store, target, item.Id, Existing.Id);
 
-        Assert.Equal(InboxErrors.MergeTaskNotFound, Assert.IsType<Error>(result.Value));
+        Assert.Equal(InboxErrors.MergeTaskNotFound, Assert.IsType<Failure>(result.Value).Error);
         Assert.Equal(InboxStatus.Unprocessed, item.Status);
         Assert.Empty(store.ItemWrites);
     }
@@ -129,7 +129,7 @@ public sealed class MergeIntoTaskTests
 
         var result = await Merge(store, target, item.Id, Existing.Id);
 
-        Assert.Equal(refused, Assert.IsType<Error>(result.Value));
+        Assert.Equal(refused, Assert.IsType<Failure>(result.Value).Error);
         Assert.Equal(InboxStatus.Unprocessed, item.Status);
         Assert.Null(item.DuplicateOf);
         Assert.Empty(store.ItemWrites);

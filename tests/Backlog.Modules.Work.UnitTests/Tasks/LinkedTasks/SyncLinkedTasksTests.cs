@@ -1203,7 +1203,7 @@ public sealed class SyncLinkedTasksTests
         _connector.Failure = new HttpRequestException("offline");
         var result = await Handler().Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("linked_tasks.fetch_failed", error.Code);
         Assert.Equal($"Stub could not be reached for {Repo}.", error.Message);
         Assert.Equal(writes, _tasks.Writes);
@@ -1227,7 +1227,7 @@ public sealed class SyncLinkedTasksTests
 
         var result = await Handler().Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(code, error.Code);
         Assert.Equal("The connector's own sentence.", error.Message);
     }
@@ -1239,8 +1239,8 @@ public sealed class SyncLinkedTasksTests
 
         var result = await Handler().Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
 
-        Assert.Equal("linked_tasks.fetch_failed", Assert.IsType<Error>(result.Value).Code);
-        Assert.Equal($"Stub could not be reached for {Repo}.", Assert.IsType<Error>(result.Value).Message);
+        Assert.Equal("linked_tasks.fetch_failed", Assert.IsType<Failure>(result.Value).Error.Code);
+        Assert.Equal($"Stub could not be reached for {Repo}.", Assert.IsType<Failure>(result.Value).Error.Message);
     }
 
     [Fact]
@@ -1459,7 +1459,7 @@ public sealed class SyncLinkedTasksTests
     {
         var result = await Handler().Handle(new SyncLinkedTasksCommand("unknown", Repo), TestContext.Current.CancellationToken);
 
-        Assert.Equal(SyncLinkedTasksCommandHandler.ConnectorNotFound, Assert.IsType<Error>(result.Value));
+        Assert.Equal(SyncLinkedTasksCommandHandler.ConnectorNotFound, Assert.IsType<Failure>(result.Value).Error);
         Assert.Equal(0, _tasks.Writes);
     }
 
@@ -1468,7 +1468,7 @@ public sealed class SyncLinkedTasksTests
     {
         var result = await Handler().Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, "JSdotNet/Other"), TestContext.Current.CancellationToken);
 
-        Assert.Equal(SyncLinkedTasksCommandHandler.TargetNotFound, Assert.IsType<Error>(result.Value));
+        Assert.Equal(SyncLinkedTasksCommandHandler.TargetNotFound, Assert.IsType<Failure>(result.Value).Error);
         Assert.Empty(_connector.Fetches);
     }
 
@@ -1479,7 +1479,7 @@ public sealed class SyncLinkedTasksTests
 
         var result = await Handler().Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
 
-        Assert.Equal(SyncLinkedTasksCommandHandler.TargetDisabled, Assert.IsType<Error>(result.Value));
+        Assert.Equal(SyncLinkedTasksCommandHandler.TargetDisabled, Assert.IsType<Failure>(result.Value).Error);
         Assert.Empty(_connector.Fetches);
         Assert.Equal(0, _tasks.Writes);
     }
@@ -1498,7 +1498,7 @@ public sealed class SyncLinkedTasksTests
         var result = await Handler(repositories: registry)
             .Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
 
-        Assert.Equal(SyncLinkedTasksCommandHandler.RepositoryArchived, Assert.IsType<Error>(result.Value));
+        Assert.Equal(SyncLinkedTasksCommandHandler.RepositoryArchived, Assert.IsType<Failure>(result.Value).Error);
         Assert.Empty(_connector.Fetches);
         Assert.Equal(0, _tasks.Writes);
         Assert.Equal(0, _targets.Updates);
@@ -1519,7 +1519,7 @@ public sealed class SyncLinkedTasksTests
         var result = await Handler(repositories: registry)
             .Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
 
-        Assert.Equal(SyncLinkedTasksCommandHandler.RepositoryArchived, Assert.IsType<Error>(result.Value));
+        Assert.Equal(SyncLinkedTasksCommandHandler.RepositoryArchived, Assert.IsType<Failure>(result.Value).Error);
         Assert.Empty(_connector.Fetches);
     }
 

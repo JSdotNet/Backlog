@@ -286,11 +286,7 @@ internal sealed partial class SpecManagerAnswers :INotificationAnswerHandler
                 try
                 {
                     var published = await notifications.PublishAsync(alert, CancellationToken.None).ConfigureAwait(false);
-                    if (published is Error error)
-                    {
-                        RefusalAlertRefused(_log, error.Code);
-                    }
-                    else if (published is Failure { Error: var failed })
+                    if (published is Failure { Error: var failed })
                     {
                         RefusalAlertRefused(_log, failed.Code);
                     }

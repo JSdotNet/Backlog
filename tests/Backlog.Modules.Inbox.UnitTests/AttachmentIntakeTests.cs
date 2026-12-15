@@ -388,7 +388,7 @@ public sealed class AttachmentIntakeTests
         var result = await new RetryAttachmentCommandHandler(store, new FakeTimeProvider(Arrival), source, new FakeAttachmentFiles())
             .Handle(new RetryAttachmentCommand(capture.Id, pdf.Id), TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("The sync service could not be reached.", error.Message);
         Assert.Equal(error.Message, Assert.Single(store.Items[capture.Id].Attachments).LastError);
     }
@@ -404,7 +404,7 @@ public sealed class AttachmentIntakeTests
         var result = await new RetryAttachmentCommandHandler(store, new FakeTimeProvider(Arrival))
             .Handle(new RetryAttachmentCommand(capture.Id, pdf.Id), TestContext.Current.CancellationToken);
 
-        Assert.Equal(InboxErrors.AttachmentsUnavailable, Assert.IsType<Error>(result.Value));
+        Assert.Equal(InboxErrors.AttachmentsUnavailable, Assert.IsType<Failure>(result.Value).Error);
     }
 
     [Fact]
@@ -428,7 +428,7 @@ public sealed class AttachmentIntakeTests
         Assert.Equal(jpeg.Bytes, Assert.IsType<Ok<byte[]>>(read.Value).Value);
         Assert.IsType<Ok>(opened.Value);
         Assert.Equal([store.Items[capture.Id].Attachments[0].LocalPath!], files.OpenedPaths);
-        Assert.Equal(InboxErrors.AttachmentNotDownloaded, Assert.IsType<Error>(notThere.Value));
+        Assert.Equal(InboxErrors.AttachmentNotDownloaded, Assert.IsType<Failure>(notThere.Value).Error);
     }
 
     // --- Routing ------------------------------------------------------------

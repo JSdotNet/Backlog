@@ -160,7 +160,7 @@ public sealed class DeleteDisconnectedLinkedTasksTests
 
         var result = await DeleteAsync(StubTaskConnector.Id, Repo);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(DeleteDisconnectedLinkedTasksCommand.StillConnectedCode, error.Code);
         Assert.Contains(Repo, error.Message, StringComparison.Ordinal);
         Assert.Null(task.DeletedAt);
@@ -176,7 +176,7 @@ public sealed class DeleteDisconnectedLinkedTasksTests
 
         var result = await DeleteAsync(connectorId, target);
 
-        Assert.IsType<Error>(result.Value);
+        Assert.IsType<Failure>(result.Value);
         Assert.Equal(0, _tasks.Writes);
     }
 

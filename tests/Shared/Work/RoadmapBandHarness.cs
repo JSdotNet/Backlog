@@ -180,7 +180,7 @@ public abstract class RoadmapBandHarness : IDisposable
         var written = await entries.ImportPlanAsync(
             $"# Step\n`task` `+{tag}` `id:step-{tag}`\n",
             cancellationToken: TestContext.Current.CancellationToken);
-        Assert.True(written is not Error, (written.Value as Error?)?.Message);
+        Assert.True(written is not Failure, (written.Value as Failure)?.Error.Message);
     }
 
     /// <summary>

@@ -60,7 +60,7 @@ public sealed class InboxUndoRouteTests : IDisposable
 
         var result = await Target.DeleteRoutedTasksAsync([draft.Id, started.Id], TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(InboxErrors.UndoTaskStartedCode, error.Code);
         Assert.Equal("Can't undo — Book the follow-up has started", error.Message);
         var left = await Tasks.ListAsync(TestContext.Current.CancellationToken);
@@ -76,7 +76,7 @@ public sealed class InboxUndoRouteTests : IDisposable
 
         var result = await Target.DeleteRoutedTasksAsync([finished.Id], TestContext.Current.CancellationToken);
 
-        Assert.Equal(InboxErrors.UndoTaskStartedCode, Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal(InboxErrors.UndoTaskStartedCode, Assert.IsType<Failure>(result.Value).Error.Code);
     }
 
     /// <summary>Done now's undo: the entry it made was born Done and ticked, so
@@ -90,7 +90,7 @@ public sealed class InboxUndoRouteTests : IDisposable
         var refused = await Target.DeleteRoutedTasksAsync([archived.Id], madeDone: true, TestContext.Current.CancellationToken);
         var deleted = await Target.DeleteRoutedTasksAsync([done.Id], madeDone: true, TestContext.Current.CancellationToken);
 
-        Assert.Equal(InboxErrors.UndoTaskStartedCode, Assert.IsType<Error>(refused.Value).Code);
+        Assert.Equal(InboxErrors.UndoTaskStartedCode, Assert.IsType<Failure>(refused.Value).Error.Code);
         Assert.IsType<Ok>(deleted.Value);
         var left = await Tasks.ListAsync(TestContext.Current.CancellationToken);
         Assert.Equal([archived.Id], left.Select(task => task.Id));
@@ -99,7 +99,7 @@ public sealed class InboxUndoRouteTests : IDisposable
     private async Task<TaskItemDto> TaskAsync(string text)
     {
         var saved = await Tasks.SaveFromTextAsync(null, text, 0, cancellationToken: TestContext.Current.CancellationToken);
-        Assert.True(saved is Ok<SavedTaskDto>, saved is Error error ? error.Message : saved is Failure failure ? failure.Error.Message : null);
+        Assert.True(saved is Ok<SavedTaskDto>, saved is Failure failure ? failure.Error.Message : null);
         return Assert.IsType<Ok<SavedTaskDto>>(saved.Value).Value.Entry;
     }
 

@@ -530,7 +530,6 @@
                 var refused = await Pane.AddAsync(_newTitle);
                 _addError = refused switch
                 {
-                    Error error => error.Message,
                     Failure { Error: var error } => error.Message,
                     _ => null,
                 };
@@ -553,7 +552,6 @@
                     seriesId = started switch
                     {
                         Ok<EventSeriesDto>(var startedSeries) => startedSeries.Id,
-                        Error error => SeriesRefused(error),
                         Failure { Error: var error } => SeriesRefused(error),
                     };
                     if (seriesId is null) return;
@@ -564,7 +562,6 @@
             await (added switch
             {
                 Ok<KnowledgeEventDto>(var addedEvent) => AddedAsync(addedEvent),
-                Error error => Refused(error),
                 Failure { Error: var error } => Refused(error),
             });
         }

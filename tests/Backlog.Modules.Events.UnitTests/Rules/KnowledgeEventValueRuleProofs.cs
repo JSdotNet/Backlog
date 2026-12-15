@@ -17,7 +17,7 @@ public sealed class KnowledgeEventValueRuleProofs
     {
         var result = EventDate.Create(new DateOnly(2027, 1, 14), new TimeOnly(16, 30), utcOffset: null);
 
-        Assert.True(result is Error { Code: "events.knowledge-event.time-carries-its-offset" } or Failure { Error: { Code: "events.knowledge-event.time-carries-its-offset" } });
+        Assert.True(result is Failure { Error: { Code: "events.knowledge-event.time-carries-its-offset" } });
     }
 
     [ProofFact("events.knowledge-event.place-is-venue-or-online")]
@@ -25,7 +25,7 @@ public sealed class KnowledgeEventValueRuleProofs
     {
         var result = Place.Create("Kinepolis Antwerp", online: true);
 
-        Assert.True(result is Error { Code: "events.knowledge-event.place-is-venue-or-online" } or Failure { Error: { Code: "events.knowledge-event.place-is-venue-or-online" } });
+        Assert.True(result is Failure { Error: { Code: "events.knowledge-event.place-is-venue-or-online" } });
     }
 
     [ProofFact("events.knowledge-event.online-place-has-no-address")]
@@ -33,7 +33,7 @@ public sealed class KnowledgeEventValueRuleProofs
     {
         var result = Place.Create(venue: null, online: true, AddressIn("Antwerpen"), AddressLookup.NotLookedUpYet, point: null);
 
-        Assert.True(result is Error { Code: "events.knowledge-event.online-place-has-no-address" } or Failure { Error: { Code: "events.knowledge-event.online-place-has-no-address" } });
+        Assert.True(result is Failure { Error: { Code: "events.knowledge-event.online-place-has-no-address" } });
     }
 
     [ProofFact("events.knowledge-event.point-when-placed")]
@@ -41,7 +41,7 @@ public sealed class KnowledgeEventValueRuleProofs
     {
         var result = Place.Create("4Dotnet", online: false, AddressIn("Nieuwegein"), AddressLookup.Placed, point: null);
 
-        Assert.True(result is Error { Code: "events.knowledge-event.point-when-placed" } or Failure { Error: { Code: "events.knowledge-event.point-when-placed" } });
+        Assert.True(result is Failure { Error: { Code: "events.knowledge-event.point-when-placed" } });
     }
 
     [ProofFact("events.knowledge-event.address-has-a-part")]
@@ -49,7 +49,7 @@ public sealed class KnowledgeEventValueRuleProofs
     {
         var result = Address.Create(" ", null, "", "  ");
 
-        Assert.True(result is Error { Code: "events.knowledge-event.address-has-a-part" } or Failure { Error: { Code: "events.knowledge-event.address-has-a-part" } });
+        Assert.True(result is Failure { Error: { Code: "events.knowledge-event.address-has-a-part" } });
     }
 
     [ProofFact("events.knowledge-event.map-point-lies-on-the-globe")]
@@ -57,7 +57,7 @@ public sealed class KnowledgeEventValueRuleProofs
     {
         var result = MapPoint.Create(90.5, 5.0880);
 
-        Assert.True(result is Error { Code: "events.knowledge-event.map-point-lies-on-the-globe" } or Failure { Error: { Code: "events.knowledge-event.map-point-lies-on-the-globe" } });
+        Assert.True(result is Failure { Error: { Code: "events.knowledge-event.map-point-lies-on-the-globe" } });
     }
 
     [ProofFact("events.knowledge-event.key-date-has-a-label")]
@@ -65,7 +65,7 @@ public sealed class KnowledgeEventValueRuleProofs
     {
         var result = KeyDate.Create(new DateOnly(2027, 3, 1), "   ");
 
-        Assert.True(result is Error { Code: "events.knowledge-event.key-date-has-a-label" } or Failure { Error: { Code: "events.knowledge-event.key-date-has-a-label" } });
+        Assert.True(result is Failure { Error: { Code: "events.knowledge-event.key-date-has-a-label" } });
     }
 
     [ProofFact("events.knowledge-event.cost-not-negative-with-currency")]
@@ -73,7 +73,7 @@ public sealed class KnowledgeEventValueRuleProofs
     {
         var result = Cost.Create(-1m, "EUR");
 
-        Assert.True(result is Error { Code: "events.knowledge-event.cost-not-negative-with-currency" } or Failure { Error: { Code: "events.knowledge-event.cost-not-negative-with-currency" } });
+        Assert.True(result is Failure { Error: { Code: "events.knowledge-event.cost-not-negative-with-currency" } });
     }
 
     /// <summary>The MCP tool refuses a currency with no amount under the cost rule's own code.</summary>

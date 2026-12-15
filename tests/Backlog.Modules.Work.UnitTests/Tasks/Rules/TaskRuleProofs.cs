@@ -30,7 +30,7 @@ public sealed class TaskRuleProofs
 
         var result = task.ChangeStatus(EntryStatus.Draft, Today);
 
-        Assert.True(result is Error { Code: "work.task.status-lifecycle" } or Failure { Error.Code: "work.task.status-lifecycle" });
+        Assert.True(result is Failure { Error: { Code: "work.task.status-lifecycle" } });
         Assert.Equal(EntryStatus.Done, task.Status);
     }
 
@@ -173,7 +173,7 @@ public sealed class TaskRuleProofs
 
         var removed = task.RemoveProjectionRef(new ProjectionRef("JSdotNet/Backlog", "7", "issue"));
 
-        Assert.Equal("work.task.unlink-of-nothing-changes-nothing", Assert.IsType<Error>(removed.Value).Code);
+        Assert.Equal("work.task.unlink-of-nothing-changes-nothing", Assert.IsType<Failure>(removed.Value).Error.Code);
         Assert.Equal(stamp, task.UpdatedAt);
     }
 
@@ -185,7 +185,7 @@ public sealed class TaskRuleProofs
 
         var result = task.SetEffort(-1);
 
-        Assert.True(result is Error { Code: "work.task.effort-is-never-negative" } or Failure { Error.Code: "work.task.effort-is-never-negative" });
+        Assert.True(result is Failure { Error: { Code: "work.task.effort-is-never-negative" } });
         Assert.Equal(3, task.Effort);
     }
 

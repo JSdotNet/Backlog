@@ -20,7 +20,7 @@ public sealed class OrganizerRuleProofs
 
         var result = list.Rename("   ");
 
-        Assert.True(result is Error { Code: "inbox.list.named" });
+        Assert.True(result is Failure { Error: { Code: "inbox.list.named" } });
         Assert.Equal("Reading", list.Name);
     }
 
@@ -31,7 +31,7 @@ public sealed class OrganizerRuleProofs
 
         var result = group.Rename("   ");
 
-        Assert.True(result is Error { Code: "inbox.group.named" });
+        Assert.True(result is Failure { Error: { Code: "inbox.group.named" } });
         Assert.Equal("Projects", group.Name);
     }
 
@@ -61,7 +61,7 @@ public sealed class OrganizerRuleProofs
         var result = await new MoveToListCommandHandler(store, store)
             .Handle(new MoveToListCommand(item.Id, Guid.CreateVersion7()), TestContext.Current.CancellationToken);
 
-        Assert.True(result.Value is Error);
+        Assert.True(result.Value is Failure);
         Assert.Null(item.ListId);
     }
 

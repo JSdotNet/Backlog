@@ -131,9 +131,9 @@ public sealed class FileFollowUpTests
         var byPlanItem = await File(store, GatedEntry.ByPlanItem("notifications", "t41"), "Words", Guid.NewGuid());
         var unknown = await File(store, GatedEntry.ById(Guid.NewGuid()), "Words", Guid.NewGuid());
 
-        Assert.Equal(ErrorType.NotFound, Assert.IsType<Error>(byId.Value).Type);
-        Assert.Equal(ErrorType.NotFound, Assert.IsType<Error>(byPlanItem.Value).Type);
-        Assert.Equal(ErrorType.NotFound, Assert.IsType<Error>(unknown.Value).Type);
+        Assert.Equal(ErrorType.NotFound, Assert.IsType<Failure>(byId.Value).Error.Type);
+        Assert.Equal(ErrorType.NotFound, Assert.IsType<Failure>(byPlanItem.Value).Error.Type);
+        Assert.Equal(ErrorType.NotFound, Assert.IsType<Failure>(unknown.Value).Error.Type);
         Assert.Single(store.Entries);
     }
 
@@ -147,7 +147,7 @@ public sealed class FileFollowUpTests
 
         var result = await File(store, GatedEntry.ById(gated.Id), text);
 
-        Assert.Equal(ErrorType.Validation, Assert.IsType<Error>(result.Value).Type);
+        Assert.Equal(ErrorType.Validation, Assert.IsType<Failure>(result.Value).Error.Type);
         Assert.Single(store.Entries);
     }
 
@@ -158,7 +158,7 @@ public sealed class FileFollowUpTests
 
         var result = await File(store, new GatedEntry(null), "Words");
 
-        Assert.Equal(ErrorType.Validation, Assert.IsType<Error>(result.Value).Type);
+        Assert.Equal(ErrorType.Validation, Assert.IsType<Failure>(result.Value).Error.Type);
         Assert.Empty(store.Entries);
     }
 

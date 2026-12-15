@@ -254,7 +254,7 @@ public sealed class TasksRepositoryDirectoryTests : IDisposable
 
         var registered = directory.Register("Newcomer");
 
-        Assert.Equal("Changed, but the choice couldn't be saved for next time.", Assert.IsType<Error>(registered.Value).Message);
+        Assert.Equal("Changed, but the choice couldn't be saved for next time.", Assert.IsType<Failure>(registered.Value).Error.Message);
     }
 
     /// <summary>
@@ -274,8 +274,8 @@ public sealed class TasksRepositoryDirectoryTests : IDisposable
         var first = directory.Register("Newcomer");
         var retry = directory.Register("Newcomer");
 
-        Assert.IsType<Error>(first.Value);
-        Assert.Equal("Changed, but the choice couldn't be saved for next time.", Assert.IsType<Error>(retry.Value).Message);
+        Assert.IsType<Failure>(first.Value);
+        Assert.Equal("Changed, but the choice couldn't be saved for next time.", Assert.IsType<Failure>(retry.Value).Error.Message);
         Assert.Null(directory.Resolve("newcomer"));
         Assert.Equal(["JSdotNet/Backlog"], settings.Current.Repositories.Select(r => r.FullName));
 
@@ -303,7 +303,7 @@ public sealed class TasksRepositoryDirectoryTests : IDisposable
 
         var registered = directory.Register("Newcomer");
 
-        Assert.Equal(settings.RegistryError, Assert.IsType<Error>(registered.Value).Message);
+        Assert.Equal(settings.RegistryError, Assert.IsType<Failure>(registered.Value).Error.Message);
         Assert.Empty(settings.Current.Repositories);
         Assert.Null(directory.Resolve("newcomer"));
     }

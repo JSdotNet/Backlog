@@ -345,7 +345,7 @@ public sealed class InboxBacklogTargetTests
 
         var result = await new InboxBacklogTarget(tasks, Known()).CreateTasksAsync(request, TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("entry.needs_title", error.Code);
         Assert.Contains("1 of 2", error.Message, StringComparison.Ordinal);
         Assert.Contains(tasks.Saves[0].Id.ToString("D"), error.Message, StringComparison.Ordinal);
@@ -382,7 +382,7 @@ public sealed class InboxBacklogTargetTests
             allowedRepoIds: ["JSdotNet/Backlog"],
             cancellationToken: TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("inbox.plan.unknown_repository", error.Code);
         Assert.Contains("evil/x", error.Message, StringComparison.Ordinal);
         Assert.Empty(tasks.Imports);
@@ -427,7 +427,7 @@ public sealed class InboxBacklogTargetTests
 
         var result = new InboxBacklogTarget(new RecordingTaskItems(existing: 0), Known()).ReadDraftedOrder(plan, [a, b], ["JSdotNet/Backlog"]);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("inbox.order.unknown_repository", error.Code);
         Assert.Contains("evil/x", error.Message, StringComparison.Ordinal);
     }
@@ -449,7 +449,7 @@ public sealed class InboxBacklogTargetTests
 
         var result = new InboxBacklogTarget(new RecordingTaskItems(existing: 0), Known()).ReadDraftedOrder(plan, [a, b], []);
 
-        Assert.Equal("inbox.order.unknown_item", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("inbox.order.unknown_item", Assert.IsType<Failure>(result.Value).Error.Code);
     }
 
     [Fact]

@@ -189,7 +189,7 @@ public sealed class RefileRepositoryTasksTests
 
         var result = await Handler(store).Handle(new RefileRepositoryTasksCommand(repositoryId, moveToId, drop), TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(RefileRepositoryTasksCommand.Invalid, error);
         Assert.Equal(0, store.Writes);
     }

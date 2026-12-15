@@ -57,7 +57,6 @@ public sealed class StandUpTests : IDisposable
     private async Task<StandUpDto> ReadAsync(DateOnly? today = null, IterationLength length = IterationLength.Week)
     {
         var read = await StandUp.ReadAsync(today ?? Monday19, length, Cancellation);
-        if (read is Error error) Assert.Fail(error.Message);
         if (read is Failure { Error: var failed }) Assert.Fail(failed.Message);
         return Assert.IsType<Ok<StandUpDto>>(read.Value).Value;
     }

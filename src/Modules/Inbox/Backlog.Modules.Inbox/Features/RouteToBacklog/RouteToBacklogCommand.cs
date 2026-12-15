@@ -128,7 +128,6 @@ public sealed class RouteToBacklogCommandHandler(
         return created switch
         {
             Ok<IReadOnlyList<Guid>>(var taskIds) => await RoutedAsync(taskIds).ConfigureAwait(false),
-            Error error => error,
             Failure failure => failure,
         };
 
@@ -191,7 +190,6 @@ public sealed class RouteToBacklogCommandHandler(
     internal static Error? Refusal(InboxItem item) => item.CanRoute().AsInvalidTransition() switch
     {
         Ok => null,
-        Error refused => refused,
         Failure { Error: var refused } => refused,
     };
 

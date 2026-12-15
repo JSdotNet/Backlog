@@ -129,7 +129,7 @@ public sealed class ProjectNoteArchiveTests : IDisposable
 
         var archived = await archive.ArchiveAsync(Assert.Single(await archive.FinishedAsync(Ct)), Ct);
 
-        Assert.IsType<Error>(archived.Value);
+        Assert.IsType<Failure>(archived.Value);
         Assert.Equal(["#brain:projects/house.md"], Assert.Single((await _planning.GetPlanAsync(Ct)).Items).Knowledge);
     }
 

@@ -59,7 +59,6 @@ internal sealed class OwnerNotifications(
         return published switch
         {
             Ok<Notification>(var notification) => await SavedAsync(notification).ConfigureAwait(false),
-            Error error => error,
             Failure failure => failure,
         };
 
@@ -89,7 +88,7 @@ internal sealed class OwnerNotifications(
                 closed += notification.CloseForSubject(subject, reason, Me, time.GetUtcNow()) switch
                 {
                     Ok => await SavedAsync(notification, 1, cancellationToken).ConfigureAwait(false),
-                    Error => 0,
+                    Failure => 0,
                 };
             }
 
@@ -119,7 +118,7 @@ internal sealed class OwnerNotifications(
         return accepted switch
         {
             Ok<NotificationAnswer> => await HandedOverAsync(reply.NotificationId, accepted, cancellationToken).ConfigureAwait(false),
-            Error => accepted,
+            Failure => accepted,
         };
     }
 
@@ -137,7 +136,7 @@ internal sealed class OwnerNotifications(
             return accepted switch
             {
                 Ok<NotificationAnswer> => await SavedAsync(notification, accepted, cancellationToken).ConfigureAwait(false),
-                Error => accepted,
+                Failure => accepted,
             };
         }
         finally
@@ -180,7 +179,7 @@ internal sealed class OwnerNotifications(
             return changed switch
             {
                 Ok => await SavedAsync(notification, changed, cancellationToken).ConfigureAwait(false),
-                Error => changed,
+                Failure => changed,
             };
         }
         finally

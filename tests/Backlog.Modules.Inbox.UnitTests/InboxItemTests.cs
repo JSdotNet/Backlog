@@ -50,7 +50,7 @@ public sealed class InboxItemTests
 
         var refused = item.RouteToBacklog([Guid.CreateVersion7()], [], Later.AddMinutes(1));
 
-        Assert.True(refused is Error { Code: "inbox.item.routed-once" });
+        Assert.True(refused is Failure { Error: { Code: "inbox.item.routed-once" } });
         Assert.Equal(InboxStatus.Triaged, item.Status);
         Assert.Equal([first], item.Routing.TaskIds);
     }
@@ -90,7 +90,7 @@ public sealed class InboxItemTests
         var item = Items.Manual();
         item.RouteToBacklog([Guid.CreateVersion7()], [], Items.Noon);
 
-        Assert.True(item.Archive(Later) is Error { Code: "inbox.item.routed-item-never-archived" });
+        Assert.True(item.Archive(Later) is Failure { Error: { Code: "inbox.item.routed-item-never-archived" } });
 
         Assert.Equal(InboxStatus.Triaged, item.Status);
     }
@@ -101,7 +101,7 @@ public sealed class InboxItemTests
         var item = Items.Manual();
         item.Archive(Items.Noon);
 
-        Assert.True(item.RouteToBacklog([Guid.CreateVersion7()], [], Later) is Error { Code: "inbox.item.archived-item-never-routed" });
+        Assert.True(item.RouteToBacklog([Guid.CreateVersion7()], [], Later) is Failure { Error: { Code: "inbox.item.archived-item-never-routed" } });
 
         Assert.False(item.IsRouted);
     }
@@ -112,7 +112,7 @@ public sealed class InboxItemTests
         var item = Items.Manual();
 
         Assert.True(item.SetTags([new InboxTag("deploy", false), new InboxTag("@bob", false)])
-            is Error { Code: "inbox.item.person-is-never-a-tag" });
+            is Failure { Error: { Code: "inbox.item.person-is-never-a-tag" } });
 
         Assert.Empty(item.Tags);
     }
@@ -129,7 +129,7 @@ public sealed class InboxItemTests
     {
         var item = Items.Manual();
 
-        Assert.True(item.SetTags([new InboxTag(name, false)]) is Error { Code: "inbox.item.person-is-never-a-tag" });
+        Assert.True(item.SetTags([new InboxTag(name, false)]) is Failure { Error: { Code: "inbox.item.person-is-never-a-tag" } });
 
         Assert.Empty(item.Tags);
     }

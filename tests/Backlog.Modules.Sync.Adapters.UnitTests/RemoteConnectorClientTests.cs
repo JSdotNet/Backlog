@@ -81,11 +81,11 @@ public sealed class RemoteConnectorClientTests
         var created = await fixture.Client.CreateSecretAsync(TestContext.Current.CancellationToken);
         var revoked = await fixture.Client.RevokeSecretAsync(TestContext.Current.CancellationToken);
 
-        var statusError = Assert.IsType<Error>(status.Value);
+        var statusError = Assert.IsType<Failure>(status.Value).Error;
         Assert.Equal(SyncErrorCodes.ConnectorNotOwner, statusError.Code);
-        var createdError = Assert.IsType<Error>(created.Value);
+        var createdError = Assert.IsType<Failure>(created.Value).Error;
         Assert.Equal(SyncErrorCodes.ConnectorNotOwner, createdError.Code);
-        var revokedError = Assert.IsType<Error>(revoked.Value);
+        var revokedError = Assert.IsType<Failure>(revoked.Value).Error;
         Assert.Equal(SyncErrorCodes.ConnectorNotOwner, revokedError.Code);
         Assert.Equal("Only the owner's devices manage the connector.", revokedError.Message);
     }
@@ -97,7 +97,7 @@ public sealed class RemoteConnectorClientTests
 
         var result = await fixture.Client.CreateSecretAsync(TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(DevicePairingClient.UnreachableCode, error.Code);
     }
 

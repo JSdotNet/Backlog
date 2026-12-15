@@ -461,8 +461,6 @@ public static class WaitingQuestions
         ArgumentNullException.ThrowIfNull(notificationIds);
 
         var notInSessionVerdict = PresenceNeverTakesAQuestionBack.Enforce(question.State);
-        if (notInSessionVerdict is Error notInSession)
-            return WaitingQuestionOutcome.Refused(question, notInSession.Message);
         if (notInSessionVerdict is Failure { Error: var firstNotInSession })
             return WaitingQuestionOutcome.Refused(question, firstNotInSession.Message);
 
@@ -561,8 +559,6 @@ public static class WaitingQuestions
         }
 
         var finalVerdict = AnsweredAndClosedAreFinal.Enforce(question);
-        if (finalVerdict is Error final)
-            return WaitingQuestionOutcome.Refused(question, final.Message);
         if (finalVerdict is Failure { Error: var firstFinal })
             return WaitingQuestionOutcome.Refused(question, firstFinal.Message);
 
@@ -645,11 +641,6 @@ public static class WaitingQuestions
         var state = question.DeliveryAt(now);
 
         var notPendingVerdict = OnlyOneManagerHoldsADelivery.Enforce(state);
-        if (notPendingVerdict is Error notPending)
-        {
-            return WaitingQuestionOutcome.Refused(question, notPending.Message);
-        }
-
         if (notPendingVerdict is Failure { Error: var firstNotPending })
         {
             return WaitingQuestionOutcome.Refused(question, firstNotPending.Message);
