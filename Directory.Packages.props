@@ -128,7 +128,7 @@
     -->
     <PackageVersion Include="Microsoft.AspNetCore.App.Internal.Assets" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
@@ -189,7 +189,7 @@
       library in, but without its source generator, so a project whose forms are
       [ValidatableType] references it directly. Keep it on the ASP.NET Core version above.
     -->
-    <PackageVersion Include="Microsoft.Extensions.Validation" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Validation" Version="11.0.1" />
 
     <!--
       The screen lock and unlock events the desktop head's presence reads (local ADR 0041).
