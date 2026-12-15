@@ -90,8 +90,10 @@ public sealed partial class StartASessionOnAnEntryJourney
                 JsonNode? received = null;
                 await run.StepAsync("Given the person moved the entry's request to the top of the session queue", async () =>
                 {
+                    // A row draws its Move controls only while another request waits
+                    // beside it; alone, the request is already at the top.
                     var top = QueueRow(desktop, started).GetByTestId("session-queue-move-top");
-                    if (await top.IsEnabledAsync()) await top.ClickAsync();
+                    if (await top.CountAsync() > 0 && await top.IsEnabledAsync()) await top.ClickAsync();
                     await Expect(desktop.Page.GetByTestId("session-queue-row").First).ToContainTextAsync(started);
                 });
                 await run.StepAsync("When a dispatcher waiting on the listener receives the request", async () =>
