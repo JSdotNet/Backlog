@@ -49,7 +49,7 @@ public sealed class NotificationsTests
     {
         var result = Assert.IsType<Error>((await Owner_().PublishAsync(Question() with { Subject = null }, TestContext.Current.CancellationToken)).Value);
 
-        Assert.Equal("notification.question_incomplete", result.Code);
+        Refusal.Is(NotificationRuleIds.QuestionHasAnswerSpecAndSubject, "notification.question_incomplete", result);
         Assert.Equal(0, _store.Saves);
     }
 
@@ -123,7 +123,7 @@ public sealed class NotificationsTests
         Assert.IsType<Ok>((await owner.CloseAsync(id, "No longer needed", TestContext.Current.CancellationToken)).Value);
 
         var reply = await owner.AcceptReplyAsync(ReplyTo(id, "yes"), TestContext.Current.CancellationToken);
-        Assert.Equal("reply.closed", Assert.IsType<Error>(reply.Value).Code);
+        Refusal.Is(NotificationRuleIds.ClosedQuestionTakesNoReply, "reply.closed", Assert.IsType<Error>(reply.Value));
     }
 
     [Fact]
@@ -200,7 +200,7 @@ public sealed class NotificationsTests
                 TestContext.Current.CancellationToken)));
 
         Assert.Single(replies, reply => reply is Ok<NotificationAnswer>);
-        Assert.All(replies.Where(reply => reply is Error), reply => Assert.Equal("notification.already_answered", Assert.IsType<Error>(reply.Value).Code));
+        Assert.All(replies.Where(reply => reply is Error), reply => Refusal.Is(NotificationRuleIds.QuestionHasAtMostOneAnswer, "notification.already_answered", Assert.IsType<Error>(reply.Value)));
     }
 
     [Fact]

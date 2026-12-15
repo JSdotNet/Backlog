@@ -60,8 +60,32 @@ public sealed class NotificationSyncReplicationTests
 
         Assert.Equal(NotificationReplyOutcome.Refused, result.Outcome);
         Assert.Equal(NotificationReplyReasons.AlreadyAnswered, result.Refusal!.Reason);
+        Assert.Equal("notification.already_answered", result.Refusal.Code);
+        Assert.Equal("The question is already answered.", result.Refusal.Message);
         var handed = Assert.Single(replies.Handed);
         Assert.Equal((post.Id, Phone), (handed.Id, handed.DeviceId));
+    }
+
+    public static TheoryData<string, string, string, string> RuleRefusals => new()
+    {
+        { NotificationRuleIds.ClosedQuestionTakesNoReply, NotificationReplyReasons.Closed, "reply.closed", "The question was closed, so it takes no answer." },
+        { NotificationRuleIds.OwnerOnlyQuestionTakesOwnersReply, NotificationReplyReasons.Invalid, "reply.owner_only", "This question is answered only on the desktop that asked it." },
+        { NotificationRuleIds.FitsTheAnswerSpec, NotificationReplyReasons.Invalid, "reply.invalid", "The reply picks a choice the question does not offer." },
+        { NotificationRuleIds.StateMovesOnceFromOpen, NotificationReplyReasons.Invalid, "notification.wrong_kind", "An alert is acknowledged, not answered." },
+    };
+
+    [Theory]
+    [MemberData(nameof(RuleRefusals))]
+    public async Task A_refusal_a_rule_made_reaches_the_replica_under_the_code_it_always_published(string rule, string reason, string code, string message)
+    {
+        var replies = new Replies { Answer = Error.Validation(rule, message) };
+        var replication = new NotificationReplication(new Snapshots(), replies);
+        var post = new NotificationReplyPost(Guid.CreateVersion7(), Guid.CreateVersion7(), Owner, ["yes"], null, Noon);
+
+        var result = await replication.AcceptReplyAsync(post, Phone, Cancellation);
+
+        Assert.Equal(NotificationReplyOutcome.Refused, result.Outcome);
+        Assert.Equal((reason, code, message), (result.Refusal!.Reason, result.Refusal.Code, result.Refusal.Message));
     }
 
     [Fact]

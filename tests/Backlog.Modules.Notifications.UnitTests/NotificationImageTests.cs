@@ -73,7 +73,7 @@ public sealed class NotificationImageTests
     {
         var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Images = [.. Files(7)] }, Now).Value);
 
-        Assert.Equal("notification.image_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.AtMostSixScreenshots, "notification.image_invalid", result);
     }
 
     [Theory]
@@ -84,7 +84,7 @@ public sealed class NotificationImageTests
     {
         var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Images = [Board with { ContentType = contentType }] }, Now).Value);
 
-        Assert.Equal("notification.image_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.AtMostSixScreenshots, "notification.image_invalid", result);
     }
 
     [Fact]
@@ -92,7 +92,7 @@ public sealed class NotificationImageTests
     {
         var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Images = [Board with { SizeBytes = 5 * 1024 * 1024 + 1 }] }, Now).Value);
 
-        Assert.Equal("notification.image_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.AtMostSixScreenshots, "notification.image_invalid", result);
     }
 
     [Theory]
@@ -104,7 +104,7 @@ public sealed class NotificationImageTests
 
         var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Images = [Board with { Name = name, Path = path }] }, Now).Value);
 
-        Assert.Equal("notification.image_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.AtMostSixScreenshots, "notification.image_invalid", result);
     }
 
     [Theory]
