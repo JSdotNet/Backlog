@@ -660,6 +660,41 @@ The read view SHALL show a remark left on a named branch only while that branch 
 - **Then** only the remark left on `feature/remark-kinds` shows
 - **And** a new remark is kept under that branch
 
+### Requirement: The menu marks a page that has remarks, open apart from resolved
+
+```meta
+type: requirement
+related: [.devbook/domain/devbook/domain.md#remark, .devbook/design/interaction-guidelines.md#devbook-status-marks]
+tests: [unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookRemarkTallyTests.Open_and_resolved_remarks_are_counted_apart, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookRemarkTallyTests.A_draft_and_a_tombstone_count_as_neither, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookRemarkTallyTests.No_remarks_is_none, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookRemarkTallyTests.Two_tallies_add_up, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_section_row_is_asked_about_under_its_areas_folder, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_domain_unit_row_is_asked_about_its_file, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_review_folder_row_is_asked_about_under_the_review_folder, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.An_instructions_row_is_asked_about_as_it_is, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_brain_row_a_message_and_a_folder_that_is_no_page_are_asked_about_nothing, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_folder_whose_row_opens_its_own_page_is_asked_about_that_page, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_page_shows_its_open_and_resolved_remarks, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.Only_the_branch_being_read_counts, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_remark_left_through_the_relocated_folder_marks_the_row, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_review_folder_file_a_section_also_reads_shows_the_sections_remark, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_folder_with_an_open_remark_beneath_it_shows_the_summed_open_count, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_folder_with_only_resolved_remarks_beneath_it_shows_them_resolved, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_folder_with_nothing_beneath_it_shows_nothing, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_file_two_rows_open_counts_once_in_the_folder_above, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.A_brain_tree_is_never_marked, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.Paths_are_tallied_by_the_spelling_they_were_asked_in_and_unmarked_ones_are_left_out, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRemarkMarkTests.Pages_with_open_and_with_resolved_remarks_are_marked_apart_and_a_page_without_is_not, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRemarkMarkTests.A_folder_carries_the_mark_of_the_pages_beneath_it, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRemarkMarkTests.A_remark_left_after_the_menu_is_drawn_marks_its_page_and_resolving_it_quietens_the_mark, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRemarkMarkTests.A_parent_render_with_unchanged_parameters_does_not_read_the_store, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRemarkMarkTests.A_named_branch_shows_only_that_branchs_remarks, unit:dotnet:Backlog.Desktop.UI.UnitTests.Arc42SurfaceNavigationRemarkTests.A_chapter_with_open_remarks_carries_the_count_and_one_with_resolved_remarks_the_ring, unit:dotnet:Backlog.Desktop.UI.UnitTests.Arc42SurfaceNavigationRemarkTests.A_chapter_holding_a_list_carries_the_remarks_folded_under_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.Arc42SurfaceNavigationRemarkTests.A_record_line_carries_its_own_remarks, unit:dotnet:Backlog.Desktop.UI.UnitTests.Arc42SurfaceNavigationRemarkTests.A_fold_standing_in_for_a_missing_chapter_says_its_lists_remarks]
+```
+
+The Devbook menu and the arc42 navigation SHALL mark each non-Brain row whose pages hold remarks on the branch read: the summed open count while any is open, else a resolved mark, kept current as remarks change.
+
+#### Scenario: Open, resolved and none
+
+- **Given** `05-building-block-view.md` has two open remarks and one resolved
+- **And** `08-crosscutting-concepts.md` has one resolved remark
+- **And** `09-architecture-decisions.md` has none
+- **When** the reader opens the Devbook menu
+- **Then** Building blocks shows "2"
+- **And** Cross-cutting concepts shows the resolved mark
+- **And** Architecture decisions shows no mark
+
+#### Scenario: A folder rolls up
+
+- **Given** one page in a folder has one open remark
+- **And** another page in it has two open remarks
+- **And** a third page in it has only resolved remarks
+- **When** the folder is collapsed in the Devbook menu
+- **Then** the folder row shows "3"
+
+#### Scenario: Resolving the last open remark
+
+- **Given** a page whose only open remark is shown as "1" in the Devbook menu
+- **When** the reader resolves that remark
+- **Then** the page row shows the resolved mark with no count
+- **And** the menu was not reopened
+
 ### Requirement: A remark keeps the passage the reader selected
 
 ```meta
