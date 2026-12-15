@@ -485,6 +485,34 @@ The read view SHALL show a remark left on a named branch only while that branch 
 - **When** the reader opens the chapter from `feature/remark-kinds`
 - **Then** only the remark left on `feature/remark-kinds` shows, and a new remark is kept under that branch
 
+### Requirement: A remark keeps the passage the reader selected
+
+```meta
+type: requirement
+related: [.devbook/domain/devbook/domain.md#remark]
+tests: [e2e:dotnet:Backlog.EndToEndTests.DevbookRemarkTests, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookAnnotationQuoteTests.A_selection_is_kept_as_one_trimmed_line, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookAnnotationQuoteTests.A_longer_selection_is_cut_to_the_limit_and_says_so, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookAnnotationStoreTests.A_remark_keeps_the_passage_selected_across_a_new_store_an_edit_and_a_resolve, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookAnnotationStoreTests.A_remark_with_no_words_selected_has_no_quote, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentTests.The_selection_button_hands_the_selected_words_over_as_the_quote, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentTests.The_corner_button_keeps_the_words_selected_in_its_block, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentTests.A_remark_with_a_quote_shows_it_above_its_body_with_the_whole_on_the_title, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentTests.A_remark_without_a_quote_draws_no_quote, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentTests.An_orphan_in_the_end_group_keeps_its_quote, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentMarginOrphanTests.A_margin_remark_and_a_margin_approximate_both_show_their_quote]
+```
+
+When a reader starts a remark with words selected in its block, the system SHALL keep those words, clipped to that block, as the remark's quote. It SHALL keep at most 300 characters, ending in an ellipsis when cut. The read view SHALL show the quote above the remark's body, and SHALL keep showing it after the passage changes. A remark started with nothing selected SHALL have no quote.
+
+#### Scenario: Words selected in the block
+
+- **Given** a reader has selected "cannot hold a GitHub token safely" in the second paragraph
+- **When** they press the comment button beside the selection, type a remark and press Enter
+- **Then** the remark shows beside the second paragraph with "cannot hold a GitHub token safely" quoted above its body
+
+#### Scenario: Nothing selected
+
+- **Given** no text is selected in the chapter
+- **When** the reader presses a paragraph's comment button and keeps a remark
+- **Then** the remark shows its body with no quote above it
+
+#### Scenario: The quoted passage is reworded
+
+- **Given** a remark that quotes words from the second paragraph
+- **When** that paragraph is reworded and the reader opens the chapter again
+- **Then** the remark shows under "Passage changed" with its quote above its body
+
 ## Review notes in a chapter
 
 ```meta

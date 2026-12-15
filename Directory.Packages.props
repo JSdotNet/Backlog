@@ -92,6 +92,14 @@
       Backlog.Modules.Sync.Api.Adapters/NotificationHubs only, because transitive pinning is off.
     -->
     <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="11.0.1" />
+    <!--
+      Lifted from the 10.0.2 Microsoft.IdentityModel.Tokens 8.23.0 depends on, which carries
+      a high-severity advisory (GHSA-jhxf-6qff-p2jg). Never referenced directly: transitive
+      pinning lifts it wherever the token stack restores. 10.0.16 is the latest 10.0.x
+      servicing patch, the line IdentityModel targets; drop the pin once IdentityModel
+      depends on a patched version itself.
+    -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
 
     <!--
       Pinned to the version Aspire.Azure.Storage.Blobs above resolves
@@ -183,7 +191,7 @@
       library in, but without its source generator, so a project whose forms are
       [ValidatableType] references it directly. Keep it on the ASP.NET Core version above.
     -->
-    <PackageVersion Include="Microsoft.Extensions.Validation" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Validation" Version="11.0.0" />
 
     <!--
       The screen lock and unlock events the desktop head's presence reads (local ADR 0041).
