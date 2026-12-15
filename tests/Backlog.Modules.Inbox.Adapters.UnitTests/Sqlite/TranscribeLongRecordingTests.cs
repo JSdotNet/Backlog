@@ -38,6 +38,7 @@ public sealed partial class TranscribeLongRecordingTests : IDisposable
     [Fact]
     public async Task A_40_minute_recording_from_the_browser()
     {
+        // Given a note holding a downloaded 40-minute recording from the browser
         var inbox = Path.Combine(_temp.Path, "_inbox");
         var store = new SqliteInboxRepository(_temp.Path);
         var files = new WorkspaceInboxAttachmentFiles(() => inbox);
@@ -59,8 +60,10 @@ public sealed partial class TranscribeLongRecordingTests : IDisposable
         var handler = new TranscribeRecordingsCommandHandler(
             store, new FakeTimeProvider(Noon), new FileInboxTranscriptionRecords(() => inbox), transcriber, files);
 
+        // When its recordings are transcribed
         var written = await handler.Handle(new TranscribeRecordingsCommand(note.Id), TestContext.Current.CancellationToken);
 
+        // Then it goes out in eight parts and the transcript holds each, five minutes apart, below the note's own text
         Assert.Equal(1, Assert.IsType<Ok<int>>(written.Value).Value);
         Assert.Equal(8, transcription.Sent.Count);
 

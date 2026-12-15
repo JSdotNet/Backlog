@@ -393,17 +393,20 @@ public sealed class InboxKeyboardTriageTests
     [Fact]
     public async Task Typing_a_tag()
     {
+        // Given an unprocessed item selected in the Inbox
         using var harness = Harness.Create();
         var item = harness.Inbox.Seed("Tag me");
         var pane = await harness.RenderAsync();
         await harness.SelectAsync(pane, item.Id);
 
+        // When the person types "a" into its tags field
         // The browser sends the key down, then the letter into the field.
         await pane.Find("[data-testid='inbox-detail-tags'] input").KeyDownAsync(new KeyboardEventArgs { Key = "a" });
         Assert.Equal(InboxStatus.Unprocessed, harness.Inbox.Find(item.Id)!.Status);
 
         await pane.Find("[data-testid='inbox-detail-tags'] input").InputAsync(new ChangeEventArgs { Value = "a" });
 
+        // Then the letter is in the field and the item is still unprocessed
         Assert.Equal("a", pane.Find("[data-testid='inbox-detail-tags'] input").GetAttribute("value"));
         Assert.Equal(InboxStatus.Unprocessed, harness.Inbox.Find(item.Id)!.Status);
     }

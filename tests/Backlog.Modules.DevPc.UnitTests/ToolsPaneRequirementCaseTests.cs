@@ -34,13 +34,16 @@ public sealed class ToolsPaneRequirementCaseTests : IDisposable
     [Fact]
     public void Along_the_strip()
     {
+        // Given the Tools pane with the Plugins tab selected
         using var context = Context(FakeDevToolService.With(Tool("plugin:architecture", "architecture")));
         var pane = context.Render<ToolsPane>();
         pane.Find("[data-testid='tools-tab-plugins']").Click();
         var focusCalls = FocusCalls(context);
 
+        // When the person presses the right arrow on it
         pane.Find("[data-testid='tools-tab-plugins']").KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });
 
+        // Then the Marketplaces tab is selected and focused
         var marketplaces = pane.Find("[data-testid='tools-tab-marketplaces']");
         Assert.Equal("true", marketplaces.GetAttribute("aria-selected"));
         Assert.Equal("0", marketplaces.GetAttribute("tabindex"));
@@ -68,9 +71,13 @@ public sealed class ToolsPaneRequirementCaseTests : IDisposable
     [Fact]
     public void Tab_strip()
     {
+        // Given a tools catalog with a plugin
         using var context = Context(FakeDevToolService.With(Tool("plugin:architecture", "architecture")));
+
+        // When the Tools pane renders
         var pane = context.Render<ToolsPane>();
 
+        // Then its tablist sits in a strip that scrolls sideways, its tabs on one line
         var list = pane.Find("[data-testid='tools-tablist']");
         Assert.Contains("tools-tabs__strip", list.ParentElement!.ClassList);
         Assert.Contains("tools-tabs", list.ParentElement!.ParentElement!.ClassList);
@@ -88,11 +95,15 @@ public sealed class ToolsPaneRequirementCaseTests : IDisposable
     [Fact]
     public void Long_note()
     {
+        // Given a tool whose note is one long registry path
         const string path = @"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\{0D2A6B8E-4C1F-4E3A-9B7D-5A2C8F1E6D3B}";
         using var context = Context(FakeDevToolService.With(
             Tool("plugin:architecture", "architecture") with { Status = $"Configured plugin · {path}" }));
+
+        // When the Tools pane renders
         var pane = context.Render<ToolsPane>();
 
+        // Then the note is on a line of its own whose words may break anywhere
         var note = pane.Find("[data-tool-key='plugin:architecture'] [data-testid='tools-row-note']");
         Assert.Equal(path, note.TextContent.Trim());
         Assert.Contains("tools-inventory__note", note.ClassList);
@@ -109,14 +120,17 @@ public sealed class ToolsPaneRequirementCaseTests : IDisposable
     [Fact]
     public void A_failed_update()
     {
+        // Given a tool with an update available, and a port that refuses it
         var service = FakeDevToolService.With(Tool("plugin:architecture", "architecture") with { AvailableVersion = "1.1.0" }) with { Succeeds = false };
         using var context = Context(service);
         var pane = context.Render<ToolsPane>();
 
+        // When the person clicks its Update
         pane.FindAll("[data-tool-key='plugin:architecture'] .tools-inventory__action button")
             .Single(button => button.TextContent.Trim() == "Update")
             .Click();
 
+        // Then the status line says why and the last run reads Failed
         pane.WaitForAssertion(() => Assert.Contains(
             FakeDevToolService.RefusalMessage,
             pane.Find(".tools-panel__message").TextContent,
@@ -134,13 +148,16 @@ public sealed class ToolsPaneRequirementCaseTests : IDisposable
     [Fact]
     public async Task Read_only_host()
     {
+        // Given the Tools pane on the catalog-only host, Update all enabled
         var tools = CatalogOnly("""{ "plugins": [], "mcpServers": [] }""");
         using var context = Context(tools);
         var pane = context.Render<ToolsPane>();
         pane.WaitForAssertion(() => Assert.False(pane.Find("[data-testid='tools-update-all']").HasAttribute("disabled")));
 
+        // When the person clicks Update all
         pane.Find("[data-testid='tools-update-all']").Click();
 
+        // Then the run is kept as Failed, with no tool steps and the refusal as its transcript
         pane.WaitForAssertion(() =>
             Assert.Equal("Failed", pane.Find("[data-testid='tools-overview-run-outcome']").TextContent.Trim()));
         var run = await tools.ReadLastRunAsync(TestContext.Current.CancellationToken);
@@ -159,6 +176,7 @@ public sealed class ToolsPaneRequirementCaseTests : IDisposable
     [Fact]
     public async Task A_server_with_a_token()
     {
+        // Given an MCP server registered with Claude with an Authorization header and an API key
         var (tools, catalogPath) = OverManifests(
             claudeUserConfig: """
                 {
@@ -176,8 +194,10 @@ public sealed class ToolsPaneRequirementCaseTests : IDisposable
         using var context = Context(tools);
         var pane = context.Render<ToolsPane>();
 
+        // When the person creates the catalog from this machine
         pane.Find("[data-testid='tools-create-catalog']").Click();
 
+        // Then the catalog names the server and carries neither secret
         pane.WaitForAssertion(() => Assert.True(File.Exists(catalogPath)));
         var written = await File.ReadAllTextAsync(catalogPath, TestContext.Current.CancellationToken);
         Assert.Contains("search-server", written, StringComparison.Ordinal);
@@ -191,6 +211,7 @@ public sealed class ToolsPaneRequirementCaseTests : IDisposable
     [Fact]
     public void What_was_left_out()
     {
+        // Given a Claude plugin installed for the user, and one for one project only
         var (tools, catalogPath) = OverManifests(
             claudeInstalledPlugins: """
                 {
@@ -207,8 +228,10 @@ public sealed class ToolsPaneRequirementCaseTests : IDisposable
         using var context = Context(tools);
         var pane = context.Render<ToolsPane>();
 
+        // When the person creates the catalog from this machine
         pane.Find("[data-testid='tools-create-catalog']").Click();
 
+        // Then the pane says one project-only plugin was left out
         pane.WaitForAssertion(() =>
         {
             Assert.True(File.Exists(catalogPath));

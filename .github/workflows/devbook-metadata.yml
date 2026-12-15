@@ -29,6 +29,7 @@ on:
       - '.devbook/design/**'
       - '.devbook/ai/**'
       - '.devbook/_tools/devbook-meta/**'
+      - '.devbook/_tools/scenarios/**'
       - 'tools/devbook/**'
       - '.github/workflows/devbook-metadata.yml'
       # The code the generated C4 levels are read from.
@@ -44,6 +45,7 @@ on:
       - '.devbook/design/**'
       - '.devbook/ai/**'
       - '.devbook/_tools/devbook-meta/**'
+      - '.devbook/_tools/scenarios/**'
       - 'tools/devbook/**'
       - '.github/workflows/devbook-metadata.yml'
       # The code the generated C4 levels are read from.

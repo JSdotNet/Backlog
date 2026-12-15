@@ -49,9 +49,7 @@ internal sealed class BrainScenario : IAsyncDisposable
 
     public static async Task<BrainScenario> OpenAsync(string scenario, CancellationToken cancellationToken)
     {
-        Assert.SkipUnless(
-            Environment.GetEnvironmentVariable("BACKLOG_E2E") == "1",
-            "Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).");
+        E2EBrowser.SkipUnlessEnabled();
 
         var appHost = AspireAppHost.ForThisWorktree();
         await appHost.WaitHealthyAsync(DesktopHarness.Resource, TimeSpan.FromMinutes(10), cancellationToken);
@@ -60,11 +58,7 @@ internal sealed class BrainScenario : IAsyncDisposable
         var folder = new TemporaryDirectory($"backlog-e2e-brain-{scenario}-{token}");
 
         var playwright = await Playwright.CreateAsync();
-        var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
-        {
-            Headless = Environment.GetEnvironmentVariable("BACKLOG_E2E_HEADED") != "1",
-            Channel = Environment.GetEnvironmentVariable("BACKLOG_E2E_BROWSER_CHANNEL") is { Length: > 0 } channel ? channel : null,
-        });
+        var browser = await E2EBrowser.LaunchAsync(playwright);
 
         var desktop = await DesktopHarness.OpenAsync(browser, appHost, cancellationToken);
         var remembered = await desktop.BrainFolderAsync();

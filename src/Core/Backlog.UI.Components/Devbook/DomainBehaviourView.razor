@@ -584,10 +584,12 @@
                             <ul class="domain-behaviour__steps" data-testid="domain-behaviour-steps">
                                 @foreach (var step in part.Steps)
                                 {
+                                    @* The space after the keyword is written out: Razor
+                                       drops the one that follows a code block's brace. *@
                                     <li>@if (step.Keyword.Length > 0)
                                         {
-                                            <strong>@step.Keyword</strong>
-                                        } @DomainUnits.Plain(step.Text)</li>
+                                            <strong>@step.Keyword</strong>@(" ")
+                                        }@DomainUnits.Plain(step.Text)</li>
                                 }
                             </ul>
                             @if (part.Shot is { } shot)

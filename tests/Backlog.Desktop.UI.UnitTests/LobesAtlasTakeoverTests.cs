@@ -1040,12 +1040,15 @@ public sealed class LobesAtlasTakeoverTests : IDisposable
     [Fact]
     public async Task At_the_limit()
     {
+        // Given the Lobes atlas showing its zoom in the foot
         var component = Render();
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='lobes-atlas-zoom']")));
         var graph = component.FindComponent<GraphAtlas>();
 
+        // When the renderer reports the camera at its 2.4 limit
         await graph.InvokeAsync(() => graph.Instance.CameraMoved(-0.7, -0.2, 2.4));
 
+        // Then the foot reads 240%
         component.WaitForAssertion(() => Assert.Equal("240%", component.Find("[data-testid='lobes-atlas-zoom']").TextContent.Trim()));
     }
 

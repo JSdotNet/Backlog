@@ -1317,7 +1317,10 @@ The system SHALL write an item routed To Brain as a new note in the Brain's inbo
 
 #### Scenario: A capture
 
-Proved by: ../brain/scenarios.md#a-capture-filed-to-brain-is-a-note-in-the-inbox-area
+- **Given** a captured article in the Inbox
+- **When** the person routes it To Brain
+- **Then** the Brain's inbox area holds a note with its title and body
+- **And** the item leaves the queue as routed
 
 #### Scenario: An Inbox note
 
