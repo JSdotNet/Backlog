@@ -25,11 +25,11 @@ public sealed class TabsKeyboardTests
     [Fact(Timeout = 5 * 60 * 1000)]
     public async Task Two_fast_arrows_move_two_tabs()
     {
-        SkipUnlessEnabled();
+        E2EBrowser.SkipUnlessEnabled();
 
         var cancellationToken = TestContext.Current.CancellationToken;
         using var playwright = await Playwright.CreateAsync();
-        await using var browser = await LaunchAsync(playwright);
+        await using var browser = await E2EBrowser.LaunchAsync(playwright);
         var (page, evidence) = await OpenLayoutAsync(browser, new ViewportSize { Width = 1440, Height = 900 }, "tabs-fast-arrows", cancellationToken);
 
         var strip = page.GetByTestId("demo-tabs");
@@ -64,11 +64,11 @@ public sealed class TabsKeyboardTests
     [Fact(Timeout = 5 * 60 * 1000)]
     public async Task A_tab_the_keyboard_moves_to_is_wholly_in_view()
     {
-        SkipUnlessEnabled();
+        E2EBrowser.SkipUnlessEnabled();
 
         var cancellationToken = TestContext.Current.CancellationToken;
         using var playwright = await Playwright.CreateAsync();
-        await using var browser = await LaunchAsync(playwright);
+        await using var browser = await E2EBrowser.LaunchAsync(playwright);
         var (page, evidence) = await OpenLayoutAsync(browser, new ViewportSize { Width = 390, Height = 844 }, "tabs-scroll-into-view", cancellationToken);
 
         await WalkAsync(page, "scrolling-tabs", ["Graph", "Ratings", "Layers", "Radar", "Type lenses"]);
@@ -84,11 +84,11 @@ public sealed class TabsKeyboardTests
     [Fact(Timeout = 5 * 60 * 1000)]
     public async Task A_tab_in_a_row_that_scrolls_around_the_strip_is_wholly_in_view()
     {
-        SkipUnlessEnabled();
+        E2EBrowser.SkipUnlessEnabled();
 
         var cancellationToken = TestContext.Current.CancellationToken;
         using var playwright = await Playwright.CreateAsync();
-        await using var browser = await LaunchAsync(playwright);
+        await using var browser = await E2EBrowser.LaunchAsync(playwright);
         var (page, evidence) = await OpenLayoutAsync(browser, new ViewportSize { Width = 390, Height = 844 }, "tabs-row-scroll-into-view", cancellationToken);
 
         await WalkAsync(page, "scrolling-row-tabs", ["Plugins", "Skills", "Agents", "MCP servers"]);
@@ -172,13 +172,6 @@ public sealed class TabsKeyboardTests
         Assert.True(overhang < 1, $"'{title}' sticks {overhang:0.#} px out of the strip");
     }
 
-    private static Task<IBrowser> LaunchAsync(IPlaywright playwright) =>
-        playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
-        {
-            Headless = Environment.GetEnvironmentVariable("BACKLOG_E2E_HEADED") != "1",
-            Channel = Environment.GetEnvironmentVariable("BACKLOG_E2E_BROWSER_CHANNEL") is { Length: > 0 } channel ? channel : null,
-        });
-
     private static async Task<(IPage Page, Evidence Evidence)> OpenLayoutAsync(IBrowser browser, ViewportSize viewport, string scenario, CancellationToken cancellationToken)
     {
         var appHost = AspireAppHost.ForThisWorktree();
@@ -194,9 +187,4 @@ public sealed class TabsKeyboardTests
 
         return (page, Evidence.For(scenario));
     }
-
-    private static void SkipUnlessEnabled() =>
-        Assert.SkipUnless(
-            Environment.GetEnvironmentVariable("BACKLOG_E2E") == "1",
-            "Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).");
 }
