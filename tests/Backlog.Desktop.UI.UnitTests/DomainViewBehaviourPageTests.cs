@@ -205,9 +205,11 @@ public sealed class DomainViewBehaviourPageTests : IDisposable
 
     /// <summary>The Behaviour page draws no Proof fold, so a claim opened from the
     /// Quality tab reads its requirements file as written, as it does with the flag
-    /// off (requirements.md#a-claims-proof-is-read-on-its-chapter).</summary>
+    /// off; Unit view then leads back to the Behaviour page. Scenario "Opening a
+    /// claim from Quality with the behaviour view on" of
+    /// requirements.md#a-claims-proof-is-read-on-its-chapter.</summary>
     [Fact]
-    public async Task A_claim_opened_from_Quality_opens_its_requirements_file_as_written_with_its_Proof_fold_open()
+    public async Task Opening_a_claim_from_Quality_with_the_behaviour_view_on()
     {
         // Given
         await using var harness = CreateHarness(behaviourView: true);

@@ -902,7 +902,7 @@ The system SHALL list a boundary's claims under the first flag that blocks each,
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_claims_title_and_proof_link_open_its_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_claim_opened_from_Quality_opens_its_Proof_fold_and_every_other_stays_folded, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_fold_stays_folded_when_no_claim_was_opened, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBehaviourPageTests.A_claim_opened_from_Quality_opens_its_requirements_file_as_written_with_its_Proof_fold_open]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_claims_title_and_proof_link_open_its_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_claim_opened_from_Quality_opens_its_Proof_fold_and_every_other_stays_folded, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_fold_stays_folded_when_no_claim_was_opened, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBehaviourPageTests.Opening_a_claim_from_Quality_with_the_behaviour_view_on]
 ```
 
 The system SHALL open, from a claim's title or its "Proof on the chapter →" link, the claim's chapter with that chapter's Proof fold open, and give a claim no page of its own on the Quality tab.
@@ -913,6 +913,15 @@ The system SHALL open, from a claim's title or its "Proof on the chapter →" li
 - **When** the reader presses "Proof on the chapter →" on its row
 - **Then** its requirements file opens as written at that heading
 - **And** that requirement's Proof fold is open and every other is folded
+
+#### Scenario: Opening a claim from Quality with the behaviour view on
+
+- **Given** the behaviour view is on
+- **When** the reader presses "Proof on the chapter →" on a claim
+- **Then** its file opens as written, its Proof fold open
+- **And** Unit view | As written is drawn
+- **When** the reader picks Unit view
+- **Then** the Behaviour page opens
 
 ### Requirement: Without a trace Quality keeps the claims and their check flags
 
