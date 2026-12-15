@@ -5,17 +5,20 @@ using Backlog.Infrastructure.GitHub;
 
 using Bunit;
 
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Domain view's Demo strip (local ADR 0047): a page that owns a click demo
-/// shows a Demo button above it, and pressing the button shows the demo in a
-/// DemoView. Which demos a page owns: the demo beside the file by name, and
-/// those its chapters' <c>demo</c> fields name, once each, with their places.
+/// The Domain view's Demo readings (local ADR 0047): a page that owns a click demo
+/// adds a Demo option to its Reading group after Unit view and As written, and
+/// choosing it shows the demo in a DemoView in the page's place. Which demos a page
+/// owns: the demo beside the file by name, and those its chapters' <c>demo</c>
+/// fields name, once each, with their places.
 /// </summary>
 public sealed class DomainViewDemoTests : IDisposable
 {
@@ -108,6 +111,9 @@ public sealed class DomainViewDemoTests : IDisposable
         The system SHALL keep a captured task's words as written.
         """;
 
+    private const string Group = "[data-testid='domain-view-modes']";
+    private const string DemoOption = Group + " [data-testid='domain-view-demo']";
+
     [Fact]
     public async Task The_Features_page_shows_a_Demo_button_that_shows_its_demo_with_the_places_its_chapters_name()
     {
@@ -119,24 +125,36 @@ public sealed class DomainViewDemoTests : IDisposable
         component.WaitForAssertion(() => Assert.NotNull(MenuItem(component, "Features")), Patience);
         await ClickMenuItemAsync(component, "Features");
 
-        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='domain-view'] [data-testid='domain-view-demos']")), Patience);
-        var button = Assert.Single(component.FindAll("[data-testid='domain-view-demo']"));
-        Assert.Equal("Demo", button.TextContent.Trim());
+        // The third option of the one Reading group, not a strip of its own.
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='domain-view'] " + DemoOption)), Patience);
+        Assert.Empty(component.FindAll("[data-testid='domain-view-demos']"));
+        Assert.Equal(
+            ["Unit view", "As written", "Demo"],
+            component.Find(Group).QuerySelectorAll("button").Select(option => option.TextContent.Trim()));
+        var button = component.Find(DemoOption);
         Assert.Equal("false", button.GetAttribute("aria-pressed"));
+        Assert.Equal(".domain/tasks/features.demo.html", button.GetAttribute("data-path"));
         Assert.Empty(component.FindAll("[data-testid='demo-view']"));
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='domain-view'] .domain-features")), Patience);
 
-        await component.InvokeAsync(() => component.Find("[data-testid='domain-view-demo']").Click());
+        await component.InvokeAsync(() => component.Find(DemoOption).Click());
 
-        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='demo-view']")), Patience);
-        Assert.Equal("true", component.Find("[data-testid='domain-view-demo']").GetAttribute("aria-pressed"));
+        // The demo is the page now: the board is gone, and the one frame fills the view.
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='domain-view'] > [data-testid='demo-view']")), Patience);
+        Assert.Equal(["domain-view-modes", "demo-view"], PageParts(component));
+        Assert.Contains("demo-view--fill", component.Find("[data-testid='demo-view']").ClassList);
+        Assert.Contains("domain-view--demo", component.Find("[data-testid='domain-view']").ClassList);
+        Assert.Equal(["false", "false", "true"], component.Find(Group).QuerySelectorAll("button").Select(option => option.GetAttribute("aria-pressed")));
         Assert.Equal(".domain/tasks/features.demo.html", component.Find(".demo-view__path").TextContent.Trim());
         Assert.Equal(["walkthrough/capture"], component.FindAll("[data-testid='demo-view-place']").Select(place => place.TextContent.Trim()));
         component.WaitForAssertion(() => Assert.Single(harness.Context.JSInterop.Invocations["backlogDemos.load"]), Patience);
         Assert.Equal(FeaturesDemo, Assert.Single(harness.Context.JSInterop.Invocations["backlogDemos.load"]).Arguments[2]);
 
-        // Pressed again, the demo goes.
-        await component.InvokeAsync(() => component.Find("[data-testid='domain-view-demo']").Click());
+        // Unit view brings the page back.
+        await component.InvokeAsync(() => component.Find("[data-testid='domain-view-mode-units']").Click());
         component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='demo-view']")), Patience);
+        Assert.Equal("true", component.Find("[data-testid='domain-view-mode-units']").GetAttribute("aria-pressed"));
+        Assert.Equal("false", component.Find(DemoOption).GetAttribute("aria-pressed"));
     }
 
     [Fact]
@@ -146,13 +164,14 @@ public sealed class DomainViewDemoTests : IDisposable
 
         var view = RenderView(harness, "tasks");
 
-        view.WaitForAssertion(() => Assert.Single(view.FindAll("[data-testid='domain-view-demo']")), Patience);
+        view.WaitForAssertion(() => Assert.Single(view.FindAll(DemoOption)), Patience);
         Assert.Equal("context", view.Find("[data-testid='domain-view']").GetAttribute("data-page"));
-        Assert.Equal("Demo", view.Find("[data-testid='domain-view-demo']").TextContent.Trim());
+        Assert.Equal("Demo", view.Find(DemoOption).TextContent.Trim());
 
-        await view.InvokeAsync(() => view.Find("[data-testid='domain-view-demo']").Click());
+        await view.InvokeAsync(() => view.Find(DemoOption).Click());
 
         view.WaitForAssertion(() => Assert.Equal(".domain/tasks/demo.html", view.Find(".demo-view__path").TextContent.Trim()), Patience);
+        Assert.Equal(["domain-view-modes", "demo-view"], PageParts(view));
         view.WaitForAssertion(() => Assert.Equal(ContextDemo, Assert.Single(harness.Context.JSInterop.Invocations["backlogDemos.load"]).Arguments[2]), Patience);
     }
 
@@ -163,37 +182,136 @@ public sealed class DomainViewDemoTests : IDisposable
 
         var view = RenderView(harness, "tasks/requirements.md");
 
-        view.WaitForAssertion(() => Assert.Equal(2, view.FindAll("[data-testid='domain-view-demo']").Count), Patience);
+        view.WaitForAssertion(() => Assert.Equal(2, view.FindAll(DemoOption).Count), Patience);
         Assert.Equal(
-            ["Demo · requirements", "Demo · features"],
-            view.FindAll("[data-testid='domain-view-demo']").Select(button => button.TextContent.Trim()));
+            ["Unit view", "As written", "Demo · requirements", "Demo · features"],
+            view.Find(Group).QuerySelectorAll("button").Select(option => option.TextContent.Trim()));
 
-        await view.InvokeAsync(() => view.FindAll("[data-testid='domain-view-demo']")[1].Click());
+        await view.InvokeAsync(() => view.FindAll(DemoOption)[1].Click());
 
         view.WaitForAssertion(() => Assert.Single(view.FindAll("[data-testid='demo-view']")), Patience);
         Assert.Equal(".devbook/domain/tasks/features.demo.html", view.Find(".demo-view__path").TextContent.Trim());
         Assert.Equal(["walkthrough/capture"], view.FindAll("[data-testid='demo-view-place']").Select(place => place.TextContent.Trim()));
-        Assert.Equal(["false", "true"], view.FindAll("[data-testid='domain-view-demo']").Select(button => button.GetAttribute("aria-pressed")));
+        Assert.Equal(["false", "false", "false", "true"], view.Find(Group).QuerySelectorAll("button").Select(option => option.GetAttribute("aria-pressed")));
+
+        // The other demo swaps in: never two at once, and one option pressed.
+        await view.InvokeAsync(() => view.FindAll(DemoOption)[0].Click());
+
+        view.WaitForAssertion(() => Assert.Equal(".domain/tasks/requirements.demo.html", Assert.Single(view.FindAll(".demo-view__path")).TextContent.Trim()), Patience);
+        Assert.Single(view.FindAll("[data-testid='demo-view']"));
+        Assert.Equal(["false", "false", "true", "false"], view.Find(Group).QuerySelectorAll("button").Select(option => option.GetAttribute("aria-pressed")));
     }
 
-    /// <summary>Moved from a page with a demo to one without, the strip goes with
-    /// the page it belonged to rather than staying above the next.</summary>
+    /// <summary>Focus follows the pressed option when the group is redrawn
+    /// (interaction-guidelines.md#focus-and-selection), a demo's as the readings'.</summary>
+    [Fact]
+    public async Task Choosing_a_demo_leaves_focus_on_its_option()
+    {
+        await using var harness = CreateHarness();
+        harness.Context.JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true);
+
+        var view = RenderView(harness, "tasks/features.md");
+        view.WaitForAssertion(() => Assert.Single(view.FindAll(DemoOption)), Patience);
+
+        await view.InvokeAsync(() => view.Find(DemoOption).Click());
+
+        view.WaitForAssertion(() => Assert.Single(harness.Context.JSInterop.Invocations["Blazor._internal.domWrapper.focus"]), Patience);
+        var focused = Assert.IsType<ElementReference>(harness.Context.JSInterop.Invocations["Blazor._internal.domWrapper.focus"][0].Arguments[0]);
+        Assert.Equal(DemoOptionReference(view), focused.Id);
+    }
+
+    /// <summary>Another row while a demo shows: the demo belonged to the page it
+    /// came from, so the view falls back to the reading under it — Unit view, or
+    /// As written when that was the last one chosen, which still holds across rows.</summary>
     [Theory]
-    [InlineData("tasks/domain.md", "domain")]
-    [InlineData("context-map.md", "context-map")]
-    public async Task A_page_without_a_demo_shows_no_strip(string selectedPath, string page)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Moving_to_another_row_while_a_demo_shows_falls_back_to_the_reading_under_it(bool asWritten)
     {
         await using var harness = CreateHarness();
 
         var view = RenderView(harness, "tasks/features.md");
-        view.WaitForAssertion(() => Assert.Single(view.FindAll("[data-testid='domain-view-demos']")), Patience);
+        view.WaitForAssertion(() => Assert.Single(view.FindAll(DemoOption)), Patience);
+        if (asWritten)
+        {
+            await view.InvokeAsync(() => view.Find("[data-testid='domain-view-mode-written']").Click());
+            view.WaitForAssertion(() => Assert.Equal("true", view.Find("[data-testid='domain-view-mode-written']").GetAttribute("aria-pressed")), Patience);
+        }
+        await view.InvokeAsync(() => view.Find(DemoOption).Click());
+        view.WaitForAssertion(() => Assert.Single(view.FindAll("[data-testid='demo-view']")), Patience);
+
+        view.Render(parameters => parameters.Add(v => v.SelectedPath, "tasks/requirements.md"));
+
+        view.WaitForAssertion(() => Assert.Equal(2, view.FindAll(DemoOption).Count), Patience);
+        Assert.Empty(view.FindAll("[data-testid='demo-view']"));
+        Assert.DoesNotContain("domain-view--demo", view.Find("[data-testid='domain-view']").ClassList);
+        Assert.Equal(asWritten ? "false" : "true", view.Find("[data-testid='domain-view-mode-units']").GetAttribute("aria-pressed"));
+        Assert.Equal(asWritten ? "true" : "false", view.Find("[data-testid='domain-view-mode-written']").GetAttribute("aria-pressed"));
+        Assert.All(view.FindAll(DemoOption), option => Assert.Equal("false", option.GetAttribute("aria-pressed")));
+    }
+
+    /// <summary>Moved from a page with a demo to one without, the demo option goes
+    /// with the page it belonged to rather than staying in the next one's group.</summary>
+    [Theory]
+    [InlineData("tasks/domain.md", "domain")]
+    [InlineData("context-map.md", "context-map")]
+    public async Task A_page_without_a_demo_shows_no_demo_option(string selectedPath, string page)
+    {
+        await using var harness = CreateHarness();
+
+        var view = RenderView(harness, "tasks/features.md");
+        view.WaitForAssertion(() => Assert.Single(view.FindAll(DemoOption)), Patience);
 
         view.Render(parameters => parameters.Add(v => v.SelectedPath, selectedPath));
 
         view.WaitForAssertion(() => Assert.Equal(page, view.Find("[data-testid='domain-view']").GetAttribute("data-page")), Patience);
-        view.WaitForAssertion(() => Assert.Empty(view.FindAll("[data-testid='domain-view-demos']")), Patience);
-        Assert.Empty(view.FindAll("[data-testid='domain-view-demo']"));
+        view.WaitForAssertion(() => Assert.Empty(view.FindAll("[data-testid='domain-view-demo']")), Patience);
+        Assert.Empty(view.FindAll("[data-testid='domain-view-demos']"));
     }
+
+    /// <summary>A demo read that fails in a way nobody planned for still leaves the
+    /// page: no Demo option, the page's own reading, and the view standing.</summary>
+    [Fact]
+    public async Task A_demo_read_that_throws_still_shows_the_page_without_a_demo_option()
+    {
+        await using var harness = CreateHarness();
+        harness.Context.Services.AddSingleton<DevbookChapterFileReader>(new ThrowingChapterFileReader());
+
+        var view = RenderView(harness, "tasks/features.md");
+
+        view.WaitForAssertion(() => Assert.Single(view.FindAll("[data-testid='domain-view'] .domain-features")), Patience);
+        Assert.Equal("features", view.Find("[data-testid='domain-view']").GetAttribute("data-page"));
+        Assert.Equal("true", view.Find("[data-testid='domain-view-mode-units']").GetAttribute("aria-pressed"));
+        Assert.Empty(view.FindAll("[data-testid='domain-view-demo']"));
+        Assert.Empty(view.FindAll("[data-testid='demo-view']"));
+    }
+
+    /// <summary>A demo file read that throws what no read is expected to.</summary>
+    private sealed class ThrowingChapterFileReader : DevbookChapterFileReader
+    {
+        internal override Task<string> ReadAllTextAsync(string path, CancellationToken cancellationToken) =>
+            path.EndsWith(".html", StringComparison.OrdinalIgnoreCase)
+                ? throw new InvalidOperationException("The demo cannot be read.")
+                : base.ReadAllTextAsync(path, cancellationToken);
+    }
+
+    /// <summary>The element reference of the demo option as drawn now, read off the
+    /// button: bUnit writes <c>blazor:elementreference</c> blank once the button has
+    /// been re-rendered, as DomainViewContextMapPageTests says of the readings.</summary>
+    private static string DemoOptionReference(IRenderedComponent<DomainView> view)
+    {
+        var button = view.FindComponents<Backlog.UI.Components.Buttons.ToggleButton>().Single(found => found.Instance.TestId == "domain-view-demo").Instance;
+        var field = typeof(Backlog.UI.Components.Buttons.ToggleButton).GetField("_element", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        Assert.NotNull(field);
+        var id = Assert.IsType<ElementReference>(field.GetValue(button)).Id;
+        Assert.False(string.IsNullOrEmpty(id));
+        return id;
+    }
+
+    /// <summary>What the view draws, by test id, one level down: the group and
+    /// whatever stands in the page's place.</summary>
+    private static IReadOnlyList<string?> PageParts<TComponent>(IRenderedComponent<TComponent> component) where TComponent : IComponent =>
+        [.. component.Find("[data-testid='domain-view']").Children.Select(child => child.GetAttribute("data-testid"))];
 
     private static IRenderedComponent<DomainView> RenderView(Harness harness, string selectedPath) =>
         harness.Context.Render<DomainView>(parameters => parameters

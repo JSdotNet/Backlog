@@ -8,13 +8,15 @@
     menu row opens and draws it: Context map, Domain, Context, Features,
     Requirements and Model; any other file — actors.md, skills.md, a scenarios
     file with its journeys' runs, a page a context adds, a legacy flow.md — as
-    written; and a placeholder when no row is selected. Above the page, the Demo
-    strip for whatever demos it owns.
+    written; and a placeholder when no row is selected.
 
     Above the page, Unit view | As written: the pages read by unit, or the selected
     row's file itself in the shared file view (DomainViewAsWritten), where a chapter
     is edited, compared, remarked on and given a sync direction. The choice stays
-    while the reader moves between rows. The unit pages show the status their
+    while the reader moves between rows. A page that owns click demos adds one
+    Demo reading per demo to the same group (DomainViewDemos): chosen, the demo
+    takes the page's place at the height the pane has left, and moving to another
+    row falls back to the reading underneath. The unit pages show the status their
     chapters state only while the Devbook status switch is on, cascaded to them as
     a DomainStatusDisplay.
 
@@ -27,17 +29,19 @@
     does.
 *@
 
-<section class="domain-view" data-testid="domain-view" data-page="@PageKey" aria-label="Domain view">
-@* Above every page, once: a page's demo is the same Demo button wherever it is
-   drawn, and it draws nothing on a page that owns none. *@
-<DomainViewDemos RepositoryAlias="@RepositoryAlias" SelectedPath="@SelectedPath" />
+<section class="@SectionClass" data-testid="domain-view" data-page="@PageKey" aria-label="Domain view">
 @* The Context map page, read by unit, ends its own Map | List row with the
    group instead, so its map keeps the height a row of its own would take. *@
 @if (ModesOnTop)
 {
     @Modes("domain-view__modes")
 }
-@if (_asWritten && Page != DomainViewPage.None)
+@if (DemoShown is { } demo)
+{
+    @* The demo is the page now: one at a time, filling what the pane has left. *@
+    <DemoView @key="demo.FullPath" Html="@demo.Html" Path="@demo.Path" Addresses="@demo.Addresses" Fill="true" />
+}
+else if (_asWritten && Page != DomainViewPage.None)
 {
     <DomainViewAsWritten @key="SelectedPath" RepositoryAlias="@RepositoryAlias" SelectedPath="@DomainViewUnit.WrittenFile(SelectedPath)" Focus="@WrittenFocus" OnNavigateToChapter="OnNavigateToChapter" />
 }
@@ -169,8 +173,26 @@ else
     private DomainChapterLinks Links { get; set; } = DomainChapterLinks.None;
     private static readonly RenderFragment NoBox = _ => { };
 
-    /// <summary>Whether the selected row is read as written rather than by unit.</summary>
+    /// <summary>Whether the selected row is read as written rather than by unit:
+    /// the reading the page shows, and the one under a demo while one shows.</summary>
     private bool _asWritten;
+
+    private DomainDevbookStore? _store;
+
+    /// <summary>The open page's click demos, read when the page opens so the group
+    /// can name each; each is drawn only once chosen.</summary>
+    private IReadOnlyList<DevbookDemos.LoadedDemo> _demos = [];
+    private (string? Alias, string? Path)? _demosFor;
+    private int _demosRead;
+
+    /// <summary>The full path of the demo that stands in the page's place, or null
+    /// while the page shows its own reading.</summary>
+    private string? _demoShown;
+
+    private DevbookDemos.LoadedDemo? DemoShown =>
+        _demoShown is { } shown ? _demos.FirstOrDefault(demo => string.Equals(demo.FullPath, shown, StringComparison.OrdinalIgnoreCase)) : null;
+
+    private string SectionClass => DemoShown is null ? "domain-view" : "domain-view domain-view--demo";
 
     private DevbookViewerSwitches _switches = null!;
 
@@ -184,38 +206,65 @@ else
 
     private DevbookFocus? WrittenFocus => Focus is { } focus && focus.Sequence > _writtenSince ? focus : null;
 
-    /// <summary>Unit view | As written: one of two readings, so a fused group with
-    /// one pressed (interaction-guidelines.md#group-shape-says-cardinality).</summary>
+    /// <summary>Unit view | As written, then a Demo per demo the page owns: one of
+    /// several readings, so a fused group with one pressed
+    /// (interaction-guidelines.md#group-shape-says-cardinality).</summary>
     private RenderFragment Modes(string? cssClass) =>
         @<ButtonGroup CssClass="@cssClass" AriaLabel="Reading" TestId="domain-view-modes">
-            <ToggleButton @ref="_unitsMode" Pressed="@(!_asWritten)" PressedChanged="_ => ShowAsWritten(false)" TestId="domain-view-mode-units">Unit view</ToggleButton>
-            <ToggleButton @ref="_writtenMode" Pressed="@_asWritten" PressedChanged="_ => ShowAsWritten(true)" TestId="domain-view-mode-written">As written</ToggleButton>
+            <ToggleButton @ref="_unitsMode" Pressed="@(_demoShown is null && !_asWritten)" PressedChanged="_ => ShowAsWritten(false)" TestId="domain-view-mode-units">Unit view</ToggleButton>
+            <ToggleButton @ref="_writtenMode" Pressed="@(_demoShown is null && _asWritten)" PressedChanged="_ => ShowAsWritten(true)" TestId="domain-view-mode-written">As written</ToggleButton>
+            @foreach (var demo in _demos)
+            {
+                <ToggleButton @key="demo.FullPath"
+                              @ref="_demoModes[demo.FullPath]"
+                              Pressed="@string.Equals(_demoShown, demo.FullPath, StringComparison.OrdinalIgnoreCase)"
+                              PressedChanged="_ => ShowDemo(demo.FullPath)"
+                              TestId="domain-view-demo"
+                              data-path="@demo.Path">@DomainViewDemos.Label(demo, _demos.Count)</ToggleButton>
+            }
         </ButtonGroup>;
 
     /// <summary>Whether the group heads the page on a row of its own: on every page
-    /// but Context map read by unit, whose page ends its Map | List row with it.</summary>
+    /// but Context map read by unit, whose page ends its Map | List row with it.
+    /// Context map owns no demo, so a demo never shows there.</summary>
     private bool ModesOnTop => Page != DomainViewPage.None && !(Page == DomainViewPage.ContextMap && !_asWritten);
 
     private ToggleButton? _unitsMode;
     private ToggleButton? _writtenMode;
+    private readonly Dictionary<string, ToggleButton> _demoModes = new(StringComparer.OrdinalIgnoreCase);
+
+    private const string UnitsReading = "units";
+    private const string WrittenReading = "written";
 
     /// <summary>The reading the reader last pressed, until its button has the focus
-    /// where the group settles: true for As written. On Context map the press moves
-    /// the group between the row above the page and the page's own Map | List row,
-    /// so the pressed button is removed and drawn again elsewhere, and without this
-    /// focus falls to the document (interaction-guidelines.md#focus-and-selection,
-    /// as Tabs.FocusTab does for a tab).</summary>
-    private bool? _modeToFocus;
+    /// where the group settles: <see cref="UnitsReading"/>, <see cref="WrittenReading"/>
+    /// or a demo's full path. On Context map the press moves the group between the
+    /// row above the page and the page's own Map | List row, so the pressed button
+    /// is removed and drawn again elsewhere, and without this focus falls to the
+    /// document (interaction-guidelines.md#focus-and-selection, as Tabs.FocusTab
+    /// does for a tab).</summary>
+    private string? _modeToFocus;
 
     private void ShowAsWritten(bool asWritten)
     {
-        if (asWritten == _asWritten) return;
+        if (_demoShown is null && asWritten == _asWritten) return;
 
         // Owed only when the reading changes: the button already pressed moves
         // nothing, and a focus left pending would be taken by a later redraw.
         if (asWritten) _writtenSince = Focus?.Sequence ?? 0;
+        _demoShown = null;
         _asWritten = asWritten;
-        _modeToFocus = asWritten;
+        _modeToFocus = asWritten ? WrittenReading : UnitsReading;
+    }
+
+    /// <summary>A demo pressed: it takes the page's place, and the reading under
+    /// it stays what it was, for the row change or the press that brings it back.</summary>
+    private void ShowDemo(string fullPath)
+    {
+        if (string.Equals(_demoShown, fullPath, StringComparison.OrdinalIgnoreCase)) return;
+
+        _demoShown = fullPath;
+        _modeToFocus = fullPath;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -239,9 +288,15 @@ else
         await FocusModeAsync(mode);
     }
 
-    private async Task FocusModeAsync(bool asWritten)
+    private async Task FocusModeAsync(string mode)
     {
-        if ((asWritten ? _writtenMode : _unitsMode) is not { } button) return;
+        var button = mode switch
+        {
+            UnitsReading => _unitsMode,
+            WrittenReading => _writtenMode,
+            _ => _demoModes.GetValueOrDefault(mode)
+        };
+        if (button is null) return;
 
         try
         {
@@ -269,21 +324,80 @@ else
         // them, and a rebuilt Brain is announced on the mode's own source.
         _mode = Services.GetService<IDevbookPaneMode>();
         if (_mode is not null) _mode.Source.Changed += OnBrainChanged;
+
+        // Resolved rather than injected, as the pages resolve the store.
+        _store = Services.GetService<DomainDevbookStore>();
+        if (_store is not null) _store.Changed += OnStoreChanged;
     }
 
     protected override async Task OnParametersSetAsync()
     {
         OnParametersSetCore();
-        if (_notesLoaded && string.Equals(_notesFor, RepositoryAlias, StringComparison.OrdinalIgnoreCase)) return;
+        var demos = _demosFor == (RepositoryAlias, SelectedPath) ? Task.CompletedTask : OpenDemosAsync();
 
-        // Another repository's notes never stand on this one's chapters while its
-        // own are read: the keys are relative to the domain folder, so they would
-        // land on the same-named chapter.
-        if (_notesLoaded) (_notes, _noteLinks, Links) = (NoNotes, DomainChapterLinks.None.Notes, BuildLinks());
+        if (!_notesLoaded || !string.Equals(_notesFor, RepositoryAlias, StringComparison.OrdinalIgnoreCase))
+        {
+            // Another repository's notes never stand on this one's chapters while its
+            // own are read: the keys are relative to the domain folder, so they would
+            // land on the same-named chapter.
+            if (_notesLoaded) (_notes, _noteLinks, Links) = (NoNotes, DomainChapterLinks.None.Notes, BuildLinks());
 
-        (_notesLoaded, _notesFor) = (true, RepositoryAlias);
-        await LoadNotesAsync();
-        Links = BuildLinks();
+            (_notesLoaded, _notesFor) = (true, RepositoryAlias);
+            await LoadNotesAsync();
+            Links = BuildLinks();
+        }
+
+        await demos;
+    }
+
+    /// <summary>Another row opened: another page's demos never stand in this one's
+    /// group while its own are read, and a demo shown falls back to the reading
+    /// under it.</summary>
+    private Task OpenDemosAsync()
+    {
+        _demosFor = (RepositoryAlias, SelectedPath);
+        _demos = [];
+        _demoModes.Clear();
+        _demoShown = null;
+        return LoadDemosAsync();
+    }
+
+    /// <summary>Only the latest read lands: a page left while its demo was still
+    /// coming off disk must not put that demo in the group of the page the reader
+    /// moved to. A shown demo the read no longer finds falls back as a row change does.</summary>
+    private async Task LoadDemosAsync()
+    {
+        var read = ++_demosRead;
+        IReadOnlyList<DevbookDemos.LoadedDemo> demos;
+        try
+        {
+            demos = await DomainViewDemos.ReadAsync(_store, RepositoryAlias, SelectedPath, Services, () => _disposed || read != _demosRead);
+        }
+        catch (Exception)
+        {
+            // A demo is an extra reading of the page: whatever goes wrong reading
+            // one, the page still shows, without a Demo option, rather than taking
+            // the view down with it. The next row or store change reads again.
+            demos = [];
+        }
+
+        if (_disposed || read != _demosRead) return;
+        _demos = demos;
+        if (DemoShown is null) _demoShown = null;
+        foreach (var gone in _demoModes.Keys.Where(path => !demos.Any(demo => string.Equals(demo.FullPath, path, StringComparison.OrdinalIgnoreCase))).ToList())
+        {
+            _demoModes.Remove(gone);
+        }
+    }
+
+    private void OnStoreChanged()
+    {
+        if (_disposed) return;
+        _ = InvokeAsync(async () =>
+        {
+            await LoadDemosAsync();
+            StateHasChanged();
+        });
     }
 
     /// <summary>Only the latest read lands, as in the box: a repository changed
@@ -373,6 +487,7 @@ else
         _reading?.Dispose();
         _reading = null;
         if (_mode is not null) _mode.Source.Changed -= OnBrainChanged;
+        if (_store is not null) _store.Changed -= OnStoreChanged;
     }
 
     /// <summary>
