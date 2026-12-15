@@ -1,8 +1,8 @@
 # ADR 0038: Backlog queues session requests and a Manager session dispatches them
 
 ```meta
-date: 2026-12-04
-related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/sessions/domain.md#session-request-queue", ".devbook/domain/sessions/domain.md#session-request", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/work/features.task.md#copy-as-a-runnable-paste", ".devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts", ".devbook/design/interaction-guidelines.md#drag-and-drop-reordering", ".devbook/arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md"]
+date: 2026-12-15
+related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/sessions/domain.md#session-request-queue", ".devbook/domain/sessions/domain.md#session-request", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/work/features.task.md#copy-as-a-runnable-paste", ".devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts", ".devbook/design/interaction-guidelines.md#drag-and-drop-reordering", ".devbook/arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md", ".devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md"]
 ```
 
 A click on an entry in the desktop app creates a **session request**: a Backlog record
@@ -23,7 +23,11 @@ Accepted, 2026-11-02, at the Personal Validation gate of the flow-spec run
 `run-mvzp51dk-5wwl1p`, which made the second amendment. Proposed 2026-10-22 by the
 flow-spec run `run-mviose3i-v0k24o` that drafted it, the `record-decision` item of the
 `session-dispatch` plan, run unattended. Amended on 2026-10-27, 2026-11-02, 2026-11-11,
-2026-11-18, 2026-11-23, 2026-11-26 and 2026-12-04 ([History](#history)).
+2026-11-18, 2026-11-23, 2026-11-26, 2026-12-04 and 2026-12-15 ([History](#history)).
+
+The 2026-12-15 amendment, §6's `update-pr-branch` fixer for each pull request a merge left
+behind, is proposed by the `amend-adrs` item of the `orchestrator-pm-roles` plan beside local
+ADR 0080's amendment of the same day, and not built.
 
 The 2026-12-04 amendment, the two request kinds the app creates without a click (§1, §2),
 is proposed by local ADR 0081 §6 and built: the resume request (plan `factory-configuration`,
@@ -376,6 +380,19 @@ is for a request. The app counts no fixer among the dispatched sessions, so the 
 its running fixers to the count itself. Merging stays with the repository's own rules,
 such as an auto-merge workflow for a green dependency bump.
 
+**A merge leaves other pull requests behind.** After a pull request merges, the dispatcher
+also starts an **`update-pr-branch` fixer** for each unmerged pull request of that
+repository the merge left behind its base or in conflict: on a branch of the repository
+itself, never a fork's, and not watched, by the same test as above. It takes them in the
+merge order the repository's project manager proposed (local ADR 0080 §2), and oldest first
+where none did. The fixer is named `Update <owner/name>#<number>`, and its brief is fixed
+and built from the repository, the number and the head commit alone: bring your pull
+request's branch level with its base and resolve its conflicts, on its own branch and
+through the repository's gate, push to that branch and stop at Personal Validation, open no
+second pull request and never merge. Like a red pull request's fixer, it starts only once
+the queue is empty, under the same limits, counted by the dispatcher itself, and its gate is
+the person's (local ADR 0080 §3).
+
 ### 7. The Manager starts the hand-off of a plan session it started
 
 ```meta
@@ -520,6 +537,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-15 | Proposed, §6 amended: after a pull request merges, the dispatcher also starts an `update-pr-branch` fixer for each unmerged pull request of the repository, on its own branch and not watched, that the merge left behind its base or in conflict, in the merge order the repository's project manager proposed (local ADR 0080 §2), oldest first where none did. Its brief is fixed and built from the repository, the number and the head commit alone; it starts after the queue, under the same limits, and its gate is the person's. | Plan `orchestrator-pm-roles`, item `amend-adrs`: nobody kept a repository's open pull requests current once another merged. |
 | 2026-12-08 | Status: the 2026-12-04 amendment reads as built — both request kinds were built on 2026-12-04, the resume request by item `run-gates` and the ship request by item `ship-sessions` — where it still said proposed and not yet built. | The final check of plan `factory-configuration` found the Status stale. |
 | 2026-12-04 | §2's ship kind built: a `Ship` session request carries the block, the pull request number and the head commit beside the run's entry id, and its brief is the block's `/delivery:` skill followed by the repository, the number and the head, refused unless every part is well formed. The ship flow queues one only beside a Started or Linked entry request for the run's entry, in that request's clone folder; it closes with the entry. | Local ADR 0081 §6, plan `factory-configuration`, item `ship-sessions`. |
 | 2026-12-04 | Proposed, §1 and §2 amended: the app creates a resume request when a parked run's fact gate clears, and a ship request for a ship flow event (failing checks, a conflict, a trusted review comment) on a run at Dark, each with a fixed brief no entry or pull request text reaches, and only for a run a session request started. | Local ADR 0081 lets a run wait on a fact and lets Dark carry a change to merged; both need a session the person's click to queue the run already asked for. |
