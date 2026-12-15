@@ -43,9 +43,15 @@ public abstract class RuleValidationAttribute : ValidationAttribute
     protected sealed override ValidationResult? IsValid(object? value, ValidationContext validationContext)
     {
         ArgumentNullException.ThrowIfNull(validationContext);
-        return Check(value, validationContext) is { } error
-            ? error.ToValidationResult(validationContext.MemberName)
-            : ValidationResult.Success;
+        if (Check(value, validationContext) is not { } refused)
+        {
+            return ValidationResult.Success;
+        }
+
+        // The code is the rule id on every path, whatever code the check returned.
+        var error = refused with { Code = RuleId };
+        RuleFailureCapture.Record(validationContext.ObjectInstance, validationContext.MemberName, error);
+        return error.ToValidationResult(validationContext.MemberName);
     }
 }
 
@@ -97,8 +103,18 @@ public abstract class AsyncRuleValidationAttribute : AsyncValidationAttribute
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(validationContext);
-        return await CheckAsync(value, validationContext, cancellationToken).ConfigureAwait(false) is { } error
-            ? error.ToValidationResult(validationContext.MemberName)
-            : ValidationResult.Success;
+
+        // Read before the await: a validation run may move the context on to another member.
+        var container = validationContext.ObjectInstance;
+        var memberName = validationContext.MemberName;
+        if (await CheckAsync(value, validationContext, cancellationToken).ConfigureAwait(false) is not { } refused)
+        {
+            return ValidationResult.Success;
+        }
+
+        // The code is the rule id on every path, whatever code the check returned.
+        var error = refused with { Code = RuleId };
+        RuleFailureCapture.Record(container, memberName, error);
+        return error.ToValidationResult(memberName);
     }
 }

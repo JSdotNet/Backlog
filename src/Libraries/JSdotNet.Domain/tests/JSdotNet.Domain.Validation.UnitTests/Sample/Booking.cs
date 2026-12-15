@@ -49,3 +49,38 @@ public sealed class BookingForm
     [NameIsFree]
     public string? Guest { get; set; }
 }
+
+/// <summary>Maps the command's nights onto <see cref="BookingRules.StayIsANightOrMore"/>.</summary>
+public sealed class StayIsANightOrMoreOnCommand : RuleAdapter<BookStay, int>
+{
+    protected override Guard<int> Guard => BookingRules.StayIsANightOrMore;
+
+    protected override bool TryMap(BookStay command, out int nights)
+    {
+        nights = command.Nights;
+        return true;
+    }
+}
+
+/// <summary>A command the handler pipeline validates before its handler runs.</summary>
+[ValidatableType]
+public sealed record BookStay
+{
+    [Required]
+    public string? Guest { get; init; }
+
+    // Range fails beside the rule, so the rule's error must be told from Range's.
+    [Range(1, 30)]
+    [Rule<StayIsANightOrMoreOnCommand>]
+    public int Nights { get; init; }
+
+    [GuestIsNotBlocked]
+    public string? Note { get; init; }
+}
+
+/// <summary>A hand-written rule whose check answers under another code than its rule id.</summary>
+public sealed class GuestIsNotBlockedAttribute() : RuleValidationAttribute("sample.booking.guest-is-not-blocked")
+{
+    protected override Error? Check(object? value, ValidationContext validationContext) =>
+        value is "blocked" ? Error.Validation("some.other.code", "That guest is blocked.") : null;
+}

@@ -14,7 +14,7 @@ public static class RuleErrorValidationExtensions
     {
         /// <summary>
         /// The error as a <see cref="ValidationResult"/> carrying <paramref name="memberName"/>,
-        /// so a form puts the message next to that field.
+        /// so a form puts the message next to that field; <c>ToError()</c> turns it back.
         /// </summary>
         /// <param name="memberName">The member the error is about, or null for the whole model.</param>
         /// <exception cref="ArgumentException">The error is <see cref="Error.None"/>.</exception>
@@ -25,9 +25,24 @@ public static class RuleErrorValidationExtensions
                 throw new ArgumentException("Error.None is no failure to report.", nameof(error));
             }
 
-            return memberName is null
-                ? new ValidationResult(error.Message)
-                : new ValidationResult(error.Message, [memberName]);
+            return new RuleValidationResult(error, memberName is null ? null : [memberName]);
+        }
+    }
+
+    extension(ValidationResult result)
+    {
+        /// <summary>
+        /// The result as an <see cref="Error"/>, the reverse of <c>ToValidationResult</c>: a
+        /// result made from a rule's error gives that error back, code and type included; any
+        /// other is <see cref="Error.Validation"/> keyed by its first member name — or by the
+        /// empty string, the key of an error about the whole model — with its message.
+        /// </summary>
+        public Error ToError()
+        {
+            ArgumentNullException.ThrowIfNull(result);
+            return result is RuleValidationResult rule
+                ? rule.Error
+                : Error.Validation(result.MemberNames.FirstOrDefault() ?? string.Empty, result.ErrorMessage ?? string.Empty);
         }
     }
 
