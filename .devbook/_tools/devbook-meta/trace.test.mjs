@@ -189,8 +189,8 @@ async function journeyTrace(level, { files = {}, items = [], manifestDir = "" } 
 {
     const ret = signatureIn(JOURNEY_FILES, "return-an-order");
     const trace = await journeyTrace(undefined, {
-        manifestDir: ".wip/evidence",
-        files: { [COMMITTED("return-an-order")]: runJson(RETURN, "0badc0de"), [".wip/evidence/runs/return/run.json"]: runJson(RETURN, ret) },
+        manifestDir: ".evidence",
+        files: { [COMMITTED("return-an-order")]: runJson(RETURN, "0badc0de"), [".evidence/runs/return/run.json"]: runJson(RETURN, ret) },
         items: [{ claim: RETURN, kind: "journey", path: "runs/return/run.json", outcome: "passed" }],
     });
     check(!flagsOf(trace, TAKE).includes("no run") && !flagsOf(trace, TAKE).includes("stale run") && row(trace, TAKE).result === "passed", "the manifest's run of a journey wins over the committed one", dump(row(trace, TAKE)));
@@ -213,16 +213,16 @@ for (const [level, severity] of [[2, "warning"], [3, "error"]]) {
 // ── build.mjs --results ────────────────────────────────────────────────────
 
 await inRepo(2, async (root) => {
-    await mkdir(path.join(root, ".wip/evidence"), { recursive: true });
-    await writeFile(path.join(root, ".wip/evidence/manifest.json"), JSON.stringify(manifestOf(TESTS)), "utf8");
-    const run = spawnSync(process.execPath, [BUILD, "--check", "--root", root, "--results", ".wip/evidence/manifest.json"], { encoding: "utf8" });
+    await mkdir(path.join(root, ".evidence"), { recursive: true });
+    await writeFile(path.join(root, ".evidence/manifest.json"), JSON.stringify(manifestOf(TESTS)), "utf8");
+    const run = spawnSync(process.execPath, [BUILD, "--check", "--root", root, "--results", ".evidence/manifest.json"], { encoding: "utf8" });
     check(run.status === 1 && run.stdout.includes("flagged in the trace: failed"), "--results fails the check on a blocking trace flag", run.stdout + run.stderr);
-    const json = JSON.parse(await readFile(path.join(root, ".wip/evidence/trace.json"), "utf8"));
+    const json = JSON.parse(await readFile(path.join(root, ".evidence/trace.json"), "utf8"));
     check(json.version === 1 && json.commit === "3f9c2e1" && json.testingLevel === 2 && json.rows.length === 5, "trace.json is written beside the manifest", dump(json));
-    check(existsSync(path.join(root, ".wip/evidence/trace.md")), "trace.md is written beside the manifest");
+    check(existsSync(path.join(root, ".evidence/trace.md")), "trace.md is written beside the manifest");
 
-    await writeFile(path.join(root, ".wip/evidence/bad.json"), JSON.stringify({ version: 2 }), "utf8");
-    const bad = spawnSync(process.execPath, [BUILD, "--check", "--root", root, "--results", ".wip/evidence/bad.json"], { encoding: "utf8" });
+    await writeFile(path.join(root, ".evidence/bad.json"), JSON.stringify({ version: 2 }), "utf8");
+    const bad = spawnSync(process.execPath, [BUILD, "--check", "--root", root, "--results", ".evidence/bad.json"], { encoding: "utf8" });
     check(bad.status === 1 && bad.stdout.includes("version: must be 1"), "an invalid manifest fails the check and writes no trace", bad.stdout + bad.stderr);
 });
 await inRepo(1, async (root) => {

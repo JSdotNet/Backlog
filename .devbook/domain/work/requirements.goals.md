@@ -1,4 +1,4 @@
-# Goals
+# The Goals view
 
 ```meta
 type: requirements

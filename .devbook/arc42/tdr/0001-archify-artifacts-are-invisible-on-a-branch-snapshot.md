@@ -7,9 +7,9 @@ severity: medium
 c4: [backlog.desktop.devbook]
 ```
 
-## Status
+## Resolution
 
-**Resolved** — 2026-11-19, by retiring the feature (local ADR 0057). Identified
+Resolved 2026-11-19, by retiring the feature (local ADR 0057). Identified
 2026-09-16; never planned.
 
 > **Resolved 2026-11-19: Archify is retired (local ADR 0057).** The app draws every

@@ -373,7 +373,12 @@ export { DEVBOOK_FOLDER_NAMES, DEVBOOK_ROOT, CHANGES_ROOT };
 // `## Runtime`, and an `image` one under its `## Structure`. Both are added
 // with a safe default; `046-blocks-are-external` moves what a repository
 // wrote under the old meaning, one confirmed move at a time.
-export const CONTRACT_VERSION = 46;
+//
+// 47 moves a run's local evidence to `.evidence/` at the repository root, the
+// folder every evidence procedure writes and Spec Check, `pr-body`, and
+// `publish-evidence` read. No chapter changes shape; `047-evidence-folder`
+// rewrites each adopted procedure still as it landed.
+export const CONTRACT_VERSION = 47;
 
 // The oldest contract a reconcile still carries forward. A migration lives
 // for the major version it ships in: a major release raises this to the

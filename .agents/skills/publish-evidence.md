@@ -25,7 +25,7 @@ ever merged, and nothing here is committed to a code branch.
 
 ## Assemble
 
-One folder per run, `.wip/evidence/publish/<short-sha>/`, `<short-sha>` the commit the run
+One folder per run, `.evidence/publish/<short-sha>/`, `<short-sha>` the commit the run
 proved (`git rev-parse --short HEAD`, the tree clean). Copy in what the run's procedures
 returned — never a file outside the worktree root:
 
@@ -48,7 +48,7 @@ validate it;
 an invalid manifest is a failed publish:
 
 ```bash
-node .devbook/_tools/devbook-meta/evidence-manifest.mjs .wip/evidence/publish/<short-sha>/manifest.json
+node .devbook/_tools/devbook-meta/evidence-manifest.mjs .evidence/publish/<short-sha>/manifest.json
 ```
 
 The nightly workflow below then runs the check with `--results` on it, which writes `trace.md`
@@ -61,7 +61,7 @@ switched. `REF` is `evidence/main` or `evidence/<branch-slug>`; `REPLACE=1` for 
 
 ```bash
 set -euo pipefail
-SHA=$(git rev-parse --short HEAD); DIR=.wip/evidence/publish
+SHA=$(git rev-parse --short HEAD); DIR=.evidence/publish
 export GIT_INDEX_FILE=$(mktemp); rm -f "$GIT_INDEX_FILE"
 PARENT=""
 if [ -z "${REPLACE:-}" ] && git fetch -q origin "$REF" 2>/dev/null; then
@@ -98,8 +98,8 @@ git rm -r -q --cached --ignore-unmatch -- ':(glob).devbook/domain/**/scenarios/*
 
 `.github/workflows/evidence.yml` is this block with Backlog's produce step. Its runner cannot
 start the AppHost the journeys walk, so the step carries the last published journey runs forward:
-it extracts every `<short-sha>/journeys/` tree of `evidence/main` into `.wip/evidence/carried/`
-and passes `--journeys .wip/evidence/carried`. A journey run changes only when a run that walked
+it extracts every `<short-sha>/journeys/` tree of `evidence/main` into `.evidence/carried/`
+and passes `--journeys .evidence/carried`. A journey run changes only when a run that walked
 it publishes.
 
 ```yaml
@@ -119,19 +119,19 @@ jobs:
       - uses: actions/checkout@v4
         with: { ref: "${{ github.event.repository.default_branch }}", fetch-depth: 0 }
       - name: Produce the evidence
-        run: echo "Replace with the commands that write .wip/evidence/publish/<short-sha>/" && exit 1
+        run: echo "Replace with the commands that write .evidence/publish/<short-sha>/" && exit 1
       - name: Publish to evidence/main
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          SHA=$(git rev-parse --short HEAD); RUN=".wip/evidence/publish/$SHA"
+          SHA=$(git rev-parse --short HEAD); RUN=".evidence/publish/$SHA"
           node .devbook/_tools/devbook-meta/evidence-manifest.mjs "$RUN/manifest.json"
           # The trace lands beside the manifest; a blocking flag fails the job after the push.
           CHECK=0
           node .devbook/_tools/devbook-meta/build.mjs --check --results "$RUN/manifest.json" || CHECK=$?
           if [ -f "$RUN/trace.md" ]; then cat "$RUN/trace.md" >> "$GITHUB_STEP_SUMMARY"; fi
           export GIT_INDEX_FILE=$(mktemp); rm -f "$GIT_INDEX_FILE"
-          git --work-tree=.wip/evidence/publish add -f -- "$SHA"
+          git --work-tree=.evidence/publish add -f -- "$SHA"
           COMMIT=$(git commit-tree "$(git write-tree)" -m "evidence: $SHA")
           git push --force origin "$COMMIT:refs/heads/evidence/main"
           exit "$CHECK"

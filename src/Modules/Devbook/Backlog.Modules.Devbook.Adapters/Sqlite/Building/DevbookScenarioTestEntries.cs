@@ -6,7 +6,8 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite.Building;
 
 /// <summary>
 /// The <c>tests</c> entries the generator derives rather than reads: one
-/// <c>e2e:playwright:&lt;spec&gt;#&lt;part&gt;</c> per <c>#### Scenario:</c> case of a
+/// <c>e2e:playwright:&lt;spec&gt;#&lt;part&gt;</c>, or <c>e2e:dotnet:&lt;class&gt;</c>
+/// for an xUnit journey class, per <c>#### Scenario:</c> case of a
 /// <c>requirement</c> chapter whose <c>Proved by:</c> line names a part of a
 /// journey that a spec in the repository implements, so nobody writes that
 /// entry by hand.
@@ -22,7 +23,8 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite.Building;
 /// <para>A journey is a <c>##</c> chapter typed <c>scenario</c> in a scenarios
 /// file, addressed <c>&lt;path&gt;#&lt;slug&gt;</c>; its <c>###</c> headings are
 /// its parts. A spec implements a journey by naming it in a
-/// <c>// scenario: &lt;journey&gt;</c> line among its first ten. The repository is
+/// <c>// scenario: &lt;journey&gt;</c> line among its first ten, or a C# class by a
+/// <c>[Journey("&lt;journey&gt;", "&lt;signature&gt;")]</c> attribute. The repository is
 /// walked for specs only once a pointer resolves to a part, as there, so a
 /// corpus with no journeys pays nothing.</para>
 /// </summary>
@@ -31,18 +33,57 @@ internal static partial class DevbookScenarioTestEntries
     private const string DevbookPrefix = ".devbook/";
     private const string DomainPrefix = DevbookPrefix + "domain/";
     private const string ScenarioType = "scenario";
-    private const string DerivedRunner = "playwright";
     private const int SpecHeaderLines = 10;
 
     private static readonly HashSet<string> SpecSkipDirectories =
-        new(["node_modules", "bin", "obj", "dist", "build", "out", "coverage"], StringComparer.Ordinal);
+        new(["node_modules", "bin", "obj", "dist", "build", "out", "coverage", "test-results", "playwright-report"], StringComparer.Ordinal);
 
     /// <summary>JavaScript's line terminators, which its <c>^</c> and <c>$</c>
     /// stop at under the <c>m</c> flag.</summary>
     private const string JsLineTerminators = "\\n\\r\\u2028\\u2029";
 
+    /// <summary>JavaScript's <c>\s</c> and <c>\w</c>, and the <c>\b</c> before a
+    /// word, which without the <c>u</c> flag know ASCII word characters alone.</summary>
+    private const string S = "[" + DevbookMarkdown.JsWhitespaceClass + "]";
+    private const string W = "[A-Za-z0-9_]";
+    private const string WordStart = "(?<![A-Za-z0-9_])";
+
     [GeneratedRegex(@"\.(?:spec|test)\.[cm]?[jt]sx?\z")]
     private static partial Regex SpecFile();
+
+    [GeneratedRegex(@"\.cs\z")]
+    private static partial Regex CSharpFile();
+
+    // `/[[,]\s*Journey(?:Attribute)?\s*\(\s*(?:address\s*:\s*)?"([^"]+)"\s*,\s*(?:signature\s*:\s*)?"([0-9a-fA-F]+)"\s*\)/g`.
+    [GeneratedRegex(
+        "[\\[,]" + S + "*Journey(?:Attribute)?" + S + "*\\(" + S + "*(?:address" + S + "*:" + S + "*)?\"([^\"]+)\"" + S + "*," + S
+        + "*(?:signature" + S + "*:" + S + "*)?\"([0-9a-fA-F]+)\"" + S + "*\\)")]
+    private static partial Regex CSharpJourney();
+
+    // `/("(?:\\.|[^"\\\n])*")|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g`: a string kept, a comment dropped.
+    [GeneratedRegex("(\"(?:\\\\[^" + JsLineTerminators + "]|[^\"\\\\\\n])*\")|/\\*[\\s\\S]*?\\*/|//[^\\n]*")]
+    private static partial Regex CSharpComment();
+
+    // `/"(?:\\.|[^"\\\n])*"/g`, `.` stopping at a line terminator.
+    [GeneratedRegex("\"(?:\\\\[^" + JsLineTerminators + "]|[^\"\\\\\\n])*\"")]
+    private static partial Regex CSharpString();
+
+    // `/\bnamespace\s+([A-Za-z_][\w.]*)\s*([;{])|\b(?:class|struct|interface|record(?:\s+(?:class|struct))?)\s+([A-Za-z_]\w*)|[{};]/g`.
+    [GeneratedRegex(
+        WordStart + "namespace" + S + "+([A-Za-z_][A-Za-z0-9_.]*)" + S + "*([;{])|" + WordStart + "(?:class|struct|interface|record(?:" + S
+        + "+(?:class|struct))?)" + S + "+([A-Za-z_]" + W + "*)|[{};]")]
+    private static partial Regex CSharpToken();
+
+    // `/\[[^\]]*\]/g` and `/^[^\]]*\]/`: the attribute lists, and the rest of the one the match sat in.
+    [GeneratedRegex(@"\[[^\]]*\]")]
+    private static partial Regex AttributeList();
+
+    [GeneratedRegex(@"\A[^\]]*\]")]
+    private static partial Regex AttributeListTail();
+
+    // `/^[\s\w]*$/`: only modifiers between an attribute and the type it marks.
+    [GeneratedRegex("\\A(?:" + S + "|" + W + ")*\\z")]
+    private static partial Regex ModifiersOnly();
 
     // `/^\s*\/\/\s*scenario:\s*(\S+)\s*$/m`, with JavaScript's whitespace and
     // line boundaries.
@@ -84,7 +125,7 @@ internal static partial class DevbookScenarioTestEntries
         // No scenarios file, nothing a pointer could resolve to.
         if (files.Count == 0) return derived;
 
-        IReadOnlyDictionary<string, string>? specs = null;
+        IReadOnlyDictionary<string, Spec>? specs = null;
         foreach (var document in documents)
         {
             var folder = layout.ConventionFolderForPath(document.RelativePath);
@@ -112,7 +153,7 @@ internal static partial class DevbookScenarioTestEntries
                     specs ??= SpecIndex(repositoryRoot);
                     if (!specs.TryGetValue(journey.Id, out var spec)) continue;
 
-                    var entry = $"e2e:{DerivedRunner}:{spec}#{journey.Parts[part]}";
+                    var entry = DerivedEntry(spec, journey.Parts[part]);
                     if (!derived.TryGetValue(requirement, out var list)) derived[requirement] = list = [];
                     if (!list.Contains(entry, StringComparer.Ordinal)) list.Add(entry);
                 }
@@ -221,12 +262,122 @@ internal static partial class DevbookScenarioTestEntries
     }
 
     /// <summary>
-    /// <c>specIndex</c>: every spec in the repository that names the journey it
-    /// implements in its first lines, by the journey's id; where two name one,
-    /// the first in path order. Dot-folders and build output are not walked, nor
-    /// is any link, as Node's <c>Dirent</c> sees none as a file or a folder.
+    /// <c>derivedEntry</c>: a Playwright spec runs one test per part, so its entry
+    /// ends in the part's title; an xUnit journey class runs every part in one
+    /// test, so its entry is the class's fully qualified name alone.
     /// </summary>
-    private static Dictionary<string, string> SpecIndex(string repositoryRoot)
+    internal static string DerivedEntry(Spec spec, string partTitle) =>
+        spec.Runner == "dotnet" ? $"e2e:dotnet:{spec.Selector}" : $"e2e:playwright:{spec.Selector}#{partTitle}";
+
+    /// <summary>
+    /// <c>specJourneys</c>: the journeys one spec file names — a Playwright spec
+    /// by its <c>// scenario:</c> header, with its path as the selector; a C# file
+    /// by each <c>[Journey("&lt;address&gt;", "&lt;signature&gt;")]</c> that marks a
+    /// type, with that type's fully qualified name. Comments are skipped in C#.
+    /// </summary>
+    internal static List<(string Address, Spec Spec)> SpecJourneys(string relativePath, string source)
+    {
+        if (!CSharpFile().IsMatch(relativePath))
+        {
+            var head = string.Join('\n', DevbookMarkdown.Lines(source).Take(SpecHeaderLines));
+            var match = SpecHeader().Match(head);
+            return match.Success ? [(NormalizeAddress(match.Groups[1].Value), new Spec("playwright", relativePath))] : [];
+        }
+
+        var code = CSharpComment().Replace(source, match => match.Groups[1].Success ? match.Groups[1].Value : string.Empty);
+        var types = CSharpTypes(code);
+        var found = new List<(string, Spec)>();
+        foreach (Match match in CSharpJourney().Matches(code))
+        {
+            var end = match.Index + match.Length;
+            var type = types.Find(candidate => candidate.Index >= end);
+            if (type is null) continue;
+
+            // Only attributes and modifiers may sit between the attribute and the
+            // type it marks; anything else means it marks a member.
+            var between = AttributeListTail().Replace(AttributeList().Replace(code[end..type.Index], string.Empty), string.Empty, 1);
+            if (!ModifiersOnly().IsMatch(between)) continue;
+
+            found.Add((NormalizeAddress(match.Groups[1].Value), new Spec("dotnet", type.Name)));
+        }
+
+        return found;
+    }
+
+    /// <summary>
+    /// <c>csharpTypes</c>: every type a comment-free C# source declares, in source
+    /// order, by where its declaration starts and its name fully qualified the
+    /// way <c>dotnet test</c> names it — namespaces joined by <c>.</c>, a nested
+    /// type joined to its outer one by <c>+</c>.
+    /// </summary>
+    private static List<DeclaredType> CSharpTypes(string code)
+    {
+        // String contents blanked, so a word inside a literal is never a keyword.
+        var scan = CSharpString().Replace(code, match => $"\"{new string(' ', match.Length - 2)}\"");
+
+        var scopes = new List<(string Kind, string? Name)>();
+        string? fileNamespace = null;
+        (string Kind, string? Name)? pending = null;
+        var types = new List<DeclaredType>();
+
+        string Qualified(string name)
+        {
+            var namespaces = new List<string>();
+            if (!string.IsNullOrEmpty(fileNamespace)) namespaces.Add(fileNamespace);
+            namespaces.AddRange(scopes.Where(scope => scope.Kind == "namespace" && !string.IsNullOrEmpty(scope.Name)).Select(scope => scope.Name!));
+            var outer = scopes.Where(scope => scope.Kind == "type").Select(scope => scope.Name!).ToList();
+
+            var parts = new List<string> { string.Join('.', [.. namespaces, outer.Count > 0 ? outer[0] : name]) };
+            parts.AddRange(outer.Skip(1));
+            if (outer.Count > 0) parts.Add(name);
+            return string.Join('+', parts);
+        }
+
+        foreach (Match match in CSharpToken().Matches(scan))
+        {
+            if (match.Groups[1].Success)
+            {
+                if (match.Groups[2].Value == ";") fileNamespace = match.Groups[1].Value;
+                else scopes.Add(("namespace", match.Groups[1].Value));
+            }
+            else if (match.Groups[3].Success)
+            {
+                pending = ("type", match.Groups[3].Value);
+                types.Add(new DeclaredType(match.Index, Qualified(match.Groups[3].Value)));
+            }
+            else if (match.Value == "{")
+            {
+                scopes.Add(pending ?? ("block", null));
+                pending = null;
+            }
+            else if (match.Value == "}")
+            {
+                if (scopes.Count > 0) scopes.RemoveAt(scopes.Count - 1);
+            }
+            else
+            {
+                pending = null;
+            }
+        }
+
+        return types;
+    }
+
+    /// <summary><c>normalizeAddress</c>: forward slashes, no leading <c>./</c>.</summary>
+    private static string NormalizeAddress(string address)
+    {
+        var normalized = address.Replace('\\', '/');
+        while (normalized.StartsWith("./", StringComparison.Ordinal)) normalized = normalized[2..];
+        return normalized;
+    }
+
+    /// <summary>
+    /// <c>specIndex</c>: every spec in the repository that names the journey it
+    /// implements, by the journey's id; where two name one, the first in path
+    /// order. Dot-folders and build output are not walked, nor is any link, as
+    /// Node's <c>Dirent</c> sees none as a file or a folder.
+    /// </summary>
+    private static Dictionary<string, Spec> SpecIndex(string repositoryRoot)
     {
         var found = new List<string>();
         var pending = new Stack<string>();
@@ -242,7 +393,7 @@ internal static partial class DevbookScenarioTestEntries
                 {
                     if (!name.StartsWith('.') && !SpecSkipDirectories.Contains(name)) pending.Push(child);
                 }
-                else if (SpecFile().IsMatch(name))
+                else if (SpecFile().IsMatch(name) || CSharpFile().IsMatch(name))
                 {
                     found.Add(child);
                 }
@@ -252,22 +403,20 @@ internal static partial class DevbookScenarioTestEntries
         // JavaScript's default sort: by UTF-16 code unit.
         found.Sort(StringComparer.Ordinal);
 
-        var index = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var spec in found)
+        var index = new Dictionary<string, Spec>(StringComparer.Ordinal);
+        foreach (var path in found)
         {
             string text;
             try
             {
-                text = DevbookBuildFiles.ReadText(repositoryRoot, spec);
+                text = DevbookBuildFiles.ReadText(repositoryRoot, path);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
                 continue;
             }
 
-            var head = string.Join('\n', DevbookMarkdown.Lines(text).Take(SpecHeaderLines));
-            var match = SpecHeader().Match(head);
-            if (match.Success) index.TryAdd(match.Groups[1].Value, spec);
+            foreach (var (address, spec) in SpecJourneys(path, text)) index.TryAdd(address, spec);
         }
 
         return index;
@@ -313,6 +462,13 @@ internal static partial class DevbookScenarioTestEntries
         if (normalized.Length == 0) normalized.Append('.');
         return normalized.ToString();
     }
+
+    /// <summary>The spec that implements a journey: the runner it runs on and what
+    /// selects it there — a Playwright spec's path, an xUnit class's name.</summary>
+    internal sealed record Spec(string Runner, string Selector);
+
+    /// <summary>A type declaration: where it starts and its qualified name.</summary>
+    private sealed record DeclaredType(int Index, string Name);
 
     /// <summary>One journey: its <c>&lt;path&gt;#&lt;slug&gt;</c> id and its parts,
     /// heading text by slug.</summary>

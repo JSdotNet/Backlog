@@ -89,6 +89,17 @@ public sealed partial class PullRequestSubjects(
         };
     }
 
+    /// <inheritdoc />
+    public async Task<SessionPullRequestSize?> SizeAsync(string repository, int number, CancellationToken cancellationToken = default)
+    {
+        if (_pullRequests() is not { } contract || string.IsNullOrWhiteSpace(repository) || number <= 0) return null;
+
+        var listing = await contract.ReadAsync([new PullRequestReference(repository.Trim(), number)], cancellationToken: cancellationToken).ConfigureAwait(false);
+        var found = listing.PullRequests.FirstOrDefault(candidate => candidate.Reference.Names(repository, number));
+
+        return found is { Additions: { } added, Deletions: { } removed } ? new SessionPullRequestSize(added, removed) : null;
+    }
+
     [LoggerMessage(Level = LogLevel.Debug, Message = "Notifications about pull request {Id} were not closed: {Error}")]
     private static partial void LogNotificationsNotClosed(ILogger logger, string id, string error);
 
