@@ -262,12 +262,15 @@ public sealed class DevbookBrainAtlasTests : IDisposable
     [Fact]
     public async Task One_link()
     {
+        // Given a note with one repo link to a chapter of this machine's repository
         await using var harness = DevbookPaneBrainHarness.Create();
         var alias = harness.RepositoryAlias;
         harness.WriteNote("projects/plan.md", $"# Plan\n\nSee [the introduction](repo:{alias}/.arc42/01-introduction-and-goals.md).\n");
 
+        // When the Brain atlas opens
         var (component, _) = OpenBrainAtlas(harness);
 
+        // Then the link is a solid edge from the note to the chapter, in the repository's group
         var model = await AtlasModelAsync(harness);
         var chapter = Assert.Single(model.GetProperty("nodes").EnumerateArray(), node => node.GetProperty("id").GetString()!.StartsWith("repo:", StringComparison.Ordinal));
         Assert.Equal(alias, chapter.GetProperty("group").GetString());
@@ -283,14 +286,17 @@ public sealed class DevbookBrainAtlasTests : IDisposable
     [Fact]
     public async Task Two_spellings_of_one_chapter()
     {
+        // Given two notes linking one chapter in different layouts and alias cases
         await using var harness = DevbookPaneBrainHarness.Create();
         var lower = harness.RepositoryAlias.ToLowerInvariant();
         var capitalised = char.ToUpperInvariant(lower[0]) + lower[1..];
         harness.WriteNote("projects/plan.md", $"# Plan\n\nSee [the introduction](repo:{lower}/.devbook/arc42/01-introduction-and-goals.md).\n");
         harness.WriteNote("work/standup.md", $"# Standup\n\nRead [the introduction](repo:{capitalised}/.arc42/01-introduction-and-goals.md).\n");
 
+        // When the Brain atlas opens
         OpenBrainAtlas(harness);
 
+        // Then the chapter is one node with an edge from each note
         var model = await AtlasModelAsync(harness);
         var chapter = Assert.Single(model.GetProperty("nodes").EnumerateArray(), node => node.GetProperty("id").GetString()!.StartsWith("repo:", StringComparison.Ordinal));
         var id = chapter.GetProperty("id").GetString();
@@ -306,14 +312,17 @@ public sealed class DevbookBrainAtlasTests : IDisposable
     [Fact]
     public async Task Following_the_chapter()
     {
+        // Given the Brain atlas open on a note linking a chapter of this machine's repository
         await using var harness = DevbookPaneBrainHarness.Create();
         harness.WriteNote("projects/plan.md", $"# Plan\n\nSee [the introduction](repo:{harness.RepositoryAlias}/.arc42/01-introduction-and-goals.md).\n");
 
         var (component, opened) = OpenBrainAtlas(harness);
 
+        // When the person picks the chapter and follows its chip
         component.Find($"[data-testid='graph-atlas-index-option'][data-node-id^='repo:{harness.RepositoryAlias}/']").Click();
         component.WaitForAssertion(() => component.Find("[data-testid='devbook-atlas-repo-link'] button").Click());
 
+        // Then that chapter opens and the atlas closes
         var chapter = Assert.Single(opened);
         Assert.Equal(harness.RepositoryAlias, chapter.Alias);
         Assert.Equal(".arc42/01-introduction-and-goals.md", chapter.Reference);
@@ -324,11 +333,14 @@ public sealed class DevbookBrainAtlasTests : IDisposable
     [Fact]
     public async Task Another_machine_s_repository()
     {
+        // Given a note linking a chapter of a repository this machine does not have
         await using var harness = DevbookPaneBrainHarness.Create();
         harness.WriteNote("work/standup.md", "# Standup\n\nRead [a spec](repo:specmanager/.devbook/domain/specs/domain.md).\n");
 
+        // When the Brain atlas opens
         var (component, _) = OpenBrainAtlas(harness);
 
+        // Then the chapter is a hollow ring at the end of a dashed edge
         var model = await AtlasModelAsync(harness);
         var chapter = Assert.Single(model.GetProperty("nodes").EnumerateArray(), node => node.GetProperty("id").GetString()!.StartsWith("repo:specmanager/", StringComparison.Ordinal));
         // No tone is the hollow ring the renderer draws for a node it cannot fill.
@@ -336,7 +348,10 @@ public sealed class DevbookBrainAtlasTests : IDisposable
         var edge = Assert.Single(model.GetProperty("edges").EnumerateArray(), edge => edge.GetProperty("target").GetString() == chapter.GetProperty("id").GetString());
         Assert.True(edge.GetProperty("dashed").GetBoolean());
 
+        // When the person picks it
         component.Find("[data-testid='graph-atlas-index-option'][data-node-id^='repo:specmanager/']").Click();
+
+        // Then its chip says it is not on this machine and offers nothing to open
         component.WaitForAssertion(() =>
             Assert.Contains("not on this machine", component.Find("[data-testid='devbook-atlas-repo-link']").TextContent, StringComparison.Ordinal));
         Assert.Empty(component.FindAll("[data-testid='devbook-atlas-repo-link'] button"));

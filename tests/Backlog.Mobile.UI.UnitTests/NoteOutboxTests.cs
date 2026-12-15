@@ -64,15 +64,18 @@ public sealed class NoteOutboxTests : IDisposable
     [Fact]
     public async Task On_mobile_data()
     {
+        // Given a sent note and a 12-minute recording placed on the phone
         var note = await _notes.CreateAsync("Standup", "notes", [], Cancellation);
         await _outbox.WhenIdleAsync();
         var recording = await PlaceAsync(RecordingNames.Part(1, TimeSpan.FromMinutes(12)), "audio/aac");
         _service.Calls.Clear();
 
+        // When the recording is attached to the note and the outbox runs
         _clock.Advance(TimeSpan.FromMinutes(12));
         await _notes.AttachAsync(note.Id, [recording], Cancellation);
         await _outbox.WhenIdleAsync();
 
+        // Then the recording goes up and the note is posted with it
         Assert.Equal(["PUT " + recording.Id, "POST note"], _service.Calls);
         Assert.Contains(Assert.Single(_service.Pushed.Skip(1)).Task.Attachments!, file => file.Id == recording.Id);
     }
@@ -80,14 +83,17 @@ public sealed class NoteOutboxTests : IDisposable
     [Fact]
     public async Task A_phone_photo()
     {
+        // Given a 4000 by 3000 phone photo carrying a GPS tag, prepared without sending originals
         var photo = PhonePhoto(4000, 3000);
         Assert.Contains(GpsInfoTag, ExifTags.Read(photo).Keys);
         var picked = await _files.StageAsync(new TestAttachmentPicker().File("IMG_0042.JPG", "image/jpeg", photo), 0, Cancellation);
         var prepared = await new TalkNoteComposer(_files, _outbox, _clock).PrepareAsync(picked, sendOriginals: false, Cancellation);
 
+        // When a note is created with it and the outbox runs
         await _notes.CreateAsync("Whiteboard", null, [prepared], Cancellation);
         await _outbox.WhenIdleAsync();
 
+        // Then a 1600-pixel JPEG goes up with only its orientation tag left
         Assert.Equal(["PUT " + prepared.Id, "POST note"], _service.Calls);
         var sent = _service.Uploads[prepared.Id.ToString()];
         using (var codec = SKCodec.Create(new MemoryStream(sent)))
