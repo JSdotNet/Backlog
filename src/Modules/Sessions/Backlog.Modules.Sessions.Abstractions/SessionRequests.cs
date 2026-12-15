@@ -1,7 +1,6 @@
 using System.Runtime.CompilerServices;
 
-using Backlog.SharedKernel.Domain;
-
+using JSdotNet.Domain.Entities;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Abstractions;
@@ -109,7 +108,7 @@ public sealed record SessionRequest(
     string? SessionId,
     DateTimeOffset CreatedAt,
     int? Rank = null,
-    ShipRequestTarget? Ship = null) : IEntity
+    ShipRequestTarget? Ship = null) : IEntity<Guid>
 {
     /// <summary>
     /// A request still Claimed when its lease ends reads as Requested to every reader, so

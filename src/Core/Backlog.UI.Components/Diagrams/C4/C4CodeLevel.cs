@@ -78,20 +78,23 @@ public sealed record C4CodeType(
     public C4CodeRole Role { get; init; }
 }
 
-/// <summary>The part a type plays in a domain model, as its base list names it: an
-/// aggregate root, an entity, a value object, or none of them.</summary>
+/// <summary>The part a type plays in a domain model, as its base list or its shape names
+/// it: an aggregate root, an entity, a value object, or none of them.</summary>
 public enum C4CodeRole
 {
-    /// <summary>Its base list names no domain marker.</summary>
+    /// <summary>Its base list names no domain marker and it is no value-object record.</summary>
     None,
 
-    /// <summary>An aggregate root: <c>IAggregateRoot</c> or <c>AggregateRoot&lt;T&gt;</c>.</summary>
+    /// <summary>An aggregate root: <c>IAggregateRoot</c>, <c>AggregateRoot&lt;T&gt;</c> or
+    /// <c>ImmutableAggregateRoot&lt;TSelf, T&gt;</c>.</summary>
     Root,
 
-    /// <summary>An entity an aggregate owns: <c>IEntity</c> or <c>Entity&lt;T&gt;</c>.</summary>
+    /// <summary>An entity an aggregate owns: <c>IEntity</c>, <c>IEntity&lt;T&gt;</c> or
+    /// <c>Entity&lt;T&gt;</c>.</summary>
     Entity,
 
-    /// <summary>A value object: <c>IValueObject</c> or <c>ValueObject</c>.</summary>
+    /// <summary>A value object: <c>IValueObject</c> or <c>ValueObject</c>, or a record with a
+    /// static <c>Create</c> that returns <c>Result&lt;T&gt;</c> (local ADR 0079 §11).</summary>
     ValueObject
 }
 
