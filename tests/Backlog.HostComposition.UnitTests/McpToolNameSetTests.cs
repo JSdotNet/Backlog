@@ -51,6 +51,7 @@ public class McpToolNameSetTests
         "set_dispatch_paused",
         "get_agent_limits", "set_kill_switch", "resume_repository",
         "check_in",
+        "record_digest", "list_digest",
 
         // Goals: impediments and goals.
         "raise_impediment", "set_impediment_state", "link_to_impediment", "unlink_from_impediment",

@@ -877,6 +877,7 @@ else
                                  Capacity="@_capacity"
                                  Work="@_loopWork"
                                  Digest="@DigestOf(loop)"
+                                 Zone="@_clock.LocalTimeZone"
                                  Busy="@_commanding"
                                  Error="@_commandError"
                                  OnCommand="command => SetLoopCommandAsync(loop, command)"
@@ -1558,7 +1559,9 @@ else
         {
             try
             {
-                digest = await digests.ListAsync(null, ProjectManagers.DayOf(now));
+                // The person's own day, as the dispatcher's count of today's runs reads it.
+                var (from, until) = ProjectManagers.DayBounds(ProjectManagers.DayOf(now, _clock.LocalTimeZone), _clock.LocalTimeZone);
+                digest = await digests.ListAsync(null, from, until);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {

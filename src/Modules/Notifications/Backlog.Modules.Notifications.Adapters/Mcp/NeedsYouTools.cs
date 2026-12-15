@@ -98,7 +98,9 @@ public sealed class NeedsYouTools(INotificationCentre? centre = null, IQuestionR
         "Answers an open question from list_needs_you on the person's behalf, from this desktop, as the app's own "
         + "notification centre would: pick choiceIds, write text, or both where the question takes both, with an "
         + "optional note where it takes one. Refused with the centre's own error code when the question is already "
-        + "settled, the choices do not fit it, or the text is missing or too long.")]
+        + "settled, the choices do not fit it, or the text is missing or too long. Under a project manager's grant "
+        + "it answers only a question Backlog holds for it; any other — its hold ended, or it was never held — has "
+        + "gone to the person and is refused (relay.hold_ended): pass it on to the person instead.")]
     public Task<NeedsYouAnswerPayload> AnswerQuestionAsync(
         [Description("The question's id, as list_needs_you gave it.")]
         Guid notificationId,
@@ -111,12 +113,16 @@ public sealed class NeedsYouTools(INotificationCentre? centre = null, IQuestionR
         [Description("Your session id, so this write joins your change set. Optional.")]
         string? sessionId = null,
         CancellationToken cancellationToken = default,
-        RequestContext<CallToolRequestParams>? request = null) =>
+        RequestContext<CallToolRequestParams>? request = null,
+        [Description("A project manager's only: the line of the entry, plan or chapter that settled the answer, kept in its digest beside it and never sent to the session. Optional.")]
+        string? settledBy = null) =>
         AnswerForAsync(notificationId, choiceIds, text, note, request?.User, cancellationToken);
 
     /// <summary><c>answer_question</c> as <paramref name="caller"/> gives it: a project manager's
-    /// grant may answer a question Backlog holds for it; every other caller answers through the
-    /// centre alone, as before.</summary>
+    /// grant answers only a question Backlog holds for it, and is refused with
+    /// <c>relay.hold_ended</c> for any other — one whose hold ended, or that was never held, has
+    /// gone to the person (local ADR 0080 §3); every other caller answers through the centre alone,
+    /// as before.</summary>
     internal async Task<NeedsYouAnswerPayload> AnswerForAsync(
         Guid notificationId,
         string[]? choiceIds,
@@ -125,15 +131,20 @@ public sealed class NeedsYouTools(INotificationCentre? centre = null, IQuestionR
         ClaimsPrincipal? caller,
         CancellationToken cancellationToken)
     {
-        // A question Backlog still holds for a project manager is answered there, before it is
-        // ever published (local ADR 0080 §3).
-        if (held is not null
-            && IsProjectManager(caller)
-            && await held.AnswerAsync(notificationId, choiceIds ?? [], text, note, cancellationToken).ConfigureAwait(false) is { } heldAnswer)
+        if (IsProjectManager(caller))
         {
-            var taken = heldAnswer.ValueOrThrow();
+            // A question Backlog still holds for a project manager is answered there, before it is
+            // ever published (local ADR 0080 §3).
+            if (held is not null
+                && await held.AnswerAsync(notificationId, choiceIds ?? [], text, note, cancellationToken).ConfigureAwait(false) is { } heldAnswer)
+            {
+                var taken = heldAnswer.ValueOrThrow();
 
-            return new NeedsYouAnswerPayload(taken.Id, taken.ChoiceIds, taken.Text, taken.Note, taken.AnsweredAt);
+                return new NeedsYouAnswerPayload(taken.Id, taken.ChoiceIds, taken.Text, taken.Note, taken.AnsweredAt);
+            }
+
+            // Everything else waits on the person, and the first answer wins.
+            throw McpFailure.From(NotHeld());
         }
 
         var answered = await Centre()
@@ -167,6 +178,12 @@ public sealed class NeedsYouTools(INotificationCentre? centre = null, IQuestionR
     /// repository (local ADR 0080 §2).</summary>
     internal static bool IsProjectManager(ClaimsPrincipal? caller) =>
         McpGrantClaims.BoundRepositoryOf(caller) is not null;
+
+    /// <summary>Why a project manager's answer to a question Backlog does not hold for it is refused.</summary>
+    internal static Error NotHeld() =>
+        Error.Conflict(
+            "relay.hold_ended",
+            "This question is not held for the project manager: its hold has ended, or it was never held, and it has gone to the person, whose answer it waits on; pass it on to the person rather than answer it.");
 
     private INotificationCentre Centre() => centre ?? throw McpFailure.From(NotificationsErrors.NotAvailable());
 }
