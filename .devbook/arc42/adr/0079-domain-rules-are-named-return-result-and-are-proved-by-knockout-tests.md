@@ -1,7 +1,7 @@
 # ADR 0079: Domain rules are named, return Result and are proved by knockout tests
 
 ```meta
-date: 2026-12-08
+date: 2026-12-15
 related: [".devbook/arc42/adr/guidelines/0004-result-objects-for-expected-failures.md", ".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/arc42/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md", ".devbook/arc42/adr/0067-each-module-ships-its-own-ui-project-and-the-apps-compose-them.md", ".devbook/arc42/08-crosscutting-concepts.md", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog]
 c4-touches: [backlog.desktop.work, backlog.desktop.repositories]
@@ -10,8 +10,9 @@ c4-touches: [backlog.desktop.work, backlog.desktop.repositories]
 Every aggregate invariant becomes a named rule object whose id is `<context>.<aggregate>.<rule>`.
 Aggregate behaviour enforces it and returns a `Result` whose error code is that id. A knockout
 test proves each rule load-bearing in the ordinary `dotnet test`: the test passes with the rule
-on and fails with it off. The types live in a self-contained `JSdotNet.Domain` package family,
-built in this repository first.
+on and fails with it off. A failed `Result` carries every error, not only the first, and
+immutable aggregates derive from their own record base. The types live in a self-contained
+`JSdotNet.Domain` package family, built in this repository first.
 
 ## Status
 
@@ -21,6 +22,9 @@ built in this repository first.
 Accepted, 2026-12-04, by the person in the research page
 [Proven Domain Rules](https://claude.ai/code/artifact/17fc2ee9-975e-4f32-93c1-289efc16b324).
 Built: plan `proven-domain-rules` landed on `main` in PR #2300 (merge `d6313029`, 2026-12-06).
+Amended 2026-12-15 by the person in
+[Backlog refactor proposals](https://claude.ai/artifact/LahpafLJyiABF41PvcDmw3), plan
+`jsdotnet-domain-refactor-prep`: §2's `Failure` case, §8's transition and §9–§11.
 A **local** decision; bare ADR numbers are local.
 
 ## Context
@@ -55,7 +59,7 @@ other repository could reuse them.
 
 | Package | Holds |
 | --- | --- |
-| `JSdotNet.Domain` | `Result`, `Ok`, `Error`, `Result<T>`; `Entity<TId>`, `AggregateRoot<TId>` with Id, Version and domain events; `IEntity<TId>`, `IAggregateRoot`; the named `Guard<T>` and `Effect` rules. Under `analyzers/dotnet/cs` it also carries the Roslyn rules `JSDOM001`–`JSDOM003` over rule ids and their use, built from the unpackable `JSdotNet.Domain.Analyzers` project, and the `RuleCatalog` source generator from `JSdotNet.Domain.Generators` |
+| `JSdotNet.Domain` | `Result`, `Ok`, `Error`, `Failure`, `Result<T>`; `Entity<TId>`, `AggregateRoot<TId>` and `ImmutableAggregateRoot<TSelf, TId>` with Id, Version and typed domain events; `IEntity<TId>`, `IAggregateRoot`, `IDomainEvent`; the named `Guard<T>` and `Effect` rules. Under `analyzers/dotnet/cs` it also carries the Roslyn rules `JSDOM001`–`JSDOM003` over rule ids and their use, built from the unpackable `JSdotNet.Domain.Analyzers` project, and the `RuleCatalog` source generator from `JSdotNet.Domain.Generators` |
 | `JSdotNet.Domain.Testing` | `[ProofFact]`, the knockout scope and the verdicts |
 | `JSdotNet.Domain.Validation` | `[Rule<T>]` and the mapping from a rule violation to a validation result |
 | `JSdotNet.Domain.Validation.Blazor` | The bridge from a violation to a Blazor form's field messages |
@@ -68,9 +72,29 @@ app-defaults guidance is a follow-up plan, outside `proven-domain-rules`.
 `Result`, `Ok`, `Error` and `Result<T>` move from `Backlog.SharedKernel/Results` into
 `JSdotNet.Domain`. SharedKernel keeps no copy.
 
+`Result` and `Result<T>` gain a `Failure` case beside `Ok` and `Ok<T>`:
+
+```csharp
+public sealed record Failure(ImmutableArray<Error> Errors)
+{
+    public Error Error => Errors[0];
+}
+```
+
+A `Failure` holds one error or more, so a command's validation reports every field that fails
+rather than the first. `Error` is the first error, for a caller that shows one. An `Error` and an
+`ImmutableArray<Error>` each convert implicitly to `Result` and `Result<T>`, so behaviour keeps
+writing `return error;` and a validator writes `return errors;`.
+
+This departs from the single-`Error` union Backlog applies under inherited
+[ADR 0004](guidelines/0004-result-objects-for-expected-failures.md), in which a failure is one
+`Error`. The shape follows the union of the Nijhuis template's
+[ADR 0020](https://github.com/BasNijhuis/Awesome-Opinionated-.NET-React-SSR-Template/blob/main/docs/adr/0020-result-as-csharp-union.md).
+
 ### 3. Behaviour returns `Result`, coded by the rule id
 
-Aggregate behaviour returns `Result`; a violation is an `Error` whose code is the rule id, as
+Aggregate behaviour returns `Result`; a violation is an `Error`, carried by a `Failure` once §8
+completes, whose code is the rule id, as
 `work.task.status-lifecycle`, so every layer above can tell which rule failed. Aggregates stop
 throwing for rule violations; exceptions stay for what no caller can anticipate. A rule is a
 named object, not an inline `if`: a `Guard<T>` rejects a change, an `Effect` makes one happen.
@@ -118,6 +142,47 @@ The contexts are the ones ADR 0073 redrew: Tasks, Roadmap and Progress are Work;
 Repositories. Insights, whose invariants are all `Enforced at: open`, adopts the package when it
 is implemented; so does every open invariant elsewhere.
 
+### 8. `Failure` replaces the `Error` case in steps
+
+Every exhaustive switch over a `Result` in Backlog names the `Error` case, so the move runs in
+three steps rather than one change:
+
+1. `Failure` is added as a case beside `Error`; the implicit conversions still produce `Error`.
+2. Every switch gains a `Failure` arm, one area at a time: Sync, then Work, then Inbox with
+   Brain, then the rest.
+3. The implicit conversions produce `Failure`, and the `Error` case is removed from the union.
+
+CS8509, the non-exhaustive switch error, is suppressed solution-wide from step 1 to the end of
+step 3, and for no longer: a switch without its `Failure` arm compiles only while the `Error`
+case still answers for it. The suppression goes in the change that removes the `Error` case.
+
+### 9. Domain events are typed
+
+Domain events implement an `IDomainEvent` marker. Behaviour raises one with
+`Raise(IDomainEvent)`, and the caller that saves an aggregate takes its events with
+`IAggregateRoot.DequeueEvents()`, which returns and clears them in one call and replaces
+`ClearDomainEvents()`. `Backlog.SharedKernel.Domain.IDomainEvent` gives way to the package's.
+
+### 10. Immutable aggregates derive from `ImmutableAggregateRoot<TSelf, TId>`
+
+An immutable aggregate is a `record` deriving from the abstract record
+`ImmutableAggregateRoot<TSelf, TId>`: equal by `Id` alone, with a `Version` and an
+`ImmutableArray<IDomainEvent> PendingEvents`. A behaviour returns `Result<TSelf>`, a new instance
+carrying the events it raised; the handler swaps the reference and saves it. Analyzers reported
+as errors hold its subtypes immutable: no setter, no public `init`, no mutable collection, and a
+record rather than a class. The mutable `AggregateRoot<TId>` stays for aggregates not yet moved,
+such as `TaskItem`.
+
+### 11. Value objects and command validation
+
+A value object carries no marker interface: it is a `record` with a `static Result<T> Create(...)`
+factory that refuses an invalid value. `Backlog.SharedKernel.Domain.IValueObject` gives way.
+
+A command validator runs `Microsoft.Extensions.Validation` over the command, the same
+`[Rule<T>]` attributes §5 puts on a form, and returns a `Result` whose `Failure` holds every error
+it found, each coded by its rule id. A rule that needs the aggregate's current state stays in the
+aggregate.
+
 ## Consequences
 
 ```meta
@@ -140,6 +205,15 @@ is implemented; so does every open invariant elsewhere.
   summary and keeps them as the `rule-proofs` artifact. The `domain-library` job builds and tests
   `JSdotNet.Domain.slnx` alone on Linux, so a dependency on the repository around the folder
   fails before the move.
+- A failed `Result` is read as `Failure`, and a caller that shows one message reads
+  `failure.Error`; one that shows every field reads `failure.Errors`.
+- From §8 step 1 until step 3 lands, CS8509 is off for the solution, so a switch that misses a
+  case compiles. Each area's change is reviewed for its `Failure` arms; step 3 turns the check
+  back on and the build finds any arm left out.
+- `JSdotNet.Domain`'s analyzers grow the immutability rules for `ImmutableAggregateRoot` subtypes,
+  reported as errors; the mutable base keeps `JSDOM002` and `JSDOM003`.
+- Every caller of `ClearDomainEvents()` moves to `DequeueEvents()`, and SharedKernel's
+  `IDomainEvent` and `IValueObject` markers go.
 - **Open: an `Effect` knockout counts no evaluations.** A guard's knockout counts them; an
   effect's seam is a flag, so an effect proof is never reported MISWIRED. Whether a proof should
   count an effect's evaluations is decision entry 32 of plan `proven-domain-rules`, undecided.
@@ -157,6 +231,17 @@ is implemented; so does every open invariant elsewhere.
   from app-defaults.
 - **Building the package in `JSdotNet/app-defaults` first.** It needs a real consumer to settle;
   a self-contained folder moves later unchanged.
+- **Keeping a failure to one `Error`.** A command that fails on three fields would show the
+  person one, then the next on each retry.
+- **Switching every `Result` to `Failure` in one change.** It touches every switch in every
+  module at once; the steps of §8 let each area land and be reviewed on its own.
+- **A marker interface for value objects.** It enforces nothing a `record` and its `Create`
+  factory do not, and no code reads it.
+- **FluentValidation for commands.** A second validation library beside the
+  `Microsoft.Extensions.Validation` and `[Rule<T>]` forms already use, with a second copy of
+  each rule.
+- **Making every aggregate immutable at once.** `TaskItem` is large and widely called; the mutable
+  base stays until each aggregate moves.
 - **Validation attributes as the only check.** Validation is opt-in and silently skipped when
   its generated metadata is missing, so it is a first line, never the only one.
 
@@ -167,5 +252,6 @@ is implemented; so does every open invariant elsewhere.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-15 | Amended: `Result` gains a `Failure` case carrying every error, reached in the steps of §8 with CS8509 suppressed for that window only; typed domain events with `DequeueEvents()` (§9); `ImmutableAggregateRoot<TSelf, TId>` (§10); value objects without a marker and a command validator returning every error (§11). | Entry `record-decisions` of plan `jsdotnet-domain-refactor-prep` records what the refactor proposals settled, before the code moves. |
 | 2026-12-08 | Built; §1's table says the analyzers and the `RuleCatalog` generator ship inside the `JSdotNet.Domain` package rather than as packages of their own; Consequences name the coverage gate, the `.editorconfig` severities, the CI rule-proofs report and the open `Effect` limit. | The final check of plan `proven-domain-rules`: PR #2300 built them that way. |
 | 2026-12-04 | Proposed and accepted. | Entry `record-adr` of plan `proven-domain-rules` records the choices the research page settled. |

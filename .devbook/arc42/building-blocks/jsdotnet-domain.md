@@ -19,21 +19,47 @@ package Backlog takes from outside.
 ```
 
 ```csharp
+// Today, and while local ADR 0079 §8 runs; Failure joins as a third case.
 public union Result(Ok, Error);
 public union Result<TValue>(Ok<TValue>, Error);
+
+// Once §8 completes.
+public union Result(Ok, Failure);
+public union Result<TValue>(Ok<TValue>, Failure);
+
+public sealed record Failure(ImmutableArray<Error> Errors)
+{
+    public Error Error => Errors[0];
+}
 
 return await handler.Handle(command, ct) switch
 {
     Ok<EntryDto>(var entry) => Show(entry),
-    Error error => Explain(error),
+    Failure failure => Explain(failure.Errors),
 };
 ```
 
 - **Cases:** `Ok` for a success with nothing to hand back, `Ok<TValue>` for one with a
-  value, and `Error` with its `Code`, `Message` and `ErrorType` for a failure.
+  value, and `Failure` for a failure: one `Error` or more, each with its `Code`, `Message` and
+  `ErrorType`, and `Error` the first of them. A failure carries several errors so a command's
+  validation reports every field that fails. This departs from the single-`Error` union of
+  inherited ADR 0004. Until local ADR 0079 §8 completes, `Error` is also a case of its own.
 - **Creating:** `Result.Success(...)` and `Result.Failure(...)`, or a plain
-  `return value;` or `return error;`, which convert implicitly. `Failure` refuses
-  `Error.None`.
+  `return value;`, `return error;` or `return errors;` for an `ImmutableArray<Error>`, which
+  convert implicitly. `Failure` refuses `Error.None`.
+- **Aggregates:** a mutable aggregate derives from `AggregateRoot<TId>`; an immutable one is a
+  `record` deriving from `ImmutableAggregateRoot<TSelf, TId>`, equal by `Id`, with a `Version`
+  and `ImmutableArray<IDomainEvent> PendingEvents`, whose behaviour returns `Result<TSelf>`.
+  Analyzers reported as errors keep its subtypes immutable. `TaskItem` stays mutable until it
+  moves.
+- **Domain events:** each implements the `IDomainEvent` marker, behaviour raises it with
+  `Raise(IDomainEvent)`, and the saving caller takes them with `IAggregateRoot.DequeueEvents()`,
+  which replaces `ClearDomainEvents()`.
+- **Value objects:** no marker interface; a `record` with a `static Result<T> Create(...)`
+  factory that refuses an invalid value.
+- **Command validation:** a validator runs `Microsoft.Extensions.Validation` and the
+  `[Rule<T>]` attributes over a command and returns a `Result` whose `Failure` holds every error,
+  each coded by its rule id.
 - **Entities and rules:** `JSdotNet.Domain.Entities` and `JSdotNet.Domain.Rules`, per
   local ADR 0079, with the package's analyzers `JSDOM001`–`JSDOM003`.
 
@@ -47,7 +73,9 @@ same way:
 
 - **Reading:** an exhaustive `switch` expression over the cases, with no `_` arm.
   **Why:** CS8509 is a build error here, so a new case breaks every switch that does
-  not handle it.
+  not handle it. The one exception is the window local ADR 0079 §8 opens: CS8509 is
+  suppressed solution-wide from adding `Failure` until the `Error` case is removed, while each
+  area's switches gain their `Failure` arm in turn — Sync, Work, Inbox with Brain, then the rest.
 - **Guarding:** a multi-step method switches on each step and goes on from the `Ok` arm
   in a local function:
   `return step switch { Ok<T>(var value) => await RestAsync(value), Error error => error };`.
@@ -69,7 +97,8 @@ same way:
   ```
 
 - **Asserting:** a test reads the case with `Assert.IsType<Ok<T>>(result.Value).Value`
-  or `Assert.IsType<Error>(result.Value)`.
+  or `Assert.IsType<Error>(result.Value)`, and `Assert.IsType<Failure>(result.Value)` once
+  `Failure` is the case a failure produces.
 - **Mapping to HTTP:** `ErrorType` picks the status of the Problem Details answer that
   inherited ADR 0017 defines, at the sync edge described in
   [Sync's interfaces](../../domain/sync/context.md#interfaces).
@@ -85,7 +114,7 @@ branch with.
 
 | Depends on the block | Mechanism | Contract |
 | --- | --- | --- |
-| Every module, through `Backlog.SharedKernel` | Project reference | `Result`, `Result<T>`, `Error` and the rule types |
+| Every module, through `Backlog.SharedKernel` | Project reference | `Result`, `Result<T>`, `Error`, `Failure`, the aggregate bases, `IDomainEvent` and the rule types |
 | The sync service's error answers | `SyncResults`, one switch over the error code, then its `ErrorType` | RFC 9457 Problem Details, inherited ADR 0017 |
 
 | The block needs | Mechanism | Contract |
