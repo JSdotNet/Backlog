@@ -37,14 +37,16 @@
 // here writes into a repository, and nothing here writes to GitHub: `gh` is only read.
 //
 // BACKLOG_HERDR_PM_CALL, a script run as `node <script> <tool> <arguments as JSON>` that prints
-// the result, stands in for the grant in tests; BACKLOG_HERDR_PM_GH and BACKLOG_HERDR_PM_GIT,
-// scripts run as `node <script> <arguments…>`, for `gh` and `git`.
+// the result, stands in for the grant in tests; BACKLOG_HERDR_PM_GH, BACKLOG_HERDR_PM_GIT and
+// BACKLOG_HERDR_PM_HC, scripts run as `node <script> <arguments…>`, for `gh`, `git` and `hc`.
 
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { claudeFolders, repositoryOfOrigin, settingsFrom, settingsPath } from "../../execute-plan/assets/agent-settings.mjs";
+import { labelsOf } from "../../execute-plan/assets/plan-children.mjs";
 import { sendOutcome } from "../../orchestrator/assets/herdr-host.mjs";
 import { limitsFrom } from "../../orchestrator/assets/orchestrator-logic.mjs";
 import { callAsProjectManager } from "./pm-grant.mjs";
@@ -67,6 +69,7 @@ import {
     verdictRefusal,
     mergedSinceOf,
     passUpOf,
+    planChildRecordsOf,
     returnedOf,
     routeAll,
     sessionOf,
@@ -84,7 +87,7 @@ const CHECKED_IN = path.join(STATE_DIR, "checked-in");
 const ORCHESTRATED = path.join(CONFIG, "orchestrator-sessions.json");
 
 // `gh` and `git` may be stood in for by a script (tests); everything else runs as named.
-const STAND_IN = { gh: "BACKLOG_HERDR_PM_GH", git: "BACKLOG_HERDR_PM_GIT" };
+const STAND_IN = { gh: "BACKLOG_HERDR_PM_GH", git: "BACKLOG_HERDR_PM_GIT", hc: "BACKLOG_HERDR_PM_HC" };
 
 const run = (command, args) => {
     const fake = STAND_IN[command] ? process.env[STAND_IN[command]] : null;
@@ -161,6 +164,55 @@ function orchestrated(repository) {
         .map((r) => ({ ...r, lastActivityAt: transcriptWrite(r) }));
 }
 
+// The herdr children of its recorded plan sessions whose worktree is in this repository, each with
+// its transcript's last write: `hc ls --all` for the rows whose parent is a plan's terminal, `hc get`
+// for each child's labels, its worktree's origin for its repository. herdr not answering adds none.
+function planChildren(repository, records) {
+    if (!records.some((r) => r.kind === "plan" && r.terminal)) return [];
+    const listed = run("hc", ["ls", "--json", "--all"]);
+    let rows;
+    try {
+        rows = listed.status === 0 ? JSON.parse(listed.stdout)?.terminals : null;
+    } catch {
+        rows = null;
+    }
+    if (!Array.isArray(rows)) return [];
+    const parents = new Set(records.filter((r) => r.kind === "plan" && r.terminal).map((r) => String(r.terminal)));
+    const children = rows.filter((row) => row?.address && parents.has(String(row.parent)));
+    const labels = {};
+    const repositories = {};
+    for (const child of children) {
+        const got = run("hc", ["get", child.address, "--json"]);
+        try {
+            labels[child.address] = got.status === 0 ? labelsOf(got.stdout) : {};
+        } catch {
+            labels[child.address] = {};
+        }
+        if (child.cwd && !(child.cwd in repositories)) {
+            const origin = run("git", ["-C", child.cwd, "remote", "get-url", "origin"]);
+            repositories[child.cwd] = origin.status === 0 ? repositoryOfOrigin(origin.stdout) : null;
+        }
+    }
+    // A child runs under the account its clone chose: its transcript is looked for under the plan's
+    // account first, then ~/.claude and every account the person configured (agent-settings.json).
+    const folders = accountFolders();
+    return planChildRecordsOf({ records, rows: children, labels, repositories, repository }).map((r) => ({
+        ...r,
+        lastActivityAt: [r.configDir, ...folders].filter(Boolean).reduce((found, configDir) => found ?? transcriptWrite({ ...r, configDir }), null),
+    }));
+}
+
+// ~/.claude and each account folder herdr's agent settings name.
+function accountFolders() {
+    let text = null;
+    try {
+        text = fs.readFileSync(settingsPath(path.join(os.homedir(), ".config", "herdr-app")), "utf8");
+    } catch {
+        text = null;
+    }
+    return claudeFolders(settingsFrom(text, { home: os.homedir() }), os.homedir());
+}
+
 // A recorded session's transcript's last write: <config dir>/projects/<folder as Claude names it>/<id>.jsonl,
 // else the first projects folder holding <id>.jsonl, as the orchestrator's transcriptOf finds it.
 function transcriptWrite(r) {
@@ -227,12 +279,13 @@ async function tick(repository, rest) {
     if (checkIn.pause) return { repository, checkIn };
 
     const listed = (await call(repository, "list_sessions", { repository }))?.sessions ?? [];
-    const watch = watchListOf({ sessions: listed, records: orchestrated(repository) });
+    const records = orchestrated(repository);
+    const watch = watchListOf({ sessions: listed, records: [...records, ...planChildren(repository, records)] });
     const state = readState(repository);
     state.watch = watch;
     writeState(repository, state);
 
-    // Questions are routed for every session in the clone; only `watch`, the ones it was started for, is steered.
+    // Questions are routed for every session in the clone and every plan child; only `watch`, the ones it was started for, is steered.
     const sessions = new Set(watch.map((s) => s.id));
     for (const s of listed) sessions.add(String(s.id));
     const hints = new Map(watch.map((s) => [s.id, { plan: s.plan, title: s.entryTitle }]));
@@ -261,7 +314,8 @@ async function tick(repository, rest) {
         // What the orchestrator answered of the questions passed up: act on each, then settle it.
         returned: returnedOf(readInbox(), repository),
         // The sessions to read runs for (list_runs on each worktree), then hand to `watch`.
-        watch: watch.map(({ id, title, worktree, state: s, lastActivityAt, fixer, plan, entryTitle }) => ({ id, title, worktree, state: s, lastActivityAt, fixer, plan, entryTitle })),
+        // A plan's child carries `parent`, its plan session, and `entryId`, the entry its label names.
+        watch: watch.map(({ id, title, worktree, state: s, lastActivityAt, fixer, parent, entryId, plan, entryTitle }) => ({ id, title, worktree, state: s, lastActivityAt, fixer, parent, entryId, plan, entryTitle })),
     };
 }
 
