@@ -407,6 +407,7 @@ public sealed partial class SessionSyncWorker : IDisposable
             {
                 Ok<SessionSyncSummary>(var summary) => Completed(summary),
                 Error error => Failed(error),
+                Failure { Error: var error } => Failed(error),
             };
 
             string? Completed(SessionSyncSummary summary)

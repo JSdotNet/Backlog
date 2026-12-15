@@ -208,6 +208,7 @@ public sealed partial class DevbookSubjectSyncWorker : IDisposable
             {
                 Ok<DevbookSubjectSyncSummary>(var summary) => Completed(summary),
                 Error error => Failed(error),
+                Failure { Error: var error } => Failed(error),
             };
 
             string? Completed(DevbookSubjectSyncSummary summary)

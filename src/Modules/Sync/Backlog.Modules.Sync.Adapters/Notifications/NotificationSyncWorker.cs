@@ -244,6 +244,7 @@ public sealed partial class NotificationSyncWorker : IDisposable, INotificationN
             {
                 Ok<NotificationSyncSummary>(var summary) => Completed(summary),
                 Error error => Failed(error),
+                Failure { Error: var error } => Failed(error),
             };
 
             string? Completed(NotificationSyncSummary summary)

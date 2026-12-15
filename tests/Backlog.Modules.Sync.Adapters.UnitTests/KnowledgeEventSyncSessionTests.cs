@@ -44,7 +44,7 @@ public sealed class KnowledgeEventSyncSessionTests
 
         var result = await fixture.Session.PushAsync(TestContext.Current.CancellationToken);
 
-        Assert.True(result is Ok<KnowledgeEventSyncSummary>, result is Error error ? error.Code : null);
+        Assert.True(result is Ok<KnowledgeEventSyncSummary>, result is Error error ? error.Code : result is Failure failure ? failure.Error.Code : null);
         var summary = Assert.IsType<Ok<KnowledgeEventSyncSummary>>(result.Value).Value;
         Assert.Equal(2, summary.Pushed);
 
@@ -142,7 +142,7 @@ public sealed class KnowledgeEventSyncSessionTests
 
         var result = await fixture.Session.PushAsync(TestContext.Current.CancellationToken);
 
-        Assert.True(result is Ok<KnowledgeEventSyncSummary>, result is Error error ? error.Code : null);
+        Assert.True(result is Ok<KnowledgeEventSyncSummary>, result is Error error ? error.Code : result is Failure failure ? failure.Error.Code : null);
         var summary = Assert.IsType<Ok<KnowledgeEventSyncSummary>>(result.Value).Value;
         Assert.Equal(1, summary.Pushed);
         Assert.Equal(1, summary.Skipped);
@@ -347,7 +347,7 @@ public sealed class KnowledgeEventSyncSessionTests
 
         var result = await fixture.Session.SyncAsync(TestContext.Current.CancellationToken);
 
-        Assert.True(result is Ok<KnowledgeEventSyncSummary>, result is Error error ? error.Code : null);
+        Assert.True(result is Ok<KnowledgeEventSyncSummary>, result is Error error ? error.Code : result is Failure failure ? failure.Error.Code : null);
         var summary = Assert.IsType<Ok<KnowledgeEventSyncSummary>>(result.Value).Value;
         Assert.True(summary.NotYetServed);
         Assert.Equal(0, summary.Pushed);
@@ -364,7 +364,7 @@ public sealed class KnowledgeEventSyncSessionTests
 
         var result = await fixture.Session.SyncAsync(TestContext.Current.CancellationToken);
 
-        Assert.True(result is Ok<KnowledgeEventSyncSummary>, result is Error error ? error.Code : null);
+        Assert.True(result is Ok<KnowledgeEventSyncSummary>, result is Error error ? error.Code : result is Failure failure ? failure.Error.Code : null);
         var summary = Assert.IsType<Ok<KnowledgeEventSyncSummary>>(result.Value).Value;
         Assert.True(summary.NotYetServed);
         Assert.Equal([HttpMethod.Get], fixture.Handler.Requests.Select(request => request.Method).ToArray());

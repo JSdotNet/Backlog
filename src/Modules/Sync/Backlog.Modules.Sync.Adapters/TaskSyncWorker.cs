@@ -608,6 +608,7 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
             {
                 Ok<TaskSyncSummary>(var summary) => Completed(summary),
                 Error error => Failed(error),
+                Failure { Error: var error } => Failed(error),
             };
 
             string? Completed(TaskSyncSummary summary)

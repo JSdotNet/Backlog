@@ -381,6 +381,7 @@ public sealed partial class KnowledgeEventSyncWorker : IDisposable
             {
                 Ok<KnowledgeEventSyncSummary>(var summary) => Completed(summary),
                 Error error => Failed(error),
+                Failure { Error: var error } => Failed(error),
             };
 
             string? Completed(KnowledgeEventSyncSummary summary)

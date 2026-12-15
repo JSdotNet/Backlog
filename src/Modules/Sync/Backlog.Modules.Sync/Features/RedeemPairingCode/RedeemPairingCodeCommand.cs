@@ -67,6 +67,7 @@ public sealed class RedeemPairingCodeCommandHandler(
         {
             Ok<string>(var name) => await NamedAsync(name),
             Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<DeviceRegistrationResponse>> NamedAsync(string name)
@@ -79,6 +80,7 @@ public sealed class RedeemPairingCodeCommandHandler(
             {
                 Ok<string>(var validKey) => await RegisterAsync(name, validKey),
                 Error error => error,
+                Failure failure => failure,
             };
         }
 

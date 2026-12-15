@@ -205,6 +205,7 @@ public sealed partial class AnnotationSyncWorker : IDisposable
             {
                 Ok<AnnotationSyncSummary>(var summary) => Completed(summary),
                 Error error => Failed(error),
+                Failure { Error: var error } => Failed(error),
             };
 
             string? Completed(AnnotationSyncSummary summary)

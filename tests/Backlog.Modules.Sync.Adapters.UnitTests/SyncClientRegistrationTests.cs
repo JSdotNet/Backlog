@@ -534,6 +534,7 @@ public class SyncClientRegistrationTests
     {
         Ok<TValue> => Result.Success(),
         Error error => error,
+        Failure failure => failure,
     };
 
     private static async Task<Result> PushAsync(IServiceProvider provider, string client)

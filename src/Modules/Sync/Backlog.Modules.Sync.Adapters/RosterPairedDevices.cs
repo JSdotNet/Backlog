@@ -64,6 +64,7 @@ public sealed class RosterPairedDevices : IPairedDevices
         {
             Ok<DeviceListResponse>(var devices) => StandingIn(devices),
             Error error => throw new InvalidOperationException($"The owner's devices could not be read: {error.Code}."),
+            Failure { Error: var error } => throw new InvalidOperationException($"The owner's devices could not be read: {error.Code}."),
         };
 
         DeviceStanding StandingIn(DeviceListResponse devices)
@@ -80,13 +81,13 @@ public sealed class RosterPairedDevices : IPairedDevices
 
     /// <summary>The owner's device list, read again a few times while the service refuses it, so a
     /// passing blip does not hold a paired device's answer until the next start. Its own method
-    /// because the retry's <c>is Error</c> test, in the same method as the switch that reads the
+    /// because the retry's <c>is Error or Failure</c> test, in the same method as the switch that reads the
     /// list, leaves the compiler holding the list as maybe null and the switch as not exhaustive.</summary>
     private async Task<Result<DeviceListResponse>> ListedAsync(IDeviceRoster roster, CancellationToken cancellationToken)
     {
         var listed = await roster.ListDevicesAsync(cancellationToken).ConfigureAwait(false);
 
-        for (var attempt = 1; listed is Error && attempt < Attempts; attempt++)
+        for (var attempt = 1; listed is Error or Failure && attempt < Attempts; attempt++)
         {
             await Task.Delay(RetryAfter, _clock, cancellationToken).ConfigureAwait(false);
             listed = await roster.ListDevicesAsync(cancellationToken).ConfigureAwait(false);

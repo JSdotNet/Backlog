@@ -35,6 +35,7 @@ public sealed class PullNotificationsQueryHandler(INotificationReplica replica, 
         {
             Ok<SyncCursor>(var since) => await PageAsync(new NotificationReplicaCursor(since)),
             Error error => Rejected(error),
+            Failure { Error: var error } => Rejected(error),
         };
 
         async Task<Result<PullNotificationsResponse>> PageAsync(NotificationReplicaCursor? cursor)

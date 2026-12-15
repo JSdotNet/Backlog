@@ -639,6 +639,12 @@
                 return;
             }
 
+            if (revoked is Failure { Error: var firstError } && !string.Equals(firstError.Code, SyncErrorCodes.DeviceNotFound, StringComparison.Ordinal))
+            {
+                _revokeFailure = (device.DeviceId, firstError.Message);
+                return;
+            }
+
             if (_devices is { } list)
             {
                 _devices = list with { Devices = [.. list.Devices.Where(other => other.DeviceId != device.DeviceId)] };
@@ -679,6 +685,7 @@
             _devicesUnread = _devices is null;
 
             if (listed is Error unread && _deviceLog is not null) LogDeviceListNotRead(_deviceLog, unread.Message);
+            if (listed is Failure { Error: var firstUnread } && _deviceLog is not null) LogDeviceListNotRead(_deviceLog, firstUnread.Message);
         }
         catch (Exception ex)
         {
@@ -956,6 +963,7 @@
             {
                 Ok<DeviceCredential>(var registered) => RegisteredAsync(registered),
                 Error error => DeviceRefused(error),
+                Failure { Error: var error } => DeviceRefused(error),
             });
         }
         catch (Exception ex)
@@ -1000,6 +1008,7 @@
             {
                 Ok<DeviceCredential>(var paired) => PairedAsync(paired),
                 Error error => DeviceRefused(error),
+                Failure { Error: var error } => DeviceRefused(error),
             });
         }
         catch (Exception ex)
@@ -1040,6 +1049,7 @@
             {
                 Ok<PairingCodeResponse>(var issued) => IssuedAsync(issued),
                 Error error => NotIssued(error),
+                Failure { Error: var error } => NotIssued(error),
             });
         }
         catch (Exception ex)
@@ -1366,6 +1376,7 @@
         {
             Ok<DeviceStatusResponse>(var status) => Recorded(status),
             Error error => NotRecorded(error),
+            Failure { Error: var error } => NotRecorded(error),
         };
 
         bool Recorded(DeviceStatusResponse status)

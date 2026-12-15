@@ -59,6 +59,7 @@ public sealed class RemoteConnectorClient : IRemoteConnector
         {
             Ok<bool> => Result.Success(),
             Error error => error,
+            Failure failure => failure,
         };
     }
 }

@@ -65,6 +65,7 @@ public sealed partial class RegisterFirstDeviceCommandHandler(
         {
             Ok<string>(var name) => await NamedAsync(name),
             Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<DeviceRegistrationResponse>> NamedAsync(string name)
@@ -76,6 +77,7 @@ public sealed partial class RegisterFirstDeviceCommandHandler(
             {
                 Ok<string>(var validKey) => await RegisterAsync(name, validKey),
                 Error error => error,
+                Failure failure => failure,
             };
         }
 
