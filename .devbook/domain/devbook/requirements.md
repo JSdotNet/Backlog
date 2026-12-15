@@ -917,8 +917,9 @@ The system SHALL open, from a claim's title or its "Proof on the chapter →" li
 #### Scenario: Opening a claim from Quality with the behaviour view on
 
 - **Given** the behaviour view is on
-- **When** the reader presses "Proof on the chapter →" on a claim
-- **Then** its file opens as written, its Proof fold open
+- **When** the reader presses a claim's "Proof on the chapter →"
+- **Then** its file opens as written
+- **And** its Proof fold opens
 - **And** Unit view | As written is drawn
 - **When** the reader picks Unit view
 - **Then** the Behaviour page opens
