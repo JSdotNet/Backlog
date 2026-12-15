@@ -121,6 +121,60 @@ public sealed class McpRepositoryReach(
         }
     }
 
+    /// <summary>
+    /// The repositories the worktree at <paramref name="worktree"/> is known in: each run recorded
+    /// there, by the repository it stated or a session it ran in, and each Claude session working
+    /// in that folder, by the one this app placed it in or the one it recorded. Paths compare
+    /// without regard to case or slash direction. Empty for a worktree nothing names, or unreadable.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> RepositoriesOfWorktreeAsync(string? worktree, CancellationToken cancellationToken = default)
+    {
+        if (FolderOf(worktree) is not { } folder) return [];
+
+        var found = new List<string>();
+
+        try
+        {
+            if (runs is not null)
+            {
+                var catalog = await runs.GetRunsAsync(cancellationToken).ConfigureAwait(false);
+
+                // A run is filed under its worktree's dashboard key (DeliveryRunWorktrees.KeyOf),
+                // which hashes the path as spelled: both slash spellings are asked for.
+                var keys = new HashSet<string>(
+                    new[] { worktree!.Trim(), folder, folder.Replace('/', '\\') }
+                        .Select(DeliveryRunWorktrees.KeyOf)
+                        .OfType<string>(),
+                    StringComparer.OrdinalIgnoreCase);
+
+                foreach (var run in catalog.Runs.Where(run => run.Worktree is { } filed
+                    && (keys.Contains(filed) || string.Equals(FolderOf(filed), folder, StringComparison.OrdinalIgnoreCase))))
+                {
+                    if (await RepositoryOfRunAsync(run.Id, cancellationToken).ConfigureAwait(false) is { } repository) found.Add(repository);
+                }
+            }
+
+            if (sessions is not null)
+            {
+                var catalog = await sessions.GetSessionsAsync(cancellationToken).ConfigureAwait(false);
+
+                found.AddRange(catalog.Sessions
+                    .Where(session => string.Equals(FolderOf(session.WorkingFolder), folder, StringComparison.OrdinalIgnoreCase))
+                    .Select(session => Canonical(session.ResolvedRepository ?? session.Repository))
+                    .OfType<string>());
+            }
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return [];
+        }
+
+        return [.. found.Distinct(StringComparer.OrdinalIgnoreCase)];
+
+        static string? FolderOf(string? path) =>
+            string.IsNullOrWhiteSpace(path) ? null : path.Trim().Replace('\\', '/').TrimEnd('/');
+    }
+
     /// <summary>The repository of the open question <paramref name="notificationId"/>: the session's
     /// when it is a question a Claude session asked about itself (<see cref="McpManagerAccess.MayAnswer"/>),
     /// published or still held for a project manager; null for any other — a gate, a pairing,

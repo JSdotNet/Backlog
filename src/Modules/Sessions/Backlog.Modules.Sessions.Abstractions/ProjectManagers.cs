@@ -125,21 +125,104 @@ public static class ProjectManagers
             : new QueueApproval(match.Id, match.Kind, match.EntryId, match.PlanTag, match.CreatedAt);
     }
 
-    /// <summary>The UTC day <paramref name="at"/> falls on: a digest reads per day, the same
-    /// day the agents' budget counts (local ADR 0080 §4).</summary>
-    public static DateOnly DayOf(DateTimeOffset at) => DateOnly.FromDateTime(at.UtcDateTime);
+    /// <summary>The day <paramref name="at"/> falls on in <paramref name="zone"/> — the person's
+    /// own day, as the dispatcher's count of today's runs reads it; the machine's zone when null.</summary>
+    public static DateOnly DayOf(DateTimeOffset at, TimeZoneInfo? zone = null) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, zone ?? TimeZoneInfo.Local).DateTime);
 
-    /// <summary>One digest entry as the person reads it: when, what, and what settled it.</summary>
-    public static string Line(ProjectManagerDigestEntry entry)
+    /// <summary>
+    /// The instants <paramref name="day"/> runs between in <paramref name="zone"/>: from its first
+    /// local moment up to, not including, the next day's. A midnight a clock change skips starts
+    /// the day at the first moment that exists, so a day is never read short or twice.
+    /// </summary>
+    public static (DateTimeOffset From, DateTimeOffset Until) DayBounds(DateOnly day, TimeZoneInfo? zone = null)
+    {
+        var local = zone ?? TimeZoneInfo.Local;
+
+        return (StartOf(day, local), StartOf(day.AddDays(1), local));
+
+        static DateTimeOffset StartOf(DateOnly day, TimeZoneInfo zone)
+        {
+            var midnight = day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
+
+            // A skipped hour is never longer than one: the first minute after it exists.
+            while (zone.IsInvalidTime(midnight)) midnight = midnight.AddMinutes(1);
+
+            return new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(midnight, zone), TimeSpan.Zero);
+        }
+    }
+
+    /// <summary>The wire name of <paramref name="kind"/>, as the digest stores it and
+    /// <c>record_digest</c> and <c>list_digest</c> carry it.</summary>
+    public static string WireName(ProjectManagerDigestKind kind) => kind switch
+    {
+        ProjectManagerDigestKind.Answer => "answer",
+        ProjectManagerDigestKind.GateDecision => "gate-decision",
+        ProjectManagerDigestKind.Steer => "steer",
+        ProjectManagerDigestKind.Verdict => "verdict",
+        ProjectManagerDigestKind.GatePassed => "gate-to-person",
+        ProjectManagerDigestKind.FollowUp => "follow-up",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "No such digest kind.")
+    };
+
+    /// <summary>The kind <paramref name="wire"/> names, without regard to case, or null for a
+    /// name no kind has.</summary>
+    public static ProjectManagerDigestKind? KindOf(string? wire) =>
+        Enum.GetValues<ProjectManagerDigestKind>()
+            .Select(kind => (ProjectManagerDigestKind?)kind)
+            .FirstOrDefault(kind => string.Equals(WireName(kind!.Value), wire?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The kinds a project manager records itself, through <c>record_digest</c>: what it
+    /// does with no Backlog call to read it from. An answer and a gate decision are read from the
+    /// call that gave them, and only from it.</summary>
+    public static IReadOnlySet<ProjectManagerDigestKind> RecordedKinds { get; } = new HashSet<ProjectManagerDigestKind>
+    {
+        ProjectManagerDigestKind.Steer,
+        ProjectManagerDigestKind.Verdict,
+        ProjectManagerDigestKind.GatePassed,
+        ProjectManagerDigestKind.FollowUp,
+    };
+
+    /// <summary>The merge order the newest verdict in <paramref name="entries"/> carried, or null
+    /// when none carried one — what the orchestrator's mend takes the pull requests a merge left
+    /// behind in (local ADR 0038 §6).</summary>
+    public static IReadOnlyList<int>? LastMergeOrder(IEnumerable<ProjectManagerDigestEntry> entries)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+
+        return entries
+            .Where(entry => entry.Kind == ProjectManagerDigestKind.Verdict && entry.MergeOrder is { Count: > 0 })
+            .OrderByDescending(entry => entry.At)
+            .Select(entry => entry.MergeOrder)
+            .FirstOrDefault();
+    }
+
+    /// <summary>One digest entry as the person reads it: when, in <paramref name="zone"/> (the
+    /// machine's when null), what, and what settled it.</summary>
+    public static string Line(ProjectManagerDigestEntry entry, TimeZoneInfo? zone = null)
     {
         ArgumentNullException.ThrowIfNull(entry);
 
-        var what = entry.Kind == ProjectManagerDigestKind.GateDecision
-            ? $"Decided {entry.Subject}: {entry.Decision}"
-            : $"Answered {entry.Subject}: {entry.Decision}";
-        var time = entry.At.UtcDateTime.ToString("HH:mm", CultureInfo.InvariantCulture);
+        var what = entry.Kind switch
+        {
+            ProjectManagerDigestKind.GateDecision => $"Decided {entry.Subject}: {entry.Decision}",
+            ProjectManagerDigestKind.Steer => $"Steered {entry.Subject}: {entry.Decision}",
+            ProjectManagerDigestKind.Verdict => $"Verdict on {Verdicted(entry)}: {entry.Decision}{OrderOf(entry)}",
+            ProjectManagerDigestKind.GatePassed => $"Passed {entry.Subject} to you: {entry.Decision}",
+            ProjectManagerDigestKind.FollowUp => $"Followed up {entry.Subject}: {entry.Decision}",
+            _ => $"Answered {entry.Subject}: {entry.Decision}",
+        };
+        var time = TimeZoneInfo.ConvertTime(entry.At, zone ?? TimeZoneInfo.Local).ToString("HH:mm", CultureInfo.InvariantCulture);
 
         return string.IsNullOrWhiteSpace(entry.Note) ? $"{time} {what}" : $"{time} {what} — {entry.Note.Trim()}";
+
+        static string Verdicted(ProjectManagerDigestEntry entry) =>
+            entry.PullRequest is { } number
+                ? string.IsNullOrWhiteSpace(entry.Head) ? $"#{number}" : $"#{number} at {entry.Head.Trim()[..Math.Min(7, entry.Head.Trim().Length)]}"
+                : entry.Subject;
+
+        static string OrderOf(ProjectManagerDigestEntry entry) =>
+            entry.MergeOrder is { Count: > 0 } order ? $"; merge order {string.Join(", ", order.Select(number => $"#{number}"))}" : string.Empty;
     }
 
     private static string Bare(string tag) => tag.Trim().TrimStart('+', '#');
@@ -161,20 +244,39 @@ public enum ProjectManagerDigestKind
     Answer,
 
     /// <summary>It decided a step's gate, delegated, under the person's queue approval.</summary>
-    GateDecision
+    GateDecision,
+
+    /// <summary>It steered one of its stuck sessions with a message.</summary>
+    Steer,
+
+    /// <summary>It gave a pull request's head commit a review verdict, and the merge order then.</summary>
+    Verdict,
+
+    /// <summary>It passed a step's gate to the person, with why.</summary>
+    GatePassed,
+
+    /// <summary>It followed up a run that ended blocked with a proposal to the person.</summary>
+    FollowUp
 }
 
 /// <summary>
-/// One line of a project manager's digest (local ADR 0080 §2 step 9): an answer it gave or a
-/// gate it decided, in its repository, with the words that settled it.
+/// One line of a project manager's digest (local ADR 0080 §2 step 9): an answer it gave, a gate
+/// it decided or passed to the person, a steer, a review verdict or a follow-up, in its
+/// repository, with the words that settled it.
 /// </summary>
 /// <param name="Id">The entry's own id.</param>
 /// <param name="Repository">The project manager's repository, as <c>owner/name</c>.</param>
-/// <param name="Kind">An answer or a gate decision.</param>
-/// <param name="At">When it was given.</param>
-/// <param name="Subject">What it was about: the question's title, or the gate and its run.</param>
-/// <param name="Decision">The answer it gave, or the gate decision.</param>
+/// <param name="Kind">What it did.</param>
+/// <param name="At">When it did it.</param>
+/// <param name="Subject">What it was about: the question's title, the gate and its run, the
+/// session steered, the pull request and its head, or the run followed up.</param>
+/// <param name="Decision">The answer, the gate decision, the message sent, the verdict, why the
+/// gate went to the person, or the proposal.</param>
 /// <param name="Note">The line of the entry, plan or chapter that settled it, as it wrote it; or null.</param>
+/// <param name="PullRequest">A verdict's pull request number; null for every other kind.</param>
+/// <param name="Head">A verdict's head commit; null for every other kind.</param>
+/// <param name="MergeOrder">A verdict's merge order then, the pull request numbers in the order to
+/// merge them; null for every other kind.</param>
 public sealed record ProjectManagerDigestEntry(
     Guid Id,
     string Repository,
@@ -182,16 +284,24 @@ public sealed record ProjectManagerDigestEntry(
     DateTimeOffset At,
     string Subject,
     string Decision,
-    string? Note);
+    string? Note,
+    int? PullRequest = null,
+    string? Head = null,
+    IReadOnlyList<int>? MergeOrder = null);
 
-/// <summary>PORT — the project managers' digest (local ADR 0080 §2–§3): every answer and every
-/// delegated gate decision a project manager gave, read by the person per repository and day.</summary>
+/// <summary>PORT — the project managers' digest (local ADR 0080 §2–§3): everything a project
+/// manager's tick did for the person, read per repository and day.</summary>
 public interface IProjectManagerDigest
 {
     /// <summary>Records <paramref name="entry"/>.</summary>
     Task AppendAsync(ProjectManagerDigestEntry entry, CancellationToken cancellationToken = default);
 
-    /// <summary>The entries of <paramref name="day"/> (UTC), oldest first — only
-    /// <paramref name="repository"/>'s when it names one, else every repository's.</summary>
-    Task<IReadOnlyList<ProjectManagerDigestEntry>> ListAsync(string? repository, DateOnly day, CancellationToken cancellationToken = default);
+    /// <summary>The entries given from <paramref name="from"/> up to, not including,
+    /// <paramref name="until"/>, oldest first — only <paramref name="repository"/>'s when it names
+    /// one, else every repository's. A day is <see cref="ProjectManagers.DayBounds"/>.</summary>
+    Task<IReadOnlyList<ProjectManagerDigestEntry>> ListAsync(
+        string? repository,
+        DateTimeOffset from,
+        DateTimeOffset until,
+        CancellationToken cancellationToken = default);
 }

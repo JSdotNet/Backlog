@@ -9,12 +9,15 @@ namespace Backlog.Modules.Sessions.Adapters.Sqlite;
 
 /// <summary>
 /// The Sessions context's <see cref="IProjectManagerDigest"/> (local ADR 0080 §2–§3): one
-/// <c>project_manager_digest</c> row per answer or delegated gate decision a project manager
-/// gave, keyed by its repository and UTC day, in the same <c>backlog.db</c> the session requests
-/// live in. This machine's; nothing replicates it.
+/// <c>project_manager_digest</c> row per thing a project manager's tick did — an answer, a gate
+/// decided or passed to the person, a steer, a review verdict with its pull request, head commit
+/// and merge order, a follow-up — keyed by its repository and when, in the same <c>backlog.db</c>
+/// the session requests live in. This machine's; nothing replicates it.
 /// <para>
 /// The table is this context's, created by idempotent <c>IF NOT EXISTS</c> DDL on any open the
-/// file is not yet stamped for (local ADR 0003). A row is written once and never changed.
+/// file is not yet stamped for, the verdict's columns added to a table that already has rows
+/// (local ADR 0003, 0006). A row is written once and never changed. It is read by instant, so the
+/// person's local day is a range of <c>at</c>; <c>day</c> keeps the local day it was written on.
 /// </para>
 /// </summary>
 public sealed class SqliteProjectManagerDigest : IProjectManagerDigest
@@ -42,32 +45,45 @@ public sealed class SqliteProjectManagerDigest : IProjectManagerDigest
         await using var command = connection.CreateCommand();
         command.CommandText =
             """
-            INSERT OR IGNORE INTO project_manager_digest (id, repository, day, kind, at, subject, decision, note)
-            VALUES ($id, $repository, $day, $kind, $at, $subject, $decision, $note);
+            INSERT OR IGNORE INTO project_manager_digest (id, repository, day, kind, at, subject, decision, note, pull_request, head, merge_order)
+            VALUES ($id, $repository, $day, $kind, $at, $subject, $decision, $note, $pullRequest, $head, $mergeOrder);
             """;
         command.Parameters.AddWithValue("$id", entry.Id.ToString("D"));
         command.Parameters.AddWithValue("$repository", entry.Repository.Trim());
         command.Parameters.AddWithValue("$day", Day(ProjectManagers.DayOf(entry.At)));
-        command.Parameters.AddWithValue("$kind", Kind(entry.Kind));
-        command.Parameters.AddWithValue("$at", entry.At.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture));
+        command.Parameters.AddWithValue("$kind", ProjectManagers.WireName(entry.Kind));
+        command.Parameters.AddWithValue("$at", Instant(entry.At));
         command.Parameters.AddWithValue("$subject", entry.Subject);
         command.Parameters.AddWithValue("$decision", entry.Decision);
         command.Parameters.AddWithValue("$note", (object?)entry.Note ?? DBNull.Value);
+        command.Parameters.AddWithValue("$pullRequest", (object?)entry.PullRequest ?? DBNull.Value);
+        command.Parameters.AddWithValue("$head", (object?)entry.Head ?? DBNull.Value);
+        command.Parameters.AddWithValue(
+            "$mergeOrder",
+            entry.MergeOrder is { } order ? string.Join(",", order.Select(number => number.ToString(CultureInfo.InvariantCulture))) : DBNull.Value);
 
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<IReadOnlyList<ProjectManagerDigestEntry>> ListAsync(string? repository, DateOnly day, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<ProjectManagerDigestEntry>> ListAsync(
+        string? repository,
+        DateTimeOffset from,
+        DateTimeOffset until,
+        CancellationToken cancellationToken = default)
     {
         await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
 
         var narrowed = !string.IsNullOrWhiteSpace(repository);
 
-        command.CommandText = narrowed
-            ? "SELECT id, repository, kind, at, subject, decision, note FROM project_manager_digest WHERE day = $day AND repository = $repository ORDER BY at, id;"
-            : "SELECT id, repository, kind, at, subject, decision, note FROM project_manager_digest WHERE day = $day ORDER BY at, id;";
-        command.Parameters.AddWithValue("$day", Day(day));
+        // Every at is written as a UTC round-trip instant of one width, so the text orders as the time does.
+        command.CommandText =
+            "SELECT id, repository, kind, at, subject, decision, note, pull_request, head, merge_order FROM project_manager_digest "
+            + "WHERE at >= $from AND at < $until"
+            + (narrowed ? " AND repository = $repository" : string.Empty)
+            + " ORDER BY at, id;";
+        command.Parameters.AddWithValue("$from", Instant(from));
+        command.Parameters.AddWithValue("$until", Instant(until));
         if (narrowed) command.Parameters.AddWithValue("$repository", repository!.Trim());
 
         var entries = new List<ProjectManagerDigestEntry>();
@@ -76,23 +92,33 @@ public sealed class SqliteProjectManagerDigest : IProjectManagerDigest
 
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
+            // A kind a later build wrote and this one does not know is left out, never misread.
+            if (ProjectManagers.KindOf(reader.GetString(2)) is not { } kind) continue;
+
             entries.Add(new ProjectManagerDigestEntry(
                 Guid.Parse(reader.GetString(0)),
                 reader.GetString(1),
-                reader.GetString(2) == "gate-decision" ? ProjectManagerDigestKind.GateDecision : ProjectManagerDigestKind.Answer,
+                kind,
                 DateTimeOffset.Parse(reader.GetString(3), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
                 reader.GetString(4),
                 reader.GetString(5),
-                reader.IsDBNull(6) ? null : reader.GetString(6)));
+                reader.IsDBNull(6) ? null : reader.GetString(6),
+                reader.IsDBNull(7) ? null : reader.GetInt32(7),
+                reader.IsDBNull(8) ? null : reader.GetString(8),
+                reader.IsDBNull(9) ? null : Order(reader.GetString(9))));
         }
 
         return entries;
     }
 
-    private static string Kind(ProjectManagerDigestKind kind) =>
-        kind == ProjectManagerDigestKind.GateDecision ? "gate-decision" : "answer";
-
     private static string Day(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static string Instant(DateTimeOffset at) => at.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);
+
+    private static List<int> Order(string text) =>
+        [.. text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(part => int.TryParse(part, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) ? number : (int?)null)
+            .OfType<int>()];
 
     private Task<SqliteConnection> OpenAsync(CancellationToken cancellationToken) =>
         SqliteSchema.OpenAsync(_databasePath, Schema, cancellationToken);
@@ -111,7 +137,17 @@ public sealed class SqliteProjectManagerDigest : IProjectManagerDigest
                 note       TEXT NULL
             );
             CREATE INDEX IF NOT EXISTS project_manager_digest_by_day ON project_manager_digest (day, repository);
-            """);
+            """,
+        columns:
+        [
+            new SqliteColumn("project_manager_digest", "pull_request", "INTEGER NULL"),
+            new SqliteColumn("project_manager_digest", "head", "TEXT NULL"),
+            new SqliteColumn("project_manager_digest", "merge_order", "TEXT NULL"),
+        ],
+        afterColumns:
+        [
+            "CREATE INDEX IF NOT EXISTS project_manager_digest_by_at ON project_manager_digest (at, repository);",
+        ]);
 }
 
 /// <summary>
@@ -149,6 +185,10 @@ public sealed class RootedSqliteProjectManagerDigest(Func<string> currentRootDir
     public Task AppendAsync(ProjectManagerDigestEntry entry, CancellationToken cancellationToken = default) =>
         Current.AppendAsync(entry, cancellationToken);
 
-    public Task<IReadOnlyList<ProjectManagerDigestEntry>> ListAsync(string? repository, DateOnly day, CancellationToken cancellationToken = default) =>
-        Current.ListAsync(repository, day, cancellationToken);
+    public Task<IReadOnlyList<ProjectManagerDigestEntry>> ListAsync(
+        string? repository,
+        DateTimeOffset from,
+        DateTimeOffset until,
+        CancellationToken cancellationToken = default) =>
+        Current.ListAsync(repository, from, until, cancellationToken);
 }

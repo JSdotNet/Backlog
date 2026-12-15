@@ -200,22 +200,23 @@
 
         @if (checkIn.Kind is LoopKind.ProjectManager)
         {
-            @* What it answered and decided for the person today (local ADR 0080 §3): each gate
-               decision delegated under the person's queue approval, and each answer. *@
+            @* What its tick did for the person today (local ADR 0080 §2–§3): each answer, each
+               gate decided under the person's queue approval or passed to the person, each
+               steer, review verdict and follow-up. *@
             @if (Digest is { Count: > 0 } digest)
             {
-                <ol class="sessions-loop__work" aria-label="Answered and decided today" data-testid="sessions-loop-digest">
+                <ol class="sessions-loop__work" aria-label="What it did today" data-testid="sessions-loop-digest">
                     @foreach (var entry in digest)
                     {
-                        <li class="sessions-loop__item" data-testid="sessions-loop-digest-entry" data-kind="@(entry.Kind is ProjectManagerDigestKind.GateDecision ? "gate-decision" : "answer")" title="@Moment(entry.At)">
-                            <span class="sessions-loop__what">@ProjectManagers.Line(entry)</span>
+                        <li class="sessions-loop__item" data-testid="sessions-loop-digest-entry" data-kind="@ProjectManagers.WireName(entry.Kind)" title="@Moment(entry.At)">
+                            <span class="sessions-loop__what">@ProjectManagers.Line(entry, Zone)</span>
                         </li>
                     }
                 </ol>
             }
             else if (Digest is not null)
             {
-                <p class="sessions-detail__note" data-testid="sessions-loop-digest-empty">Nothing answered or decided today.</p>
+                <p class="sessions-detail__note" data-testid="sessions-loop-digest-empty">Nothing answered, decided, steered or reviewed today.</p>
             }
         }
 
@@ -284,10 +285,15 @@
     [Parameter]
     public IReadOnlyList<LoopWorkItem>? Work { get; set; }
 
-    /// <summary>A project manager's digest for today: each answer it gave and each gate it
-    /// decided, delegated (local ADR 0080 §3); null where none was read.</summary>
+    /// <summary>A project manager's digest for the person's day: each answer, gate decision,
+    /// gate passed to the person, steer, verdict and follow-up (local ADR 0080 §2–§3); null where
+    /// none was read.</summary>
     [Parameter]
     public IReadOnlyList<ProjectManagerDigestEntry>? Digest { get; set; }
+
+    /// <summary>The zone the digest's times read in; the machine's when null.</summary>
+    [Parameter]
+    public TimeZoneInfo? Zone { get; set; }
 
     /// <summary>Sets a command on the loop; the next check-in's answer carries it.</summary>
     [Parameter]

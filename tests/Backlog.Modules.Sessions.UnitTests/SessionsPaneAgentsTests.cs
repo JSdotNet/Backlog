@@ -412,7 +412,7 @@ public sealed class SessionsPaneAgentsTests
     /// repository's alone, each delegated decision saying it rests on the person's queue approval
     /// (local ADR 0080 §3); a day with none says so.</summary>
     [Fact]
-    public async Task A_project_managers_card_lists_todays_answers_and_delegated_decisions_for_its_repository()
+    public async Task A_project_managers_card_lists_what_its_tick_did_today_for_its_repository()
     {
         using var context = new Harness(Session(ManagerId, "📋 PROJECT MANAGER"));
         context.CheckIn(ManagerId, LoopKind.ProjectManager, heartbeatMinutes: 10, at: Noon.AddSeconds(-40), repository: "JSdotNet/Backlog");
@@ -420,6 +420,8 @@ public sealed class SessionsPaneAgentsTests
         await digest.AppendAsync(new ProjectManagerDigestEntry(Guid.NewGuid(), "JSdotNet/Backlog", ProjectManagerDigestKind.Answer, Noon.AddMinutes(-30), "Which database?", "Postgres", null), TestContext.Current.CancellationToken);
         await digest.AppendAsync(new ProjectManagerDigestEntry(Guid.NewGuid(), "JSdotNet/Backlog", ProjectManagerDigestKind.GateDecision, Noon.AddMinutes(-10), "personal-validation of run run-1", "approve, under your queue approval", "Criteria hold."), TestContext.Current.CancellationToken);
         await digest.AppendAsync(new ProjectManagerDigestEntry(Guid.NewGuid(), "JSdotNet/Fincent", ProjectManagerDigestKind.Answer, Noon.AddMinutes(-5), "Elsewhere?", "Yes", null), TestContext.Current.CancellationToken);
+        await digest.AppendAsync(new ProjectManagerDigestEntry(Guid.NewGuid(), "JSdotNet/Backlog", ProjectManagerDigestKind.Verdict, Noon.AddMinutes(-4), "#12@abc1234", "ready", null, PullRequest: 12, Head: "abc1234", MergeOrder: [12, 9]), TestContext.Current.CancellationToken);
+        await digest.AppendAsync(new ProjectManagerDigestEntry(Guid.NewGuid(), "JSdotNet/Backlog", ProjectManagerDigestKind.GatePassed, Noon.AddMinutes(-3), "run-2:pv", "checks red", null), TestContext.Current.CancellationToken);
         context.Digest = digest;
 
         var pane = context.Render();
@@ -427,11 +429,14 @@ public sealed class SessionsPaneAgentsTests
         pane.WaitForAssertion(() =>
         {
             var entries = pane.FindAll("[data-testid='sessions-loop-digest-entry']");
-            Assert.Equal(2, entries.Count);
+            Assert.Equal(4, entries.Count);
             Assert.Equal("answer", entries[0].GetAttribute("data-kind"));
             Assert.Equal("11:30 Answered Which database?: Postgres", entries[0].TextContent.Trim());
             Assert.Equal("gate-decision", entries[1].GetAttribute("data-kind"));
             Assert.Contains("under your queue approval", entries[1].TextContent, StringComparison.Ordinal);
+            Assert.Equal("verdict", entries[2].GetAttribute("data-kind"));
+            Assert.Equal("11:56 Verdict on #12 at abc1234: ready; merge order #12, #9", entries[2].TextContent.Trim());
+            Assert.Equal("gate-to-person", entries[3].GetAttribute("data-kind"));
         });
     }
 
@@ -445,10 +450,10 @@ public sealed class SessionsPaneAgentsTests
         var pane = context.Render();
 
         pane.WaitForAssertion(() =>
-            Assert.Equal("Nothing answered or decided today.", pane.Find("[data-testid='sessions-loop-digest-empty']").TextContent.Trim()));
+            Assert.Equal("Nothing answered, decided, steered or reviewed today.", pane.Find("[data-testid='sessions-loop-digest-empty']").TextContent.Trim()));
     }
 
-    /// <summary>A digest held in memory, read per UTC day and repository.</summary>
+    /// <summary>A digest held in memory, read by instant and repository.</summary>
     private sealed class ListedDigest : IProjectManagerDigest
     {
         private readonly List<ProjectManagerDigestEntry> _entries = [];
@@ -459,10 +464,10 @@ public sealed class SessionsPaneAgentsTests
             return Task.CompletedTask;
         }
 
-        public Task<IReadOnlyList<ProjectManagerDigestEntry>> ListAsync(string? repository, DateOnly day, CancellationToken cancellationToken = default) =>
+        public Task<IReadOnlyList<ProjectManagerDigestEntry>> ListAsync(string? repository, DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<ProjectManagerDigestEntry>>(
             [
-                .. _entries.Where(entry => ProjectManagers.DayOf(entry.At) == day
+                .. _entries.Where(entry => entry.At >= from && entry.At < until
                     && (repository is null || string.Equals(entry.Repository, repository, StringComparison.OrdinalIgnoreCase))),
             ]);
     }

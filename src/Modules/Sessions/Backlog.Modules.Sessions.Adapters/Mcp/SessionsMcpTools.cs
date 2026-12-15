@@ -129,9 +129,20 @@ public static class SessionsMcpTools
         typeof(LoopTools),
         [LoopTools.CheckIn]);
 
+    /// <summary>
+    /// <c>record_digest</c> and <c>list_digest</c>, the project managers' digest (local ADR 0080 §2
+    /// step 9), behind <c>sessions</c> like the check-in its loop card sits beside. Under
+    /// <c>sessions:dispatch</c>, so the orchestrator's Manager grant reads the merge order its mend
+    /// takes; a project manager's grant reaches both for its own repository alone.
+    /// </summary>
+    public static McpToolGroup Digest { get; } = new(
+        SessionFeatures.Sessions,
+        typeof(DigestTools),
+        [DigestTools.RecordDigest, DigestTools.ListDigest]);
+
     /// <summary>Sessions' groups, scopes and notices.</summary>
     public static McpToolSet Tools { get; } = new(
-        [Sessions, Surface, Usage, Schedules, SessionRequests, QueueControl, AgentLimits, Loops],
+        [Sessions, Surface, Usage, Schedules, SessionRequests, QueueControl, AgentLimits, Loops, Digest],
         BuildScopes(),
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -154,6 +165,7 @@ public static class SessionsMcpTools
             // covers them.
             [LoopTools.CheckIn] = SessionsNotRefreshedYet,
             [ScheduleTools.ReportScheduleRun] = SessionsNotRefreshedYet,
+            [DigestTools.RecordDigest] = SessionsNotRefreshedYet,
 
             [SurfaceTools.OpenDashboard] = McpToolSet.NoDataNotice,
         });
@@ -176,6 +188,8 @@ public static class SessionsMcpTools
         scopes.Add(QueueControlTools.SetDispatchPaused, McpScopes.HerdrMods);
 
         foreach (var tool in AgentLimits.ToolNames) scopes.Add(tool, McpScopes.HerdrMods);
+
+        foreach (var tool in Digest.ToolNames) scopes.Add(tool, McpScopes.SessionsDispatch);
 
         return scopes;
     }
