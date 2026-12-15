@@ -31,7 +31,7 @@ import { fileURLToPath } from 'node:url';
 
 import { labelsOf, parseScenariosFile, readProfiles, resolveInside, SCENARIO_FOLDER, splitAddress } from '../../.devbook/_tools/scenarios/parse.mjs';
 import { writeRun } from '../../.devbook/_tools/scenarios/report.mjs';
-import { effectiveConfig, findRepoRoot, recordedConfig } from '../../.devbook/_tools/scenarios/setup.mjs';
+import { effectiveConfig, findRepoRoot, recordedConfig } from './scenario-runner/setup.mjs';
 import { journeySignature } from '../../.devbook/_tools/scenarios/signature.mjs';
 
 const OUTCOMES = new Set(['passed', 'failed']);
