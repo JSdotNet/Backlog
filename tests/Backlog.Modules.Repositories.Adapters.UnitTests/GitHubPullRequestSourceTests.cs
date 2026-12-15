@@ -206,7 +206,7 @@ public sealed class GitHubPullRequestSourceTests : IDisposable
         var settings = Settings();
         var registry = new GitHubRegisteredRepositories(settings);
 
-        Assert.Null(settings.SetRepositoryArchived("almanac", archived: true));
+        Assert.IsType<Ok>(settings.SetRepositoryArchived("almanac", archived: true).Value);
 
         Assert.True(registry.IsConfigured);
         Assert.Equal([Repository], registry.Active);
@@ -218,7 +218,7 @@ public sealed class GitHubPullRequestSourceTests : IDisposable
     private GitHubSettingsStore Settings()
     {
         var settings = new GitHubSettingsStore(_temp.Combine(Guid.NewGuid().ToString("n"), "github.json"));
-        Assert.Null(settings.SetRepositories([new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog"), new GitHubRepositoryRef("almanac", "JSdotNet", "Almanac")]));
+        Assert.IsType<Ok>(settings.SetRepositories([new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog"), new GitHubRepositoryRef("almanac", "JSdotNet", "Almanac")]).Value);
         return settings;
     }
 

@@ -122,7 +122,7 @@ public sealed class SettingsActivityCacheTests
         var githubSettings = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));
         var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog\ninnovadis-dev/spec-manager");
         Assert.Empty(errors);
-        Assert.Null(githubSettings.SetRepositories(repositories));
+        Assert.IsType<Ok>(githubSettings.SetRepositories(repositories).Value);
 
         var cache = new RecordingDetailCache();
 

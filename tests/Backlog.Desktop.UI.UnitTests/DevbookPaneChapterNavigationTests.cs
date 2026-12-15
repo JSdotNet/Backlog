@@ -716,7 +716,7 @@ public sealed class DevbookPaneChapterNavigationTests : IDisposable
             .Select((entry, index) => entry with { CloneDirectory = index == 0 ? root : NewRoot(notes), DevbookFolders = folders })
             .ToList();
         var repository = configured[0];
-        Assert.Null(gitHub.SetRepositories(configured));
+        Assert.IsType<Ok>(gitHub.SetRepositories(configured).Value);
 
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;

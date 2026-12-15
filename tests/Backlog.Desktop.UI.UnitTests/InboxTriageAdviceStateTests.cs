@@ -388,7 +388,7 @@ public sealed class InboxTriageAdviceStateTests : IDisposable
         inbox.Seed("Already decided", status: InboxStatus.Deferred);
 
         var settings = new GitHubSettingsStore(_temp.Combine("github.json"));
-        Assert.Null(settings.SetRepositories([new GitHubRepositoryRef("web", "acme", "web")]));
+        Assert.IsType<Ok>(settings.SetRepositories([new GitHubRepositoryRef("web", "acme", "web")]).Value);
 
         var state = new InboxDesktopState(inbox, settings);
         await state.ReloadAsync();

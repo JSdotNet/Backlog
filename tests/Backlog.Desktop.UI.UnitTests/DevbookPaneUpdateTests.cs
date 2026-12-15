@@ -270,7 +270,7 @@ public sealed class DevbookPaneUpdateTests
             CloneDirectory = cloned ? clone : null,
             DevbookFolders = DevbookFolderSetting.Defaults()
         };
-        Assert.Null(gitHubSettings.SetRepositories([configuredRepository]));
+        Assert.IsType<Ok>(gitHubSettings.SetRepositories([configuredRepository]).Value);
 
         var git = new ScriptedGitRepositoryService();
 

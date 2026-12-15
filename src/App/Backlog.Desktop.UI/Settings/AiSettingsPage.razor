@@ -934,7 +934,7 @@
     private void ApplyGitHubUsageSettings()
     {
         _gitHubUsageCheck = null;
-        var error = GitHub.Settings.SetApiEndpoint(_draftGitHubUsageEndpoint);
+        var error = GitHub.Settings.SetApiEndpoint(_draftGitHubUsageEndpoint).Refusal();
 
         _gitHubUsageMessage = string.IsNullOrWhiteSpace(error) ? "GitHub usage API settings updated." : error;
 

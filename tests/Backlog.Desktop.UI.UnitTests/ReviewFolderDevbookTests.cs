@@ -261,8 +261,8 @@ public sealed class ReviewFolderDevbookTests : IDisposable
         _temps.Add(temp);
         var root = temp.Path;
         var first = new GitHubSettingsStore(Path.Combine(root, "a", "local", "github.json"), () => Path.Combine(root, "a", "workspace"));
-        Assert.Null(first.SetRepositories([new GitHubRepositoryRef("app-defaults", "JSdotNet", "app-defaults")]));
-        Assert.Null(first.AddReviewFolder("app-defaults", "defaults"));
+        Assert.IsType<Ok>(first.SetRepositories([new GitHubRepositoryRef("app-defaults", "JSdotNet", "app-defaults")]).Value);
+        Assert.IsType<Ok>(first.AddReviewFolder("app-defaults", "defaults").Value);
         var second = new GitHubSettingsStore(Path.Combine(root, "b", "local", "github.json"), () => Path.Combine(root, "b", "workspace"));
         var branch = new BranchSnapshot(Path.Combine(root, "snapshot"), ("defaults/guides/setup.md", "# Setup\n\nRead from the branch.\n"));
 
@@ -425,8 +425,8 @@ public sealed class ReviewFolderDevbookTests : IDisposable
             CloneDirectory = root,
             DevbookFolders = [.. DevbookFolderSetting.Defaults().Select(folder => arc42Path is not null && folder.Key == ".arc42" ? folder with { Path = arc42Path } : folder)]
         };
-        Assert.Null(gitHub.SetRepositories([repository]));
-        Assert.Null(gitHub.AddReviewFolder(alias, reviewFolder));
+        Assert.IsType<Ok>(gitHub.SetRepositories([repository]).Value);
+        Assert.IsType<Ok>(gitHub.AddReviewFolder(alias, reviewFolder).Value);
 
         var folders = new DevbookFolderSource(gitHub, settings);
         var context = new BunitContext();
@@ -544,8 +544,8 @@ public sealed class ReviewFolderDevbookTests : IDisposable
             Archived = archived,
             DevbookFolders = [.. DevbookFolderSetting.Defaults().Select(folder => folder with { Enabled = sectionEnabled(folder) })]
         };
-        Assert.Null(gitHub.SetRepositories([repository, repositories[1]]));
-        if (reviewFolder) Assert.Null(gitHub.AddReviewFolder(alias, "defaults"));
+        Assert.IsType<Ok>(gitHub.SetRepositories([repository, repositories[1]]).Value);
+        if (reviewFolder) Assert.IsType<Ok>(gitHub.AddReviewFolder(alias, "defaults").Value);
 
         return (gitHub, settings, root);
     }

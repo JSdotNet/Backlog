@@ -127,7 +127,7 @@ public sealed class DevbookPaneRemarkMarkTests : IDisposable
 
         List<DevbookFolderSetting> folders = [.. DevbookFolderSetting.Defaults().Select(folder => folder with { Enabled = folder.Key is ".domain" })];
         var repository = repositories[0] with { CloneDirectory = root, DevbookFolders = folders };
-        Assert.Null(gitHub.SetRepositories([repository]));
+        Assert.IsType<Ok>(gitHub.SetRepositories([repository]).Value);
 
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;

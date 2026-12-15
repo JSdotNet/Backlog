@@ -402,18 +402,18 @@ public class GitHubBillingClientTests : IDisposable
 
         if (accounts is { Count: > 0 })
         {
-            Assert.Null(store.SetAccounts(accounts.Select(login => new GitHubAccount(login)
+            Assert.IsType<Ok>(store.SetAccounts(accounts.Select(login => new GitHubAccount(login)
             {
                 Credential = GitHubCredentialKind.PersonalAccessToken,
                 Token = $"ghp_{login}"
-            })));
+            })).Value);
         }
 
         if (repositories is null) return store;
 
         var (parsed, errors) = GitHubSettings.ParseText(repositories);
         Assert.Empty(errors);
-        Assert.Null(store.SetRepositories(parsed));
+        Assert.IsType<Ok>(store.SetRepositories(parsed).Value);
 
         return store;
     }

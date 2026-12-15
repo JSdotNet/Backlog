@@ -168,7 +168,7 @@ public class TasksRepositoryScopeTests
         host.State.SetBrainFilter();
         host.State.ToggleRepositoryInScope("backlog");
 
-        Assert.Null(host.GitHub.Settings.SetRepositories([]));
+        Assert.IsType<Ok>(host.GitHub.Settings.SetRepositories([]).Value);
         host.State.SetReadyInPlanFilter(false);
 
         Assert.Equal([BrainScope.Value], host.State.SelectedRepositoryAliases);
@@ -332,7 +332,7 @@ public class TasksRepositoryScopeTests
         host.State.ToggleRepositoryInScope("docs");
 
         var (remaining, _) = GitHubSettings.ParseText("backlog = JSdotNet/Backlog");
-        Assert.Null(host.GitHub.Settings.SetRepositories(remaining));
+        Assert.IsType<Ok>(host.GitHub.Settings.SetRepositories(remaining).Value);
         host.State.SetReadyInPlanFilter(false);
 
         Assert.Equal(["backlog"], host.State.SelectedRepositoryAliases);
@@ -355,7 +355,7 @@ public class TasksRepositoryScopeTests
         host.State.ToggleRepositoryInScope("docs");
 
         var (relabelled, _) = GitHubSettings.ParseText("bl = JSdotNet/Backlog\ndocs = JSdotNet/Docs");
-        Assert.Null(host.GitHub.Settings.SetRepositories(relabelled));
+        Assert.IsType<Ok>(host.GitHub.Settings.SetRepositories(relabelled).Value);
         host.State.SetReadyInPlanFilter(false);
 
         Assert.Equal(["bl", "docs"], host.State.SelectedRepositoryAliases);
@@ -372,7 +372,7 @@ public class TasksRepositoryScopeTests
         host.State.SetRepositoryFilter("backlog");
         host.State.ToggleRepositoryInScope("docs");
 
-        Assert.Null(host.GitHub.Settings.RenameRepository("backlog", "JSdotNet/Docs", out var rename));
+        Assert.IsType<Ok>(host.GitHub.Settings.RenameRepository("backlog", "JSdotNet/Docs", out var rename).Value);
         Assert.NotNull(rename);
         host.State.SetReadyInPlanFilter(false);
 

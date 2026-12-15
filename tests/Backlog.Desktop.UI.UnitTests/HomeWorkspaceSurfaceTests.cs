@@ -4125,7 +4125,7 @@ public sealed class HomeWorkspaceSurfaceTests
             CloneDirectory = RepositoryRoot.Root.FullName,
             DevbookFolders = DevbookFolderSetting.Defaults()
         };
-        Assert.Null(gitHubSettings.SetRepositories([configuredRepository]));
+        Assert.IsType<Ok>(gitHubSettings.SetRepositories([configuredRepository]).Value);
 
         var gitHub = new GitHubIntegration(gitHubSettings, new StubGitHubClient(), new StubProbe());
 

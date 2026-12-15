@@ -188,7 +188,7 @@ public sealed class DevbookAdoptionViewTests : IAsyncDisposable
         var gitHubSettings = new GitHubSettingsStore(Path.Combine(root, "github.json"));
         var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog");
         Assert.Empty(errors);
-        Assert.Null(gitHubSettings.SetRepositories(repositories));
+        Assert.IsType<Ok>(gitHubSettings.SetRepositories(repositories).Value);
         gitHubSettings.SetCloneDirectory("backlog", repository);
 
         await using var context = new BunitContext();

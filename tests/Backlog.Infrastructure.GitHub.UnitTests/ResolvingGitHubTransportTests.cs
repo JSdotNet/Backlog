@@ -164,7 +164,7 @@ public sealed class ResolvingGitHubTransportTests : IDisposable
     public async Task A_non_default_api_endpoint_keeps_unbound_calls_on_gh_api()
     {
         var store = Store();
-        Assert.Null(store.SetApiEndpoint("https://github.example.com/api/v3"));
+        Assert.IsType<Ok>(store.SetApiEndpoint("https://github.example.com/api/v3").Value);
 
         using var gh = new GhStub().Answers("""{"login":"octocat"}""");
         var handler = new RecordingHandler();
@@ -411,14 +411,14 @@ public sealed class ResolvingGitHubTransportTests : IDisposable
     public async Task A_token_configured_after_construction_is_visible_to_the_transport()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([new GitHubRepositoryRef("backlog", "octo", "demo")]));
+        Assert.IsType<Ok>(store.SetRepositories([new GitHubRepositoryRef("backlog", "octo", "demo")]).Value);
 
         using var gh = new GhStub().Fails();
         var transport = Resolving(store, gh.Transport());
 
         Assert.False(await transport.IsAvailableAsync(TestContext.Current.CancellationToken));
 
-        Assert.Null(store.SetRepositoryToken("backlog", "ghp_added_after_construction"));
+        Assert.IsType<Ok>(store.SetRepositoryToken("backlog", "ghp_added_after_construction").Value);
 
         Assert.True(await transport.IsAvailableAsync(TestContext.Current.CancellationToken));
     }
@@ -438,7 +438,7 @@ public sealed class ResolvingGitHubTransportTests : IDisposable
 
         // Deliberately nothing machine-local, so this install has no overlay row to
         // carry into the workspace it moves to.
-        Assert.Null(store.SetRepositories([new GitHubRepositoryRef("spec", "innovadis-dev", "spec-manager")]));
+        Assert.IsType<Ok>(store.SetRepositories([new GitHubRepositoryRef("spec", "innovadis-dev", "spec-manager")]).Value);
 
         using var gh = new GhStub().Fails();
         var transport = Resolving(store, gh.Transport());

@@ -183,8 +183,8 @@ public sealed class LinkedWorkSectionTests
     {
         // Given: backlog has the second identity colour; a task is filed against it and its session runs there.
         using var host = await TasksPaneHost.CreateAsync(Repository);
-        Assert.Null(host.GitHub.Settings.SetShowRepositoryColours(true));
-        Assert.Null(host.GitHub.Settings.SetRepositoryColour("backlog", 2));
+        Assert.IsType<Ok>(host.GitHub.Settings.SetShowRepositoryColours(true).Value);
+        Assert.IsType<Ok>(host.GitHub.Settings.SetRepositoryColour("backlog", 2).Value);
         var row = await host.WriteEntryAsync(Entry);
         host.Context.Services.AddSingleton<Backlog.Modules.Sessions.Abstractions.IAgentSessionSource>(
             new StubSessionSource(Session("work", AgentSessionState.Running, Noon.AddMinutes(-6), resolved: Repository)));

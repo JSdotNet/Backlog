@@ -277,7 +277,7 @@ var kept = true;
             CloneDirectory = _temp.Path,
             DevbookFolders = DevbookFolderSetting.Defaults()
         };
-        Assert.Null(gitHub.SetRepositories([repository]));
+        Assert.IsType<Ok>(gitHub.SetRepositories([repository]).Value);
 
         return (new DevbookFolderSource(gitHub, settings), repository.Alias);
     }

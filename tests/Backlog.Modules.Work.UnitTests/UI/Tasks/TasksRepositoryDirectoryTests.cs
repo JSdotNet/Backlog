@@ -40,7 +40,7 @@ public sealed class TasksRepositoryDirectoryTests : IDisposable
     public void An_archived_repository_is_still_offered_and_resolved_marked_archived()
     {
         var store = StoreWith("JSdotNet/Backlog\nJSdotNet/Almanac");
-        Assert.Null(store.SetRepositoryArchived("almanac", archived: true));
+        Assert.IsType<Ok>(store.SetRepositoryArchived("almanac", archived: true).Value);
         var directory = new SettingsRepositoryDirectory(store);
 
         Assert.Equal([false, true], directory.Repositories.Select(r => r.IsArchived));
@@ -232,7 +232,7 @@ public sealed class TasksRepositoryDirectoryTests : IDisposable
         var settings = StoreWith("JSdotNet/Backlog\nfinance-finance = finance/finance");
         var directory = new SettingsRepositoryDirectory(settings);
 
-        Assert.Null(settings.RemoveRepository("finance-finance"));
+        Assert.IsType<Ok>(settings.RemoveRepository("finance-finance").Value);
         Assert.True(directory.WasRemoved("finance/finance"));
 
         directory.Register("finance/finance");
@@ -337,7 +337,7 @@ public sealed class TasksRepositoryDirectoryTests : IDisposable
         var (repositories, errors) = GitHubSettings.ParseText(configuredLines);
 
         Assert.Empty(errors);
-        Assert.Null(store.SetRepositories(repositories));
+        Assert.IsType<Ok>(store.SetRepositories(repositories).Value);
 
         return store;
     }

@@ -88,7 +88,7 @@ public sealed class DomainViewAsWrittenTests : IDisposable
             .Select((entry, index) => entry with { CloneDirectory = index == 0 ? first : second, DevbookFolders = DevbookFolderSetting.Defaults() })
             .ToList();
         Assert.Equal(2, configured.Count);
-        Assert.Null(gitHub.SetRepositories(configured));
+        Assert.IsType<Ok>(gitHub.SetRepositories(configured).Value);
 
         // Each repository's chapter was last committed as something else.
         var history = new StubGitFileHistory(path => GitFileAtRevisionResult.Committed(

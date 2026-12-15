@@ -62,7 +62,7 @@ public sealed class SettingsRepositoryArchiveTests
     public void The_last_active_repository_cannot_be_archived_and_says_one_must_stay_active()
     {
         using var settings = RenderSettings();
-        Assert.Null(settings.GitHub.SetRepositoryArchived("docs", archived: true));
+        Assert.IsType<Ok>(settings.GitHub.SetRepositoryArchived("docs", archived: true).Value);
         SettingsMenu.OpenRepository(settings.Component, "backlog");
 
         var archive = settings.Component.Find("[data-testid='archive-repository-button']");
@@ -72,11 +72,28 @@ public sealed class SettingsRepositoryArchiveTests
         Assert.False(settings.GitHub.Current.Find("backlog")!.Archived);
     }
 
+    /// <summary>The store refuses with the rule's own error (local ADR 0079 §3); the
+    /// screen still says the sentence it always said, not the code.</summary>
+    [Fact]
+    public void Dropping_the_last_active_repository_from_the_list_says_one_must_stay_active()
+    {
+        using var settings = RenderSettings(archiveDocsFirst: true);
+        SettingsMenu.Open(settings.Component, "Repositories");
+
+        settings.Component.Find("[data-testid='github-repos-input']").Input("docs = JSdotNet/Docs");
+        settings.Component.Find("[data-testid='github-repos-input']").Change("docs = JSdotNet/Docs");
+
+        settings.Component.WaitForAssertion(() => Assert.Equal(
+            "One repository must stay active.",
+            settings.Component.Find("[data-testid='github-repos-status'] .setting__status--error").TextContent.Trim()));
+        Assert.NotNull(settings.GitHub.Current.Find("backlog"));
+    }
+
     [Fact]
     public void Unarchiving_brings_the_repository_back_and_offers_Archive_again()
     {
         using var settings = RenderSettings();
-        Assert.Null(settings.GitHub.SetRepositoryArchived("docs", archived: true));
+        Assert.IsType<Ok>(settings.GitHub.SetRepositoryArchived("docs", archived: true).Value);
         SettingsMenu.OpenRepository(settings.Component, "docs");
 
         settings.Component.Find("[data-testid='unarchive-repository-button']").Click();
@@ -115,7 +132,7 @@ public sealed class SettingsRepositoryArchiveTests
     public void The_open_tasks_can_only_move_to_another_active_repository()
     {
         using var settings = RenderSettings(tasks: ThreeOpenAndOneDoneUnder(Docs), repositories: "backlog = JSdotNet/Backlog\ndocs = JSdotNet/Docs\nold = JSdotNet/Old");
-        Assert.Null(settings.GitHub.SetRepositoryArchived("old", archived: true));
+        Assert.IsType<Ok>(settings.GitHub.SetRepositoryArchived("old", archived: true).Value);
         SettingsMenu.OpenRepository(settings.Component, "docs");
 
         settings.Component.Find("[data-testid='archive-repository-button']").Click();
@@ -275,8 +292,8 @@ public sealed class SettingsRepositoryArchiveTests
         var githubSettings = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"), () => Path.Combine(root, "workspace"));
         var (parsed, errors) = GitHubSettings.ParseText(repositories);
         Assert.Empty(errors);
-        Assert.Null(githubSettings.SetRepositories(parsed));
-        if (archiveDocsFirst) Assert.Null(githubSettings.SetRepositoryArchived("docs", archived: true));
+        Assert.IsType<Ok>(githubSettings.SetRepositories(parsed).Value);
+        if (archiveDocsFirst) Assert.IsType<Ok>(githubSettings.SetRepositoryArchived("docs", archived: true).Value);
 
         var taskItems = new RefileRecordingTaskItems(tasks ?? [], refileRefuses);
         var client = new StateClient(gitHubStates ?? []);
