@@ -254,7 +254,7 @@ public sealed class DomainViewBehaviourPageTests : IDisposable
         var settings = new WorkspaceSettingsStore(Path.Combine(root, "store"));
         var gitHub = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));
         var features = new AppFeatureSettingsStore(AppFeatures.All, Path.Combine(root, "features", "features.json"));
-        if (behaviourView) Assert.Null(features.SetEnabled(DevbookFeatures.BehaviourView, true));
+        Assert.Null(features.SetEnabled(DevbookFeatures.BehaviourView, behaviourView));
 
         var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog");
         Assert.Empty(errors);
