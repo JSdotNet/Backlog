@@ -1,0 +1,79 @@
+@page "/devbook/remark-marks"
+@using Backlog.UI.Components.Menus
+
+<PageTitle>Remark marks — Backlog UI Storybook</PageTitle>
+
+<StoryPage Title="Remark marks"
+           Summary="A subpage of Devbook: which pages carry the person's own margin remarks. `DevbookRemarkMark` stands at the trailing edge of a Devbook menu row — a filled count while any remark on the page is open, a quiet ring once all of them are resolved, nothing on a page without remarks."
+           Guidelines="@Rules">
+
+    <Story Name="Open, resolved and none"
+           Description="The three states side by side. Open is the brand pill with the number of open remarks; resolved is a hollow grey ring with no number; a page with no remarks draws nothing. The drawing is hidden from a screen reader, which hears “, 2 open remarks” or “, remarks resolved” after the row's label instead."
+           Code="@StatesCode">
+        <div class="sb-row">
+            <DevbookRemarkMark Open="2" Resolved="1" TestId="remark-marks-open" />
+            <DevbookRemarkMark Resolved="3" TestId="remark-marks-resolved" />
+            <DevbookRemarkMark TestId="remark-marks-none" />
+        </div>
+    </Story>
+
+    <Story Name="In a menu"
+           Description="Handed to `TreeView` through `NodeTrail`, as the Devbook menu does. The Building blocks folder carries the open count of the page beneath it, and Cross-cutting concepts the resolved ring of its one resolved page."
+           Code="@TreeCode">
+        <TreeView Nodes="Chapters"
+                  HeadingLabel="Architecture"
+                  ShowOpenButton="false"
+                  IsNodeExpanded="_ => true"
+                  NodeTrail="MarkFor" />
+    </Story>
+</StoryPage>
+
+@code {
+    private static readonly DesignGuideline[] Rules =
+    [
+        new("interaction-guidelines.md#devbook-status-marks", "How a mark in the Devbook menu says a state by shape as well as colour."),
+        new("accessibility.md#iconography-accessibility", "Why the drawing is hidden and the state is read in words.")
+    ];
+
+    private static readonly IReadOnlyList<TreeNode> Chapters =
+    [
+        TreeNode.Leaf("intro", "01 Introduction and goals") with { FileName = "01-introduction-and-goals.md" },
+        TreeNode.Leaf("blocks-view", "05 Building block view") with { FileName = "05-building-block-view.md" },
+        new("blocks", "Building blocks", TreeNodeKind.Folder, true, null,
+        [
+            TreeNode.Leaf("blocks-sync", "Sync") with { FileName = "sync.md" },
+            TreeNode.Leaf("blocks-devbook", "Devbook") with { FileName = "devbook.md" }
+        ]),
+        new("concepts", "Cross-cutting concepts", TreeNodeKind.Folder, true, null,
+        [
+            TreeNode.Leaf("concepts-ui", "UI components") with { FileName = "ui-components.md" }
+        ])
+    ];
+
+    private static readonly Dictionary<string, (int Open, int Resolved)> Remarks = new(StringComparer.Ordinal)
+    {
+        ["blocks-view"] = (1, 0),
+        ["blocks"] = (2, 0),
+        ["blocks-sync"] = (2, 0),
+        ["concepts"] = (0, 1),
+        ["concepts-ui"] = (0, 1)
+    };
+
+    private static RenderFragment? MarkFor(TreeNode node) =>
+        Remarks.TryGetValue(node.Id, out var remarks)
+            ? @<DevbookRemarkMark Open="@remarks.Open" Resolved="@remarks.Resolved" />
+            : null;
+
+    private const string StatesCode = """
+        <DevbookRemarkMark Open="2" Resolved="1" />
+        <DevbookRemarkMark Resolved="3" />
+        <DevbookRemarkMark />
+        """;
+
+    private const string TreeCode = """
+        <TreeView Nodes="Chapters"
+                  NodeTrail="node => Remarks.TryGetValue(node.Id, out var remarks)
+                      ? @<DevbookRemarkMark Open="@remarks.Open" Resolved="@remarks.Resolved" />
+                      : null" />
+        """;
+}
