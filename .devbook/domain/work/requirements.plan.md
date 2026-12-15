@@ -162,7 +162,7 @@ related: [.devbook/domain/work/features.plan.md#carrying-the-pace-with-the-perso
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.RoadmapSyncBetweenDevicesTests.A_blocked_day_reaches_the_other_device, integration:dotnet:Backlog.Desktop.UI.UnitTests.RoadmapSyncBetweenDevicesTests.A_newer_change_to_the_week_wins_with_its_overrides]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.RoadmapSyncBetweenDevicesTests.A_blocked_day_reaches_the_other_device, integration:dotnet:Backlog.Desktop.UI.UnitTests.RoadmapSyncBetweenDevicesTests.A_blocked_day_reaches_a_device_that_never_saved_a_pace, integration:dotnet:Backlog.Desktop.UI.UnitTests.RoadmapSyncBetweenDevicesTests.A_newer_change_to_the_week_wins_with_its_overrides]
 ```
 
 The system SHALL carry day overrides inside the working week of the synced pace document, under that week's own change stamp, so the newer change to the week wins with its overrides.
@@ -170,8 +170,16 @@ The system SHALL carry day overrides inside the working week of the synced pace 
 #### Scenario: A blocked day reaches the other device
 
 - **Given** two paired devices with sync on
+- **And** the first device keeps a pace of its own
 - **When** the person blocks Friday 9 October on the first device
 - **Then** the second device counts no hours on Friday 9 October
+
+#### Scenario: A blocked day reaches a device that never saved a pace
+
+- **Given** the first device keeps a pace of its own
+- **And** a paired device never saved or pulled one
+- **When** the person blocks Friday 9 October on the first device and the devices sync
+- **Then** the paired device counts no hours on Friday 9 October
 
 #### Scenario: A newer change to the week wins with its overrides
 

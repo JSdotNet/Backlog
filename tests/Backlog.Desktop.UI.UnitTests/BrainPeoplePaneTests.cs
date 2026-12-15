@@ -246,6 +246,7 @@ public sealed class BrainPeoplePaneTests : IDisposable
     [Fact]
     public async Task A_processed_original_links_to_her()
     {
+        // Given a person mentioned by a note and by its processed original, with Show hidden on
         await using var harness = Brain();
         harness.WriteNote("CONVENTIONS.md", "# Conventions\n\n## Ignore\n\n- `_templates`\n- `archive/processed`\n");
         harness.WriteNote("people/anna-de-vries.md", Person("Anna de Vries"));
@@ -254,8 +255,10 @@ public sealed class BrainPeoplePaneTests : IDisposable
         BuildDatabase(harness);
         harness.ShowHidden.SetShown(true);
 
+        // When the person opens her in People
         var component = OpenPeople(harness);
 
+        // Then Mentioned in counts the note and leaves the processed original out
         component.WaitForAssertion(() => Assert.Equal("people/anna-de-vries.md", Text(component, "brain-people-path")));
         component.WaitForAssertion(() => Assert.Equal("Mentioned in · 1", Text(component, "brain-people-mentions-heading")));
         Assert.Equal(["Portal"], Texts(component, "brain-people-mention-title"));

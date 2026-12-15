@@ -4,7 +4,7 @@
 //
 //   // scenario: .devbook/domain/work/scenarios.md#set-up-and-fill-the-backlog
 //   // signature: 9c41e2a0
-//   import { scenario, shot } from '../../../.devbook/_tools/scenarios/setup';
+//   import { scenario, shot } from '…/tools/devbook/scenario-runner/setup';
 //
 //   scenario('set-up-and-fill-the-backlog', ({ part }) => {
 //     part('Statuses are set up', async ({ page, step }) => { … await shot(page, 'statuses-set-up'); });

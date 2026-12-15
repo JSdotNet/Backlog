@@ -625,6 +625,7 @@ public sealed class HomeWorkspaceSurfaceTests
     [Fact]
     public async Task Dialog_open()
     {
+        // Given the Tools pane open with its Add tool dialog open
         using var catalog = new TemporaryDirectory("backlog-tools-escape-tests");
         using var harness = CreateHarness(configureServices: services =>
             services.AddSingleton<IDevToolService>(CatalogOnlyTools(catalog.Path)));
@@ -634,8 +635,10 @@ public sealed class HomeWorkspaceSurfaceTests
         component.FindAll("[data-testid='tools-add-open']")[0].Click();
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='tools-add-dialog']")));
 
+        // When the person presses Escape in the dialog
         await component.Find("[data-testid='tools-add-dialog']").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
 
+        // Then the dialog closes and the pane stays open
         component.WaitForAssertion(() =>
         {
             Assert.Empty(component.FindAll("[data-testid='tools-add-dialog']"));
@@ -648,6 +651,7 @@ public sealed class HomeWorkspaceSurfaceTests
     [Fact]
     public async Task No_dialog()
     {
+        // Given the Tools pane open with no dialog
         using var catalog = new TemporaryDirectory("backlog-tools-escape-tests");
         using var harness = CreateHarness(configureServices: services =>
             services.AddSingleton<IDevToolService>(CatalogOnlyTools(catalog.Path)));
@@ -655,8 +659,10 @@ public sealed class HomeWorkspaceSurfaceTests
         component.Find("[data-testid='tools-toggle-button']").Click();
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='tools-surface'] [data-testid='tools-add-open']")));
 
+        // When the person presses Escape in the pane
         await component.Find("[data-testid='tools-surface']").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
 
+        // Then the pane closes
         component.WaitForAssertion(() =>
         {
             Assert.Empty(component.FindAll("[data-testid='tools-surface']"));

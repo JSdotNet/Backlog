@@ -12,13 +12,6 @@ internal static class Storybook
 {
     internal const string Resource = "ui-storybook";
 
-    public static Task<IBrowser> LaunchAsync(IPlaywright playwright) =>
-        playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
-        {
-            Headless = Environment.GetEnvironmentVariable("BACKLOG_E2E_HEADED") != "1",
-            Channel = Environment.GetEnvironmentVariable("BACKLOG_E2E_BROWSER_CHANNEL") is { Length: > 0 } channel ? channel : null,
-        });
-
     /// <summary>The storybook page at <paramref name="path"/>, at 1440 × 900, and the
     /// evidence folder for <paramref name="scenario"/>. The page is prerendered:
     /// a test that acts on it repeats its first act until the page answers.</summary>
@@ -52,9 +45,4 @@ internal static class Storybook
             }
         }
     }
-
-    public static void SkipUnlessEnabled() =>
-        Assert.SkipUnless(
-            Environment.GetEnvironmentVariable("BACKLOG_E2E") == "1",
-            "Browser end-to-end tests run against a running AppHost; set BACKLOG_E2E=1 to run them (tests/Backlog.EndToEndTests/README.md).");
 }

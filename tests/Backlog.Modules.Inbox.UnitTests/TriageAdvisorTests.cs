@@ -84,6 +84,7 @@ public sealed class TriageAdvisorTests
     [Fact]
     public async Task An_item_with_a_photo()
     {
+        // Given a note with a downloaded photo, an archived item, and one open and one closed task
         var store = new InMemoryInboxStore();
         var item = InboxItem.Capture(
             "Whiteboard after standup",
@@ -105,8 +106,10 @@ public sealed class TriageAdvisorTests
         var closed = Task("Ship the old thing", isOpen: false, status: "done");
         var advisor = new FakeTriageAdvisor();
 
+        // When the advisor is asked about the note
         await Advise(store, advisor, item.Id, new FakeTaskReferences(open, closed));
 
+        // Then it gets the note's text and the open task, and nothing names the photo or the archived item
         var (sent, context) = Assert.Single(advisor.AdviceRequests);
         Assert.Equal("Ask Dana about the retry budget.", sent.BodyMd);
         // The DTO has no attachment field, so a photo can only leak through the

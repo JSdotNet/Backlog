@@ -86,10 +86,10 @@ public sealed class SyncDirectionKeysTests
 
         public static async Task<Picker> OpenAsync(string scenario, CancellationToken cancellationToken)
         {
-            Storybook.SkipUnlessEnabled();
+            E2EBrowser.SkipUnlessEnabled();
 
             var playwright = await Playwright.CreateAsync();
-            var browser = await Storybook.LaunchAsync(playwright);
+            var browser = await E2EBrowser.LaunchAsync(playwright);
             var (page, evidence) = await Storybook.OpenAsync(browser, "devbook/state", scenario, cancellationToken);
             var picker = new Picker(playwright, browser, page, evidence);
 

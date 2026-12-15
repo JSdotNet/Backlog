@@ -715,6 +715,7 @@ public class McpEndpointGateTests
     [Fact]
     public async Task Tool_withdrawn()
     {
+        // Given a harness with the events area on, which lists the tool, and one with it off
         await using (var on = new Harness(events: true))
         {
             using var onClient = on.CreateClient();
@@ -724,8 +725,10 @@ public class McpEndpointGateTests
         await using var harness = new Harness(events: false);
         using var client = harness.CreateClient();
 
+        // When a client lists the tools with the area off
         var body = await ListToolsAsync(client);
 
+        // Then the events tool is missing and the tracker's tools are all there
         Assert.DoesNotContain($"\"{AddKnowledgeEvent}\"", body, StringComparison.Ordinal);
         Assert.All(
             WorkMcpTools.Tracker.ToolNames,
@@ -737,11 +740,14 @@ public class McpEndpointGateTests
     [Fact]
     public async Task A_call_to_the_withdrawn_tool()
     {
+        // Given the events area off
         await using var harness = new Harness(events: false);
         using var client = harness.CreateClient();
 
+        // When a client calls the events tool anyway
         var body = await CallToolAsync(client, AddKnowledgeEvent, new { title = "Techorama", start = "2027-05-12" });
 
+        // Then it is answered with an error for an unknown tool
         // The body is one server-sent event whose JSON escapes the quotes, so the
         // answer is read out of it rather than searched for in the raw text.
         var data = body.Split('\n').Single(line => line.StartsWith("data: ", StringComparison.Ordinal))["data: ".Length..];

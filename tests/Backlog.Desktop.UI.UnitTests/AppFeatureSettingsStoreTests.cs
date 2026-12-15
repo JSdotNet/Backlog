@@ -1,5 +1,6 @@
 using System.Text.Json;
 
+using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Repositories.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
 
@@ -99,11 +100,13 @@ public sealed class AppFeatureSettingsStoreTests
 
     /// <summary>Maturity and the default switch are two decisions, and graduating
     /// a feature is meant to be one of them at a time. Sync moved one step, from
-    /// not usable to worth trying, and stays opt-in. Pinned so that the next
+    /// not usable to worth trying, and stays opt-in. The behaviour view graduated
+    /// from Dev to Beta and starts on. Pinned so that the next
     /// graduation is a deliberate edit here too, not a side effect of tidying the
     /// catalog.</summary>
     [Theory]
     [InlineData(SyncFeatures.Sync, AppFeatureStatus.Beta, false)]
+    [InlineData(DevbookFeatures.BehaviourView, AppFeatureStatus.Beta, true)]
     public void Graduated_features_keep_their_maturity_and_default_apart(string key, AppFeatureStatus status, bool enabledByDefault)
     {
         var feature = Assert.Single(AppFeatures.All, feature => feature.Key == key);
@@ -129,17 +132,17 @@ public sealed class AppFeatureSettingsStoreTests
         Assert.Equal(AppFeatureGroup.Domain, feature.Group);
     }
 
-    /// <summary>The Behaviour view is still being built: one Domain row per context that reads
-    /// features, requirements and journeys as one graph, marked Dev and on unless a person turns
-    /// it off, so a fresh workspace reads a context through its Behaviour row. The key is a
-    /// persisted value and is pinned as a literal.</summary>
+    /// <summary>The Behaviour view is built but not yet proven: one Domain row per context that
+    /// reads features, requirements and journeys as one graph, marked Beta and on unless a person
+    /// turns it off, so a fresh workspace reads a context through its Behaviour row while the
+    /// switch stays the way back. The key is a persisted value and is pinned as a literal.</summary>
     [Fact]
-    public void The_behaviour_view_is_a_dev_product_area_that_starts_on()
+    public void The_behaviour_view_is_a_beta_product_area_that_starts_on()
     {
         var feature = Assert.Single(AppFeatures.All, feature => feature.Key == DevbookFeatures.BehaviourView);
 
         Assert.Equal("behaviour-view", feature.Key);
-        Assert.Equal(AppFeatureStatus.Dev, feature.Status);
+        Assert.Equal(AppFeatureStatus.Beta, feature.Status);
         Assert.True(feature.EnabledByDefault);
         Assert.Equal(AppFeatureGroup.Domain, feature.Group);
     }
