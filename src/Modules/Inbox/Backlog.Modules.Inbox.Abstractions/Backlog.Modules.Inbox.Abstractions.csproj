@@ -7,8 +7,8 @@
                             the shapes the module's outward ports are phrased in
       Services/             the facade the pane calls (IInboxItems), the two ports
                             sync talks through (IInboxIntake, IInboxCaptureOutbox)
-                            and the two ports an adapter answers for the module
-                            (IInboxBacklogTarget, IInboxPlanDrafter)
+                            and the ports an adapter answers for the module
+                            (IInboxBacklogTarget among them)
       Enums, InboxEnumMap   the vocabulary those DTOs and the store are written in
       InboxErrors           the Result codes every handler answers with
     The aggregate, its repository ports, and the use-case handlers stay in the

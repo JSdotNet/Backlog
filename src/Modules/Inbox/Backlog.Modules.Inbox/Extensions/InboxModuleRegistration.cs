@@ -6,7 +6,6 @@ using Backlog.Modules.Inbox.Features.RenameRepository;
 using Backlog.Modules.Inbox.Features.CaptureItem;
 using Backlog.Modules.Inbox.Features.CreateGroup;
 using Backlog.Modules.Inbox.Features.CreateList;
-using Backlog.Modules.Inbox.Features.CreatePlan;
 using Backlog.Modules.Inbox.Features.DeferItem;
 using Backlog.Modules.Inbox.Features.DeleteItem;
 using Backlog.Modules.Inbox.Features.DeleteList;
@@ -15,13 +14,9 @@ using Backlog.Modules.Inbox.Features.EditNote;
 using Backlog.Modules.Inbox.Features.EnsureDefaultOrganizer;
 using Backlog.Modules.Inbox.Features.GetInbox;
 using Backlog.Modules.Inbox.Features.LinkToTask;
-using Backlog.Modules.Inbox.Features.MergeIntoTask;
 using Backlog.Modules.Inbox.Features.MoveListToGroup;
 using Backlog.Modules.Inbox.Features.MoveToList;
 using Backlog.Modules.Inbox.Features.OpenAttachment;
-using Backlog.Modules.Inbox.Features.AdviseTriage;
-using Backlog.Modules.Inbox.Features.InferBatchOrder;
-using Backlog.Modules.Inbox.Features.ProposeTriagePass;
 using Backlog.Modules.Inbox.Features.ProposeBatch;
 using Backlog.Modules.Inbox.Features.ReadAttachment;
 using Backlog.Modules.Inbox.Features.ReceiveCapture;
@@ -56,15 +51,11 @@ namespace Backlog.Modules.Inbox.Extensions;
 /// case the Inbox context offers; it never registers a handler itself, and
 /// never sees the aggregate.
 /// <para>
-/// Five things are deliberately not registered here. The two repository ports
+/// Three things are deliberately not registered here. The two repository ports
 /// (<see cref="IInboxItemRepository"/>, <see cref="IInboxOrganizerRepository"/>)
 /// are internal ports whose adapter is the host's decision, as Work's is. The
-/// three outward ports (<see cref="IInboxBacklogTarget"/>,
-/// <see cref="IInboxPlanDrafter"/>, <see cref="IInboxTriageAdvisor"/>) are
-/// answered by adapters that see other contexts, which only a host may compose
-/// — and the drafter and the advisor may be left out altogether, in which case
-/// the handlers answer <c>inbox.plan.not_configured</c> or
-/// <c>inbox.triage.not_configured</c>.
+/// outward <see cref="IInboxBacklogTarget"/> is answered by an adapter that sees
+/// another context, which only a host may compose.
 /// </para>
 /// </summary>
 public static class InboxModuleRegistration
@@ -96,14 +87,13 @@ public static class InboxModuleRegistration
         services.AddScoped<ICommandHandler<ResurfaceDueItemsCommand, Result<int>>, ResurfaceDueItemsCommandHandler>();
         services.AddScoped<ICommandHandler<RouteToBacklogCommand, Result<InboxRoutedDto>>, RouteToBacklogCommandHandler>();
 
-        // To Brain. Its target is an optional constructor parameter, like the
-        // drafter: a host without a Brain answers inbox.brain.unavailable.
+        // To Brain. Its target is an optional constructor parameter: a host
+        // without a Brain answers inbox.brain.unavailable.
         services.AddScoped<ICommandHandler<RouteToBrainCommand, Result<InboxBrainRoutedDto>>, RouteToBrainCommandHandler>();
 
         // To Event, the same way: a host without Events, or with the Events area
         // off, answers inbox.events.unavailable.
         services.AddScoped<ICommandHandler<RouteToEventCommand, Result<InboxEventRoutedDto>>, RouteToEventCommandHandler>();
-        services.AddScoped<ICommandHandler<CreatePlanCommand, Result<InboxRoutedDto>>, CreatePlanCommandHandler>();
         services.AddScoped<ICommandHandler<RouteBatchToBacklogCommand, Result<InboxBatchRoutedDto>>, RouteBatchToBacklogCommandHandler>();
 
         // The batch's "Before you route" proposal. The task references it reads
@@ -111,15 +101,6 @@ public static class InboxModuleRegistration
         // host without them is proposed what the batch's own items state.
         services.AddScoped<IQueryHandler<ProposeBatchQuery, Result<InboxBatchProposalDto>>, ProposeBatchQueryHandler>();
 
-        // Its opt-in third tier: the plan drafter's order for the batch. The
-        // drafter is optional here as it is for Create plan.
-        services.AddScoped<IQueryHandler<InferBatchOrderQuery, Result<IReadOnlyList<ProposedDependency>>>, InferBatchOrderQueryHandler>();
-        // The AI triage of local ADR 0023: the cards over one item, and the
-        // pass over a slice. The advisor is optional, as the drafter is, and so
-        // are the task references the context reads: a host without an advisor
-        // answers inbox.triage.not_configured and the pane shows no AI surface.
-        services.AddScoped<IQueryHandler<AdviseTriageQuery, Result<InboxTriageAdviceDto>>, AdviseTriageQueryHandler>();
-        services.AddScoped<IQueryHandler<ProposeTriagePassQuery, Result<InboxTriagePassDto>>, ProposeTriagePassQueryHandler>();
         services.AddScoped<ICommandHandler<CreateListCommand, Result<InboxListDto>>, CreateListCommandHandler>();
         services.AddScoped<ICommandHandler<RenameListCommand, Result>, RenameListCommandHandler>();
         services.AddScoped<ICommandHandler<DeleteListCommand, Result>, DeleteListCommandHandler>();
@@ -138,20 +119,18 @@ public static class InboxModuleRegistration
         services.AddScoped<ICommandHandler<OpenAttachmentCommand, Result>, OpenAttachmentCommandHandler>();
 
         // Classification's suggestions. The tag source and the routing rules
-        // the query reads are optional constructor parameters, like the plan
-        // drafter: a host without them is offered what the item's own text
+        // the query reads are optional constructor parameters: a host without them is offered what the item's own text
         // supports.
         services.AddScoped<IQueryHandler<SuggestQuery, Result<IReadOnlyList<InboxSuggestionDto>>>, SuggestQueryHandler>();
         services.AddScoped<IQueryHandler<SuggestManyQuery, Result<IReadOnlyDictionary<Guid, IReadOnlyList<InboxSuggestionDto>>>>, SuggestQueryHandler>();
         services.AddScoped<ICommandHandler<DismissSuggestionCommand, Result>, DismissSuggestionCommandHandler>();
 
         // What an item already has to do with the rest of the backlog, and the
-        // two acts that follow from it. The task references both read are an
+        // act that follows from it. The task references both read are an
         // optional constructor parameter, like the proposal's: a host without
         // them relates items to items and takes a linked task's id as given.
         services.AddScoped<IQueryHandler<RelatedQuery, Result<InboxRelationsDto>>, RelatedQueryHandler>();
         services.AddScoped<ICommandHandler<LinkToTaskCommand, Result>, LinkToTaskCommandHandler>();
-        services.AddScoped<ICommandHandler<MergeIntoTaskCommand, Result>, MergeIntoTaskCommandHandler>();
         services.AddScoped<ICommandHandler<EditNoteCommand, Result>, EditNoteCommandHandler>();
 
         services.AddScoped<IInboxItems, InboxItems>();
@@ -179,8 +158,8 @@ public static class InboxModuleRegistration
         services.AddTransient<IInboxNoteReplication, InboxNoteReplication>();
 
         // A note's meeting recordings, transcribed in the background once they have come
-        // down (local ADR 0049). The transcriber and its record store are optional ports, as
-        // the drafter is: a host without them leaves every recording on its note. The
+        // down (local ADR 0049). The transcriber and its record store are optional ports: a
+        // host without them leaves every recording on its note. The
         // handler is transient for the worker, which resolves it from the root provider;
         // the worker is the queue the note pull hands notes to, and the host starts it.
         services.AddTransient<ICommandHandler<TranscribeRecordingsCommand, Result<int>>, TranscribeRecordingsCommandHandler>();

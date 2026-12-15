@@ -173,8 +173,8 @@
     margin-top: var(--spacing-2xs);
 }
 
-/* Picking work up from a Brain note: Create task and Plan this project, then the
-   line saying what the last one did, wrapping under the buttons in a narrow pane. */
+/* Picking work up from a Brain note: Create task, then the line saying what it
+   did, wrapping under the button in a narrow pane. */
 .brain-note__pickup {
     display: flex;
     flex-wrap: wrap;

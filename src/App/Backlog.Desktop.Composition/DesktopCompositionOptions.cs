@@ -212,8 +212,8 @@ public sealed class DesktopCompositionOptions
     /// <summary>
     /// The lifetime of the state one window holds: the Tasks and Inbox panes'
     /// state, the save-state band that reads the first, the toast channel, the
-    /// Report issue channel, the update window's requests, the Inbox's plan drafter
-    /// and triage advisor, and the Devbook's domain store.
+    /// Report issue channel, the update window's requests, and the Devbook's domain
+    /// store.
     /// <para>
     /// <see cref="ServiceLifetime.Scoped"/> in both heads today. The MAUI head opens a
     /// scope per window's BlazorWebView and may open several windows (local ADR 0043,

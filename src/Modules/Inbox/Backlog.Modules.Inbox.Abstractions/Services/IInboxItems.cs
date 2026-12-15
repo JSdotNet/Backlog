@@ -82,16 +82,6 @@ public interface IInboxItems
     /// <c>inbox.link.task_not_found</c> for a task the backlog no longer has.</summary>
     Task<Result> LinkToTaskAsync(Guid id, Guid taskId, CancellationToken cancellationToken = default);
 
-    /// <summary>Folds the item into the backlog task <paramref name="taskId"/> it
-    /// repeats — "Merge into a task": the item's title, then its link when it has
-    /// one, then its notes are written on the task as one comment, and the item is
-    /// archived as a duplicate of the task (<c>DuplicateOf</c> names it,
-    /// <c>DuplicateOfTask</c> says so). Only an open item. Fails with
-    /// <c>inbox.merge.task_not_found</c> for a task the backlog no longer has,
-    /// and with Work's <c>comment.not_prose</c> when a line of the item would
-    /// become structure on the task; either way nothing is written.</summary>
-    Task<Result> MergeIntoTaskAsync(Guid id, Guid taskId, CancellationToken cancellationToken = default);
-
     /// <summary>What the item already has to do with the rest of the backlog:
     /// the other items that look like the same capture and the tasks that carry
     /// it, each with the reason, and the open tasks "Link to task…" can offer.
@@ -113,9 +103,9 @@ public interface IInboxItems
     /// date.</summary>
     Task<Result> ResurfaceAsync(Guid id, CancellationToken cancellationToken = default);
 
-    /// <summary>Takes an archive back — Archive, "Archive as duplicate of…" or
-    /// "Merge into a task": the item is unprocessed again and <c>DuplicateOf</c>
-    /// is cleared. A merge's comment stays on the task. Only an archived item;
+    /// <summary>Takes an archive back — Archive or "Archive as duplicate of…":
+    /// the item is unprocessed again and <c>DuplicateOf</c> is cleared. Only an
+    /// archived item;
     /// the session undo history is the one caller.</summary>
     Task<Result> RestoreAsync(Guid id, CancellationToken cancellationToken = default);
 
@@ -133,15 +123,6 @@ public interface IInboxItems
     /// entries deleted, where the one entry Done now made — born Done and ticked —
     /// does not count as started. Archived still refuses.</summary>
     Task<Result> ReturnDoneNowToInboxAsync(Guid id, CancellationToken cancellationToken = default);
-
-    /// <summary>Takes Create plan back when it started a project note: as
-    /// <see cref="ReturnToInboxAsync(Guid, bool, CancellationToken)"/> with its
-    /// entries deleted, and the Roadmap Item the plan laid out removed with them —
-    /// refused, with nothing changed, once a person has edited that item
-    /// (<c>inbox.undo.plan_edited</c>) or a task has started. The project note
-    /// stays in the Brain.</summary>
-    Task<Result> ReturnPlanToInboxAsync(Guid id, CancellationToken cancellationToken = default) =>
-        ReturnToInboxAsync(id, deleteTasks: true, cancellationToken);
 
     /// <summary>The resurface sweep: every deferred item whose review date is
     /// today or earlier becomes unprocessed. Answers how many moved. The pane
@@ -187,7 +168,7 @@ public interface IInboxItems
     /// item routes exactly once.
     /// <para>
     /// <paramref name="entryType"/> is the kind of entry to make: one of
-    /// <see cref="InboxTriagePassDto.EntryTypes"/>, compared case-insensitively,
+    /// <see cref="InboxEntryTypes.All"/>, compared case-insensitively,
     /// or null for a task. Any other word fails with
     /// <c>inbox.route.unknown_entry_type</c> before the backlog is asked. The
     /// captures archived as the item's duplicates go with it, title and link,
@@ -211,16 +192,6 @@ public interface IInboxItems
     /// many repositories the item names: its first, or none. An item routes
     /// exactly once, and a failure on the Work side leaves it open.</summary>
     Task<Result<InboxRoutedDto>> RouteDoneNowAsync(Guid id, CancellationToken cancellationToken = default);
-
-    /// <summary>"Add to an existing plan…": routes the item as
-    /// <see cref="RouteToBacklogAsync(Guid, string?, InboxRouteScheduleDto?, CancellationToken)"/>
-    /// does — one entry per repository, saved one by one, never imported —
-    /// every entry carrying <paramref name="planTag"/>, an existing plan's
-    /// <c>+tag</c> (<see cref="IBacklogPlanSource"/>), so it joins that plan
-    /// and leaves the plan's other entries as they are. A tag entry text cannot
-    /// carry answers <see cref="InboxErrors.PlanTagInvalidCode"/> and routes
-    /// nothing. Its undo is Move to backlog's.</summary>
-    Task<Result<InboxRoutedDto>> RouteToPlanAsync(Guid id, string planTag, CancellationToken cancellationToken = default);
 
     /// <summary>Waiting for (local ADR 0054 §4): routes the item as
     /// <see cref="RouteToBacklogAsync(Guid, string?, InboxRouteScheduleDto?, CancellationToken)"/>
@@ -310,33 +281,6 @@ public interface IInboxItems
         string? planTitle = null,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Asks the plan drafter for the order it reads into a batch, as
-    /// dependencies between its items (<see cref="DependencyTier.Inferred"/>)
-    /// the person keeps or turns off in the panel. Nothing is routed; asked only
-    /// when the person asks, since every ask is a model call.
-    /// <paramref name="planTag"/> is the tag <see cref="ProposeBatchAsync"/>
-    /// minted and <paramref name="repositories"/> the panel's per-item choices —
-    /// the repositories the answer may name. Fails with
-    /// <c>inbox.plan.not_configured</c> when <see cref="PlanDrafterAvailability"/>
-    /// says so, <c>inbox.plan.failed</c> when the drafter could not answer, and
-    /// <c>inbox.order.unknown_repository</c> or <c>inbox.order.unknown_item</c>
-    /// when its answer named something outside the batch — refused whole.</summary>
-    Task<Result<IReadOnlyList<ProposedDependency>>> InferBatchOrderAsync(
-        IReadOnlyList<Guid> ids,
-        string planTag,
-        IReadOnlyDictionary<Guid, IReadOnlyList<string>>? repositories = null,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>Asks the plan drafter for an import plan about the item, hands
-    /// the plan to Work's import, and records the entries it produced as the
-    /// item's routing. Fails with <c>inbox.plan.not_configured</c> when
-    /// <see cref="PlanDrafterAvailability"/> says so. With
-    /// <paramref name="startProjectNote"/> it also starts the plan's project note
-    /// in the Brain, which the plan references; refused with
-    /// <c>inbox.brain.unavailable</c> and the Brain's reason while
-    /// <see cref="BrainUnavailableReason"/> says so, before anything is drafted.</summary>
-    Task<Result<InboxRoutedDto>> CreatePlanAsync(Guid id, bool startProjectNote = false, CancellationToken cancellationToken = default);
-
     /// <summary>Fetches one of the item's files again — the act behind Retry on a
     /// file row whose download failed. A file already on this machine with the
     /// right digest is not fetched; a failure is recorded on the file and
@@ -387,11 +331,6 @@ public interface IInboxItems
     /// offered for that item again. Idempotent.</summary>
     Task<Result> DismissSuggestionAsync(Guid id, string key, CancellationToken cancellationToken = default);
 
-    /// <summary>Whether "Create plan" can be offered, and why not when it cannot.
-    /// Read by the pane on render so the control is shown disabled with its
-    /// reason rather than hidden — unavailability never hides an act.</summary>
-    (bool Available, string? Reason) PlanDrafterAvailability { get; }
-
     /// <summary>Why To Brain cannot be taken right now — no Brain folder set, one
     /// missing, a host without a Brain — in the words the route would refuse in;
     /// null while the Brain can take a note. Read by the pane on render so To Brain
@@ -408,31 +347,6 @@ public interface IInboxItems
     /// readable, so nothing is shown. A folder walk, answered off the render thread.</summary>
     Task<InboxBrainUnfiledDto?> BrainUnfiledNotesAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<InboxBrainUnfiledDto?>(null);
-
-    /// <summary>Whether a triage advisor is registered and can run. Unlike
-    /// <see cref="PlanDrafterAvailability"/> there is no reason to show: while it
-    /// is false every AI triage surface is hidden, not disabled (local ADR 0023 §4).</summary>
-    bool TriageAdvisorAvailable { get; }
-
-    /// <summary>The AI cards for one unprocessed item opened in triage: at most
-    /// one duplicate and one plan grouping, and the repositories it would go
-    /// to, held to what the inbox and the backlog hold. <paramref name="repositories"/>
-    /// are the ones configured in Settings. One model call per ask. Fails with
-    /// <c>inbox.triage.not_configured</c> when <see cref="TriageAdvisorAvailable"/>
-    /// is false and <c>inbox.triage.failed</c> when the advisor could not answer.</summary>
-    Task<Result<InboxTriageAdviceDto>> AdviseTriageAsync(
-        Guid id,
-        IReadOnlyList<string>? repositories = null,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>The AI triage pass over the unprocessed items of
-    /// <paramref name="ids"/>: plans, duplicate pairs, single routes, list
-    /// filings, archives, and the items it could not place. A proposal only —
-    /// nothing changes. Fails as <see cref="AdviseTriageAsync"/> does.</summary>
-    Task<Result<InboxTriagePassDto>> ProposeTriagePassAsync(
-        IReadOnlyList<Guid> ids,
-        IReadOnlyList<string>? repositories = null,
-        CancellationToken cancellationToken = default);
 
     Task<Result<InboxListDto>> CreateListAsync(string name, Guid? groupId = null, CancellationToken cancellationToken = default);
 

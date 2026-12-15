@@ -3,8 +3,7 @@
   <!--
     The Inbox module's adapters (local ADR 0074 §2), each in a folder named for the
     technology:
-      AzureFoundry/  the plan drafter, the triage advisor and its prompt, and
-                     the recording transcriber, over the Foundry clients
+      AzureFoundry/  the recording transcriber, over the Foundry clients
       Sqlite/        the store behind IInboxItemRepository and IInboxOrganizerRepository,
                      the inbox_* tables in backlog.db, and how the change journal
                      restores an item

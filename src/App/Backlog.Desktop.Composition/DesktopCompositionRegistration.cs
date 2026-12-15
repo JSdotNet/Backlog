@@ -429,11 +429,9 @@ public static partial class DesktopCompositionRegistration
         // (local ADR 0049): the transcription deployment with the desktop's own key and
         // settings, and the summary over the chat client above.
         services.AddAzureFoundryDesktopTranscriptionClient();
-        // The Inbox's plan drafter, triage advisor (local ADR 0023) and recording
-        // transcriber over those clients, the first two as long-lived as the window's
-        // state that reaches them through IInboxItems, and its joins with Tasks and
-        // Events and its workspace files. A host that wants a stand-in replaces a
-        // registration after the call.
+        // The Inbox's recording transcriber over the transcription client, its joins
+        // with Tasks and Events and its workspace files. A host that wants a stand-in
+        // replaces a registration after the call.
         services.AddInboxAdapters(options.WindowStateLifetime);
         // The embedding deployment beside the chat one: the devbook databases'
         // semantic tier (local ADR 0004), embedded by the refresher below and

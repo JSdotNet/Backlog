@@ -80,7 +80,7 @@ internal sealed partial class InboxTaskReferences(ITaskItems tasks) : IInboxTask
     }
 
     /// <summary>The status as the entry grammar spells it, without its
-    /// <c>!</c>: what the triage advisor reads beside a task's title.</summary>
+    /// <c>!</c>.</summary>
     internal static string StatusWord(EntryStatus status) => status switch
     {
         EntryStatus.Draft => "draft",

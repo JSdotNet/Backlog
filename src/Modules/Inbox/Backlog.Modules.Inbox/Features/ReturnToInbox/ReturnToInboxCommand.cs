@@ -8,16 +8,13 @@ namespace Backlog.Modules.Inbox.Features.ReturnToInbox;
 
 /// <summary>
 /// Takes a route back: the item is unprocessed again and no longer names where
-/// it went. With <paramref name="DeleteTasks"/> — "Move to backlog" and "Create
-/// plan", which made the entries — those entries are deleted first; without it —
-/// "Link to task…", which made none — the task it named is left alone.
+/// it went. With <paramref name="DeleteTasks"/> — "Move to backlog", which made
+/// the entries — those entries are deleted first; without it — "Link to task…",
+/// which made none — the task it named is left alone.
 /// <paramref name="MadeDone"/> is Done now's undo: its one entry was born Done
-/// and ticked, so Done does not count as started. <paramref name="TakeBackPlan"/>
-/// is Create plan's undo when it started a project note: the Roadmap Item its
-/// <c>plan</c> entry laid out goes with the entries, found by the plan tag Create
-/// plan minted from this item. The note stays in the Brain.
+/// and ticked, so Done does not count as started.
 /// </summary>
-public sealed record ReturnToInboxCommand(Guid Id, bool DeleteTasks, bool MadeDone = false, bool TakeBackPlan = false);
+public sealed record ReturnToInboxCommand(Guid Id, bool DeleteTasks, bool MadeDone = false);
 
 /// <summary>
 /// Settles the backlog first and the item second, so a refusal changes
@@ -47,13 +44,7 @@ public sealed class ReturnToInboxCommandHandler(
         // The entries taken back and the item reopened are one change set.
         using var change = TriageChangeSet.Begin(item.Title);
 
-        if (command.DeleteTasks && command.TakeBackPlan)
-        {
-            var plan = new InboxLaidOutPlanDto(InboxPlanTag.For(item.Title, item.Id), item.Title, routing.RepoIds);
-            var deleted = await target.DeleteRoutedPlanAsync(routing.TaskIds, plan, cancellationToken).ConfigureAwait(false);
-            if (deleted is Error) return deleted;
-        }
-        else if (command.DeleteTasks && routing.TaskIds.Count > 0)
+        if (command.DeleteTasks && routing.TaskIds.Count > 0)
         {
             var deleted = await target.DeleteRoutedTasksAsync(routing.TaskIds, command.MadeDone, cancellationToken).ConfigureAwait(false);
             if (deleted is Error) return deleted;

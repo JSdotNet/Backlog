@@ -181,16 +181,6 @@ builder.Services.AddDesktopComposition(new DesktopCompositionOptions
     WindowStateLifetime = ServiceLifetime.Scoped
 });
 
-// The Inbox's AI triage (local ADR 0023) without Azure: when Inbox:FakeTriageAdvisor
-// is true — the default in this harness's Development settings — a deterministic
-// advisor replaces the Foundry one the composition registered, so every card and
-// every proposal of the pass can be seen and driven. Off, the harness asks the
-// Foundry deployment its settings name, as the desktop app does.
-if (builder.Configuration.GetValue<bool>(FakeInboxTriageAdvisor.ConfigurationKey))
-{
-    builder.Services.Replace(ServiceDescriptor.Singleton<IInboxTriageAdvisor, FakeInboxTriageAdvisor>());
-}
-
 // The Events map (local ADR 0061) without Azure: when Events:FakeMap is true, the default in
 // this harness's Development settings, a geocoder answering from a fixed table of towns and
 // tiles served from this harness's own origin replace the Azure Maps adapter the composition
@@ -636,7 +626,7 @@ static AzureFoundrySettingsStore CreateLocalDevelopmentAzureFoundrySettingsStore
 // Azure Foundry settings file, while the azure-foundry-test service binds a
 // fresh dynamic port per Aspire session. A seed left behind by an earlier
 // session (any worktree) therefore points at a port nobody listens on any
-// more, and "Create plan" fails with a connection refused. The seed is told
+// more, and every Foundry ask fails with a connection refused. The seed is told
 // apart from a person's own configuration by its API key: the marker below
 // is never a real key, so a stored configuration carrying it is ours to
 // overwrite with this session's endpoint, and anything else is left alone.

@@ -123,18 +123,6 @@ public static class InboxErrors
         "inbox.group.duplicate_name",
         "There is already a group with that name.");
 
-    /// <summary>No drafter, or one that says it cannot run. The message is the
-    /// drafter's own reason when it gave one, so Settings can be pointed at.</summary>
-    public static Error PlanNotConfigured(string? reason) => Error.Validation(
-        "inbox.plan.not_configured",
-        reason ?? "No plan drafter is configured.");
-
-    /// <summary>Transport, a non-2xx answer, or an empty one. A plain failure
-    /// rather than a validation error: nothing the person typed caused it.</summary>
-    public static Error PlanFailed(string detail) => new(
-        "inbox.plan.failed",
-        detail);
-
     /// <summary>A meeting recording could not be transcribed or summarized (local ADR 0049).
     /// The detail is this adapter's own words, never Foundry's, which may quote the audio.</summary>
     public static Error TranscriptionFailed(string detail) => new(
@@ -152,46 +140,6 @@ public static class InboxErrors
     public static readonly Error TranscriptionRetryFailed = new(
         "inbox.transcription.retry_failed",
         "The recording's failed attempts could not be cleared on this machine. Try again in a moment.");
-
-    /// <summary>No triage advisor, or one that says it cannot run. Every AI
-    /// surface is hidden in this case (local ADR 0023 §4), so the message is
-    /// for a log or a test rather than the pane.</summary>
-    public static readonly Error TriageNotConfigured = Error.Validation(
-        "inbox.triage.not_configured",
-        "No triage advisor is configured.");
-
-    /// <summary>Transport, a non-2xx answer, or one that could not be read. A
-    /// plain failure: nothing the reader did caused it.</summary>
-    public static Error TriageFailed(string detail) => new(
-        "inbox.triage.failed",
-        detail);
-
-    public static readonly Error PlanEmpty = Error.Validation(
-        "inbox.plan.empty",
-        "The AI answer was not a plan.");
-
-    /// <summary>The drafted plan named a repository the item is not assigned
-    /// to. Named, so the person can see what the model made up — and assign the
-    /// repository first if it was right.</summary>
-    public static Error PlanUnknownRepository(string repoId) => Error.Validation(
-        "inbox.plan.unknown_repository",
-        $"The plan names a repository this item is not assigned to: {repoId}.");
-
-    /// <summary>The order the drafter proposed for a batch named a repository
-    /// none of the batch's items goes to. The whole answer is refused — the
-    /// same rule as <see cref="PlanUnknownRepository"/> — so none of its
-    /// dependencies is offered.</summary>
-    public static Error OrderUnknownRepository(string repoId) => Error.Validation(
-        "inbox.order.unknown_repository",
-        $"The AI's order names a repository outside this batch, so none of it was used: {repoId}.");
-
-    /// <summary>The order the drafter proposed for a batch named an entry that
-    /// is not one of the batch's items — an <c>id:</c> or an <c>after:</c> it
-    /// made up, or an entry with no id at all. Refused whole, like a repository
-    /// it made up.</summary>
-    public static Error OrderUnknownItem(string value) => Error.Validation(
-        "inbox.order.unknown_item",
-        $"The AI's order names an entry that is not in this batch, so none of it was used: {value}.");
 
     /// <summary>The code of <see cref="BatchRefused"/>, which wraps another
     /// error's message and so cannot be compared whole.</summary>
@@ -297,21 +245,6 @@ public static class InboxErrors
         "inbox.link.task_not_found",
         "That task is no longer in the backlog, so the item was not linked.");
 
-    /// <summary>"Merge into a task" named a task the backlog no longer has, or
-    /// has archived. Nothing was written on any task and the item is left as it
-    /// was.</summary>
-    public static readonly Error MergeTaskNotFound = Error.NotFound(
-        "inbox.merge.task_not_found",
-        "That task is no longer in the backlog, so nothing was merged.");
-
-    /// <summary>"Merge into a task" wrote the comment on the task but could not
-    /// archive the item. The comment stays — it may already have been read — and
-    /// the item is still in the Inbox, so merging again would write it twice.</summary>
-    public static Error MergeArchiveFailed(string detail) => Error.Unexpected(
-        "inbox.merge.archive_failed",
-        $"The comment is on the task, but the item could not be archived ({detail}). "
-            + "Archive it by hand rather than merging again, which would comment twice.");
-
     /// <summary>A merge in a batch: the item it was kept in favour of was not
     /// routed, so this one was not archived as its duplicate either — it is
     /// still in the Inbox, where the kept one is.</summary>
@@ -335,22 +268,11 @@ public static class InboxErrors
         WaitingForWhoRequiredCode,
         "Name who it waits on, without a backtick, so nothing was routed.");
 
-    /// <summary>The code <see cref="PlanTagInvalid"/> answers with.</summary>
-    public const string PlanTagInvalidCode = "inbox.route.plan_tag_invalid";
-
-    /// <summary>"Add to an existing plan…" named a plan tag entry text cannot
-    /// carry — not a <c>+</c> followed by a letter or digit and then letters,
-    /// digits, hyphens and underscores. The picker offers only the plan's own
-    /// tags, so this guards the port; nothing was routed.</summary>
-    public static Error PlanTagInvalid { get; } = Error.Validation(
-        PlanTagInvalidCode,
-        "That is not a plan tag an entry can carry, so nothing was routed.");
-
     /// <summary>The code <see cref="UnknownEntryType"/> answers with.</summary>
     public const string UnknownEntryTypeCode = "inbox.route.unknown_entry_type";
 
     /// <summary>A single route named an entry type a route may not make — not
-    /// one of <see cref="DataTransferObjects.InboxTriagePassDto.EntryTypes"/>.
+    /// one of <see cref="InboxEntryTypes.All"/>.
     /// The pass only sends the types it shows, so this guards the port rather
     /// than a path a person reaches; nothing was routed.</summary>
     public static Error UnknownEntryType(string entryType) => Error.Validation(
@@ -368,15 +290,4 @@ public static class InboxErrors
     public static Error UndoTaskStarted(string taskTitle) => Error.Validation(
         UndoTaskStartedCode,
         $"Can't undo — {taskTitle} has started");
-
-    /// <summary>The code <see cref="UndoPlanEdited"/> answers with.</summary>
-    public const string UndoPlanEditedCode = "inbox.undo.plan_edited";
-
-    /// <summary>Undoing Create plan would remove the Roadmap Item its <c>plan</c>
-    /// entry laid out, and a person has changed that item since — renamed it,
-    /// moved it, or planned around it. Their planning is not the undo's to throw
-    /// away, so nothing was deleted and the item stays routed.</summary>
-    public static Error UndoPlanEdited(string itemTitle) => Error.Validation(
-        UndoPlanEditedCode,
-        $"Can't undo — the roadmap item {itemTitle} has been changed");
 }

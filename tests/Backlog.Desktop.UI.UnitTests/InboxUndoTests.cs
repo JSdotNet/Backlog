@@ -167,43 +167,6 @@ public sealed class InboxUndoTests : IDisposable
     }
 
     [Fact]
-    public async Task A_merge_is_undone_by_restoring_the_capture_and_clearing_DuplicateOf()
-    {
-        var (inbox, state, _) = Build();
-        var item = inbox.Seed("Scroll jumps to top");
-        await Open(state, item.Id);
-        var task = Guid.CreateVersion7();
-
-        await state.MergeIntoTaskAsync(item.Id, task);
-        Assert.Equal(task, inbox.Find(item.Id)!.DuplicateOf);
-
-        await state.UndoLatestAsync();
-
-        var back = inbox.Find(item.Id)!;
-        Assert.Equal(InboxStatus.Unprocessed, back.Status);
-        Assert.Null(back.DuplicateOf);
-        Assert.False(back.DuplicateOfTask);
-        // Only the item came back; the merge was not asked to be taken off the task.
-        Assert.Single(inbox.Merges);
-        Assert.Equal([("restore", item.Id)], inbox.Undos);
-    }
-
-    [Fact]
-    public async Task A_merge_of_an_item_that_is_not_selected_is_recorded_too()
-    {
-        var (inbox, state, _) = Build();
-        var selected = inbox.Seed("Selected", capturedAt: inbox.Now.AddMinutes(1));
-        var other = inbox.Seed("Other");
-        await Open(state, selected.Id);
-
-        await state.MergeIntoTaskAsync(other.Id, Guid.CreateVersion7());
-        await state.UndoLatestAsync();
-
-        Assert.Equal([("restore", other.Id)], inbox.Undos);
-        Assert.Equal(0, state.DecisionCount(InboxDecisionKind.MergeIntoTask));
-    }
-
-    [Fact]
     public async Task A_link_is_undone_without_deleting_the_task_it_named()
     {
         var (inbox, state, _) = Build();

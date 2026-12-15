@@ -2719,7 +2719,7 @@
 
     // The keys a RadioGroup choice moves the selection with. Without this they
     // also scroll the nearest scroll container — End checks the last choice and
-    // throws the triage pass to its bottom. The same reasoning and contract as
+    // throws the container to its bottom. The same reasoning and contract as
     // the row keys above: refused at the keydown because a state-bound
     // `@onkeydown:preventDefault` is one key late, only the default, the event
     // keeps bubbling. Matched on role rather than class, because a host replaces

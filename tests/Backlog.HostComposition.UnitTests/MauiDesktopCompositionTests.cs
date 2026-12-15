@@ -279,12 +279,6 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         Assert.NotSame(
             first.ServiceProvider.GetRequiredService<AppUpdateWindowRequests>(),
             second.ServiceProvider.GetRequiredService<AppUpdateWindowRequests>());
-        Assert.NotSame(
-            first.ServiceProvider.GetRequiredService<Backlog.Modules.Inbox.Abstractions.Services.IInboxPlanDrafter>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Inbox.Abstractions.Services.IInboxPlanDrafter>());
-        Assert.NotSame(
-            first.ServiceProvider.GetRequiredService<Backlog.Modules.Inbox.Abstractions.Services.IInboxTriageAdvisor>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Inbox.Abstractions.Services.IInboxTriageAdvisor>());
         Assert.Same(
             first.ServiceProvider.GetRequiredService<ITaskChangeSignal>(),
             second.ServiceProvider.GetRequiredService<ITaskChangeSignal>());
