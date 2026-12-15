@@ -385,27 +385,6 @@ The system SHALL show over triage mode the line "n of total · m decided this se
 - **When** the reader starts triage on the second row
 - **Then** the third row is shown and the line starts "2 of 2"
 
-### Requirement: AI cards come first and the suggestions are numbered after them
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.With_two_cards_the_suggestions_number_from_three_and_one_takes_the_duplicate, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.Not_a_duplicate_hides_the_card_and_the_suggestions_renumber_from_one]
-```
-
-The system SHALL number the AI cards shown in triage from 1, at most three of them, and number the rule-based suggestions after the last card shown.
-
-#### Scenario: Two cards and three suggestions
-
-- **Given** triage shows an item with a duplicate card, a plan card and three suggestions
-- **When** the reader presses 3
-- **Then** the first suggestion is taken
-
-#### Scenario: No cards
-
-- **Given** no AI card is shown for the item
-- **When** the reader presses 1
-- **Then** the first suggestion is taken
-
 ### Requirement: Several repositories are picked at once
 
 ```meta
@@ -466,174 +445,6 @@ The system SHALL show in triage mode the session's latest decision, naming the i
 - **When** the next item is shown
 - **Then** the last decision reads ".NET 11 performance → Reading" with Undo beside it
 
-## AI triage
-
-```meta
-type: requirements
-related: [.devbook/domain/inbox/features.md#ai-triage-cards, .devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md]
-```
-
-> Local ADR 0023 settles what is sent to the model, and why.
-
-### Requirement: The model is asked only when an item is opened in triage
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests.Opening_an_item_in_triage_asks_once_with_the_configured_repositories, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests.Outside_triage_mode_nothing_is_asked, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests.Without_an_available_advisor_nothing_is_asked_and_nothing_is_exposed, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests.Ask_again_asks_the_advisor_once_more_and_replaces_the_cards, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests.Ask_again_brings_a_dismissed_card_back_only_if_the_new_answer_carries_it, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests.Ask_again_is_offered_once_an_answer_arrived_with_or_without_cards, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests.Ask_again_asks_nothing_outside_triage_without_the_advisor_or_before_a_first_answer, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests.Ask_again_while_a_call_is_pending_asks_nothing_more, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests.A_failed_ask_again_keeps_the_previous_cards_and_dismissals, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.Ask_again_sends_the_item_once_more_and_draws_the_new_cards, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.An_answer_with_no_cards_still_offers_ask_again, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.Ask_again_is_disabled_while_the_call_is_out]
-```
-
-The system SHALL ask the Foundry model for an item's cards only when the reader opens it in triage mode, at most once per item until the app closes unless Ask again is pressed.
-
-#### Scenario: Browsing the list
-
-- **Given** Foundry is configured
-- **When** the reader moves through ten rows in the list with j
-- **Then** no item is sent to the model
-
-#### Scenario: Going back an item
-
-- **Given** triage showed item A with its cards before moving on to B
-- **When** the reader presses k
-- **Then** A is shown with the same cards and no new call is made
-
-#### Scenario: Asking again
-
-- **Given** triage shows item A with the cards the model gave it
-- **When** the reader presses Ask again in the AI section
-- **Then** A is sent to the model once more and its cards are the new answer
-
-#### Scenario: Asking again after nothing was noticed
-
-- **Given** the model's answer for item A held no card
-- **When** triage shows A
-- **Then** the AI section says there is no AI card to show and still offers Ask again
-
-### Requirement: Only the settled fields are sent
-
-```meta
-type: requirement
-tests: [unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.AzureFoundryInboxTriageAdvisorTests.The_user_message_carries_only_the_fields_the_decision_lets_leave, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.AzureFoundryInboxTriageAdvisorTests.The_cards_are_asked_with_the_advice_prompt_and_the_item_and_its_context_as_json, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TriageAdvisorTests.An_item_with_a_photo]
-```
-
-The system SHALL send the model only the item's title, link, notes, kind, source, person, tags and repository ids, plus the titles, ids, repositories and statuses of open tasks and unprocessed items, the repositories and the lists.
-
-#### Scenario: An item with a photo
-
-- **Given** an unprocessed item with notes and an attached photo
-- **When** it is opened in triage
-- **Then** the request carries its notes and no attachment
-- **And** no closed task or archived item is in it
-
-### Requirement: Without Foundry no AI surface is shown
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.Without_the_advisor_no_ai_surface_is_drawn_and_the_suggestions_number_from_one, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriagePassTests.Let_AI_propose_the_rest_is_drawn_only_while_the_advisor_can_run]
-```
-
-The system SHALL show no AI card and no Let AI propose the rest when Foundry is not configured, and SHALL show the rule-based suggestions as it does with Foundry.
-
-#### Scenario: No deployment configured
-
-- **Given** Foundry is not configured
-- **When** the reader opens an item in triage
-- **Then** no AI card and no Let AI propose the rest are shown
-- **And** the item's suggestions are numbered from 1
-
-### Requirement: A failed call hides the cards
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests.A_failed_call_exposes_no_advice_and_is_not_asked_again, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests.A_call_that_throws_exposes_no_advice, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.AzureFoundryInboxTriageAdvisorTests.An_unreachable_endpoint_and_a_timeout_come_back_as_failed_results, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.AzureFoundryInboxTriageAdvisorTests.A_client_failure_comes_back_as_a_failed_result_carrying_the_clients_words]
-```
-
-The system SHALL show no AI card for an item whose model call failed and SHALL leave triage of that item otherwise unchanged.
-
-#### Scenario: The endpoint cannot be reached
-
-- **Given** Foundry is configured and its endpoint cannot be reached
-- **When** the reader opens an item in triage
-- **Then** the item is shown with its suggestions and its decisions but no AI card
-
-### Requirement: A Waiting for card asks who before it routes
-
-```meta
-type: requirement
-related: [.devbook/domain/inbox/features.md#ai-triage-cards, .devbook/domain/inbox/requirements.md#clarify-outcomes]
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxSomedayDoneNowTests.The_waiting_for_card_opens_the_dialog_filled_with_who_and_confirming_routes_it, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxSomedayDoneNowTests.Cancelling_the_dialog_the_waiting_for_card_opened_routes_nothing, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxSomedayDoneNowTests.Dismissing_the_waiting_for_card_hides_it_and_routes_nothing, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.AzureFoundryInboxTriageAdvisorTests.A_waiting_for_card_is_read_with_who_it_waits_on, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.AzureFoundryInboxTriageAdvisorTests.A_waiting_for_that_names_no_one_writable_is_dropped]
-```
-
-The system SHALL show a Waiting for card only when the model names who the item waits on, and SHALL take its main act by opening the Waiting for dialog filled with that name, routing nothing until the reader confirms.
-
-#### Scenario: Confirming the name
-
-- **Given** triage shows the card "Waiting on Sam the roofer" for an item
-- **When** the reader takes the card and confirms the name changed to "Sam Jones"
-- **Then** the item becomes a task waiting on "Sam Jones" with no follow-up date
-
-#### Scenario: Cancelling
-
-- **Given** the Waiting for card opened the dialog
-- **When** the reader cancels it
-- **Then** the item is still unprocessed and still shown
-
-#### Scenario: No one named
-
-- **Given** the model reads an item as Waiting for but names no one
-- **When** triage shows the item
-- **Then** no Waiting for card is shown
-
-### Requirement: Adding to an existing plan files each capture under the plan's tag
-
-```meta
-type: requirement
-tests: [unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogPlanSourceTests, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.A_plan_tag_is_written_on_every_entry_and_no_import_runs, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.A_plan_tag_reaches_the_target, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.A_plan_tag_that_is_not_a_tag_is_refused_before_the_target_is_asked, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.Adding_to_an_existing_plan_routes_each_member_with_the_plans_tag, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.One_undo_takes_back_everything_added_to_the_plan, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.A_refused_member_leaves_the_item_read_where_it_was, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.The_picker_lists_the_plans_and_choosing_one_adds_the_cards_items, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.With_no_plan_in_the_backlog_the_picker_says_so, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.A_member_decided_since_the_card_was_drawn_is_not_routed_again, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.A_member_that_throws_leaves_the_members_already_routed_undoable]
-```
-
-The system SHALL move a plan card's captures to the backlog under an open plan chosen at Add to an existing plan, each task wearing that plan's `+tag` without a plan import, and undo it as one decision.
-
-#### Scenario: Two captures join a plan
-
-- **Given** a plan card groups items A and B and the backlog holds the open plan `+launch`
-- **When** the reader adds them to `+launch`
-- **Then** A and B each become a task tagged `+launch`
-- **And** the plan's unstarted entries are untouched
-
-#### Scenario: Taken back
-
-- **Given** the reader added A and B to `+launch`
-- **When** they press u
-- **Then** both tasks are gone and A and B are open again
-
-#### Scenario: No plan yet
-
-- **Given** every plan in the backlog is done
-- **When** the reader opens Add to an existing plan
-- **Then** the picker says there are no plans yet and offers none
-
-## Merge into a task
-
-```meta
-type: requirements
-related: [.devbook/domain/inbox/features.md#merge-into-a-task]
-```
-
-### Requirement: Merging comments on the task and archives the capture
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.MergeIntoTaskTests.A_merge_hands_the_captures_title_link_and_notes_to_the_task_and_archives_it_as_the_tasks_duplicate, integration:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxMergeIntoTaskTests.The_captures_title_link_and_notes_land_on_the_task_as_one_comment_and_its_steps_are_kept]
-```
-
-The system SHALL add the capture's title, link and notes to the backlog task as a comment and archive the capture with its DuplicateOf naming that task.
-
-#### Scenario: Merging a duplicate
-
-- **Given** a card proposes a task for a capture with a link and notes
-- **When** the reader takes Merge into the task
-- **Then** the task gets a comment with the capture's title, link and notes
-- **And** the capture is archived as the task's duplicate
-
 ## Undo a decision
 
 ```meta
@@ -683,22 +494,6 @@ The system SHALL undo a move to the backlog by deleting its tasks only while non
 - **When** the reader undoes the move
 - **Then** the undo is refused with a sentence naming "Fix the scroll jump"
 - **And** the tasks and the item stay as they are
-
-### Requirement: Undoing a merge keeps the comment
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxUndoTests.A_merge_is_undone_by_restoring_the_capture_and_clearing_DuplicateOf, seam:dotnet:Backlog.Modules.Inbox.UnitTests.UndoDecisionTests.Restoring_a_merged_capture_clears_DuplicateOf_and_leaves_the_comment_on_the_task]
-```
-
-The system SHALL undo a merge by restoring the capture to the state it had before it and SHALL leave the comment the merge added on the task.
-
-#### Scenario: Merged by mistake
-
-- **Given** a capture was merged into a task
-- **When** the reader undoes the merge
-- **Then** the capture is open again with no DuplicateOf
-- **And** the task still carries the comment
 
 ### Requirement: An undone decision outlasts its sync echo
 
@@ -770,21 +565,6 @@ The system SHALL keep a decision whose undo failed on top of the session's histo
 - **Then** the sentence names A's started task and says 1 of 3 was undone
 - **And** only B stays on the history
 
-### Requirement: Undoing a plan takes back its untouched Roadmap Item
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Undoing_a_plan_with_a_project_note_takes_its_roadmap_item_back_too]
-```
-
-The system SHALL undo a Create plan by deleting its unstarted tasks and the Roadmap Item its project note laid out while nobody has changed that item, and SHALL leave the project note in the Brain.
-
-#### Scenario: Undoing a plan with a project note takes its roadmap item back too
-
-- **Given** a plan made from an item with Also start a project note ticked
-- **When** the reader undoes it before any of its tasks has started
-- **Then** its tasks and its Roadmap Item are gone
-
 ## Inbox zero
 
 ```meta
@@ -826,149 +606,6 @@ The system SHALL NOT show inbox zero while the Brain's inbox area holds a note t
 - **When** the pane redraws
 - **Then** the plain empty state is shown instead of "Inbox is clear"
 - **And** queue health reads "2 notes to file in the Brain"
-
-## AI triage pass
-
-```meta
-type: requirements
-related: [.devbook/domain/inbox/features.md#ai-triage-pass, .devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md]
-```
-
-### Requirement: The pass proposes a decision with a reason for every item
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriagePassTests.Pressing_it_opens_the_review_with_the_four_groups_and_their_reasons]
-```
-
-The system SHALL show on the review screen, for every unprocessed item of the slice the model placed, a proposed plan, duplicate, single route, list filing or archive, each with its reason.
-
-#### Scenario: Twelve items waiting
-
-- **Given** twelve unprocessed items and the model places ten of them
-- **When** the reader asks for the pass
-- **Then** the screen shows the ten proposals grouped as plans, duplicates, single routes, filings and archives, each with its reason
-
-### Requirement: Low-confidence proposals start unaccepted
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriagePassTests.Low_confidence_starts_unaccepted_and_toggling_changes_the_count_and_Apply, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriagePassTests.A_duplicate_below_the_threshold_starts_on_keep_both_and_an_item_target_offers_keep_the_other]
-```
-
-The system SHALL start a proposal whose confidence is below 0.6 unaccepted and every other proposal accepted.
-
-#### Scenario: A doubtful plan
-
-- **Given** the pass proposes one plan at confidence 0.9 and another at 0.4
-- **When** the review screen opens
-- **Then** the first plan reads Accepted and the second reads Accept
-
-### Requirement: Nothing changes until Apply
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriagePassTests.Discard_and_Back_put_the_pass_away_change_nothing_and_return_to_triage, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriagePassTests.Apply_runs_the_accepted_decisions_and_pushes_one_undo_step_each]
-```
-
-The system SHALL change no item, task or list until the reader presses Apply, and SHALL then take every accepted proposal and no other.
-
-#### Scenario: Discarding
-
-- **Given** the review screen shows ten accepted proposals
-- **When** the reader presses Discard
-- **Then** every item is as it was before the pass
-
-#### Scenario: Applying
-
-- **Given** ten proposals are shown and the reader turns two of them off
-- **When** they press Apply
-- **Then** the eight accepted proposals are taken and the two others' items are unchanged
-
-### Requirement: Items the model could not place go back to triage
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriagePassTests.Triage_them_puts_the_pass_away_and_opens_triage_on_a_left_over_item]
-```
-
-The system SHALL leave every item the model could not place unprocessed and offer it to triage from the review screen.
-
-#### Scenario: Two left over
-
-- **Given** the pass placed ten of twelve items
-- **When** the reader looks at the review screen
-- **Then** it says two items are left for them
-- **And** Triage them opens triage on the first of those two
-
-### Requirement: Apply takes each decision through its own act
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.TriagePassApplyTests.A_plan_routes_its_members_in_one_batch_under_a_plus_tag_built_from_its_title_with_its_repositories, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TriagePassApplyTests.Two_plans_go_as_two_batches_with_two_different_tags, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TriagePassApplyTests.A_merge_into_a_task_writes_the_comment_and_archives_the_capture_as_its_duplicate, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TriagePassApplyTests.A_single_route_assigns_its_repositories_then_routes, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TriagePassApplyTests.A_filing_moves_the_item_to_its_list_and_an_archive_archives, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TriagePassApplyTests.The_decisions_run_in_the_order_given]
-```
-
-The system SHALL apply each accepted proposal through its own act — a plan as one batch route under its own plan tag, a duplicate as a merge or archive — in the order the screen lists them.
-
-#### Scenario: Two plans
-
-- **Given** the reader accepted two plans
-- **When** they press Apply
-- **Then** the backlog receives two batches, each under a different plan tag that opens with its plan's name
-
-### Requirement: Each applied decision can be undone
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriagePassTests.Apply_runs_the_accepted_decisions_and_pushes_one_undo_step_each]
-```
-
-The system SHALL record every decision Apply takes as one step of the session's undo history.
-
-#### Scenario: Taking the last one back
-
-- **Given** Apply took a plan, a merge and an archive
-- **When** the reader presses U
-- **Then** the archive is taken back and the plan and the merge stay
-
-### Requirement: The first refusal stops Apply and is named
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.TriagePassApplyTests.The_first_refusal_stops_the_rest_names_the_item_and_leaves_what_landed, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriagePassTests.A_refusal_stops_the_rest_names_the_item_and_keeps_what_applied]
-```
-
-The system SHALL stop Apply at the first decision refused, keep every decision already taken, leave the rest untried and on the screen, and say which item was refused and why.
-
-#### Scenario: A merge refused in the middle
-
-- **Given** the backlog refuses the comment of a merge applied between a route and an archive
-- **When** Apply runs
-- **Then** the route stays while the archive is not tried
-- **And** the screen names the item it could not merge
-
-### Requirement: A Waiting for proposal applies with the name the reader leaves
-
-```meta
-type: requirement
-related: [.devbook/domain/inbox/features.md#ai-triage-pass, .devbook/domain/inbox/requirements.md#clarify-outcomes]
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriagePassTests.A_waiting_for_proposal_shows_who_for_the_reader_to_change_then_applies_and_undoes, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriagePassDraftTests.A_waiting_for_carries_the_name_the_reader_left_and_counts_only_while_it_can_be_written, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TriagePassApplyTests.Waiting_for_goes_through_the_route_w_takes_with_the_name_and_no_dates, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TriagePassApplyTests.A_waiting_for_with_no_name_stops_apply_and_names_the_item]
-```
-
-The system SHALL show each Waiting for proposal with who the item waits on in an editable field, leave it out of Apply while that name is blank, and apply it as **w** does with that name.
-
-#### Scenario: A name changed before Apply
-
-- **Given** the pass proposes Waiting for on "Sam" for an item
-- **When** the reader changes the name to "Sam the roofer" and presses Apply
-- **Then** the item becomes a task waiting on "Sam the roofer" with no follow-up date
-- **And** **u** takes it back
-
-#### Scenario: A name cleared
-
-- **Given** the pass proposes Waiting for on "Sam" and the reader clears the name
-- **When** the reader looks at the header
-- **Then** the field says to name who it waits on and Apply does not count the proposal
 
 ## Capture attachments
 
@@ -1158,7 +795,7 @@ pictures, and as a `document` when any of its files is not a picture.
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.AttachmentIntakeTests.Routing_hands_the_items_folder_to_the_task_as_its_attachment, seam:dotnet:Backlog.Modules.Inbox.UnitTests.AttachmentIntakeTests.Creating_a_plan_hands_the_items_folder_to_the_import_as_its_attachment, seam:dotnet:Backlog.Modules.Inbox.UnitTests.AttachmentIntakeTests.Routing_an_item_without_files_hands_on_no_attachment]
+tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.AttachmentIntakeTests.Routing_hands_the_items_folder_to_the_task_as_its_attachment, seam:dotnet:Backlog.Modules.Inbox.UnitTests.AttachmentIntakeTests.Routing_an_item_without_files_hands_on_no_attachment]
 ```
 
 Routing an item with attachments to Tasks SHALL give every task it creates the
@@ -1169,12 +806,6 @@ item's attachment folder as that task's attachment.
 - **Given** an item with a downloaded file, assigned to one repository
 - **When** the person routes it to Tasks
 - **Then** the new task's attachment is the item's attachment folder
-
-#### Scenario: Create plan
-
-- **Given** an item with a downloaded picture and a downloaded PDF
-- **When** the person creates a plan from it
-- **Then** every task the plan creates has the item's attachment folder as its attachment
 
 #### Scenario: No files
 
@@ -1524,55 +1155,6 @@ The system SHALL mark an item routed To Event, with the event's id, only once Ev
 - **Then** the item stays unrouted in the queue
 - **And** the person is told the event was not made
 
-## Create plan from an item
-
-```meta
-type: requirements
-related: [.devbook/domain/inbox/features.md#create-plan-from-an-item]
-```
-
-### Requirement: A project note is started only when asked
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.CreatePlanProjectNoteTests.Off_by_default_the_brain_is_not_asked_and_the_plan_goes_as_drafted, seam:dotnet:Backlog.Modules.Inbox.UnitTests.CreatePlanProjectNoteTests.On_the_note_goes_into_projects_titled_as_the_plan_with_the_items_notes_link_and_tag]
-```
-
-The system SHALL write a project note for Create plan only when Also start a project note is ticked, into the Brain's projects area, titled as the plan and naming the plan's tag.
-
-#### Scenario: Off by default the brain is not asked and the plan goes as drafted
-
-- **Given** an item with Also start a project note left off
-- **When** the reader creates a plan from it
-- **Then** the Brain is not asked and the plan goes as drafted
-
-#### Scenario: On the note goes into projects titled as the plan with the items notes link and tag
-
-- **Given** an item with Also start a project note ticked
-- **When** the drafter answers with the plan "Sync rewrite"
-- **Then** the Brain's projects area holds a note titled "Sync rewrite" that names the plan's tag
-
-### Requirement: A project note waits for a plan
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.CreatePlanProjectNoteTests.A_draft_that_is_not_a_plan_writes_no_note, seam:dotnet:Backlog.Modules.Inbox.UnitTests.CreatePlanProjectNoteTests.A_note_the_brain_refuses_leaves_tasks_unasked]
-```
-
-The system SHALL write the project note only once the drafter has answered with a plan, and SHALL leave Tasks unasked when the Brain refuses the note.
-
-#### Scenario: A draft that is not a plan writes no note
-
-- **Given** an item with Also start a project note ticked
-- **When** the drafter answers with something that is not a plan
-- **Then** no note is written
-
-#### Scenario: A note the brain refuses leaves tasks unasked
-
-- **Given** an item with Also start a project note ticked
-- **When** the Brain refuses the note
-- **Then** Tasks is not asked to import the plan
-
 ## Route a batch to Tasks
 
 ```meta
@@ -1714,111 +1296,6 @@ The system SHALL refresh the Tasks pane once after a batch is routed, however ma
 - **Given** five picked items
 - **When** they are routed as a batch
 - **Then** the Tasks pane reloads once and shows all their entries
-
-## Order a batch with the drafter
-
-```meta
-type: requirements
-related: [.devbook/domain/inbox/features.md#order-a-batch-with-the-drafter, .devbook/domain/inbox/domain.md#dependency-tier]
-```
-
-### Requirement: The drafter is asked only on the press
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Asking_the_AI_adds_its_order_as_switches_marked_inferred_and_confirm_routes_them, seam:dotnet:Backlog.Modules.Inbox.UnitTests.InferBatchOrderTests.The_batch_is_carried_in_the_draft_request_with_each_item_and_the_bare_tag, seam:dotnet:Backlog.Modules.Inbox.UnitTests.InferBatchOrderTests.One_routable_item_has_nothing_to_order_and_the_drafter_is_not_asked, seam:dotnet:Backlog.Modules.Inbox.UnitTests.InferBatchOrderTests.Create_plan_still_asks_about_one_item_with_no_batch]
-```
-
-The system SHALL make no model call about a batch until the reader presses Ask the AI to order, and one call per press.
-
-#### Scenario: Opening the panel
-
-- **Given** two picked items and a configured drafter
-- **When** the reader routes them and the panel opens
-- **Then** the drafter has not been asked
-- **And** only the stated dependencies are shown
-
-#### Scenario: Asking
-
-- **Given** the panel is open for two items
-- **When** the reader presses Ask the AI to order
-- **Then** the drafter is asked once, with both items and the batch's plan tag
-
-### Requirement: Without a drafter the ask says why it cannot run
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Ask_the_AI_to_order_is_shown_disabled_with_its_reason_when_no_drafter_is_configured, seam:dotnet:Backlog.Modules.Inbox.UnitTests.InferBatchOrderTests.Without_a_drafter_the_order_is_not_configured_and_nothing_is_read, seam:dotnet:Backlog.Modules.Inbox.UnitTests.InferBatchOrderTests.A_drafter_that_is_not_available_gives_its_own_reason]
-```
-
-The system SHALL show Ask the AI to order disabled, titled with the drafter's reason, when no drafter is available.
-
-#### Scenario: No drafter configured
-
-- **Given** no plan drafter is configured
-- **When** the reader opens the panel for two items
-- **Then** Ask the AI to order is shown disabled with the drafter's reason as its title
-
-### Requirement: An answer reaching outside the batch is refused whole
-
-```meta
-type: requirement
-tests: [unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.A_drafted_order_is_read_as_edges_between_the_items_and_tasks_is_not_asked, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.A_drafted_order_naming_a_repository_outside_the_batch_is_refused_whole, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.A_drafted_order_naming_an_entry_outside_the_batch_is_refused_whole, seam:dotnet:Backlog.Modules.Inbox.UnitTests.InferBatchOrderTests.The_panels_repositories_are_the_ones_the_answer_may_name, seam:dotnet:Backlog.Modules.Inbox.UnitTests.InferBatchOrderTests.An_answer_the_target_refuses_adds_nothing, seam:dotnet:Backlog.Modules.Inbox.UnitTests.InferBatchOrderTests.A_drafter_failure_comes_back_as_it_is, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.A_refused_order_is_named_in_the_panel_and_adds_no_switch]
-```
-
-The system SHALL offer none of the drafter's order, and say why in the panel, when its answer names a repository no batch item goes to, or an entry or `after:` outside the batch.
-
-#### Scenario: A made-up repository
-
-- **Given** a batch of two items routed to `acme/api`
-- **When** the drafter's answer names `acme/web`
-- **Then** no dependency is added and the panel says the order names a repository outside this batch
-
-#### Scenario: A made-up item
-
-- **Given** a batch of two items
-- **When** the drafter's answer puts one after an id that is not in the batch
-- **Then** no dependency is added and the panel says the order names an entry that is not in this batch
-
-#### Scenario: Nothing is imported
-
-- **Given** a batch of two items
-- **When** the drafter's answer is read
-- **Then** Tasks is not asked and no entry exists until the reader confirms
-
-### Requirement: Inferred dependencies are proposals a person can turn off
-
-```meta
-type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxRouteDraftTests.The_drafters_dependencies_are_added_on_after_the_stated_ones_and_never_twice, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxRouteDraftTests.An_ask_that_adds_nothing_or_is_refused_says_so_and_confirm_waits_while_it_is_out, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Asking_the_AI_adds_its_order_as_switches_marked_inferred_and_confirm_routes_them, seam:dotnet:Backlog.Modules.Inbox.UnitTests.InferBatchOrderTests.Each_edge_read_back_is_an_inferred_dependency_on_the_other_item]
-```
-
-The system SHALL add each dependency the drafter infers between two batch items as a switch marked AI-inferred and on, never add one the panel shows between them, and route only the switches left on.
-
-#### Scenario: A new dependency
-
-- **Given** the panel shows no dependency between A and B
-- **When** the drafter puts B after A
-- **Then** an AI-inferred switch putting B after A is on
-- **And** Confirm routes B with `after:` A
-
-#### Scenario: One the item already states
-
-- **Given** the panel puts B after A because B's notes link to A's source
-- **When** the drafter also puts B after A
-- **Then** the panel still shows one switch for that pair, the stated one
-
-#### Scenario: Turned off
-
-- **Given** an AI-inferred switch putting B after A
-- **When** the reader turns it off and confirms
-- **Then** B is routed with no `after:` A
-
-#### Scenario: While the ask is out
-
-- **Given** the reader has pressed Ask the AI to order
-- **When** the drafter has not answered yet
-- **Then** Confirm is disabled until it does
 
 ## Route to Brain
 
@@ -2138,7 +1615,7 @@ type: requirement
 tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.JournalNoteTests.A_journal_never_shows_in_the_queue, seam:dotnet:Backlog.Modules.Inbox.UnitTests.JournalNoteTests.A_journal_is_never_waiting_for_triage]
 ```
 
-The desktop SHALL keep an item of kind journal out of the Inbox queue and out of AI triage.
+The desktop SHALL keep an item of kind journal out of the Inbox queue and out of triage.
 
 #### Scenario: After the desktop syncs a journal
 
@@ -2291,11 +1768,11 @@ The phone SHALL offer an Android home-screen Journal widget whose tap opens the 
 
 ```meta
 type: requirements
-related: [.devbook/domain/capture/features.md#meeting-recording, .devbook/domain/inbox/features.md#notes-on-the-phone, .devbook/arc42/06-runtime-view.md#meeting-recording, .devbook/arc42/adr/0048-meeting-audio-is-recorded-as-aac-in-an-adts-stream.md, .devbook/arc42/adr/0049-the-desktop-transcribes-a-meeting-recording-through-foundry-then-removes-the-audio.md]
+related: [.devbook/domain/capture/features.md#meeting-recording, .devbook/domain/inbox/features.md#notes-on-the-phone, .devbook/arc42/06-runtime-view.md#meeting-recording, .devbook/arc42/adr/0048-meeting-audio-is-recorded-as-aac-in-an-adts-stream.md, .devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md]
 ```
 
 > What a meeting recording on a phone note promises, on the phone and on the
-> desktop that transcribes it
+> desktop that keeps it
 > ([Meeting recording](../capture/features.md#meeting-recording)).
 
 ### Requirement: A note takes AAC audio files
@@ -2404,201 +1881,21 @@ The phone SHALL save a recording whose note was deleted on the desktop while it 
 - **When** the reader presses Stop after the phone pulls the note's deletion
 - **Then** the phone Inbox holds a new note "Recording · <date>" with the recording on it
 
-### Requirement: A downloaded recording is transcribed once per file
+### Requirement: Each recording row shows Transcribe disabled
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.A_pulled_note_with_a_recording_is_handed_to_the_queue, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.The_audio_sent_is_the_file_as_it_lies_with_its_type, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.A_sha256_already_transcribed_is_never_sent_again, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.A_recording_not_yet_downloaded_and_a_photo_are_not_sent, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.A_picked_audio_file_is_not_sent_and_stays_on_the_note, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.Only_a_recorder_name_with_a_recording_type_is_a_recording, unit:dotnet:Backlog.Desktop.UI.UnitTests.RecordingNamesAreInboxRecordingsTests.Every_name_the_recorder_gives_is_a_recording_on_the_desktop, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.An_archived_note_is_not_written]
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.A_downloaded_recording_on_a_note_plays_in_its_row
 ```
 
-The desktop SHALL send each downloaded recording the app made, on a note that is not archived, to transcription with no press, and never send a file whose sha256 it has already transcribed.
+The desktop SHALL show a Transcribe button on each recording row, disabled with the reason "No transcription service is set up", and SHALL NOT transcribe a recording when it downloads.
 
-#### Scenario: A note arrives with a recording
+#### Scenario: A meeting arrives with its recording
 
-- **Given** a desktop with Foundry configured
-- **When** it pulls a note whose recording then downloads
-- **Then** the desktop sends that file, as it lies and with its type, to transcription
-
-#### Scenario: The same file comes back
-
-- **Given** a recording whose sha256 the desktop has already transcribed
-- **When** a note names that file again, after a re-sync or a restart
-- **Then** the desktop sends nothing
-
-#### Scenario: A file that is not ready or not audio
-
-- **Given** a note holding a photo and a recording still downloading
-- **When** the desktop takes up the note
-- **Then** it sends neither
-
-#### Scenario: A picked audio file
-
-- **Given** a note holding "standup.m4a", an audio file the reader picked onto it
-- **When** the desktop takes up the note
-- **Then** it sends nothing
-- **And** the file stays on the note
-
-#### Scenario: An archived note
-
-- **Given** an archived note with a downloaded recording
-- **When** the desktop takes up the note
-- **Then** it sends nothing and writes nothing
-
-### Requirement: A long M4A recording is transcribed in five-minute parts
-
-```meta
-type: requirement
-tests: [unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.AzureFoundryInboxRecordingTranscriberTests.A_long_m4a_recording_goes_out_in_five_minute_parts_with_offsets_and_running_prompts, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.AzureFoundryInboxRecordingTranscriberTests.An_m4a_that_cannot_be_read_fails_with_a_reason_and_sends_nothing, unit:dotnet:Backlog.Infrastructure.AzureFoundry.UnitTests.Mp4AacReaderTests.A_classic_m4a_written_from_adts_reads_back_frame_for_frame, unit:dotnet:Backlog.Infrastructure.AzureFoundry.UnitTests.Mp4AacReaderTests.A_fragmented_m4a_reads_its_frames_from_every_fragment_in_order, unit:dotnet:Backlog.Infrastructure.AzureFoundry.UnitTests.Mp4AacReaderTests.A_cut_off_fragmented_file_reads_up_to_its_last_whole_frame, unit:dotnet:Backlog.Infrastructure.AzureFoundry.UnitTests.Mp4AacReaderTests.A_fragmented_m4a_is_cut_into_parts_with_offsets_from_its_timescale, integration:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.Sqlite.TranscribeLongRecordingTests.A_40_minute_recording_from_the_browser]
-```
-
-The desktop SHALL transcribe an M4A recording of any length in parts of at most 5 minutes, as it does an AAC one.
-
-#### Scenario: A 40-minute recording from the browser
-
-- **Given** a note holding a 40-minute "Recording · <duration>" as one downloaded M4A file
-- **When** the transcription answers
-- **Then** `## Transcript` holds the text from start to end, headed by an offset about every five minutes
-
-### Requirement: The transcript and summary are appended to the note as it stands
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.A_downloaded_recording_is_appended_as_transcript_and_summary_and_removed_from_the_note, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.An_edit_made_while_the_recording_was_out_is_kept_under_the_transcript, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.Appending_a_transcript_never_replaces_the_body_and_a_second_call_changes_nothing, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.Sections_already_in_a_body_saved_with_crlf_are_not_appended_again]
-```
-
-The desktop SHALL append a recording's transcript under `## Transcript` and its summary, with the action items as `- [ ]` lines, under `## Summary` to the note body as it stands when the transcription answers, never replacing that body.
-
-#### Scenario: A recording is transcribed
-
-- **Given** a note whose body reads "Agenda: budget." and a downloaded recording on it
-- **When** the transcription answers
-- **Then** the body reads "Agenda: budget." followed by `## Transcript` with the timestamped text and `## Summary` with the summary and its `- [ ]` action items
-
-#### Scenario: The note was edited while the recording was out
-
-- **Given** a recording sent to transcription
-- **When** a phone edit to the note's body arrives before the transcription answers
-- **Then** the sections are appended under the edited body
-
-#### Scenario: The sections are already there
-
-- **Given** a note body that already holds a recording's sections, saved with either line ending
-- **When** the desktop writes those sections again
-- **Then** the body is unchanged
-
-### Requirement: A rolled-over recording is written in part order
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.A_rolled_over_recordings_second_file_appends_as_part_2, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.A_first_file_that_fails_holds_back_the_second_so_the_parts_keep_their_order]
-```
-
-The desktop SHALL write a note's recordings in the note's order, the second under `## Transcript (part 2)` and `## Summary (part 2)` and so on, and write no recording before an earlier one is written.
-
-#### Scenario: Two files of one meeting
-
-- **Given** a note holding "Recording" and "Recording · part 2", both downloaded
-- **When** the desktop transcribes them
-- **Then** the body holds `## Transcript` and `## Summary` before `## Transcript (part 2)` and `## Summary (part 2)`
-- **And** neither file is left on the note
-
-#### Scenario: The first file fails
-
-- **Given** a note whose first of two recordings fails to transcribe
-- **When** the desktop takes up the note
-- **Then** the second is not sent
-- **And** both files stay on the note
-
-### Requirement: The recording leaves the note once its transcript is written
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.A_downloaded_recording_is_appended_as_transcript_and_summary_and_removed_from_the_note, seam:dotnet:Backlog.Modules.Sync.UnitTests.AttachmentStoreHandlerTests.A_note_edit_that_drops_a_file_releases_that_file_once_it_lands]
-```
-
-The desktop SHALL remove a recording from its note in the same save that appends its sections, and push the note without it.
-
-#### Scenario: The transcript is written
-
-- **Given** a recording whose sections the desktop has just appended
-- **When** the note is saved
-- **Then** the note no longer names the recording and waits to push
-- **And** once the push lands, the sync service releases the file from the attachment store
-
-### Requirement: A failed transcription changes nothing
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.A_failed_transcription_leaves_the_body_and_the_file_and_counts_one_attempt, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.A_failed_write_counts_an_attempt_and_marks_nothing_transcribed_so_the_next_start_tries_again, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.A_file_that_cannot_be_read_counts_an_attempt, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.Nothing_is_sent_or_counted_while_foundry_is_not_configured, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.A_recording_not_yet_downloaded_counts_no_attempt, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.A_save_refused_for_access_counts_an_attempt_too, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.A_failure_that_cannot_be_counted_leaves_the_outcome_as_it_was, integration:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.FileInboxTranscriptionRecordsTests.A_failure_is_counted_per_sha256_and_kept_after_a_restart_with_its_last_reason, integration:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.FileInboxTranscriptionRecordsTests.An_unreadable_failures_file_finds_nothing_and_is_not_overwritten]
-```
-
-When a recording cannot be transcribed or saved, the desktop SHALL leave the note body and file unchanged, count a failed attempt for its sha256, and retry on the next pull or start.
-
-#### Scenario: The transcription fails
-
-- **Given** a note whose body reads "Agenda." and a downloaded recording on it
-- **When** the transcription fails
-- **Then** the body still reads "Agenda." with the recording on the note
-- **And** one failed attempt is counted for the recording
-
-#### Scenario: The save fails
-
-- **Given** a recording the transcription answered
-- **When** saving the note fails
-- **Then** its sha256 is not marked transcribed
-- **And** a failed attempt is counted
-
-#### Scenario: Foundry is not configured
-
-- **Given** a desktop without Foundry configured
-- **When** a note with a downloaded recording arrives
-- **Then** nothing is sent
-- **And** no attempt is counted
-
-### Requirement: A recording that failed three times waits for Retry
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.After_the_third_failure_the_recording_is_not_sent_again, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.A_recording_waiting_for_retry_still_holds_back_the_files_after_it, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.The_inbox_shows_a_transcription_failure_only_once_it_waits_for_retry, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.Retry_clears_the_failure_record_and_queues_the_note_so_the_recording_is_sent_again, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.Retry_on_a_file_the_note_does_not_have_is_refused, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.Retry_that_cannot_clear_the_failure_record_answers_a_failure_rather_than_throwing, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.A_success_removes_the_failure_record, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.A_recording_that_failed_to_transcribe_three_times_says_why_and_retry_sends_it_again, integration:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.FileInboxTranscriptionRecordsTests.A_cleared_failure_is_gone_and_clearing_none_changes_nothing]
-```
-
-After a recording's third failed attempt, the desktop SHALL stop sending it, show on the note's recording row that transcription failed with the last reason, and send it again only after the reader presses Retry.
-
-#### Scenario: The third failure
-
-- **Given** a recording that has failed twice
-- **When** its transcription fails a third time
-- **Then** the note's recording row says transcription failed and why
-- **And** the next pull and the next start send nothing
-
-#### Scenario: Retry
-
-- **Given** a recording whose row shows that transcription failed
-- **When** the reader presses Retry
-- **Then** the desktop sends the recording again on its next take-up of the note
-- **And** a success appends the sections and removes the file as for any recording
-
-### Requirement: A note that lost its transcript is repaired
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.A_phone_edit_that_dropped_the_sections_and_named_the_file_again_is_repaired, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.A_repaired_note_that_is_already_whole_is_left_alone, seam:dotnet:Backlog.Modules.Inbox.UnitTests.TranscribeRecordingsTests.A_sha256_already_transcribed_is_never_sent_again]
-```
-
-When a note names a recording whose sha256 the desktop has already transcribed, the desktop SHALL append the sections it kept for that sha256 where the body lacks them and remove the file again, without sending it.
-
-#### Scenario: A phone edit undoes the transcript
-
-- **Given** a recording the desktop transcribed and removed
-- **When** a phone edit without the sections names the file again
-- **Then** the body is the edited text followed by the kept sections
-- **And** the file is gone from the note without being sent again
-
-#### Scenario: The note is already whole
-
-- **Given** a note holding its sections and no longer naming the recording
-- **When** the desktop takes up the note again
-- **Then** the note is left as it is
+- **Given** a meeting whose recording the desktop has just downloaded
+- **When** the reader opens the item
+- **Then** the recording's row plays it and stays on the note
+- **And** its Transcribe button is disabled with the reason "No transcription service is set up"
 
 ## Notes on the desktop
 

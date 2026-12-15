@@ -1,13 +1,13 @@
 # ADR 0052: The app may write links into a Brain note and move a finished project note to the archive
 
 ```meta
-date: 2026-11-11
-related: [".devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md", ".devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md", ".devbook/domain/brain/features.md#bi-directional-linking", ".devbook/domain/brain/features.md#capture-into-the-brain", ".devbook/domain/brain/domain.md#cross-linking", ".devbook/domain/brain/domain.md#task-link", ".devbook/domain/brain/domain.invariants.md#cross-linking", ".devbook/domain/work/domain.plan.md#roadmap-tag"]
+date: 2026-12-15
+related: [".devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md", ".devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md", ".devbook/domain/brain/features.md#bi-directional-linking", ".devbook/domain/brain/features.md#capture-into-the-brain", ".devbook/domain/brain/domain.md#cross-linking", ".devbook/domain/brain/domain.md#task-link", ".devbook/domain/brain/domain.invariants.md#cross-linking", ".devbook/domain/work/domain.plan.md#roadmap-tag", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
 ```
 
 The app may add a link to an existing Brain note. It appends a task id to the
-note's `tasks` field, or a Roadmap Tag to its `roadmap` field, and changes
-nothing else in the file. On the person's press, it may also move a finished
+note's `tasks` field and changes nothing else in the file. Since ADR 0083 it writes
+no Roadmap Tag: Plan this project, its only writer, is removed. On the person's press, it may also move a finished
 project note into the Brain's archive area, without changing the file.
 
 ## Status
@@ -78,9 +78,7 @@ Doing that by hand means leaving the app.
 ```mermaid
 flowchart LR
     T["Create task from a note"] --> L["Link writer"]
-    P["Plan this project"] --> L
     L -->|"append a task id"| F1["tasks field"]
-    L -->|"append a Roadmap Tag"| F2["roadmap field"]
     L -->|"meta missing or unparsable"| R["Refused, nothing written"]
     D["Plan done, the person presses Archive"] --> M["Move the file to the archive area"]
     C["Capture, To Brain, capture_note"] --> W["IBrainNoteWriter: create only"]
@@ -91,9 +89,10 @@ flowchart LR
 ```meta
 ```
 
-The app may append a task id to a note's `tasks` field. It may append a
-[Roadmap Tag](../../domain/work/domain.plan.md#roadmap-tag) to the note's `roadmap`
-field. Both fields sit in the note's top `meta` block.
+The app may append a task id to a note's `tasks` field, in the note's top `meta`
+block. It no longer appends a
+[Roadmap Tag](../../domain/work/domain.plan.md#roadmap-tag) to the `roadmap` field
+(ADR 0083); the person still may.
 
 The app only appends. It never removes, reorders or rewrites a value already in
 either list. When a field is missing, the app adds it as the last line of the
@@ -199,6 +198,7 @@ Look for tests that show these behaviours:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-15 | The link writer no longer appends a Roadmap Tag; only the `tasks` list is written. | ADR 0083 removed Plan this project, the tag's only writer. |
 | 2026-11-11 | Proposed: the app appends to a note's `tasks` and `roadmap` lists, and moves a finished project note to the archive. | Picking up a note into a task or plan needs the link at the note's end too (Q1, C15, 2026-10-29; archive move, 2026-11-09). |
 | 2026-11-11 | §5 built: the offer toast, the move with its Knowledge Ref repointed, and the weekly review's list. | Backlog plan entry `archive-project-note` of `gtd-para`. |
 | 2026-12-03 | §2 to §4 moved to the [Cross-Linking invariants](../../domain/brain/domain.invariants.md#cross-linking). | Local ADRs record architecture only. |

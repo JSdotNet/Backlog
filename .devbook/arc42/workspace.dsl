@@ -60,7 +60,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         !include c4/generated/containers.dsl
 
         !element backlog.desktop {
-            shell = component "Shell" "Hosts the panes, the settings screen and the Ask AI panel, and decides which areas are offered." "Blazor"
+            shell = component "Shell" "Hosts the panes and the settings screen, and decides which areas are offered." "Blazor"
             capture = component "Capture" "Source monitors for YouTube channels, website feeds and import manifests, delivering into the inbox." "Class Library, Razor Class Library" "Core"
             calendar = component "Calendar" "The Calendar view, which owns no data and draws the Tasks, Plans and Events layers on its days." "Class Library, Razor Class Library" "Composition"
             brain = component "Brain" "The personal notes folder, read as a devbook beside the repositories." "Razor Class Library" "Core"
@@ -79,7 +79,6 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         !element backlog.cloud {
             gateway = component "API Gateway & Auth" "Minimal REST surface, device sessions and rate limiting." "ASP.NET Core"
             syncService = component "Sync Service" "The only domain-aware service: stores sync state and serves the delta feeds." "ASP.NET Core"
-            transcription = component "Dictation Transcription" "Relays dictation audio to Foundry and keeps none of it." "ASP.NET Core"
             webhookReceiver = component "GitHub Webhook Receiver" "Validates and forwards GitHub webhook events; not built." "ASP.NET Core"
             notificationService = component "Notification Service" "Tells a device to pull notifications, and carries no document itself." "Web PubSub, Notification Hubs"
         }
@@ -96,7 +95,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
             outbox = component "Outbox" "Everything the phone sends, oldest first with backoff, by kind; keeps the outbox and the inbox cache." "Class Library"
             storage = component "Device Storage" "The generic view store: a <prefix>_view table and cursor per view, created additively." "SQLite"
             appUpdate = component "App Update" "Checks GitHub Releases for a newer APK and installs it on the person's tap." "Class Library"
-            services = component "Device Services" "The sync and transcription clients, dictation, the share target, and the launch and capture requests." "Class Library"
+            services = component "Device Services" "The sync client, on-device dictation, the share target, and the launch and capture requests." "Class Library"
             platform = component "Android Head" "The Keystore device key, speech, the recorder, the attachment picker, the share target and the APK installer." ".NET MAUI"
         }
 
@@ -124,7 +123,6 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         }
 
         group "AI" {
-            azureFoundry = softwareSystem "Azure AI Foundry" "Chat, plan drafting, triage advice and dictation transcription." "External"
             claude = softwareSystem "Claude" "Usage and cost reporting." "External"
             codingAgents = softwareSystem "Coding Agents" "Claude Code and Copilot sessions on this PC." "External"
             herdr = softwareSystem "herdr" "The terminal workspace on this PC that runs Claude Code sessions in tabs and hosts the Backlog plugin's mods and layout." "External"
@@ -203,8 +201,6 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.desktop.work -> github "Syncs issues as linked tasks" "HTTPS / gh CLI"
         backlog.desktop.work -> specManager "Links backlog items as tasks" "HTTPS, OAuth"
         backlog.desktop.repositories -> github "Reads pull requests, checks and reviews; sends merge commands" "HTTPS / gh CLI"
-        backlog.desktop.inbox -> azureFoundry "Drafts plans and advises triage" "HTTPS, optional"
-        backlog.desktop.shell -> azureFoundry "Answers Ask AI questions" "HTTPS, optional"
         backlog.desktop.events -> azureMaps "Looks up addresses and loads map tiles" "HTTPS"
         backlog.desktop.insights -> appInsights "Reads telemetry signals" "HTTPS"
         backlog.desktop.insights -> claude "Reads usage and cost" "HTTPS, optional"
@@ -275,10 +271,8 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         # --- cloud ---------------------------------------------------------------
 
         backlog.cloud.gateway -> backlog.cloud.syncService "Routes requests"
-        backlog.cloud.gateway -> backlog.cloud.transcription "Routes dictation audio"
         backlog.cloud.syncService -> backlog.cloudDb "Reads and writes sync state" "TCP"
         backlog.cloud.syncService -> backlog.attachments "Uploads and downloads, owner-prefixed" "Blob SDK"
-        backlog.cloud.transcription -> azureFoundry "Transcribes dictation audio" "HTTPS"
         github -> backlog.cloud.webhookReceiver "Delivers webhooks; not built" "HTTPS"
         backlog.cloud.webhookReceiver -> backlog.cloud.syncService "Forwards the event"
         backlog.cloud.syncService -> backlog.cloud.notificationService "Asks for a nudge"

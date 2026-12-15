@@ -323,9 +323,9 @@ The system SHALL compare a provider's spend this month with its spend over the s
 
 #### Scenario: Each spend tile compares with the same days of last month where there is a figure
 
-- **Given** Anthropic and Azure AI Foundry both reported spend last month
+- **Given** Anthropic and Copilot both reported spend last month
 - **When** the Overview shows spend this month
-- **Then** each of their lines carries its own comparison
+- **Then** each line with a figure for the same days of last month carries its own comparison
 
 ## What needs you
 
@@ -486,7 +486,7 @@ The system SHALL show each spend provider's spend on its own wherever the dashbo
 
 #### Scenario: Cost for several providers is one clause each
 
-- **Given** Anthropic and Azure AI Foundry both reported spend this month
+- **Given** Anthropic and Copilot both reported spend this month
 - **When** the person opens the Cost tab
 - **Then** the headline gives one clause per provider in its own currency
 
@@ -795,69 +795,3 @@ The system SHALL read a plan as having no pace only when none of its parts with 
 - **Given** a plan's parts run at 8 points a week in app and 4 in site
 - **When** the Tasks tab shows the plan's outlook
 - **Then** it reads "app 8, site 4 points a week"
-
-## Asking AI about a part
-
-```meta
-type: requirements
-related: [.devbook/domain/insights/features.md#asking-ai-about-a-part]
-```
-
-> What a part's Ask AI control begins and when it is shown.
-
-### Requirement: A part's Ask AI begins a question naming the part
-
-```meta
-type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_dashboard_parts_ask_ai_opens_the_panel_on_the_dashboard_with_a_question_naming_the_part, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_dashboard_parts_ask_ai_clears_an_earlier_answer, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_dashboard_parts_ask_ai_ends_an_ask_in_flight, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPartFrameTests]
-```
-
-The system SHALL open the assistant on Insights with the question begun `About the "<part>" chart: ` when the person presses an Insights part's Ask AI.
-
-#### Scenario: Asking about the Throughput part
-
-- **Given** the assistant is switched on and the dashboard is open
-- **When** the person presses Ask AI on the Throughput part
-- **Then** the assistant opens on Insights with the question `About the "Throughput" chart: ` for the person to finish
-
-#### Scenario: An answer from an earlier question is on screen
-
-- **Given** the assistant shows an answer to an earlier question
-- **When** the person presses Ask AI on the Throughput part
-- **Then** the earlier answer is cleared and the question begins `About the "Throughput" chart: `
-
-### Requirement: No part offers Ask AI while the assistant is off
-
-```meta
-type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.No_dashboard_part_offers_ask_ai_while_the_assistant_is_off, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPartFrameTests.Without_a_handler_cascaded_the_frame_draws_no_ask_ai]
-```
-
-The system SHALL show no Ask AI control on any dashboard part while the AI assistant is switched off.
-
-#### Scenario: The assistant is switched off
-
-- **Given** the AI assistant is switched off
-- **When** the person opens the dashboard
-- **Then** no part shows an Ask AI control
-
-### Requirement: The assistant reads every tab's figures
-
-```meta
-type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsAiContentSourceTests.The_figures_of_every_tab_come_first_one_line_each_in_a_fixed_order, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsAiContentSourceTests.An_unavailable_insight_is_a_line_saying_so_and_the_others_are_still_sent]
-```
-
-The system SHALL give the assistant one line of figures for every part on every tab, whichever part's Ask AI the person pressed.
-
-#### Scenario: The figures of every tab come first one line each in a fixed order
-
-- **Given** the assistant is switched on
-- **When** the person asks about the Throughput part
-- **Then** the assistant reads a line for every part of every tab
-
-#### Scenario: An unavailable insight is a line saying so and the others are still sent
-
-- **Given** the spend could not be read
-- **When** the person asks about the Throughput part
-- **Then** the assistant reads the spend's reason beside every other part's figures

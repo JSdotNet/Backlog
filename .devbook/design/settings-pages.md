@@ -136,7 +136,7 @@ It is text, not a pill.
 | Page | Badge |
 |---|---|
 | Features | On over total, `9/19` |
-| AI providers | Providers set up over the providers the page offers, `2/3`; `1/1` or `0/1` with usage metrics off |
+| AI providers | Providers set up over the providers the page offers, `1/2`; `Off` with usage metrics off, as a page whose feature is off |
 | Repositories, GitHub accounts | The count, zero included |
 | Storage & backup | None |
 | Inbox | Routing rules, zero included |
@@ -183,7 +183,7 @@ without rendering a page.
   leaves undrawn is not declared while that feature is off, so the search never
   lists it and its `#card-<slug>` address names nothing. With usage metrics off,
   the AI providers page declares neither *Claude usage API* nor *GitHub usage
-  API*. With the AI assistant off it does not declare *Azure Foundry AI*.
+  API*.
 - A switched-off page is matched on its title alone: it draws only the note, so
   none of its cards is there to reveal.
 - While the search has text, a matched page lists the matched cards under its
@@ -232,7 +232,7 @@ related: [".devbook/design/typography-and-layout.md#type-scale"]
 
 A page whose state is a few figures shows them first, as a row of the shared
 figure tile before any card. Features has two tiles: Turned on, and Unfinished
-and on. AI providers has one tile per AI provider, and the Backup card shows
+and on. AI providers has one tile per AI provider, Claude usage and GitHub Copilot usage, and the Backup card shows
 its figures in a grid of tiles.
 
 - A figure MUST be the shared figure tile; a page MUST NOT draw a figure in a

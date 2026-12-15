@@ -858,7 +858,7 @@ Review surface: storybook → *Task list* → **Task card**.
 related: [".devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md", ".devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md", ".devbook/design/color-scheme.md#the-brains-accent", ".devbook/domain/brain/features.md#brain-scope", ".devbook/domain/brain/features.md#lobes-atlas", ".devbook/domain/work/features.goals.md#the-goals-view", ".devbook/domain/work/features.goals.md#the-weekly-review", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/design/design-principles.md#low-chrome-content-first", ".devbook/design/typography-and-layout.md#iconography", ".devbook/design/accessibility.md#iconography-accessibility", ".devbook/design/interaction-guidelines.md#popover-button", ".devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md#4-any-surface-pops-out-as-often-as-asked", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/design/component-libraries.md"]
 ```
 
-The desktop shell's header is three regions in reading order, each answering one
+The desktop shell's header is two regions in reading order, each answering one
 question. Below it the workspace shows one **main view** or a **takeover**, as
 local [ADR 0022](../arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md)
 decides; any surface can also open in its own window, as local
@@ -868,7 +868,6 @@ decides; any surface can also open in its own window, as local
 |---|---|---|
 | Navigation | What am I looking at, over which repositories? | Left to right: **Inbox**, **Weekly review** (while its flag is on), the view switch, the repository scope, **Devbook**, **Calendar**, **Changes**, **Events** (while its flag is on), the Sessions group, the remaining takeovers. |
 | Status | How is the workspace doing? | The GitHub check, only while a task view, Tasks or Board, is on screen. |
-| Utilities | What cuts across all of it? | **Ask AI**, while an area has something to ask about. |
 
 - **Repository scope:** a fused group of chips led by the **Brain** chip; see
   `#focus-and-selection`, *Modifier-click scope*. The repository chips follow
@@ -876,11 +875,9 @@ decides; any surface can also open in its own window, as local
   repository is configured (local ADR 0027).
   - It sits in the navigation row but is not a destination: it filters what the
     views show, which is why it follows the view switch.
-- **Status:** ambient, the quietest region. Its auto margin carries it and the
-  utilities to the right edge.
-- **Utilities:** **Ask AI** is the one accented control in the header. The
-  **Settings** gear is not in the header: it closes the footer band (*The gear
-  holds the occasional switches*).
+- **Status:** ambient, the quietest region. Its auto margin carries it to the
+  right edge. The **Settings** gear is not in the header: it closes the footer
+  band (*The gear holds the occasional switches*).
 
 Besides the repository scope, the navigation region holds three kinds of
 control, and each MUST look and act as its kind:
@@ -1028,7 +1025,7 @@ control, and each MUST look and act as its kind:
     links, since the keyboard still reorders and links.
   - The main window keeps its layout at every width.
 - **Takeovers are exclusive:** the pressed states take the place of
-  `aria-expanded`. Ask AI keeps `aria-expanded`, because it is a disclosure.
+  `aria-expanded`.
 - **The filter bar is the task views':**
   - Those views share the Tasks pane (ADR 0022 §1).
   - The Calendar carries no filter bar and no open task (local ADR 0056 §4).
@@ -1041,9 +1038,8 @@ control, and each MUST look and act as its kind:
   - The Roadmap view carries its own Planning heading row instead, and Goals
     carries its own iteration choice.
 - **A control acts on what is on screen:** the GitHub check renders only beside
-  a task view, and Ask AI only with an area to ask about. While the Calendar
-  shows, no task list is on screen, so there is no GitHub check and Ask AI has
-  no Tasks area. The view switch, the Calendar tab, the Inbox and Devbook toggles, the takeover groups and the repository scope stay on
+  a task view. While the Calendar shows, no task list is on screen, so there is
+  no GitHub check. The view switch, the Calendar tab, the Inbox and Devbook toggles, the takeover groups and the repository scope stay on
   every screen, since they are the way to everything else.
 - **The shell reopens where it was left:** this includes after Settings and
   back. The scope comes back in its order, so the anchor is still first and Brain

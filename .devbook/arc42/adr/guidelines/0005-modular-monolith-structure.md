@@ -75,7 +75,7 @@ stable contract, not before.
   `Infrastructure`, a flat `src/` stops being readable.
 - **`src/Infrastructure/` is a fifth top-level folder** the organization's layout
   does not name. It holds the context-free technology projects — Sqlite, Cosmos,
-  FileSystem, GitHub, Claude, Copilot, AzureFoundry, Web and the MCP host — that the
+  FileSystem, GitHub, Claude, Copilot, Web and the MCP host — that the
   modules' `.Adapters` projects are written over. One `.Adapters` project per module
   stands where the organization has one `Data.<Provider>` project per module and
   provider. See [0014](0014-persistence-and-repository-boundaries.md) and local ADR 0074.

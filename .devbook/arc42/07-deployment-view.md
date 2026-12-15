@@ -166,7 +166,7 @@ sequenceDiagram
 ## Cloud Deployment (Azure)
 
 ```meta
-related: [".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/tech/cloud.md#azure-notification-hubs", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
+related: [".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/tech/cloud.md#azure-notification-hubs", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
 ```
 
 The optional cloud service runs in Azure as a single-region, low-cost footprint sized for sync coordination and webhook forwarding.
@@ -179,7 +179,6 @@ The optional cloud service runs in Azure as a single-region, low-cost footprint 
 - **Notification Hubs:** the service uses SAS Send and Manage keys. The hub reaches Firebase Cloud Messaging over FCM v1, which delivers a data-only push to the mobile app.
 - **Pull now:** Web PubSub tells the desktop to pull.
 - **GitHub:** webhook events arrive at the service.
-- **Azure AI Foundry:** the service's managed identity reaches `backlog-foundry` and its `gpt-4o-transcribe` deployment as Cognitive Services OpenAI User.
 
 Deployment considerations:
 
@@ -210,20 +209,6 @@ Deployment considerations:
 - **Two Notification Hubs keys, because that service takes no identity** *(local
   ADR 0039 §5)* — the only data credentials handed to the service are the connection strings of the hub's `sync-send` and `sync-manage` rules. Bicep reads them with `listKeys()` into the container app secrets `notification-hubs-send-connection-string` and `notification-hubs-manage-connection-string`. The service reads them as `Sync__NotificationHubs__SendConnectionString` and `…ManageConnectionString`, beside `Sync__NotificationHubs__Hub`. No output echoes either; `docs/deployment/sync.md` lists the resources.
 - **The FCM credential is entered by hand** — the hub's FCM v1 credential (project id, client email, private key) is not in Bicep. A person enters it on the hub once Firebase is set up; until then no phone is pushed.
-- **Dictation relay to Foundry** *(local ADR 0045)* —
-  the service hands a phone dictation to the `gpt-4o-transcribe` deployment on
-  `backlog-foundry` and keeps neither the audio nor the text.
-  - The sync identity gets **Cognitive Services OpenAI User**, scoped to the Foundry
-    account, granted from `infra/sync/main.bicep`. When the two templates sit in
-    different resource groups, a module scoped to Foundry's group makes the grant.
-  - The container gains the `Modules:Sync:Transcription` settings: `Endpoint`,
-    `Deployment` (`gpt-4o-transcribe`), `ApiVersion` (`2025-03-01-preview`),
-    `MaxBytes` (25 MB) and `ContentTypes`. No key is issued.
-  - Off until the azd value `SYNC_FOUNDRY_ACCOUNT_NAME` names the Foundry account
-    (`docs/deployment/sync.md`): with it empty, the template grants nothing and the
-    route answers `503`, so every phone dictates on-device.
-  - Locally, the AppHost points `Endpoint` at a transcription stand-in in
-    `Backlog.AzureFoundry.TestService`.
 - **Exception alert** *(org ADR 0002)* — the AppHost models a log alert on the sync tier's
   Application Insights component, `sync-exceptions`. Every hour it counts the component's
   `exceptions` by `problemId`, the grouping `.github/workflows/app-insights-exceptions.yml`
@@ -245,7 +230,7 @@ related: [".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sy
 Local ADR 0005 introduced the delivery artifacts `infra/sync/main.bicep`, `azure.yaml` and `.github/workflows/deploy-sync.yml`.
 
 **Provisioned and running, by hand.** The whole `infra/sync/` template sits in
-resource group `JS-AI`, beside `backlog-foundry`. It holds:
+resource group `JS-AI`. It holds:
 
 - the Cosmos DB account, the Key Vault, and the Storage account;
 - the Container Apps environment and the sync container app;
@@ -277,7 +262,7 @@ A `service` run provisions nothing, so a release that needs a new resource follo
 
 | Concern | Approach |
 |---|---|
-| **Infrastructure as code** | Bicep under `infra/sync/`, beside the existing `infra/foundry/`. |
+| **Infrastructure as code** | Bicep under `infra/sync/`. |
 | **Provision and deploy** | `azd` (Azure Developer CLI), against `azure.yaml` at the repository root. |
 | **Environments** | One (`backlog-sync`). A personal tool does not earn a staging ring. |
 | **CI/CD** | GitHub Actions, authenticating with **OIDC federated credentials**. Infrastructure is **started by hand**. |
@@ -306,8 +291,7 @@ declares it too.
 
 The published model is not yet deployable. It has no compute environment, no Key Vault, Web
 PubSub or Notification Hubs resource, and none of the Bicep's `Sync__Cosmos__*` container
-names and TTLs. Published, the dictation relay has no endpoint, because the local Foundry
-stand-in is a harness the AppHost wires in run mode only.
+names and TTLs.
 
 The Bicep declares one resource ADR 0005 did not name: a container registry, where `azd` pushes the built image. Its admin user is off, and the managed identity that reaches Cosmos holds the pull role.
 
