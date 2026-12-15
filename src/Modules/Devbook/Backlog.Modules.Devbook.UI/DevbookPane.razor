@@ -319,7 +319,24 @@
                    TestId="devbook-brain-conflict" />
         }
 
-        <div class="devbook-stack__body @(ShowMenu ? string.Empty : "devbook-stack__body--without-menu")">
+        @* The body is the library's split, with the menu the fixed pane at the
+           start: at a fixed 16rem a title two levels down ended in an ellipsis, and
+           the reader can now drag the edge, or step it from the keyboard, until it
+           reads whole. The split is the body whether or not the menu shows, so the
+           panels below keep one parent and are never mounted again when the atlas,
+           search or review takes the menu away; without a menu its start pane is
+           empty and the stylesheet folds it and the separator away. The width is
+           held here, as the Tasks pane holds its detail width, because a literal
+           would be handed back on every render and undo the reader's drag. *@
+        <SplitPane CssClass="@(ShowMenu ? "devbook-stack__body" : "devbook-stack__body devbook-stack__body--without-menu")"
+                   TestId="devbook-stack-body"
+                   SeparatorTestId="devbook-menu-split-handle"
+                   AriaLabel="Devbook menu width"
+                   Anchor="SplitPaneAnchor.Start"
+                   FixedWidthRem="@_menuWidthRem"
+                   FixedWidthRemChanged="rem => _menuWidthRem = rem"
+                   MinRem="10">
+            <Start>
             @if (ShowMenu)
             {
                 @* The tree and, under it, the key to its scenario dots: one column
@@ -350,7 +367,9 @@
                     }
                 </div>
             }
+            </Start>
 
+            <End>
             @if (VisibleAreas.Count == 0)
             {
                 @* No areas means no tabs, so there is no panel to carry the
@@ -448,7 +467,8 @@
                     </TabPanel>
                 }
             }
-        </div>
+            </End>
+        </SplitPane>
     </ChildContent>
 </Tabs>
 </section>
@@ -462,6 +482,12 @@
     private bool _menuLoading;
     private string _selectedSection = "instructions";
     private string _atlasScopeKey = "all";
+
+    /// <summary>How wide the reader has made the menu, in rem: 16 until they drag
+    /// or step its edge, which is the width the menu had when it was fixed. Kept
+    /// for as long as the pane is mounted, across sections and the views that take
+    /// the menu away; not across a restart.</summary>
+    private double _menuWidthRem = 16;
     private bool _atlasOpen;
     private bool _searchOpen;
     private string? _loadedMenuRepositoryAlias;
