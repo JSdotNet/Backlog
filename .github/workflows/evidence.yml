@@ -70,8 +70,8 @@ jobs:
         shell: bash
         run: |
           dotnet test --solution Backlog.WithoutAppHeads.slnf --no-build --configuration Release \
-            --results-directory .wip/evidence/tests --report-trx || echo "::warning::Some tests failed; the trace flags them."
-          CARRIED=.wip/evidence/carried
+            --results-directory .evidence/tests --report-trx || echo "::warning::Some tests failed; the trace flags them."
+          CARRIED=.evidence/carried
           mkdir -p "$CARRIED"
           if git fetch -q origin evidence/main 2>/dev/null; then
             # ls-tree failing fails the step; only grep finding no journey is tolerated.
@@ -85,22 +85,22 @@ jobs:
             echo "::notice::No evidence/main to carry journey runs forward from."
           fi
           SHA=$(git rev-parse --short HEAD)
-          node tools/devbook/evidence-run.mjs --trx .wip/evidence/tests --journeys "$CARRIED" \
-            --out ".wip/evidence/publish/$SHA" --branch "${{ github.event.repository.default_branch }}" --depth full
+          node tools/devbook/evidence-run.mjs --trx .evidence/tests --journeys "$CARRIED" \
+            --out ".evidence/publish/$SHA" --branch "${{ github.event.repository.default_branch }}" --depth full
 
       - name: Publish to evidence/main
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          SHA=$(git rev-parse --short HEAD); RUN=".wip/evidence/publish/$SHA"
+          SHA=$(git rev-parse --short HEAD); RUN=".evidence/publish/$SHA"
           node .devbook/_tools/devbook-meta/evidence-manifest.mjs "$RUN/manifest.json"
           # The trace lands beside the manifest; a blocking flag fails the job after the push.
           CHECK=0
           node .devbook/_tools/devbook-meta/build.mjs --check --results "$RUN/manifest.json" || CHECK=$?
           if [ -f "$RUN/trace.md" ]; then cat "$RUN/trace.md" >> "$GITHUB_STEP_SUMMARY"; fi
           export GIT_INDEX_FILE=$(mktemp); rm -f "$GIT_INDEX_FILE"
-          git --work-tree=.wip/evidence/publish add -f -- "$SHA"
+          git --work-tree=.evidence/publish add -f -- "$SHA"
           COMMIT=$(git commit-tree "$(git write-tree)" -m "evidence: $SHA")
           git push --force origin "$COMMIT:refs/heads/evidence/main"
           exit "$CHECK"
