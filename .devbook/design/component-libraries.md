@@ -389,6 +389,12 @@ chapter beside it keeps the place the reader clicked to. The review surface is
 Storybook → *Diagrams* → **A click demo**, which frames a copy of devbook's
 sample demo.
 
+- **`Fill` gives the frame its host's height:** a host that shows a demo in place
+  of a page, as the Domain view's Demo option does, sets it, and the frame takes
+  the height left under the chips. A demo inside running content leaves it off and
+  keeps the fixed height. Its review surface is *Diagrams* → **A click demo
+  filling its container**.
+
 ## Risks and Gaps
 
 ```meta

@@ -97,13 +97,27 @@
     [Parameter]
     public string? CssClass { get; set; }
 
+    /// <summary>The frame takes the height its container hands the view rather
+    /// than a fixed screen's worth: for a host that shows the demo in place of a
+    /// page, as a flex item given the room left. Off by default, where a demo sits
+    /// in running content and has no height to take.</summary>
+    [Parameter]
+    public bool Fill { get; set; }
+
     private string Label => !string.IsNullOrWhiteSpace(Title)
         ? Title
         : Path is null ? "Click demo" : System.IO.Path.GetFileName(Path);
 
-    private string FigureClass => string.IsNullOrWhiteSpace(CssClass)
-        ? "diagram-view demo-view"
-        : $"diagram-view demo-view {CssClass}";
+    private string FigureClass
+    {
+        get
+        {
+            var fill = Fill ? " demo-view--fill" : string.Empty;
+            return string.IsNullOrWhiteSpace(CssClass)
+                ? $"diagram-view demo-view{fill}"
+                : $"diagram-view demo-view{fill} {CssClass}";
+        }
+    }
 
     protected override void OnParametersSet()
     {

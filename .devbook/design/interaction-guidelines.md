@@ -1559,7 +1559,7 @@ Factory map's settings panel is the first.
 ## Devbook Status Marks
 
 ```meta
-related: [".devbook/design/accessibility.md", ".devbook/design/color-scheme.md", ".devbook/domain/devbook/features.md"]
+related: [".devbook/design/accessibility.md", ".devbook/design/color-scheme.md", ".devbook/domain/devbook/features.md", ".devbook/domain/devbook/requirements.md#remarks-on-a-chapter"]
 ```
 
 **Run-state dots.** A scenarios file's dot in the Devbook menu reads one of four
@@ -1570,6 +1570,15 @@ their words, so the shapes need not be learned.
 **Feature cards.** On a context's Features page a proposed feature's card is dashed.
 The deprecated ones are gathered, struck through, in one box at the end of the last
 column.
+
+**Remark marks.** A Devbook menu row and an arc42 navigation row whose page has
+remarks carry a mark at the row's trailing edge. While any remark is open it is a
+filled brand pill with the open count; once all are resolved it is a hollow grey
+ring with no count. The two differ by shape as well as colour. A folder, and an
+arc42 chapter that holds a list, carries the mark of the pages beneath it, with
+the open counts summed. The drawing is hidden from a screen reader, which hears
+", 2 open remarks" or ", remarks resolved" after the row's label. Brain rows carry
+no mark.
 
 ## Materialization
 
