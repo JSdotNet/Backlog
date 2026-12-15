@@ -49,7 +49,6 @@
     <!-- The Calendar view (local ADR 0055): AddCalendarSurface registers it, and it draws
          its own grid (local ADR 0056). -->
     <ProjectReference Include="..\..\Modules\Calendar\Backlog.Modules.Calendar.UI\Backlog.Modules.Calendar.UI.csproj" />
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.AzureFoundry\Backlog.Infrastructure.AzureFoundry.csproj" />
     <ProjectReference Include="..\..\Modules\Capture\Backlog.Modules.Capture.Adapters\Backlog.Modules.Capture.Adapters.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Claude\Backlog.Infrastructure.Claude.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Copilot\Backlog.Infrastructure.Copilot.csproj" />

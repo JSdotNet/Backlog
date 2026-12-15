@@ -5,7 +5,6 @@ using Backlog.Desktop.UI.Mcp;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Desktop.WebHarness;
 using Backlog.Desktop.WebHarness.Components;
-using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Modules.Events.Adapters.AzureMaps;
 using Backlog.Modules.Brain.Adapters;
 using Backlog.Infrastructure.Claude;
@@ -37,11 +36,6 @@ using Backlog.Modules.Inbox.Adapters.FileSystem;
 using Backlog.Modules.Insights.Adapters.FileSystem;
 using Backlog.Modules.Work.Adapters.FileSystem;
 using Backlog.SharedKernel.Devbook;
-// The deployment and API key the harness seeds for the local azure-foundry-test
-// service. The key is a marker, not a credential: it is how a later session
-// recognises a stored configuration as its own seed rather than a person's.
-const string LocalAzureFoundryDeployment = "local-ai";
-const string LocalAzureFoundryApiKeyMarker = "local-development";
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -64,7 +58,6 @@ builder.Services.AddRazorComponents()
 // watermark and each skip what the other had pushed, silently, because nothing
 // about that fails.
 var localDevelopment = Path.Combine(builder.Environment.ContentRootPath, "obj", "local-development");
-var azureFoundrySettings = CreateLocalDevelopmentAzureFoundrySettingsStore(builder.Environment.ContentRootPath);
 builder.Services.AddDesktopComposition(new DesktopCompositionOptions
 {
     // Constructed at startup rather than on first use, as the desktop host does:
@@ -144,8 +137,7 @@ builder.Services.AddDesktopComposition(new DesktopCompositionOptions
     GitHubSettings = root => CreateLocalDevelopmentGitHubSettingsStore(builder.Environment.ContentRootPath, root),
     PullRequestPins = _ => CreateLocalDevelopmentPullRequestPinsStore(builder.Environment.ContentRootPath),
     ClaudeSettings = _ => CreateLocalDevelopmentClaudeSettingsStore(builder.Environment.ContentRootPath),
-    AzureFoundrySettings = _ => azureFoundrySettings,
-    // Per worktree, like the Foundry file: a map key typed in a harness session is not the
+    // Per worktree, like the Claude file: a map key typed in a harness session is not the
     // installed app's, and the harness never reads the person's own.
     AzureMapsSettings = _ => CreateLocalDevelopmentAzureMapsSettingsStore(builder.Environment.ContentRootPath),
     // The desktop head's own tools adapter, configured to read the catalog and run
@@ -604,55 +596,6 @@ static GitHubSettingsStore CreateLocalDevelopmentGitHubSettingsStore(string cont
 
     return settings;
 }
-
-static AzureFoundrySettingsStore CreateLocalDevelopmentAzureFoundrySettingsStore(string contentRootPath)
-{
-    var settingsPath = Environment.GetEnvironmentVariable("BACKLOG_AZURE_FOUNDRY_SETTINGS_PATH");
-    if (string.IsNullOrWhiteSpace(settingsPath))
-    {
-        settingsPath = Path.Combine(contentRootPath, "obj", "local-development", "azure-foundry.settings.json");
-    }
-
-    var settings = new AzureFoundrySettingsStore(settingsPath);
-    SeedLocalAzureFoundrySettings(settings);
-    return settings;
-}
-
-// Every git worktree shares one Backlog.Debug workspace and therefore one
-// Azure Foundry settings file, while the azure-foundry-test service binds a
-// fresh dynamic port per Aspire session. A seed left behind by an earlier
-// session (any worktree) therefore points at a port nobody listens on any
-// more, and every Foundry ask fails with a connection refused. The seed is told
-// apart from a person's own configuration by its API key: the marker below
-// is never a real key, so a stored configuration carrying it is ours to
-// overwrite with this session's endpoint, and anything else is left alone.
-static void SeedLocalAzureFoundrySettings(AzureFoundrySettingsStore settings)
-{
-    var localEndpoint = Environment.GetEnvironmentVariable("BACKLOG_AZURE_FOUNDRY_LOCAL_ENDPOINT");
-    if (string.IsNullOrWhiteSpace(localEndpoint) || HasUserConfiguredAzureFoundry(settings.Current))
-    {
-        return;
-    }
-
-    var error = settings.SetConnection(localEndpoint, LocalAzureFoundryDeployment, LocalAzureFoundryApiKeyMarker, AzureFoundrySettingsStore.DefaultApiVersion);
-    if (error is not null)
-    {
-        throw new InvalidOperationException(error);
-    }
-}
-
-// A configuration is the user's own unless its API key is the local seed's
-// marker. An endpoint or deployment with no key at all is still the user's:
-// a half-entered form is not something the harness gets to finish for them.
-static bool HasUserConfiguredAzureFoundry(AzureFoundrySettings settings) =>
-    !IsLocalAzureFoundrySeed(settings)
-    && (!string.IsNullOrWhiteSpace(settings.Endpoint)
-        || !string.IsNullOrWhiteSpace(settings.Deployment)
-        || !string.IsNullOrWhiteSpace(settings.ApiKey));
-
-static bool IsLocalAzureFoundrySeed(AzureFoundrySettings settings) =>
-    string.Equals(settings.ApiKey, LocalAzureFoundryApiKeyMarker, StringComparison.Ordinal);
-
 
 static AppFeatureSettingsStore CreateLocalDevelopmentFeatureSettingsStore(string contentRootPath)
 {

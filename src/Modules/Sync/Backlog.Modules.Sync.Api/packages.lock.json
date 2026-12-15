@@ -386,15 +386,6 @@
           "OpenTelemetry.Instrumentation.Runtime": "[1.21.0, )"
         }
       },
-      "backlog.infrastructure.azurefoundry": {
-        "type": "Project",
-        "dependencies": {
-          "Azure.Identity": "[1.21.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )",
-          "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
-          "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
-        }
-      },
       "backlog.infrastructure.cosmos": {
         "type": "Project",
         "dependencies": {

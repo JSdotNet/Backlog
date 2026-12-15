@@ -70,7 +70,6 @@ public sealed partial class DesktopCompositionTests
         "AddDevbookSubjectSyncStore",
         "AddFactoryConfigurationSyncStore",
         "AddKnowledgeEventSyncStore",
-        "AddAzureFoundryChatClient",
         "AddSqlite",
         "AddGitHub",
         "AddClaude",

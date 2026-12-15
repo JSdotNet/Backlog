@@ -5,7 +5,6 @@ using Backlog.Desktop.UI.PullRequests;
 using Backlog.Desktop.UI.Review;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Desktop.UI.ShellGoals;
-using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Modules.Events.Adapters.AzureMaps;
 using Backlog.Modules.Brain.Adapters;
 using Backlog.Infrastructure.Claude;
@@ -419,12 +418,6 @@ public static partial class DesktopCompositionRegistration
         // stops every sync client and the footer asks for an update.
         services.AddSyncAppVersion(sp => sp.GetRequiredService<IAppUpdateService>().CurrentVersion);
 
-        services.AddSingleton(options.AzureFoundrySettings);
-        // The chat client's pipeline is the adapter's own, sized for a completion
-        // rather than for the service-to-service defaults — see
-        // AzureFoundryRegistration. The cost client is each head's: the harness
-        // points it at its local stand-in.
-        services.AddAzureFoundryChatClient();
         // The Inbox's joins with Tasks and Events and its workspace files; no recording
         // transcriber (local ADR 0083 §2). A host that wants a stand-in replaces a
         // registration after the call.

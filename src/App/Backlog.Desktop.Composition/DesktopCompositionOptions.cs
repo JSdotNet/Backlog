@@ -1,5 +1,4 @@
 using Backlog.UI.Components.AppUpdate;
-using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Modules.Events.Adapters.AzureMaps;
 using Backlog.Modules.Brain.Adapters;
 using Backlog.Infrastructure.Claude;
@@ -173,9 +172,6 @@ public sealed class DesktopCompositionOptions
 
     /// <summary>The Claude Admin API settings.</summary>
     public required Func<IServiceProvider, ClaudeSettingsStore> ClaudeSettings { get; init; }
-
-    /// <summary>The Azure Foundry connection and cost scope.</summary>
-    public required Func<IServiceProvider, AzureFoundrySettingsStore> AzureFoundrySettings { get; init; }
 
     /// <summary>The Azure Maps key the Events map's tiles and address lookups use (local ADR
     /// 0061 §4): the per-user <c>azure-maps.json</c> in the installed app; one under the content
