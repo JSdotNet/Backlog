@@ -21,8 +21,12 @@ Domain building blocks for .NET applications:
   | Id | Severity | Reports |
   | --- | --- | --- |
   | `JSDOM001` | error | A constant rule id passed to `Rule.Guard` or `Rule.Effect` that is not `<context>.<aggregate>.<rule>` in kebab case, and every rule whose id another rule in the compilation also uses |
-  | `JSDOM002` | warning | A public instance method of an `Entity<TId>` or `AggregateRoot<TId>` subtype that changes its state — assigns a member, raises a domain event, or adds to or removes from a collection it holds — and returns `void` instead of `Result` or `Result<T>` |
+  | `JSDOM002` | warning | A public instance method of an `Entity<TId>`, `AggregateRoot<TId>` or `ImmutableAggregateRoot<TSelf, TId>` subtype that changes its state — assigns a member, raises a domain event, adds to or removes from a collection it holds, or builds a new version with `with` — and returns `void` instead of `Result` or `Result<T>`; an immutable aggregate's `Result<TSelf>` is the transition it expects |
   | `JSDOM003` | warning | A `throw` in an `Entity<TId>` or `AggregateRoot<TId>` subtype of anything but `ArgumentException` and its subtypes; a rethrow and a throw helper such as `ArgumentNullException.ThrowIfNull` are not reported |
+  | `JSDOM004` | error | A `set` accessor, of any accessibility, on an `ImmutableAggregateRoot<TSelf, TId>` subtype or a record nested in one |
+  | `JSDOM005` | error | A `public` or `protected` `init` accessor on such a type, `internal` combinations included, so neither outside code nor a subtype can `with` it; a nested record's positional parameters are its construction and are not reported |
+  | `JSDOM006` | error | A field on such a type that is not `readonly` |
+  | `JSDOM007` | error | An instance field or auto-property on such a type typed as a mutable collection: an array, or any type implementing `ICollection<T>` or `ICollection` outside `System.Collections.Immutable` and `System.Collections.Frozen` (their nested builders included), as `List<T>`, `Dictionary<TKey, TValue>` or `HashSet<T>` |
 
   Raise the warnings for code that has moved to the rules with
   `dotnet_diagnostic.JSDOM002.severity = error` in its `.editorconfig`. A build that lists them in
@@ -87,6 +91,9 @@ public sealed record Booking : ImmutableAggregateRoot<Booking, BookingId>
   screen deciding whether to refresh compares `Version`. C# writes a field-by-field equality into
   every record, so a subtype with state of its own declares the two members above to keep it on
   the identity.
+- `JSDOM004`–`JSDOM007` hold it to that, as errors: no `set`, no `public` or `protected` `init`, only
+  `readonly` fields and no mutable collection, on the aggregate and on every record nested in it.
+  A mutable `AggregateRoot<TId>` or `Entity<TId>` subtype is not reported.
 
 A value object has no marker type: it is a `record` with a `static Result<T> Create(...)` factory
 that refuses an invalid value. `with` on a value object skips `Create`, so only the type's own

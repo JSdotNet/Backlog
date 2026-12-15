@@ -61,7 +61,9 @@ return await handler.Handle(command, ct) switch
   `[Rule<T>]` attributes over a command and returns a `Result` whose `Failure` holds every error,
   each coded by its rule id.
 - **Entities and rules:** `JSdotNet.Domain.Entities` and `JSdotNet.Domain.Rules`, per
-  local ADR 0079, with the package's analyzers `JSDOM001`–`JSDOM003`.
+  local ADR 0079, with the package's analyzers `JSDOM001`–`JSDOM003`, and `JSDOM004`–`JSDOM007`,
+  errors that keep an `ImmutableAggregateRoot<TSelf, TId>` subtype and the records nested in it
+  free of setters, non-private `init` accessors, writable fields and mutable collections.
 
 ## Integration
 

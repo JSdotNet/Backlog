@@ -15,6 +15,12 @@ namespace JSdotNet.Domain.Analyzers;
 /// mutating method (<c>Add</c>, <c>Remove</c>, <c>Clear</c> and the like) on a collection the
 /// instance holds, or calls another method of the instance that does. A method that implements
 /// an interface member keeps the signature the interface gives it and is not reported.
+/// <para>
+/// An <c>ImmutableAggregateRoot&lt;TSelf, TId&gt;</c> subtype is held to the same rule. Its state
+/// change builds a new version — a <c>with</c> on the instance, or its <c>Raise</c> — and a public
+/// method returning <c>Result&lt;TSelf&gt;</c> is the transition the rule expects; one returning
+/// <c>void</c> throws the new version away and is reported.
+/// </para>
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class VoidStateChangeAnalyzer : DiagnosticAnalyzer
@@ -42,6 +48,7 @@ public sealed class VoidStateChangeAnalyzer : DiagnosticAnalyzer
 
             var known = new KnownTypes(
                 start.Compilation.GetTypeByMetadataName("JSdotNet.Domain.Entities.AggregateRoot`1"),
+                domain.ImmutableAggregateRoot,
                 start.Compilation.GetTypeByMetadataName("JSdotNet.Domain.Rules.Effect"),
                 [.. new[]
                     {
@@ -53,7 +60,8 @@ public sealed class VoidStateChangeAnalyzer : DiagnosticAnalyzer
             start.RegisterSymbolStartAction(
                 type =>
                 {
-                    if (!domain.IsDomainEntity((INamedTypeSymbol)type.Symbol))
+                    var symbol = (INamedTypeSymbol)type.Symbol;
+                    if (!domain.IsDomainEntity(symbol) && !domain.IsImmutableAggregate(symbol))
                     {
                         return;
                     }
@@ -131,8 +139,11 @@ public sealed class VoidStateChangeAnalyzer : DiagnosticAnalyzer
             IDeconstructionAssignmentOperation deconstruction => AnyInstanceMember(deconstruction.Target),
             IAssignmentOperation assignment => IsInstanceMember(assignment.Target),
             IIncrementOrDecrementOperation step => IsInstanceMember(step.Target),
+            // A new version of an immutable aggregate: this with { ... }.
+            IWithOperation copy => IsTheInstance(copy.Operand),
             IInvocationOperation invocation =>
                 RaisesAnEvent(invocation, known.AggregateRoot)
+                || RaisesAnEvent(invocation, known.ImmutableAggregateRoot)
                 || AppliesAnEffectToTheInstance(invocation, known.Effect)
                 || MutatesAHeldCollection(invocation, known.Collections),
             _ => false,
@@ -178,9 +189,15 @@ public sealed class VoidStateChangeAnalyzer : DiagnosticAnalyzer
         || type.AllInterfaces.Any(candidate => collections.Contains(candidate.OriginalDefinition, SymbolEqualityComparer.Default));
 
     // Classes, not records: netstandard2.0 has no IsExternalInit for a record's init accessors.
-    private sealed class KnownTypes(INamedTypeSymbol? aggregateRoot, INamedTypeSymbol? effect, ImmutableArray<INamedTypeSymbol> collections)
+    private sealed class KnownTypes(
+        INamedTypeSymbol? aggregateRoot,
+        INamedTypeSymbol? immutableAggregateRoot,
+        INamedTypeSymbol? effect,
+        ImmutableArray<INamedTypeSymbol> collections)
     {
         public INamedTypeSymbol? AggregateRoot { get; } = aggregateRoot;
+
+        public INamedTypeSymbol? ImmutableAggregateRoot { get; } = immutableAggregateRoot;
 
         public INamedTypeSymbol? Effect { get; } = effect;
 

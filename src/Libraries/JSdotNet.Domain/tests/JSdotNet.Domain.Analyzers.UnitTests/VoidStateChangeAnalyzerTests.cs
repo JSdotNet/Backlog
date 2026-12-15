@@ -127,6 +127,47 @@ public class VoidStateChangeAnalyzerTests
         Assert.Empty(diagnostics);
     }
 
+    private const string Booking = """
+        using JSdotNet.Domain.Entities;
+        using JSdotNet.Domain.Results;
+
+        public sealed record Extended(int Nights) : IDomainEvent;
+
+        public sealed record Booking : ImmutableAggregateRoot<Booking, int>
+        {
+            public override int Id { get; }
+            public int Nights { get; private init; }
+
+        {0}
+
+            public bool Equals(Booking? other) => base.Equals(other);
+            public override int GetHashCode() => base.GetHashCode();
+        }
+        """;
+
+    [Theory]
+    [InlineData("public void Extend(int nights) { _ = this with { Nights = Nights + nights }; }", "Extend")]
+    [InlineData("public void Announce() { Raise(new Extended(Nights)); }", "Announce")]
+    public async Task Should_ReportAWarning_When_AnImmutableAggregateThrowsItsNewVersionAway(string member, string method)
+    {
+        var diagnostics = await AnalyzerHarness.AnalyzeAsync(new VoidStateChangeAnalyzer(), Booking.Replace("{0}", member, StringComparison.Ordinal));
+
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal("JSDOM002", diagnostic.Id);
+        Assert.Equal(method, diagnostic.Spanned());
+    }
+
+    [Theory]
+    [InlineData("public Result<Booking> Extend(int nights) => (this with { Nights = Nights + nights }).Raise(new Extended(nights));")]
+    [InlineData("public Result<Booking> Extend(int nights) => this with { Nights = Nights + nights };")]
+    [InlineData("public void Describe() { System.Console.WriteLine(Nights); }")]
+    public async Task Should_ReportNothing_When_AnImmutableAggregatesTransitionReturnsResultOfItself(string member)
+    {
+        var diagnostics = await AnalyzerHarness.AnalyzeAsync(new VoidStateChangeAnalyzer(), Booking.Replace("{0}", member, StringComparison.Ordinal));
+
+        Assert.Empty(diagnostics);
+    }
+
     [Fact]
     public async Task Should_ReportNothing_When_TheTypeIsNoEntity()
     {
