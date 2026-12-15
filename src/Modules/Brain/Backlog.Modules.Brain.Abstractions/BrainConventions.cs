@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 
 using JSdotNet.Domain.Rules;
@@ -329,14 +328,14 @@ public static partial class BrainConventions
         var areas = new List<BrainArea>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var position = 0;
-        var ordered = new StrongBox<IEnumerable<(string? Name, string Folder, long? Order, string Holds, int Index)>>(
+        IEnumerable<(string? Name, string Folder, long? Order, string Holds, int Index)> written =
             Section(markdown, AreasHeading)
-                .Select((candidate, index) => (candidate.Name, candidate.Folder, candidate.Order, candidate.Holds, Index: index)));
-        DeclaredAreasKeepTheirOrder.Apply(ordered, 0, static (rows, _) => rows.Value = rows.Value!
+                .Select((candidate, index) => (candidate.Name, candidate.Folder, candidate.Order, candidate.Holds, Index: index));
+        var ordered = DeclaredAreasKeepTheirOrder.Apply(written, 0, static (rows, _) => rows
             .OrderBy(candidate => candidate.Order ?? long.MaxValue)
             .ThenBy(candidate => candidate.Index));
 
-        foreach (var (name, folder, _, holds, _) in ordered.Value!)
+        foreach (var (name, folder, _, holds, _) in ordered)
         {
             if (!AreaIsOnePlainFolderDeclaredOnce.Check((folder, seen))) continue;
             seen.Add(folder);

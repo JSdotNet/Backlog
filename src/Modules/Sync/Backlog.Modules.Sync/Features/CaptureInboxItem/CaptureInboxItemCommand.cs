@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.DomainModels;
@@ -152,13 +151,12 @@ public sealed class CaptureInboxItemCommandHandler(ITaskReplica replica, IAttach
                     "That id already names a task, not a capture."));
             }
 
-            var answered = new StrongBox<CaptureOutcome?>();
-            ResentCaptureIsTheSameCapture.Apply(
-                answered,
+            var answered = ResentCaptureIsTheSameCapture.Apply(
+                (CaptureOutcome?)null,
                 stored.Change,
-                static (answer, change) => answer.Value = new CaptureOutcome(ListInboxQueryHandler.Project(change), Created: false));
+                static (_, change) => new CaptureOutcome(ListInboxQueryHandler.Project(change), Created: false));
 
-            if (answered.Value is { } same) return same;
+            if (answered is { } same) return same;
         }
 
         var named = command.Attachments is { Count: > 0 } list ? list : null;
@@ -174,8 +172,8 @@ public sealed class CaptureInboxItemCommandHandler(ITaskReplica replica, IAttach
         var id = command.Id ?? Guid.CreateVersion7();
 
         // The document holds AttachmentMetadata only, which has no field for a byte.
-        var carried = new StrongBox<IReadOnlyList<AttachmentMetadata>?>();
-        MetadataTravels.Apply(carried, named, static (document, metadata) => document.Value = metadata);
+        var carried = MetadataTravels.Apply<IReadOnlyList<AttachmentMetadata>?, IReadOnlyList<AttachmentMetadata>?>(
+            null, named, static (_, metadata) => metadata);
 
         var change = new TaskChange(
             id,
@@ -209,7 +207,7 @@ public sealed class CaptureInboxItemCommandHandler(ITaskReplica replica, IAttach
                 SubItems: [],
                 UsageEvents: [],
                 ProjectionRefs: [],
-                Attachments: carried.Value));
+                Attachments: carried));
 
         await replica.Upsert(command.Scope, [change], cancellationToken);
 

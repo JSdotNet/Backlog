@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Notifications.Abstractions;
@@ -216,13 +215,12 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         // picks the work back up, and a second file for the same skill in the same
         // worktree would not be a second run — it would be the same run, listed twice,
         // with the stages split between the two.
-        var live = new StrongBox<JsonObject?>();
-        StartingARunUnderWayReattaches.Apply(
-            live,
+        var live = StartingARunUnderWayReattaches.Apply(
+            (JsonObject?)null,
             await LiveRunAsync(worktree, skillId, cancellationToken).ConfigureAwait(false),
-            static (reattached, found) => reattached.Value = found);
+            static (_, found) => found);
 
-        if (live.Value is { } resumed)
+        if (live is { } resumed)
         {
             var id = Text(resumed, "id")!;
 

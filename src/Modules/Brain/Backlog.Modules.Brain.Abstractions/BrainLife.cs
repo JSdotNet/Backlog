@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 
 using JSdotNet.Domain.Rules;
 
@@ -59,9 +58,7 @@ public static class BrainLife
     /// <summary>The life the field names, while the rule lets the field win; null leaves it to the folders.</summary>
     private static string? FromField(string? field)
     {
-        var life = new StrongBox<string?>();
-        LifeIsItsFieldElseItsFolder.Apply(life, field, static (chosen, named) => chosen.Value = Parse(named));
-        return life.Value;
+        return LifeIsItsFieldElseItsFolder.Apply<string?, string?>(null, field, static (_, named) => Parse(named));
     }
 
     /// <summary><paramref name="value"/> as a life, trimmed and in any case; null
