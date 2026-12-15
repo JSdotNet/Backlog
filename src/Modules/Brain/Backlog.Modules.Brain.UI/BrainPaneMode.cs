@@ -51,16 +51,39 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
 
     private IBrainLives? Lives => services.GetService<IBrainLives>();
 
-    /// <summary>The All / Work / Personal lens right of the tab strip (local ADR
-    /// 0076 §1), where the host composed the choice.</summary>
-    public RenderFragment? StripTrailing => LifeLens is { } lens
-        ? builder =>
+    private IBrainSetup? Setup => services.GetService<IBrainSetup>();
+
+    /// <summary>Right of the tab strip: the All / Work / Personal lens (local ADR
+    /// 0076 §1), where the host composed the choice, then <b>Setup</b> at the
+    /// row's right end, where it composed the setup port — the templates, the
+    /// conventions, the collections and the hidden folders, each file opened
+    /// through the pane outside its tabs.</summary>
+    public RenderFragment? StripTrailing(DevbookPaneModeContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        var lens = LifeLens;
+        var setup = Setup;
+        if (lens is null && setup is null) return null;
+
+        return builder =>
         {
-            builder.OpenComponent<BrainLifeLensSwitch>(0);
-            builder.AddComponentParameter(1, nameof(BrainLifeLensSwitch.Choice), lens);
-            builder.CloseComponent();
-        }
-        : null;
+            if (lens is not null)
+            {
+                builder.OpenComponent<BrainLifeLensSwitch>(0);
+                builder.AddComponentParameter(1, nameof(BrainLifeLensSwitch.Choice), lens);
+                builder.CloseComponent();
+            }
+
+            if (setup is not null)
+            {
+                builder.OpenComponent<BrainSetupPopover>(2);
+                builder.AddComponentParameter(3, nameof(BrainSetupPopover.Setup), setup);
+                builder.AddComponentParameter(4, nameof(BrainSetupPopover.OpenFile), context.OpenFileAsync);
+                builder.CloseComponent();
+            }
+        };
+    }
 
     /// <summary>On Work or Personal, the notes of that life — the database's,
     /// else the folders' (<see cref="IBrainLives"/>); on All, or with no lens
@@ -145,25 +168,40 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
     }
 
     /// <summary>A note was captured: the pane opens it, on its inbox area's tab.</summary>
-    private async Task OnCapturedAsync(BrainNoteWrite written, DevbookPaneModeContext context)
+    private Task OnCapturedAsync(BrainNoteWrite written, DevbookPaneModeContext context) =>
+        written.RelativePath is { } path ? OpenInInboxAsync(path, context.OpenNoteAsync) : Task.CompletedTask;
+
+    /// <summary>Opens the note at <paramref name="path"/> on the inbox area's tab —
+    /// the clarify queue where the host composed it — through the pane's
+    /// <paramref name="openNoteAsync"/>.</summary>
+    private async Task OpenInInboxAsync(string path, Func<string, string, Task> openNoteAsync)
     {
-        if (Brain is not { } brain || written.RelativePath is not { } path) return;
+        if (Brain is not { } brain) return;
 
         // The inbox the writer filed it in, worked out the way the writer works
         // it out. On the pool: the areas are a disk walk, the Ignore list a read.
         var inbox = await Task.Run(() => BrainNoteText.InboxArea(brain.Areas(), BrainConventions.ReadIgnored(brain.BrainRoot)));
-        await context.OpenNoteAsync(inbox.Folder, path);
+        await openNoteAsync(inbox.Folder, path);
     }
 
     private IBrainBookShelf? Shelf => services.GetService<IBrainBookShelf>();
+
+    private IBrainMeetings? Meetings => services.GetService<IBrainMeetings>();
+
+    private IBrainPeople? People => services.GetService<IBrainPeople>();
+
+    private IBrainEvents? Events => services.GetService<IBrainEvents>();
 
     private IBrainInbox? Inbox => services.GetService<IBrainInbox>();
 
     private IBrainJournal? Journal => services.GetService<IBrainJournal>();
 
     /// <summary>
-    /// Three tabs are drawn whole, with no chapter tree beside them: the Books
-    /// collection as the shelf (local ADR 0076 §6), the Journal collection as the
+    /// Six tabs are drawn whole, with no chapter tree beside them: the Books
+    /// collection as the shelf (local ADR 0076 §6), the Meetings collection as the
+    /// Meetings view (<c>.devbook/domain/brain/features.md#meetings</c>), the People
+    /// collection as the People view (<c>.devbook/domain/brain/features.md#people</c>), the
+    /// Events collection as the Events view (<c>.devbook/domain/brain/features.md#events</c>), the Journal collection as the
     /// journal with its days list (local ADR 0076 §7), and the inbox area as a
     /// clarify queue (local ADR 0054, ADR 0076 §5) — the area tab that reads as
     /// the inbox the way <see cref="BrainNoteText.InboxArea"/> picks it: named
@@ -172,10 +210,19 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
     /// port; every other tab is the chapter tree and the note. Asked on every
     /// render: a name compare, no disk walk.
     /// </summary>
-    public bool DrawsWholeTab(DevbookTab tab) => IsShelf(tab) || IsJournal(tab) || IsInboxQueue(tab);
+    public bool DrawsWholeTab(DevbookTab tab) => IsShelf(tab) || IsMeetings(tab) || IsPeople(tab) || IsEvents(tab) || IsJournal(tab) || IsInboxQueue(tab);
+
+    private bool IsEvents(DevbookTab? tab) =>
+        tab is not null && Events is not null && string.Equals(tab.NoteType, BrainEvents.NoteType, StringComparison.OrdinalIgnoreCase);
 
     private bool IsShelf(DevbookTab? tab) =>
         tab is not null && Shelf is not null && string.Equals(tab.NoteType, BrainBooks.NoteType, StringComparison.OrdinalIgnoreCase);
+
+    private bool IsMeetings(DevbookTab? tab) =>
+        tab is not null && Meetings is not null && string.Equals(tab.NoteType, BrainMeetings.NoteType, StringComparison.OrdinalIgnoreCase);
+
+    private bool IsPeople(DevbookTab? tab) =>
+        tab is not null && People is not null && string.Equals(tab.NoteType, BrainPeople.NoteType, StringComparison.OrdinalIgnoreCase);
 
     private bool IsJournal(DevbookTab? tab) =>
         tab is not null && Journal is not null && string.Equals(tab.NoteType, BrainJournalText.NoteType, StringComparison.OrdinalIgnoreCase);
@@ -222,6 +269,57 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
             };
         }
 
+        if (IsMeetings(tab.Tab) && Meetings is { } meetings)
+        {
+            // Process meeting hands the note to the inbox tab's clarify queue; a
+            // pane that offers no such move draws no button.
+            var open = tab.OpenNoteAsync;
+            Func<string, Task>? process = open is null ? null : path => OpenInInboxAsync(path, open);
+            return builder =>
+            {
+                builder.OpenComponent<BrainMeetingsView>(0);
+                builder.AddComponentParameter(1, nameof(BrainMeetingsView.Meetings), meetings);
+                builder.AddComponentParameter(2, nameof(BrainMeetingsView.Source), Source);
+                builder.AddComponentParameter(3, nameof(BrainMeetingsView.LifeLens), LifeLens);
+                builder.AddComponentParameter(4, nameof(BrainMeetingsView.ShowHidden), ShowsHidden);
+                builder.AddComponentParameter(5, nameof(BrainMeetingsView.Clock), services.GetService<TimeProvider>() ?? TimeProvider.System);
+                builder.AddComponentParameter(6, nameof(BrainMeetingsView.OnProcess), process);
+                builder.AddComponentParameter(7, nameof(BrainMeetingsView.TaskTitleFor), tab.TaskTitleFor);
+                builder.CloseComponent();
+            };
+        }
+
+        if (IsPeople(tab.Tab) && People is { } people)
+        {
+            // A Met or Mentioned in row opens its note on the tab that lists it,
+            // else outside every tab; a pane that offers neither move leaves the
+            // rows unpressable.
+            var openNote = NoteOpener(tab);
+            return builder =>
+            {
+                builder.OpenComponent<BrainPeopleView>(0);
+                builder.AddComponentParameter(1, nameof(BrainPeopleView.People), people);
+                builder.AddComponentParameter(2, nameof(BrainPeopleView.Source), Source);
+                builder.AddComponentParameter(3, nameof(BrainPeopleView.LifeLens), LifeLens);
+                builder.AddComponentParameter(4, nameof(BrainPeopleView.ShowHidden), ShowsHidden);
+                builder.AddComponentParameter(5, nameof(BrainPeopleView.OnOpenNote), openNote);
+                builder.CloseComponent();
+            };
+        }
+
+        if (IsEvents(tab.Tab) && Events is { } events)
+        {
+            return builder =>
+            {
+                builder.OpenComponent<BrainEventsView>(0);
+                builder.AddComponentParameter(1, nameof(BrainEventsView.Events), events);
+                builder.AddComponentParameter(2, nameof(BrainEventsView.Source), Source);
+                builder.AddComponentParameter(3, nameof(BrainEventsView.LifeLens), LifeLens);
+                builder.AddComponentParameter(4, nameof(BrainEventsView.ShowHidden), ShowsHidden);
+                builder.CloseComponent();
+            };
+        }
+
         if (IsJournal(tab.Tab) && Journal is { } journal)
         {
             return builder =>
@@ -244,6 +342,7 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
                 builder.AddComponentParameter(1, nameof(BrainInboxQueue.Inbox), inbox);
                 builder.AddComponentParameter(2, nameof(BrainInboxQueue.Brain), Source);
                 builder.AddComponentParameter(3, nameof(BrainInboxQueue.NoteFilter), filter);
+                builder.AddComponentParameter(4, nameof(BrainInboxQueue.SelectedPath), tab.SelectedPath);
                 builder.CloseComponent();
             };
         }
@@ -258,6 +357,24 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
             builder.AddComponentParameter(5, nameof(BrainDevbookPanel.OnOpenTask), tab.OnOpenTask);
             builder.CloseComponent();
         };
+    }
+
+    /// <summary>
+    /// Opens a note, by its path from the Brain's root, where the reader would find
+    /// it: on the tab that lists it most closely (<see cref="BrainNoteTabs.TabFolderFor"/>)
+    /// — a lens folder's note on the area it merges into — else, for a note no tab
+    /// lists or only a tab drawn whole lists, such as the inbox's clarify queue or a
+    /// note under an ignored folder, outside every tab. Null when the pane offers
+    /// neither move.
+    /// </summary>
+    private Func<string, Task>? NoteOpener(DevbookPaneModeTab tab)
+    {
+        var openNote = tab.OpenNoteAsync;
+        var openFile = tab.OpenFileAsync;
+        if (openNote is null && openFile is null) return null;
+
+        // On the pool: the tabs are a walk of the Brain's folder names.
+        return path => BrainNoteTabs.OpenAsync(() => Task.Run(Source.Tabs), path, DrawsWholeTab, openNote, openFile);
     }
 
     public RenderFragment RenderStatus(DevbookPaneModeStatus status, string? message) => builder =>

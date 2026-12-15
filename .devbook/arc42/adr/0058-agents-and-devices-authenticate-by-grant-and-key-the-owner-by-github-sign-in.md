@@ -1,7 +1,7 @@
 # ADR 0058: Agents and devices authenticate by grant and key, the owner by GitHub sign-in
 
 ```meta
-date: 2026-12-01
+date: 2026-12-14
 related: [".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/adr/guidelines/0012-authentication-external-identity-providers.md", ".devbook/arc42/adr/guidelines/0013-authorization-zero-trust.md", ".devbook/arc42/adr/guidelines/0017-http-error-contract-and-problem-details.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/design/settings-pages.md"]
 c4: [backlog.desktop, backlog.cloud]
 c4-touches: [backlog.mobile, github, claude]
@@ -304,7 +304,8 @@ calls the listener with `fetch` under one grant, **Herdr mods**, which the app m
 its other four and records as `mcpServer.grants.herdrMods`. It holds `herdr:mods` alone, and that
 scope is the one exception to one scope per tool: besides the four tools that require it, it admits
 a fixed list of reads — entries, plans, goals, the session queue and its deliveries, sessions,
-delivery runs, devbook chapters and notes, and Backlog's repositories — and `devbook_post_note`, and nothing else, no route but
+delivery runs, devbook chapters and notes, a decision's or debt's workflow state (`devbook_get_state`),
+and Backlog's repositories — and `devbook_post_note`, and nothing else, no route but
 `/mcp` and no `request_access`. It is never delegated, never opened to a call with no token, and
 not held by the `BACKLOG_MCP_TOKEN` escape hatch. A diff-line annotation route a later entry adds
 requires it too. Only the app gives the scope: the Agents card draws it locked, and an agent can
@@ -595,6 +596,7 @@ signing key into Key Vault under a managed identity, with a planned rotation.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-14 | §4: reading a decision's or debt's workflow state, `devbook_get_state`, is on the Herdr mods grant's fixed list of reads. It stays `devbook:read` and reads only; setting a state is not on the list. | The herdr Devbook tab's ADR view draws a record's status track from its workflow state. PR #2466 added the tool to the grant without a row; plan `herdr-devbook-tab` entry 20 records it. |
 | 2026-12-08 | §4: `clear_notifications`, which settles the owner desktop's open notifications older than a cutoff on the person's request, is placed under `work:admin` as a bulk change, so §6's Windows Hello asks on every call. No scope is added. | An agent could not clean up older notifications for the person. Flow-code run `run-mxf3m052-z86q7l`. |
 | 2026-12-08 | §4: a read-only `list_repositories` tool answers each configured repository's owner/name, alias, local clone folder and whether it is archived, never a token or account. It is `work:read`, and on the Herdr mods grant's fixed list of reads. | The herdr IDE's New session view offers Backlog's repositories as its project select. Flow-code run `run-mxdzrfhv-7hqzcs`, PR #2347. |
 | 2026-12-04 | §3 and §4: local ADR 0081 §4's `factory:sequence` row is built. The delivery grant gains it once on the next start; it is non-delegable and locked on the Unauthenticated row, since `decide_gate` records a person's answer. | Plan `factory-configuration`, item `sequencer-tools`. |

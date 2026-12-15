@@ -4,7 +4,8 @@
 index: root
 type: context
 c4: [backlog.desktop.events]
-related: [.devbook/arc42/adr/0050-events-is-its-own-bounded-context.md, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md, .devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md, .devbook/arc42/adr/guidelines/0005-modular-monolith-structure.md, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md, .devbook/arc42/05-building-block-view.md]
+related: [.devbook/arc42/adr/0050-events-is-its-own-bounded-context.md, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md, .devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md, .devbook/arc42/adr/guidelines/0005-modular-monolith-structure.md, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md, .devbook/arc42/05-building-block-view.md, .devbook/arc42/05-building-block-view.md#desktop-app]
+code: [src/Modules/Events]
 ```
 
 Events keeps the knowledge events a person attends to learn something: what they
@@ -84,6 +85,12 @@ its changes.
 [ADR 0026](../../arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md)),
 and the person needs the event most at the venue.
 
+The Events component of the desktop app owns knowledge events and their series, the
+prep and harvest tasks they file, and the Talk notes attached from the phone. It is a
+context of its own per local ADR 0050, and what an event means is the
+[Events context](context.md)'s. The tasks it files live in Work, and
+the notes it links live in the Brain.
+
 ## Events area
 
 ```meta
@@ -139,6 +146,27 @@ Agents reach this context through the [MCP channel](../../arc42/05-building-bloc
 
 - `EventTools`: `add_knowledge_event`, behind the [`events`](#events-area) flag.
 
+## Interfaces
+
+- **The Events surface:** `EventsSurface` in `Backlog.Modules.Events.UI`, with the list,
+  the editor and the map.
+- **The ports:** `IKnowledgeEvents`, `IKnowledgeEventReader` and the other interfaces in
+  `Backlog.Modules.Events.Abstractions`. `IEventTaskTarget`, `IEventBrainNotes` and
+  `IEventMapTiles` are answered by adapters outside the module.
+
+## Structure
+
+| Project | Holds |
+| --- | --- |
+| `Backlog.Modules.Events.Abstractions` | The ports, which reference only the shared kernel |
+| `Backlog.Modules.Events` | The event, series and attachment request models and their services |
+| `Backlog.Modules.Events.UI` | The surface, its list, editor and map |
+
+The module holds three aggregates, a knowledge event, an event series and an
+attachment request:
+
+![Code — Events](c4:backlog-desktop-events-code)
+
 ## Dependencies
 
 Events is downstream of Inbox, Tasks and Sync, and upstream of the Calendar for its
@@ -161,3 +189,19 @@ Events layer. Its one Tasks edge runs out of Events, so it forms no cycle of mod
 |---|---|---|---|---|
 | [Calendar](../calendar/context.md) | Customer/Supplier (Events = supplier) | The Calendar's `ICalendarEvents` in `Backlog.Modules.Calendar.Abstractions`, answered by `EventsCalendarEvents` under `Calendar.Adapters/FileSystem/` | `IKnowledgeEventReader` in `Backlog.Modules.Events.Abstractions` | The decided events and their key dates, for the Calendar's Events layer. |
 | The phone (`Backlog.Mobile.UI`) | Conformist, through Sync | Pulls the `knowledgeEvents` feed, and posts attachment requests on the task feed | `KnowledgeEventChange`, and the task feed; local ADR 0050 | A read-only view of the person's events at the venue. |
+
+What the block depends on:
+
+| Dependency | Mechanism |
+| --- | --- |
+| Shared kernel, UI Components | Project references |
+
+What depends on the block:
+
+| Dependent | Mechanism |
+| --- | --- |
+| Shell, `Backlog.Desktop.UI` | Offers the surface |
+| `Backlog.Desktop.Composition` | Registers the module |
+| `Infrastructure.Sqlite` | Stores events and series |
+| `Infrastructure.FileSystem`, `Infrastructure.Brain`, `Infrastructure.AzureMaps` | Implement the task, note and map ports |
+| `Infrastructure.Capture`, `Backlog.Modules.Sync.Adapters`, `Infrastructure.Mcp` | Hand over, replicate and add events through the Abstractions ports |

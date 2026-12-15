@@ -59,8 +59,15 @@ for (const [where, relPath, markdown] of [
     ["chapter 5", ".devbook/arc42/05-building-block-view.md", doc("code: [src]\n")],
     ["a building block's section", BLOCK, doc("", `\n## Structure\n\n${fence("code: [src]\n")}\nProse.\n`)],
     ["the building-blocks index", ".devbook/arc42/building-blocks/README.md", doc("index: root\ncode: [src]\n")],
+    ["a domain page other than context.md", ".devbook/domain/orders/domain.md", doc("type: domain\ncode: [src]\n")],
+    ["a context.md chapter", ".devbook/domain/orders/context.md", doc("index: root\ntype: context\n", `\n## Beta\n\n${fence("type: feature-flag\nkey: beta\ncode: [src]\n")}\nProse.\n`)],
 ]) {
-    check(has(errors(validateDocument(relPath, markdown)), "has `code`, which sits on an"), `code on ${where} is an error`);
+    check(has(errors(validateDocument(relPath, markdown)), "has `code`, which sits on the top-level block"), `code on ${where} is an error`);
+}
+{
+    // Contract 46: a bounded context's own code is named on its context.md.
+    const issues = validateDocument(".devbook/domain/orders/context.md", doc("index: root\ntype: context\nc4: [shop.web]\ncode: [src/orders]\n"));
+    check(errors(issues).length === 0 && !has(issues, "unrecognized field"), "code on a context.md's top-level block is clean", dump(issues));
 }
 for (const entry of ["/src", "../src", "C:/src", "src#x"]) {
     check(has(errors(validateDocument(BLOCK, doc(`code: [${entry}]\n`))), "is not a repository-relative folder"), `code entry "${entry}" is an error`);
@@ -172,7 +179,7 @@ async function graphOf(overrides = {}) {
         await rm(root, { recursive: true, force: true });
     }
 }
-const c4Problems = (graph) => graph.problems.filter((p) => !p.message.includes("has no `meta` block") && !p.message.includes("context.md"));
+const c4Problems = (graph) => graph.problems.filter((p) => !p.message.includes("has no `meta` block") && (!p.message.includes("context.md") || p.message.includes(" embeds ")));
 const node = (graph, id) => graph.nodes.find((n) => n.id === id);
 const edge = (graph, type, source, target) => graph.edges.some((e) => e.type === type && e.source === source && e.target === target);
 
@@ -211,7 +218,7 @@ for (const [name, overrides, needle, severity = "error"] of [
     ["a view embedded twice", bb5("## Containers\n\n```meta\n```\n![Containers](c4:containers)\n\n## Again\n\n```meta\n```\n![Containers](c4:containers)"), "View `containers` is embedded 2 times"],
     ["a context view outside chapter 3", bb5("![Containers](c4:containers)\n![Context](c4:context)"), "embeds the `systemContext` view `context`, which belongs in `03-context-and-scope.md`"],
     ["a container view in a domain/ chapter", { ".devbook/domain/orders/domain.md": `# Domain\n\n${fence("type: domain\n")}\n![Containers](c4:containers)\n` }, "embeds the `container` view `containers`, which belongs in"],
-    ["a dynamic view in a building block outside `## Runtime`", { ".devbook/arc42/building-blocks/shop.md": `# Shop\n\n${fence()}\nThe shop.\n\n## Structure\n\n${fence()}\n![Checkout](c4:checkout)\n` }, "embeds the `dynamic` view `checkout`, which belongs in `06-runtime-view.md` or a building block's `## Runtime`"],
+    ["a dynamic view in a building block outside `## Runtime`", { ".devbook/arc42/building-blocks/shop.md": `# Shop\n\n${fence()}\nThe shop.\n\n## Structure\n\n${fence()}\n![Checkout](c4:checkout)\n` }, "embeds the `dynamic` view `checkout`, which belongs in `06-runtime-view.md`, or the `## Runtime` of a building block or a context's `context.md`"],
     ["a deployment view in chapter 6", { ".devbook/arc42/07-deployment-view.md": null, ".devbook/arc42/06-runtime-view.md": `# 06. Runtime View\n\n${fence()}\n![Live](c4:live-deployment)\n` }, "embeds the `deployment` view `live-deployment`, which belongs in `07-deployment-view.md`"],
     ["a container view in the building-blocks index", { ".devbook/arc42/building-blocks/README.md": `# Building Blocks\n\n${fence("index: root\n")}\n![Containers](c4:containers)\n` }, "embeds the `container` view `containers`, which belongs in"],
     ["an embed with no workspace", { ".devbook/arc42/workspace.dsl": null }, "embeds `c4:context`, but there is no .devbook/arc42/workspace.dsl"],
@@ -241,15 +248,23 @@ for (const [name, overrides, needle, severity = "error"] of [
         ["in chapter 5", { ...bb5("![Containers](c4:containers)\n![Cart code](c4:cart-code)") }],
     ]) {
         const graph = await graphOf({ ...base, ...overrides });
-        const hit = graph.problems.find((p) => p.message.includes("embeds the `image` view `cart-code`, which belongs in the component's building block, under `## Structure`"));
+        const hit = graph.problems.find((p) => p.message.includes("embeds the `image` view `cart-code`, which belongs in the component's `context.md` or building block, under `## Structure`"));
         check(hit?.severity === "error", `an image view ${name} is an error`, dump(c4Problems(graph)));
     }
     const elsewhere = await graphOf({ ...base, ".devbook/arc42/building-blocks/cart.md": block("Structure")[".devbook/arc42/building-blocks/cart.md"].replace("c4: [shop.web.cart]", "c4: [shop.db]") });
-    check(elsewhere.problems.some((p) => p.severity === "error" && p.message.includes("in a building block whose `c4` names neither it nor an element holding it")), "an image view in another component's building block is an error", dump(c4Problems(elsewhere)));
+    check(elsewhere.problems.some((p) => p.severity === "error" && p.message.includes("in a chapter whose `c4` names neither it nor an element holding it")), "an image view in another component's building block is an error", dump(c4Problems(elsewhere)));
     const holder = await graphOf({ ...base, ".devbook/arc42/building-blocks/cart.md": block("Structure")[".devbook/arc42/building-blocks/cart.md"].replace("c4: [shop.web.cart]", "c4: [shop.web]") });
     check(!holder.problems.some((p) => p.message.includes("names neither it")), "an image view in the block of the container holding its component reads clean", dump(c4Problems(holder)));
     const missing = await graphOf({ ...base, ".devbook/arc42/c4/generated/code/cart.mmd": null, ...block("Structure") });
     check(missing.problems.some((p) => p.severity === "error" && p.message.includes("`mermaid c4/generated/code/cart.mmd`: no such file")), "an image view whose generated file is missing is an error", dump(c4Problems(missing)));
+    // Contract 46: a bounded context's context.md keeps its own whitebox.
+    const context = (section) => ({ ".devbook/domain/cart/context.md": `# Cart\n\n${fence("index: root\ntype: context\nc4: [shop.web.cart]\n")}\nThe cart.\n\n## ${section}\n\n![Cart code](c4:cart-code)\n` });
+    const inContext = await graphOf({ ...base, ...context("Structure") });
+    check(!c4Problems(inContext).some((p) => p.message.includes("cart-code")), "an image view under a context.md's `## Structure` reads clean", dump(c4Problems(inContext)));
+    const contextRuntime = await graphOf({ ...base, ...context("Runtime") });
+    check(c4Problems(contextRuntime).some((p) => p.severity === "error" && p.message.includes("which belongs in the component's `context.md` or building block, under `## Structure`")), "an image view under a context.md's `## Runtime` is an error", dump(c4Problems(contextRuntime)));
+    const elsewhereDomain = await graphOf({ ...base, ".devbook/domain/cart/domain.md": `# Domain\n\n${fence("type: domain\nc4: [shop.web.cart]\n")}\nThe cart.\n\n## Structure\n\n![Cart code](c4:cart-code)\n` });
+    check(c4Problems(elsewhereDomain).some((p) => p.severity === "error" && p.message.includes("cart-code")), "an image view on another domain page is an error", dump(c4Problems(elsewhereDomain)));
 }
 {
     const graph = await graphOf({ ".devbook/domain/orders/domain.md": `# Domain\n\n${fence("type: domain\nc4: [shop.web, shop.web]\n")}\nOrders.\n` });

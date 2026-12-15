@@ -300,4 +300,73 @@ public sealed class PopoverButtonTests
         Assert.NotNull(popover.Find("[data-testid='options-panel']"));
         Assert.Equal([true], changes);
     }
+
+    // The Devbook closes on Escape through its surface's own handler: an open
+    // popover's Escape must close the panel and stop there.
+    [Theory]
+    [InlineData("inside")]
+    [InlineData("options-button")]
+    public void Escape_in_an_open_popover_closes_the_panel_and_stops_before_the_host(string target)
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        var hostEscapes = 0;
+
+        var host = RenderInHost(context, () => hostEscapes++);
+        host.Find("[data-testid='options-button']").Click();
+        host.Find($"[data-testid='{target}']").KeyDown(new KeyboardEventArgs { Key = "Escape" });
+
+        Assert.Empty(host.FindAll("[data-testid='options-panel']"));
+        Assert.Equal(0, hostEscapes);
+    }
+
+    [Fact]
+    public void Escape_on_a_closed_popover_reaches_the_host()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        var hostEscapes = 0;
+
+        var host = RenderInHost(context, () => hostEscapes++);
+        host.Find("[data-testid='options-button']").KeyDown(new KeyboardEventArgs { Key = "Escape" });
+
+        Assert.Equal(1, hostEscapes);
+    }
+
+    [Fact]
+    public void Escape_after_the_panel_closed_reaches_the_host_again()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        var hostEscapes = 0;
+
+        var host = RenderInHost(context, () => hostEscapes++);
+        host.Find("[data-testid='options-button']").Click();
+        host.Find("[data-testid='inside']").KeyDown(new KeyboardEventArgs { Key = "Escape" });
+        host.Find("[data-testid='options-button']").KeyDown(new KeyboardEventArgs { Key = "Escape" });
+
+        Assert.Equal(1, hostEscapes);
+    }
+
+    private static IRenderedComponent<IComponent> RenderInHost(BunitContext context, Action onHostEscape) =>
+        context.Render(builder =>
+        {
+            builder.OpenElement(0, "div");
+            builder.AddAttribute(1, "data-testid", "host");
+            builder.AddAttribute(2, "onkeydown", EventCallback.Factory.Create<KeyboardEventArgs>(new object(), e =>
+            {
+                if (e.Key == "Escape") onHostEscape();
+            }));
+            builder.OpenComponent<PopoverButton>(3);
+            builder.AddComponentParameter(4, nameof(PopoverButton.AriaLabel), "Display options");
+            builder.AddComponentParameter(5, nameof(PopoverButton.TestId), "options");
+            builder.AddComponentParameter(6, nameof(PopoverButton.ChildContent), (RenderFragment)(inner =>
+            {
+                inner.OpenElement(0, "button");
+                inner.AddAttribute(1, "data-testid", "inside");
+                inner.CloseElement();
+            }));
+            builder.CloseComponent();
+            builder.CloseElement();
+        });
 }

@@ -69,6 +69,7 @@ Cancel.
 | Fresh draft closed empty or with Escape | Discarded |
 | Existing remark cleared and committed | Deleted, never stored blank |
 | Text selected in a block that takes remarks | A floating comment button beside the selection opens a draft on the block where the selection starts |
+| A draft opened with words selected in its block | Keeps them as its quote, muted above the body and clamped to three lines |
 | Ctrl+Alt+M with such a selection | The floating button's press, shown or not |
 
 ### Optimistic UI

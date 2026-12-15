@@ -70,6 +70,13 @@ public static partial class BrainNoteText
         return line.Length == 0 ? null : line;
     }
 
+    /// <summary>A name as every grouping and match reads it: one line, runs of
+    /// spaces made one, lower case — so <c>Amsterdam</c> and <c>amsterdam </c>, or
+    /// <c>Anna de Vries</c> and <c>anna  de vries</c>, are one. Null for none. A
+    /// meeting's customer, a person's organisation and an attendee all compare by it.</summary>
+    public static string? NameKey(string? name) =>
+        TitleOf(name)?.ToLower(System.Globalization.CultureInfo.InvariantCulture);
+
     /// <summary>
     /// The whole note: <paramref name="title"/> as its heading, the <c>meta</c>
     /// block, and <paramref name="bodyMd"/> guarded by <see cref="GuardBody"/>.
@@ -210,7 +217,7 @@ public static partial class BrainNoteText
     /// <c>inbox</c> — or the PARA inbox, <c>_inbox</c>, when they name none.
     /// <para>
     /// The PARA inbox is no fallback while <paramref name="ignored"/> lists it
-    /// (<see cref="BrainConventions.Ignored"/>): an ignored folder has no tab and is
+    /// (<see cref="BrainConventions.ReadIgnored"/>): an ignored folder has no tab and is
     /// not indexed, so a capture there would vanish from view. The first area takes
     /// it then, and with no area at all the PARA inbox still does.
     /// </para>
@@ -269,6 +276,17 @@ public static partial class BrainNoteText
 
     [GeneratedRegex(@"^( {0,3})(=+|-+)[ \t]*$")]
     private static partial Regex SetextUnderline();
+
+    /// <summary>Whether <paramref name="uri"/> is a web address a note may link
+    /// outside the app: http or https, with a host. A book's cover and a
+    /// session's Recording and Session page are held to it.</summary>
+    public static bool IsWebLink(Uri uri)
+    {
+        ArgumentNullException.ThrowIfNull(uri);
+        return uri.IsAbsoluteUri
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+            && !string.IsNullOrEmpty(uri.Host);
+    }
 
     /// <summary>CommonMark's closing sequence of an ATX heading: a run of
     /// <c>#</c> at the end, after a space or a tab or as the whole text.</summary>

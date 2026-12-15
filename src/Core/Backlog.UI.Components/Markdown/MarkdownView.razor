@@ -85,7 +85,7 @@
                                     class="md-block__comment"
                                     aria-label="@($"Comment on block {index + 1}")"
                                     data-testid="@($"markdown-comment-{index}")"
-                                    @onclick="() => OnAddComment.InvokeAsync(index)">
+                                    @onclick="() => AddCommentAsync(index)">
                                 <span aria-hidden="true">💬</span>
                                 @if (RemarkCountOn(index) > 0)
                                 {
@@ -508,20 +508,46 @@
     }
 
     /// <summary>
-    /// The floating button beside a selection was pressed: a remark on the block
-    /// the selection starts in, exactly as that block's corner button would ask
-    /// for. The anchor stays the block (ADR 0011): the selected words are where
-    /// the reader pointed, not something the remark stores.
+    /// The floating button beside a selection was pressed, or Ctrl+Alt+M: a remark
+    /// on the block the selection starts in, exactly as that block's corner button
+    /// would ask for. The anchor stays the block (ADR 0011); the selected words,
+    /// clipped to that block, travel with it as the remark's quote — context for
+    /// whoever reads it later, never where it is anchored.
     /// </summary>
     [JSInvokable]
-    public Task CommentOnSelectionAsync(int blockIndex)
+    public Task CommentOnSelectionAsync(int blockIndex, string? quote = null)
     {
         if (!CanComment || blockIndex < 0 || blockIndex >= Blocks.Count || IsReviewNote(blockIndex))
         {
             return Task.CompletedTask;
         }
 
-        return InvokeAsync(() => OnAddComment.InvokeAsync(blockIndex));
+        return InvokeAsync(() => OnAddComment.InvokeAsync(new MarkdownCommentStart(blockIndex, quote)));
+    }
+
+    /// <summary>
+    /// A block's corner button was pressed: a remark on that block, with whatever
+    /// the reader had selected inside it as its quote. The script answers from the
+    /// selection as it stood when the button was pressed, since the press itself may
+    /// collapse it. Without the script — never attached, or failing now — the
+    /// remark simply has no quote, which is how the button always worked.
+    /// </summary>
+    private async Task AddCommentAsync(int blockIndex)
+    {
+        string? quote = null;
+
+        if (_selectionCommentAttached && !_selectionCommentUnavailable)
+        {
+            try
+            {
+                quote = await Js.InvokeAsync<string?>("backlogSelectionComment.quote", _selectionCommentId, blockIndex);
+            }
+            catch (Exception ex) when (IsInteropFailure(ex))
+            {
+            }
+        }
+
+        await OnAddComment.InvokeAsync(new MarkdownCommentStart(blockIndex, quote));
     }
 
     public async ValueTask DisposeAsync()
@@ -1027,6 +1053,19 @@
                                 </p>
                             }
 
+                            @if (!string.IsNullOrWhiteSpace(comment.Quote))
+                            {
+                                @* The words the reader selected, plain text and
+                                   never Markdown, clamped to three lines with the
+                                   whole of them on the title. Above the body and
+                                   above the draft's box alike, so it says what a
+                                   remark is about while it is being written and
+                                   after its passage has changed. *@
+                                <blockquote class="md-comment__quote"
+                                            title="@comment.Quote"
+                                            data-testid="@($"markdown-comment-quote-{comment.Id}")">@comment.Quote</blockquote>
+                            }
+
                             @if (string.Equals(_editingId, comment.Id, StringComparison.Ordinal))
                             {
                                 @* No Save and no Cancel: Enter, Tab or focus
@@ -1377,11 +1416,12 @@
     [Parameter]
     public IReadOnlyList<MarkdownComment> Comments { get; set; } = [];
 
-    /// <summary>Raised with the block index a reader wants to comment on.
+    /// <summary>Raised with the block index a reader wants to comment on, and the
+    /// words they had selected inside it as the remark's quote, if any.
     /// Without it no block carries the affordance, and the markup is exactly what
     /// it was before comments existed.</summary>
     [Parameter]
-    public EventCallback<int> OnAddComment { get; set; }
+    public EventCallback<MarkdownCommentStart> OnAddComment { get; set; }
 
     /// <summary>Raised with a comment's id. Without it a comment shows its state
     /// and offers no way to change it.</summary>

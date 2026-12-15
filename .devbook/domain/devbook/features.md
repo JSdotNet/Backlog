@@ -12,7 +12,7 @@ type: features
 ```meta
 type: feature
 depends-on: [.devbook/domain/devbook/features.md#devbook-retrieval]
-related: [.devbook/domain/devbook/requirements.md#unified-search, .devbook/arc42/08-crosscutting-concepts.md#devbook-database]
+related: [.devbook/domain/devbook/requirements.md#unified-search, .devbook/domain/devbook/context.md]
 ```
 
 ```mermaid
@@ -316,6 +316,8 @@ which keeps it visible and quiet, or deleted.
 
 A remark is kept
 [per branch](requirements.md#requirement-a-named-branchs-remarks-show-only-on-that-branch).
+It [keeps the words the reader selected](requirements.md#requirement-a-remark-keeps-the-passage-the-reader-selected)
+when it was started, so it still says what it was about after the passage changes.
 
 A remark is not a [Review Note](domain.md#review-note), the `annotation` fence a
 repository writes into a chapter, shown under
@@ -382,7 +384,7 @@ first. A repository whose evidence holds no trace table shows no mark.
 
 ```meta
 type: sub-feature
-related: [.devbook/arc42/08-crosscutting-concepts.md#devbook-database]
+related: [.devbook/domain/devbook/context.md]
 ```
 
 ```mermaid
@@ -542,7 +544,7 @@ storage.
 ```meta
 type: feature
 depends-on: [.devbook/domain/devbook/features.md#rendered-devbook-documents]
-related: [.devbook/domain/devbook/requirements.md#c4-zoom-navigation, .devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md, .devbook/arc42/08-crosscutting-concepts.md#devbook-database, .devbook/design/accessibility.md#reduced-motion]
+related: [.devbook/domain/devbook/requirements.md#c4-zoom-navigation, .devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md, .devbook/domain/devbook/context.md, .devbook/design/accessibility.md#reduced-motion]
 ```
 
 ```mermaid
@@ -1286,7 +1288,7 @@ A figure with none is not shown.
 
 ```meta
 type: feature
-related: [.devbook/domain/brain/features.md#topic-and-tag-grouping, .devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/arc42/08-crosscutting-concepts.md#devbook-database]
+related: [.devbook/domain/brain/features.md#topic-and-tag-grouping, .devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/domain/devbook/context.md]
 ```
 
 Find the chapter that answers a question across every area and every note at once.

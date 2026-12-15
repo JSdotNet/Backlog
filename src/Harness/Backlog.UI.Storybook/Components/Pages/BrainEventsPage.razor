@@ -1,0 +1,167 @@
+@page "/devbook/brain-events"
+
+<PageTitle>Brain events — Backlog UI Storybook</PageTitle>
+
+<StoryPage Title="Brain events"
+           Summary="The library parts BrainEventsView draws on the Brain's Events tab (.devbook/domain/brain/features.md#events): the Event picker, the header with its counts, the All, With notes and Watch later chips, the slots by day, and the session picked beside them with its slide photos, notes and links. The view itself lives in the Brain module and reads conference notes; it is not rendered here, and every value below is handed in, from the design's Events artboard."
+           Guidelines="@Rules">
+
+    <Story Name="One conference"
+           Description="The tab as it opens, on the newest event and its first slot. The Event picker is a SelectField. The header is the conference's title, where and on which days, and three counts that ignore the chip. The chips are one choice of three, a RadioGroup, each with its count in a Badge. Each day is a heading over its slots; each slot is an AppButton, pressed when picked, reading the time, the title, the speaker and a pill Badge. Beside it the session picked: its slide photos, each an AppButton opening the image outside the app or a placeholder reading its alt text, its notes as written, and Recording and Session page as AppButton links."
+           Code="@ViewCode">
+        @View
+    </Story>
+
+    <Story Name="No events yet"
+           Description="A Brain with no conference note and no session: an EmptyState, and nothing else."
+           Code="@EmptyCode">
+        <EmptyState Title="No events yet" TestId="brain-events-none" />
+    </Story>
+</StoryPage>
+
+@code {
+    private static readonly DesignGuideline[] Rules =
+    [
+        new("interaction-guidelines.md#group-shape-says-cardinality", "Why one slot is picked at a time, and the chips are one choice of three."),
+        new("color-scheme.md#badge-and-chip-tones", "What the count badges and the slot pills say by their tone."),
+        new("accessibility.md#target-sizes-and-text", "How large a slot and a chip have to be, and why a picked slot says so in words.")
+    ];
+
+    private sealed record Slot(string Day, string Time, string Title, string Speaker, string Room, string State, string[] Photos, string Notes);
+
+    private static readonly Slot[] Slots =
+    [
+        new("Tuesday 27 October 2026", "08:30", "Scale vs Soul", "Dado Van Peteghem", "Zaal 1", "later", [], ""),
+        new("Tuesday 27 October 2026", "09:45", "Scrum to Swarm", "Colin Dembovsky", "Zaal 2", "notes", ["Slide 1", "Slide 2"], "Teams of agents need the same flow metrics as people."),
+        new("Tuesday 27 October 2026", "11:15", "What's New In .NET 11", "Jon Galloway", "Zaal 1", "notes", ["Slide 1"], "Check what lands for Blazor and Aspire."),
+        new("Wednesday 28 October 2026", "12:30", "Two AI Agents in Security Operations", "Ömer Zülaloğlu", "Zaal 3", "notes", ["Slide 1"], "Add audit for agents."),
+        new("Wednesday 28 October 2026", "15:15", "Continuous evaluation of AI", "Anna de Vries", "Zaal 2", "none", [], ""),
+    ];
+
+    private static readonly IReadOnlyList<SelectorOption> EventOptions =
+    [
+        new("techorama-2026", "Techorama 2026 · 27–28 Oct 2026"),
+        new("ndc-oslo-2026", "NDC Oslo 2026 · 8–12 Jun 2026"),
+    ];
+
+    private static readonly IReadOnlyList<string> ChipKeys = ["all", "notes", "later"];
+
+    private static string ChipLabel(string key) => key switch
+    {
+        "notes" => "With notes",
+        "later" => "Watch later",
+        _ => "All",
+    };
+
+    private string _event = "techorama-2026";
+    private string _chip = "all";
+    private string? _selected;
+    private string? _opened;
+
+    private IReadOnlyList<Slot> Shown => [.. Slots.Where(slot => _chip == "all" || slot.State == _chip)];
+
+    private Slot? Selected => Shown.FirstOrDefault(slot => slot.Title == _selected) ?? Shown.FirstOrDefault();
+
+    private static int Count(string chip) => Slots.Count(slot => chip == "all" || slot.State == chip);
+
+    private static string Pill(string state) => state switch
+    {
+        "later" => "Watch later",
+        "notes" => "Notes",
+        _ => "No notes",
+    };
+
+    private RenderFragment View => __builder =>
+    {
+        <div class="sb-stack" data-testid="brain-events-view">
+            <div class="sb-row">
+                <SelectField Form="true"
+                             Label="Event"
+                             Options="@EventOptions"
+                             CurrentValue="@_event"
+                             OnChanged="@(value => _event = value ?? "techorama-2026")"
+                             TestId="brain-events-picker" />
+                <div class="sb-stack">
+                    <h2>Techorama 2026</h2>
+                    <span>Utrecht · 27, 28 Oct 2026</span>
+                    <span>@Slots.Length sessions · @Count("notes") with notes · @Count("later") watch later</span>
+                </div>
+            </div>
+
+            <RadioGroup TValue="string"
+                        Options="@ChipKeys"
+                        Value="@_chip"
+                        ValueChanged="@(key => { _chip = key; })"
+                        AriaLabel="Filter sessions"
+                        OptionTestId="@(key => $"brain-events-chip-{key}")"
+                        TestId="brain-events-chips">
+                <OptionContent Context="key">@ChipLabel(key) <Badge BaseClass="brain-events__tally" Kind="">@Count(key)</Badge></OptionContent>
+            </RadioGroup>
+
+            <div class="sb-row">
+                <section class="sb-stack" aria-label="Sessions">
+                    @if (Shown.Count == 0)
+                    {
+                        <EmptyState Title="No sessions match" TestId="brain-events-no-sessions" />
+                    }
+                    @foreach (var day in Shown.GroupBy(slot => slot.Day))
+                    {
+                        <h3>@day.Key</h3>
+                        @foreach (var slot in day)
+                        {
+                            <AppButton Variant="ButtonVariant.None"
+                                       aria-pressed="@(slot == Selected ? "true" : "false")"
+                                       OnClick="@(() => _selected = slot.Title)"
+                                       TestId="brain-events-slot">
+                                <span>@slot.Time</span>
+                                <span>@slot.Title</span>
+                                <span>@slot.Speaker</span>
+                                <Badge BaseClass="brain-events__pill" Kind="">@Pill(slot.State)</Badge>
+                            </AppButton>
+                        }
+                    }
+                </section>
+
+                @if (Selected is { } selected)
+                {
+                    <aside class="sb-stack" aria-label="Selected session" data-testid="brain-events-detail">
+                        <span>@selected.Day · @selected.Time · @selected.Room</span>
+                        <h3>@selected.Title</h3>
+                        <span>@selected.Speaker</span>
+                        <h4>Slide photos · @selected.Photos.Length</h4>
+                        @foreach (var photo in selected.Photos)
+                        {
+                            <AppButton Variant="ButtonVariant.None"
+                                       aria-label="@($"Open {photo} outside the app")"
+                                       OnClick="@(() => _opened = $"{selected.Title}: {photo}")"
+                                       TestId="brain-events-photo">@photo</AppButton>
+                        }
+                        <h4>Notes</h4>
+                        <p>@(string.IsNullOrEmpty(selected.Notes) ? "No notes yet" : selected.Notes)</p>
+                        <ButtonGroup AriaLabel="Session links" TestId="brain-events-links">
+                            <AppButton Href="https://example.org/recording" TestId="brain-events-recording">Recording</AppButton>
+                            <AppButton Href="https://example.org/session" TestId="brain-events-session-page">Session page</AppButton>
+                        </ButtonGroup>
+                        <code>resources/techorama-2026/@(selected.Title.ToLowerInvariant().Replace(' ', '-')).md</code>
+                    </aside>
+                }
+            </div>
+            <p class="sb-state" data-testid="brain-events-opened">Last opened: @(_opened ?? "(nothing yet)")</p>
+        </div>
+    };
+
+    private const string ViewCode = """
+        <SelectField Form="true" Label="Event" Options="@EventOptions" CurrentValue="@current.Key" OnChanged="PickEvent" />
+        <RadioGroup TValue="BrainSessionChip" Options="@Chips" Value="@_chip" ValueChanged="PickChip" AriaLabel="Filter sessions" CssClass="brain-events__chips">
+            <OptionContent Context="chip">@BrainEvents.ChipLabel(chip) <Badge BaseClass="brain-events__tally" Kind="">2</Badge></OptionContent>
+        </RadioGroup>
+        <AppButton Variant="ButtonVariant.None" BaseClass="brain-events__slot" aria-pressed="@(IsSelected(session) ? "true" : "false")" OnClick="@(() => Select(session))">…</AppButton>
+        <Badge BaseClass="brain-events__pill" Kind="" CssClass="brain-events__pill--notes">Notes</Badge>
+        <AppButton Variant="ButtonVariant.None" BaseClass="brain-events__photo" OnClick="@(() => OpenPhotoAsync(selected, photo))"><img src="@src" alt="@photo.Alt" /></AppButton>
+        <AppButton Href="@recording">Recording</AppButton>
+        """;
+
+    private const string EmptyCode = """
+        <EmptyState Title="No events yet" />
+        """;
+}

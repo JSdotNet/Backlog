@@ -246,6 +246,37 @@ public class AnnotationSyncEndpointTests : IDisposable
     }
 
     [Fact]
+    public async Task A_remarks_quote_reaches_the_other_device()
+    {
+        var (desktop, laptop) = await PairedDevices();
+
+        var pushed = await desktop.PushChanges(
+        [
+            new AnnotationChange(Guid.CreateVersion7(), DateTimeOffset.UtcNow, null, Payload("Which hash?") with { Quote = "the hash says whether" }),
+        ]);
+
+        Assert.Equal(HttpStatusCode.OK, pushed.StatusCode);
+        Assert.Equal("the hash says whether", Assert.Single((await laptop.PullAnnotations()).Annotations).Change.Annotation.Quote);
+    }
+
+    [Fact]
+    public async Task A_quote_past_the_bound_is_refused()
+    {
+        var device = await _service.CreateClient().RegisteredDevice("Study desktop");
+
+        var response = await device.PushChanges(
+        [
+            new AnnotationChange(
+                Guid.CreateVersion7(), DateTimeOffset.UtcNow, null,
+                Payload("Long quote.") with { Quote = new string('q', AnnotationRecordLimits.QuoteLength + 1) }),
+        ]);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(SyncErrorCodes.AnnotationInvalid, (await response.Content.ReadFromJsonAsync<ProblemBody>(Cancellation))?.Code);
+        Assert.Empty((await device.PullAnnotations()).Annotations);
+    }
+
+    [Fact]
     public async Task An_unpaired_caller_is_refused()
     {
         var anonymous = _service.CreateClient();

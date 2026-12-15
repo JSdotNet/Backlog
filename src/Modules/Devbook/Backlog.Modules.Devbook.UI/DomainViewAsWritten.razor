@@ -488,17 +488,18 @@
 
     /// <summary>An empty remark where it was asked for: the read view opens it
     /// straight into its own textarea.</summary>
-    private void AddComment(int blockIndex)
+    private void AddComment(MarkdownCommentStart start)
     {
         if (_shownPath is null || RepositoryArchived) return;
 
         _annotations.Add(
             RepositoryAlias,
             DocumentPath,
-            blockIndex,
+            start.BlockIndex,
             DevbookAnnotationComments.LocalAuthor,
-            _chapterView?.BlockDigestAt(blockIndex),
-            branch: RemarkBranch);
+            _chapterView?.BlockDigestAt(start.BlockIndex),
+            branch: RemarkBranch,
+            quote: start.Quote);
         RefreshComments();
     }
 
