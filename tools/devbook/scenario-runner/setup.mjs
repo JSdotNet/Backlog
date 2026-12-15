@@ -8,7 +8,8 @@
 //
 // keyOf, settingValue, resolveEnv, effectiveConfig, recordedConfig, and
 // findRepoRoot mirror devbook's vendored .devbook/_tools/scenarios/setup.mjs,
-// which report.mjs reads; their bodies are identical, so change both together.
+// which report.mjs reads; their bodies are identical, so change both together —
+// tools/devbook/scenario-runner-setup.test.mjs fails when they differ.
 // They are copied, not imported: devbook migration 038's --check reads any
 // import of that module as a runner still to migrate, and would move this one.
 // What this file adds is runSetup and specFile.
