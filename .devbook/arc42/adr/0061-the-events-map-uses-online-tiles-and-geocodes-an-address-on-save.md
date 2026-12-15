@@ -1,8 +1,8 @@
 # ADR 0061: The Events map uses online tiles and geocodes an address on save
 
 ```meta
-date: 2026-11-25
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/adr/0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md", ".devbook/arc42/adr/guidelines/0005-modular-monolith-structure.md", ".devbook/arc42/adr/guidelines/0010-opentelemetry-observability.md", ".devbook/arc42/adr/guidelines/0013-authorization-zero-trust.md", ".devbook/arc42/adr/guidelines/0015-resilience-for-outbound-dependencies.md", ".devbook/domain/events/context.md#events-area", ".devbook/domain/events/features.md#events-pane", ".devbook/domain/events/domain.md#place", ".devbook/design/component-libraries.md#diagram-and-graph-strategy"]
+date: 2026-12-15
+related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/adr/0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md", ".devbook/arc42/adr/guidelines/0005-modular-monolith-structure.md", ".devbook/arc42/adr/guidelines/0010-opentelemetry-observability.md", ".devbook/arc42/adr/guidelines/0013-authorization-zero-trust.md", ".devbook/arc42/adr/guidelines/0015-resilience-for-outbound-dependencies.md", ".devbook/domain/events/context.md#events-area", ".devbook/domain/events/features.md#events-pane", ".devbook/domain/events/domain.md#place", ".devbook/design/component-libraries.md#diagram-and-graph-strategy", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
 c4: [backlog.desktop.events]
 c4-touches: [backlog.desktop.sync, azureMaps]
 ```
@@ -55,16 +55,15 @@ latitude and longitude found nothing. Vendored JavaScript has one precedent:
 Mermaid sits under `src/Core/Backlog.UI.Components/wwwroot/lib/mermaid/`, served from
 the library's static web assets with no network, per ADR 0057.
 
-**Backlog already runs in Azure.** The sync service, Key Vault `kv-backlog-sync-we`
-and the Foundry account sit in resource group `JS-AI`, in West Europe
+**Backlog already runs in Azure.** The sync service and Key Vault
+`kv-backlog-sync-we` sit in resource group `JS-AI`, in West Europe
 ([Cloud Deployment](../07-deployment-view.md#cloud-deployment-azure)). The desktop
-already holds one Azure key, Foundry's, entered in Settings and sealed by ADR 0030,
-and ADR 0023 calls configuring it the person's consent.
+already seals the keys a person enters in Settings, such as a Claude Admin key,
+through ADR 0030.
 
-**Two records set the precedent for data leaving the machine.** ADR 0023 lets an
-inbox item reach Foundry only on the reader's action. ADR 0045 lets a dictation reach
-Foundry only when the person picks the Cloud engine, and keeps on-device as the
-fallback. Both say what is sent, when, and what happens without the service.
+**Data leaving the machine is stated up front.** A record that lets data leave says
+what is sent, when, and what happens without the service, and a desktop with no key
+configured sends nothing. ADR 0083 removed the model calls that first set this rule.
 
 **What the providers publish.** The facts below decide the options. Each was read on
 2026-11-24.
@@ -150,8 +149,8 @@ Microsoft with every request, as with any web request.
 
 The desktop calls Azure Maps directly. The person enters the account's key in
 Settings, and the desktop seals it through the OS-protected envelope of ADR 0030, as
-it does Foundry's key. Entering the key is the consent, as ADR 0023 argues for
-Foundry: a desktop with no key sends nothing.
+it does a Claude Admin key. Entering the key is the consent: a desktop with no key
+sends nothing.
 
 - **The geocoder** sits behind a port in the Events module. Its adapter lives in a
   project of its own, so only that project references the provider (guideline 0005).
@@ -339,6 +338,7 @@ Negative, and accepted:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-15 | Context and §4 no longer lean on the Foundry key and ADRs 0023 and 0045; the decision stands. | ADR 0083 removed Foundry and superseded both records. |
 | 2026-11-25 | Built, and amended to the code: the country goes out as its alpha-2 code or not at all; one fixed attribution line; the key's first save looks up waiting addresses; the follow-up names the older-build risk. | The person answered the flow-code run's Spec Check by amending the record to the built code. |
 | 2026-11-25 | Accepted. | The person approved the spec at Personal Validation. |
 | 2026-11-24 | Proposed: Azure Maps on the EU endpoint serves the Events map's tiles and geocodes an in-person event's address once on save, with Leaflet vendored and the key sealed on the desktop. | The person chose a street map with online tiles and addresses over an offline outline. |

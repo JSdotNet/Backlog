@@ -1,17 +1,19 @@
 # ADR 0049: The desktop transcribes a meeting recording through Foundry, appends the transcript to the note, then removes the audio
 
 ```meta
-date: 2026-11-24
-related: [".devbook/arc42/adr/0048-meeting-audio-is-recorded-as-aac-in-an-adts-stream.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/adr/guidelines/0015-resilience-for-outbound-dependencies.md", ".devbook/tech/cloud.md#azure-ai-foundry", ".devbook/tech/cloud.md#gpt-4o-transcribe"]
+date: 2026-12-15
+related: [".devbook/arc42/adr/0048-meeting-audio-is-recorded-as-aac-in-an-adts-stream.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/adr/guidelines/0015-resilience-for-outbound-dependencies.md", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
 ```
 
-When a meeting recording the phone made has downloaded to the desktop with its
-note, the desktop sends it to the `gpt-4o-transcribe` deployment on the existing
-Foundry account, once per file, keyed by the file's sha256, and tries a failing
-file at most three times. It appends `## Transcript` and `## Summary` to the note
-body, and then removes the audio file from the note, which removes it from the
-blob store and the phone. Nobody presses a button: the download is the trigger.
-An audio file a person picks onto a note is never sent.
+A meeting recording the phone made stays on its note as audio, and nothing sends
+it anywhere. The desktop keeps the transcription seam — the
+`IInboxRecordingTranscriber` port, the write-back and the note's Transcribe action —
+with no transcriber bound. Transcribe is a button on each recording row, shown
+disabled with "No transcription service is set up"; nothing is transcribed on
+download. A transcriber bound later runs on that press and meets §3–§6 and §1's
+once-per-sha256 and three-attempt rules: appended `## Transcript` and
+`## Summary`, then the audio removed. §2's Foundry route is
+retired by [ADR 0083](0083-backlog-calls-no-hosted-model-and-foundry-leaves.md).
 
 ## Status
 
@@ -30,6 +32,15 @@ service's `PushTasksCommand`, and a transcription stand-in in
 A **local** decision, numbered in the local sequence. Every bare ADR number below
 means the local one; an inherited one is named "guideline". It amends ADR 0023 and
 ADR 0014, as **Consequences** says.
+
+> **Amended, 2026-12-15, by
+> [ADR 0083](0083-backlog-calls-no-hosted-model-and-foundry-leaves.md).** Backlog
+> calls no hosted model, so the Foundry transcriber and its client leave the code and
+> no recording is transcribed: the audio stays on its note. The port and the
+> write-back stay. Transcription no longer starts on download: it is a Transcribe
+> button on each recording row, shown disabled with "No transcription service is set
+> up". The sections below record the Foundry route as it ran; §2 and §1's
+> on-download trigger are retired, and the rest is what a later transcriber meets.
 
 ## Context
 
@@ -137,6 +148,8 @@ stateDiagram-v2
 
 ```meta
 ```
+
+Retired on 2026-12-15 by ADR 0083; kept as the history of the route.
 
 The desktop reuses `AzureFoundryTranscriptionClient`, against the existing Foundry
 endpoint with the desktop's existing key:
@@ -264,6 +277,9 @@ re-read body when it arrived first, and is kept.
 
 ```meta
 ```
+
+Since ADR 0083 no audio leaves the device. The consequences below held while the
+Foundry route ran, and return with any transcriber bound to the seam.
 
 **Meeting audio leaves the device for Azure.** This is why the decision is an ADR.
 
@@ -402,6 +418,7 @@ once a transcription lands.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-15 | Amended by ADR 0083: the Foundry transcriber and §2 are retired; no recording is transcribed and its audio stays on the note. The port and the write-back stay; transcription moves from the download to a Transcribe button on each recording row, disabled with "No transcription service is set up". | Foundry support is removed to simplify deployment and cut Azure cost; transcription is kept as a seam for a later service. |
 | 2026-11-24 | The desktop deletes its downloaded copy of a recording once the note is saved and the sha256 recorded; a failed delete is logged and undoes nothing. Details corrected to the build: remuxed parts stay in memory, not in temporary files. | The final check of `+meeting-recording` found the desktop kept the audio §6 says is gone. |
 | 2026-11-18 | Only a recording the app made, known by the recorder's name, is transcribed; a picked audio file stays on the note, unsent. An MP4 or M4A recording is cut into 5-minute parts like ADTS. A failing file is tried at most three times, then the note's row shows the failure and a Retry; Settings shows the last failure under *Transcription deployment*. | Plan review of `+meeting-recording` (Backlog entry 26c90ed9) found picked audio transcribed and removed, long M4A sent whole, and failures retried without limit. |
 | 2026-11-17 | Accepted and built in PR #1806. Details corrected to the build: a failed or unconfigured run is retried on the note's next pull or the next start, not on configuring Foundry; an M4A file is sent whole; the part budget is 5 minutes and the prompt is the last 200 characters; the summary opens with two to four sentences; the repair runs when a pulled note names a transcribed file; the phone holds no copy to drop. | Plan `+meeting-recording` merged into `main` in PR #1715. |

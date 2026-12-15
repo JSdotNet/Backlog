@@ -108,14 +108,16 @@ journey's last run, so the evidence behind a requirement is one click away.
 
 ```meta
 type: sub-feature
-related: [.devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter, .devbook/domain/devbook/domain.invariants.md#remark]
+related: [.devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter, .devbook/domain/devbook/domain.invariants.md#remark, .devbook/design/interaction-guidelines.md#devbook-status-marks]
 ```
 
-Leave a [remark](domain.md#remark) on one block of a chapter while reading it: a
-comment, question, suggestion or flag beside the prose, [quoting the words
+Leave a [remark](domain.md#remark) on a block of a chapter while reading: a
+comment, question, suggestion or flag, [quoting the words
 selected](requirements.md#requirement-a-remark-keeps-the-passage-the-reader-selected).
-It is the reader's own, synced to their devices, so a chapter on a branch nobody
-can edit still takes one. Resolve it to keep it quiet, or delete it.
+It is the reader's own and syncs to their devices, so even a read-only branch takes
+one. The Devbook menu [marks the pages with
+remarks](requirements.md#requirement-the-menu-marks-a-page-that-has-remarks-open-apart-from-resolved),
+so open questions are found without opening every chapter.
 
 ### Review notes in a chapter
 

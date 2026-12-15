@@ -209,14 +209,14 @@ The system SHALL offer the Calendar as a header tab of its own after the view sw
 - **When** the app starts
 - **Then** the Calendar opens under its own tab on the stored range and choices, with the tasks drawn
 
-### Requirement: The Calendar offers no GitHub check or Ask AI on tasks
+### Requirement: The Calendar offers no GitHub check on tasks
 
 ```meta
 type: requirement
 tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.While_the_calendar_shows_there_is_no_github_check_and_no_ask_ai
 ```
 
-The system SHALL offer neither the GitHub check nor the Tasks area of Ask AI while the Calendar shows.
+The system SHALL offer no GitHub check while the Calendar shows.
 
 #### Scenario: No GitHub check
 

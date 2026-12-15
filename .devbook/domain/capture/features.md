@@ -46,26 +46,13 @@ for the next thought.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/capture/requirements.md#speech-to-text-capture, .devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md, .devbook/arc42/05-building-block-view.md#mobile-app]
-```
-
-```mermaid
-flowchart TD
-    Mic[Person presses the mic] --> Chosen{Engine is Cloud?}
-    Chosen -- no --> Device[On-device: words appear as heard]
-    Chosen -- yes --> Ready{Online, cloud not found unavailable, phone can record?}
-    Ready -- no --> Device
-    Ready -- yes --> Record[Record until stop, at most 5 minutes]
-    Record --> Send[The cloud transcribes the recording]
-    Send -- text --> Field[Text added to the field]
-    Send -- cannot serve --> Notice[Notice, then on-device for the rest of the app run]
-    Send -- transcription failed --> Retry[Failed turn: try again]
+related: [.devbook/domain/capture/requirements.md#speech-to-text-capture, .devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md, .devbook/arc42/05-building-block-view.md#mobile-app]
 ```
 
 Speak instead of typing: the capture sheet, the Notes editor and a notification's
-answer boxes take dictation. What was heard is added to the field, so nothing goes
-out unread. On-device is the default engine. Cloud sends the audio away to be
-transcribed, so the person opts into it under Settings › Dictation.
+answer boxes take dictation. The phone's own recognizer hears it, so no audio
+leaves the device, and what was heard is added to the field, so nothing goes out
+unread.
 
 ### Offline-first sync
 
@@ -109,13 +96,14 @@ to that event.
 
 ```meta
 type: sub-feature
-related: [".devbook/domain/capture/features.md#talk-note", ".devbook/domain/inbox/domain.md#meeting", ".devbook/domain/inbox/requirements.md#recordings-on-a-note", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/adr/0048-meeting-audio-is-recorded-as-aac-in-an-adts-stream.md", ".devbook/arc42/adr/0049-the-desktop-transcribes-a-meeting-recording-through-foundry-then-removes-the-audio.md", ".devbook/tech/mobile.md#android-mediarecorder"]
+related: [".devbook/domain/capture/features.md#talk-note", ".devbook/domain/inbox/domain.md#meeting", ".devbook/domain/inbox/requirements.md#recordings-on-a-note", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/adr/0048-meeting-audio-is-recorded-as-aac-in-an-adts-stream.md", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md", ".devbook/tech/mobile.md#android-mediarecorder"]
 ```
 
-Record a meeting on an Android phone with the screen off, and find its transcript
-on the desktop. A [Meeting](../inbox/domain.md#meeting) records from **Record** in
-its editor while typing and photos go on. A desktop with Foundry transcribes the
-recording, then lets the audio go:
+Record a meeting on an Android phone with the screen off, and find the audio on
+the desktop. A [Meeting](../inbox/domain.md#meeting) records from **Record** in
+its editor while typing and photos go on. The recording stays attached to the
+note untranscribed, and its Transcribe button is disabled with the reason "No
+transcription service is set up":
 see [Recordings on a note](../inbox/requirements.md#recordings-on-a-note).
 
 ### Share-sheet and shortcuts

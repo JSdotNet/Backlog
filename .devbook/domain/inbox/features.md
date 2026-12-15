@@ -184,7 +184,7 @@ and [a key in a field types](requirements.md#requirement-a-key-in-a-field-types)
 ```meta
 type: sub-feature
 depends-on: [.devbook/domain/inbox/features.md#quick-triage-shortcuts]
-related: [.devbook/domain/inbox/requirements.md#triage-from-the-keyboard, .devbook/domain/inbox/features.md#ai-triage-cards, .devbook/domain/inbox/features.md#undo-a-decision, .devbook/domain/inbox/features.md#inbox-zero, .devbook/domain/inbox/scenarios.md#triage-the-inbox-to-zero]
+related: [.devbook/domain/inbox/requirements.md#triage-from-the-keyboard, .devbook/domain/inbox/features.md#undo-a-decision, .devbook/domain/inbox/features.md#inbox-zero, .devbook/domain/inbox/scenarios.md#triage-the-inbox-to-zero]
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxKeyboardTriageTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests]
 ```
 
@@ -199,47 +199,18 @@ flowchart TD
 
 **Start triage**, or **t**, shows one item at a time, full width, so the reader
 decides without the list pulling at them. Around the item sit its
-[AI cards](#ai-triage-cards) and suggestions, a repository picker, the decisions
+suggestions, a repository picker, the decisions
 as large buttons, **Up next**, and a bar that
 [counts the session](requirements.md#requirement-triage-counts-the-session).
 [Triage moves on after each decision](requirements.md#requirement-triage-moves-on-after-each-decision),
 and Escape [keeps the reader's place](requirements.md#requirement-leaving-triage-keeps-the-readers-place).
-
-### AI triage cards
-
-```meta
-type: sub-feature
-depends-on: [.devbook/domain/inbox/features.md#triage-mode]
-related: [.devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md, .devbook/domain/inbox/requirements.md#ai-triage, .devbook/domain/inbox/features.md#merge-into-a-task, .devbook/domain/inbox/features.md#route-a-batch-to-tasks, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxSomedayDoneNowTests, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.AzureFoundryInboxTriageAdvisorTests]
-```
-
-In triage, a model reads the open item against the backlog and the rest of the
-inbox, and shows up to three numbered cards: a likely duplicate to merge, captures to group into a plan, or
-a Someday, Done now or Waiting for reading. Each card gives its reason and one
-main act. See [AI triage](requirements.md#ai-triage).
-
-### Merge into a task
-
-```meta
-type: sub-feature
-depends-on: [.devbook/domain/inbox/features.md#ai-triage-cards]
-related: [.devbook/domain/inbox/requirements.md#merge-into-a-task, .devbook/domain/inbox/features.md#archive, .devbook/domain/work/features.task.md#task-creation]
-```
-
-A capture that repeats a task already in the backlog is folded into that task
-rather than filed a second time:
-[the task gets a comment and the capture is archived](requirements.md#requirement-merging-comments-on-the-task-and-archives-the-capture)
-as its duplicate. The task keeps everything it had.
-Merging is a decision of the session and can be undone ([Undo a
-decision](#undo-a-decision)).
 
 ### Undo a decision
 
 ```meta
 type: sub-feature
 related: [.devbook/domain/inbox/requirements.md#undo-a-decision, .devbook/domain/inbox/features.md#triage-mode, .devbook/domain/inbox/scenarios.md#triage-the-inbox-to-zero]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxUndoTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.UndoOutlastsSyncEchoTests, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxUndoRouteTests, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.CreatePlanUndoAcrossRoadmapTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.UndoDecisionTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Undoing_a_plan_with_a_project_note_takes_its_roadmap_item_back_too]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxUndoTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.UndoOutlastsSyncEchoTests, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxUndoRouteTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.UndoDecisionTests]
 ```
 
 ```mermaid
@@ -251,10 +222,9 @@ flowchart TD
 ```
 
 Every decision of the session can be taken back, newest first, until the app
-closes: every archive, defer, filing, route, merge, link and plan it took, the
-AI ones included. What reached Tasks is bounded there:
-[only unstarted tasks are deleted](requirements.md#requirement-undoing-a-move-to-the-backlog-deletes-only-unstarted-tasks),
-and [a merge keeps its comment](requirements.md#requirement-undoing-a-merge-keeps-the-comment).
+closes: every archive, defer, filing, route and link it took. What reached
+Tasks is bounded there:
+[only unstarted tasks are deleted](requirements.md#requirement-undoing-a-move-to-the-backlog-deletes-only-unstarted-tasks).
 
 ### Inbox zero
 
@@ -270,42 +240,11 @@ in place of the list: what it decided, what comes back soonest from
 [Deferred](#defer), and the fullest list to open next. Finishing is marked, and
 the reader sees what is still ahead.
 
-### AI triage pass
-
-```meta
-type: sub-feature
-depends-on: [.devbook/domain/inbox/features.md#ai-triage-cards]
-related: [.devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md, .devbook/domain/inbox/requirements.md#ai-triage-pass, .devbook/domain/inbox/features.md#route-a-batch-to-tasks, .devbook/domain/inbox/features.md#merge-into-a-task, .devbook/domain/inbox/features.md#undo-a-decision]
-tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.TriagePassApplyTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriagePassTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriagePassDraftTests]
-```
-
-**AI triage pass Apply**
-
-```mermaid
-flowchart TD
-    A["Apply"] --> B["Take the next accepted proposal, in list order"]
-    B --> C{"Refused?"}
-    C -->|no| D["The decision lands as one undo step"]
-    D --> E{"More accepted proposals?"}
-    E -->|yes| B
-    E -->|no| F["Screen closes, a toast counts decisions and items left"]
-    C -->|yes| G["Stop. What already landed stays"]
-    G --> H["Screen keeps the proposals not taken, a note names the refused item and why"]
-```
-
-**Let AI propose the rest**, in triage's header, has the model read every
-unprocessed item of the slice and propose a decision with a reason for
-each: plans to make, likely duplicates, single routes, filings and the rest.
-[Nothing changes until **Apply**](requirements.md#requirement-nothing-changes-until-apply),
-which takes each accepted proposal through
-[its own act](requirements.md#requirement-apply-takes-each-decision-through-its-own-act),
-as one [undo](#undo-a-decision) step.
-
 ## Classification and enrichment
 
 ```meta
 type: feature
-related: [.devbook/domain/inbox/requirements.md#classification-and-enrichment, .devbook/domain/inbox/domain.md#classification, .devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md]
+related: [.devbook/domain/inbox/requirements.md#classification-and-enrichment, .devbook/domain/inbox/domain.md#classification]
 setting: .devbook/domain/inbox/context.md#inbox-routing-rules
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.SuggestionTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests]
 ```
@@ -317,14 +256,13 @@ tags its text names, repositories whose
 Archive, Move to backlog or Keep as knowledge. Each chip says why. The reader
 takes it with its number key, Enter or a click, or turns it down with ×.
 [Nothing is applied until the reader takes it](requirements.md#requirement-nothing-is-applied-until-the-reader-takes-it).
-These suggestions are rules, not AI; a model's proposals are the
-[AI triage cards](#ai-triage-cards) and the [AI triage pass](#ai-triage-pass).
+These suggestions are rules; no model is asked.
 
 ### Related items and tasks
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/inbox/domain.md#classification, .devbook/domain/inbox/features.md#undo-a-decision, .devbook/domain/inbox/features.md#merge-into-a-task]
+related: [.devbook/domain/inbox/domain.md#classification, .devbook/domain/inbox/features.md#undo-a-decision]
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.RelationFinderTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.RelationActsTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.The_detail_lists_related_items_and_tasks_with_their_reasons_and_offers_the_two_acts, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.An_open_item_with_nothing_related_says_so_and_a_decided_one_offers_neither_act]
 ```
 
@@ -342,25 +280,16 @@ depends-on: [.devbook/domain/inbox/features.md#triage-workflow]
 related: [.devbook/domain/work/features.task.md#task-creation, .devbook/domain/brain/features.md#knowledge-capture]
 ```
 
-**Merge and To Brain**
+**To Brain**
 
-Both decisions write into another context first and change the item only once
-that write succeeded.
+To Brain writes into the Brain first and changes the item only once that write
+succeeded.
 
 ```mermaid
 sequenceDiagram
     participant I as Inbox (Triage)
-    participant T as Tasks
     participant B as Devbook (Brain)
 
-    Note over I,T: Merge into a task
-    I->>I: refuse a decided item, or a task the backlog no longer has
-    I->>T: write the item as one comment on the task
-    alt Tasks takes the comment
-        I->>I: archive the item, DuplicateOf names the task
-    else Tasks refuses it (a heading, checklist item or fence) or the write fails
-        I->>I: the item stays open
-    end
     Note over I,B: To Brain
     I->>I: refuse a decided item
     I->>B: write a Knowledge Note into the Brain's inbox area
@@ -371,8 +300,7 @@ sequenceDiagram
     end
 ```
 
-- Writing first means a failure leaves no item archived against a task that was
-  not told, or routed to a note that was not written.
+- Writing first means a failure leaves no item routed to a note that was not written.
 
 **Batch route**
 
@@ -383,18 +311,14 @@ routes on the press, without the panel.
 ```mermaid
 flowchart TD
     A["Reader picks items, or opens a list"] --> B["Panel shows order, plan tag, tasks and dependencies"]
-    B --> C{"Ask the AI to order?"}
-    C -->|yes| D["Drafter adds inferred dependencies"]
-    C -->|no| E["Confirm"]
-    D --> E
+    B --> E["Confirm"]
     E --> F["Items that would spoil the document are left out by name"]
     F --> G{"Tasks imports the rest whole?"}
     G -->|yes| H["Each item is marked routed to its own tasks"]
     G -->|no| I["Nothing is routed, every item stays"]
 ```
 
-- A loop among the dependencies holds Confirm until a switch breaks it, and
-  Confirm waits while an ask is out.
+- A loop among the dependencies holds Confirm until a switch breaks it.
 
 Routing is the terminal outcome of triage
 ([One routing target](domain.invariants.md#invariant-one-routing-target)).
@@ -440,21 +364,6 @@ anything else worth tracking as one. The event
 [joins the Series of its watched page](requirements.md#requirement-the-event-joins-the-series-of-its-watched-page),
 and the item is [routed once the event exists](requirements.md#requirement-to-event-routes-once-after-the-event-exists).
 
-### Create plan from an item
-
-```meta
-type: sub-feature
-depends-on: [.devbook/domain/inbox/features.md#route-to-tasks]
-related: [.devbook/domain/work/features.task.md#import, .devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md, .devbook/domain/brain/features.md#capture-into-the-brain, .devbook/domain/work/domain.plan.md#knowledge-ref, .devbook/domain/inbox/requirements.md#create-plan-from-an-item]
-tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.CreatePlanTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.CreatePlanProjectNoteTests, unit:dotnet:Backlog.Modules.Brain.UnitTests.InboxBrainTargetTests.A_project_note_lands_in_the_projects_area_naming_the_plan_s_tag, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Create_plan_starts_a_project_note_only_when_the_option_is_ticked, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Also_start_a_project_note_is_disabled_with_the_brain_s_reason_when_there_is_no_brain]
-```
-
-**Create plan** asks an AI drafter for an import plan about the item and brings
-it into the backlog as Draft entries under the item's own
-[plan tag](domain.md#plan-tag), for a capture too big for one task. Ticking **Also start a project note** also
-files a note for the plan in the Brain's projects area
-([Create plan from an item](requirements.md#create-plan-from-an-item)).
-
 ### Route a batch to Tasks
 
 ```meta
@@ -486,23 +395,6 @@ the order, the plan tag and task count, the repositories, the items left out
 and why, and the dependencies the Inbox can see. Each
 [stated dependency](domain.md#dependency-tier) is a switch a person can turn
 off. Confirm routes the batch once; Cancel changes nothing.
-
-### Order a batch with the drafter
-
-```meta
-type: sub-feature
-depends-on: [.devbook/domain/inbox/features.md#before-you-route, .devbook/domain/inbox/features.md#create-plan-from-an-item]
-related: [.devbook/domain/inbox/domain.md#dependency-tier, .devbook/domain/inbox/requirements.md#order-a-batch-with-the-drafter, .devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md]
-tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.InferBatchOrderTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxRouteDraftTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests]
-```
-
-**Ask the AI to order** has the plan drafter say which item of the batch waits
-on which, [only on the press](requirements.md#requirement-the-drafter-is-asked-only-on-the-press),
-because every ask costs. Its reading becomes
-[inferred dependencies](domain.md#dependency-tier) a person
-[can turn off](requirements.md#requirement-inferred-dependencies-are-proposals-a-person-can-turn-off),
-and [an answer reaching outside the batch](requirements.md#requirement-an-answer-reaching-outside-the-batch-is-refused-whole)
-adds nothing.
 
 ### Route to Brain
 
@@ -744,5 +636,6 @@ A [meeting](domain.md#meeting) starts in the phone's editor: the reader picks
 the Meeting type and presses **Record**
 ([A meeting is started from the editor](requirements.md#requirement-a-meeting-is-started-from-the-editor)),
 then types notes beside the [recording](../capture/features.md#meeting-recording).
-The desktop shows it with the meeting mark and writes the transcript into it.
-Only a meeting records.
+The desktop shows it with the meeting mark and keeps the recording untranscribed:
+[Transcribe is disabled](requirements.md#requirement-each-recording-row-shows-transcribe-disabled)
+with the reason "No transcription service is set up".
