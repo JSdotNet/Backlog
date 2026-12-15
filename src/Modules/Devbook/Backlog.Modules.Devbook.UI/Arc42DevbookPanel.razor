@@ -1009,6 +1009,7 @@
         {
             if (_disposed) return;
 
+            _remarkVersion++;
             RefreshChapterComments();
             StateHasChanged();
         });
@@ -1288,6 +1289,7 @@
                                 Chapters="@SurfaceLists.Chapters"
                                 Decisions="@SurfaceLists.Decisions"
                                 Debt="@SurfaceLists.Debt"
+                                RemarksOf="@SurfaceRemarksOf"
                                 OpenPath="@(ShowingDocument && _selected is not null ? SurfacePath(_selected.Path) : null)"
                                 OnOpenView="OpenIndexedView"
                                 OnOpenDocument="OpenSurfaceDocumentAsync" />
@@ -1337,6 +1339,41 @@
     }
 
     private SurfaceListsRead _surfaceLists = SurfaceListsRead.Empty;
+
+    /// <summary>Bumped on every store change, so the navigation's remark marks are
+    /// tallied again once per change rather than on every render.</summary>
+    private int _remarkVersion;
+    private (SurfaceListsRead? Lists, int Version, string? Alias, string? Branch) _surfaceRemarksFor;
+    private IReadOnlyDictionary<string, DevbookRemarkTally> _surfaceRemarks = new Dictionary<string, DevbookRemarkTally>();
+
+    /// <summary>The remarks on each chapter and record the navigation lists, on the
+    /// branch the panel keeps its remarks under — read again only when the lists, the
+    /// repository, the branch or the store moved.</summary>
+    private IReadOnlyDictionary<string, DevbookRemarkTally> SurfaceRemarks
+    {
+        get
+        {
+            var lists = SurfaceLists;
+            var asked = (lists, _remarkVersion, RepositoryAlias, RemarkBranch);
+            if (!ReferenceEquals(_surfaceRemarksFor.Lists, lists)
+                || _surfaceRemarksFor.Version != asked._remarkVersion
+                || !string.Equals(_surfaceRemarksFor.Alias, asked.RepositoryAlias, StringComparison.Ordinal)
+                || !string.Equals(_surfaceRemarksFor.Branch, asked.RemarkBranch, StringComparison.Ordinal))
+            {
+                _surfaceRemarksFor = asked;
+                _surfaceRemarks = DevbookMenuRemarks.ForPaths(
+                    [.. lists.Chapters.Select(chapter => chapter.Path), .. lists.Decisions.Select(record => record.Path), .. lists.Debt.Select(record => record.Path)],
+                    _annotations,
+                    RepositoryAlias,
+                    RemarkBranch);
+            }
+
+            return _surfaceRemarks;
+        }
+    }
+
+    private DevbookRemarkTally SurfaceRemarksOf(string path) =>
+        SurfaceRemarks.TryGetValue(path, out var tally) ? tally : DevbookRemarkTally.None;
     private (Arc42DevbookCatalog? Catalog, C4Catalog? C4, C4RecordStates? States) _surfaceListsFor;
 
     private sealed record SurfaceListsRead(

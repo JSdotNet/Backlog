@@ -4445,6 +4445,24 @@
     grid-column: 2;
 }
 
+/* A chapter's or record's remarks, at the line's trailing edge before its C4 badge.
+   On a record line, a third grid column beside the title, so the note under the
+   title keeps the title's column. */
+.arc42-surface-nav__remarks {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-self: center;
+}
+
+.arc42-surface-nav__item--record:has(> .arc42-surface-nav__remarks) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.arc42-surface-nav__item--record > .arc42-surface-nav__remarks {
+    grid-column: 3;
+    grid-row: 1;
+}
+
 .arc42-surface-nav__badge {
     flex: 0 0 auto;
     padding: 0 var(--spacing-xs);

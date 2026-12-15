@@ -349,6 +349,7 @@
                                            IsNodeExpanded="IsMenuNodeExpanded"
                                            NodeClass="MenuNodeClass"
                                            NodeMark="MenuNodeMark"
+                                           NodeRemarks="@(BrainMode ? null : MenuNodeRemarks)"
                                            IsFolderOpening="IsFolderOpening"
                                            OnNodeSelected="SelectMenuNode"
                                            OnOpenFolder="OpenFolderAsync" />
@@ -1005,6 +1006,12 @@
         // stores: a host that composed no scenario store draws the menu as before.
         _scenarioStore = Services.GetService<DevbookScenarioStore>();
         if (_scenarioStore is not null) _scenarioStore.Changed += OnScenariosChanged;
+
+        // Resolved as the panels resolve it, with the same session fallback, so a
+        // row is marked by the store the panel it opens reads its remarks from.
+        _remarkStore = Services.GetService<IDevbookAnnotationStore>() ?? new SessionDevbookAnnotationStore();
+        _remarkStore.Changed += OnRemarksChanged;
+        _remarkFolders = Services.GetService<IDevbookFolderSource>();
         _scenarioImages = new DevbookScenarioImages(_scenarioStore);
 
         _openRepositoryChapter = EventCallback.Factory.Create<DevbookRepositoryChapter>(this, OpenRepositoryChapterAsync);
@@ -1139,6 +1146,47 @@
         });
     }
 
+    private IDevbookAnnotationStore _remarkStore = null!;
+    private IDevbookFolderSource? _remarkFolders;
+
+    /// <summary>The remarks each row of the menu is marked with, tallied once per
+    /// menu load, store change or source switch — never on a render, which comes
+    /// with every keystroke typed into a task beside the pane.</summary>
+    private DevbookMenuRemarks _menuRemarks = DevbookMenuRemarks.None;
+
+    /// <summary>Tallies the loaded menu against the store, on the branch the
+    /// repository is read from — the key the panels keep their remarks under. The
+    /// Brain's rows are never marked.</summary>
+    private void RetallyRemarks()
+    {
+        if (BrainMode || _loadedMenuBrain is true)
+        {
+            _menuRemarks = DevbookMenuRemarks.None;
+            return;
+        }
+
+        var alias = _loadedMenuRepositoryAlias;
+        _menuRemarks = DevbookMenuRemarks.Tally(_menuTree, _remarkStore, alias, _remarkFolders?.RemarkBranch(alias));
+    }
+
+    /// <summary>A remark was added, typed, resolved, reopened or deleted — here, over
+    /// MCP or by sync. It arrives on whichever thread wrote it, so the tally and the
+    /// redraw are marshalled.</summary>
+    private void OnRemarksChanged()
+    {
+        if (_disposed) return;
+
+        _ = InvokeAsync(() =>
+        {
+            if (_disposed) return;
+
+            RetallyRemarks();
+            StateHasChanged();
+        });
+    }
+
+    private DevbookRemarkTally MenuNodeRemarks(DevbookMenuNode node) => _menuRemarks.For(node);
+
     /// <summary>A domain row's leading mark: the scenario glyph and its journeys' dot,
     /// on a scenarios file, and nothing on any other row.</summary>
     private RenderFragment? MenuNodeMark(DevbookMenuNode node) =>
@@ -1210,6 +1258,7 @@
         CancelMenuLoad();
         DevbookMenu.Changed -= OnDevbookChanged;
         if (_scenarioStore is not null) _scenarioStore.Changed -= OnScenariosChanged;
+        if (_remarkStore is not null) _remarkStore.Changed -= OnRemarksChanged;
         if (_mode is not null)
         {
             _mode.Source.Changed -= OnBrainChanged;
@@ -1627,6 +1676,9 @@
         }
 
         _sourceError = DevbookSource.Select(ActiveRepositoryAlias, value);
+
+        // The remarks a row is marked with are the branch's now being read.
+        if (_sourceError is null) RetallyRemarks();
 
         // The version state was about the source that was just left, so it is
         // dropped rather than shown against the new one — "up to date" earned by
@@ -2637,6 +2689,7 @@
             }
 
             _loadedMenuBrain = brain;
+            RetallyRemarks();
 
             var selectedVisible = visibleKeys.Contains(_selectedSection, StringComparer.Ordinal);
             if (!selectedVisible && visibleKeys.Length > 0)
