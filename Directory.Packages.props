@@ -91,7 +91,7 @@
       a high-severity advisory (GHSA-qj66-m88j-hmgj). Referenced directly by
       Backlog.Modules.Sync.Api.Adapters/NotificationHubs only, because transitive pinning is off.
     -->
-    <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="11.0.1" />
     <!--
       Lifted from the 10.0.2 Microsoft.IdentityModel.Tokens 8.23.0 depends on, which carries
       a high-severity advisory (GHSA-jhxf-6qff-p2jg). Never referenced directly: transitive
@@ -158,24 +158,24 @@
       does (AddInboxModule() over in-memory ports) rather than newing its
       handlers one by one. Products get it from their host; only tests name it.
     -->
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.1" />
     <!--
       A HostApplicationBuilder in a test. Backlog.Modules.Sync.Api.Adapters's
       registration extension takes an IHostApplicationBuilder and decides what to
       do by its environment, and the only honest way to assert that is to hand it
       a real builder rather than a stand-in that implements the interface.
     -->
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="11.1.0" />
     <!--
       ILoggingBuilder and its filters, for the file log the installed desktop
       build keeps (Backlog.Infrastructure.FileSystem). The MAUI heads carry the
       package in their framework already; the library that registers the provider
       has to name it.
     -->
-    <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
 
     <!--
       ValidateDataAnnotations(), for a project that is a plain library rather than
@@ -183,9 +183,9 @@
       only Backlog.Infrastructure.Cosmos names it: without it, options with
       [Required] and [Range] on them would bind and never be checked.
     -->
-    <PackageVersion Include="Microsoft.Extensions.Options.DataAnnotations" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Options.DataAnnotations" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="11.1.0" />
+    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
     <!--
       The form layer of the Tasks editor (local ADR 0079): Components.Forms brings the
       library in, but without its source generator, so a project whose forms are
