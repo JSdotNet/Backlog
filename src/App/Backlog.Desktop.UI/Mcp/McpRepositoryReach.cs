@@ -1,0 +1,169 @@
+using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Work.Abstractions.Tasks.Services;
+
+namespace Backlog.Desktop.UI.Mcp;
+
+/// <summary>
+/// Which repository a call reaches, read from what the app holds (local ADR 0080 §2): an entry's
+/// repositories, the repository a Claude session runs in, a delivery run's, and an import plan's.
+/// <see cref="McpProjectManagerAccess"/> holds a grant bound to one repository to these answers,
+/// and <c>list_needs_you</c> narrows its list by <see cref="RepositoryOfAsync"/>.
+/// <para>
+/// <b>Fails closed.</b> A part the host did not compose, a read that throws, or a thing that
+/// names no repository answers null or empty, and a bound grant is then refused: a call is never
+/// admitted because its repository could not be read.
+/// </para>
+/// </summary>
+/// <param name="entries">The backlog's entries; null where the host composed none.</param>
+/// <param name="sessions">The session list; null where the host composed none.</param>
+/// <param name="runs">The delivery runs; null where the host composed none.</param>
+/// <param name="centre">The notification centre the questions are read from; null where none.</param>
+/// <param name="directory">The registered repositories, to read an alias as <c>owner/name</c>; null where none.</param>
+public sealed class McpRepositoryReach(
+    ITaskItems? entries = null,
+    IAgentSessionSource? sessions = null,
+    IDeliveryRunSource? runs = null,
+    INotificationCentre? centre = null,
+    IRepositoryDirectory? directory = null) : IQuestionRepositoryReader
+{
+    /// <summary>Whether <paramref name="repository"/> names <paramref name="bound"/>: the same
+    /// <c>owner/name</c> without regard to case, an alias read through the registry first.</summary>
+    public bool Names(string? repository, string bound) =>
+        !string.IsNullOrWhiteSpace(repository)
+        && string.Equals(Canonical(repository), bound.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The repositories entry <paramref name="id"/> is filed against, as <c>owner/name</c>;
+    /// empty for an entry that is unknown, filed against none, or unreadable.</summary>
+    public async Task<IReadOnlyList<string>> RepositoriesOfEntryAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        if (entries is null) return [];
+
+        try
+        {
+            var entry = await entries.GetAsync(id, cancellationToken).ConfigureAwait(false);
+
+            return entry?.RepoIds is { } repositories ? [.. repositories.Select(Canonical).OfType<string>()] : [];
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>The repositories of every entry of the import plan <paramref name="planId"/>, as
+    /// <c>get_plan_items</c> reads the plan; null when the plan cannot be read, so it is refused.</summary>
+    public async Task<IReadOnlyList<string>?> RepositoriesOfPlanAsync(string planId, CancellationToken cancellationToken = default)
+    {
+        if (entries is null || string.IsNullOrWhiteSpace(planId)) return null;
+
+        try
+        {
+            var all = await entries.ListAsync(cancellationToken).ConfigureAwait(false);
+            var plan = all.Where(entry => entry.ImportPlanId is { } owner
+                ? string.Equals(owner, planId, StringComparison.Ordinal)
+                : entry.Tags.Contains(planId, StringComparer.Ordinal)).ToList();
+
+            // An entry of the plan filed against no repository reaches no repository's plan.
+            return [.. plan.Select(entry => (entry.RepoIds ?? []).Select(Canonical).OfType<string>().FirstOrDefault() ?? string.Empty)];
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The repository the Claude session <paramref name="sessionId"/> runs in: the one this
+    /// app placed it in, else the one it recorded; null when unknown.</summary>
+    public async Task<string?> RepositoryOfSessionAsync(string? sessionId, CancellationToken cancellationToken = default)
+    {
+        if (sessions is null || string.IsNullOrWhiteSpace(sessionId)) return null;
+
+        try
+        {
+            var catalog = await sessions.GetSessionsAsync(cancellationToken).ConfigureAwait(false);
+            var session = catalog.Sessions.FirstOrDefault(candidate => string.Equals(candidate.Id, sessionId.Trim(), StringComparison.Ordinal));
+
+            return Canonical(session?.ResolvedRepository ?? session?.Repository);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The repository of delivery run <paramref name="runId"/>: the one it stated, else
+    /// the repository of a session it ran in; null when unknown.</summary>
+    public async Task<string?> RepositoryOfRunAsync(string? runId, CancellationToken cancellationToken = default)
+    {
+        if (runs is null || string.IsNullOrWhiteSpace(runId)) return null;
+
+        try
+        {
+            var catalog = await runs.GetRunsAsync(cancellationToken).ConfigureAwait(false);
+
+            if (catalog.Runs.FirstOrDefault(run => string.Equals(run.Id, runId.Trim(), StringComparison.Ordinal)) is not { } found) return null;
+            if (Canonical(found.Repository) is { } stated) return stated;
+
+            foreach (var session in found.SessionIds)
+            {
+                if (await RepositoryOfSessionAsync(session, cancellationToken).ConfigureAwait(false) is { } placed) return placed;
+            }
+
+            return null;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The repository of the open question <paramref name="notificationId"/>: the session's
+    /// when it is a question a Claude session asked about itself (<see cref="McpManagerAccess.MayAnswer"/>);
+    /// null for any other — a gate, a pairing, another context's — and for one the centre does not hold.</summary>
+    public async Task<string?> RepositoryOfQuestionAsync(Guid notificationId, CancellationToken cancellationToken = default)
+    {
+        if (centre is null) return null;
+
+        try
+        {
+            var held = await centre.ListAsync(cancellationToken).ConfigureAwait(false);
+
+            return held.FirstOrDefault(view => view.Id == notificationId) is { } question
+                ? await RepositoryOfAsync(question, cancellationToken).ConfigureAwait(false)
+                : null;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
+    public Task<string?> RepositoryOfAsync(NotificationView question, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(question);
+
+        return McpManagerAccess.MayAnswer(question)
+            ? RepositoryOfSessionAsync(question.Subject!.Id, cancellationToken)
+            : Task.FromResult<string?>(null);
+    }
+
+    /// <summary><paramref name="repository"/> as <c>owner/name</c>: the registry's spelling where it
+    /// knows it, else as written, trimmed; null for blank.</summary>
+    private string? Canonical(string? repository)
+    {
+        if (string.IsNullOrWhiteSpace(repository)) return null;
+
+        var trimmed = repository.Trim();
+
+        try
+        {
+            return directory?.Resolve(trimmed)?.Id ?? trimmed;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return trimmed;
+        }
+    }
+}

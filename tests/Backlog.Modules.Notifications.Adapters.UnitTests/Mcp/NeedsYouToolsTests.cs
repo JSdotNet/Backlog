@@ -34,7 +34,7 @@ public sealed class NeedsYouToolsTests
         var alert = Question("FYI", Noon) with { Kind = NotificationKind.Alert, AnswerSpec = null };
         var centre = new FakeCentre(older, answered, newer, alert);
 
-        var payload = await new NeedsYouTools(centre).ListNeedsYouAsync(Cancellation);
+        var payload = await new NeedsYouTools(centre).ListNeedsYouAsync(cancellationToken: Cancellation);
 
         Assert.Equal([newer.Id, older.Id], payload.Questions.Select(question => question.Id));
 
@@ -53,6 +53,26 @@ public sealed class NeedsYouToolsTests
         Assert.False(first.Answer.AllowMultiple);
     }
 
+    /// <summary>Narrowed to one repository (local ADR 0080 §2), the list holds only the questions
+    /// the host places in it, matched without regard to case; with no reader composed it holds none.</summary>
+    [Fact]
+    public async Task A_list_narrowed_to_a_repository_holds_only_its_questions()
+    {
+        var mine = Question("Mine?", Noon);
+        var theirs = Question("Theirs?", Noon.AddMinutes(-1));
+        var nowhere = Question("Nowhere?", Noon.AddMinutes(-2));
+        var centre = new FakeCentre(mine, theirs, nowhere);
+        var reader = new PlacedQuestions(new Dictionary<Guid, string> { [mine.Id] = "JSdotNet/Backlog", [theirs.Id] = "JSdotNet/Fincent" });
+
+        var narrowed = await new NeedsYouTools(centre, reader).ListNeedsYouAsync("jsdotnet/backlog", Cancellation);
+        var all = await new NeedsYouTools(centre, reader).ListNeedsYouAsync(cancellationToken: Cancellation);
+        var unread = await new NeedsYouTools(centre).ListNeedsYouAsync("JSdotNet/Backlog", Cancellation);
+
+        Assert.Equal([mine.Id], narrowed.Questions.Select(question => question.Id));
+        Assert.Equal(3, all.Questions.Count);
+        Assert.Empty(unread.Questions);
+    }
+
     [Fact]
     public async Task A_question_carries_its_evidence_severity_and_origin_for_the_answer_card()
     {
@@ -64,7 +84,7 @@ public sealed class NeedsYouToolsTests
         };
         var plain = Question("Which name?", Noon.AddHours(-1));
 
-        var payload = await new NeedsYouTools(new FakeCentre(question, plain)).ListNeedsYouAsync(Cancellation);
+        var payload = await new NeedsYouTools(new FakeCentre(question, plain)).ListNeedsYouAsync(cancellationToken: Cancellation);
 
         var first = payload.Questions[0];
         Assert.Equal("## Evidence\n\nThe build is green.", first.BodyMarkdown);
@@ -121,7 +141,7 @@ public sealed class NeedsYouToolsTests
     {
         var tools = new NeedsYouTools();
 
-        var list = await Assert.ThrowsAsync<McpException>(() => tools.ListNeedsYouAsync(Cancellation));
+        var list = await Assert.ThrowsAsync<McpException>(() => tools.ListNeedsYouAsync(cancellationToken: Cancellation));
         var answer = await Assert.ThrowsAsync<McpException>(() => tools.AnswerQuestionAsync(Guid.NewGuid(), ["a"], cancellationToken: Cancellation));
 
         Assert.Contains("notifications.not_available", list.Message, StringComparison.Ordinal);
@@ -150,6 +170,12 @@ public sealed class NeedsYouToolsTests
 
     /// <summary>The owner's centre: lists what it was given, records every answer, and accepts
     /// each unless told to refuse.</summary>
+    private sealed class PlacedQuestions(IReadOnlyDictionary<Guid, string> placed) : IQuestionRepositoryReader
+    {
+        public Task<string?> RepositoryOfAsync(NotificationView question, CancellationToken cancellationToken = default) =>
+            Task.FromResult(placed.GetValueOrDefault(question.Id));
+    }
+
     private sealed class FakeCentre(params NotificationView[] views) : INotificationCentre
     {
         public event EventHandler<NotificationChanged>? Changed { add { } remove { } }

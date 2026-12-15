@@ -62,6 +62,22 @@ public sealed class SqliteLoopRegisterTests : IDisposable
         Assert.Equal(checkIn, (await Register().GetAsync("manager-session", Ct))!.CheckIn);
     }
 
+    /// <summary>A project manager's check-in comes back with the repository it named (local ADR
+    /// 0080 §2), and a later check-in of another loop kind names none.</summary>
+    [Fact]
+    public async Task A_project_managers_repository_comes_back_whole()
+    {
+        var checkIn = CheckIn("pm-session", Noon, kind: LoopKind.ProjectManager) with { Repository = "JSdotNet/Backlog" };
+
+        await Register().CheckInAsync(checkIn, Ct);
+
+        Assert.Equal(checkIn, (await Register().GetAsync("pm-session", Ct))!.CheckIn);
+
+        await Register().CheckInAsync(CheckIn("pm-session", Noon.AddMinutes(1)), Ct);
+
+        Assert.Null((await Register().GetAsync("pm-session", Ct))!.CheckIn.Repository);
+    }
+
     [Fact]
     public async Task A_check_in_with_no_reading_comes_back_with_none()
     {

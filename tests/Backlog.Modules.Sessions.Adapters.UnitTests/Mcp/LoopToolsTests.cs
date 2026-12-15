@@ -336,6 +336,38 @@ public class LoopToolsTests
         Assert.Empty(await _register.ListAsync(Ct));
     }
 
+    [Theory]
+    [InlineData("project-manager", null)]
+    [InlineData("project-manager", "  ")]
+    [InlineData("project-manager", "Backlog")]
+    [InlineData("project-manager", "JSdotNet/Backlog/extra")]
+    [InlineData("project-manager", "/Backlog")]
+    [InlineData("dispatcher", "JSdotNet/Backlog")]
+    [InlineData("brain-tender", "JSdotNet/Backlog")]
+    public async Task A_project_manager_checks_in_with_one_repository_and_no_other_loop_names_one(string kind, string? repository)
+    {
+        var refused = await Assert.ThrowsAsync<McpException>(() => _tools.CheckInAsync(kind, "loop-session", "listening", 10, repository: repository, cancellationToken: Ct));
+
+        Assert.Contains("loop.repository", refused.Message, StringComparison.Ordinal);
+        Assert.Empty(await _register.ListAsync(Ct));
+    }
+
+    [Fact]
+    public async Task A_project_manager_with_no_limits_reader_is_recorded_with_its_repository_and_holds_nothing()
+    {
+        var answer = await _tools.CheckInAsync("project-manager", "pm-session", "holding", 10, repository: "JSdotNet/Backlog", cancellationToken: Ct);
+
+        Assert.Equal("project-manager", answer.Kind);
+        Assert.Equal("JSdotNet/Backlog", answer.Repository);
+        Assert.Null(answer.Waiting);
+        Assert.Null(answer.Capacity);
+        Assert.Null(answer.Limits);
+
+        var reading = Assert.Single(await new LoopSessionMonitor(_register, clock: _clock).ReadAsync(Ct));
+        Assert.Equal(LoopState.Listening, reading.State);
+        Assert.Equal("JSdotNet/Backlog", reading.Loop.CheckIn.Repository);
+    }
+
     [Fact]
     public async Task A_check_in_with_no_session_or_a_negative_count_is_refused()
     {

@@ -224,6 +224,42 @@ public sealed class AgentLimitToolsTests
         Assert.Null(answer.Limits);
     }
 
+    /// <summary>A project manager checks in with its repository (local ADR 0080 §2): its answer
+    /// carries the kill switch, the budget and its own repository's pause alone — no queue,
+    /// capacity or entries at cap, since it starts nothing — and the kill switch answers stop.</summary>
+    [Fact]
+    public async Task A_project_managers_check_in_carries_the_kill_switch_its_repositorys_pause_and_the_limits()
+    {
+        FailThree();
+        await _store.SetBudgetAsync(50_000, 9_000, Ct);
+        var register = new InMemoryLoopRegister(_clock);
+        var loops = new LoopTools(register, _clock, _queue, limits: _reader);
+
+        var paused = await loops.CheckInAsync("project-manager", "pm-backlog", "listening", 10, repository: " jsdotnet/backlog ", cancellationToken: Ct);
+        var other = await loops.CheckInAsync("project-manager", "pm-fincent", "listening", 10, repository: "JSdotNet/Fincent", cancellationToken: Ct);
+
+        Assert.Equal("project-manager", paused.Kind);
+        Assert.Equal("jsdotnet/backlog", paused.Repository);
+        Assert.Null(paused.Command);
+        Assert.Null(paused.Waiting);
+        Assert.Null(paused.Capacity);
+        Assert.Equal(50_000, paused.Limits!.Budget.DailyTokens);
+        Assert.Equal(Repo, Assert.Single(paused.Limits.PausedRepositories).Repository);
+        Assert.Empty(paused.Limits.EntriesAtCap);
+        Assert.Empty(other.Limits!.PausedRepositories);
+
+        var stored = await register.GetAsync("pm-backlog", Ct);
+        Assert.Equal(LoopKind.ProjectManager, stored!.CheckIn.Kind);
+        Assert.Equal("jsdotnet/backlog", stored.CheckIn.Repository);
+
+        await _store.SetKillSwitchAsync(true, Ct);
+        var stopped = await loops.CheckInAsync("project-manager", "pm-backlog", "listening", 10, repository: Repo, cancellationToken: Ct);
+
+        Assert.Equal("stop", stopped.Command);
+        Assert.Equal(Noon, stopped.CommandSetAt);
+        Assert.True(stopped.Limits!.KillSwitch);
+    }
+
     /// <summary>Three dispatched sessions in <see cref="Repo"/> whose runs ended blocked.</summary>
     private void FailThree()
     {

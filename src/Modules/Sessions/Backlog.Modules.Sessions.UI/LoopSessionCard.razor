@@ -57,6 +57,12 @@
             </p>
         }
 
+        @if (checkIn.Kind is LoopKind.ProjectManager)
+        {
+            @* The one repository it answers, watches and steers for (local ADR 0080 §2). *@
+            <p class="sessions-loop__check-in" data-testid="sessions-loop-repository">@LoopSessionView.RepositoryLine(checkIn)</p>
+        }
+
         <p class="sessions-loop__check-in" data-testid="sessions-loop-check-in" title="@Moment(checkIn.At)">
             Last check-in @LoopSessionView.Ago(checkIn.At, Now) · every @Minutes(checkIn.HeartbeatMinutes)
             @if (loop.State is LoopState.Stalled)
@@ -291,7 +297,9 @@
 
     private bool _confirmCancel;
 
-    private string CommandLine => LoopSessions.LoopCommandLine(Loop?.Loop.CheckIn.Kind ?? Kind);
+    private string CommandLine => Loop?.Loop.CheckIn is { Kind: LoopKind.ProjectManager, Repository: { Length: > 0 } repository }
+        ? $"{LoopSessions.LoopCommandLine(LoopKind.ProjectManager)} {repository}"
+        : LoopSessions.LoopCommandLine(Loop?.Loop.CheckIn.Kind ?? Kind);
 
     private async Task ConfirmStopAsync()
     {

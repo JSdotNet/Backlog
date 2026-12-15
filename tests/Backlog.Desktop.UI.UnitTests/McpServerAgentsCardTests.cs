@@ -715,14 +715,14 @@ public sealed class McpServerAgentsCardTests
             lock (_gate) return _grants.FirstOrDefault(grant => grant.Id == id);
         }
 
-        public McpGrant Create(string name, IReadOnlyList<string> scopes, string createdBy)
+        public McpGrant Create(string name, IReadOnlyList<string> scopes, string createdBy, string? repository = null)
         {
             Fail();
             Grantable(scopes);
             McpGrant grant;
             lock (_gate)
             {
-                grant = new McpGrant($"g_{_grants.Count + 1:D16}", name, [.. scopes], 1, createdBy, Now, false);
+                grant = new McpGrant($"g_{_grants.Count + 1:D16}", name, [.. scopes], 1, createdBy, Now, false, Repository: repository);
                 _grants.Add(grant);
             }
 
