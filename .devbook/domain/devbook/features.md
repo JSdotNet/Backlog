@@ -224,8 +224,11 @@ belongs to the context's boundary document and `<page>.demo.html` to the page
 beside it. By field, a chapter's `demo` metadata names a demo and the places in it
 that show the chapter. The context view shows the context's own demo, and every other
 page shows the demos paired with it. In the new Domain view each demo is a **Demo**
-button above the page that shows it below when pressed; a page with several names
-each by its file, *Demo · features*.
+option of the page's view switch, after Unit view and As written; a page with
+several names each by its file, *Demo · features*. The chosen demo takes the page's
+place at the pane's full height, one demo at a time. Moving to another row returns
+to the last view that was not a demo. A demo that cannot be read leaves no Demo
+option, and the page still shows.
 
 Each demo runs in a frame of its own, isolated from the app, and can go full
 screen. It keeps its own look, so the pane never forces its dark theme onto it.
@@ -908,8 +911,10 @@ field types reads Model.
 [The menu lists files in the devbook reading order](requirements.md#requirement-the-menu-lists-the-files-in-reading-order),
 and [a split file nests under its kind's row](requirements.md#requirement-a-split-file-is-a-child-of-its-kinds-row). A rules file, a click demo and `dependencies.md` get no row of
 their own. Each one shows on the page it belongs to: the rules as the **Always
-true** tab, the demo as a **Demo** button, the dependencies as the neighbours at
-the top of the context's page. A
+true** tab, the demo as a **Demo** option of the page's view switch, the
+dependencies as the neighbours at the top of the context's page. Above a page
+the view switch reads **Unit view | As written | Demo**: the page drawn by unit, the
+file as written, or the page's demo in its place. A
 file whose name starts with `_` stays hidden, and so does the `assets` folder,
 whose images the chapters show. How each file maps to a row is
 local [ADR 0047](../../arc42/adr/0047-the-domain-view-reads-by-unit.md).
