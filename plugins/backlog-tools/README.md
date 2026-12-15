@@ -276,7 +276,11 @@ plan lands under — the keys of a repository's `.devbook/backlog-tools.json` �
 dispatcher acts on sessions only through the **session-host port**, `session-host-port.mjs`:
 five operations — start a session in a new worktree with the fixed brief, report its id, list
 the sessions, read one's state (working, waiting, idle) and deliver a message — that each host
-implements as an adapter in its own plugin. `dispatcher-logic.mjs` holds the steps every adapter
+implements as an adapter in its own plugin, and one optional, Clean Up, which removes what an ended
+session left behind once its pull request merged or closed: the Docker resources labelled
+`backlog.worktree=<its worktree>` (`WORKTREE_LABEL`, from `BACKLOG_WORKTREE`), the worktree and the
+tab. A dispatcher asks for it only through `canCleanUp`; `backlog-herdr`'s orchestrator implements
+it. `dispatcher-logic.mjs` holds the steps every adapter
 runs the same way: releasing a restart's held claims, answer delivery (local ADR 0041 §3), the
 claim and start of a request with the late-report rule, capacity against the check-in answer
 with the fixers the app never counts, the queue in the person's order, and the mend of a bot's

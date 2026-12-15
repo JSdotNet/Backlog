@@ -28,7 +28,10 @@ var cosmos = builder.AddAzureCosmosDB("cosmos")
         .WithDataExplorer()
         // Persistent, so the container survives between AppHost runs and only the
         // first one on a machine pays that cold start.
-        .WithLifetime(ContainerLifetime.Persistent));
+        .WithLifetime(ContainerLifetime.Persistent)
+        // Labelled with the orchestrator session's worktree, when it runs in one, so
+        // its Clean Up removes this container with the worktree (WorktreeOwnership).
+        .WithWorktreeLabel());
 
 var cosmosDatabase = cosmos.AddCosmosDatabase("backlog");
 cosmosDatabase.AddContainer("tasks", "/ownerId");
@@ -69,7 +72,8 @@ var attachments = builder.AddAzureStorage("storage")
     .RunAsEmulator(azurite => azurite
         // Persistent for the reason the Cosmos emulator is: it survives between
         // AppHost runs, and so does whatever a desktop has not fetched yet.
-        .WithLifetime(ContainerLifetime.Persistent))
+        .WithLifetime(ContainerLifetime.Persistent)
+        .WithWorktreeLabel())
     .AddBlobContainer("attachments");
 
 // Local Azure Foundry-compatible endpoint used only by Aspire development runs: the

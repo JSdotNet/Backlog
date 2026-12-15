@@ -11,13 +11,14 @@
 //   node herdr-call.mjs mend <clone folder> [max]     start a fixer per red bot pull request (ADR 0038 §6)
 //   node herdr-call.mjs idle [minutes]                the sessions idle that long where no project manager runs
 //   node herdr-call.mjs route                         answer the questions project managers passed up
+//   node herdr-call.mjs cleanup                       remove what merged or closed sessions left behind
 //   node herdr-call.mjs sessions                      the requests' sessions started here, running or ended
 //   node herdr-call.mjs report                        the tick's short report, from what the commands did
 //   node herdr-call.mjs list | state <id>             the port's List and Read state, to look
 //
 // `--limits <file>` before the command gives it the check-in answer (or its `limits`) as JSON: the
 // day's budget, the entries at their cap, the paused repositories and the kill switch (local ADR
-// 0080). deliver, dispatch, mend, route and report read it, and each reads the kill switch and the
+// 0080). deliver, dispatch, mend, route, cleanup and report read it, and each reads the kill switch and the
 // paused repositories again from list_session_requests. Without it, only those two hold.
 // `--plans <n>` before the command is the plans limit dispatch holds a plan request at (2).
 // The default branches `red` read are kept in orchestrator-red.json, so every later start of a
@@ -44,10 +45,11 @@ import { fileURLToPath } from "node:url";
 
 import { launchFrom, repositoryOfOrigin } from "./agent-settings.mjs";
 import { countSessions, deliverAnswers, releaseHeld } from "./dispatcher-logic.mjs";
-import { deliveryTarget, herdrHost, launcherMarks, terminalsOf } from "./herdr-host.mjs";
+import { deliveryTarget, herdrHost, launcherMarks, launcherTakesWorktree, terminalsOf } from "./herdr-host.mjs";
 import {
     backlogHoldOf,
     branchFixerFor,
+    cleanUpEnded,
     DEFAULTS,
     dispatchedSessions,
     dispatchWithinLimits,
@@ -86,7 +88,9 @@ const ROOT = process.env.BACKLOG_HERDR_WORKTREES ?? "D:/worktrees/herdr";
 
 const run = (command, args) => {
     const answer = spawnSync(command, args, { encoding: "utf8", windowsHide: true, timeout: 120_000 });
-    if (answer.error) return { status: 127, stdout: "", stderr: answer.error.message };
+    // 127 only for a program that is not there; a timeout or any other spawn failure is 124, so
+    // Clean Up never reads a docker that hangs as no docker at all.
+    if (answer.error) return { status: answer.error.code === "ENOENT" ? 127 : 124, stdout: "", stderr: answer.error.message };
     return { status: answer.status ?? 1, stdout: answer.stdout ?? "", stderr: answer.stderr ?? "" };
 };
 
@@ -168,19 +172,40 @@ const launch = ({ cwd } = {}) => launchFrom("entries", { env: process.env, homeD
 const records = fileRecords(RECORD);
 // Whether the installed launcher takes --backlog-unattended: an older copy, until the mods update
 // replaces it, is passed none.
-const marks = (() => {
+// Whether it takes --backlog-worktree likewise: only then does a start hand the session
+// BACKLOG_WORKTREE, the path its Docker resources are labelled with.
+const launcherText = (() => {
     try {
-        return launcherMarks(fs.readFileSync(LAUNCHER, "utf8"));
+        return fs.readFileSync(LAUNCHER, "utf8");
     } catch {
-        return false;
+        return "";
     }
 })();
-const host = herdrHost({ run, records, newId: randomUUID, launcher: LAUNCHER, root: ROOT, launch, marks, sleep: (ms) => new Promise((r) => setTimeout(r, ms)) });
+const marks = launcherMarks(launcherText);
+const labelWorktree = launcherTakesWorktree(launcherText);
+const host = herdrHost({ run, records, newId: randomUUID, launcher: LAUNCHER, root: ROOT, launch, marks, labelWorktree, sleep: (ms) => new Promise((r) => setTimeout(r, ms)) });
 const dispatcher = dispatcherName(os.hostname());
 // The sessions this orchestrator counts against its limit: the ones it started.
 const own = (row) => row.requestId !== null || records.all().some((r) => r.transcriptId === row.id);
 // A dispatched session, recorded against its request, that request's repository and its kind.
 const record = (transcriptId, request) => records.put({ transcriptId, requestId: request.id, repository: request.repository, kind: request.kind ?? null });
+
+// The pull request a recorded session opened: the newest on the branch its worktree has checked
+// out — a session switches off its herdr/ branch to its own — else on the herdr/ branch it started
+// on. { number, state } as gh answers it (OPEN, MERGED, CLOSED), or null when it opened none.
+const pullRequestOf = (record) => {
+    const repository = record.repository ?? repositoryOf(record.cwd);
+    if (!repository) return null;
+    const current = run("git", ["-C", record.folder, "branch", "--show-current"]);
+    const branches = [...new Set([current.status === 0 ? current.stdout.trim() : "", record.branch ?? ""].filter(Boolean))];
+    for (const branch of branches) {
+        const found = run("gh", ["pr", "list", "-R", repository, "--head", branch, "--state", "all", "--limit", "1", "--json", "number,state"]);
+        if (found.status !== 0) throw new Error(`gh pr list: ${found.stderr.trim() || `exit ${found.status}`}`);
+        const pr = JSON.parse(found.stdout || "[]")[0];
+        if (pr) return pr;
+    }
+    return null;
+};
 
 // herdr's terminals, live and finished.
 const terminals = () => {
@@ -286,7 +311,7 @@ async function main(argv) {
     const { args, given, plans } = optionsOf(argv);
     const [command, ...rest] = args;
     const result = await step(command, rest, given, plans);
-    if (["deliver", "dispatch", "mend", "route", "sessions", "red", "resume", "idle"].includes(command)) tickLog.add(command, result);
+    if (["deliver", "dispatch", "mend", "route", "cleanup", "sessions", "red", "resume", "idle"].includes(command)) tickLog.add(command, result);
     return result;
 }
 
@@ -442,6 +467,8 @@ async function step(command, rest, given, plans = DEFAULTS.plans) {
         }
         case "route":
             return routeInbox({ inbox: fileInbox(INBOX), limits: await currentLimits(given), capacity: given?.capacity ?? null });
+        case "cleanup":
+            return cleanUpEnded({ host, records, limits: await currentLimits(given), pullRequestOf });
         case "sessions":
             return { sessions: await dispatchedSessions({ host, records }) };
         case "report": {
@@ -454,6 +481,7 @@ async function step(command, rest, given, plans = DEFAULTS.plans) {
                 delivered: of("deliver").flatMap((r) => r.outcomes ?? []),
                 mended: of("mend").flatMap((r) => r.outcomes ?? []),
                 routed: of("route").flatMap((r) => r.routed ?? []),
+                cleaned: of("cleanup").flatMap((r) => r.outcomes ?? []),
                 sessions: of("sessions").at(-1)?.sessions ?? (await dispatchedSessions({ host, records })),
                 red: of("red"),
                 resumed: of("resume").flatMap((r) => r.outcomes ?? []),
@@ -466,7 +494,7 @@ async function step(command, rest, given, plans = DEFAULTS.plans) {
         case "state":
             return { id: rest[0], state: await host.state(rest[0]) };
         default:
-            throw new Error("usage: herdr-call.mjs [--limits <file>] [--plans <n>] release | deliver | count | red <clone folder> [max] | dispatch <request id> <title>|@<file> | resume [max] | mend <clone folder> [max] | idle [minutes] | route | sessions | report | list | state <id>");
+            throw new Error("usage: herdr-call.mjs [--limits <file>] [--plans <n>] release | deliver | count | red <clone folder> [max] | dispatch <request id> <title>|@<file> | resume [max] | mend <clone folder> [max] | idle [minutes] | route | cleanup | sessions | report | list | state <id>");
     }
 }
 
