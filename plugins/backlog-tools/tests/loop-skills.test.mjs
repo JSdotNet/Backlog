@@ -110,7 +110,7 @@ for (const { name, text } of loopStarted) {
       return;
     }
     const kind = rowOf(name)?.[2];
-    assert.ok(["dispatcher", "brain-tender"].includes(kind), `${name}'s kind is ${kind}`);
+    assert.ok(["dispatcher", "brain-tender", "project-manager"].includes(kind), `${name}'s kind is ${kind}`);
     const steps = body.split(/^## /m).find((part) => /^Each (tick|turn)\r?\n/.test(part)) ?? "";
     const first = steps.match(/^(\d+)\. \*\*([^*]+)\*\*(.*)$/m);
     assert.ok(first, `${name} has no numbered step`);

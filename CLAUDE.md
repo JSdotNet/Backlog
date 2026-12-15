@@ -108,9 +108,10 @@ its own worktree whose whole prompt is the same fixed brief, so it too is no flo
 beside the gate.
 `project-manager` (`backlog-herdr`) is started by the person once per repository, as
 `/loop /backlog-herdr:project-manager` in a pinned herdr tab (local ADR 0080 §2), and changes no
-file: it queues a session request for a ready entry — which the orchestrator starts on the same
-fixed brief — and answers its own sessions' waiting questions through Backlog, never a gate, so it
-is no flow and adds no path beside the gate.
+file and queues nothing: it answers its own sessions' waiting questions through Backlog, never a
+gate, steers a stuck session of its repository with a message that never answers a gate or changes
+its brief, follows up a blocked run with a proposal to the person and moves merged entries to Done,
+so it is no flow and adds no path beside the gate.
 `tend-brain` is model- or user-invoked and changes only the Brain folder it runs in, outside every
 repository, by the rules that folder carries, plus the Backlog `task` and `plan` entries it files for the
 follow-ups the person routes there or the app's inbox holds, and the app inbox items it archives
@@ -253,8 +254,9 @@ Path-scoped rules are authored once under `.agents/rules/` and wrapped in
   session requests and answers as `dispatch-sessions`, each session a herdr tab in its own
   worktree; started by the person under `/loop`, no flow.
 - `plugins/backlog-herdr/skills/project-manager/SKILL.md` — one repository's project manager
-  in herdr: queues its next ready entry and answers its sessions' questions from the plan and
-  arc42 chapters 1, 2 and 10; started by the person under `/loop`, no flow.
+  in herdr: answers its sessions' questions from the plan and arc42 chapters 1, 2 and 10, steers
+  a stuck session, follows up a blocked run and closes merged entries; it queues nothing; started
+  by the person under `/loop`, no flow.
 - `plugins/backlog-herdr/skills/execute-plan/SKILL.md` — runs a whole plan in herdr, each
   prompt entry a child session of the plan's tab in its own worktree; user-invoked only.
 - `plugins/backlog-tools/skills/weekly-review/SKILL.md` — runs the GTD weekly review over the
