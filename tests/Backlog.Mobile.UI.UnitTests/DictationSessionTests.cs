@@ -1,32 +1,13 @@
-using Backlog.UI.Components.Shell;
-
 namespace Backlog.Mobile.UI.UnitTests;
 
 /// <summary>
 /// A page's side of dictation, shared by the capture sheet and the note page: the status line
 /// each stage words while the turn is live, and what leaving the page does to a turn — the
-/// device's words still arrive, and no recording leaves the phone (local ADR 0045 §7).
+/// device's words still arrive.
 /// </summary>
 public sealed class DictationSessionTests
 {
-    private readonly ScriptedAudioRecorder _recorder = new();
-    private readonly ScriptedTranscriptionService _service = new();
-    private readonly InMemorySpeechSettingsStore _settings = new() { Engine = DictationEngine.Cloud };
     private readonly List<string> _statuses = [];
-
-    [Fact]
-    public async Task The_status_line_follows_the_turn()
-    {
-        var dictation = new DictationSession(Cloud());
-
-        var turn = dictation.ListenAsync(Dispatch, _statuses.Add);
-        Assert.Equal(["Recording…"], _statuses);
-
-        await dictation.StopAsync();
-        await turn;
-
-        Assert.Equal(["Recording…", "Transcribing…"], _statuses);
-    }
 
     [Fact]
     public async Task An_on_device_turn_reads_listening()
@@ -39,36 +20,6 @@ public sealed class DictationSessionTests
         await turn;
 
         Assert.Equal(["Listening…"], _statuses);
-    }
-
-    [Fact]
-    public async Task Leaving_a_cloud_turn_sends_nothing()
-    {
-        var dictation = new DictationSession(Cloud());
-
-        var turn = dictation.ListenAsync(Dispatch, _statuses.Add);
-        await dictation.LeaveAsync();
-
-        Assert.True((await turn).IsError);
-        Assert.Empty(_service.Uploads);
-        Assert.Equal(["Recording…"], _statuses);
-    }
-
-    [Fact]
-    public async Task Leaving_a_turn_no_engine_has_taken_yet_starts_none()
-    {
-        _recorder.SupportGate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var device = new ScriptedSpeechTranscriber { Supported = true };
-        var dictation = new DictationSession(Selecting(device));
-
-        var turn = dictation.ListenAsync(Dispatch, _statuses.Add);
-        await dictation.LeaveAsync();
-        _recorder.SupportGate.SetResult(true);
-
-        Assert.True((await turn).IsError);
-        Assert.Equal(0, _recorder.Turns);
-        Assert.False(device.IsListening);
-        Assert.Empty(_statuses);
     }
 
     /// <summary>Nothing leaves the phone on a device turn, and the note page keeps the words
@@ -112,28 +63,6 @@ public sealed class DictationSessionTests
     {
         work();
         return Task.CompletedTask;
-    }
-
-    private CloudSpeechTranscriber Cloud() =>
-        new(_recorder, _service.Client(), _settings, new CloudDictationAvailability());
-
-    private SelectingSpeechTranscriber Selecting(ISpeechTranscriber device)
-    {
-        var availability = new CloudDictationAvailability();
-        return new SelectingSpeechTranscriber(
-            device,
-            new CloudSpeechTranscriber(_recorder, _service.Client(), _settings, availability),
-            _settings,
-            availability,
-            new SyncedStatus());
-    }
-
-    private sealed class SyncedStatus : ISyncStatusSource
-    {
-        public SyncStatusReading Current { get; } =
-            SyncStatusReading.Synced(null);
-
-        public event Action? Changed { add { } remove { } }
     }
 
     private sealed class ThrowingTranscriber : ISpeechTranscriber

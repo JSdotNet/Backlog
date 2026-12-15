@@ -8,8 +8,7 @@ namespace Backlog.Mobile.UI.Services;
 /// <remarks>
 /// Leaving ends a turn by what it is doing. A turn on the device's recogniser is stopped, so
 /// the words it heard still arrive — nothing of it leaves the phone, and the note page keeps
-/// them. Any other turn is cancelled: a recording is never sent once the person has walked
-/// away from it (local ADR 0045 §7), and a turn no engine has taken yet starts none.
+/// them. A turn no engine has taken yet is cancelled, and starts none.
 /// </remarks>
 public sealed class DictationSession(ISpeechTranscriber speech)
 {

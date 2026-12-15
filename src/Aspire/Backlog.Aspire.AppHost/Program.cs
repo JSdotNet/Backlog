@@ -73,9 +73,7 @@ var attachments = builder.AddAzureStorage("storage")
     .AddBlobContainer("attachments");
 
 // Local Azure Foundry-compatible endpoint used only by Aspire development runs: the
-// desktop harness's chat stand-in, and the transcription stand-in the sync service relays
-// a phone's dictation to (local ADR 0045 §5). A harness, not a shipped channel — declared
-// here rather than with the others below only because `sync` names it.
+// desktop harness's chat stand-in. A harness, not a shipped channel.
 var azureFoundryTest = builder.AddDotnetProject("azure-foundry-test", "..\\..\\Harness\\Backlog.AzureFoundry.TestService\\Backlog.AzureFoundry.TestService.csproj");
 
 // Sync service — the thin cloud-side sync layer (Azure Container Apps in production).
@@ -91,23 +89,10 @@ var azureFoundryTest = builder.AddDotnetProject("azure-foundry-test", "..\\..\\H
 // No Web PubSub, on purpose (local ADR 0039 §4). There is no emulator for it, and the nudge
 // holds no data: with no hub configured the sync service's negotiate hands out no URL, and
 // every desktop harness stays on its two-minute reply poll.
-//
-// The dictation relay (local ADR 0045) points at the Foundry stand-in above, with no
-// credential: the stand-in takes none, and there is no key to send. Waited on, unlike the
-// stores — it is a small process that is up in seconds, and a phone's first Cloud turn
-// should not meet a 502 for it.
 var sync = builder.AddDotnetProject("sync", "..\\..\\Modules\\Sync\\Backlog.Modules.Sync.Api\\Backlog.Modules.Sync.Api.csproj")
     .WithReference(cosmosDatabase)
     .WithReference(attachments);
 
-// The stand-in is a harness, so a published service is never pointed at it: published, the
-// endpoint stays unset and the route answers 503 until the deployment names a Foundry account.
-if (!builder.ExecutionContext.IsPublishMode)
-{
-    sync.WithEnvironment("Modules__Sync__Transcription__Endpoint", azureFoundryTest.GetEndpoint("http"))
-        .WithEnvironment("Modules__Sync__Transcription__Credential", "None")
-        .WaitFor(azureFoundryTest);
-}
 
 // The connector's authorization server says who it is and which resource its tokens are for
 // (local ADR 0058 §8). Ports are dynamic, so both come from the service's own endpoint rather

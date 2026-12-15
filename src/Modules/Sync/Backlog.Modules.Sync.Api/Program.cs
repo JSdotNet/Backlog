@@ -8,7 +8,6 @@ using Backlog.Modules.Sync.Api.Adapters.Extensions;
 using Backlog.Modules.Sync.Api.Endpoints;
 using Backlog.Modules.Sync.Api.Options;
 using Backlog.Modules.Sync.Api.Security;
-using Backlog.Modules.Sync.Api.Transcription;
 using Backlog.Modules.Sync.Extensions;
 using Backlog.Modules.Sync.Observability;
 using Backlog.Modules.Sync.Services;
@@ -73,12 +72,6 @@ builder.Services.AddOptions<SyncAttachmentOptions>()
     .BindConfiguration(SyncAttachmentOptions.SectionName)
     .ValidateDataAnnotations()
     .ValidateOnStart();
-
-// The dictation relay (local ADR 0045), on the nudge's terms: before AddSyncModule so the
-// Foundry-backed transcriber wins, and with no endpoint configured a no-op in every
-// environment — the module's stand-in answers 503 and every phone dictates on the device.
-// Its settings (the cap and the audio allowlist) are bound and validated either way.
-builder.AddDictationTranscription();
 
 // Who may enrol a device (local ADR 0058 §1): the configured owner, signed in through
 // GitHub. Before AddSyncModule so the configured owner wins over the module's stand-in;
@@ -161,7 +154,6 @@ sync.MapFactoryConfigurationSyncEndpoints();
 sync.MapKnowledgeEventSyncEndpoints();
 sync.MapNotificationSyncEndpoints();
 sync.MapAttachmentSyncEndpoints();
-sync.MapTranscriptionEndpoints();
 sync.MapConnectorEndpoints();
 
 // The service saying what it is, and which build it is. No owner, no data,

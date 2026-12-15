@@ -12,8 +12,7 @@ namespace Backlog.Mobile.UI.Services;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The JS lives in <c>meeting-recorder.js</c>, beside dictation's <c>recorder.js</c>, which
-/// this leaves alone. <c>MediaRecorder</c> runs with a timeslice, and every slice crosses to
+/// The JS lives in <c>meeting-recorder.js</c>. <c>MediaRecorder</c> runs with a timeslice, and every slice crosses to
 /// the circuit as an <see cref="IJSStreamReference"/> — the harness is Blazor Server — and is
 /// appended to the part file as it comes, so a closed tab leaves what was recorded in
 /// <c>notes/recordings/</c> for the next start to attach.

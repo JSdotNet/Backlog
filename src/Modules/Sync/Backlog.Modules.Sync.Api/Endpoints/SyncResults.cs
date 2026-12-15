@@ -178,18 +178,6 @@ internal static class SyncResults
         // A push hub that did not keep the installation just now: the phone registers again later.
         SyncErrorCodes.PushUnavailable => StatusCodes.Status503ServiceUnavailable,
 
-        // No transcription model on this service (local ADR 0045 §6): the phone falls back
-        // to on-device dictation for the rest of its run rather than asking again.
-        SyncErrorCodes.TranscriptionUnavailable => StatusCodes.Status503ServiceUnavailable,
-
-        // The model failed or ran out of time. 502 says it was the upstream, and the phone
-        // shows a failed turn the person can retry rather than falling back.
-        SyncErrorCodes.TranscriptionFailed => StatusCodes.Status502BadGateway,
-
-        // A recording over the cap, or of a type off the audio list: the same 413 and 415
-        // as an attachment, under the relay's own codes.
-        SyncErrorCodes.TranscriptionTooLarge => StatusCodes.Status413PayloadTooLarge,
-        SyncErrorCodes.TranscriptionTypeNotAllowed => StatusCodes.Status415UnsupportedMediaType,
         // Every other code by its type, with no catch-all arm (org ADR 0004: one exhaustive
         // switch): a new ErrorType fails the build here (CS8509) instead of being filed
         // under 500 unseen. A failure nobody classified is the service's, not the caller's.
