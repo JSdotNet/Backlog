@@ -4,14 +4,14 @@
     "net11.0": {
       "Microsoft.AspNetCore.Components.Web": {
         "type": "Direct",
-        "requested": "[11.0.0, )",
-        "resolved": "11.0.0",
-        "contentHash": "onZWwKYMFUEctG7nfd6ICDHmmMzC9+fdBBmMPQKy8LQdgdF6PgA1AfzhzHxem2GmEmkmDDyTvzaob2hlX1dlZw==",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "gnz/rAkDxA93lxyroe0EfdZgSnvzTmnuellQb26c+IiCzWs5rPFCIFrgD0Jm7n03TXWOfyuSt5tcrycYu0fLMA==",
         "dependencies": {
-          "Microsoft.AspNetCore.Components": "11.0.0",
-          "Microsoft.AspNetCore.Components.Forms": "11.0.0",
-          "Microsoft.Extensions.DependencyInjection": "11.0.0",
-          "Microsoft.JSInterop": "11.0.0"
+          "Microsoft.AspNetCore.Components": "11.0.1",
+          "Microsoft.AspNetCore.Components.Forms": "11.0.1",
+          "Microsoft.Extensions.DependencyInjection": "11.0.1",
+          "Microsoft.JSInterop": "11.0.1"
         }
       },
       "Microsoft.IdentityModel.JsonWebTokens": {
@@ -250,8 +250,8 @@
       },
       "Microsoft.JSInterop": {
         "type": "Transitive",
-        "resolved": "11.0.0",
-        "contentHash": "JZlrW64sFEC8jptrWNUD/SsTiZXgH1fcAZawIUyVsAUGGg/FeEAKV8SfYh+wH8N009BAkCl38KRO/gYZu+QUhA=="
+        "resolved": "11.0.1",
+        "contentHash": "5Qs/f+TsE2DksjIe/VUOq7d3tY4BwXvywPpNaZc7vx3zFB6HPeBR9dYnm2Vxa9Q/pGX7fTidLm7zqMCmAPpREg=="
       },
       "Polly.Extensions": {
         "type": "Transitive",
@@ -396,7 +396,7 @@
         "dependencies": {
           "Backlog.Modules.Calendar.Abstractions": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
-          "Microsoft.AspNetCore.Components.Web": "[11.0.0, )"
+          "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
       "backlog.modules.capture.abstractions": {
@@ -410,7 +410,7 @@
         "dependencies": {
           "Backlog.Modules.Capture.Abstractions": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
-          "Microsoft.AspNetCore.Components.Web": "[11.0.0, )"
+          "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
       "backlog.modules.devbook": {
@@ -458,7 +458,7 @@
           "Backlog.Modules.Devbook.Adapters": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
-          "Microsoft.AspNetCore.Components.Web": "[11.0.0, )"
+          "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
       "backlog.modules.devbook.ui": {
@@ -471,7 +471,7 @@
           "Backlog.Modules.Devbook.Contracts.UI": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
-          "Microsoft.AspNetCore.Components.Web": "[11.0.0, )",
+          "Microsoft.AspNetCore.Components.Web": "[11.0.1, )",
           "Microsoft.Extensions.Http": "[11.0.1, )"
         }
       },
@@ -487,7 +487,7 @@
           "Backlog.Modules.DevPc.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
-          "Microsoft.AspNetCore.Components.Web": "[11.0.0, )"
+          "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
       "backlog.modules.events": {
@@ -547,7 +547,7 @@
         "dependencies": {
           "Backlog.Modules.Factory.Abstractions": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
-          "Microsoft.AspNetCore.Components.Web": "[11.0.0, )"
+          "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
       "backlog.modules.inbox": {
@@ -584,7 +584,7 @@
           "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
-          "Microsoft.AspNetCore.Components.Web": "[11.0.0, )",
+          "Microsoft.AspNetCore.Components.Web": "[11.0.1, )",
           "Microsoft.Extensions.Http": "[11.0.1, )"
         }
       },
@@ -601,7 +601,7 @@
           "Backlog.Modules.Insights.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
-          "Microsoft.AspNetCore.Components.Web": "[11.0.0, )"
+          "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
       "backlog.modules.notifications": {
@@ -633,7 +633,7 @@
         "dependencies": {
           "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
-          "Microsoft.AspNetCore.Components.Web": "[11.0.0, )"
+          "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
       "backlog.modules.repositories.abstractions": {
@@ -691,7 +691,7 @@
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
-          "Microsoft.AspNetCore.Components.Web": "[11.0.0, )"
+          "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
       "backlog.modules.sync.abstractions": {
@@ -719,7 +719,7 @@
           "Backlog.Modules.Sync.Adapters": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
-          "Microsoft.AspNetCore.Components.Web": "[11.0.0, )"
+          "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
       "backlog.modules.work": {
@@ -765,7 +765,7 @@
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
           "JSdotNet.Validation.Blazor": "[1.0.0, )",
-          "Microsoft.AspNetCore.Components.Web": "[11.0.0, )",
+          "Microsoft.AspNetCore.Components.Web": "[11.0.1, )",
           "Microsoft.Extensions.Http": "[11.0.1, )",
           "Microsoft.Extensions.Validation": "[11.0.1, )"
         }
@@ -780,7 +780,7 @@
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
-          "Microsoft.AspNetCore.Components.Web": "[11.0.0, )"
+          "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
       "jsdotnet.domain": {
