@@ -7,7 +7,8 @@ Domain building blocks for .NET applications:
   an exhaustive `switch`.
 - `JSdotNet.Domain.Entities` — `IEntity<TId>`, `Entity<TId>` (equal by type and id),
   `IAggregateRoot` and `AggregateRoot<TId>` with its `Version` concurrency token and the domain
-  events its behaviour raises.
+  events its behaviour raises — each an `IDomainEvent`, handed to the saving caller by
+  `DequeueEvents()`.
 - `JSdotNet.Domain.Rules` — named rules. `Rule.Guard<T>(id, predicate, message)` rejects a
   change: `Enforce` returns a `Result` whose `Error` code is the rule id, `Check` answers the same
   question for callers that only read. `Rule.Effect(id)` makes a change happen through a

@@ -2,13 +2,13 @@ namespace JSdotNet.Domain.Entities;
 
 /// <summary>
 /// The base of an aggregate root: an entity that keeps the concurrency token it was
-/// read at and the domain events its behaviour raises until they are dispatched.
+/// read at and the domain events its behaviour raises until they are dequeued.
 /// </summary>
 /// <typeparam name="TId">The identity's type.</typeparam>
 public abstract class AggregateRoot<TId> : Entity<TId>, IAggregateRoot
     where TId : notnull
 {
-    private readonly List<object> _domainEvents = [];
+    private readonly List<IDomainEvent> _domainEvents = [];
 
     /// <summary>Creates the aggregate with its identity, at version zero and with no events.</summary>
     /// <param name="id">The identity.</param>
@@ -27,14 +27,20 @@ public abstract class AggregateRoot<TId> : Entity<TId>, IAggregateRoot
     public uint Version { get; protected set; }
 
     /// <inheritdoc />
-    public IReadOnlyList<object> DomainEvents { get; }
+    public IReadOnlyList<IDomainEvent> DomainEvents { get; }
 
     /// <inheritdoc />
-    public void ClearDomainEvents() => _domainEvents.Clear();
+    /// <remarks>Returns this instance, emptied; the events handed over are a copy.</remarks>
+    public (IReadOnlyList<IDomainEvent> Events, IAggregateRoot Cleared) DequeueEvents()
+    {
+        IDomainEvent[] events = [.. _domainEvents];
+        _domainEvents.Clear();
+        return (events, this);
+    }
 
     /// <summary>Records a domain event the behaviour just caused, for dispatch after the save.</summary>
     /// <param name="domainEvent">The event.</param>
-    protected void Raise(object domainEvent)
+    protected void Raise(IDomainEvent domainEvent)
     {
         ArgumentNullException.ThrowIfNull(domainEvent);
         _domainEvents.Add(domainEvent);
