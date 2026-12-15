@@ -111,7 +111,9 @@ public sealed class NeedsYouTools(INotificationCentre? centre = null, IQuestionR
         [Description("Your session id, so this write joins your change set. Optional.")]
         string? sessionId = null,
         CancellationToken cancellationToken = default,
-        RequestContext<CallToolRequestParams>? request = null) =>
+        RequestContext<CallToolRequestParams>? request = null,
+        [Description("A project manager's only: the line of the entry, plan or chapter that settled the answer, kept in its digest beside it and never sent to the session. Optional.")]
+        string? settledBy = null) =>
         AnswerForAsync(notificationId, choiceIds, text, note, request?.User, cancellationToken);
 
     /// <summary><c>answer_question</c> as <paramref name="caller"/> gives it: a project manager's

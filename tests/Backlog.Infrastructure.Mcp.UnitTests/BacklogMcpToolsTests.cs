@@ -140,6 +140,10 @@ public class BacklogMcpToolsTests
                 // The loop sessions' two-way check-in (local ADR 0051 §3).
                 "check_in",
 
+                // The project managers' digest: record a step of the tick, read it back (local ADR 0080 §2).
+                "record_digest",
+                "list_digest",
+
                 // Notifications' four (local ADR 0039).
                 "notify",
                 "ask",
@@ -268,7 +272,7 @@ public class BacklogMcpToolsTests
         Assert.Equal(4, byKey.Count);
 
         Assert.Equal(
-            [BacklogMcpTools.Sessions, BacklogMcpTools.Surface, BacklogMcpTools.Usage, BacklogMcpTools.Schedules, BacklogMcpTools.Loops],
+            [BacklogMcpTools.Sessions, BacklogMcpTools.Surface, BacklogMcpTools.Usage, BacklogMcpTools.Schedules, BacklogMcpTools.Loops, BacklogMcpTools.Digest],
             byKey[SessionFeatures.Sessions]);
 
         // The herdr mods' tools (local ADR 0058 §4) sit beside the area they act on, behind
@@ -415,6 +419,7 @@ public class BacklogMcpToolsTests
             GrantTools.EditAgentScopes,
             GrantTools.RevokeAgent,
             LoopTools.CheckIn,
+            DigestTools.RecordDigest,
             NeedsYouTools.AnswerQuestion,
             ClearTools.ClearNotifications,
             EntrySessionTools.StartSession,

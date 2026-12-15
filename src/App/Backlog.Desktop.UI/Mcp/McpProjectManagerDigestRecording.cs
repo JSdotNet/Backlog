@@ -10,8 +10,10 @@ namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
 /// Records in the project managers' digest (local ADR 0080 §2 step 9, §3) what a project
-/// manager's grant did: each question it answered through <c>answer_question</c> and each gate it
-/// decided, delegated, through <c>decide_gate</c>. Read before the call — the question's title
+/// manager's grant did through a call that carries it: each question it answered through
+/// <c>answer_question</c>, with the <c>settledBy</c> line it gave, and each gate it decided,
+/// delegated, through <c>decide_gate</c>. The rest of its tick — steers, verdicts, gates passed to
+/// the person, follow-ups — it records itself through <c>record_digest</c>. Read before the call — the question's title
 /// and choices are gone once it is answered — and written only once the call succeeded. A digest
 /// that cannot be read or written never fails the call it records.
 /// </summary>
@@ -55,9 +57,11 @@ public static class McpProjectManagerDigestRecording
                 var written = Text(arguments, "text");
                 var answer = string.Join(" · ", picked.Concat(written is null ? [] : [written]));
 
+                // The line that settled it, when the call names one, else the note sent with it.
                 return new ProjectManagerDigestEntry(
                     Guid.NewGuid(), repository, ProjectManagerDigestKind.Answer, now,
-                    title ?? $"question {id:D}", answer.Length == 0 ? "answered" : answer, Text(arguments, "note"));
+                    title ?? $"question {id:D}", answer.Length == 0 ? "answered" : answer,
+                    Text(arguments, "settledBy") ?? Text(arguments, "note"));
             }
 
             default:

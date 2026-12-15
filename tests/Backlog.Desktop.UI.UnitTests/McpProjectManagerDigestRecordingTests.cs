@@ -39,6 +39,21 @@ public sealed class McpProjectManagerDigestRecordingTests
             entry);
     }
 
+    /// <summary>The line that settled an answer travels as <c>settledBy</c>, which the session never
+    /// sees: the digest keeps it in place of the note, and the note where none is given.</summary>
+    [Fact]
+    public async Task An_answer_keeps_the_line_that_settled_it_over_its_note()
+    {
+        var id = Guid.NewGuid();
+
+        var settled = await McpProjectManagerDigestRecording.PrepareAsync(
+            Mine, "answer_question", Args(("notificationId", id.ToString()), ("text", "Use SQLite"), ("note", "For now"), ("settledBy", "plan entry 4: 'SQLite only'")),
+            null, null, Noon, Ct);
+
+        Assert.Equal("plan entry 4: 'SQLite only'", settled!.Note);
+        Assert.Equal("Use SQLite", settled.Decision);
+    }
+
     [Fact]
     public async Task A_gate_decision_is_recorded_as_delegated()
     {
@@ -77,6 +92,9 @@ public sealed class McpProjectManagerDigestRecordingTests
     {
         Assert.Null(await McpProjectManagerDigestRecording.PrepareAsync(Mine, "list_needs_you", Args(("repository", Mine)), null, null, Noon, Ct));
         Assert.Null(await McpProjectManagerDigestRecording.PrepareAsync(Mine, "answer_question", Args(("notificationId", "not-a-guid")), null, null, Noon, Ct));
+        // The rest of the tick is recorded through record_digest, never read off another call.
+        Assert.Null(await McpProjectManagerDigestRecording.PrepareAsync(Mine, "comment", Args(("id", Guid.NewGuid().ToString()), ("text", "Verdict: ready")), null, null, Noon, Ct));
+        Assert.Null(await McpProjectManagerDigestRecording.PrepareAsync(Mine, "notify", Args(("title", "Backlog · Entry · Gate")), null, null, Noon, Ct));
     }
 
     [Fact]
@@ -105,7 +123,7 @@ public sealed class McpProjectManagerDigestRecordingTests
         public Task AppendAsync(ProjectManagerDigestEntry entry, CancellationToken cancellationToken = default) =>
             throw new IOException("The database is locked.");
 
-        public Task<IReadOnlyList<ProjectManagerDigestEntry>> ListAsync(string? repository, DateOnly day, CancellationToken cancellationToken = default) =>
+        public Task<IReadOnlyList<ProjectManagerDigestEntry>> ListAsync(string? repository, DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken = default) =>
             throw new IOException("The database is locked.");
     }
 }
