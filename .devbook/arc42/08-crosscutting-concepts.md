@@ -170,8 +170,7 @@ related: [".devbook/arc42/04-solution-strategy.md", ".devbook/domain/devbook/fea
   - the individual knowledge areas;
   - system tools;
   - GitHub integration;
-  - Copilot CLI;
-  - AI assistance.
+  - Copilot CLI.
 
 - **A finished capability is permanent, not a switch.** Core backlog editing, the
   Devbook, the Inbox, the roadmap, the dashboard, additional repositories, feedback

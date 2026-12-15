@@ -39,7 +39,7 @@ that aim another way:
 | `src/Modules/<Name>/Backlog.Modules.<Name>.UI` | A module's screens, as a Razor class library beside the module and its `.Abstractions` | 14 |
 | `src/Core/Backlog.UI.Components` | The shared components and the one token file | 1 |
 | `src/App/Backlog.Desktop`, `Backlog.Mobile` and their `.UI` shells | The MAUI heads and shells that compose the module libraries | 4 |
-| `src/Harness/*` | Browser hosts of the same components for development and E2E: the desktop and mobile harnesses and the storybook. The fourth project, the Foundry test service, has no UI | 3 |
+| `src/Harness/*` | Browser hosts of the same components for development and E2E: the desktop and mobile harnesses and the storybook | 3 |
 
 No module has an Api project except `Sync`, and `Sync.UI` is a client library, not part
 of `Sync.Api`. Local ADR 0043 has each module register the surfaces it shows, so a

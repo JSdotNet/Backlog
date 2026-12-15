@@ -600,6 +600,33 @@ public sealed class Arc42SurfaceTests : IDisposable
         Assert.Equal("true", component.Find("[data-testid='arc42-surface-decision-filter-accepted']").GetAttribute("aria-checked"));
     }
 
+    /// <summary>requirements.md#requirement-the-decision-log-filters-by-status:
+    /// 0006 proposed, 0005 accepted, 0003 stating no status.</summary>
+    [Fact]
+    public async Task A_record_with_no_status()
+    {
+        // Given: three decisions, one proposed, one accepted and one stating no status.
+        await using var harness = CreateHarness(
+            extra: new Dictionary<string, string>
+            {
+                ["adr/0005-replica.md"] = "# ADR 0005: An Azure-hosted replica carries sync\n\n```meta\nstatus: accepted\n```\n\nThe replica decision.\n"
+            },
+            without: ["adr/guidelines/0004-guide.md"]);
+        var component = harness.Render(null);
+        Settle(component);
+        await component.Find("[data-testid='arc42-surface-decisions']").ClickAsync(new());
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='arc42-surface-decision-filter']")));
+
+        // When
+        await component.Find("[data-testid='arc42-surface-decision-filter-accepted']").ClickAsync(new());
+
+        // Then
+        component.WaitForAssertion(() => Assert.Equal(
+            ["0003", "0005"],
+            component.FindAll($"{DecisionRecords} .arc42-surface-nav__number").Select(number => number.TextContent.Trim())));
+        Assert.Equal("Accepted 2", component.Find("[data-testid='arc42-surface-decision-filter-accepted']").TextContent.Trim());
+    }
+
     /// <summary>The filter's choice stays while the reader moves between records, and
     /// a group the open record belongs to still folds by hand.</summary>
     [Fact]

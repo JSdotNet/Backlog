@@ -43,9 +43,19 @@ public sealed class DevbookStackLayoutTests
         Assert.Contains("flex: 0 0 auto;", body, StringComparison.Ordinal);
         Assert.Contains("overflow: visible;", body, StringComparison.Ordinal);
 
+        // The body is the menu's split, so the section sits in its end pane, and
+        // both panes clip in the chrome's rules: here they grow with the section.
         Assert.Contains(
             "overflow: visible;",
-            RuleBody(block, ".workspace-surface > .devbook-stack > .devbook-stack__body:not(.devbook-stack__body--without-menu):not(:has(.tech-devbook-pane)) > .devbook-stack__section {"),
+            RuleBody(block, ".workspace-surface > .devbook-stack > .devbook-stack__body:not(.devbook-stack__body--without-menu):not(:has(.tech-devbook-pane)) > .split-pane__end {"),
+            StringComparison.Ordinal);
+        Assert.Contains(
+            ".workspace-surface > .devbook-stack > .devbook-stack__body:not(.devbook-stack__body--without-menu):not(:has(.tech-devbook-pane)) > .split-pane__start,\n",
+            block,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "overflow: visible;",
+            RuleBody(block, ".workspace-surface > .devbook-stack > .devbook-stack__body:not(.devbook-stack__body--without-menu):not(:has(.tech-devbook-pane)) > .split-pane__end > .devbook-stack__section {"),
             StringComparison.Ordinal);
 
         Assert.True(step > css.IndexOf(".devbook-stack__section {\n", StringComparison.Ordinal), "The step must follow the section's base rule.");
@@ -256,6 +266,62 @@ public sealed class DevbookStackLayoutTests
         Assert.Contains("overflow: hidden;", rule, StringComparison.Ordinal);
         Assert.Contains("align-items: stretch;", rule, StringComparison.Ordinal);
         Assert.DoesNotContain("align-items: start;", rule, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The body is the library's split with the menu in its start pane, so the
+    /// reader can widen a menu whose titles ended in an ellipsis. The split's grid
+    /// gives the columns, so the body fixes none; its panes clip and leave the
+    /// scrolling to the menu and the section, as when both were the body's own
+    /// columns; a body with no menu folds the start pane and the edge away; and a
+    /// narrow window or pane stacks the menu above the chapter with no edge to drag.
+    /// </summary>
+    [Fact]
+    public void The_devbook_body_is_the_menu_split_and_hides_its_edge_when_stacked()
+    {
+        var css = NormalizeLineEndings(File.ReadAllText(FindDevbookPaneCss()));
+
+        var body = RuleBody(css, ".devbook-stack__body {\n");
+        Assert.DoesNotContain("grid-template-columns", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("minmax(10rem, 16rem)", css, StringComparison.Ordinal);
+
+        var start = RuleBody(css, ".devbook-stack__body > .split-pane__start {\n");
+        Assert.Contains("grid-template-rows: minmax(0, 1fr);", start, StringComparison.Ordinal);
+        Assert.Contains("overflow: hidden;", start, StringComparison.Ordinal);
+
+        var end = RuleBody(css, ".devbook-stack__body > .split-pane__end {\n");
+        Assert.Contains("display: flex;", end, StringComparison.Ordinal);
+        Assert.Contains("flex-direction: column;", end, StringComparison.Ordinal);
+        Assert.Contains("overflow: hidden;", end, StringComparison.Ordinal);
+
+        Assert.Contains("display: none;", RuleBody(css, ".devbook-stack__body--without-menu > .split-pane__start,\n.devbook-stack__body--without-menu > .split-pane__separator {"), StringComparison.Ordinal);
+        Assert.Contains("grid-column: 1;", RuleBody(css, ".devbook-stack__body--without-menu > .split-pane__end {"), StringComparison.Ordinal);
+
+        var window = Block(css, "@media (max-width: 900px) {");
+        Assert.Contains("grid-template-columns: minmax(0, 1fr);", RuleBody(window, ".devbook-stack__body {"), StringComparison.Ordinal);
+        Assert.Contains("grid-column: 1;", RuleBody(window, ".devbook-stack__body > .split-pane__start,\n    .devbook-stack__body > .split-pane__end {"), StringComparison.Ordinal);
+        Assert.Contains("display: none;", RuleBody(window, ".devbook-stack__body > .split-pane__separator {"), StringComparison.Ordinal);
+
+        var pane = Block(css, "@container devbook-stack (max-width: 40rem) {");
+        const string withMenu = ".devbook-stack__body:not(.devbook-stack__body--without-menu)";
+        Assert.Contains("grid-template-rows: auto minmax(0, 1fr);", RuleBody(pane, withMenu + " {"), StringComparison.Ordinal);
+        Assert.Contains("grid-row: 1;", RuleBody(pane, withMenu + " > .split-pane__start {"), StringComparison.Ordinal);
+        Assert.Contains("grid-row: 2;", RuleBody(pane, withMenu + " > .split-pane__end {"), StringComparison.Ordinal);
+        Assert.Contains("display: none;", RuleBody(pane, withMenu + " > .split-pane__separator {"), StringComparison.Ordinal);
+    }
+
+    /// <summary>The rules that find the architecture surface through the body's
+    /// children reach it through the split's end pane, where the sections now sit.</summary>
+    [Fact]
+    public void The_architecture_surface_rule_reaches_the_section_through_the_split()
+    {
+        var css = NormalizeLineEndings(File.ReadAllText(FindDevbookCss()));
+
+        Assert.Contains(
+            "gap: var(--spacing-sm);",
+            RuleBody(css, ".devbook-stack:has(> .devbook-stack__body > .split-pane__end > .devbook-stack__section > .devbook-pane--arc42 > .arc42-surface) {"),
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("> .devbook-stack__body > .devbook-stack__section", css, StringComparison.Ordinal);
     }
 
     [Fact]

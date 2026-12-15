@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
+using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks;
 
@@ -165,7 +166,7 @@ public static partial class InboxEntryText
     /// type itself when it is one a route may make, else <c>task</c>. The
     /// module refuses any other; this is the composition not letting a word
     /// it did not check reach the metadata line.</summary>
-    private static string TypeWord(string? entryType) => InboxTriagePassDto.EntryTypeOf(entryType) ?? "task";
+    private static string TypeWord(string? entryType) => InboxEntryTypes.Of(entryType) ?? "task";
 
     /// <summary>One attached capture as a line of prose: its title, and its
     /// link after a dash when it arrived with one. Every whitespace run is one
@@ -178,25 +179,6 @@ public static partial class InboxEntryText
         if (title.Length == 0) return link.Length == 0 ? string.Empty : $"Attached: {link}";
 
         return link.Length == 0 ? $"Attached: {title}" : $"Attached: {title} — {link}";
-    }
-
-    /// <summary>
-    /// The capture as one comment: its title, then its link when it has one,
-    /// then its notes after a blank line — the order the merge promises. The
-    /// title is one line, every whitespace run in it one space, as
-    /// <see cref="Compose"/> writes a routed entry's; the notes go as they were
-    /// captured, and Work's comment rule decides whether they can be prose.
-    /// </summary>
-    public static string MergeComment(InboxMergeRequestDto request)
-    {
-        var text = new StringBuilder(WhitespaceRun().Replace(request.Title.Trim(), " "));
-
-        if (!string.IsNullOrWhiteSpace(request.SourceUrl)) text.Append('\n').Append(request.SourceUrl.Trim());
-
-        var notes = request.BodyMd.Trim();
-        if (notes.Length > 0) text.Append("\n\n").Append(notes);
-
-        return text.ToString();
     }
 
     /// <summary>The other repositories an entry for <paramref name="repo"/> has

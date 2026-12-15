@@ -1,6 +1,5 @@
 using AngleSharp.Dom;
 
-using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Capture.Abstractions.Services;
@@ -82,11 +81,15 @@ public sealed class SettingsDevbookFolderStatusTests
     }
 
     [Fact]
-    public void A_section_whose_folder_is_absent_names_the_path_that_was_looked_at()
+    public void A_location_the_clone_lacks()
     {
+        // Given
         using var settings = RenderSettings(cloneDirectory: CloneDirectory.Empty);
+
+        // When
         OpenRepositoryCard(settings.Component);
 
+        // Then
         var marker = Marker(Row(settings.Component, ".arc42"))!;
         Assert.Equal("Folder not found.", marker.GetAttribute("aria-label"));
         Assert.Contains("devbook-folder__marker--missing", marker.ClassName, StringComparison.Ordinal);
@@ -308,7 +311,6 @@ public sealed class SettingsDevbookFolderStatusTests
         var store = new WorkspaceSettingsStore(Path.Combine(root, "store"));
         var features = new AppFeatureSettingsStore(AppFeatures.All, Path.Combine(root, "features", "features.json"));
         _ = features.SetEnabled(TasksFeatures.GitHubIntegration, false);
-        _ = features.SetEnabled(AppFeatures.AiAssistant, false);
         _ = features.SetEnabled(AppFeatures.UsageMetrics, false);
 
         var githubSettings = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));
@@ -326,7 +328,6 @@ public sealed class SettingsDevbookFolderStatusTests
             new Backlog.Modules.Insights.Adapters.FileSystem.UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json")));
         context.Services.AddSingleton<ICaptureSourceSettings>(
             new CaptureSourcesSettingsStore(Path.Combine(root, "capture", "capture-sources.json")));
-        context.Services.AddSingleton(new AzureFoundrySettingsStore(Path.Combine(root, "azure", "azure-foundry.json")));
         context.Services.AddSingleton(new ClaudeSettingsStore(Path.Combine(root, "claude", "claude.json")));
         context.Services.AddSingleton(new GitHubIntegration(githubSettings, new StubGitHubClient(), new StubProbe()));
         context.Services.AddSingleton<FeedbackReporter>();

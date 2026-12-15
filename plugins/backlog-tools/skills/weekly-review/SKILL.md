@@ -29,7 +29,7 @@ Three sections in this order; each line `- <title or path> — <action>`, entrie
 
 **Get current**
 - Each plan with open entries and no next action — make one step ready, or clear what holds it; each roadmap plan whose `get_plan_items` holds no entry — add its first step.
-- Each `projects/` note whose `roadmap` names no plan tag the roadmaps carry — Plan this project, or move it to the archive or `someday`; each `toArchive` note — move it to the archive.
+- Each `projects/` note whose `roadmap` names no plan tag the roadmaps carry — plan it, or move it to the archive or `someday`; each `toArchive` note — move it to the archive.
 - Each open entry with `followUpOn` before today — chase its `waitingFor`.
 - Each open entry with `dueOn` before today — do it, re-date it or drop it.
 - Each goal with open items whose `forecast.standing` is `at-risk` — re-plan it in the Goals view, naming `forecast.landsOn` against `forecast.dueOn`; `forecast` null → the goals' lines read "forecast not available".

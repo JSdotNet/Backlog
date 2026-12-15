@@ -32,7 +32,7 @@ public sealed class BrainBlockListLinkTests : IDisposable
     [Theory]
     [InlineData("\n")]
     [InlineData("\r\n")]
-    public async Task A_task_and_a_roadmap_tag_appended_to_block_lists_are_read_back(string eol)
+    public async Task A_task_appended_to_a_block_list_is_read_back(string eol)
     {
         Write("projects/sync.md", string.Join(eol,
             "# Sync rework",
@@ -52,9 +52,7 @@ public sealed class BrainBlockListLinkTests : IDisposable
 
         var writer = new BrainNoteLinkWriter(new BrainFolderSource(() => Brain));
         var task = await writer.AppendTaskAsync("projects/sync.md", Created, TestContext.Current.CancellationToken);
-        var tag = await writer.AppendRoadmapTagAsync("projects/sync.md", "+gtd-para", TestContext.Current.CancellationToken);
         Assert.Equal(BrainLinkOutcome.Appended, task.Outcome);
-        Assert.Equal(BrainLinkOutcome.Appended, tag.Outcome);
         Assert.Contains($"  - {Created}{eol}", File.ReadAllText(Path.Combine(Brain, "projects", "sync.md")), StringComparison.Ordinal);
 
         Assert.True(DevbookDatabaseBuilder.Build(Brain, Target, BrainCorpusProfile.Instance, TestContext.Current.CancellationToken));
@@ -65,7 +63,7 @@ public sealed class BrainBlockListLinkTests : IDisposable
             Assert.Equal([Earlier, Created], BrainTaskLinkReader.TasksOf(database, "projects/sync.md").Select(link => link.TaskId));
 
             var note = Assert.Single(BrainRoadmapNoteReader.Notes(database), n => n is { Path: "projects/sync.md", Slug: null });
-            Assert.Equal(["sync", "+gtd-para"], note.Roadmap);
+            Assert.Equal(["sync"], note.Roadmap);
         }
 
         var notes = await new BrainTaskLinkReader(() => Brain, DatabaseFor).NotesByTaskAsync(TestContext.Current.CancellationToken);

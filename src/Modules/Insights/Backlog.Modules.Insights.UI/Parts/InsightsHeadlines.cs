@@ -97,7 +97,7 @@ public static class InsightsHeadlines
     /// <summary>
     /// "€212 this month, heading for €312" for one provider; one clause per provider
     /// otherwise, each named and in its own currency — "Anthropic €178 this month, heading
-    /// for €266; Azure AI Foundry €34, heading for €46". Never summed: an estimate and a
+    /// for €266; Copilot €34, heading for €46". Never summed: an estimate and a
     /// charge, or two currencies, do not add up.
     /// </summary>
     public static string? Cost(SpendProjectionInsight? projection)

@@ -9,9 +9,9 @@ namespace Backlog.ArchitectureTests;
 /// They started in <c>Backlog.Modules.Insights.UI/Adapters</c>, which made the pane
 /// unhostable without all three provider clients and put HTTP-backed code in a screen
 /// project. They then moved into the infrastructure project each one maps from, which
-/// made GitHub, Claude and Azure Foundry each see the Insights context. Now they sit in
-/// <c>Backlog.Modules.Insights.Adapters</c> under <c>GitHub/</c>, <c>Claude/</c> and
-/// <c>AzureFoundry/</c>, over clients that see no module. What this stops is the drift
+/// made GitHub and Claude each see the Insights context. Now they sit in
+/// <c>Backlog.Modules.Insights.Adapters</c> under <c>GitHub/</c> and <c>Claude/</c>,
+/// over clients that see no module. What this stops is the drift
 /// back either way: an adapter added to the UI project because the folder is still
 /// there, or to a provider project because its client is next door.
 /// </para>
@@ -26,7 +26,6 @@ public sealed class InsightsAdapterPlacementTests
     [
         "Backlog.Infrastructure.GitHub",
         "Backlog.Infrastructure.Claude",
-        "Backlog.Infrastructure.AzureFoundry",
     ];
 
     public static TheoryData<string, string, string> ProviderAdapters => new()
@@ -37,7 +36,6 @@ public sealed class InsightsAdapterPlacementTests
         { "SettingsRepositoryDirectory", "IRepositoryDirectory", "GitHub" },
         { "GitHubDriftIssueSource", "IDriftIssueSource", "GitHub" },
         { "ClaudeSpendSource", "IClaudeSpendSource", "Claude" },
-        { "AzureFoundrySpendSource", "IAzureFoundrySpendSource", "AzureFoundry" },
     };
 
     public static TheoryData<string> ProviderProjects => [.. Providers];

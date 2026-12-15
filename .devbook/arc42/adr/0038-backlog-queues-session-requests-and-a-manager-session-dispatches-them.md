@@ -112,8 +112,10 @@ beside the other records the app keeps for this machine. It carries the entry id
 the plan tag, the repository as `owner/name`, that repository's clone folder on this
 machine, and nothing else. No title, body or note of the entry is copied into it.
 
-Only a click in the app creates one. No MCP tool, import, sync or capture creates a
-request, so nothing that writes entry text can start a session. A dispatcher starts two
+Only a click in the app creates one, or `start_session` on the same terms under a grant the
+app made: Herdr mods for a herdr mod (§4, local ADR 0058 §4) and Manager for a project
+manager (local ADR 0080 §2). No other MCP tool, no grant a person or an agent made, and no
+import, sync or capture creates a request, so nothing that writes entry text can start a session. A dispatcher starts two
 kinds of session without a request. One is a fixer for a bot's red pull request (§6),
 whose brief no text from the pull request reaches. The other is the cross-repository
 hand-off of a plan session it started itself (§7), whose prompt has one fixed shape.
@@ -538,6 +540,7 @@ Neutral:
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-12-15 | Proposed, §6 amended: after a pull request merges, the dispatcher also starts an `update-pr-branch` fixer for each unmerged pull request of the repository, on its own branch and not watched, that the merge left behind its base or in conflict, in the merge order the repository's project manager proposed (local ADR 0080 §2), oldest first where none did. Its brief is fixed and built from the repository, the number and the head commit alone; it starts after the queue, under the same limits, and its gate is the person's. | Plan `orchestrator-pm-roles`, item `amend-adrs`: nobody kept a repository's open pull requests current once another merged. |
+| 2026-12-14 | §1 names `start_session` under the app's Herdr mods and Manager grants beside the click, where it still said no MCP tool creates a request. No behaviour changes: the 2026-12-03 row and local ADR 0080 §2 had already let both grants call it. | The Sessions invariant and requirement cited §1 and so contradicted the tool. Plan `three-level-spec` entry `session-request-invariant`. |
 | 2026-12-08 | Status: the 2026-12-04 amendment reads as built — both request kinds were built on 2026-12-04, the resume request by item `run-gates` and the ship request by item `ship-sessions` — where it still said proposed and not yet built. | The final check of plan `factory-configuration` found the Status stale. |
 | 2026-12-04 | §2's ship kind built: a `Ship` session request carries the block, the pull request number and the head commit beside the run's entry id, and its brief is the block's `/delivery:` skill followed by the repository, the number and the head, refused unless every part is well formed. The ship flow queues one only beside a Started or Linked entry request for the run's entry, in that request's clone folder; it closes with the entry. | Local ADR 0081 §6, plan `factory-configuration`, item `ship-sessions`. |
 | 2026-12-04 | Proposed, §1 and §2 amended: the app creates a resume request when a parked run's fact gate clears, and a ship request for a ship flow event (failing checks, a conflict, a trusted review comment) on a run at Dark, each with a fixed brief no entry or pull request text reaches, and only for a run a session request started. | Local ADR 0081 lets a run wait on a fact and lets Dark carry a change to merged; both need a session the person's click to queue the run already asked for. |

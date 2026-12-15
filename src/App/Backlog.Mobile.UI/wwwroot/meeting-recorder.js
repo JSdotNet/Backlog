@@ -2,9 +2,8 @@
 // getUserMedia plus MediaRecorder in audio/mp4 (AAC), which a note accepts, so
 // the phone's note page records in the harness the way it does on Android.
 //
-// Not recorder.js, which is dictation's: a dictation turn is short and handed
-// over whole, and a meeting is long, pausable and written to disk as it goes.
-// Here MediaRecorder runs with a timeslice, and each slice is handed to .NET as
+// A meeting is long, pausable and written to disk as it goes, so
+// MediaRecorder runs with a timeslice, and each slice is handed to .NET as
 // a stream reference, in order, through one promise chain — the harness is
 // Blazor Server, so the bytes reach the circuit in chunks and are appended to
 // the part file there. A tick a few times a second while recording carries the

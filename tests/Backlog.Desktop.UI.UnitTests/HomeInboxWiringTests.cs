@@ -1,5 +1,4 @@
 using Backlog.Modules.Work.Adapters.Sync;
-using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Mcp;
@@ -111,6 +110,58 @@ public sealed class HomeInboxWiringTests
 
         await component.Find("[data-testid='inbox-pane-option']").ClickAsync(new());
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='roadmap-view']")));
+    }
+
+    /// <summary>Requirement "The roadmap stays open until another view replaces it",
+    /// scenario "Escape in the roadmap": the Roadmap view is the workspace, not a
+    /// takeover, so an Escape pressed in its chart with nothing grabbed and no trace
+    /// pinned leaves it on screen.</summary>
+    [Fact]
+    public async Task Escape_in_the_roadmap()
+    {
+        // Given the roadmap is open with nothing grabbed and no trace pinned
+        using var harness = CreateHarness(inboxOpenOnStart: false, startOnRoadmap: true);
+        var added = await harness.Context.Services.GetRequiredService<IRoadmapPlanning>().AddItemAsync(
+            "Ship sync", new DateOnly(2026, 10, 5), new DateOnly(2026, 10, 9), cancellationToken: TestContext.Current.CancellationToken);
+        Assert.IsNotType<Error>(added.Value);
+        var component = Render(harness);
+        component.WaitForElement("[data-testid='roadmap-view'] .roadmap-timeline__body");
+
+        // When the person presses Escape
+        await component.Find("[data-testid='roadmap-view'] .roadmap-timeline__body")
+            .KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+
+        // Then the roadmap stays open
+        component.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(component.FindAll("[data-testid='workspace'] [data-testid='roadmap-view']"));
+            Assert.Equal("true", component.Find("[data-testid='roadmap-view-option']").GetAttribute("aria-pressed"));
+        });
+        Assert.Equal("roadmap", harness.ShellNavigation.LastView);
+    }
+
+    /// <summary>Requirement "The roadmap stays open until another view replaces it",
+    /// scenario "Closing the Inbox": the Inbox opened over the roadmap is a takeover,
+    /// and closing it hands the screen back to the roadmap underneath.</summary>
+    [Fact]
+    public async Task Closing_the_Inbox()
+    {
+        // Given the person opened the Inbox from the roadmap
+        using var harness = CreateHarness(inboxOpenOnStart: false, startOnRoadmap: true);
+        var component = Render(harness);
+        component.WaitForElement("[data-testid='roadmap-view']");
+        await OpenInboxAsync(component);
+        Assert.Empty(component.FindAll("[data-testid='roadmap-view']"));
+
+        // When the person closes the Inbox
+        await component.Find("[data-testid='inbox-pane-option']").ClickAsync(new());
+
+        // Then the roadmap shows again
+        component.WaitForAssertion(() =>
+        {
+            Assert.Empty(component.FindAll("[data-testid='inbox-pane']"));
+            Assert.NotEmpty(component.FindAll("[data-testid='workspace'] [data-testid='roadmap-view']"));
+        });
     }
 
     /// <summary>A batch is one import, so the shell hears of it once — through
@@ -324,7 +375,7 @@ public sealed class HomeInboxWiringTests
     }
 
     /// <summary>
-    /// The recording transcription worker writes a note while it is open (local ADR 0049):
+    /// The recording write-back writes a note while it is open (local ADR 0049):
     /// the transcript appended to the body and the recording taken off it in one save, then
     /// the Inbox's change signal raised off the renderer's thread. The open note shows the
     /// transcript and no recording row, and the reader is not moved.
@@ -533,7 +584,6 @@ public sealed class HomeInboxWiringTests
 
         _ = featureSettings.SetEnabled(DevPcFeatures.SystemTools, false);
         _ = featureSettings.SetEnabled(SessionFeatures.Sessions, false);
-        _ = featureSettings.SetEnabled(AppFeatures.AiAssistant, false);
         _ = featureSettings.SetEnabled(TasksFeatures.GitHubIntegration, false);
 
         var gitHub = new GitHubIntegration(gitHubSettings, new StubGitHubClient(), new StubProbe());
@@ -546,7 +596,6 @@ public sealed class HomeInboxWiringTests
         context.Services.AddSingleton(gitHubSettings);
         context.Services.AddSingleton(gitHub);
         context.Services.AddSingleton(new FeedbackReporter(gitHub));
-        context.Services.AddSingleton<IAzureFoundryChatClient, StubAzureFoundryChatClient>();
         context.Services.AddSingleton<IDevToolService, UnsupportedDevToolService>();
         context.Services.AddSingleton<IAgentSessionSource>(new StubSessionSource());
         context.Services.AddSingleton<IAppUpdateService, UnsupportedAppUpdateService>();
@@ -572,9 +621,6 @@ public sealed class HomeInboxWiringTests
         context.Services.AddSingleton<IFolderEditorLauncher, UnsupportedFolderEditorLauncher>();
         context.Services.AddSingleton<DevbookFolderOpenService>();
         context.Services.AddSingleton<DevbookScope>();
-        // The pane publishes its open chapter here for the Ask AI source; a pane
-        // rendered without it would fail on inject, as the application hosts would.
-        context.Services.AddScoped<DevbookOpenChapter>();
         context.Services.AddSingleton<DevbookUpdateService>();
         context.Services.AddSingleton<IGitHubBranchCatalog>(new StubBranchCatalog());
         context.Services.AddSingleton<DevbookSourceSelection>();

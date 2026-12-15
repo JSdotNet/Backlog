@@ -7111,6 +7111,17 @@
                     </div>
                 </ChildContent>
             </PopoverButton>
+
+            @* Last on the line, as on the bulk bar (RenderBulkActions): the library's one
+               destructive button, wearing the live count so the reader sees the number
+               before the act. *@
+            <DeleteButton Size="ButtonSize.Small"
+                          Label="@($"Delete {State.SelectionCount} {TaskWord(State.SelectionCount)}")"
+                          AriaLabel="@($"Delete the {State.SelectionCount} selected {TaskWord(State.SelectionCount)}")"
+                          TestId="bulk-delete"
+                          Busy="@IsBulkRunning(BulkAct.Delete)"
+                          aria-disabled="@BulkBlocked"
+                          OnClick="OnBulkDeleteAsync" />
         </div>;
     }
 
@@ -7420,7 +7431,19 @@
                             </div>
                             @foreach (var card in wave.Entries)
                             {
-                                <div @key="card.Entry.Row.Key" class="@(card.Waiting ? "plan-waves__card-wrap plan-waves__card-wrap--waiting" : "plan-waves__card-wrap")" data-testid="plan-wave-card-wrap">
+                                <div @key="card.Entry.Row.Key" class="@PlanWaveCardWrapClass(card)" data-testid="plan-wave-card-wrap">
+                                    @* The plan row's selection box, beside the card button
+                                       and never inside it, only while Select is on. *@
+                                    @if (CanPickPlanRow(card.Entry.Row))
+                                    {
+                                        <span class="task-item__gutter plan-waves__select" @onkeydown="OnPlanRowBoxKeyDown">
+                                            <Checkbox Checked="@IsPlanRowPicked(card.Entry.Row)"
+                                                      CheckedChanged="picked => OnPlanRowPicked(card.Entry.Row, picked)"
+                                                      CssClass="task-item__select"
+                                                      TestId="plan-wave-card-select"
+                                                      aria-label="@($"Select {card.Entry.Row.PreviewTitle}")" />
+                                        </span>
+                                    }
                                     <AppButton BaseClass="@(card.Waiting ? "plan-waves__card plan-waves__card--waiting" : "plan-waves__card")"
                                                Variant="ButtonVariant.None"
                                                TestId="plan-wave-card"
@@ -7562,7 +7585,23 @@
     /// button has no keyboard path of its own — then the list's repository pill and its
     /// status pill in the queue state's colour.</summary>
     private RenderFragment RenderPlanSectionRow(PlanSectionEntry entry, PlanSection section, string? meta = null, string? repository = null) =>
-        @<div @key="entry.Row.Key" class="plan-sections__row-wrap" data-testid="plan-section-row" data-section="@section.ToString()">
+        @<div @key="entry.Row.Key"
+              class="@PlanSectionRowWrapClass(entry.Row)"
+              data-testid="plan-section-row"
+              data-section="@section.ToString()">
+            @* The list row's selection gutter (TaskItem's), ahead of the circle and only
+               while Select is on: a square box picks the row out, the round one finishes
+               it, and the two shapes are how a reader tells them apart. *@
+            @if (CanPickPlanRow(entry.Row))
+            {
+                <span class="task-item__gutter" @onkeydown="OnPlanRowBoxKeyDown">
+                    <Checkbox Checked="@IsPlanRowPicked(entry.Row)"
+                              CheckedChanged="picked => OnPlanRowPicked(entry.Row, picked)"
+                              CssClass="task-item__select"
+                              TestId="plan-section-row-select"
+                              aria-label="@($"Select {entry.Row.PreviewTitle}")" />
+                </span>
+            }
             @* The list row's circle, named for the act as TaskItem names it, so the box
                that finishes the entry and the row that opens it never share a name.
                Its own stopPropagation keeps a press off the row. It reads finished,

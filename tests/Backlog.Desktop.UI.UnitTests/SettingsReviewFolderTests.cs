@@ -30,14 +30,17 @@ public sealed class SettingsReviewFolderTests
 
     /// <summary>The scenario "A path typed the Windows way".</summary>
     [Fact]
-    public void Adding_a_folder_saves_it_spelled_one_way_and_lists_it()
+    public void A_path_typed_the_Windows_way()
     {
+        // Given: the repository with no review folder.
         using var settings = SettingsRepositoryColourTests.RenderSettings();
         SettingsRepositoryColourTests.OpenRepositoryCard(settings.Component);
 
+        // When
         Type(settings.Component, @"defaults\guides\");
         settings.Component.Find(AddButton).Click();
 
+        // Then
         settings.Component.WaitForAssertion(() =>
         {
             Assert.Equal(["defaults/guides"], settings.GitHub.Current.Find("backlog")!.ReviewFolders);
@@ -50,14 +53,17 @@ public sealed class SettingsReviewFolderTests
     /// requirement's, shown under the field, and what was typed stays to be
     /// corrected.</summary>
     [Fact]
-    public void A_refused_folder_shows_the_reason_and_saves_nothing()
+    public void A_path_that_leaves_the_repository()
     {
+        // Given
         using var settings = SettingsRepositoryColourTests.RenderSettings();
         SettingsRepositoryColourTests.OpenRepositoryCard(settings.Component);
 
+        // When
         Type(settings.Component, "../other-repo/docs");
         settings.Component.Find(AddButton).Click();
 
+        // Then
         settings.Component.WaitForAssertion(() =>
         {
             Assert.Contains(
@@ -68,6 +74,46 @@ public sealed class SettingsReviewFolderTests
         });
         Assert.Empty(settings.GitHub.Current.Find("backlog")!.ReviewFolders);
         Assert.Empty(Rows(settings.Component));
+    }
+
+    [Fact]
+    public void A_folder_inside_the_devbook()
+    {
+        // Given
+        using var settings = SettingsRepositoryColourTests.RenderSettings();
+        SettingsRepositoryColourTests.OpenRepositoryCard(settings.Component);
+
+        // When
+        Type(settings.Component, ".devbook/arc42");
+        settings.Component.Find(AddButton).Click();
+
+        // Then
+        settings.Component.WaitForAssertion(() => Assert.Contains(
+            "That folder is already part of the devbook.",
+            settings.Component.Find("[data-testid='review-folder-settings']").TextContent,
+            StringComparison.Ordinal));
+        Assert.Empty(settings.GitHub.Current.Find("backlog")!.ReviewFolders);
+        Assert.Empty(Rows(settings.Component));
+    }
+
+    [Fact]
+    public void The_same_folder_twice()
+    {
+        // Given: the repository lists the review folder defaults.
+        using var settings = SettingsRepositoryColourTests.RenderSettings();
+        Assert.Null(settings.GitHub.AddReviewFolder("backlog", "defaults"));
+        SettingsRepositoryColourTests.OpenRepositoryCard(settings.Component);
+
+        // When
+        Type(settings.Component, "Defaults");
+        settings.Component.Find(AddButton).Click();
+
+        // Then
+        settings.Component.WaitForAssertion(() => Assert.Contains(
+            "That folder is already listed.",
+            settings.Component.Find("[data-testid='review-folder-settings']").TextContent,
+            StringComparison.Ordinal));
+        Assert.Equal(["defaults"], settings.GitHub.Current.Find("backlog")!.ReviewFolders);
     }
 
     /// <summary>Enter adds, once. The field has no change handler — Enter raises

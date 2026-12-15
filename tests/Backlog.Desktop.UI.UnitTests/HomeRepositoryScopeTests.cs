@@ -1,4 +1,3 @@
-using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Modules.Capture.Abstractions.Services;
 using Backlog.Modules.Capture.Extensions;
 using Backlog.Infrastructure.Copilot;
@@ -492,9 +491,12 @@ public sealed class HomeRepositoryScopeTests
     // the scope to the anchor, and without the list a modified press is an ordinary
     // press.
 
+    /// <summary>Requirement "The scope narrows to one on the roadmap and Tools",
+    /// .devbook/domain/work/requirements.task.md.</summary>
     [Fact]
-    public void Going_to_the_roadmap_in_place_of_the_list_narrows_the_scope_to_the_anchor()
+    public void Opening_the_roadmap()
     {
+        // Given two repositories in the scope on the Tasks view, docs chosen first
         using var harness = CreateHarness();
         var component = Render(harness);
         var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
@@ -503,9 +505,10 @@ public sealed class HomeRepositoryScopeTests
         Chips(component)[0].Click(new MouseEventArgs { CtrlKey = true });
         Assert.Equal(["docs", "backlog"], state.SelectedRepositoryAliases);
 
+        // When the person opens the roadmap
         GoToTheRoadmap(component);
 
-        // The anchor, not the latest: docs was taken first.
+        // Then the scope holds the first repository chosen — the anchor, not the latest
         component.WaitForAssertion(() => Assert.Equal(["docs"], state.SelectedRepositoryAliases));
     }
 
@@ -867,6 +870,121 @@ public sealed class HomeRepositoryScopeTests
         });
     }
 
+    /// <summary>requirements.md#requirement-a-reference-to-a-part-opens-the-journey-there:
+    /// the entry's acceptance checklist, drawn from a scripted reference port over a
+    /// clone whose journey has three parts, and the Devbook it opens over that clone.</summary>
+    [Fact]
+    public async Task A_part_from_a_task_s_checklist()
+    {
+        // Given: a task's acceptance checklist names a journey's third part.
+        const string Page = ".devbook/domain/work/scenarios.md";
+        using var clone = new TemporaryDirectory("backlog-checklist-part-clone");
+        var work = Path.Combine(clone.Path, ".devbook", "domain", "work");
+        Directory.CreateDirectory(work);
+        File.WriteAllText(Path.Combine(work, "context.md"), "# Work\n\n```meta\nstatus: draft\nindex: root\ntype: context\n```\n\nWork prose.\n");
+        File.WriteAllText(Path.Combine(work, "scenarios.md"),
+            "# Scenarios\n\n```meta\ntype: scenarios\n```\n\n## Plan the week\n\n```meta\ntype: scenario\n```\n\nA planner fills the board.\n\n"
+            + "### The board is filled\n- **Given** an empty board\n\n### A card is opened\n- **When** I open a card\n\n### The card is moved\n- **When** I move the card\n");
+        static Backlog.Modules.Work.Abstractions.Tasks.Services.ScenarioPartEvidence Part(string anchor, string title) =>
+            new($"{Page}#{anchor}", Page, "Plan the week", "scenarios", anchor, title, Backlog.Modules.Work.Abstractions.Tasks.Services.ScenarioPartState.NeverRun, null);
+        var devbook = new FakeDevbookReferenceResolver().Scenario(
+            Page,
+            "Plan the week",
+            Part("the-board-is-filled", "The board is filled"),
+            Part("a-card-is-opened", "A card is opened"),
+            Part("the-card-is-moved", "The card is moved"));
+        using var harness = CreateHarness(
+            configureRepositories: settings => Assert.Null(settings.SetCloneDirectory("backlog", clone.Path)),
+            devbookReferences: devbook);
+        harness.Context.Services.AddSingleton(sp => new DevbookScenarioStore(sp.GetRequiredService<IDevbookFolderSource>()));
+        var component = Render(harness);
+        var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
+        Chips(component)[0].Click();
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindComponents<TasksPane>()));
+        await component.InvokeAsync(async () =>
+        {
+            state.NewRow();
+            var task = state.Rows[^1];
+            state.OnRawTextInput(task, "Plan the week");
+            await state.EndEditAsync(task);
+            await state.SetDevbookReferencesAsync(task, [Page]);
+            await state.SelectAsync(task);
+        });
+        component.WaitForAssertion(() => Assert.Equal(3, component.FindAll("[data-testid='entry-acceptance-part'] button.scenario-checklist__part").Count));
+
+        // When: the reader presses the third part.
+        await component.FindAll("[data-testid='entry-acceptance-part'] button.scenario-checklist__part")[2].ClickAsync(new MouseEventArgs());
+
+        // Then: the journey opens with its third part marked and in view.
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal("backlog", component.FindComponent<DevbookPane>().Instance.RepositoryAlias);
+            var marked = Assert.Single(component.FindAll("[data-testid='devbook-scenario-part'][aria-current='true']"));
+            Assert.Equal("the-card-is-moved", marked.GetAttribute("data-anchor"));
+            Assert.Contains("devbook-scenario-part--focused", marked.ClassList);
+        }, TimeSpan.FromSeconds(10));
+        component.WaitForAssertion(() => Assert.Equal(
+            "[data-testid='devbook-scenario-part'][aria-current='true']",
+            Assert.Single(harness.Context.JSInterop.Invocations["backlogRevealRow"]).Arguments[0]));
+    }
+
+    /// <summary>requirements.task.md#requirement-pressing-a-part-opens-its-scenarios-file-there:
+    /// an open task that lists one part by its own address, the Tasks pane and the
+    /// Devbook pane composed together in the desktop shell.</summary>
+    [Fact]
+    public async Task A_part_the_file_still_has()
+    {
+        // Given: an open task listing a part, which its scenarios file still has.
+        const string Page = ".devbook/domain/work/scenarios.md";
+        const string Part = Page + "#a-card-is-opened";
+        using var clone = new TemporaryDirectory("backlog-listed-part-clone");
+        var work = Path.Combine(clone.Path, ".devbook", "domain", "work");
+        Directory.CreateDirectory(work);
+        File.WriteAllText(Path.Combine(work, "context.md"), "# Work\n\n```meta\nstatus: draft\nindex: root\ntype: context\n```\n\nWork prose.\n");
+        File.WriteAllText(Path.Combine(work, "scenarios.md"),
+            "# Scenarios\n\n```meta\ntype: scenarios\n```\n\n## Plan the week\n\n```meta\ntype: scenario\n```\n\nA planner fills the board.\n\n"
+            + "### The board is filled\n- **Given** an empty board\n\n### A card is opened\n- **When** I open a card\n\n### The card is moved\n- **When** I move the card\n");
+        var devbook = new FakeDevbookReferenceResolver().Scenario(
+            Part,
+            "A card is opened",
+            new Backlog.Modules.Work.Abstractions.Tasks.Services.ScenarioPartEvidence(
+                Part, Page, "Plan the week", "scenarios", "a-card-is-opened", "A card is opened",
+                Backlog.Modules.Work.Abstractions.Tasks.Services.ScenarioPartState.NeverRun, null));
+        using var harness = CreateHarness(
+            configureRepositories: settings => Assert.Null(settings.SetCloneDirectory("backlog", clone.Path)),
+            devbookReferences: devbook);
+        harness.Context.Services.AddSingleton(sp => new DevbookScenarioStore(sp.GetRequiredService<IDevbookFolderSource>()));
+        var component = Render(harness);
+        var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
+        Chips(component)[0].Click();
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindComponents<TasksPane>()));
+        await component.InvokeAsync(async () =>
+        {
+            state.NewRow();
+            var task = state.Rows[^1];
+            state.OnRawTextInput(task, "Open a card");
+            await state.EndEditAsync(task);
+            await state.SetDevbookReferencesAsync(task, [Part]);
+            await state.SelectAsync(task);
+        });
+        var listed = component.WaitForElement("[data-testid='entry-acceptance-part'] button.scenario-checklist__part");
+
+        // When: the person presses the part.
+        await listed.ClickAsync(new MouseEventArgs());
+
+        // Then: the Devbook pane shows its scenarios file with the part marked and in view.
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal("backlog", component.FindComponent<DevbookPane>().Instance.RepositoryAlias);
+            var marked = Assert.Single(component.FindAll("[data-testid='devbook-scenario-part'][aria-current='true']"));
+            Assert.Equal("a-card-is-opened", marked.GetAttribute("data-anchor"));
+            Assert.Contains("devbook-scenario-part--focused", marked.ClassList);
+        }, TimeSpan.FromSeconds(10));
+        component.WaitForAssertion(() => Assert.Equal(
+            "[data-testid='devbook-scenario-part'][aria-current='true']",
+            Assert.Single(harness.Context.JSInterop.Invocations["backlogRevealRow"]).Arguments[0]));
+    }
+
     /// <summary>
     /// An Escape a field inside the Devbook handles stays there: the source field's
     /// Escape clears the field and leaves the Devbook on screen. An Escape on the
@@ -1112,10 +1230,13 @@ public sealed class HomeRepositoryScopeTests
     /// <summary>A search result from a repository, opened while the pane shows the
     /// Brain, takes the road a <c>repo:</c> link takes: that repository's devbook at
     /// the chapter, the header scope left on the Brain (requirement <em>A result
-    /// opens in its own devbook</em>).</summary>
+    /// opens in its own devbook</em>). The repository's words come from a
+    /// scripted search port, so the result row is the pane's own and the reader
+    /// presses its button.</summary>
     [Fact]
-    public async Task A_repository_search_result_opened_on_the_brain_opens_the_chapter_and_keeps_the_scope()
+    public async Task A_repository_chapter_found_on_the_Brain()
     {
+        // Given: the pane shows the Brain, and a search lists a chapter of backlog.
         const string Adr = ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md";
         using var temp = new TemporaryDirectory("backlog-search-result-brain");
         var brainFolder = temp.Path;
@@ -1124,17 +1245,22 @@ public sealed class HomeRepositoryScopeTests
         File.WriteAllText(Path.Combine(brainFolder, "work", "plan.md"), "# Plan\n\nToday.\n");
 
         using var harness = CreateHarness(brain: new FakeBrainSettings(brainFolder), composeBrain: true);
+        harness.Context.Services.AddSingleton<IDevbookSearch>(new OneChapterSearch("backlog", Adr));
+        _ = ((AppFeatureSettingsStore)harness.Context.Services.GetRequiredService<IAppFeatureSettings>()).SetEnabled(DevbookFeatures.Search, true);
         var component = Render(harness);
         var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
 
         BrainChip(component).Click();
         component.WaitForElement("[data-testid='devbook-pane-option']").Click();
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindComponents<DevbookPane>()));
-        var pane = component.FindComponent<DevbookPane>();
+        component.WaitForElement("[data-testid='devbook-search-toggle']").Click();
+        component.WaitForElement("[data-testid='devbook-search-input'] input").Input("scope");
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-source='backlog'] .devbook-search__open")));
 
-        await component.InvokeAsync(() => pane.Instance.OpenSearchResultElsewhere.InvokeAsync(
-            new DevbookSearchOpen(DevbookSearchSource.Repository("Backlog"), Adr)));
+        // When
+        await component.Find("[data-source='backlog'] .devbook-search__open").ClickAsync(new MouseEventArgs());
 
+        // Then
         component.WaitForAssertion(() =>
         {
             Assert.Equal("backlog", component.FindComponent<DevbookPane>().Instance.RepositoryAlias);
@@ -1304,15 +1430,21 @@ public sealed class HomeRepositoryScopeTests
             Assert.Equal("docs", component.FindComponent<DevbookPane>().Instance.RepositoryAlias));
     }
 
-    /// <summary>The file outlives Settings. A repository removed since the scope was
-    /// written is dropped on the way back in, and the rest keep their order.</summary>
+    /// <summary>Requirement "The repository scope is remembered on this device",
+    /// .devbook/domain/work/requirements.task.md. The file outlives Settings: a repository
+    /// removed since the scope was written is dropped on the way back in, and the rest keep
+    /// their order.</summary>
     [Fact]
-    public void A_remembered_repository_no_longer_configured_is_dropped()
+    public void A_repository_removed()
     {
+        // Given a remembered scope of two repositories, one (retired) since removed
         using var harness = CreateHarness(remembered: shell => shell.SetRepositoryScope(["retired", "docs"]));
+
+        // When the app reopens
         var component = Render(harness);
         var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
 
+        // Then the scope holds the remaining one
         component.WaitForAssertion(() =>
         {
             Assert.Equal(["docs"], state.SelectedRepositoryAliases);
@@ -1934,7 +2066,8 @@ public sealed class HomeRepositoryScopeTests
         Action<ShellNavigationStore>? remembered = null,
         string? repositoriesText = null,
         IBrainSettings? brain = null,
-        bool composeBrain = false)
+        bool composeBrain = false,
+        Backlog.Modules.Work.Abstractions.Tasks.Services.IDevbookReferenceResolver? devbookReferences = null)
     {
         var temp = new TemporaryDirectory("backlog-repository-scope-tests");
         var root = temp.Path;
@@ -1950,7 +2083,6 @@ public sealed class HomeRepositoryScopeTests
         // chrome or a network call in the way is off.
         _ = featureSettings.SetEnabled(DevPcFeatures.SystemTools, true);
         _ = featureSettings.SetEnabled(SessionFeatures.Sessions, true);
-        _ = featureSettings.SetEnabled(AppFeatures.AiAssistant, false);
         _ = featureSettings.SetEnabled(TasksFeatures.GitHubIntegration, false);
 
         var (repositories, errors) = GitHubSettings.ParseText(
@@ -1995,7 +2127,6 @@ public sealed class HomeRepositoryScopeTests
         context.Services.AddSingleton(gitHubSettings);
         context.Services.AddSingleton(gitHub);
         context.Services.AddSingleton(new FeedbackReporter(gitHub));
-        context.Services.AddSingleton<IAzureFoundryChatClient, StubAzureFoundryChatClient>();
         context.Services.AddSingleton<IDevToolService, UnsupportedDevToolService>();
 
         // The sessions takeover, with nothing on the machine behind it. A shell test
@@ -2035,9 +2166,6 @@ public sealed class HomeRepositoryScopeTests
         context.Services.AddSingleton<IFolderEditorLauncher, UnsupportedFolderEditorLauncher>();
         context.Services.AddSingleton<DevbookFolderOpenService>();
         context.Services.AddSingleton<DevbookScope>();
-        // The pane publishes its open chapter here for the Ask AI source; a pane
-        // rendered without it would fail on inject, as the application hosts would.
-        context.Services.AddScoped<DevbookOpenChapter>();
         context.Services.AddSingleton<DevbookUpdateService>();
         context.Services.AddSingleton<IGitHubBranchCatalog>(new StubBranchCatalog());
         context.Services.AddSingleton<DevbookSourceSelection>();
@@ -2051,6 +2179,7 @@ public sealed class HomeRepositoryScopeTests
             sp.GetRequiredService<GitHubIntegration>(),
             TasksCopilotCli.Unavailable,
             toasts: sp.GetRequiredService<IToastChannel>(),
+            devbookReferences: devbookReferences,
             showArchived: sp.GetRequiredService<IShowArchivedRepositories>()));
         // Home answers the Inbox's Capture button through the module's runner and
         // injects it hard, so a host that renders Home composes the module and
@@ -2082,6 +2211,16 @@ public sealed class HomeRepositoryScopeTests
             TestDatabases.Release(Root);
             Temp.Dispose();
         }
+    }
+
+    /// <summary>A repository search that finds one chapter of one repository for
+    /// any question, and nothing anywhere else.</summary>
+    private sealed class OneChapterSearch(string alias, string path) : IDevbookSearch
+    {
+        public DevbookSearchAnswer Search(string? query, string? repositoryAlias = null, string? scope = null, int limit = 30) =>
+            !string.IsNullOrWhiteSpace(query) && string.Equals(repositoryAlias, alias, StringComparison.OrdinalIgnoreCase)
+                ? DevbookSearchAnswer.For([new DevbookSearchHit(new DevbookChapterAddress(path, string.Empty, null, null), query, 1)])
+                : DevbookSearchAnswer.None;
     }
 
     /// <summary>A Brain folder setting held in memory, so a test says whether one is

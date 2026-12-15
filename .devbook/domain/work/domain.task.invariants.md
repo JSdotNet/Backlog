@@ -233,6 +233,8 @@ type: invariants
 related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.task.md#sub-item, .devbook/domain/work/domain.task.md#usage-event]
 ```
 
+The task's [AI work log](domain.task.md#ai-work-log) is not built, so its rule is no invariant yet: its events are to change only through the task.
+
 #### Invariant: Sub-items change through the task
 
 ```meta
@@ -280,16 +282,6 @@ tests: unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.Rules.TaskRuleProofs.A_u
 A task's usage events are recorded only through the task.
 
 Enforced at: `TaskRules.UsageEventsChangeThroughTask` (`work.task.usage-events-change-through-task`), in `RecordUsage()`; `UsageEvents` is read-only
-
-#### Invariant: The AI work log changes through the task
-
-```meta
-type: invariant
-```
-
-A task's [AI work log](domain.task.md#ai-work-log) events change only through the task.
-
-Enforced at: open
 
 ### Planned hours
 

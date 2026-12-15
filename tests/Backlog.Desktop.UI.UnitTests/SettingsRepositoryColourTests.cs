@@ -1,4 +1,3 @@
-using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Capture.Abstractions.Services;
@@ -42,14 +41,17 @@ public sealed class SettingsRepositoryColourTests
     }
 
     [Fact]
-    public void ResetGivesTheChoiceBackWithoutLeavingTheRepositoryColourless()
+    public void Giving_the_choice_back()
     {
+        // Given
         using var settings = RenderSettings();
         OpenRepositoryCard(settings.Component);
         settings.Component.Find("[data-testid='repo-colour-3']").Click();
 
+        // When
         settings.Component.Find("[data-testid='repo-colour-reset']").Click();
 
+        // Then
         Assert.Null(settings.GitHub.Current.Find("backlog")!.Colour);
 
         // "Default" is a hue picked for you, not the absence of one.
@@ -147,10 +149,30 @@ public sealed class SettingsRepositoryColourTests
             Assert.Contains("Colour 4", settings.Component.Find("[data-testid='repo-colour-status']").TextContent));
     }
 
+    /// <summary>requirements.md#requirement-a-colour-nobody-chose-is-placed-automatically</summary>
+    [Fact]
+    public void Stepping_over_a_given_colour()
+    {
+        // Given: web is first in the registry with no colour of its own; app was given the first.
+        using var settings = RenderSettings(repositories: "web = me/web\napp = me/app");
+        Assert.Null(settings.GitHub.SetShowRepositoryColours(true));
+        Assert.Null(settings.GitHub.SetRepositoryColour("app", 1));
+
+        // When
+        SettingsMenu.Open(settings.Component, "Repositories");
+        SettingsMenu.EditRepository(settings.Component, "web");
+
+        // Then
+        Assert.Null(settings.GitHub.Current.Find("web")!.Colour);
+        Assert.Equal(2, settings.GitHub.Current.ColourFor("web"));
+        settings.Component.WaitForAssertion(() =>
+            Assert.Contains("colour 2", settings.Component.Find("[data-testid='repo-colour-status']").TextContent, StringComparison.Ordinal));
+    }
+
     internal static void OpenRepositoryCard(IRenderedComponent<Settings> component) =>
         SettingsMenu.OpenRepository(component);
 
-    internal static SettingsRenderContext RenderSettings(ILocalGitRepositoryService? localGit = null)
+    internal static SettingsRenderContext RenderSettings(ILocalGitRepositoryService? localGit = null, string repositories = "JSdotNet/Backlog")
     {
         var temp = new TemporaryDirectory("backlog-settings-colour-tests");
         var root = temp.Path;
@@ -158,13 +180,12 @@ public sealed class SettingsRepositoryColourTests
         var store = new WorkspaceSettingsStore(Path.Combine(root, "store"));
         var features = new AppFeatureSettingsStore(AppFeatures.All, Path.Combine(root, "features", "features.json"));
         _ = features.SetEnabled(TasksFeatures.GitHubIntegration, false);
-        _ = features.SetEnabled(AppFeatures.AiAssistant, false);
         _ = features.SetEnabled(AppFeatures.UsageMetrics, false);
 
         var githubSettings = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));
-        var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog");
+        var (parsed, errors) = GitHubSettings.ParseText(repositories);
         Assert.Empty(errors);
-        Assert.Null(githubSettings.SetRepositories(repositories));
+        Assert.Null(githubSettings.SetRepositories(parsed));
 
         var context = new BunitContext();
         context.Services.AddSingleton(store);
@@ -175,7 +196,6 @@ public sealed class SettingsRepositoryColourTests
             new Backlog.Modules.Insights.Adapters.FileSystem.UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json")));
         context.Services.AddSingleton<ICaptureSourceSettings>(
             new CaptureSourcesSettingsStore(Path.Combine(root, "capture", "capture-sources.json")));
-        context.Services.AddSingleton(new AzureFoundrySettingsStore(Path.Combine(root, "azure", "azure-foundry.json")));
         context.Services.AddSingleton(new ClaudeSettingsStore(Path.Combine(root, "claude", "claude.json")));
         context.Services.AddSingleton(new GitHubIntegration(githubSettings, new StubGitHubClient(), new StubProbe()));
         context.Services.AddSingleton<FeedbackReporter>();

@@ -79,9 +79,11 @@ export const GENERATOR = 'tools/devbook/build-database.mjs';
  *  address them — and `tests`, the `<level>:<runner>:<selector>` identifiers a
  *  chapter is proved by, which name tests rather than chapters — and `source`,
  *  the generated Mermaid file a C4 `image` view draws a component's code from
- *  (devbook contract 39, `c4-graph.mjs`), which only a view node carries. One
- *  row per value, so a reader filters instead of splitting. */
-const LIST_ATTRIBUTES = ['feature-flag', 'roadmap', 'aliases', 'alternatives', 'tests', 'source'];
+ *  (devbook contract 39, `c4-graph.mjs`), which only a view node carries — and
+ *  `rule`, the id of the code rule an invariant names (devbook contract 41),
+ *  which the checker holds to one value. One row per value, so a reader filters
+ *  instead of splitting. */
+const LIST_ATTRIBUTES = ['feature-flag', 'roadmap', 'aliases', 'alternatives', 'tests', 'source', 'rule'];
 
 /** Generated output and vendored trees hold no authored Markdown. `_archify` is
  *  skipped although this repository has none left: other repositories may still
@@ -602,7 +604,6 @@ export async function buildDatabase(repoRoot, target, generator = null) {
         counts.open_annotations = Number(db.prepare('SELECT coalesce(sum(open_annotations), 0) AS total FROM chapter').get().total);
         counts.files = chapters.files;
         counts.demo_link = chapters.demo_link;
-        counts.chapter_embedding = 0; // vectors are the app's: its refresher embeds into the database it built (DevbookChapterEmbeddings).
         counts.demo = await insertDemos(db, repoRoot, folders, generator, problems);
 
         const problem = db.prepare('INSERT INTO problem (scope, severity, path, message) VALUES (?, ?, ?, ?)');
@@ -640,7 +641,7 @@ export async function buildDatabase(repoRoot, target, generator = null) {
 export function formatCounts(counts) {
     const order = [
         'files', 'chapter', 'open_annotations', 'node', 'node_attribute', 'edge',
-        'outline_entry', 'demo', 'demo_link', 'chapter_embedding', 'problem', 'meta',
+        'outline_entry', 'demo', 'demo_link', 'problem', 'meta',
     ];
     return order
         .filter((table) => counts[table] !== undefined)

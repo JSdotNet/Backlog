@@ -1,0 +1,631 @@
+@*
+    The Behaviour view of a bounded context (.devbook/domain/devbook/features.md#behaviour-view):
+    one graph — feature, requirement, case, journey, part — read from any of three
+    roots, Features · Requirements · Journeys, a single-select fused group with each
+    root's count (interaction-guidelines.md#group-shape-says-cardinality).
+
+    Every node is a fold, closed until asked for, whose trigger is the node's first
+    line: a feature its title, its lead's first sentence, its counts and its weakest
+    mark; a requirement its SHALL sentence, its mark and its level; a case its name and
+    result; a journey its title, first line and last run, its filmstrip below it.
+    Unfolded, a feature shows its lead and its requirements; a requirement its cases;
+    a journey the features it walks, then its parts, each with its steps, its shot and
+    what it proves. A case a part walks shows Proved by and that part's shot instead of
+    its steps, and opens the journey root at the part.
+
+    Under the header, "Unfold one level" unfolds every folded node the root draws, so
+    each press reads one level deeper, and "Fold all" folds every node back. Each
+    shows only while it has something to do.
+
+    The source line under the header says where the proof came from (Callout): the
+    evidence ref, quiet; the run committed beside scenarios.md, in the warning tone; or
+    nothing yet. The graph is the host's (DomainBehaviour), so the storybook draws what
+    the app draws. No word count is drawn.
+*@
+
+<section class="domain-behaviour" data-testid="@TestId" data-root="@RootSlug(_root)" data-source="@SourceSlug" aria-label="@($"Behaviour of {Graph.ContextName}")">
+    <header class="domain-behaviour__head">
+        <h2 class="domain-behaviour__title">@Graph.ContextName · Behaviour</h2>
+        <ButtonGroup AriaLabel="Read from" TestId="domain-behaviour-roots">
+            @foreach (var (root, label, count) in Roots)
+            {
+                <ToggleButton Pressed="@(_root == root)" PressedChanged="_ => ShowRootAsync(root)" TestId="@($"domain-behaviour-root-{RootSlug(root)}")">
+                    @label <span class="domain-behaviour__tally">@count</span>
+                </ToggleButton>
+            }
+        </ButtonGroup>
+    </header>
+
+    @if (CanUnfold || CanFold)
+    {
+        <div class="domain-behaviour__folds" data-testid="domain-behaviour-folds">
+            @if (CanUnfold)
+            {
+                <AppButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" TestId="domain-behaviour-unfold" OnClick="UnfoldOneLevel">Unfold one level</AppButton>
+            }
+            @if (CanFold)
+            {
+                <AppButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" TestId="domain-behaviour-fold-all" OnClick="FoldAll">Fold all</AppButton>
+            }
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Graph.SourceLine))
+    {
+        <Callout Tone="@(Graph.Source == DomainBehaviourSource.Committed ? "warning" : null)"
+                 CssClass="domain-behaviour__source"
+                 TestId="domain-behaviour-source"
+                 data-source="@SourceSlug">@Graph.SourceLine</Callout>
+    }
+
+    @if (_root == DomainBehaviourRoot.Features)
+    {
+        <div class="domain-behaviour__list" data-testid="domain-behaviour-features">
+            @foreach (var group in Graph.FeatureGroups)
+            {
+                @if (group.Caption is { } caption)
+                {
+                    <p class="domain-behaviour__file" data-testid="domain-behaviour-file">
+                        <span>@caption</span>
+                        <span>@Plural(group.Features.Count, "feature") · @Plural(group.RequirementCount, "requirement")</span>
+                    </p>
+                }
+                @foreach (var feature in group.Features)
+                {
+                    @Feature(feature)
+                }
+            }
+            @if (Graph.FeatureCount == 0)
+            {
+                <EmptyState Title="@($"No features in {Graph.ContextName} yet")"
+                            Description="Its requirements still read from the Requirements root."
+                            TestId="domain-behaviour-features-empty" />
+            }
+        </div>
+    }
+    else if (_root == DomainBehaviourRoot.Requirements)
+    {
+        <ButtonGroup AriaLabel="Filter by proof" CssClass="domain-behaviour__chips" TestId="domain-behaviour-chips">
+            @foreach (var (rung, label) in Chips)
+            {
+                <ToggleButton Pressed="@(_rung == rung)"
+                              PressedChanged="_ => _rung = rung"
+                              CssClass="@ChipClass(rung)"
+                              TestId="@($"domain-behaviour-chip-{(rung is { } shown ? DomainBehaviourWords.Slug(shown) : "all")}")"
+                              data-rung="@(rung is { } r ? DomainBehaviourWords.Slug(r) : "all")">
+                    @label <span class="domain-behaviour__tally">@Graph.Count(rung)</span>
+                </ToggleButton>
+            }
+        </ButtonGroup>
+        <div class="domain-behaviour__list" data-testid="domain-behaviour-requirements">
+            @foreach (var (feature, requirements) in Graph.ByFeature(_rung))
+            {
+                <p class="domain-behaviour__caption" data-testid="domain-behaviour-caption">
+                    <span>@Level("f") @(feature?.Title ?? "No feature")</span>
+                </p>
+                @foreach (var requirement in requirements)
+                {
+                    @Requirement(requirement, belongs: true)
+                }
+            }
+        </div>
+    }
+    else if (Graph.JourneyCount == 0)
+    {
+        <EmptyState Title="@($"No journeys in {Graph.ContextName} yet")"
+                    Description="@($"A journey walks a flow end to end and leaves a run and a screenshot per shot. Until {Graph.ContextName} has one, its cases are proved at the seam: read them from Features or Requirements. How to write one: scenario-write.")"
+                    TestId="domain-behaviour-journeys-empty">
+            <Action>
+                <AppButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Small" TestId="domain-behaviour-read-requirements" OnClick="() => ShowRootAsync(DomainBehaviourRoot.Requirements)">Read from Requirements</AppButton>
+            </Action>
+        </EmptyState>
+    }
+    else
+    {
+        <div class="domain-behaviour__list" data-testid="domain-behaviour-journeys">
+            @foreach (var journey in Graph.Journeys)
+            {
+                @Journey(journey)
+            }
+        </div>
+    }
+</section>
+
+@code {
+    /// <summary>The graph to read.</summary>
+    [Parameter, EditorRequired]
+    public DomainBehaviour Graph { get; set; } = default!;
+
+    /// <summary>The root it is read from. The view keeps the reader's own choice
+    /// until the host hands a different one.</summary>
+    [Parameter]
+    public DomainBehaviourRoot Root { get; set; }
+
+    [Parameter]
+    public EventCallback<DomainBehaviourRoot> RootChanged { get; set; }
+
+    /// <summary>A node to unfold, by its key — a feature, a requirement or a journey —
+    /// with everything above it, as a followed reference asks.</summary>
+    [Parameter]
+    public string? Open { get; set; }
+
+    /// <summary>Reads a shot's picture; null draws every shot without one.</summary>
+    [Parameter]
+    public Func<DomainBehaviourShot, CancellationToken, Task<string?>>? ShotImage { get; set; }
+
+    [Parameter]
+    public string? TestId { get; set; } = "domain-behaviour";
+
+    private DomainBehaviourRoot _root;
+    private DomainBehaviourRoot? _rootGiven;
+    private string? _openGiven;
+    private DomainBehaviourRung? _rung;
+    private readonly HashSet<string> _open = new(StringComparer.Ordinal);
+
+    private IEnumerable<(DomainBehaviourRoot Root, string Label, int Count)> Roots =>
+    [
+        (DomainBehaviourRoot.Features, "Features", Graph.FeatureCount),
+        (DomainBehaviourRoot.Requirements, "Requirements", Graph.RequirementCount),
+        (DomainBehaviourRoot.Journeys, "Journeys", Graph.JourneyCount)
+    ];
+
+    private static readonly (DomainBehaviourRung? Rung, string Label)[] Chips =
+    [
+        (null, "All"),
+        (DomainBehaviourRung.Proven, "proven"),
+        (DomainBehaviourRung.Passed, "passed"),
+        (DomainBehaviourRung.Failed, "failed"),
+        (DomainBehaviourRung.Linked, "linked"),
+        (DomainBehaviourRung.UnitOnly, "unit only"),
+        (DomainBehaviourRung.NoTest, "no test")
+    ];
+
+    protected override void OnParametersSet()
+    {
+        if (_rootGiven != Root)
+        {
+            _rootGiven = Root;
+            _root = Root;
+        }
+
+        if (!string.Equals(_openGiven, Open, StringComparison.Ordinal))
+        {
+            _openGiven = Open;
+            if (Open is { Length: > 0 } key) Reveal(key);
+        }
+    }
+
+    /// <summary>Unfolds the node a key names and every node above it.</summary>
+    private void Reveal(string key)
+    {
+        if (Graph.Feature(key) is { } feature)
+        {
+            _open.Add(FeatureKey(feature.Key));
+            return;
+        }
+
+        if (Graph.Requirements.FirstOrDefault(requirement => requirement.Key == key) is { } requirement)
+        {
+            _open.Add(RequirementKey(requirement.Key));
+            if (requirement.Feature is { } owner) _open.Add(FeatureKey(owner));
+            return;
+        }
+
+        if (Graph.Journeys.Any(journey => journey.Key == key)) _open.Add(JourneyKey(key));
+    }
+
+    private async Task ShowRootAsync(DomainBehaviourRoot root)
+    {
+        _root = root;
+        await RootChanged.InvokeAsync(root);
+    }
+
+    /// <summary>The journey root, opened at the part a case's Proved by names.</summary>
+    private async Task OpenPartAsync(DomainBehaviourCaseProof proof)
+    {
+        _open.Add(JourneyKey(proof.Journey));
+        _open.Add(PartKey(proof.Journey, proof.Part));
+        await ShowRootAsync(DomainBehaviourRoot.Journeys);
+    }
+
+    /// <summary>The feature root, opened at a feature.</summary>
+    private async Task OpenFeatureAsync(string key)
+    {
+        _open.Add(FeatureKey(key));
+        await ShowRootAsync(DomainBehaviourRoot.Features);
+    }
+
+    private bool IsOpen(string key) => _open.Contains(key);
+
+    private void Toggle(string key, bool open)
+    {
+        if (open) _open.Add(key);
+        else _open.Remove(key);
+    }
+
+    /// <summary>Every node the current root draws, with whether it is unfolded: the
+    /// top level always, and below a node only while that node is unfolded.</summary>
+    private IEnumerable<(string Key, bool Open)> Shown()
+    {
+        IEnumerable<(string, bool)> RequirementNodes(DomainBehaviourRequirement requirement)
+        {
+            var key = RequirementKey(requirement.Key);
+            yield return (key, IsOpen(key));
+            if (!IsOpen(key)) yield break;
+            foreach (var @case in requirement.Cases)
+            {
+                var caseKey = CaseKey(requirement.Key, @case.Anchor);
+                yield return (caseKey, IsOpen(caseKey));
+            }
+        }
+
+        switch (_root)
+        {
+            case DomainBehaviourRoot.Features:
+                foreach (var feature in Graph.FeatureGroups.SelectMany(group => group.Features))
+                {
+                    var key = FeatureKey(feature.Key);
+                    yield return (key, IsOpen(key));
+                    if (!IsOpen(key)) continue;
+                    foreach (var node in feature.Requirements.SelectMany(RequirementNodes)) yield return node;
+                }
+
+                break;
+            case DomainBehaviourRoot.Requirements:
+                foreach (var node in Graph.ByFeature(_rung).SelectMany(group => group.Requirements).SelectMany(RequirementNodes)) yield return node;
+                break;
+            default:
+                foreach (var journey in Graph.Journeys)
+                {
+                    var key = JourneyKey(journey.Key);
+                    yield return (key, IsOpen(key));
+                    if (!IsOpen(key)) continue;
+                    foreach (var part in journey.Parts)
+                    {
+                        var partKey = PartKey(journey.Key, part.Anchor);
+                        yield return (partKey, IsOpen(partKey));
+                    }
+                }
+
+                break;
+        }
+    }
+
+    private bool CanUnfold => Shown().Any(node => !node.Open);
+
+    private bool CanFold => Shown().Any(node => node.Open);
+
+    /// <summary>Unfolds every folded node the root draws, so each press reads one
+    /// level deeper: features, then their requirements, then their cases.</summary>
+    private void UnfoldOneLevel()
+    {
+        foreach (var (key, _) in Shown().Where(node => !node.Open).ToList()) _open.Add(key);
+    }
+
+    /// <summary>Folds every node back to its first line, on every root.</summary>
+    private void FoldAll() => _open.Clear();
+
+    private static string FeatureKey(string key) => "f|" + key;
+
+    private static string RequirementKey(string key) => "r|" + key;
+
+    private static string CaseKey(string requirement, string anchor) => $"c|{requirement}|{anchor}";
+
+    private static string JourneyKey(string key) => "j|" + key;
+
+    private static string PartKey(string journey, string anchor) => $"p|{journey}|{anchor}";
+
+    private static string RootSlug(DomainBehaviourRoot root) => root.ToString().ToLowerInvariant();
+
+    private string SourceSlug => Graph.Source.ToString().ToLowerInvariant();
+
+    private static string? ChipClass(DomainBehaviourRung? rung) => rung switch
+    {
+        DomainBehaviourRung.UnitOnly => "domain-behaviour__chip domain-behaviour__chip--warning",
+        DomainBehaviourRung.NoTest => "domain-behaviour__chip domain-behaviour__chip--danger",
+        _ => "domain-behaviour__chip"
+    };
+
+    private static string Plural(int count, string noun) => $"{count} {noun}{(count == 1 ? string.Empty : "s")}";
+
+    /// <summary>The level letter a node leads with: F, R, C, J, or a part's number.</summary>
+    private static RenderFragment Level(string level, string? text = null) =>
+        @<span class="@($"domain-behaviour__level domain-behaviour__level--{level}")" aria-hidden="true">@(text ?? level.ToUpperInvariant())</span>;
+
+    private static RenderFragment Mark(DomainBehaviourMark mark, string testId = "domain-behaviour-mark") =>
+        @<Badge Kind="behaviour" Slug="@mark.Slug" TestId="@testId" data-rung="@mark.Slug">@mark.Word@if (mark.Level is { } level)
+        {
+            <span class="domain-behaviour__mark-level">@level</span>
+        }</Badge>;
+
+    private static RenderFragment Rung(DomainBehaviourRung rung, string testId) =>
+        @<Badge Kind="behaviour" Slug="@DomainBehaviourWords.Slug(rung)" TestId="@testId" data-rung="@DomainBehaviourWords.Slug(rung)">@DomainBehaviourWords.Of(rung)</Badge>;
+
+    private static RenderFragment Run(DomainBehaviourRun run, string label, string testId = "domain-behaviour-run") =>
+        @<Badge Kind="behaviour-run" Slug="@DomainBehaviourWords.Slug(run.State)" TestId="@testId" data-state="@DomainBehaviourWords.Slug(run.State)">@label</Badge>;
+
+    private RenderFragment Feature(DomainBehaviourFeature feature) =>
+        @<div class="domain-behaviour__node domain-behaviour__node--feature" data-testid="domain-behaviour-feature" data-key="@feature.Key">
+            <FoldControl Expanded="@IsOpen(FeatureKey(feature.Key))"
+                         ExpandedChanged="@(open => Toggle(FeatureKey(feature.Key), open))"
+                         CssClass="domain-behaviour__fold"
+                         TestId="domain-behaviour-feature-trigger"
+                         LabelContent="@FeatureLabel(feature)">
+                @if (IsOpen(FeatureKey(feature.Key)))
+                {
+                    <div class="domain-behaviour__body" data-testid="domain-behaviour-feature-body">
+                        @foreach (var paragraph in feature.Lead.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+                        {
+                            <p class="domain-behaviour__lead">@paragraph</p>
+                        }
+                        @if (feature.Journeys.Count > 0)
+                        {
+                            <p class="domain-behaviour__crumb">Walked by @Level("j")
+                                @foreach (var (journey, index) in feature.Journeys.Select((journey, index) => (journey, index)))
+                                {
+                                    @if (index > 0)
+                                    {
+                                        <span aria-hidden="true"> · </span>
+                                    }
+                                    <AppButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="() => OpenJourneyAsync(journey.Key)">@journey.Title</AppButton>
+                                }
+                            </p>
+                        }
+                        @foreach (var requirement in feature.Requirements)
+                        {
+                            @Requirement(requirement, belongs: false)
+                        }
+                    </div>
+                }
+            </FoldControl>
+        </div>;
+
+    private RenderFragment FeatureLabel(DomainBehaviourFeature feature) =>
+        @<span class="domain-behaviour__line">
+            @Level("f")
+            <span class="domain-behaviour__text">
+                <span class="domain-behaviour__name">@feature.Title</span>
+                @if (feature.Summary.Length > 0)
+                {
+                    <span class="domain-behaviour__first">@feature.Summary</span>
+                }
+            </span>
+            <span class="domain-behaviour__side" data-testid="domain-behaviour-feature-counts">
+                <span>@string.Join(" · ", FeatureCounts(feature))</span>
+                @if (feature.Weakest is { } weakest)
+                {
+                    <Badge Kind="behaviour" Slug="@DomainBehaviourWords.Slug(weakest)" TestId="domain-behaviour-weakest" data-rung="@DomainBehaviourWords.Slug(weakest)">@feature.WeakestLabel</Badge>
+                }
+            </span>
+        </span>;
+
+    private static IEnumerable<string> FeatureCounts(DomainBehaviourFeature feature)
+    {
+        yield return $"{feature.Requirements.Count} R";
+        if (feature.SubFeatures > 0) yield return $"{feature.SubFeatures} sub";
+        if (feature.Journeys.Count > 0) yield return $"{feature.Journeys.Count} J";
+    }
+
+    private async Task OpenJourneyAsync(string key)
+    {
+        _open.Add(JourneyKey(key));
+        await ShowRootAsync(DomainBehaviourRoot.Journeys);
+    }
+
+    private RenderFragment Requirement(DomainBehaviourRequirement requirement, bool belongs) =>
+        @<div class="domain-behaviour__node domain-behaviour__node--requirement" data-testid="domain-behaviour-requirement" data-key="@requirement.Key" data-rung="@requirement.Mark.Slug">
+            <FoldControl Expanded="@IsOpen(RequirementKey(requirement.Key))"
+                         ExpandedChanged="@(open => Toggle(RequirementKey(requirement.Key), open))"
+                         CssClass="domain-behaviour__fold"
+                         TestId="domain-behaviour-requirement-trigger"
+                         LabelContent="@RequirementLabel(requirement)">
+                @if (IsOpen(RequirementKey(requirement.Key)))
+                {
+                    <div class="domain-behaviour__body" data-testid="domain-behaviour-requirement-body">
+                        @if (belongs && Graph.Feature(requirement.Feature) is { } feature)
+                        {
+                            <p class="domain-behaviour__crumb" data-testid="domain-behaviour-belongs">
+                                Belongs to @Level("f")
+                                <AppButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="() => OpenFeatureAsync(feature.Key)">@feature.Title</AppButton>
+                                @if (feature.Summary.Length > 0)
+                                {
+                                    <span> — @feature.Summary</span>
+                                }
+                            </p>
+                        }
+                        @if (requirement.Note is { } note)
+                        {
+                            <Callout Tone="warning" CssClass="domain-behaviour__note" TestId="domain-behaviour-note">@note</Callout>
+                        }
+                        @foreach (var @case in requirement.Cases)
+                        {
+                            @Case(requirement, @case)
+                        }
+                    </div>
+                }
+            </FoldControl>
+        </div>;
+
+    private static RenderFragment RequirementLabel(DomainBehaviourRequirement requirement) =>
+        @<span class="domain-behaviour__line">
+            @Level("r")
+            <span class="domain-behaviour__text"><span class="domain-behaviour__shall">@requirement.Shall</span></span>
+            <span class="domain-behaviour__side">@Mark(requirement.Mark)</span>
+        </span>;
+
+    private RenderFragment Case(DomainBehaviourRequirement requirement, DomainBehaviourCase @case) =>
+        @<div class="domain-behaviour__node domain-behaviour__node--case" data-testid="domain-behaviour-case" data-anchor="@(@case.Anchor)" data-proved="@(@case.ProvedBy is null ? "seam" : "part")">
+            <FoldControl Expanded="@IsOpen(CaseKey(requirement.Key, @case.Anchor))"
+                         ExpandedChanged="@(open => Toggle(CaseKey(requirement.Key, @case.Anchor), open))"
+                         CssClass="domain-behaviour__fold"
+                         TestId="domain-behaviour-case-trigger"
+                         LabelContent="@CaseLabel(@case)">
+                @if (IsOpen(CaseKey(requirement.Key, @case.Anchor)))
+                {
+                    <div class="domain-behaviour__body" data-testid="domain-behaviour-case-body">
+                        @if (@case.ProvedBy is { } proof)
+                        {
+                            <div class="domain-behaviour__proof" data-testid="domain-behaviour-proved-by">
+                                @if (proof.Shot is { } shot)
+                                {
+                                    <DomainBehaviourFrame Shot="@shot" Load="@ShotImage" Committed="@Committed" />
+                                }
+                                <div class="domain-behaviour__proof-text">
+                                    <p class="domain-behaviour__proof-line"><strong>Proved by:</strong> @proof.JourneyTitle › @proof.Number. @proof.PartTitle</p>
+                                    <p class="domain-behaviour__proof-line">The part walks this case; its steps are not repeated here.</p>
+                                    @* A part in another context's journey is not on this graph's
+                                       Journeys root, so it is named as text with nothing to open. *@
+                                    @if (Graph.Journeys.Any(journey => journey.Key == proof.Journey))
+                                    {
+                                        <AppButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Small" TestId="domain-behaviour-open-part" OnClick="() => OpenPartAsync(proof)">Open part @proof.Number</AppButton>
+                                    }
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            @Steps(@case.Steps)
+                            @if (@case.Test is { } test)
+                            {
+                                <p class="domain-behaviour__test">@test</p>
+                            }
+                            <p class="domain-behaviour__seam" data-testid="domain-behaviour-seam-only">@(Graph.JourneyCount == 0 ? "Proved at the seam" : "No journey walks this case yet · proved at the seam only")</p>
+                        }
+                    </div>
+                }
+            </FoldControl>
+        </div>;
+
+    private static RenderFragment CaseLabel(DomainBehaviourCase @case) =>
+        @<span class="domain-behaviour__line">
+            @Level("c")
+            <span class="domain-behaviour__text"><span class="domain-behaviour__case-name">@(@case.Title)</span></span>
+            <span class="domain-behaviour__side">@Rung(@case.Result, "domain-behaviour-case-result")</span>
+        </span>;
+
+    private static RenderFragment Steps(IReadOnlyList<DomainScenarioStep> steps) =>
+        @<ul class="domain-behaviour__steps" data-testid="domain-behaviour-steps">
+            @foreach (var step in steps)
+            {
+                @foreach (var (clause, index) in step.Clauses.Select((clause, index) => (clause, index)))
+                {
+                    <li><strong>@(index == 0 ? step.Keyword : "And")</strong> @DomainUnits.Plain(clause)</li>
+                }
+            }
+        </ul>;
+
+    private bool Committed => Graph.Source == DomainBehaviourSource.Committed;
+
+    private RenderFragment Journey(DomainBehaviourJourney journey) =>
+        @<div class="domain-behaviour__node domain-behaviour__node--journey" data-testid="domain-behaviour-journey" data-key="@journey.Key" data-state="@DomainBehaviourWords.Slug(journey.Run.State)">
+            <FoldControl Expanded="@IsOpen(JourneyKey(journey.Key))"
+                         ExpandedChanged="@(open => Toggle(JourneyKey(journey.Key), open))"
+                         CssClass="domain-behaviour__fold"
+                         TestId="domain-behaviour-journey-trigger"
+                         LabelContent="@JourneyLabel(journey)">
+                @if (IsOpen(JourneyKey(journey.Key)))
+                {
+                    <div class="domain-behaviour__body" data-testid="domain-behaviour-journey-body">
+                        @if (journey.Features.Count > 0)
+                        {
+                            <p class="domain-behaviour__crumb" data-testid="domain-behaviour-walks">Walks @Level("f")
+                                @foreach (var (feature, index) in journey.Features.Select((feature, index) => (feature, index)))
+                                {
+                                    @if (index > 0)
+                                    {
+                                        <span aria-hidden="true"> · </span>
+                                    }
+                                    <AppButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="() => OpenFeatureAsync(feature.Key)">@feature.Title</AppButton>
+                                }
+                            </p>
+                        }
+                        @foreach (var part in journey.Parts)
+                        {
+                            @Part(journey, part)
+                        }
+                    </div>
+                }
+            </FoldControl>
+            @if (journey.Shots.Count > 0)
+            {
+                <div class="domain-behaviour__filmstrip" data-testid="domain-behaviour-filmstrip">
+                    @foreach (var shot in journey.Shots)
+                    {
+                        <DomainBehaviourFrame Shot="@shot" Load="@ShotImage" Small="true" Committed="@Committed" TestId="domain-behaviour-filmstrip-shot" />
+                    }
+                </div>
+            }
+        </div>;
+
+    private static RenderFragment JourneyLabel(DomainBehaviourJourney journey) =>
+        @<span class="domain-behaviour__line">
+            @Level("j")
+            <span class="domain-behaviour__text">
+                <span class="domain-behaviour__name">@journey.Title</span>
+                @if (journey.Summary.Length > 0)
+                {
+                    <span class="domain-behaviour__first">@journey.Summary</span>
+                }
+            </span>
+            <span class="domain-behaviour__side">@Run(journey.Run, journey.Run.Label)</span>
+        </span>;
+
+    private RenderFragment Part(DomainBehaviourJourney journey, DomainBehaviourPart part) =>
+        @<div class="domain-behaviour__node domain-behaviour__node--part" data-testid="domain-behaviour-part" data-anchor="@part.Anchor">
+            <FoldControl Expanded="@IsOpen(PartKey(journey.Key, part.Anchor))"
+                         ExpandedChanged="@(open => Toggle(PartKey(journey.Key, part.Anchor), open))"
+                         CssClass="domain-behaviour__fold"
+                         TestId="domain-behaviour-part-trigger"
+                         LabelContent="@PartLabel(part)">
+                @if (IsOpen(PartKey(journey.Key, part.Anchor)))
+                {
+                    <div class="domain-behaviour__body" data-testid="domain-behaviour-part-body">
+                        <div class="domain-behaviour__part">
+                            <ul class="domain-behaviour__steps" data-testid="domain-behaviour-steps">
+                                @foreach (var step in part.Steps)
+                                {
+                                    @* The space after the keyword is written out: Razor
+                                       drops the one that follows a code block's brace. *@
+                                    <li>@if (step.Keyword.Length > 0)
+                                        {
+                                            <strong>@step.Keyword</strong>@(" ")
+                                        }@DomainUnits.Plain(step.Text)</li>
+                                }
+                            </ul>
+                            @if (part.Shot is { } shot)
+                            {
+                                <DomainBehaviourFrame Shot="@shot" Load="@ShotImage" Committed="@Committed" />
+                            }
+                        </div>
+                        @if (part.Proves.Count > 0)
+                        {
+                            <div class="domain-behaviour__proves" data-testid="domain-behaviour-proves">
+                                <p class="domain-behaviour__proves-title">Proves</p>
+                                @foreach (var proof in part.Proves)
+                                {
+                                    <p class="domain-behaviour__crumb" data-testid="domain-behaviour-proof">
+                                        @Level("c") <span>@proof.Case</span> <span aria-hidden="true">←</span> @Level("r") <span>@proof.Shall</span> @Mark(proof.Mark, "domain-behaviour-proof-mark")
+                                    </p>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </FoldControl>
+        </div>;
+
+    private static RenderFragment PartLabel(DomainBehaviourPart part) =>
+        @<span class="domain-behaviour__line">
+            @Level("p", part.Number.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            <span class="domain-behaviour__text"><span class="domain-behaviour__name">@part.Title</span></span>
+            <span class="domain-behaviour__side">@Run(new DomainBehaviourRun(part.State, null, 0, 0), PartWord(part.State), "domain-behaviour-part-run")</span>
+        </span>;
+
+    private static string PartWord(DomainBehaviourRunState state) => state switch
+    {
+        DomainBehaviourRunState.Passed => "passed",
+        DomainBehaviourRunState.Failed => "failed",
+        DomainBehaviourRunState.Stale => "changed",
+        _ => "not run"
+    };
+}

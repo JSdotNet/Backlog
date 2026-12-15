@@ -59,7 +59,10 @@ public sealed class JournalNoteTests
         var journal = Journal("- 09:12 coffee");
         await Receive(store, journal);
 
-        Assert.False(InboxTriageContext.IsUnprocessed(store.Items[journal.Id]));
+        // Triage walks the queue's rows, so a journal the snapshot leaves out
+        // is never put before the reader for a decision.
+        var snapshot = await new GetInboxQueryHandler(store, store).Handle(new GetInboxQuery(), Cancellation);
+        Assert.DoesNotContain(snapshot.Items, item => item.Id == journal.Id);
     }
 
     [Fact]

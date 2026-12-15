@@ -218,7 +218,7 @@
     private readonly Dictionary<SpendProvider, string> _budgetDrafts = [];
 
     private static readonly SpendProvider[] BudgetProviders =
-        [SpendProvider.Claude, SpendProvider.Copilot, SpendProvider.AzureFoundry];
+        [SpendProvider.Claude, SpendProvider.Copilot];
 
     private static readonly IReadOnlyList<SelectorOption> UsageResetDayOptions =
         [.. WorkingHours.Week.Select(day => new SelectorOption(day.ToString(), day.ToString()))];
@@ -397,11 +397,7 @@
     /// <summary>The provider as every cost part names it (AC27).</summary>
     private static string Name(SpendProvider provider) => provider.DisplayName();
 
-    private static string Slug(SpendProvider provider) => provider switch
-    {
-        SpendProvider.AzureFoundry => "azure-foundry",
-        _ => provider.ToString().ToLowerInvariant()
-    };
+    private static string Slug(SpendProvider provider) => provider.ToString().ToLowerInvariant();
 
     private string UsageResetSummary =>
         UsageReset.Selected is not { } selected

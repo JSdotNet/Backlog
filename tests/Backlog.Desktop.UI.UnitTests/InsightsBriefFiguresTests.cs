@@ -134,7 +134,7 @@ public sealed class InsightsBriefFiguresTests
             Task.FromResult(InsightResult<SpendProjectionInsight>.Ready(new SpendProjectionInsight(
             [
                 Projection(SpendProvider.Claude, 178m, 300m, 250m),
-                Projection(SpendProvider.AzureFoundry, 34m, 46m, 50m)
+                Projection(SpendProvider.Copilot, 34m, 46m, 50m)
             ])));
 
         public Task<InsightResult<SpendThisMonthInsight>> GetThisMonthAsync(CancellationToken cancellationToken = default) =>

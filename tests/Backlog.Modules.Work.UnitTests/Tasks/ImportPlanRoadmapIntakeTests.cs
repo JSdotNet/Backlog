@@ -236,25 +236,29 @@ public sealed class ImportPlanRoadmapIntakeTests
         Assert.Equal(0, result.Roadmap.Created);
     }
 
+    /// <summary>Requirement "A reference across the two levels is unresolved",
+    /// .devbook/domain/work/requirements.task.md: the task-level wait on a plan entry
+    /// is dropped and reported, while the wait between the two tasks still resolves.</summary>
     [Fact]
-    public async Task A_task_after_naming_a_plan_entry_is_dropped_and_reported()
+    public async Task A_task_waiting_on_a_plan_entry()
     {
+        // Given a task entry after a plan entry of the same document
         var store = new InMemoryTaskRepository();
-
-        var result = await Import(
-            store,
+        const string document =
             "# The item\n`plan` `+myplan` `id:the-item`\n\n"
             + "# First prompt\n`prompt` `+myplan` `id:first` `after:the-item`\n\n"
-            + "# Second prompt\n`prompt` `+myplan` `id:second` `after:first`\n",
-            new RecordingIntake(store));
+            + "# Second prompt\n`prompt` `+myplan` `id:second` `after:first`\n";
 
+        // When the document is imported
+        var result = await Import(store, document, new RecordingIntake(store));
+
+        // Then the result reports that reference as unresolved
+        var unresolved = Assert.Single(result.UnresolvedTaskDependencies!);
+        Assert.Equal(new ImportUnresolvedDependencyDto("first", "the-item"), unresolved);
         var first = Assert.Single(Live(store), entry => entry.Title == "First prompt");
         var second = Assert.Single(Live(store), entry => entry.Title == "Second prompt");
         Assert.Empty(first.DependsOn ?? []);
         Assert.Equal([first.Id.ToString()], second.DependsOn!);
-
-        var unresolved = Assert.Single(result.UnresolvedTaskDependencies!);
-        Assert.Equal(new ImportUnresolvedDependencyDto("first", "the-item"), unresolved);
     }
 
     [Fact]
@@ -342,15 +346,20 @@ public sealed class ImportPlanRoadmapIntakeTests
 
     /// <summary>Off by default: the task-only document still crosses, with no entries,
     /// so an effort-placed item under its tag is re-lengthened (ruling 5) — but nothing
-    /// is made up.</summary>
+    /// is made up. Requirement "Task entries are laid out on the roadmap only on
+    /// request", .devbook/domain/work/requirements.task.md.</summary>
     [Fact]
-    public async Task Without_lay_out_a_task_only_document_sends_effort_and_no_entries()
+    public async Task Imported_without_asking()
     {
+        // Given a document of task entries under one plan tag
         var store = new InMemoryTaskRepository();
         var intake = new RecordingIntake(store);
+        const string document = "# One\n`prompt` `+myplan` `effort:3`\n";
 
-        var result = await Import(store, "# One\n`prompt` `+myplan` `effort:3`\n", intake);
+        // When it is imported with the roadmap choice off
+        var result = await Import(store, document, intake, layOut: false);
 
+        // Then no roadmap item is created: the roadmap is asked to lay out nothing
         var request = Assert.Single(intake.Requests);
         Assert.Empty(request.Entries);
         Assert.Empty(request.LayOutIfMissing);

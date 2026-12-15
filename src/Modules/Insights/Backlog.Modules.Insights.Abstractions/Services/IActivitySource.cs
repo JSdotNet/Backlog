@@ -28,8 +28,7 @@ public sealed record ActivityPullRequest(
 {
     /// <summary>What the pull request was called. Null when the adapter did not
     /// read it. No derivation uses it — the Insights view counts pull requests, it
-    /// does not read them — but Ask AI names them, and "PR #412" is not a
-    /// sentence a person can answer a question about.</summary>
+    /// does not read them.</summary>
     public string? Title { get; init; }
 
     /// <summary>How long the first review took to arrive. Null when there was none.</summary>

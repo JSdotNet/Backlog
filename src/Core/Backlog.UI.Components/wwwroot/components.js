@@ -2719,7 +2719,7 @@
 
     // The keys a RadioGroup choice moves the selection with. Without this they
     // also scroll the nearest scroll container — End checks the last choice and
-    // throws the triage pass to its bottom. The same reasoning and contract as
+    // throws the container to its bottom. The same reasoning and contract as
     // the row keys above: refused at the keydown because a state-bound
     // `@onkeydown:preventDefault` is one key late, only the default, the event
     // keeps bubbling. Matched on role rather than class, because a host replaces
@@ -3234,8 +3234,8 @@
         return layout.getAttribute('data-pane-orientation') === 'vertical';
     }
 
-    // The floor a drag stops at. A stacked split names its own, because a 24rem
-    // height is most of a map; a side-by-side one keeps the floor it always had.
+    // The floor a drag stops at: the one the split names (SplitPane names its
+    // MinRem on either orientation), else the 24rem fallback.
     function backlogPaneMinRem(layout) {
         const named = parseFloat(layout.getAttribute('data-pane-min') ?? '');
         return Number.isFinite(named) ? named : BACKLOG_PANE_MIN_REM;

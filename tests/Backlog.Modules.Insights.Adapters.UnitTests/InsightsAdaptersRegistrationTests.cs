@@ -1,9 +1,7 @@
 using System.Reflection;
-using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Insights.Abstractions.Services;
-using Backlog.Modules.Insights.Adapters.AzureFoundry;
 using Backlog.Modules.Insights.Adapters.Claude;
 using Backlog.Modules.Insights.Adapters.FileSystem;
 using Backlog.Modules.Insights.Adapters.GitHub;
@@ -30,8 +28,7 @@ public sealed class InsightsAdaptersRegistrationTests
         AssertSingleton<ICopilotSpendSource, CopilotSpendSource>(services);
         AssertSingleton<IDriftIssueSource, GitHubDriftIssueSource>(services);
         AssertSingleton<IClaudeSpendSource, ClaudeSpendSource>(services);
-        AssertSingleton<IAzureFoundrySpendSource, AzureFoundrySpendSource>(services);
-        Assert.Equal(13, services.Count);
+        Assert.Equal(12, services.Count);
     }
 
     [Fact]
@@ -63,7 +60,6 @@ public sealed class InsightsAdaptersRegistrationTests
     [Theory]
     [InlineData(typeof(GitHubSettingsStore))]
     [InlineData(typeof(ClaudeSettingsStore))]
-    [InlineData(typeof(AzureFoundryRegistration))]
     public void No_provider_project_registers_an_insights_adapter_any_more(Type providerType)
     {
         Assert.DoesNotContain(

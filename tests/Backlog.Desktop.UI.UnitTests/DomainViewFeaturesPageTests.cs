@@ -368,6 +368,8 @@ public sealed class DomainViewFeaturesPageTests : IDisposable
         var settings = new WorkspaceSettingsStore(Path.Combine(root, "store"));
         var gitHub = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));
         var features = new AppFeatureSettingsStore(AppFeatures.All, Path.Combine(root, "features", "features.json"));
+        // The Features and Requirements pages read with the Behaviour view off, which replaces them.
+        Assert.Null(features.SetEnabled(DevbookFeatures.BehaviourView, false));
         // The pages draw the status their chapters state only while the Devbook
         // status switch is on; these read it.
         Assert.Null(features.SetEnabled(DevbookFeatures.Status, true));
@@ -395,7 +397,6 @@ public sealed class DomainViewFeaturesPageTests : IDisposable
         context.Services.AddSingleton<DevbookChapterWriter>();
         context.Services.AddSingleton<DevbookMenu>();
         context.Services.AddSingleton<DevbookScope>();
-        context.Services.AddScoped<DevbookOpenChapter>();
         context.Services.AddSingleton<ILocalGitRepositoryService, LocalGitRepositoryService>();
         context.Services.AddSingleton<DevbookUpdateService>();
         context.Services.AddSingleton<IGitHubBranchCatalog>(new StubBranchCatalog());

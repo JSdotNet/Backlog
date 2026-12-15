@@ -18,8 +18,8 @@ namespace Backlog.Modules.Brain.Adapters;
 /// note as it was. A value already present writes nothing.
 /// </para>
 /// <para>
-/// One link or move runs at a time: a second append to the same note — a plan
-/// writing its task and its Roadmap Tag — waits for the first rather than reading
+/// One link or move runs at a time: a second append to the same note — two
+/// tasks made from it at once — waits for the first rather than reading
 /// the file the first is about to replace. Just before the replace the note is
 /// read again, and one that changed since — a save from the pane, a sync — is
 /// refused rather than overwritten. That last check is best effort: a save that
@@ -74,9 +74,6 @@ public sealed class BrainNoteLinkWriter : IBrainNoteLinkWriter
 
     public Task<BrainLinkWrite> AppendTaskAsync(string notePath, string taskId, CancellationToken cancellationToken = default) =>
         AppendAsync(notePath, BrainLinkField.Tasks, taskId, cancellationToken);
-
-    public Task<BrainLinkWrite> AppendRoadmapTagAsync(string notePath, string roadmapTag, CancellationToken cancellationToken = default) =>
-        AppendAsync(notePath, BrainLinkField.Roadmap, roadmapTag, cancellationToken);
 
     private async Task<BrainLinkWrite> AppendAsync(string notePath, BrainLinkField field, string value, CancellationToken cancellationToken)
     {

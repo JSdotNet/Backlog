@@ -164,18 +164,29 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
         Assert.Equal(["First step", "Second step"], await StepTitlesAsync(item));
     }
 
+    /// <summary>Requirement "A refused roadmap half leaves the tasks written",
+    /// .devbook/domain/work/requirements.task.md.</summary>
     [Fact]
-    public async Task A_cycle_between_plan_entries_is_reported_and_the_tasks_are_kept()
+    public async Task Plans_waiting_on_each_other_in_a_circle()
     {
-        var result = await ImportAsync(
+        // Given a document whose two plan entries wait on each other and whose task
+        // entries are valid
+        const string document =
             "# Plan a\n`plan` `+plan-a` `after:plan-b`\n\n"
             + "# Plan b\n`plan` `+plan-b` `after:plan-a`\n\n"
-            + TaskDocument);
+            + TaskDocument;
 
+        // When it is imported
+        var result = await ImportAsync(document);
+
+        // Then the tasks are written and the result names the refused plans
         Assert.Equal(2, result.Created);
-        Assert.NotNull(result.Roadmap!.Refusal);
-        Assert.Empty((await PlanAsync()).Items);
         Assert.Equal(2, (await TaskIdsAsync()).Count);
+        Assert.Empty((await PlanAsync()).Items);
+        var refusal = result.Roadmap!.Refusal;
+        Assert.NotNull(refusal);
+        Assert.Contains("Plan a", refusal, StringComparison.Ordinal);
+        Assert.Contains("Plan b", refusal, StringComparison.Ordinal);
     }
 
     /// <summary>AC3 through the intake: the importer reads each plan's work back through
@@ -267,6 +278,57 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
         Assert.Equal(before, await RoadmapPictureAsync(today));
     }
 
+    /// <summary>
+    /// <c>calendar/requirements.md#requirement-planned-hours-move-no-plan</c>, its case
+    /// as the Calendar acts it: hours set on a task of a plan, through the Calendar's own
+    /// Tasks port, on a day inside the plan's window, and the window the Calendar draws
+    /// for the plan ends where it ended. Real stores, as the class's other tests.
+    /// </summary>
+    [Fact]
+    public async Task Hours_on_a_planned_task()
+    {
+        // Given a plan whose window the Calendar draws, and a task of that plan
+        await ImportAsync(RoadmapDocument);
+        await ImportAsync(TaskDocument);
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var before = Assert.Single((await CalendarPlansAsync(today)).Windows);
+
+        Guid taskId;
+        using (var scope = _provider.CreateScope())
+        {
+            taskId = (await scope.ServiceProvider.GetRequiredService<ITaskItems>().ListAsync(TestContext.Current.CancellationToken))
+                .First(entry => entry.Title == "First step").Id;
+        }
+
+        // When six hours are set on the task, through the Calendar's Tasks port, on the window's first day
+        using (var scope = _provider.CreateScope())
+        {
+            var refusal = await scope.ServiceProvider.GetRequiredService<ICalendarTasks>()
+                .SetPlannedHoursAsync(taskId, before.Start, 6m, TestContext.Current.CancellationToken);
+            Assert.Null(refusal);
+        }
+
+        // Then the task holds the hours and the plan's window is where it was
+        // The hours were kept, so the window below stands still with them on the task.
+        using (var scope = _provider.CreateScope())
+        {
+            var task = (await scope.ServiceProvider.GetRequiredService<ITaskItems>().ListAsync(TestContext.Current.CancellationToken))
+                .Single(entry => entry.Id == taskId);
+            Assert.Equal(6m, Assert.Single(task.PlannedHours, hours => hours.On == before.Start).Hours);
+        }
+
+        var after = Assert.Single((await CalendarPlansAsync(today)).Windows);
+        Assert.Equal(before.End, after.End);
+        Assert.Equal(before.Start, after.Start);
+        Assert.Equal(before.TotalPoints, after.TotalPoints);
+    }
+
+    private async Task<Backlog.Modules.Calendar.Abstractions.DataTransferObjects.CalendarPlansDto> CalendarPlansAsync(DateOnly today)
+    {
+        using var scope = _provider.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<ICalendarPlans>().ReadAsync(today, TestContext.Current.CancellationToken);
+    }
+
     /// <summary>The Calendar reads a day's capacity from the roadmap's working week through
     /// the Calendar's own port, as the composed adapter answers it: nine to half five on a weekday,
     /// nothing at the weekend.</summary>
@@ -303,6 +365,25 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
             Paces = paces,
             Windows = calendar.Windows
         });
+    }
+
+    /// <summary>Requirement "An import lays out task-only plans only when asked"
+    /// (.devbook/domain/work/requirements.plan.md): the Import dialog's option, off by
+    /// default, left off.</summary>
+    [Fact]
+    public async Task Refreshing_a_plan_s_tasks()
+    {
+        // Given a document of task entries tagged +payments-export and no plan entry
+        const string document =
+            "# Export the payments\n`prompt` `+payments-export` `id:export` `effort:4`\n\n"
+            + "# Send the files\n`prompt` `+payments-export` `id:send` `after:export` `effort:4`\n";
+
+        // When it is imported with the option left off
+        var result = await ImportAsync(document, layOut: false);
+
+        // Then no planned item is created
+        Assert.Equal(2, result.Created);
+        Assert.Empty((await PlanAsync()).Items);
     }
 
     [Fact]

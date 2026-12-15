@@ -3,6 +3,7 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Devbook.Adapters.FileSystem;
 using Backlog.SharedKernel.Devbook;
+using Backlog.SharedKernel.Replication;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -17,6 +18,9 @@ public sealed class ReviewFolderDevbookTests : IDisposable
 {
     private const string DebtRecord = "defaults/tdr/0001-sync-lag.md";
     private const string DecisionRecord = "defaults/adr/0001-use-sqlite.md";
+
+    /// <summary>The repository the requirement scenarios name.</summary>
+    private const string AppDefaults = "app-defaults";
 
     private readonly List<TemporaryDirectory> _temps = [];
 
@@ -58,30 +62,72 @@ public sealed class ReviewFolderDevbookTests : IDisposable
     /// <summary>A clone with Edit switched on still offers no Edit: a review
     /// folder is read-only by decision, not by source.</summary>
     [Fact]
-    public void The_panel_reads_the_file_and_offers_no_edit_even_on_an_editable_clone()
+    public void A_clone_with_editing_on()
     {
-        using var context = Panel(out _);
+        // Given: app-defaults has a local clone and lists the review folder defaults, with Devbook editing on.
+        using var context = Panel(out _, alias: AppDefaults);
 
-        var component = Render(context, "guide.md");
+        // When
+        var component = Render(context, "guides/setup.md", AppDefaults);
 
-        component.WaitForAssertion(() => Assert.Contains("How the defaults are read.", component.Markup, StringComparison.Ordinal));
+        // Then
+        component.WaitForAssertion(() => Assert.Contains("How the defaults are set up.", component.Markup, StringComparison.Ordinal));
         Assert.Empty(component.FindAll("[data-testid='review-folder-file-edit']"));
         Assert.Empty(component.FindAll("[data-testid='devbook-chapter-surface']"));
     }
 
+    /// <summary>The remark is kept in the app's store under the file's repository
+    /// path, the key every device's store replicates it under: offered to a second
+    /// device's store the way replication hands a remark over, it shows on that
+    /// device's copy of the file.</summary>
     [Fact]
-    public void The_panel_keeps_a_remark_under_the_files_repository_path()
+    public void No_section_reads_the_file()
     {
-        using var context = Panel(out _);
+        // Given: app-defaults lists the review folder defaults, and no section points into it.
+        using var context = Panel(out _, alias: AppDefaults);
         var annotations = new SessionDevbookAnnotationStore();
         context.Services.AddSingleton<IDevbookAnnotationStore>(annotations);
-
-        var component = Render(context, "guide.md");
+        var component = Render(context, "guides/setup.md", AppDefaults);
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='markdown-comment-0']")));
 
+        // When: the reader leaves a remark on defaults/guides/setup.md.
         component.InvokeAsync(() => component.Find("[data-testid='markdown-comment-0']").Click());
+        component.WaitForAssertion(() => Assert.Single(annotations.List(AppDefaults, "defaults/guides/setup.md")));
+        var editor = $"[data-testid='markdown-comment-editor-{annotations.List(AppDefaults, "defaults/guides/setup.md")[0].Id}']";
+        component.Find(editor).Input("Check the setup order.");
+        component.Find(editor).KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
 
-        component.WaitForAssertion(() => Assert.Single(annotations.List("backlog", "defaults/guide.md")));
+        // Then: the remark is kept for defaults/guides/setup.md, and it shows there on every device.
+        component.WaitForAssertion(() => Assert.Equal("Check the setup order.", Assert.Single(annotations.List(AppDefaults, "defaults/guides/setup.md")).Body));
+        var remark = Assert.Single(annotations.List(AppDefaults, "defaults/guides/setup.md"));
+        Assert.Equal("defaults/guides/setup.md", remark.ChapterPath);
+        using var secondDevice = Panel(out _, alias: AppDefaults);
+        var secondStore = new SessionDevbookAnnotationStore();
+        secondDevice.Services.AddSingleton<IDevbookAnnotationStore>(secondStore);
+        var replication = new Backlog.Modules.Devbook.Remarks.DevbookAnnotationReplication(secondStore);
+        Assert.All(annotations.ListChangedSince(DateTimeOffset.MinValue), copy => Assert.True(replication.Offer(copy)));
+        var onSecondDevice = Render(secondDevice, "guides/setup.md", AppDefaults);
+        onSecondDevice.WaitForAssertion(() => Assert.Contains(
+            "Check the setup order.",
+            onSecondDevice.Find($"[data-testid='markdown-comment-body-{remark.Id}']").TextContent,
+            StringComparison.Ordinal));
+    }
+
+    /// <summary>requirements.md#requirement-only-a-record-in-adr-or-tdr-carries-a-state.</summary>
+    [Fact]
+    public void Any_other_file()
+    {
+        // Given: Devbook status is on, and app-defaults lists the review folder defaults.
+        using var context = Panel(out _, alias: AppDefaults);
+        context.Services.AddSingleton<IDevbookAnnotationStore>(new SessionDevbookAnnotationStore());
+
+        // When: the reader opens defaults/guides/setup.md.
+        var component = Render(context, "guides/setup.md", AppDefaults);
+
+        // Then
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='markdown-comment-0']")));
+        Assert.Empty(component.FindAll("[data-testid='devbook-subject-state']"));
+        Assert.Empty(component.FindAll("[data-testid='devbook-subject-state-select']"));
     }
 
     [Fact]
@@ -97,16 +143,21 @@ public sealed class ReviewFolderDevbookTests : IDisposable
         component.WaitForAssertion(() => Assert.Equal("planned", subjects.Get("backlog", DevbookSubject.Debt(DebtRecord))?.State));
     }
 
+    /// <summary>requirements.md#requirement-only-a-record-in-adr-or-tdr-carries-a-state.
+    /// A decision record's state is read-only in the panel (ADR 0077 §3, ADR 0044 §5).</summary>
     [Fact]
-    public void A_decision_record_in_a_review_folder_shows_its_state_and_offers_none()
+    public void A_decision_record_in_a_review_folder()
     {
-        using var context = Panel(out var subjects);
+        // Given: Devbook status is on, app-defaults lists the review folder defaults, and its decision record has a state.
+        using var context = Panel(out var subjects, alias: AppDefaults);
         var at = new DateTimeOffset(2026, 11, 2, 12, 0, 0, TimeSpan.Zero);
         var decision = DevbookSubject.Decision(DecisionRecord, 42);
-        subjects.Apply(new DevbookSubjectState(DevbookSubject.IdFor("backlog", decision), "backlog", decision, "accepted", "someone", at, null, null, at));
+        subjects.Apply(new DevbookSubjectState(DevbookSubject.IdFor(AppDefaults, decision), AppDefaults, decision, "accepted", "someone", at, null, null, at));
 
-        var component = Render(context, "adr/0001-use-sqlite.md");
+        // When: the reader opens the decision record in the review folder's tab.
+        var component = Render(context, "adr/0001-use-sqlite.md", AppDefaults);
 
+        // Then: its decision state is shown and cannot be set there.
         component.WaitForAssertion(() => Assert.Equal("accepted", component.Find("[data-testid='devbook-subject-state']").TextContent.Trim()));
         Assert.Empty(component.FindAll("[data-testid='devbook-subject-state-select']"));
     }
@@ -162,6 +213,77 @@ public sealed class ReviewFolderDevbookTests : IDisposable
         });
     }
 
+    /// <summary>requirements.md#requirement-a-repository-with-nothing-to-browse-says-so:
+    /// the pane's words are "Turn on Devbook in Settings to read the repository's
+    /// devbook here."</summary>
+    [Fact]
+    public async Task Nothing_switched_on()
+    {
+        // Given: a repository with every area switched off and no review folder.
+        await using var context = Pane(sectionEnabled: _ => false, reviewFolder: false);
+
+        // When
+        var component = context.Render<DevbookPane>(parameters => parameters.Add(pane => pane.RepositoryAlias, "backlog"));
+
+        // Then
+        component.WaitForAssertion(() => Assert.Contains(
+            "Turn on Devbook in Settings to read the repository's devbook here.",
+            component.Find(".devbook-empty").TextContent,
+            StringComparison.Ordinal));
+        Assert.Empty(component.FindAll("[role='tab']"));
+        Assert.All(component.FindAll("[role='tablist']"), strip => Assert.Empty(strip.Children));
+    }
+
+    [Fact]
+    public async Task Only_a_review_folder()
+    {
+        // Given: a repository with every area switched off and the review folder defaults listed.
+        await using var context = Pane(sectionEnabled: _ => false);
+
+        // When
+        var component = context.Render<DevbookPane>(parameters => parameters.Add(pane => pane.RepositoryAlias, "backlog"));
+
+        // Then
+        component.WaitForAssertion(() => Assert.Equal(
+            "defaults",
+            Assert.Single(component.FindAll("[role='tab']")).TextContent.Trim()));
+        Assert.Single(component.FindAll("[id='tab-review/defaults']"));
+    }
+
+    /// <summary>requirements.md#requirement-review-folders-follow-the-repository-to-every-device:
+    /// the second device learns the folder from the registry document alone, has no
+    /// clone, and reads the folder from the snapshot of the repository's branch.</summary>
+    [Fact]
+    public async Task A_device_with_no_clone()
+    {
+        // Given: the person adds the review folder defaults to app-defaults on one device.
+        var temp = new TemporaryDirectory("review-folder-second-device-tests");
+        _temps.Add(temp);
+        var root = temp.Path;
+        var first = new GitHubSettingsStore(Path.Combine(root, "a", "local", "github.json"), () => Path.Combine(root, "a", "workspace"));
+        Assert.Null(first.SetRepositories([new GitHubRepositoryRef("app-defaults", "JSdotNet", "app-defaults")]));
+        Assert.Null(first.AddReviewFolder("app-defaults", "defaults"));
+        var second = new GitHubSettingsStore(Path.Combine(root, "b", "local", "github.json"), () => Path.Combine(root, "b", "workspace"));
+        var branch = new BranchSnapshot(Path.Combine(root, "snapshot"), ("defaults/guides/setup.md", "# Setup\n\nRead from the branch.\n"));
+
+        // When: a second device with no clone of app-defaults syncs.
+        var copy = first.ReadReplica(GitHubSharedDocument.Registry);
+        Assert.NotNull(copy);
+        Assert.Equal(ReplicaOutcome.Taken, second.ApplyReplica(GitHubSharedDocument.Registry, copy));
+
+        // Then: the second device shows the defaults tab, read from the repository's branch.
+        await using var context = PaneOn(second, new WorkspaceSettingsStore(Path.Combine(root, "b", "store")), branch, root);
+        Assert.Null(second.Current.Find("app-defaults")!.CloneDirectory);
+        var pane = context.Render<DevbookPane>(parameters => parameters.Add(p => p.RepositoryAlias, "app-defaults"));
+        pane.WaitForAssertion(() => Assert.Equal("defaults", Assert.Single(pane.FindAll("[id='tab-review/defaults']")).TextContent.Trim()));
+        var file = context.Render<ReviewFolderDevbookPanel>(parameters => parameters
+            .Add(panel => panel.RepositoryAlias, "app-defaults")
+            .Add(panel => panel.Folder, "defaults")
+            .Add(panel => panel.SelectedPath, "guides/setup.md"));
+        file.WaitForAssertion(() => Assert.Contains("Read from the branch.", file.Markup, StringComparison.Ordinal));
+        Assert.Equal(DevbookSourceKind.Branch, context.Services.GetRequiredService<IDevbookFolderSource>().Resolve(DevbookReviewFolders.Key("defaults"), "app-defaults").Source);
+    }
+
     // --- keys (local ADR 0077 §3) ------------------------------------------------------
 
     /// <summary>A root review folder named like a section's alias, the sections at
@@ -195,21 +317,55 @@ public sealed class ReviewFolderDevbookTests : IDisposable
         component.WaitForAssertion(() => Assert.Equal("planned", subjects.Get("backlog", DevbookSubject.Debt("design/tdr/0001-x.md"))?.State));
     }
 
-    /// <summary>The architecture folder at <c>docs/arch</c> inside review folder
-    /// <c>docs</c>: from the review tab a record keys as the section's — the remark
-    /// under the section's key, the state under the arc42 panel's path.</summary>
+    /// <summary>The architecture folder at <c>defaults/arc42</c> inside review folder
+    /// <c>defaults</c>: from the review tab a record's remark keys as the section's,
+    /// under the key the architecture area reads it by.</summary>
     [Fact]
-    public void A_section_inside_a_review_folder_keys_its_record_as_the_section_does()
+    public void A_section_points_into_the_review_folder()
     {
-        using var context = AliasPanel("docs", arc42Path: "docs/arch", out var subjects, out var annotations);
+        // Given: app-defaults lists the review folder defaults, and its architecture section points at defaults/arc42.
+        using var context = AliasPanel("defaults", arc42Path: "defaults/arc42", out _, out var annotations, AppDefaults);
+        context.Services.AddSingleton<Arc42DevbookStore>();
+        context.Services.AddSingleton<DevbookChapterWriter>();
+        var component = RenderIn(context, "defaults", "arc42/adr/0001-tokens.md", AppDefaults);
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='markdown-comment-0']")));
 
-        var component = RenderIn(context, "docs", "arch/tdr/0001-x.md");
-        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='devbook-subject-state-select']")));
-        component.Find("[data-testid='devbook-subject-state-select'] select").Change("planned");
-        component.WaitForAssertion(() => Assert.Equal("planned", subjects.Get("backlog", DevbookSubject.Debt("docs/arch/tdr/0001-x.md"))?.State));
-
+        // When: the reader leaves a remark on defaults/arc42/adr/0001-tokens.md in the review folder's tab.
         component.InvokeAsync(() => component.Find("[data-testid='markdown-comment-0']").Click());
-        component.WaitForAssertion(() => Assert.Equal(".arc42/tdr/0001-x.md", Assert.Single(annotations.List("backlog", "docs/arch/tdr/0001-x.md")).ChapterPath));
+
+        // Then: the architecture area, open on the same record, shows that remark.
+        component.WaitForAssertion(() => Assert.Equal(".arc42/adr/0001-tokens.md", Assert.Single(annotations.List(AppDefaults, "defaults/arc42/adr/0001-tokens.md")).ChapterPath));
+        var architecture = context.Render<Arc42DevbookPanel>(parameters => parameters
+            .Add(panel => panel.RepositoryAlias, AppDefaults)
+            .Add(panel => panel.SelectedPath, ".arc42/adr/0001-tokens.md"));
+        var remark = Assert.Single(annotations.List(AppDefaults, "defaults/arc42/adr/0001-tokens.md"));
+        architecture.WaitForAssertion(() => Assert.Single(architecture.FindAll($"[data-testid='markdown-comment-body-{remark.Id}']")));
+    }
+
+    /// <summary>The same layout: a debt record's state set from the review tab is
+    /// kept under the record's repository path, which is the path the arc42 panel
+    /// reads its state by.</summary>
+    [Fact]
+    public void A_record_s_state_from_either_tab()
+    {
+        // Given: app-defaults lists the review folder defaults, and its architecture section points at defaults/arc42.
+        using var context = AliasPanel("defaults", arc42Path: "defaults/arc42", out var subjects, out _, AppDefaults);
+        context.Services.AddSingleton<Arc42DevbookStore>();
+        context.Services.AddSingleton<DevbookChapterWriter>();
+        var component = RenderIn(context, "defaults", "arc42/tdr/0001-tokens.md", AppDefaults);
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='devbook-subject-state-select']")));
+
+        // When: the reader sets the state of the debt record defaults/arc42/tdr/0001-tokens.md in the review folder's tab.
+        component.Find("[data-testid='devbook-subject-state-select'] select").Change("planned");
+
+        // Then: the architecture area, open on the same record, draws that state.
+        component.WaitForAssertion(() => Assert.Equal("planned", subjects.Get(AppDefaults, DevbookSubject.Debt("defaults/arc42/tdr/0001-tokens.md"))?.State));
+        var architecture = context.Render<Arc42DevbookPanel>(parameters => parameters
+            .Add(panel => panel.RepositoryAlias, AppDefaults)
+            .Add(panel => panel.SelectedPath, ".arc42/tdr/0001-tokens.md"));
+        architecture.WaitForAssertion(() => Assert.Equal(
+            "planned",
+            architecture.Find(".file-view__header select[aria-label='Change the debt state'] option[selected]").GetAttribute("value")));
     }
 
     /// <summary>ADR 0077 adds review folders independently of the sections: a
@@ -231,9 +387,9 @@ public sealed class ReviewFolderDevbookTests : IDisposable
 
     // --- fixtures -------------------------------------------------------------------
 
-    private static IRenderedComponent<ReviewFolderDevbookPanel> RenderIn(BunitContext context, string folder, string selected) =>
+    private static IRenderedComponent<ReviewFolderDevbookPanel> RenderIn(BunitContext context, string folder, string selected, string alias = "backlog") =>
         context.Render<ReviewFolderDevbookPanel>(parameters => parameters
-            .Add(panel => panel.RepositoryAlias, "backlog")
+            .Add(panel => panel.RepositoryAlias, alias)
             .Add(panel => panel.Folder, folder)
             .Add(panel => panel.SelectedPath, selected));
 
@@ -241,7 +397,7 @@ public sealed class ReviewFolderDevbookTests : IDisposable
     /// plus one root review folder — or the architecture folder moved to
     /// <paramref name="arc42Path"/> — and an annotation store that canonicalizes
     /// through the folder source, as the app's does.</summary>
-    private BunitContext AliasPanel(string reviewFolder, string? arc42Path, out SessionDevbookSubjectStateStore subjects, out SessionDevbookAnnotationStore annotations)
+    private BunitContext AliasPanel(string reviewFolder, string? arc42Path, out SessionDevbookSubjectStateStore subjects, out SessionDevbookAnnotationStore annotations, string alias = "backlog")
     {
         var temp = new TemporaryDirectory("review-folder-alias-tests");
         _temps.Add(temp);
@@ -257,10 +413,12 @@ public sealed class ReviewFolderDevbookTests : IDisposable
         Write(root, "design/tdr/0001-x.md", "# TDR 0001: X\n\nA debt.\n");
         Write(root, "arc42/adr/0001-x.md", "# ADR 0001: X\n\nA decision.\n");
         Write(root, "docs/arch/tdr/0001-x.md", "# TDR 0001: X\n\nA moved debt.\n");
+        Write(root, "defaults/arc42/adr/0001-tokens.md", "# ADR 0001: Tokens\n\nA moved decision.\n");
+        Write(root, "defaults/arc42/tdr/0001-tokens.md", "# TDR 0001: Tokens\n\nA moved debt.\n");
 
         var settings = new WorkspaceSettingsStore(Path.Combine(root, "store"));
         var gitHub = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));
-        var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog");
+        var (repositories, errors) = GitHubSettings.ParseText(RegistryLine(alias));
         Assert.Empty(errors);
         var repository = Assert.Single(repositories) with
         {
@@ -268,7 +426,7 @@ public sealed class ReviewFolderDevbookTests : IDisposable
             DevbookFolders = [.. DevbookFolderSetting.Defaults().Select(folder => arc42Path is not null && folder.Key == ".arc42" ? folder with { Path = arc42Path } : folder)]
         };
         Assert.Null(gitHub.SetRepositories([repository]));
-        Assert.Null(gitHub.AddReviewFolder("backlog", reviewFolder));
+        Assert.Null(gitHub.AddReviewFolder(alias, reviewFolder));
 
         var folders = new DevbookFolderSource(gitHub, settings);
         var context = new BunitContext();
@@ -292,15 +450,15 @@ public sealed class ReviewFolderDevbookTests : IDisposable
         File.WriteAllText(path, text);
     }
 
-    private static IRenderedComponent<ReviewFolderDevbookPanel> Render(BunitContext context, string selected) =>
+    private static IRenderedComponent<ReviewFolderDevbookPanel> Render(BunitContext context, string selected, string alias = "backlog") =>
         context.Render<ReviewFolderDevbookPanel>(parameters => parameters
-            .Add(panel => panel.RepositoryAlias, "backlog")
+            .Add(panel => panel.RepositoryAlias, alias)
             .Add(panel => panel.Folder, "defaults")
             .Add(panel => panel.SelectedPath, selected));
 
-    private BunitContext Panel(out SessionDevbookSubjectStateStore subjects, bool archived = false)
+    private BunitContext Panel(out SessionDevbookSubjectStateStore subjects, bool archived = false, string alias = "backlog")
     {
-        var (gitHub, settings, root) = Repository(archived);
+        var (gitHub, settings, root) = Repository(archived, alias: alias);
         var folders = new DevbookFolderSource(gitHub, settings);
         var features = Features(root);
 
@@ -316,22 +474,28 @@ public sealed class ReviewFolderDevbookTests : IDisposable
         return context;
     }
 
-    private BunitContext Pane()
+    private BunitContext Pane(Func<DevbookFolderSetting, bool>? sectionEnabled = null, bool reviewFolder = true)
     {
-        var (gitHub, settings, root) = Repository();
+        var (gitHub, settings, root) = Repository(sectionEnabled: sectionEnabled, reviewFolder: reviewFolder);
 
+        return PaneOn(gitHub, settings, snapshots: null, root);
+    }
+
+    /// <summary>The Devbook pane over one device's registry, reading a repository
+    /// with no clone from <paramref name="snapshots"/> when one is given.</summary>
+    private static BunitContext PaneOn(GitHubSettingsStore gitHub, WorkspaceSettingsStore settings, IDevbookSnapshotCache? snapshots, string root)
+    {
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddSingleton(settings);
         context.Services.AddSingleton(gitHub);
         context.Services.AddSingleton<IAppFeatureSettings>(Features(root));
-        context.Services.AddSingleton<IDevbookFolderSource>(new DevbookFolderSource(gitHub, settings));
+        context.Services.AddSingleton<IDevbookFolderSource>(new DevbookFolderSource(gitHub, settings, snapshots));
         context.Services.AddSingleton<InstructionSourceDiscovery>();
         context.Services.AddSingleton<DesignDevbookProvider>();
         context.Services.AddSingleton<AiDevbookProvider>();
         context.Services.AddSingleton<DevbookMenu>();
         context.Services.AddSingleton<DevbookScope>();
-        context.Services.AddScoped<DevbookOpenChapter>();
         context.Services.AddSingleton<ILocalGitRepositoryService, LocalGitRepositoryService>();
         context.Services.AddSingleton<DevbookUpdateService>();
         context.Services.AddSingleton<IGitHubBranchCatalog>(new StubBranchCatalog());
@@ -347,7 +511,7 @@ public sealed class ReviewFolderDevbookTests : IDisposable
     /// <summary>A clone with one section (.design) and the review folder
     /// <c>defaults</c>: a guide, a debt record, a decision record, a dot folder the
     /// menu skips — and a file beside the folder that must stay out of reach.</summary>
-    private (GitHubSettingsStore GitHub, WorkspaceSettingsStore Settings, string Root) Repository(bool archived = false, Func<DevbookFolderSetting, bool>? sectionEnabled = null)
+    private (GitHubSettingsStore GitHub, WorkspaceSettingsStore Settings, string Root) Repository(bool archived = false, Func<DevbookFolderSetting, bool>? sectionEnabled = null, bool reviewFolder = true, string alias = "backlog")
     {
         sectionEnabled ??= folder => folder.Key is ".design";
 
@@ -361,6 +525,7 @@ public sealed class ReviewFolderDevbookTests : IDisposable
         Directory.CreateDirectory(Path.Combine(root, "defaults", "adr"));
         Directory.CreateDirectory(Path.Combine(root, "defaults", ".hidden"));
         File.WriteAllText(Path.Combine(root, "defaults", "guide.md"), "# Guide\n\nHow the defaults are read.\n");
+        Write(root, "defaults/guides/setup.md", "# Setup\n\nHow the defaults are set up.\n");
         File.WriteAllText(Path.Combine(root, "defaults", ".hidden", "skip.md"), "# Skip\n");
         File.WriteAllText(Path.Combine(root, DebtRecord), "# TDR 0001: Sync lag\n\nThe deployed service lags.\n");
         File.WriteAllText(Path.Combine(root, DecisionRecord), "# ADR 0001: Use SQLite\n\nOne file per device.\n");
@@ -369,7 +534,7 @@ public sealed class ReviewFolderDevbookTests : IDisposable
         var settings = new WorkspaceSettingsStore(Path.Combine(root, "store"));
         var gitHub = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));
         // A second repository, because the registry keeps one active.
-        var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog\nJSdotNet/Other");
+        var (repositories, errors) = GitHubSettings.ParseText(RegistryLine(alias) + "\nJSdotNet/Other");
         Assert.Empty(errors);
 
         var repository = repositories[0] with
@@ -379,10 +544,16 @@ public sealed class ReviewFolderDevbookTests : IDisposable
             DevbookFolders = [.. DevbookFolderSetting.Defaults().Select(folder => folder with { Enabled = sectionEnabled(folder) })]
         };
         Assert.Null(gitHub.SetRepositories([repository, repositories[1]]));
-        Assert.Null(gitHub.AddReviewFolder("backlog", "defaults"));
+        if (reviewFolder) Assert.Null(gitHub.AddReviewFolder(alias, "defaults"));
 
         return (gitHub, settings, root);
     }
+
+    /// <summary>The registry line for <paramref name="alias"/>: JSdotNet/Backlog
+    /// for the alias the earlier tests read, and the scenarios' repository by
+    /// its own name otherwise.</summary>
+    private static string RegistryLine(string alias) =>
+        alias == "backlog" ? "JSdotNet/Backlog" : $"{alias} = JSdotNet/{alias}";
 
     /// <summary>Every switch on — Edit included, so a missing Edit is the panel's
     /// decision — and the status shown.</summary>
@@ -392,6 +563,53 @@ public sealed class ReviewFolderDevbookTests : IDisposable
         _ = features.SetEnabled(DevbookFeatures.Status, true);
         _ = features.SetEnabled(DevbookFeatures.Editing, true);
         return features;
+    }
+
+    /// <summary>The snapshot of a repository's default branch, already fetched: the
+    /// files are on disk under <paramref name="path"/> and listed by its index, and
+    /// every fetch, check and ensure answers with that one snapshot.</summary>
+    private sealed class BranchSnapshot : IDevbookSnapshotCache
+    {
+        private static readonly DevbookSnapshot Snapshot = new("main", "sha-main", DateTimeOffset.UtcNow);
+
+        private readonly string _path;
+        private readonly DevbookSnapshotIndex _index;
+
+        public BranchSnapshot(string path, params (string Path, string Text)[] files)
+        {
+            _path = path;
+            var entries = new List<DevbookSnapshotEntry>();
+            var directories = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var (file, text) in files)
+            {
+                Write(path, file, text);
+                var parts = file.Split('/');
+                for (var depth = 1; depth < parts.Length; depth++)
+                {
+                    var directory = string.Join('/', parts[..depth]);
+                    if (directories.Add(directory)) entries.Add(new DevbookSnapshotEntry(directory, "tree", true));
+                }
+
+                entries.Add(new DevbookSnapshotEntry(file, "blob", false));
+            }
+
+            _index = new DevbookSnapshotIndex(Snapshot, entries, new HashSet<string>(files.Select(file => file.Path), StringComparer.OrdinalIgnoreCase), false);
+        }
+
+        public string SnapshotPath(GitHubRepositoryRef repository, string? branch) => _path;
+
+        public DevbookSnapshot? TryRead(GitHubRepositoryRef repository, string? branch) => Snapshot;
+
+        public DevbookSnapshotIndex? TryReadIndex(GitHubRepositoryRef repository, string? branch) => _index;
+
+        public Task<DevbookSnapshotResult> FetchAsync(GitHubRepositoryRef repository, string? branch, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new DevbookSnapshotResult(Snapshot, false, false, null));
+
+        public Task<DevbookSnapshotResult> EnsureAsync(GitHubRepositoryRef repository, string? branch, IReadOnlyCollection<string> selection, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new DevbookSnapshotResult(Snapshot, false, false, null));
+
+        public Task<DevbookSnapshotResult> CheckAsync(GitHubRepositoryRef repository, string? branch, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new DevbookSnapshotResult(Snapshot, false, false, null));
     }
 
     public void Dispose()

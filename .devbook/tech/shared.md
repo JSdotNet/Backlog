@@ -247,8 +247,7 @@ depends-on: [".devbook/tech/shared.md#net-runtime", ".devbook/tech/shared.md#c-l
 The web host underneath every HTTP surface in the solution
 (`Microsoft.NET.Sdk.Web`).
 
-- **Used for** — the sync service, the three harness hosts, and the local Azure
-  Foundry test service.
+- **Used for** — the sync service and the three harness hosts.
 - **Why** — the organization's governed .NET stack for services, and the base of
   Blazor Server and the Aspire service defaults.
 
@@ -272,19 +271,14 @@ flowchart LR
     subgraph Started["Started with the run"]
         Sync["sync<br/>with the cosmos and storage emulators"]
         Harnesses["desktop-web-harness<br/>mobile-web-harness<br/>ui-storybook"]
-        FoundryTest["azure-foundry-test"]
     end
     subgraph Explicit["Behind WithExplicitStart()"]
         Heads["desktop<br/>mobile-android<br/>mobile-maui"]
         Tunnel["mobile-tunnel"]
         VsCode["ide-vscode-build<br/>ide-vscode-host"]
     end
-    subgraph Guarded["Registered only where the foundry CLI is"]
-        FoundryLocal["foundry-local"]
-    end
     AppHost --> Started
     AppHost --> Explicit
-    AppHost --> Guarded
 ```
 
 - **Used for** — composing one local run. Everything that needs a device, a
@@ -295,9 +289,6 @@ flowchart LR
   that publishes `sync` to an emulator. `Backlog.Aspire.ServiceDefaults` gives
   every host the same telemetry, resilience, service discovery, and health
   checks.
-- **Exception** — `foundry-local` is guarded rather than deferred. It launches
-  the `foundry` CLI as the app model comes up, so the AppHost registers it only
-  on a machine that has the CLI.
 - **Why** — one command starts the whole system with a dashboard, logs, and
   traces, which makes agent-driven QA possible. It spans every channel, so it is
   documented here and not in `cloud.md`.
@@ -423,7 +414,7 @@ depends-on: [".devbook/tech/shared.md#net-runtime"]
 
 - **Used for** —
   - the outbound clients in `Backlog.Mobile.UI`;
-  - the base every vendor adapter (GitHub, Claude, Azure Foundry) is configured
+  - the base every vendor adapter (GitHub, Claude) is configured
     through;
   - the named `capture-feeds` client, registered by `Backlog.Modules.Capture.Adapters`,
     that `FeedFetcher` in `Backlog.Infrastructure.Web` fetches YouTube and website
@@ -488,8 +479,8 @@ depends-on: [".devbook/tech/shared.md#net-aspire"]
 
 Logical-name resolution for service endpoints.
 
-- **Used for** — resolving `sync` and `azure-foundry-test` from a harness or a
-  channel host, so no run hard-codes a port.
+- **Used for** — resolving `sync` from a harness or a channel host, so no run
+  hard-codes a port.
 - **Why** — Aspire assigns dynamic ports on every run; service discovery is what
   makes that safe.
 

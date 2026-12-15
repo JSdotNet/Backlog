@@ -15,7 +15,7 @@ the repository owner decides which one is taken.
 ## The debt
 
 **Target sizes are unverified.** No test asserts the ≥ 44 × 44 px minimum, and
-dense rows are exactly where it tends to fail. The sync arrow pad's 24 px keys,
+dense rows are exactly where it tends to fail. The badge-sized sync direction picker,
 the Clusters map's dots, the 24 × 44 px drag grips and the 32 px caption
 toggles are the four recorded exceptions (`design/accessibility.md#target-sizes-and-text`), not gaps.
 

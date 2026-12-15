@@ -16,8 +16,8 @@ namespace Backlog.Modules.Inbox.Adapters.FileSystem;
 
 /// <summary>
 /// Answers the Inbox's <see cref="IInboxBacklogTarget"/> port over Work's
-/// published <see cref="ITaskItems"/>: saves, imports, comments and undoes what an
-/// inbox item routed to the backlog becomes.
+/// published <see cref="ITaskItems"/>: saves, imports and undoes what an inbox item
+/// routed to the backlog becomes.
 /// <para>
 /// The Inbox's own join (local ADR 0074 §2): it references Work's published surface
 /// only, and Tasks does not know the Inbox exists. What the entry text says is the
@@ -29,17 +29,8 @@ namespace Backlog.Modules.Inbox.Adapters.FileSystem;
 /// </summary>
 internal sealed partial class InboxBacklogTarget(
     ITaskItems tasks,
-    IRepositoryDirectory repositories,
-    TimeProvider? clock = null,
-    IRoadmapPlanning? roadmap = null) : IInboxBacklogTarget
+    IRepositoryDirectory repositories) : IInboxBacklogTarget
 {
-    /// <summary>The usage a merge records on the task, beside the MCP
-    /// <c>comment</c> tool's own: usage actions are read back as a set, so the
-    /// two writers of a comment stay told apart.</summary>
-    internal const string MergeUsageAction = "inbox-merge";
-
-    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
-
     public async Task<Result<IReadOnlyList<Guid>>> CreateTasksAsync(
         InboxRouteRequestDto request,
         CancellationToken cancellationToken = default)
@@ -56,7 +47,7 @@ internal sealed partial class InboxBacklogTarget(
         foreach (var repo in targets)
         {
             var saved = await tasks
-                .SaveFromTextAsync(null, InboxEntryText.Compose(request, repo, request.PlanTag), order++, request.InboxItemId.ToString("D"), cancellationToken)
+                .SaveFromTextAsync(null, InboxEntryText.Compose(request, repo), order++, request.InboxItemId.ToString("D"), cancellationToken)
                 .ConfigureAwait(false);
 
             Error? failure = saved switch
@@ -271,150 +262,6 @@ internal sealed partial class InboxBacklogTarget(
         EntryTextParser.SplitSegments(entry).Count == 1
         && entry.Split('\n').Count(line => line.TrimStart().StartsWith("```", StringComparison.Ordinal)) % 2 == 0;
 
-    public async Task<Result<IReadOnlyList<Guid>>> ImportPlanAsync(
-        string planMarkdown,
-        Guid sourceInboxId,
-        IReadOnlyList<string> allowedRepoIds,
-        string? attachmentPath = null,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(allowedRepoIds);
-
-        // Read here, with the same parser the import uses, for the one check the
-        // import cannot make: it resolves a `repo:` it does not know by
-        // registering it, and a repository the model made up must not become
-        // one the workspace has. The drafter was told the item's list; anything
-        // outside it is refused whole, before an entry or a registration exists.
-        if (FirstUnknownRepository(planMarkdown, allowedRepoIds) is { } unknown)
-        {
-            return Result.Failure<IReadOnlyList<Guid>>(InboxErrors.PlanUnknownRepository(unknown));
-        }
-
-        var imported = await tasks
-            .ImportPlanAsync(WithAttachment(planMarkdown, attachmentPath), defaultRepo: null, repoMatches: null, sourceInboxId.ToString("D"), cancellationToken: cancellationToken)
-            .ConfigureAwait(false);
-
-        return imported switch
-        {
-            Ok<ImportPlanResultDto>(var plan) => Result.Success<IReadOnlyList<Guid>>([.. plan.Entries.Select(entry => entry.Id)]),
-            Error error => error,
-        };
-    }
-
-    /// <summary>The drafted plan with every task entry carrying the item's
-    /// attachment folder, or the plan as it came when there is none. Written
-    /// entry by entry through Work's own writer, as <see cref="InboxEntryText.Compose"/> writes
-    /// a routed entry's, so the path is spelled the way the grammar spells it and
-    /// a <c>files:</c> the model wrote is replaced rather than kept beside it. A
-    /// <c>plan</c> entry is left as written: it becomes a roadmap item, never a
-    /// task, and a segment with no title is dropped by the import anyway.</summary>
-    private static string WithAttachment(string planMarkdown, string? attachmentPath)
-    {
-        if (Attachment.From(attachmentPath) is not { } attachment) return planMarkdown;
-
-        return string.Join("\n\n", EntryTextParser.SplitSegments(planMarkdown).Select(segment =>
-            EntryTextParser.Parse(segment) is { Kind: not EntryKind.Plan } parsed && !string.IsNullOrWhiteSpace(parsed.Title)
-                ? EntryTextParser.WithAttachment(segment, attachment)
-                : segment));
-    }
-
-    /// <summary>The first <c>repo:</c> value in the plan that is not one of the
-    /// item's, compared the way the registry compares ids, or null when every
-    /// entry stays inside the list. Segments without a title are read too:
-    /// the import drops them, but a repository named anywhere in the answer is
-    /// still a repository the model made up.</summary>
-    private static string? FirstUnknownRepository(string planMarkdown, IReadOnlyList<string> allowedRepoIds)
-    {
-        var allowed = new HashSet<string>(allowedRepoIds, StringComparer.OrdinalIgnoreCase);
-
-        return EntryTextParser.SplitSegments(planMarkdown)
-            .Select(EntryTextParser.Parse)
-            .SelectMany(parsed => parsed.RepoIds ?? [])
-            .FirstOrDefault(repo => !allowed.Contains(repo));
-    }
-
-    public Result<IReadOnlyList<InboxBatchEdge>> ReadDraftedOrder(
-        string planMarkdown,
-        IReadOnlyCollection<Guid> itemIds,
-        IReadOnlyList<string> allowedRepoIds)
-    {
-        ArgumentNullException.ThrowIfNull(itemIds);
-        ArgumentNullException.ThrowIfNull(allowedRepoIds);
-
-        // The drafted plan's rule first, in the same words of the same parser:
-        // a repository the batch does not go to is a repository made up.
-        if (FirstUnknownRepository(planMarkdown ?? string.Empty, allowedRepoIds) is { } unknown)
-        {
-            return Result.Failure<IReadOnlyList<InboxBatchEdge>>(InboxErrors.OrderUnknownRepository(unknown));
-        }
-
-        var batch = itemIds.ToHashSet();
-        var edges = new List<InboxBatchEdge>();
-
-        // Segments without a title are dropped by the import and so are not
-        // entries; everything else has to be one of the items, or the answer
-        // is about something other than this batch.
-        foreach (var parsed in EntryTextParser.SplitSegments(planMarkdown ?? string.Empty)
-                     .Select(EntryTextParser.Parse)
-                     .Where(parsed => !string.IsNullOrWhiteSpace(parsed.Title)))
-        {
-            if (ItemOf(parsed.ImportItemId, batch) is not { } from)
-            {
-                return Result.Failure<IReadOnlyList<InboxBatchEdge>>(
-                    InboxErrors.OrderUnknownItem(parsed.ImportItemId?.Trim() is { Length: > 0 } id ? id : $"\"{parsed.Title.Trim()}\" has no id"));
-            }
-
-            foreach (var value in parsed.DependsOn ?? [])
-            {
-                if (ItemOf(value, batch) is not { } to)
-                {
-                    return Result.Failure<IReadOnlyList<InboxBatchEdge>>(InboxErrors.OrderUnknownItem(value.Trim()));
-                }
-
-                // An item's several entries all name the same item, and one
-                // waiting on itself is not an order.
-                var edge = new InboxBatchEdge(from, to);
-                if (from != to && !edges.Contains(edge)) edges.Add(edge);
-            }
-        }
-
-        return edges;
-    }
-
-    /// <summary>The batch item an <c>id:</c> or <c>after:</c> value names: the
-    /// item's guid, alone or with the <c>/repo</c> a batch writes for an item
-    /// with several repositories. Null for anything else.</summary>
-    private static Guid? ItemOf(string? value, HashSet<Guid> batch)
-    {
-        var trimmed = value?.Trim();
-        if (string.IsNullOrEmpty(trimmed)) return null;
-
-        var slash = trimmed.IndexOf('/', StringComparison.Ordinal);
-        var head = slash < 0 ? trimmed : trimmed[..slash];
-
-        return Guid.TryParse(head, out var id) && batch.Contains(id) ? id : null;
-    }
-
-    public async Task<Result> CommentOnTaskAsync(InboxMergeRequestDto request, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-
-        var commented = await tasks
-            .CommentAsync(
-                request.TaskId,
-                InboxEntryText.MergeComment(request),
-                DateOnly.FromDateTime(_clock.GetLocalNow().DateTime),
-                MergeUsageAction,
-                cancellationToken)
-            .ConfigureAwait(false);
-
-        return commented switch
-        {
-            Ok<TaskItemDto> => Result.Success(),
-            Error error => error,
-        };
-    }
-
     /// <summary>
     /// Undoing a route: every entry it made, deleted through Work's own delete —
     /// after all of them have been checked, so a started entry leaves every one in
@@ -447,84 +294,6 @@ internal sealed partial class InboxBacklogTarget(
 
         async Task<Result> DeletedAsync(List<TaskItemDto> deletable) =>
             await DeleteAsync(deletable, cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// Undoing Create plan with a project note: the entries, as
-    /// <see cref="DeleteRoutedTasksAsync(IReadOnlyList{Guid}, CancellationToken)"/>
-    /// deletes them, and the Roadmap Item the plan's <c>plan</c> entry laid out under
-    /// its tag — every check made before anything goes, so a failed check leaves
-    /// both; a stale delete midway leaves the Roadmap Item, for a retry to finish.
-    /// Untouched means the item still reads as that entry laid it out: its title and
-    /// repositories, medium priority, its one Knowledge Ref, no lane, link, notes or
-    /// dependency, its window still the importer's and neither pinned nor complete,
-    /// and no other node waiting on it. The keep-up projection moving an import's
-    /// window is not a person's edit; a person moving it clears the import's mark.
-    /// The project note is the person's file in their Brain and is never touched.
-    /// </summary>
-    public async Task<Result> DeleteRoutedPlanAsync(IReadOnlyList<Guid> taskIds, InboxLaidOutPlanDto plan, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(taskIds);
-        ArgumentNullException.ThrowIfNull(plan);
-
-        var present = await DeletableTasksAsync(taskIds, madeDone: false, cancellationToken).ConfigureAwait(false);
-        return present switch
-        {
-            Ok<List<TaskItemDto>>(var deletable) => await DeletedAsync(deletable).ConfigureAwait(false),
-            Error error => error,
-        };
-
-        async Task<Result> DeletedAsync(List<TaskItemDto> deletable)
-        {
-            IReadOnlyList<RoadmapItemDto> laidOut = [];
-            if (roadmap is not null)
-            {
-                var current = await roadmap.GetPlanAsync(cancellationToken).ConfigureAwait(false);
-                laidOut = [.. current.Items.Where(item => string.Equals(item.Tag, plan.PlanTag, StringComparison.OrdinalIgnoreCase))];
-
-                if (laidOut.FirstOrDefault(item => !AsLaidOut(item, plan, current)) is { } edited)
-                {
-                    return Result.Failure(InboxErrors.UndoPlanEdited(WhitespaceRun().Replace(edited.Title.Trim(), " ")));
-                }
-            }
-
-            var deleted = await DeleteAsync(deletable, cancellationToken).ConfigureAwait(false);
-            if (deleted is Error) return deleted;
-
-            foreach (var item in laidOut)
-            {
-                var removed = await roadmap!.RemoveItemAsync(item.Id, cancellationToken).ConfigureAwait(false);
-                if (removed is Error) return removed;
-            }
-
-            return Result.Success();
-        }
-    }
-
-    /// <summary>Whether a Roadmap Item still reads as Create plan's <c>plan</c>
-    /// entry laid it out — see <see cref="DeleteRoutedPlanAsync"/>. The title is
-    /// compared as <c>WithPlanEntry</c> writes the heading: whitespace runs as one
-    /// space, the tag standing in for a blank one.</summary>
-    internal static bool AsLaidOut(RoadmapItemDto item, InboxLaidOutPlanDto plan, RoadmapPlanDto current)
-    {
-        var heading = WhitespaceRun().Replace(plan.Title.Trim(), " ");
-        if (heading.Length == 0) heading = plan.PlanTag;
-
-        var repos = plan.RepoIds.Where(repo => !string.IsNullOrWhiteSpace(repo)).Select(repo => repo.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        return string.Equals(WhitespaceRun().Replace(item.Title.Trim(), " "), heading, StringComparison.Ordinal)
-            && item.Priority == PlanningPriority.Medium
-            && repos.SetEquals(item.RepositoryAliases)
-            && item.Knowledge.Count == 1
-            && string.IsNullOrWhiteSpace(item.Lane)
-            && item.TaskId is null
-            && string.IsNullOrWhiteSpace(item.Notes)
-            && item.DependsOn.Count == 0
-            && item.PlacedByImport is not null
-            && !item.EndPinned
-            && item.CompletedOn is null
-            && !current.Items.Any(other => other.DependsOn.Contains(item.Id))
-            && !current.Milestones.Any(milestone => milestone.DependsOn.Contains(item.Id));
     }
 
     /// <summary>The entries an undo may delete — those the backlog still lists —

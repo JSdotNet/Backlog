@@ -20,17 +20,6 @@ public static class DevbookFeatures
     /// </para></summary>
     public const string Search = "devbook-search";
 
-    /// <summary>Search the knowledge areas by what their chapters mean, beside
-    /// searching by their words.
-    /// <para>
-    /// Its own key rather than a second meaning for <see cref="Search"/>, because
-    /// the two are not one switch: retrieval by meaning needs an embedding model,
-    /// pins the database to whichever model produced its vectors, and is additive
-    /// — with it off, or with no vectors stored, search by words still answers.
-    /// Wired and making no live call yet.
-    /// </para></summary>
-    public const string SemanticSearch = "devbook-semantic-search";
-
     /// <summary>Offer Edit on a repository devbook chapter, which swaps the
     /// rendered chapter for its editor.
     /// <para>
@@ -57,6 +46,17 @@ public static class DevbookFeatures
     /// fields a block states — related, sync — are not status and stay drawn.
     /// </para></summary>
     public const string Status = "devbook-status";
+
+    /// <summary>Read a bounded context's features, requirements and journeys as one
+    /// graph: one Behaviour row per context in the Domain menu in place of its
+    /// Features and Requirements rows
+    /// (<c>.devbook/domain/devbook/context.md#behaviour-view</c>).
+    /// <para>
+    /// A devbook key by the same rule as its neighbours: what it switches is a way
+    /// of reading the Domain area. Its own key, never the retired
+    /// <c>devbook-domain-view</c>, whose string a settings file may still hold.
+    /// </para></summary>
+    public const string BehaviourView = "behaviour-view";
 
     /// <summary>Map the Brain and every registered devbook as brains in one
     /// full-window atlas (<c>.devbook/domain/brain/context.md#lobes-atlas</c>).

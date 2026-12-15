@@ -131,6 +131,29 @@ public sealed class SessionsPaneDetailTests
     }
 
     [Fact]
+    public void The_filter_hides_the_pressed_row()
+    {
+        // Given the reader pressed a finished session's row under All
+        using var context = Context([Claude, Copilot with { State = AgentSessionState.Finished, LastActivityAt = Noon.AddDays(-1) }], []);
+        var pane = context.Render<SessionsPane>();
+        pane.WaitForElement("[data-testid='sessions-view-all']").Click();
+        SessionsPaneTests.Pick(pane, "Copilot/0012e2c7");
+        pane.WaitForAssertion(() =>
+            Assert.Equal("Copilot/0012e2c7", pane.Find("[data-testid='sessions-detail']").GetAttribute("data-row-key")));
+
+        // When the reader switches Show to Live
+        pane.Find("[data-testid='sessions-view-live']").Click();
+
+        // Then the detail panel shows the first row Live draws
+        pane.WaitForAssertion(() =>
+        {
+            var first = pane.FindAll("[data-testid='sessions-row']")[0].GetAttribute("data-row-key");
+            Assert.Equal("Claude/5905cf2d", first);
+            Assert.Equal(first, pane.Find("[data-testid='sessions-detail']").GetAttribute("data-row-key"));
+        });
+    }
+
+    [Fact]
     public void Live_carries_how_many_rows_it_would_show_under_the_other_filters()
     {
         using var context = Context([Claude, Copilot with { State = AgentSessionState.Finished, LastActivityAt = Noon.AddDays(-1) }], []);

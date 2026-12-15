@@ -23,7 +23,7 @@ namespace Backlog.Infrastructure;
 /// </para>
 /// </summary>
 /// <remarks>
-/// Compiled into the Claude, Azure Foundry, file-system, Sync and spec-manager adapters as a linked
+/// Compiled into the Claude, Events, file-system, Sync and spec-manager adapters as a linked
 /// <c>Compile</c> item, the way <see cref="SecretEnvelope"/> and <c>IsoTimestamps</c>
 /// are: those adapters share no project this one could live in without a new reference.
 /// </remarks>

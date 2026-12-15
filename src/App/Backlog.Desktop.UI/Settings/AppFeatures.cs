@@ -50,9 +50,6 @@ namespace Backlog.Desktop.UI.Shell;
 /// </summary>
 public static class AppFeatures
 {
-    /// <summary>The assistant panel in the app chrome.</summary>
-    public const string AiAssistant = "ai-assistant";
-
     /// <summary>The AI usage report on the settings screen.</summary>
     public const string UsageMetrics = "usage-metrics";
 
@@ -82,12 +79,6 @@ public static class AppFeatures
             EnabledByDefault: false,
             Status: AppFeatureStatus.Dev),
         new(
-            DevbookFeatures.SemanticSearch,
-            "Devbook search by meaning",
-            "Also find chapters that mean what you asked even when they do not use your words, beside the search that matches the words themselves. Needs a devbook database built with an embedding model; without one, searching by words still answers.",
-            EnabledByDefault: false,
-            Status: AppFeatureStatus.Dev),
-        new(
             DevbookFeatures.Editing,
             "Devbook editing",
             "Offer Edit on a repository devbook chapter, to rewrite it in place. Off, the chapter reads only and its file header shows no Edit control. Brain notes stay editable either way.",
@@ -97,6 +88,11 @@ public static class AppFeatures
             "Devbook status",
             "Show the status every devbook file and each of its chapters state, Brain notes included, beside the file's name and beside each heading, with who signed it off. Off, no status or decision state is shown there; a chapter's other fields still are, and the AI loop's usage pills and the atlas badges are not affected.",
             EnabledByDefault: false),
+        new(
+            DevbookFeatures.BehaviourView,
+            "Behaviour view",
+            "Read a domain context's features, requirements and journeys as one graph: one Behaviour row per context replaces its Features and Requirements rows, and opens a page you can read from any of the three, each with how far its proof reached. Off, the Features and Requirements rows stay as they are.",
+            Status: AppFeatureStatus.Beta),
         new(
             DevPcFeatures.SystemTools,
             "System tools",
@@ -154,12 +150,6 @@ public static class AppFeatures
             AppFeatureKeys.CopilotCli,
             "Copilot CLI",
             "Start GitHub Copilot CLI from Backlog workflows.",
-            Status: AppFeatureStatus.Dev,
-            Group: AppFeatureGroup.CrossCutting),
-        new(
-            AiAssistant,
-            "AI assistant",
-            "Ask questions about visible task content through Azure Foundry.",
             Status: AppFeatureStatus.Dev,
             Group: AppFeatureGroup.CrossCutting),
         new(

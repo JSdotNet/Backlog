@@ -74,7 +74,7 @@ public sealed class BrainRuleProofs
         Assert.Equal(BrainLife.Personal, BrainLife.Of(" personal ", "Werk/idea.md", [new BrainLensFolder("Werk", BrainLife.Work)]));
     }
 
-    [ProofFact("brain.cross-linking.only-the-two-lists-change")]
+    [ProofFact("brain.cross-linking.only-the-tasks-list-changes")]
     public void An_append_keeps_every_other_line_ending_as_it_was()
     {
         const string text = "# Idea\r\n\n```meta\r\ntasks: [a1]\nstatus: draft\r\n```\nBody\r\n";
@@ -90,7 +90,7 @@ public sealed class BrainRuleProofs
     {
         var flow = BrainNoteLinks.Append(Note, BrainLinkField.Tasks, "A1");
         var block = BrainNoteLinks.Append(
-            "# Idea\n\n```meta\nroadmap:\n  - +sync\n```\n", BrainLinkField.Roadmap, "+sync");
+            "# Idea\n\n```meta\ntasks:\n  - c3\n```\n", BrainLinkField.Tasks, "c3");
 
         Assert.Equal(BrainLinkOutcome.AlreadyPresent, flow.Outcome);
         Assert.Equal(Note, flow.Text);

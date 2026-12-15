@@ -1,5 +1,3 @@
-using System.Buffers.Binary;
-
 using Backlog.Modules.Devbook.Abstractions;
 
 using Microsoft.Data.Sqlite;
@@ -9,7 +7,7 @@ using Backlog.Modules.Devbook.Contracts.Database;
 namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 
 /// <summary>
-/// A corpus with words worth searching for and vectors worth ranking, built
+/// A corpus with words worth searching for, built
 /// through the writer's own DDL.
 ///
 /// <para>Separate from <see cref="DevbookCorpus"/> rather than an extension of
@@ -39,8 +37,6 @@ internal static class DevbookRetrievalCorpus
     /// the writer would index for it — the fence gone — which is the only reason
     /// an excerpt taken from it reads as prose.</summary>
     public const string FencedPath = ".domain/devbook/naming.md";
-
-    public const string Model = "text-embedding-3-small";
 
     /// <summary>Creates the database and fills <c>chapter</c> and the external-content
     /// <c>chapter_fts</c> over it. Nothing else: retrieval reads those two tables and
@@ -77,71 +73,6 @@ internal static class DevbookRetrievalCorpus
 
         SqliteConnection.ClearPool(connection);
         connection.Close();
-    }
-
-    /// <summary>Records a vector against a chapter, as the semantic tier would.
-    /// <paramref name="model"/> is a parameter because "a vector some other model
-    /// produced" is the case the reader has to ignore.</summary>
-    public static void Embed(string databasePath, string chapterPath, string model, params float[] vector)
-    {
-        using var connection = DevbookSchemaSource.OpenForWriting(databasePath);
-
-        using var command = connection.CreateCommand();
-        command.CommandText = """
-            INSERT OR REPLACE INTO chapter_embedding (content_hash, model, dimensions, vector)
-            SELECT content_hash, $model, $dimensions, $vector FROM chapter WHERE path = $path
-            """;
-        command.Parameters.AddWithValue("$model", model);
-        command.Parameters.AddWithValue("$dimensions", vector.Length);
-        command.Parameters.AddWithValue("$vector", Encode(vector));
-        command.Parameters.AddWithValue("$path", chapterPath);
-
-        Assert.Equal(1, command.ExecuteNonQuery());
-
-        SqliteConnection.ClearPool(connection);
-        connection.Close();
-    }
-
-    /// <summary>Writes a blob that is deliberately not <paramref name="dimensions"/>
-    /// floats long, which is the shape a truncated or half-written row has.</summary>
-    public static void EmbedMalformed(string databasePath, string chapterPath, string model, int dimensions, byte[] bytes)
-    {
-        using var connection = DevbookSchemaSource.OpenForWriting(databasePath);
-
-        using var command = connection.CreateCommand();
-        command.CommandText = """
-            INSERT OR REPLACE INTO chapter_embedding (content_hash, model, dimensions, vector)
-            SELECT content_hash, $model, $dimensions, $vector FROM chapter WHERE path = $path
-            """;
-        command.Parameters.AddWithValue("$model", model);
-        command.Parameters.AddWithValue("$dimensions", dimensions);
-        command.Parameters.AddWithValue("$vector", bytes);
-        command.Parameters.AddWithValue("$path", chapterPath);
-
-        Assert.Equal(1, command.ExecuteNonQuery());
-
-        SqliteConnection.ClearPool(connection);
-        connection.Close();
-    }
-
-    /// <summary>
-    /// The wire format: little-endian IEEE-754 singles, packed, no header.
-    ///
-    /// <para>Written here rather than taken from the reader, so the round-trip
-    /// asserts an agreement instead of asserting that one implementation is
-    /// self-consistent. It is why the layout is written down in
-    /// <c>tools/devbook/devbook-schema.mjs</c> beside the table.</para>
-    /// </summary>
-    public static byte[] Encode(params float[] vector)
-    {
-        var bytes = new byte[vector.Length * sizeof(float)];
-
-        for (var index = 0; index < vector.Length; index++)
-        {
-            BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan(index * sizeof(float)), vector[index]);
-        }
-
-        return bytes;
     }
 
     private static void Chapter(

@@ -394,8 +394,7 @@ public sealed class TrackerTools(
         var version = expectedUpdatedAt
             ?? await entries.GetUpdatedAtAsync(id, cancellationToken).ConfigureAwait(false);
 
-        // Written through the one comment rule Tasks publishes, which the
-        // Inbox's "merge into a task" writes through as well.
+        // Written through the one comment rule Tasks publishes.
         var commented = await entries
             .CommentAsync(id, text, DateOnly.FromDateTime(_clock.GetLocalNow().DateTime), CommentUsageAction, version, cancellationToken)
             .ConfigureAwait(false);

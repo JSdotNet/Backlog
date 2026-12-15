@@ -44,7 +44,6 @@ public sealed partial class DevbookModuleRegistrationTests
         "TechnologyDevbookService",
         "DevbookAtlasService",
         "IDevbookSearch",
-        "IDevbookVectorSearch",
         "InstructionSourceDiscovery",
         "DevbookMenu",
         "DevbookCopilotCli",

@@ -29,7 +29,8 @@ ADR 0026 stands, and so does ADR 0027.
 > **Amended 2026-11-11 by
 > [ADR 0052](0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md)
 > (proposed).** [§3](#3-the-planning-fields-stay-devbooks): the Brain's link
-> writer may append a Roadmap Tag to a note's `roadmap` list.
+> writer may append a Roadmap Tag to a note's `roadmap` list (none does since
+> ADR 0083).
 > [§4](#4-links-stay-one-way-and-neighbours-follow-the-brain): the app writes a
 > note's task and plan links into the note. The `repo:` link stays one way.
 
@@ -113,9 +114,9 @@ hook Devbook offers, and Devbook knows no PARA, area or capture.
 
 `effort` and the `roadmap` list are fields any devbook chapter may carry. Devbook
 registers them, and a Brain note carries them as any chapter does. They move from
-the Knowledge Note to Devbook's shared value objects. Since ADR 0052 the Brain's
-link writer may append a Roadmap Tag to a note's `roadmap` list. The field stays
-Devbook's.
+the Knowledge Note to Devbook's shared value objects. ADR 0052 let the Brain's
+link writer append a Roadmap Tag to a note's `roadmap` list; since ADR 0083 it
+writes none. The field stays Devbook's.
 
 ### 4. Links stay one way, and neighbours follow the Brain
 
@@ -126,8 +127,8 @@ The `repo:` link is a one-way reference from the Brain into Devbook. The Inbox's
 **To Brain** route and the Tasks partnership now name the Brain, not Devbook.
 
 Since ADR 0052 the app writes a note's links to tasks and plans into the note.
-When it makes a task or plan from the note, the Brain's link writer appends the
-task id or Roadmap Tag to the note's lists.
+When it makes a task from the note, the Brain's link writer appends the task id to
+the note's `tasks` list.
 
 ## Consequences
 

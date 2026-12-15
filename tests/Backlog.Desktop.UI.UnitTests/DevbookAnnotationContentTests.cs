@@ -1,7 +1,6 @@
 using System.Text.RegularExpressions;
 
 using Backlog.Infrastructure.GitHub;
-using Backlog.SharedKernel.Ai;
 using Backlog.Tests;
 
 using Bunit;
@@ -13,9 +12,8 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// <summary>
 /// A devbook <c>annotation</c> fence is not chapter content
 /// (<c>devbook-annotations.md</c>): the older block readers in the Devbook panels
-/// hand it to the review-note renderer or step over it whole, never read it as
-/// prose, a section's excerpt or a diagram, and the Ask AI source cuts it — and
-/// the review triad — out of what it sends a model.
+/// hand it to the review-note renderer or step over it whole, and never read it as
+/// prose, a section's excerpt or a diagram.
 ///
 /// <para>The notes are the rule's own examples, read out of the vendored copy, and
 /// one built from them whose body quotes a code sample: the case a reader closing
@@ -178,70 +176,6 @@ flowchart LR
         Assert.Equal("Where it runs.", chapter.Summary);
     }
 
-    [Fact]
-    public async Task Ask_AI_sends_the_chapter_without_its_notes_or_its_review_triad()
-    {
-        var chapter = $"""
-# Context and scope
-
-```meta
-status: accepted
-review: requested
-reviewer: jobsc
-review-at: 2026-09-02
-related: [".arc42/01-introduction-and-goals.md"]
-```
-
-The system in its surroundings.
-
-{FullThread}
-
-{NoteWithCodeSample()}
-
-The sync service beside it.
-
-```csharp
-var kept = true;
-```
-""";
-        var (folders, alias) = Folder(chapter);
-        var open = new DevbookOpenChapter();
-        open.Set(alias, "arc42", "03-context-and-scope.md");
-
-        var content = await new DevbookAiContentSource(new NoSearch(), folders, open)
-            .ComposeAsync(new AiContentRequest("sync", 6000), TestContext.Current.CancellationToken);
-
-        Assert.DoesNotContain("annotation", content.Body, StringComparison.Ordinal);
-        Assert.DoesNotContain("one indexed range read", content.Body, StringComparison.Ordinal);
-        Assert.DoesNotContain(SampleLead, content.Body, StringComparison.Ordinal);
-        Assert.DoesNotContain(SampleTail, content.Body, StringComparison.Ordinal);
-        Assert.DoesNotContain("review", content.Body, StringComparison.Ordinal);
-
-        // Everything else is the chapter and stays: the status, the relations,
-        // the prose on both sides of the notes, and a listing that is not a note.
-        Assert.Contains("status: accepted", content.Body, StringComparison.Ordinal);
-        Assert.Contains("related: [\".arc42/01-introduction-and-goals.md\"]", content.Body, StringComparison.Ordinal);
-        Assert.Contains("The system in its surroundings.", content.Body, StringComparison.Ordinal);
-        Assert.Contains("The sync service beside it.", content.Body, StringComparison.Ordinal);
-        Assert.Contains("```csharp\nvar kept = true;\n```", content.Body, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void The_context_cut_leaves_a_chapter_without_notes_as_it_was()
-    {
-        const string chapter = "# Decisions\n\n```meta\nstatus: accepted\n```\n\nWhy the index is a generated database.\n";
-
-        Assert.Equal(chapter, DevbookAiContentSource.ForContext(chapter));
-    }
-
-    [Fact]
-    public void The_context_cut_takes_a_list_valued_review_field_with_its_continuation_lines()
-    {
-        const string chapter = "```meta\nstatus: active\nreviewer:\n  - jobsc\n  - claude\nrelated: [a]\n```\n";
-
-        Assert.Equal("```meta\nstatus: active\nrelated: [a]\n```\n", DevbookAiContentSource.ForContext(chapter));
-    }
-
     private void WriteContextMap(string markdown)
     {
         Directory.CreateDirectory(_temp.Combine(".domain"));
@@ -262,33 +196,5 @@ var kept = true;
         return view;
     }
 
-    private (IDevbookFolderSource Folders, string Alias) Folder(string chapter)
-    {
-        Directory.CreateDirectory(_temp.Combine(".arc42"));
-        File.WriteAllText(_temp.Combine(".arc42", "03-context-and-scope.md"), chapter);
-
-        var settings = new WorkspaceSettingsStore(_temp.Combine("store"));
-        var gitHub = new GitHubSettingsStore(_temp.Combine("github", "github.json"));
-        var (repositories, errors) = GitHubSettings.ParseText("backlog = JSdotNet/Backlog");
-        Assert.Empty(errors);
-
-        var repository = Assert.Single(repositories) with
-        {
-            CloneDirectory = _temp.Path,
-            DevbookFolders = DevbookFolderSetting.Defaults()
-        };
-        Assert.Null(gitHub.SetRepositories([repository]));
-
-        return (new DevbookFolderSource(gitHub, settings), repository.Alias);
-    }
-
     public void Dispose() => _temp.Dispose();
-
-    /// <summary>An index with nothing in it, so the body is the open chapter
-    /// alone.</summary>
-    private sealed class NoSearch : IDevbookSearch
-    {
-        public DevbookSearchAnswer Search(string? query, string? repositoryAlias = null, string? scope = null, int limit = 30) =>
-            DevbookSearchAnswer.For([]);
-    }
 }

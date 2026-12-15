@@ -2,7 +2,6 @@ extern alias DesktopHarness;
 
 using System.Text.RegularExpressions;
 
-using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Modules.Events.Adapters.AzureMaps;
 using Backlog.Infrastructure.Claude;
 using Backlog.Modules.Devbook.Contracts.Database;
@@ -65,7 +64,6 @@ public class HarnessIsolationTests
             services.GetRequiredService<ShellNavigationStore>().SettingsPath,
             services.GetRequiredService<PullRequestPinsStore>().SettingsPath,
             services.GetRequiredService<ClaudeSettingsStore>().SettingsPath,
-            services.GetRequiredService<AzureFoundrySettingsStore>().SettingsPath,
             services.GetRequiredService<AzureMapsSettingsStore>().SettingsPath,
             services.GetRequiredService<SyncServiceSettingsStore>().SettingsPath,
             // Registered by its port alone, and a database file rather than settings.

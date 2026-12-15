@@ -2,6 +2,7 @@ using AngleSharp.Dom;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
 using Bunit;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Devbook.Adapters.FileSystem;
 using Backlog.SharedKernel.Devbook;
@@ -113,6 +114,97 @@ public sealed class DevbookPaneChapterNavigationTests : IDisposable
         // Back on Domain the menu is the pane's again.
         await component.InvokeAsync(() => component.Find("#tab-domain").Click());
         component.WaitForAssertion(() => Assert.Single(component.FindAll(".devbook-stack__menu-column")));
+    }
+
+    /// <summary>
+    /// The menu's titles ended in an ellipsis at a fixed 16rem, so the body is the
+    /// library's split: the menu the fixed pane at the start, the section beside it,
+    /// and between them a separator the reader can drag or step from the keyboard.
+    /// </summary>
+    [Fact]
+    public async Task With_the_menu_the_body_is_a_split_whose_separator_sits_between_the_menu_and_the_section()
+    {
+        await using var harness = CreateHarness();
+
+        var component = harness.Render();
+        component.WaitForAssertion(() => Assert.Single(component.FindAll(".devbook-stack__menu-column")));
+
+        var body = component.Find(".devbook-stack__body");
+        Assert.Contains("split-pane", body.ClassList);
+        Assert.DoesNotContain("devbook-stack__body--without-menu", body.ClassList);
+        Assert.Equal("start", body.GetAttribute("data-pane-anchor"));
+
+        // The body's own three children, in the order a reader meets them: the
+        // menu, the edge, the section.
+        var parts = body.Children.ToList();
+        Assert.Equal(3, parts.Count);
+        var (start, separator, end) = (parts[0], parts[1], parts[2]);
+        Assert.Contains("split-pane__start", start.ClassList);
+        Assert.Contains("split-pane__end", end.ClassList);
+
+        Assert.Equal("devbook-menu-split-handle", separator.GetAttribute("data-testid"));
+        Assert.Equal("separator", separator.GetAttribute("role"));
+        Assert.Equal("Devbook menu width", separator.GetAttribute("aria-label"));
+        Assert.Equal("16", separator.GetAttribute("aria-valuenow"));
+        Assert.Equal("10", separator.GetAttribute("aria-valuemin"));
+
+        Assert.Contains(start.Children, child => child.ClassList.Contains("devbook-stack__menu-column"));
+        Assert.Contains(end.Children, child => child.ClassList.Contains("devbook-stack__section"));
+    }
+
+    /// <summary>
+    /// The width the reader set is the pane's, not the render's: it survives a
+    /// re-render, a chapter picked from the menu and a trip to a section that has
+    /// no menu and back.
+    /// </summary>
+    [Fact]
+    public async Task The_menu_width_set_from_the_keyboard_holds_across_renders_and_section_switches()
+    {
+        await using var harness = CreateHarness();
+
+        var component = harness.Render();
+        component.WaitForAssertion(() => Assert.Single(component.FindAll(".devbook-stack__menu-column")));
+
+        await component.InvokeAsync(() => MenuSeparator(component).KeyDown(new KeyboardEventArgs { Key = "ArrowRight" }));
+        Assert.Equal("18", MenuSeparator(component).GetAttribute("aria-valuenow"));
+
+        component.Render();
+        Assert.Equal("18", MenuSeparator(component).GetAttribute("aria-valuenow"));
+
+        await ClickMenuItemAsync(component, "Context Map");
+        component.WaitForAssertion(() => Assert.Equal(".domain/context-map.md", ChapterPath(component)));
+        Assert.Equal("18", MenuSeparator(component).GetAttribute("aria-valuenow"));
+
+        await component.InvokeAsync(() => component.Find("#tab-arc42").Click());
+        component.WaitForAssertion(() => Assert.Empty(component.FindAll(".devbook-stack__menu-column")));
+        await component.InvokeAsync(() => component.Find("#tab-domain").Click());
+        component.WaitForAssertion(() => Assert.Single(component.FindAll(".devbook-stack__menu-column")));
+
+        Assert.Equal("18", MenuSeparator(component).GetAttribute("aria-valuenow"));
+    }
+
+    /// <summary>
+    /// A section with no menu keeps the one body: the same split, its start pane
+    /// empty and marked so the stylesheet folds it away with the separator, and the
+    /// section panels where they were, so the strip built from them stays.
+    /// </summary>
+    [Fact]
+    public async Task Without_the_menu_the_split_holds_the_sections_and_no_menu()
+    {
+        await using var harness = CreateHarness();
+
+        var component = harness.Render();
+        component.WaitForAssertion(() => Assert.Single(component.FindAll(".devbook-stack__menu-column")));
+
+        await component.InvokeAsync(() => component.Find("#tab-arc42").Click());
+        component.WaitForAssertion(() => Assert.Single(component.FindAll(".devbook-stack__body--without-menu")));
+
+        var body = component.Find(".devbook-stack__body");
+        Assert.Contains("split-pane", body.ClassList);
+        var parts = body.Children.ToList();
+        Assert.Empty(parts.Single(part => part.ClassList.Contains("split-pane__start")).Children);
+        Assert.Contains(parts.Single(part => part.ClassList.Contains("split-pane__end")).Children, child => child.ClassList.Contains("devbook-stack__section"));
+        Assert.Single(component.FindAll("[role='tab']#tab-domain"));
     }
 
     [Fact]
@@ -543,6 +635,11 @@ public sealed class DevbookPaneChapterNavigationTests : IDisposable
         WaitForChapter(component, ".arc42/03-context-and-scope.md", "The system in its surroundings");
     }
 
+    /// <summary>The edge between the menu and the section, by the test id the
+    /// pane gives it.</summary>
+    private static IElement MenuSeparator(IRenderedComponent<DevbookPane> component) =>
+        component.Find("[data-testid='devbook-menu-split-handle']");
+
     private static Task ClickMenuItemAsync(IRenderedComponent<DevbookPane> component, string label) =>
         component.InvokeAsync(() => component.FindAll(".devbook-menu__item")
             .Single(item => string.Equals(item.QuerySelector(".devbook-menu__label")?.TextContent.Trim(), label, StringComparison.Ordinal))
@@ -634,9 +731,6 @@ public sealed class DevbookPaneChapterNavigationTests : IDisposable
         context.Services.AddSingleton<DevbookChapterWriter>();
         context.Services.AddSingleton<DevbookMenu>();
         context.Services.AddSingleton<DevbookScope>();
-        // The pane publishes its open chapter here for the Ask AI source; a pane
-        // rendered without it would fail on inject, as the application hosts would.
-        context.Services.AddScoped<DevbookOpenChapter>();
         context.Services.AddSingleton<ILocalGitRepositoryService, LocalGitRepositoryService>();
         context.Services.AddSingleton<DevbookUpdateService>();
         context.Services.AddSingleton<IGitHubBranchCatalog>(new StubBranchCatalog());

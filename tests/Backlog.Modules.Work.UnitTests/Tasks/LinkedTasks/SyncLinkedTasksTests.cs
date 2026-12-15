@@ -512,47 +512,86 @@ public sealed class SyncLinkedTasksTests
 
     /// <summary>A product with no status flagged as work reads every status after the
     /// first as Active. The target's map names the status a source status becomes,
-    /// by the source's own name, in any case and with any spacing.</summary>
+    /// by the source's own name, in any case and with any spacing. Requirement "A
+    /// mapped status name gives its mapped status", .devbook/domain/work/requirements.task.md.</summary>
     [Fact]
-    public async Task The_target_s_status_map_decides_the_status_a_new_task_gets()
+    public async Task A_refined_item_on_a_product_with_no_work_status()
     {
+        // Given a product whose status "Verfijnd" normalises to Active, and whose
+        // status map gives "verfijnd" the status Ready
         MapStatuses(new() { [" verfijnd "] = EntryStatus.Ready });
-        _connector.Items.Add(Item("I_1", NormalisedSourceState.Active) with { SourceStateName = "Verfijnd" });
 
+        // When the sync brings in a new item in "Verfijnd"
+        _connector.Items.Add(Item("I_1", NormalisedSourceState.Active) with { SourceStateName = "Verfijnd" });
         await SyncAsync();
 
+        // Then the item's task is Ready, not In progress
         var task = Assert.Single(_tasks.Entries.Values);
         Assert.Equal(EntryStatus.Ready, task.Status);
         Assert.Null(task.StartedOn);
     }
 
+    /// <summary>Requirement "An unmapped status name takes the fixed map",
+    /// .devbook/domain/work/requirements.task.md.</summary>
     [Fact]
-    public async Task A_status_name_the_map_does_not_have_takes_the_fixed_map()
+    public async Task A_status_the_person_left_on_Default()
     {
+        // Given a product whose status map holds "Verfijnd" only, and whose status
+        // "In ontwikkeling" normalises to Active
         MapStatuses(new() { ["Verfijnd"] = EntryStatus.Ready });
-        _connector.Items.Add(Item("I_1", NormalisedSourceState.Active) with { SourceStateName = "In ontwikkeling" });
 
+        // When the sync brings in a new item in "In ontwikkeling"
+        _connector.Items.Add(Item("I_1", NormalisedSourceState.Active) with { SourceStateName = "In ontwikkeling" });
         await SyncAsync();
 
+        // Then the item's task is In progress
         Assert.Equal(EntryStatus.InProgress, Assert.Single(_tasks.Entries.Values).Status);
     }
 
     /// <summary>Two statuses with one normalised state are still two places at the
-    /// source when the map tells them apart: a move between them moves the task.</summary>
+    /// source when the map tells them apart: a move between them moves the task.
+    /// Requirement "A move the map tells apart moves the task",
+    /// .devbook/domain/work/requirements.task.md.</summary>
     [Fact]
-    public async Task A_move_between_two_statuses_the_map_tells_apart_moves_the_task()
+    public async Task From_refined_to_in_development()
     {
+        // Given a Ready linked task whose item is in "Verfijnd", its map mapping
+        // "Verfijnd" to Ready and not "In ontwikkeling", both normalising to Active
         MapStatuses(new() { ["Verfijnd"] = EntryStatus.Ready });
         _connector.Items.Add(Item("I_1", NormalisedSourceState.Active) with { SourceStateName = "Verfijnd" });
         await SyncAsync();
         var task = Assert.Single(_tasks.Entries.Values);
         Assert.Equal(EntryStatus.Ready, task.Status);
 
+        // When the item moves to "In ontwikkeling" and the sync runs
         _connector.Items[0] = Item("I_1", NormalisedSourceState.Active) with { SourceStateName = "In ontwikkeling", UpdatedAt = Now };
         await SyncAsync();
 
+        // Then the task is In progress
         Assert.Equal(EntryStatus.InProgress, task.Status);
         Assert.Equal(Today, task.StartedOn);
+    }
+
+    /// <summary>Requirement "A task finished here stays Done",
+    /// .devbook/domain/work/requirements.task.md.</summary>
+    [Fact]
+    public async Task Finished_here_while_the_item_is_refined()
+    {
+        // Given a linked task whose status map gives "Verfijnd" the status Ready, its
+        // item in "Verfijnd", and the person marks the task Done
+        MapStatuses(new() { ["Verfijnd"] = EntryStatus.Ready });
+        _connector.Items.Add(Item("I_1", NormalisedSourceState.Active) with { SourceStateName = "Verfijnd" });
+        await SyncAsync();
+        var task = Assert.Single(_tasks.Entries.Values);
+        task.ChangeStatus(EntryStatus.InProgress, Today);
+        task.ChangeStatus(EntryStatus.Done, Today);
+
+        // When the sync runs
+        await SyncAsync();
+
+        // Then the task is still Done, flagged done here and open at the source
+        Assert.Equal(EntryStatus.Done, task.Status);
+        Assert.True(task.SourceRef!.HasFlag(LinkedTaskFlags.DoneLocally));
     }
 
     /// <summary>A task the person finished stays finished through a move the map
@@ -601,19 +640,24 @@ public sealed class SyncLinkedTasksTests
 
     /// <summary>A map edit is not a move at the source: an item that did not move
     /// keeps its task where it is, and the sync stays quiet. The new map is read
-    /// on the item's next move.</summary>
+    /// on the item's next move. Requirement "An edit to the status map moves no task",
+    /// .devbook/domain/work/requirements.task.md.</summary>
     [Fact]
-    public async Task A_map_edit_alone_leaves_an_unmoved_item_s_task_where_it_is()
+    public async Task Mapping_a_status_that_tasks_are_already_in()
     {
+        // Given an In progress linked task whose item is in "Verfijnd", and the person
+        // maps "Verfijnd" to Ready
         _connector.Items.Add(Item("I_1", NormalisedSourceState.Active) with { SourceStateName = "Verfijnd" });
         await SyncAsync();
         var task = Assert.Single(_tasks.Entries.Values);
         Assert.Equal(EntryStatus.InProgress, task.Status);
         var writes = _tasks.Writes;
-
         MapStatuses(new() { ["Verfijnd"] = EntryStatus.Ready });
+
+        // When the sync runs and the item has not moved
         var summary = await SyncAsync();
 
+        // Then the task is still In progress
         Assert.Equal(EntryStatus.InProgress, task.Status);
         Assert.Equal(1, summary.Unchanged);
         Assert.Equal(writes, _tasks.Writes);
@@ -638,36 +682,48 @@ public sealed class SyncLinkedTasksTests
 
     /// <summary>A Done the map gives for an open status is the source's word, not
     /// the person's finish: the task is not flagged done here and open there, and
-    /// the source moving the item on moves the task out of Done.</summary>
+    /// the source moving the item on moves the task out of Done. Requirement "A Done
+    /// the map gives follows the source", .devbook/domain/work/requirements.task.md.</summary>
     [Fact]
-    public async Task A_done_the_map_gives_is_the_source_s_and_follows_its_next_move()
+    public async Task A_status_mapped_to_Done_then_reopened()
     {
-        MapStatuses(new() { ["Released"] = EntryStatus.Done });
-        _connector.Items.Add(Item("I_1", NormalisedSourceState.Active) with { SourceStateName = "Released" });
+        // Given a linked task Done because its status map gives "Opgeleverd" the status Done
+        MapStatuses(new() { ["Opgeleverd"] = EntryStatus.Done });
+        _connector.Items.Add(Item("I_1", NormalisedSourceState.Active) with { SourceStateName = "Opgeleverd" });
         await SyncAsync();
-
         var task = Assert.Single(_tasks.Entries.Values);
         Assert.Equal(EntryStatus.Done, task.Status);
-        Assert.False(task.SourceRef!.HasFlag(LinkedTaskFlags.DoneLocally));
 
-        _connector.Items[0] = Item("I_1", NormalisedSourceState.Active) with { SourceStateName = "Review", UpdatedAt = Now };
+        // When the item moves back to "In ontwikkeling" and the sync runs
+        _connector.Items[0] = Item("I_1", NormalisedSourceState.Active) with { SourceStateName = "In ontwikkeling", UpdatedAt = Now };
         await SyncAsync();
 
+        // Then the task is In progress and carries no done-locally flag
         Assert.Equal(EntryStatus.InProgress, task.Status);
+        Assert.False(task.SourceRef!.HasFlag(LinkedTaskFlags.DoneLocally));
     }
 
     /// <summary>A dropped item is closed whatever status it was closed in: the map
     /// names what a status means while the item is in it, and an archived item is
-    /// in none.</summary>
+    /// in none. Requirement "A dropped item is archived whatever the map holds",
+    /// .devbook/domain/work/requirements.task.md.</summary>
     [Fact]
-    public async Task A_dropped_item_is_archived_whatever_its_status_name_maps_to()
+    public async Task An_archived_item_keeps_its_last_status_name()
     {
+        // Given a linked task whose target's status map gives "Verfijnd" the status Ready,
+        // and its item archived at the source while still named "Verfijnd"
         MapStatuses(new() { ["Verfijnd"] = EntryStatus.Ready });
-        _connector.Items.Add(Item("I_1", NormalisedSourceState.Dropped) with { SourceStateName = "Verfijnd" });
+        _connector.Items.Add(Item("I_1", NormalisedSourceState.Active) with { SourceStateName = "Verfijnd" });
+        await SyncAsync();
+        var task = Assert.Single(_tasks.Entries.Values);
+        Assert.Equal(EntryStatus.Ready, task.Status);
+        _connector.Items[0] = Item("I_1", NormalisedSourceState.Dropped) with { SourceStateName = "Verfijnd", UpdatedAt = Now };
 
+        // When the sync runs
         await SyncAsync();
 
-        Assert.Equal(EntryStatus.Archived, Assert.Single(_tasks.Entries.Values).Status);
+        // Then the task is Archived
+        Assert.Equal(EntryStatus.Archived, task.Status);
     }
 
     // --- What the person did stands ------------------------------------------------
@@ -1241,22 +1297,8 @@ public sealed class SyncLinkedTasksTests
 
     // --- The repository a linked task is filed under ---------------------------------
 
-    /// <summary>A source whose targets are repositories files each new task under its
-    /// repository, spelled the way the registry spells it, so the row does not read
-    /// "No repo".</summary>
-    [Fact]
-    public async Task A_task_from_a_repository_is_filed_under_that_repository_as_the_registry_spells_it()
-    {
-        _connector.Capabilities = new(TargetIsRepository: true);
-        var targets = new InMemoryConnectedTargets(new ConnectedTarget(StubTaskConnector.Id, "jsdotnet/backlog"));
-        var registry = new FakeRepositoryDirectory([new TasksRepositoryRef("backlog", "JSdotNet", "Backlog")]);
-        _connector.Items.Add(Item("I_1"));
-
-        await Handler(targets: targets, repositories: registry)
-            .Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, "jsdotnet/backlog"), TestContext.Current.CancellationToken);
-
-        Assert.Equal(["JSdotNet/Backlog"], Assert.Single(_tasks.Entries.Values).RepoIds);
-    }
+    // A source whose targets are repositories, with no repository set on the target:
+    // LinkedTaskFilingByTargetTests.
 
     [Fact]
     public async Task A_repository_the_registry_does_not_know_is_filed_as_the_target_names_it()
@@ -1305,59 +1347,88 @@ public sealed class SyncLinkedTasksTests
         Assert.Equal(["someone/elsewhere"], task.RepoIds);
     }
 
-    [Fact]
-    public async Task A_task_from_a_source_whose_targets_are_not_repositories_is_filed_under_none()
-    {
-        _connector.Items.Add(Item("I_1"));
-
-        await SyncAsync(repositories: new FakeRepositoryDirectory([new TasksRepositoryRef("backlog", "JSdotNet", "Backlog")]));
-
-        Assert.Empty(Assert.Single(_tasks.Entries.Values).RepoIds);
-    }
-
     /// <summary>A repository set on the target files its tasks under it whatever the
     /// source's targets are — a spec-manager product's tasks under the repository
-    /// the product is built in — spelled the way the registry spells it.</summary>
+    /// the product is built in — spelled the way the registry spells it. Requirement
+    /// "A target's repository files its unfiled tasks",
+    /// .devbook/domain/work/requirements.task.md.</summary>
     [Fact]
-    public async Task A_repository_set_on_the_target_files_a_product_s_tasks_under_it()
+    public async Task A_spec_manager_product_with_a_repository()
     {
+        // Given a connected spec-manager product with the repository JSdotNet/Backlog
+        // set, and a new item in the product
         _targets.Save(new ConnectedTarget(StubTaskConnector.Id, Repo) { RepositoryId = " jsdotnet/backlog " });
         _connector.Items.Add(Item("I_1"));
 
+        // When the sync runs
         await SyncAsync(repositories: new FakeRepositoryDirectory([new TasksRepositoryRef("backlog", "JSdotNet", "Backlog")]));
 
+        // Then the item's task is filed under JSdotNet/Backlog
         Assert.Equal(["JSdotNet/Backlog"], Assert.Single(_tasks.Entries.Values).RepoIds);
     }
 
+    /// <summary>Requirement "A target's repository files its unfiled tasks",
+    /// .devbook/domain/work/requirements.task.md.</summary>
     [Fact]
-    public async Task A_repository_set_on_the_target_wins_over_the_repository_the_target_names()
+    public async Task A_GitHub_repository_with_another_repository_set()
     {
+        // Given the connected GitHub repository JSdotNet/Backlog-issues with the
+        // repository JSdotNet/Backlog set, and a new issue in it
+        const string issues = "JSdotNet/Backlog-issues";
         _connector.Capabilities = new(TargetIsRepository: true);
-        _targets.Save(new ConnectedTarget(StubTaskConnector.Id, Repo) { RepositoryId = "JSdotNet/Docs" });
+        var targets = new InMemoryConnectedTargets(new ConnectedTarget(StubTaskConnector.Id, issues) { RepositoryId = "JSdotNet/Backlog" });
         _connector.Items.Add(Item("I_1"));
 
-        await SyncAsync(repositories: new FakeRepositoryDirectory());
+        // When the sync runs
+        await Handler(targets: targets, repositories: new FakeRepositoryDirectory())
+            .Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, issues), TestContext.Current.CancellationToken);
 
-        Assert.Equal(["JSdotNet/Docs"], Assert.Single(_tasks.Entries.Values).RepoIds);
+        // Then the issue's task is filed under JSdotNet/Backlog
+        Assert.Equal(["JSdotNet/Backlog"], Assert.Single(_tasks.Entries.Values).RepoIds);
     }
 
-    /// <summary>The target's repository fills only a task filed under none: one the
-    /// person filed elsewhere keeps it, and the sync stays quiet.</summary>
+    /// <summary>Requirement "A target's repository files its unfiled tasks",
+    /// .devbook/domain/work/requirements.task.md.</summary>
     [Fact]
-    public async Task A_repository_set_on_the_target_leaves_a_task_already_filed_alone()
+    public async Task A_task_brought_in_before_the_repository_was_set()
     {
+        // Given a linked task of a spec-manager product, filed under no repository, and
+        // the person then sets the repository JSdotNet/Backlog on the product
         _connector.Items.Add(Item("I_1"));
         await SyncAsync();
         var task = Assert.Single(_tasks.Entries.Values);
-        task.SetRepoIds(["someone/elsewhere"]);
-        _targets.Save(_targets.Get(StubTaskConnector.Id, Repo)! with { RepositoryId = "JSdotNet/Docs" });
+        Assert.Empty(task.RepoIds);
+        _targets.Save(_targets.Get(StubTaskConnector.Id, Repo)! with { RepositoryId = "JSdotNet/Backlog" });
+
+        // When the sync runs
+        await SyncAsync(repositories: new FakeRepositoryDirectory());
+
+        // Then the task is filed under JSdotNet/Backlog
+        Assert.Equal(["JSdotNet/Backlog"], task.RepoIds);
+    }
+
+    /// <summary>The target's repository fills only a task filed under none: one the
+    /// person filed elsewhere keeps it, and the sync stays quiet. Requirement "A task
+    /// already filed keeps its repository", .devbook/domain/work/requirements.task.md.</summary>
+    [Fact]
+    public async Task The_person_filed_the_task_elsewhere()
+    {
+        // Given a linked task the person filed under JSdotNet/Website, and its target
+        // has the repository JSdotNet/Backlog set
+        _connector.Items.Add(Item("I_1"));
+        await SyncAsync();
+        var task = Assert.Single(_tasks.Entries.Values);
+        task.SetRepoIds(["JSdotNet/Website"]);
+        _targets.Save(_targets.Get(StubTaskConnector.Id, Repo)! with { RepositoryId = "JSdotNet/Backlog" });
         var writes = _tasks.Writes;
 
+        // When the sync runs
         var summary = await SyncAsync();
 
+        // Then the task is still filed under JSdotNet/Website
+        Assert.Equal(["JSdotNet/Website"], task.RepoIds);
         Assert.Equal(1, summary.Unchanged);
         Assert.Equal(writes, _tasks.Writes);
-        Assert.Equal(["someone/elsewhere"], task.RepoIds);
     }
 
     [Fact]

@@ -108,6 +108,26 @@ public sealed class McpManagerAccessTests : IDisposable
         Assert.False(await McpScopePolicies.AuthorizeToolAsync(Authorization, other, "answer_question"));
     }
 
+    /// <summary>The Sessions invariant "Only the app creates a request": besides the app's own Start
+    /// session action, a request is queued only through <c>start_session</c>, and only the two grants
+    /// the app makes on start reach it — Herdr mods and Manager. A grant the person made, one an
+    /// agent was delegated, the delivery grant, the shared token and the tokenless caller cannot.</summary>
+    [Fact]
+    public async Task Only_the_grants_the_app_makes_reach_start_session()
+    {
+        Assert.True(await StartsSessionAsync(await ManagerGrantAsync()));
+        Assert.True(await StartsSessionAsync(await GrantTokenAsync(McpTokenRetirement.HerdrModsGrantName, McpTokenRetirement.CreatedBy, grantedBy: null, McpTokenRetirement.HerdrModsScopes)));
+
+        Assert.False(await StartsSessionAsync(await GrantTokenAsync("Manager", "the person", grantedBy: null)));
+        Assert.False(await StartsSessionAsync(await GrantTokenAsync("Manager", McpTokenRetirement.CreatedBy, "g_granter00000000000")));
+        Assert.False(await StartsSessionAsync(await GrantTokenAsync("Backlog delivery", McpTokenRetirement.CreatedBy, grantedBy: null, McpTokenRetirement.DeliveryScopes)));
+        Assert.False(await StartsSessionAsync(McpScopePolicies.SharedTokenCaller));
+        Assert.False(await StartsSessionAsync(McpScopePolicies.Unauthenticated(McpScopes.UnauthenticatedOfferable)));
+
+        static Task<bool> StartsSessionAsync(ClaimsPrincipal caller) =>
+            McpScopePolicies.AuthorizeToolAsync(Authorization, caller, "start_session");
+    }
+
     [Fact]
     public void Only_an_open_question_a_session_asked_about_itself_may_be_answered()
     {
@@ -155,13 +175,14 @@ public sealed class McpManagerAccessTests : IDisposable
     private Task<ClaimsPrincipal> ManagerGrantAsync() =>
         GrantTokenAsync(McpTokenRetirement.ManagerGrantName, McpTokenRetirement.CreatedBy, grantedBy: null);
 
-    /// <summary>A validated token's principal for a grant holding the Manager scopes, made by
-    /// <paramref name="createdBy"/> and, when given, granted by another agent.</summary>
-    private async Task<ClaimsPrincipal> GrantTokenAsync(string name, string createdBy, string? grantedBy)
+    /// <summary>A validated token's principal for a grant holding <paramref name="scopes"/> — the
+    /// Manager scopes when not given — made by <paramref name="createdBy"/> and, when given, granted
+    /// by another agent.</summary>
+    private async Task<ClaimsPrincipal> GrantTokenAsync(string name, string createdBy, string? grantedBy, IReadOnlyList<string>? scopes = null)
     {
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero));
         var store = new FailableMcpGrantStore(new FileMcpGrantStore(_root.Combine(FileMcpGrantStore.FileName)));
-        var grant = store.Create(name, McpTokenRetirement.ManagerScopes, createdBy);
+        var grant = store.Create(name, scopes ?? McpTokenRetirement.ManagerScopes, createdBy);
         if (grantedBy is not null)
         {
             // A granter holding agents:grant, so the delegated grant still mints.

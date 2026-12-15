@@ -84,6 +84,29 @@ public sealed class DevbookSyncVerdictBadgeTests
         Assert.Contains("expected one of aligned, code-ahead, spec-ahead, conflict, unresolved", badge.GetAttribute("title"));
     }
 
+    /// <summary>requirements.md#requirement-a-verdict-leads-to-where-it-is-argued: the
+    /// badge is a plain link to the drift issue, so pressing it is the host following
+    /// a link — the desktop opens it outside the app as it does every external link.</summary>
+    [Fact]
+    public void A_conflict_with_an_issue()
+    {
+        // Given: a chapter whose verdict is conflict and whose sweep opened a drift issue.
+        const string Issue = "https://github.com/JSdotNet/Backlog/issues/2201";
+        var store = new FakeVerdicts(Verdict("session-row", "conflict", unitVerdict: "conflict", evidence: "The row draws a column the chapter drops.", unit: "other")
+            with { Action = "issue", Link = Issue });
+
+        using var context = new BunitContext();
+        var badge = Render(context, store).Find("[data-testid='devbook-sync-chapter-verdict']");
+
+        // When: the reader presses the badge, which is the link it is drawn as.
+        Assert.Equal("a", badge.TagName.ToLowerInvariant());
+
+        // Then: the drift issue opens.
+        Assert.Equal(Issue, badge.GetAttribute("href"));
+        Assert.Equal("conflict", badge.TextContent.Trim());
+        Assert.Contains($"Opens {Issue}.", badge.GetAttribute("title"), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Without_a_verdict_store_or_a_repository_nothing_is_drawn()
     {

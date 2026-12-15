@@ -29,22 +29,6 @@
     }
 }
 
-/* The Domain view's Demo strip (local ADR 0047), above the page: its buttons in a
-   row, wearing the default control tone
-   (.devbook/design/color-scheme.md#domain-view-element-tones), and each demo
-   shown below them. */
-.domain-view__demos {
-    display: grid;
-    gap: var(--spacing-sm);
-    margin-bottom: var(--spacing-md);
-}
-
-.domain-view__demo-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--spacing-sm);
-}
-
 /* Unit view | As written, above the page, and in As written the chips naming the
    page's files: each a fused group of the library's toggle buttons, set apart
    from what follows by the page's own rhythm. */
@@ -59,8 +43,8 @@
 }
 
 /* The Context map page fits its map to the section (ContextMapView's Fit): the
-   section hands its height to the view, and the view, under its demos, to the
-   page, whose Map | List row also carries the Unit view | As written group.
+   section hands its height to the view, and the view to the page, whose
+   Map | List row also carries the Unit view | As written group.
    Each keeps its automatic least height, so a map that cannot shrink to the
    room left runs on and the section scrolls as before. Only while Map is open: List reads at its own length. The
    section rule skips `hidden`, which a display rule would otherwise override. */
@@ -76,8 +60,24 @@
     align-items: flex-start;
 }
 
-.domain-view:has(.context-map-page--fit) > .domain-view__demos {
-    align-self: stretch;
+/* A demo chosen in the Reading group stands in the page's place at the height
+   the section has left, the way the Context map's fit does: the section hands
+   its height to the view, and the view to the demo (DemoView's Fill), which
+   keeps a least height of its own so a short pane scrolls as before. */
+.devbook-stack__section:not([hidden]):has(> .domain-view--demo) {
+    display: flex;
+    flex-direction: column;
+}
+
+.domain-view--demo {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.domain-view--demo > .domain-view__modes {
+    align-self: flex-start;
 }
 
 /*
@@ -4575,7 +4575,7 @@
     scrollbar-gutter: auto;
 }
 
-.devbook-stack:has(> .devbook-stack__body > .devbook-stack__section > .devbook-pane--arc42 > .arc42-surface) {
+.devbook-stack:has(> .devbook-stack__body > .split-pane__end > .devbook-stack__section > .devbook-pane--arc42 > .arc42-surface) {
     gap: var(--spacing-sm);
 }
 
@@ -4646,5 +4646,150 @@
     .devbook-stack__section > .devbook-pane--arc42 .arc42-surface .devbook-document {
         max-height: none;
         overflow: visible;
+    }
+}
+
+/* --- Quality -------------------------------------------------------------- */
+
+/* The Quality tab: its own left navigation of boundaries beside the selected
+   boundary's page — a summary, then the claims grouped by what blocks them. */
+.devbook-quality {
+    height: 100%;
+    min-height: 0;
+}
+
+.devbook-quality-board {
+    display: grid;
+    grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
+    gap: var(--spacing-md);
+    height: 100%;
+    min-height: 0;
+}
+
+.devbook-quality-board__nav {
+    overflow: auto;
+    border-right: var(--border-width) solid var(--color-border);
+    padding-right: var(--spacing-sm);
+}
+
+.devbook-quality-page {
+    display: grid;
+    align-content: start;
+    gap: var(--spacing-md);
+    overflow: auto;
+    padding-bottom: var(--spacing-lg);
+}
+
+.devbook-quality-page__source {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.devbook-quality-page__headline {
+    margin: 0;
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-lg);
+}
+
+.devbook-quality-page__summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--spacing-md);
+}
+
+.devbook-quality-page__kinds {
+    display: grid;
+    gap: var(--spacing-sm);
+}
+
+.devbook-quality-page__shape-text {
+    margin: 0;
+    color: var(--color-text-secondary);
+}
+
+.devbook-quality-ladder {
+    display: grid;
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.devbook-quality-ladder__step {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs);
+    color: var(--color-text-secondary);
+}
+
+.devbook-quality-ladder__step--current,
+.devbook-quality-ladder__step--next {
+    color: var(--color-text-primary);
+}
+
+.devbook-quality-ladder__name {
+    font-weight: var(--font-weight-semibold);
+}
+
+.devbook-quality-ladder__blockers {
+    font-size: var(--font-size-sm);
+}
+
+.devbook-quality-group {
+    display: grid;
+    gap: var(--spacing-xs);
+}
+
+.devbook-quality-group__heading {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    margin: 0;
+    font-size: var(--font-size-base);
+}
+
+.devbook-quality-group__claims {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.devbook-quality-claim {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs) var(--spacing-sm);
+    padding: var(--spacing-xs) 0;
+    border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.devbook-quality-claim__title {
+    flex: 1 1 16rem;
+    justify-content: flex-start;
+    text-align: left;
+}
+
+.devbook-quality-claim__levels {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-2xs);
+}
+
+.devbook-quality-claim__proof {
+    color: var(--color-text-link);
+}
+
+@media (max-width: 720px) {
+    .devbook-quality-board {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .devbook-quality-board__nav {
+        border-right: none;
+        border-bottom: var(--border-width) solid var(--color-border);
+        padding-right: 0;
     }
 }

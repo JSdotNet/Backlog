@@ -23,8 +23,8 @@ public sealed class InsightsCostPartsTests
     private static readonly MonthlySpend Copilot = new(
         SpendProvider.Copilot, new InsightsMoney(34m, "USD"), new InsightsMoney(12m, "USD"), MonthStart, Today, IsEstimate: false);
 
-    private static readonly MonthlySpend Azure = new(
-        SpendProvider.AzureFoundry, new InsightsMoney(9m, "USD"), Allowance: null, MonthStart, Today, IsEstimate: false);
+    private static readonly MonthlySpend QuietCopilot = new(
+        SpendProvider.Copilot, new InsightsMoney(9m, "USD"), Allowance: null, MonthStart, Today, IsEstimate: false);
 
     [Fact]
     public void A_card_shows_spend_of_budget_with_a_projected_marker_and_says_it_will_pass()
@@ -57,13 +57,13 @@ public sealed class InsightsCostPartsTests
     {
         using var context = Context(new ScriptedCosts
         {
-            Month = [Azure],
-            Projections = [Projection(SpendProvider.AzureFoundry, spent: 9m, projected: 46m, budget: 50m)]
+            Month = [QuietCopilot],
+            Projections = [Projection(SpendProvider.Copilot, spent: 9m, projected: 46m, budget: 50m)]
         });
 
         var part = context.Render<SpendThisMonthPart>(parameters => parameters.Add(p => p.Scope, InsightsScope.Default));
 
-        var chip = part.Find("[data-testid='dashboard-spend-month-chip-azure-foundry']");
+        var chip = part.Find("[data-testid='dashboard-spend-month-chip-copilot']");
         Assert.Equal("Within budget", chip.TextContent.Trim());
         Assert.Equal("left: 92%", part.Find(".metric-meter__marker").GetAttribute("style"));
     }

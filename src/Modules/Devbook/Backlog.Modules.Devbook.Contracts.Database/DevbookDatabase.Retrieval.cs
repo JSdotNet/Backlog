@@ -1,14 +1,12 @@
-using System.Buffers.Binary;
-
 using Microsoft.Data.Sqlite;
 
 namespace Backlog.Modules.Devbook.Contracts.Database;
 
 /// <summary>
-/// The retrieval half of the reader: <c>chapter_fts</c> and
-/// <c>chapter_embedding</c>.
+/// The retrieval half of the reader: <c>chapter_fts</c>, the only search tier
+/// (local ADR 0004, as amended by local ADR 0083).
 ///
-/// <para>Both queries end at a chapter address, and that is not incidental.
+/// <para>The query ends at a chapter address, and that is not incidental.
 /// <c>.devbook/domain/devbook/features.md#devbook-retrieval</c> asks for results
 /// that "name the chapter they came from rather than returning loose text",
 /// so every row below joins back to <c>chapter</c> for the path and slug before
@@ -91,53 +89,6 @@ public sealed partial class DevbookDatabase
                 reader.GetDouble(5)));
     }
 
-    /// <summary>
-    /// Every stored vector produced by <paramref name="model"/>, with the chapter
-    /// it belongs to.
-    ///
-    /// <para><b>The model filter is the point, not a convenience.</b> Embeddings
-    /// pin a database to whichever model produced them, and two models' vectors
-    /// live in the same coordinate space only by coincidence — a cosine between
-    /// them is a number with no meaning, which is worse than no answer because it
-    /// ranks. The database records what it was built with in
-    /// <c>meta.embeddingModel</c>; this asks for the one the reader is configured
-    /// for and ignores the rest, so a half-re-embedded corpus degrades to fewer
-    /// results rather than to wrong ones.</para>
-    ///
-    /// <para>The join is on <c>content_hash</c> because that is what
-    /// <c>chapter_embedding</c> is keyed by — so an unchanged chapter that moved
-    /// is never re-embedded, and two chapters with identical text share one
-    /// vector and both come back.</para>
-    /// </summary>
-    public IReadOnlyList<DevbookEmbeddingRow> Embeddings(string? model, string? scope)
-    {
-        if (string.IsNullOrWhiteSpace(model)) return [];
-
-        var sql = $"""
-            SELECT chapter.path, chapter.folder, chapter.slug, chapter.title, embedding.dimensions, embedding.vector
-            FROM chapter_embedding AS embedding
-            JOIN chapter ON chapter.content_hash = embedding.content_hash
-            WHERE embedding.model = $model
-            {ScopeClause(scope, "chapter.path", "AND")}
-            ORDER BY chapter.path, chapter.line
-            """;
-
-        return Query(
-            sql,
-            command =>
-            {
-                command.Parameters.AddWithValue("$model", model);
-                BindScope(command, scope);
-            },
-            reader => new DevbookEmbeddingRow(
-                reader.GetString(0),
-                Text(reader, 1),
-                reader.GetString(2),
-                Text(reader, 3),
-                reader.GetInt32(4),
-                ReadVector(reader.GetStream(5), reader.GetInt32(4))));
-    }
-
     /// <summary>What <c>snippet</c> puts where it cut the text. Three dots rather
     /// than the ellipsis character, because the excerpt is shown in a proportional
     /// UI font beside Markdown that uses both.</summary>
@@ -154,8 +105,8 @@ public sealed partial class DevbookDatabase
     /// <para>
     /// The same membership rule the writer's own <c>projectScope</c> uses — the
     /// folder itself, or anything beneath it — spelled here as a leading keyword
-    /// plus a condition so the two callers can each say whether it opens their
-    /// WHERE or extends it.
+    /// plus a condition so a caller says whether it opens its WHERE or extends
+    /// it.
     /// </para>
     /// </summary>
     private static string ScopeClause(string? scope, string column, string keyword) =>
@@ -169,43 +120,6 @@ public sealed partial class DevbookDatabase
 
         command.Parameters.AddWithValue("$scope", scope!);
         command.Parameters.AddWithValue("$prefix", Escape(scope! + "/") + "%");
-    }
-
-    /// <summary>
-    /// A stored vector's bytes as floats.
-    ///
-    /// <para>The layout is <paramref name="dimensions"/> IEEE-754 single-precision
-    /// values, little-endian, packed with no header — the same thing a
-    /// <c>Float32Array</c> serialises to, which is why the writer can produce one
-    /// with no encoder of its own. It is written down in the header of
-    /// <c>tools/devbook/devbook-schema.mjs</c> beside the table, because a
-    /// byte layout agreed by two languages and stated in neither is precisely the
-    /// silent drift ADR 0004 names as this change's main risk. Read explicitly
-    /// rather than reinterpreted in place so the answer does not depend on the
-    /// machine's own endianness.</para>
-    ///
-    /// <para>A row whose blob is not <paramref name="dimensions"/> floats long is
-    /// handed back as it really is — short or long — and the ranking drops it. A
-    /// truncated vector is not a vector, and padding it would invent a direction
-    /// nobody embedded.</para>
-    /// </summary>
-    private static float[] ReadVector(Stream blob, int dimensions)
-    {
-        using (blob)
-        {
-            if (dimensions <= 0 || blob.Length != (long)dimensions * sizeof(float)) return [];
-
-            var bytes = new byte[blob.Length];
-            blob.ReadExactly(bytes);
-
-            var vector = new float[dimensions];
-            for (var index = 0; index < dimensions; index++)
-            {
-                vector[index] = BinaryPrimitives.ReadSingleLittleEndian(bytes.AsSpan(index * sizeof(float)));
-            }
-
-            return vector;
-        }
     }
 }
 
@@ -226,15 +140,3 @@ public sealed record DevbookSearchRow(
     string Excerpt,
     double Score);
 
-/// <summary>
-/// One stored vector and the chapter it belongs to.
-/// </summary>
-/// <param name="Dimensions">What the writer recorded. <paramref name="Vector"/>
-/// is empty when the blob did not hold that many floats.</param>
-public sealed record DevbookEmbeddingRow(
-    string Path,
-    string? Folder,
-    string Slug,
-    string? Title,
-    int Dimensions,
-    IReadOnlyList<float> Vector);

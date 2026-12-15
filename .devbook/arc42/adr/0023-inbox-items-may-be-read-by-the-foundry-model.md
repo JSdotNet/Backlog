@@ -1,9 +1,9 @@
 # ADR 0023: Inbox items may be read by the Foundry model
 
 ```meta
-date: 2026-11-17
-related: [".devbook/domain/inbox/features.md#classification-and-enrichment", ".devbook/domain/inbox/features.md#ai-triage-cards", ".devbook/domain/inbox/features.md#ai-triage-pass", ".devbook/domain/inbox/features.md#create-plan-from-an-item", ".devbook/domain/inbox/features.md#order-a-batch-with-the-drafter", ".devbook/domain/inbox/requirements.md#ai-triage", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md"]
-c4: [backlog.desktop.inbox, azureFoundry]
+date: 2026-12-15
+related: [".devbook/domain/inbox/features.md#classification-and-enrichment", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
+c4: [backlog.desktop.inbox]
 ```
 
 While the reader triages, the Inbox may send an item, and the backlog and inbox
@@ -43,14 +43,19 @@ This record **reverses** one line of
 among the things not built: "Suggestions from anything other than these rules:
 no model reads the item."
 
+> **Superseded, 2026-12-15, by
+> [ADR 0083](0083-backlog-calls-no-hosted-model-and-foundry-leaves.md).** Backlog
+> calls no hosted model: the AI triage cards, the triage pass, Create plan and the
+> drafter's batch order are removed, and the rule-based suggestions are the only
+> ones the Inbox makes. This record stays as the history of what was sent.
+
 ## Context
 
 ```meta
 ```
 
-**A model already reads an item, but only on a press.** Create plan
-(`features.md#create-plan-from-an-item`) and Ask the AI to order
-(`features.md#order-a-batch-with-the-drafter`) send an item's title, notes, link,
+**A model already reads an item, but only on a press.** Create plan and Ask the
+AI to order send an item's title, notes, link,
 kind, tags and repository ids to Foundry through `IInboxPlanDrafter`. Each is a
 button the reader presses, one call per press, and each stays visible and
 disabled, with its reason, when no drafter is configured.
@@ -208,6 +213,7 @@ model's proposals.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-15 | Superseded by ADR 0083: no Inbox item is sent to a model. | Foundry support is removed to simplify deployment and cut Azure cost. |
 | 2026-11-17 | Exception, accepted with ADR 0049: a meeting recording, an attachment, is sent on intake without a press, and its transcript for a summary. | Meeting recordings are transcribed on download. |
 | 2026-10-08 | The Inbox may send an item, and what it is matched against, to the configured Foundry deployment, only on the reader's press. | Duplicate and plan matching compare the item with the backlog and the inbox, which the rules cannot judge. |
 | 2026-09-27 | Suggestions come from the item's own text and the reader's routing rules; no model reads the item. | It kept the Suggested row free and offline. |

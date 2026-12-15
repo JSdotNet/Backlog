@@ -34,7 +34,9 @@ Pull request state is built in this context's module, `Backlog.Modules.Repositor
 - which merge a pull request is offered;
 - the label filter.
 
-The module holds the one cache and the merge commands. The pull requests pane's markup and status lines stay in the desktop shell and read that contract.
+The module holds the one cache and the merge commands. Every screen reads pull request state through one contract, `IPullRequests`; a pull request one screen read within the minute is not read again for another. The pane reads each base branch's rules once, beside its list, and keeps the answer for ten minutes, so its rows carry the required approvals too.
+
+The pull requests pane's markup and status lines stay in the desktop shell, `Backlog.Desktop.UI`, and read that contract. The pane has no storybook page, because the storybook references only `Backlog.UI.Components`; the bUnit tests on [Pull request readiness](features.md#pull-request-readiness) prove its states.
 
 No feature flag gates [archiving a repository](features.md#archiving-a-repository): it is a registry edit like a rename, so it is there wherever the repository list is.
 

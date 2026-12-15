@@ -14,14 +14,8 @@ an Android emulator.
 | `Backlog.Desktop.WebHarness` | `src/App/Backlog.Desktop.UI` | `desktop-web-harness` |
 | `Backlog.Mobile.WebHarness` | `src/App/Backlog.Mobile.UI` (phone width) | `mobile-web-harness` |
 | `Backlog.UI.Storybook` | `src/Core/Backlog.UI.Components` on its own | `ui-storybook` |
-| `Backlog.AzureFoundry.TestService` | no UI: a local stand-in for the Azure Foundry chat endpoint | `azure-foundry-test` |
 
-`Backlog.AzureFoundry.TestService` is not a Blazor host. It is a minimal-API web service that
-answers the Azure Foundry chat-completions and Cost Management calls deterministically, so the
-desktop harness can exercise its Azure features in an Aspire run with no Azure deployment behind
-them.
-
-Among the Blazor hosts, `Backlog.UI.Storybook` is the odd one out: it hosts no app UI. It references the shared
+`Backlog.UI.Storybook` is the odd one out: it hosts no app UI. It references the shared
 component library and `Backlog.Aspire.ServiceDefaults` and nothing else, so it renders every
 component with realistic content and no domain behind it. That missing reference is load-bearing
 — if a component ever grew a dependency on a module, the storybook would stop compiling.

@@ -249,10 +249,12 @@ the `show-me` skill's orientation card when it has one, and read as before witho
 runs with nobody present and `weekly-cost-analysis` keeps its fixed shape, so those two skip it.
 
 `resources/standing-session.md` is how a skill a person keeps running under `/loop` stands out
-as a long-running agent: on its first turn `dispatch-sessions` (`backlog-desktop`'s), `tend-brain` and `track-goals`
-title their own Claude Desktop session with an icon and an ALL CAPS name (`📡 SESSION DISPATCHER`,
-`🧠 BRAIN TENDER`, `🎯 GOAL TRACKER`), file it under the `Agents` sidebar section and pin it, skipping any step the
-host lacks. Every tick of `dispatch-sessions` and `tend-brain` then opens with the `backlog` server's `check_in` (local ADR 0051 §3),
+as a long-running agent: it gives each one an icon and an ALL CAPS title (`📡 SESSION DISPATCHER`,
+`🧠 BRAIN TENDER`, `🎯 GOAL TRACKER`). Marking a session with it is Claude Desktop's alone, so that rule is
+`backlog-desktop`'s `resources/mark-session.md`: on its first turn `dispatch-sessions`, and `tend-brain` and
+`track-goals` where `backlog-desktop` is loaded, title their own session, file it under the `Agents` sidebar
+section and pin it, skipping any step the host lacks. Under herdr nothing marks a session and nothing says so.
+Every tick of `dispatch-sessions` and `tend-brain` then opens with the `backlog` server's `check_in` (local ADR 0051 §3),
 which passes the session's own id (`${CLAUDE_SESSION_ID}`), its state and its heartbeat, and
 whose answer carries the person's last command: `pause` does no work and keeps checking in at
 the heartbeat, `resume` carries on, and `stop` ends the loop and says so. A loop that cannot

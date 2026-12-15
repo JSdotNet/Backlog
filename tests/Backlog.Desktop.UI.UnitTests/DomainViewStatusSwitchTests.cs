@@ -212,6 +212,8 @@ public sealed class DomainViewStatusSwitchTests : IDisposable
         var settings = new WorkspaceSettingsStore(Path.Combine(root, "store"));
         var gitHub = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));
         var features = new AppFeatureSettingsStore(AppFeatures.All, Path.Combine(root, "features", "features.json"));
+        // The Features and Requirements pages read with the Behaviour view off, which replaces them.
+        Assert.Null(features.SetEnabled(DevbookFeatures.BehaviourView, false));
         Assert.Null(features.SetEnabled(DevbookFeatures.Status, status));
 
         var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog");
@@ -236,7 +238,6 @@ public sealed class DomainViewStatusSwitchTests : IDisposable
         context.Services.AddSingleton<DevbookChapterWriter>();
         context.Services.AddSingleton<DevbookMenu>();
         context.Services.AddSingleton<DevbookScope>();
-        context.Services.AddScoped<DevbookOpenChapter>();
         context.Services.AddSingleton<ILocalGitRepositoryService, LocalGitRepositoryService>();
         context.Services.AddSingleton<DevbookUpdateService>();
         context.Services.AddSingleton<IGitHubBranchCatalog>(new StubBranchCatalog());

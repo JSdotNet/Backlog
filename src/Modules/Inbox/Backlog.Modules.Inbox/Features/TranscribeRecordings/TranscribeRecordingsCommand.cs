@@ -13,7 +13,9 @@ namespace Backlog.Modules.Inbox.Features.TranscribeRecordings;
 public sealed record TranscribeRecordingsCommand(Guid NoteId);
 
 /// <summary>
-/// A note's recordings, from download to removal (local ADR 0049): each recording whose
+/// A note's recordings, from download to removal (local ADR 0049), kept as the write-back
+/// a later transcriber meets: nothing calls it while no transcriber is bound and a
+/// download queues nothing (local ADR 0083 §2). Each recording whose
 /// sha256 this desktop has not transcribed is sent, once downloaded, to the transcriber;
 /// the note is read again after it answers, <c>## Transcript</c> and <c>## Summary</c> are
 /// appended to that body, the recording is taken off the note in the same save, the
@@ -21,18 +23,17 @@ public sealed record TranscribeRecordingsCommand(Guid NoteId);
 /// is deleted — best effort, since the record alone keeps it from being sent again.
 /// <para>
 /// <b>Never on failure.</b> A refused part, a failed summary, a file that cannot be read,
-/// a failed save, Foundry not configured, or a file not downloaded yet leaves the body and
-/// the file as they were and marks nothing transcribed, so the next request — the next
-/// pull, the next start — tries again and the recording still plays.
+/// a failed save, no transcriber configured, or a file not downloaded yet leaves the body
+/// and the file as they were and marks nothing transcribed, so the next request tries
+/// again and the recording still plays.
 /// </para>
 /// <para>
 /// <b>At most three attempts.</b> A refused part, a failed summary, a file that cannot be
-/// read, or a failed save counts one attempt in the file's failure record; Foundry not
+/// read, or a failed save counts one attempt in the file's failure record; no transcriber
 /// configured and a file not downloaded yet count none, because nothing was tried. After
-/// the third the file is not sent until a person's Retry
-/// (<see cref="RetryTranscription.RetryTranscriptionCommand"/>), and a success removes
-/// the record. This is a budget per file across take-ups, not a retry loop: the adapter
-/// keeps guideline ADR 0015's transient retry per call, and answers one
+/// the third the file is not sent again, and a success removes the record. This is a
+/// budget per file across take-ups, not a retry loop: a transcriber keeps guideline
+/// ADR 0015's transient retry per call, and answers one
 /// <c>inbox.transcription.failed</c> for every cause, so a machine offline for three
 /// take-ups parks the file as a wrong deployment does — the cost ADR 0049 accepts.
 /// </para>
@@ -46,8 +47,8 @@ public sealed record TranscribeRecordingsCommand(Guid NoteId);
 /// One recording at a time, in the note's order, so a rolled-over recording's parts append
 /// in order: the second file to be written gets <c>## Transcript (part 2)</c>, and a file
 /// that cannot be written yet holds back the files after it. Answers how
-/// many recordings it wrote or repaired; it never fails, because the worker that calls it
-/// has nobody to tell.
+/// many recordings it wrote or repaired; it never fails, because a background caller has
+/// nobody to tell.
 /// </para>
 /// </summary>
 public sealed partial class TranscribeRecordingsCommandHandler(
@@ -89,7 +90,7 @@ public sealed partial class TranscribeRecordingsCommandHandler(
             // Stop at the first new recording that is not written: a later file of a rolled-over
             // recording written before it would take its part number, and its audio would be
             // gone before the order could be put right. A file that failed three times is not
-            // sent until a person's Retry, and holds back the files after it all the same.
+            // sent again, and holds back the files after it all the same.
             var failure = await records.FindFailureAsync(recording.Sha256, cancellationToken).ConfigureAwait(false);
             if (failure is { WaitsForRetry: true }) break;
 
@@ -146,7 +147,7 @@ public sealed partial class TranscribeRecordingsCommandHandler(
             }
             catch (Exception failure) when (IsFileFailure(failure))
             {
-                // Counted, then thrown on as before: the worker logs it, and the sha256 is not
+                // Counted, then thrown on as before: the caller logs it, and the sha256 is not
                 // marked transcribed, so the next take-up sends the file again.
                 await CountFailureAsync(records, recording, SaveFailedReason, cancellationToken).ConfigureAwait(false);
                 throw;

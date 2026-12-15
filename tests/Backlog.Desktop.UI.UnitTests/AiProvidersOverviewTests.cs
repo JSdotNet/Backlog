@@ -16,11 +16,10 @@ public sealed class AiProvidersOverviewTests
         var headline = AiProvidersOverview.Headline(
         [
             new AiProviderState(AiProvider.Claude, true, 2),
-            new AiProviderState(AiProvider.GitHub, true, 1),
-            new AiProviderState(AiProvider.AzureFoundry, false)
+            new AiProviderState(AiProvider.GitHub, false)
         ]);
 
-        Assert.Equal("Two Claude organizations and GitHub report usage; Azure Foundry is not set up.", headline);
+        Assert.Equal("Two Claude organizations report usage; GitHub is not set up.", headline);
     }
 
     [Fact]
@@ -29,8 +28,7 @@ public sealed class AiProvidersOverviewTests
         var headline = AiProvidersOverview.Headline(
         [
             new AiProviderState(AiProvider.Claude, false),
-            new AiProviderState(AiProvider.GitHub, false),
-            new AiProviderState(AiProvider.AzureFoundry, false)
+            new AiProviderState(AiProvider.GitHub, false)
         ]);
 
         Assert.Equal(AiProvidersOverview.NoneConfigured, headline);
@@ -43,24 +41,22 @@ public sealed class AiProvidersOverviewTests
         var headline = AiProvidersOverview.Headline(
         [
             new AiProviderState(AiProvider.Claude, true, 1),
-            new AiProviderState(AiProvider.GitHub, true, 2),
-            new AiProviderState(AiProvider.AzureFoundry, true)
+            new AiProviderState(AiProvider.GitHub, true, 2)
         ]);
 
-        Assert.Equal("One Claude organization, GitHub and Azure Foundry report usage.", headline);
+        Assert.Equal("One Claude organization and GitHub report usage.", headline);
     }
 
     [Fact]
-    public void One_subject_takes_the_singular_verb_and_two_unconfigured_the_plural()
+    public void One_subject_takes_the_singular_verb()
     {
         var headline = AiProvidersOverview.Headline(
         [
             new AiProviderState(AiProvider.Claude, false),
-            new AiProviderState(AiProvider.GitHub, false),
-            new AiProviderState(AiProvider.AzureFoundry, true)
+            new AiProviderState(AiProvider.GitHub, true, 1)
         ]);
 
-        Assert.Equal("Azure Foundry reports usage; Claude and GitHub are not set up.", headline);
+        Assert.Equal("GitHub reports usage; Claude is not set up.", headline);
     }
 
     [Fact]
@@ -93,8 +89,7 @@ public sealed class AiProvidersOverviewTests
     {
         Assert.Equal("2 organizations", AiProvidersOverview.Figure(new AiProviderState(AiProvider.Claude, true, 2)));
         Assert.Equal("1 organization", AiProvidersOverview.Figure(new AiProviderState(AiProvider.GitHub, true, 1)));
-        Assert.Equal("Ready", AiProvidersOverview.Figure(new AiProviderState(AiProvider.AzureFoundry, true)));
-        Assert.Equal("Not set up", AiProvidersOverview.Figure(new AiProviderState(AiProvider.AzureFoundry, false)));
+        Assert.Equal("Not set up", AiProvidersOverview.Figure(new AiProviderState(AiProvider.GitHub, false)));
         Assert.Equal("Not set up", AiProvidersOverview.Figure(new AiProviderState(AiProvider.Claude, false)));
     }
 

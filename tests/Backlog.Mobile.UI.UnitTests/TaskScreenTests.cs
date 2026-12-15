@@ -66,18 +66,50 @@ public sealed class TaskScreenTests
         Assert.NotNull(app.Find("[data-testid='task-detail-done']"));
     }
 
+    /// <summary>Requirement "Focus is offered only for a timed open task",
+    /// .devbook/domain/work/requirements.task.md.</summary>
     [Fact]
-    public void An_untimed_task_has_no_time_chip_and_no_Focus()
+    public void An_untimed_task()
     {
+        // Given an untimed task in today's My Day
         var tasks = new ScriptedTaskService(Sample());
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now), tasks: tasks);
-        var app = host.Open($"tasks/{Id}");
+        var app = host.Open("");
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='today-open'] [data-testid='task-row-open']")));
 
-        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='task-detail']")));
+        // When the person opens it from Today
+        host.Navigation.NavigateTo(app.Find("[data-testid='today-open'] [data-testid='task-row-open']").GetAttribute("href")!);
 
+        // Then its own page opens with no Focus on this
+        app.WaitForAssertion(() =>
+            Assert.Equal("Write sync conflict tests", app.Find("h1[data-testid='task-detail-title']").TextContent));
+        Assert.EndsWith($"tasks/{Id}", host.Navigation.Uri, StringComparison.Ordinal);
         Assert.Empty(app.FindAll("[data-testid='task-detail-time']"));
         Assert.Empty(app.FindAll("[data-testid='task-detail-focus']"));
-        Assert.Equal("Area: Sync", app.Find("[data-testid='task-detail-area']").TextContent.Trim());
+    }
+
+    /// <summary>Requirement "The phone changes only a task open in today's My Day",
+    /// .devbook/domain/work/requirements.task.md.</summary>
+    [Fact]
+    public void A_task_picked_for_tomorrow()
+    {
+        // Given a task, with a block, picked for tomorrow's My Day
+        var change = Timed(Sample());
+        change = change with { Task = change.Task with { InMyDayOn = Today.AddDays(1) } };
+        var tasks = new ScriptedTaskService(change);
+        using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now), tasks: tasks);
+
+        // When the person opens its page on the phone
+        var app = host.Open($"tasks/{Id}");
+
+        // Then its steps show locked without Move to tomorrow, Mark done or Focus
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='task-detail']")));
+        var boxes = app.FindAll("[data-testid='task-detail-step-box'] input");
+        Assert.Equal(3, boxes.Count);
+        Assert.All(boxes, box => Assert.True(box.HasAttribute("disabled")));
+        Assert.Empty(app.FindAll("[data-testid='task-detail-tomorrow']"));
+        Assert.Empty(app.FindAll("[data-testid='task-detail-done']"));
+        Assert.Empty(app.FindAll("[data-testid='task-detail-focus']"));
     }
 
     [Fact]

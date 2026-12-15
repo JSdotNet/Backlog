@@ -356,7 +356,7 @@ public sealed class InsightsPaneHeaderTests
             Task.FromResult(InsightResult<SpendProjectionInsight>.Ready(new SpendProjectionInsight(
             [
                 new SpendProjection(
-                    SpendProvider.AzureFoundry,
+                    SpendProvider.Copilot,
                     new InsightsMoney(212m, "EUR"),
                     new InsightsMoney(1m, "EUR"),
                     new InsightsMoney(312m, "EUR"),

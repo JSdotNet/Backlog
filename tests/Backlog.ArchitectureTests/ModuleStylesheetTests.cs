@@ -34,7 +34,9 @@ public class ModuleStylesheetTests
     private const string DevbookScrollBody =
         ".workspace-surface > .devbook-stack > .devbook-stack__body:not(.devbook-stack__body--without-menu):not(:has(.tech-devbook-pane))";
 
-    private const string DevbookScrollSection = DevbookScrollBody + " > .devbook-stack__section";
+    /// <summary>The section in the body's end pane: the body is the library's
+    /// split (DevbookPane.razor), with the menu in its start pane.</summary>
+    private const string DevbookScrollSection = DevbookScrollBody + " > .split-pane__end > .devbook-stack__section";
 
     /// <summary>The Devbook pane, with the Brain's mode on it, renders on the
     /// desktop only: the MAUI head, the web harness and a window of its own
@@ -127,13 +129,8 @@ public class ModuleStylesheetTests
             "Inbox",
             "src/Modules/Inbox/Backlog.Modules.Inbox.UI/wwwroot/inbox.css",
             "_content/Backlog.Modules.Inbox.UI/inbox.css",
-            [".inbox-pane", ".inbox-triage", ".inbox-pass", ".inbox-route-panel", ".inbox-zero"],
-            // The toggle is the library's; these two colour it only where a pass
-            // row's proposals are accepted.
-            [
-                ".btn--toggle.inbox-pass__accept--on",
-                ".btn--toggle.inbox-pass__accept--mixed"
-            ],
+            [".inbox-pane", ".inbox-triage", ".inbox-route-panel", ".inbox-zero"],
+            [],
             // The takeover the pane fills is the shell's (Home.razor).
             [".workspace-surface > .inbox-pane"],
             // Only the desktop UI references the Inbox module; the mobile heads draw
@@ -198,7 +195,7 @@ public class ModuleStylesheetTests
                 ".folder-devbook", ".folder-document", ".folder-section", ".design-token", ".ai-tabs",
                 ".devbook-chapters", ".devbook-c4-", ".devbook-record-model", ".devbook-proposals",
                 ".devbook-folder-open", ".devbook-table-wrap", ".devbook-atlas", ".devbook-search",
-                ".devbook-review", ".devbook-adoption"
+                ".devbook-review", ".devbook-adoption", ".devbook-quality"
             ],
             // The stack is the pane chrome's; these place Devbook's own panels in its
             // sections. The annotated block and the data table are the library's;
@@ -207,6 +204,7 @@ public class ModuleStylesheetTests
             [
                 ".devbook-stack__section:has(> .tech-devbook-pane)",
                 ".devbook-stack__section:not([hidden]):has(> .domain-view .context-map-page--fit)",
+                ".devbook-stack__section:not([hidden]):has(> .domain-view--demo)",
                 ".devbook-stack__section > .folder-devbook",
                 ".devbook-stack__section > .devbook-pane--arc42 .arc42-devbook-layout.arc42-devbook-layout--record",
                 ".devbook-stack__section > .devbook-pane--arc42 .arc42-devbook-layout--record > .devbook-record-model",
@@ -217,7 +215,7 @@ public class ModuleStylesheetTests
                 ".devbook-stack__body--without-menu .tech-devbook-pane",
                 ".devbook-stack__section > .devbook-pane--arc42:has(> .arc42-surface)",
                 ".devbook-stack__section:has(> .devbook-pane--arc42 > .arc42-surface)",
-                ".devbook-stack:has(> .devbook-stack__body > .devbook-stack__section > .devbook-pane--arc42 > .arc42-surface)",
+                ".devbook-stack:has(> .devbook-stack__body > .split-pane__end > .devbook-stack__section > .devbook-pane--arc42 > .arc42-surface)",
                 ".devbook-stack__section > .devbook-pane--arc42 > .arc42-surface",
                 ".devbook-stack__section > .devbook-pane--arc42 > .arc42-surface > .c4-zoom-explorer--surface",
                 ".devbook-stack__section > .devbook-pane--arc42 .arc42-surface .arc42-devbook-layout",
@@ -437,8 +435,6 @@ public class ModuleStylesheetTests
     [InlineData("Inbox", ".inbox-pane__sources", "display: flex; flex: 1 1 0; flex-direction: column; gap: var(--spacing-sm); min-height: 0; min-width: 0; overflow-y: auto")]
     [InlineData("Inbox", ".inbox-pane__split", "min-height: 0; min-width: 0")]
     [InlineData("Inbox", ".inbox-triage", "display: flex; flex: 1 1 0; flex-direction: column; gap: var(--spacing-md); min-height: 0; min-width: 0; overflow: auto")]
-    [InlineData("Inbox", ".btn--toggle.inbox-pass__accept--on", "background: var(--color-success); border-color: var(--color-success-text); color: var(--color-text-primary)")]
-    [InlineData("Inbox", ".btn--toggle.inbox-pass__accept--mixed", "border-color: var(--color-success-text); border-style: dashed; color: var(--color-text-primary)")]
     [InlineData("Sessions", ".sessions-panel__count", "border: var(--border-width) solid var(--color-border); border-radius: var(--border-radius-full); color: var(--color-text-secondary); font-size: var(--font-size-xs); padding: var(--spacing-2xs) var(--spacing-xs); white-space: nowrap")]
     [InlineData("Sessions", ".delivery-economics__phase", "align-items: center; background: transparent; border: 0; border-radius: var(--border-radius-md); color: var(--color-text-primary); cursor: pointer; display: grid; font: inherit; gap: var(--spacing-sm); grid-template-columns: var(--delivery-economics-columns); min-width: 58rem; padding: var(--spacing-sm) var(--spacing-md); text-align: left; width: 100%")]
     [InlineData("Sessions", ".schedules-page__card .card__body", "display: flex; flex-direction: column; gap: var(--spacing-sm); height: 100%")]

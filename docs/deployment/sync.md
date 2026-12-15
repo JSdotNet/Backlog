@@ -7,14 +7,11 @@ decision this implements is local ADR 0005,
 read that first for *why* the containers are split, why the TTLs are what they are,
 and why nothing domain-shaped is allowed into the telemetry.
 
-This is a different deployment from `infra/foundry/`, and deliberately so. Foundry is
-a shared AI resource in an existing group, deployed by `az deployment group` from a
-self-hosted runner that is already signed in. Sync is the product's own cloud tier,
-deployed by `azd` from a GitHub-hosted runner authenticating with an OIDC federated
-credential. Neither workflow touches the other's resources.
+Sync is the product's own cloud tier, deployed by `azd` from a GitHub-hosted runner
+authenticating with an OIDC federated credential.
 
-Both are callable as reusable workflows, which is how `Deploy All` runs them together —
-see [`all.md`](all.md). That changes nothing about how sync deploys on its own.
+`Deploy Sync` is callable as a reusable workflow, which is how `Deploy All` runs it beside
+the release — see [`all.md`](all.md). That changes nothing about how sync deploys on its own.
 
 ## Deployment target
 
@@ -96,21 +93,13 @@ fails and names the missing one rather than letting `azd` fail halfway.
 | `AZURE_LOCATION` | Azure region, e.g. `swedencentral` |
 
 One optional variable: `AZURE_COSMOS_LOCATION` places the Cosmos account in a different
-region from everything else. It defaults to `swedencentral`, next to the Foundry account,
+region from everything else. It defaults to `swedencentral`,
 because West Europe and North Europe both refuse to create new Cosmos accounts for this
 subscription ("high demand in <region>", `ServiceUnavailable`, zone redundancy off or not —
 verified 2026-09-14; the error points at a region-access request, `aka.ms/cosmosdbquota`).
 Set it to `westeurope` once that request is granted.
 
-A second optional variable: `SYNC_FOUNDRY_ACCOUNT_NAME` turns on cloud dictation (local
-ADR 0045). Set it to the Foundry account that carries the `gpt-4o-transcribe` deployment
-(`backlog-foundry`, provisioned with `includeSpeechModel = true`). The next provision grants the
-sync service's managed identity *Cognitive Services OpenAI User* on that account and sets the
-`Modules__Sync__Transcription__*` settings. The account is looked up in the sync resource
-group unless `foundryResourceGroupName` in `infra/sync/main.bicep` says otherwise. Unset, the
-transcription route answers `503 sync.transcription_unavailable` and phones dictate on-device.
-
-A third optional variable: `SYNC_OWNER_ID` pins the existing owner id the owner's devices
+A second optional variable: `SYNC_OWNER_ID` pins the existing owner id the owner's devices
 join; see [*The owner and the OAuth App's client id*](#6-the-owner-and-the-oauth-apps-client-id).
 
 One more, on the **repository** rather than the environment: `BACKLOG_SYNC_SERVICE_URL`,
@@ -730,23 +719,23 @@ because `GET /` reads no container.
 
 `build/Deploy-Azure.ps1` wraps this. A local run uses your own sign-in, so of the
 prerequisites only 1 and 5 apply — and the script's default `-SyncResourceGroup` is
-`JS-AI`, the group Foundry already lives in, so on the Sponsorship subscription nothing
+`JS-AI`, which already exists on the Sponsorship subscription, so nothing
 needs creating. The script needs no secret in the shell: it only warns when
 `kv-backlog-sync-we` does not list `sync-token-signing-key` (or cannot be listed), because the
 service then refuses to start.
 
-Its default component is `all`; pass `-Component sync` to deploy the sync tier alone:
+Sync is its only component:
 
 ```powershell
-./build/Deploy-Azure.ps1 -Component sync -Mode deploy
+./build/Deploy-Azure.ps1 -Mode deploy
 ```
 
 It selects the azd environment rather than recreating it, so it is safe to re-run. The steps
 below are what it does.
 
-Sharing the group with Foundry has one hazard: **never run `azd down`** on the
+Sharing the group has one hazard: **never run `azd down`** on the
 `backlog-sync` environment. With `AZURE_RESOURCE_GROUP` set, `azd down` deletes that
-resource group — the Foundry account with it. Remove the sync resources by hand instead.
+resource group — with everything else in it. Remove the sync resources by hand instead.
 
 Install the Azure Developer CLI (it is a separate download from the Azure CLI):
 

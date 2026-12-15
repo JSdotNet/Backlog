@@ -422,3 +422,39 @@ A reschedule, a pinned or unpinned end, a new priority or an edit of a completed
 Only Reopen opens it again.
 
 Enforced at: `Reschedule()`, `PinEnd()`, `UnpinEnd()`, `Prioritise()` and `UpdateItem()`, none of which writes `completed_on`
+
+### Invariant: Keep-up never moves an item completed by hand
+
+```meta
+type: invariant
+related: [.devbook/domain/work/features.plan.md#planning-work-that-has-no-task-yet]
+tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemCompletionTests.TheKeepUpProjection_LeavesAnItemCompletedByHandWhereItWasPlanned
+```
+
+The keep-up projection reads an item completed by hand with the window it is stored with, even when the import sized it by its effort.
+
+Enforced at: `RoadmapProjection.One()`, which hands back the stored item when its parts are placed where its work ran
+
+### Invariant: What waits on an item completed by hand waits until its completion day
+
+```meta
+type: invariant
+related: [.devbook/domain/work/features.plan.md#planning-work-that-has-no-task-yet]
+tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemCompletionTests.WhatWaitsOnAnItemCompletedByHand_IsReleasedWhenItWasCompleted_NotWhenItsWindowEnds
+```
+
+An item completed by hand holds back the items that wait on it until its `completed_on`, not until its planned end.
+
+Enforced at: `RoadmapProjection.Lay()`, which closes an item completed by hand on its `completed_on`
+
+### Invariant: A window sized by effort is never shorter than its start day
+
+```meta
+type: invariant
+related: [.devbook/domain/work/features.plan.md#placing-a-plan-in-time]
+tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.EffortWindowTests.AWindowIsNeverShorterThanItsStartDay
+```
+
+A window sized by its effort, an item's or a part's, runs at least the day it starts, however little effort it gathered.
+
+Enforced at: `EffortWindow.EndFrom()`, which counts the start day whole

@@ -456,20 +456,54 @@
     scrollbar-gutter: stable;
 }
 
-/* The menu column tops out at 16rem: at 14 a chapter title two levels down
-   lost most of itself to the ellipsis. */
+/* The body is the library's split (DevbookPane.razor), the menu its start pane:
+   at a fixed 16rem a chapter title two levels down still ended in an ellipsis,
+   so the reader drags the edge or steps it from the keyboard. The columns are
+   the split's — the menu at --split-pane-fixed, the edge, the section keeping
+   --pane-min-width — so this rule sets none. The column gap is the old gap's
+   remainder: the separator's track is a spacing-md hit area pulled in by
+   spacing-xs either side, and an xs gap either side of it gives the menu and
+   the section the spacing-md they had. The resizer counts that gap when it
+   measures the menu's ceiling. */
 .devbook-stack__body {
     display: grid;
     flex: 1 1 auto;
-    grid-template-columns: minmax(10rem, 16rem) minmax(0, 1fr);
-    gap: var(--spacing-md);
+    gap: var(--spacing-md) var(--spacing-xs);
     align-items: stretch;
     min-height: 0;
     overflow: hidden;
 }
 
+/* The menu column fills the start pane's height, as it filled the body's row,
+   and scrolls its own tree; the pane itself never scrolls. */
+.devbook-stack__body > .split-pane__start {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+}
+
+/* The section the strip shows fills the end pane and keeps the scroll it had
+   as the body's own column (.devbook-stack__section's flex and overflow), so
+   the end pane clips rather than scrolling around it. */
+.devbook-stack__body > .split-pane__end {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* No menu (the atlas, search, review, the architecture surface): one column,
+   the empty start pane and the separator folded away, the section in it. */
 .devbook-stack__body--without-menu {
     grid-template-columns: minmax(0, 1fr);
+}
+
+.devbook-stack__body--without-menu > .split-pane__start,
+.devbook-stack__body--without-menu > .split-pane__separator {
+    display: none;
+}
+
+.devbook-stack__body--without-menu > .split-pane__end {
+    grid-column: 1;
 }
 
 .devbook-stack__body--without-menu .devbook-stack__section {
@@ -558,9 +592,22 @@
     margin: 0;
 }
 
+/* Stacked, the menu above the chapter: one column, both panes placed in it so
+   the end pane flows into the row under the menu, and no edge to drag, as the
+   Inbox's split does at its own narrow step. No row is named: without a menu
+   the start pane is not drawn, and the end pane takes the first row alone. */
 @media (max-width: 900px) {
     .devbook-stack__body {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .devbook-stack__body > .split-pane__start,
+    .devbook-stack__body > .split-pane__end {
+        grid-column: 1;
+    }
+
+    .devbook-stack__body > .split-pane__separator {
+        display: none;
     }
 
     .devbook-stack__menu {
@@ -581,6 +628,22 @@
     .devbook-stack__body:not(.devbook-stack__body--without-menu) {
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: auto minmax(0, 1fr);
+    }
+
+    /* The split's panes into those two rows, and its edge away: a menu above
+       the chapter has no width to drag. */
+    .devbook-stack__body:not(.devbook-stack__body--without-menu) > .split-pane__start {
+        grid-row: 1;
+        grid-column: 1;
+    }
+
+    .devbook-stack__body:not(.devbook-stack__body--without-menu) > .split-pane__end {
+        grid-row: 2;
+        grid-column: 1;
+    }
+
+    .devbook-stack__body:not(.devbook-stack__body--without-menu) > .split-pane__separator {
+        display: none;
     }
 
     .devbook-stack__menu {

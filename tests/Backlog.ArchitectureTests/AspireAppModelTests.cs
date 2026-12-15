@@ -30,11 +30,11 @@ public class AspireAppModelTests
     private static readonly string[] LocalDataResetSource = ["src", "Aspire", AppHost, "LocalDataReset.cs"];
 
     /// <summary>The Aspire hosting packages this AppHost adds on top of
-    /// <c>Aspire.Hosting.AppHost</c>. Each has to move with it: the three preview
+    /// <c>Aspire.Hosting.AppHost</c>. Each has to move with it: the two preview
     /// ones ship one build per Aspire release, and mixing releases fails when the
     /// host starts rather than when it restores.</summary>
     private static readonly string[] AspireHostingPackages =
-        ["Aspire.Hosting.Browsers", "Aspire.Hosting.Foundry", "Aspire.Hosting.Maui", "Aspire.Hosting.DevTunnels", "Aspire.Hosting.Dotnet"];
+        ["Aspire.Hosting.Browsers", "Aspire.Hosting.Maui", "Aspire.Hosting.DevTunnels", "Aspire.Hosting.Dotnet"];
 
     /// <summary>The MAUI heads. A <c>ProjectReference</c> to one of them makes the
     /// AppHost build resolve <c>net11.0-android</c>, which it cannot, so every
@@ -111,7 +111,7 @@ public class AspireAppModelTests
     }
 
     /// <summary>
-    /// The Foundry and MAUI hosting packages ship as previews stamped with the
+    /// The Browsers and MAUI hosting packages ship as previews stamped with the
     /// Aspire release they were built for, and DevTunnels ships as a stable build
     /// of the same release. Pinning the exact build here would make the next Aspire
     /// bump fail on a version string rather than on a mismatch; what has to hold is
@@ -177,56 +177,6 @@ public class AspireAppModelTests
         }
     }
 
-    /// <summary>
-    /// <c>WithExplicitStart()</c> does not hold Foundry Local back, and the app
-    /// model does not pretend it does. Registering it unconditionally was tried on
-    /// a machine without the CLI: <c>RunAsFoundryLocal()</c> launched
-    /// <c>foundry</c> while the app model came up, and the resource sat at
-    /// <c>FailedToStart</c> for the whole run with no start command to recover it.
-    ///
-    /// <para>So the guard is the thing that keeps a run clean, and the guard is
-    /// what this asserts. Reading only that the call is present would pass on the
-    /// version that was measured failing.</para>
-    /// </summary>
-    [Fact]
-    public void Foundry_local_is_registered_only_where_its_cli_can_be_found()
-    {
-        var model = AppModelSource();
-        var registration = Registration("AddFoundry(");
-
-        Assert.Contains("RunAsFoundryLocal()", registration, StringComparison.Ordinal);
-        Assert.Contains("WithExplicitStart()", registration, StringComparison.Ordinal);
-        Assert.Contains("FoundryModel.Local.Phi4", model, StringComparison.Ordinal);
-
-        Assert.Contains("if (IsOnPath(\"foundry\"))", model, StringComparison.Ordinal);
-
-        // Guarded, the registration is indented inside its block; unguarded, it
-        // starts a line of its own.
-        Assert.DoesNotContain("\nbuilder.AddFoundry(", model, StringComparison.Ordinal);
-    }
-
-    /// <summary>
-    /// The guard answers "can this machine run it", and the only honest answer
-    /// comes from the environment: the CLI is looked for on <c>PATH</c>, with the
-    /// <c>PATHEXT</c> suffixes Windows needs to find it at all. A guard that read
-    /// an opt-in flag or an OS check instead would go stale the day someone
-    /// installs the CLI.
-    /// </summary>
-    [Fact]
-    public void The_foundry_guard_answers_from_the_environment()
-    {
-        var model = AppModelSource();
-        var guard = model[model.IndexOf("static bool IsOnPath", StringComparison.Ordinal)..];
-
-        Assert.Contains("GetEnvironmentVariable(\"PATH\")", guard, StringComparison.Ordinal);
-        Assert.Contains("GetEnvironmentVariable(\"PATHEXT\")", guard, StringComparison.Ordinal);
-        Assert.Contains("File.Exists", guard, StringComparison.Ordinal);
-    }
-
-    /// <summary>The local stand-in is what <c>desktop-web-harness</c> actually
-    /// talks to. Foundry Local arriving beside it is an addition, not a
-    /// replacement — swapping them would leave the harness waiting on a CLI that is
-    /// not installed.</summary>
     /// <summary>Org ADR 0002: every frontend sends its browser logs to the dashboard,
     /// so a run's console errors are read beside the server's own and the E2E
     /// suite can fail on them.</summary>
@@ -252,18 +202,6 @@ public class AspireAppModelTests
 
         var suite = File.ReadAllText(RepositoryRoot.File("tests", "Backlog.EndToEndTests", "PhoneHarness.cs"));
         Assert.Contains("\"forget-pairing\"", suite, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void The_azure_foundry_harness_stays_registered_beside_foundry_local()
-    {
-        Assert.Contains("AddDotnetProject(\"azure-foundry-test\"", AppModelSource(), StringComparison.Ordinal);
-
-        var harness = Registration("AddDotnetProject(\"desktop-web-harness\"");
-
-        Assert.Contains("WithReference(azureFoundryTest)", harness, StringComparison.Ordinal);
-        Assert.Contains("BACKLOG_AZURE_FOUNDRY_LOCAL_ENDPOINT", harness, StringComparison.Ordinal);
-        Assert.Contains("WaitFor(azureFoundryTest)", harness, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -482,7 +420,6 @@ public class AspireAppModelTests
     /// before it starts the app. A runtime fact missing from them is one a run
     /// discovers the hard way.</summary>
     [Theory]
-    [InlineData("foundry-local")]
     [InlineData("telemetry filtering")]
     [InlineData("remembered surface")]
     public void The_runtime_procedures_carry_the_runtime_facts(string fact)
@@ -506,19 +443,18 @@ public class AspireAppModelTests
         Assert.Contains(resource, Readme(), StringComparison.Ordinal);
     }
 
-    /// <summary>
-    /// Foundry Local is the resource that table cannot describe, because whether it
-    /// exists at all depends on the machine. Listing it there beside resources that
-    /// are always registered would send a reader looking for something most runs
-    /// never show, so the README says what the condition is instead.
-    /// </summary>
+    /// <summary>Local ADR 0083: Backlog calls no hosted model, so a run starts none — no
+    /// Foundry Local, no model stand-in — and the AppHost takes no hosting package for one.</summary>
     [Fact]
-    public void The_readme_says_foundry_local_is_registered_only_where_its_cli_is()
+    public void The_app_model_starts_no_model()
     {
-        var readme = Readme();
+        var model = AppModelSource();
 
-        Assert.Contains("foundry-local", readme, StringComparison.Ordinal);
-        Assert.Contains("only when `foundry` is on PATH", readme, StringComparison.Ordinal);
+        Assert.DoesNotContain("AddFoundry(", model, StringComparison.Ordinal);
+        Assert.DoesNotContain("azure-foundry-test", model, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            Csproj().Descendants("PackageReference"),
+            reference => (string?)reference.Attribute("Include") == "Aspire.Hosting.Foundry");
     }
 
     private static string Readme() => File.ReadAllText(RepositoryRoot.File("README.md"));

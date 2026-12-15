@@ -265,15 +265,18 @@ public sealed class DomainViewFilePageTests : IDisposable
     /// <summary>A journey whose text moved on since its run is stale, and says which
     /// signature the run proved.</summary>
     [Fact]
-    public async Task A_journey_edited_since_its_run_is_stale()
+    public async Task A_journey_edited_since_its_run()
     {
+        // Given: a journey whose run passed.
         await using var harness = CreateHarness();
         WriteScenarioContext(harness.Root, failSecondPart: false);
+
+        // When: a part of the journey is reworded.
         var page = Path.Combine(harness.Root, ".domain", "orders", "scenarios.md");
         File.WriteAllText(page, File.ReadAllText(page).Replace("**Then** the cart holds one lamp", "**Then** the cart holds two lamps", StringComparison.Ordinal));
-
         var component = RenderScenarios(harness);
 
+        // Then
         component.WaitForAssertion(() => Assert.Equal("stale", component.Find("[data-testid='devbook-scenario-page']").GetAttribute("data-state")), Patience);
         Assert.Single(component.FindAll("[data-testid='devbook-scenario-stale-note']"));
     }
@@ -519,7 +522,6 @@ public sealed class DomainViewFilePageTests : IDisposable
         context.Services.AddSingleton<DevbookChapterWriter>();
         context.Services.AddSingleton<DevbookMenu>();
         context.Services.AddSingleton<DevbookScope>();
-        context.Services.AddScoped<DevbookOpenChapter>();
         context.Services.AddSingleton<ILocalGitRepositoryService, LocalGitRepositoryService>();
         context.Services.AddSingleton<DevbookUpdateService>();
         context.Services.AddSingleton<IGitHubBranchCatalog>(new StubBranchCatalog());

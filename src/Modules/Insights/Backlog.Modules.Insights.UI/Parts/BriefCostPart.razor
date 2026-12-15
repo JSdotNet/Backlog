@@ -22,7 +22,7 @@
             Figure="@(reading is null ? null : MonthFigure ?? Money(reading.Value))"
             Unit="@Unit(reading)"
             Bars="Points(reading)"
-            Caption="@Caption($"Spend per week, {SpendProvider.Claude.DisplayName()} and {SpendProvider.AzureFoundry.DisplayName()}", reading)"
+            Caption="@Caption($"Spend per week, {SpendProvider.Claude.DisplayName()}", reading)"
             FormatValue="Money"
             LinkText="Spend"
             OnOpen="Open(TabId)"

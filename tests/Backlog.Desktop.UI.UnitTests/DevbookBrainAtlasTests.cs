@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Modules.Devbook.Abstractions;
@@ -248,6 +250,151 @@ public sealed class DevbookBrainAtlasTests : IDisposable
         Assert.Equal(harness.RepositoryAlias, opened.Alias);
         Assert.Equal(".arc42/01-introduction-and-goals.md", opened.Reference);
         component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='devbook-atlas']")));
+    }
+
+    // ----- The pane, scenario by scenario ------------------------------------------------
+    //
+    // A real Brain folder and the database the builder writes from it, read by the
+    // pane the hosts compose; what the atlas draws is the model the pane hands the
+    // renderer, as JSON.
+
+    /// <summary>A resolved repo link is an edge to the repository chapter.</summary>
+    [Fact]
+    public async Task One_link()
+    {
+        // Given a note with one repo link to a chapter of this machine's repository
+        await using var harness = DevbookPaneBrainHarness.Create();
+        var alias = harness.RepositoryAlias;
+        harness.WriteNote("projects/plan.md", $"# Plan\n\nSee [the introduction](repo:{alias}/.arc42/01-introduction-and-goals.md).\n");
+
+        // When the Brain atlas opens
+        var (component, _) = OpenBrainAtlas(harness);
+
+        // Then the link is a solid edge from the note to the chapter, in the repository's group
+        var model = await AtlasModelAsync(harness);
+        var chapter = Assert.Single(model.GetProperty("nodes").EnumerateArray(), node => node.GetProperty("id").GetString()!.StartsWith("repo:", StringComparison.Ordinal));
+        Assert.Equal(alias, chapter.GetProperty("group").GetString());
+        var edge = Assert.Single(model.GetProperty("edges").EnumerateArray(), edge => edge.GetProperty("target").GetString() == chapter.GetProperty("id").GetString());
+        Assert.Equal("projects/plan.md", edge.GetProperty("source").GetString());
+        Assert.Equal(alias, edge.GetProperty("label").GetString());
+        Assert.False(edge.GetProperty("dashed").GetBoolean());
+        Assert.Single(component.FindAll("[data-testid='graph-atlas-index-option'][data-node-id^='repo:']"));
+    }
+
+    /// <summary>A resolved repo link is an edge to the repository chapter: one node
+    /// for a chapter however a note spells it.</summary>
+    [Fact]
+    public async Task Two_spellings_of_one_chapter()
+    {
+        // Given two notes linking one chapter in different layouts and alias cases
+        await using var harness = DevbookPaneBrainHarness.Create();
+        var lower = harness.RepositoryAlias.ToLowerInvariant();
+        var capitalised = char.ToUpperInvariant(lower[0]) + lower[1..];
+        harness.WriteNote("projects/plan.md", $"# Plan\n\nSee [the introduction](repo:{lower}/.devbook/arc42/01-introduction-and-goals.md).\n");
+        harness.WriteNote("work/standup.md", $"# Standup\n\nRead [the introduction](repo:{capitalised}/.arc42/01-introduction-and-goals.md).\n");
+
+        // When the Brain atlas opens
+        OpenBrainAtlas(harness);
+
+        // Then the chapter is one node with an edge from each note
+        var model = await AtlasModelAsync(harness);
+        var chapter = Assert.Single(model.GetProperty("nodes").EnumerateArray(), node => node.GetProperty("id").GetString()!.StartsWith("repo:", StringComparison.Ordinal));
+        var id = chapter.GetProperty("id").GetString();
+        var sources = model.GetProperty("edges").EnumerateArray()
+            .Where(edge => edge.GetProperty("target").GetString() == id)
+            .Select(edge => edge.GetProperty("source").GetString())
+            .Order(StringComparer.Ordinal);
+        Assert.Equal(["projects/plan.md", "work/standup.md"], sources);
+    }
+
+    /// <summary>A resolved repo link is an edge to the repository chapter, and its
+    /// chip opens that chapter.</summary>
+    [Fact]
+    public async Task Following_the_chapter()
+    {
+        // Given the Brain atlas open on a note linking a chapter of this machine's repository
+        await using var harness = DevbookPaneBrainHarness.Create();
+        harness.WriteNote("projects/plan.md", $"# Plan\n\nSee [the introduction](repo:{harness.RepositoryAlias}/.arc42/01-introduction-and-goals.md).\n");
+
+        var (component, opened) = OpenBrainAtlas(harness);
+
+        // When the person picks the chapter and follows its chip
+        component.Find($"[data-testid='graph-atlas-index-option'][data-node-id^='repo:{harness.RepositoryAlias}/']").Click();
+        component.WaitForAssertion(() => component.Find("[data-testid='devbook-atlas-repo-link'] button").Click());
+
+        // Then that chapter opens and the atlas closes
+        var chapter = Assert.Single(opened);
+        Assert.Equal(harness.RepositoryAlias, chapter.Alias);
+        Assert.Equal(".arc42/01-introduction-and-goals.md", chapter.Reference);
+        component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='devbook-atlas']")));
+    }
+
+    /// <summary>An unresolved repo link is drawn dashed, to a hollow ring.</summary>
+    [Fact]
+    public async Task Another_machine_s_repository()
+    {
+        // Given a note linking a chapter of a repository this machine does not have
+        await using var harness = DevbookPaneBrainHarness.Create();
+        harness.WriteNote("work/standup.md", "# Standup\n\nRead [a spec](repo:specmanager/.devbook/domain/specs/domain.md).\n");
+
+        // When the Brain atlas opens
+        var (component, _) = OpenBrainAtlas(harness);
+
+        // Then the chapter is a hollow ring at the end of a dashed edge
+        var model = await AtlasModelAsync(harness);
+        var chapter = Assert.Single(model.GetProperty("nodes").EnumerateArray(), node => node.GetProperty("id").GetString()!.StartsWith("repo:specmanager/", StringComparison.Ordinal));
+        // No tone is the hollow ring the renderer draws for a node it cannot fill.
+        Assert.Equal(string.Empty, chapter.GetProperty("toneSlug").GetString());
+        var edge = Assert.Single(model.GetProperty("edges").EnumerateArray(), edge => edge.GetProperty("target").GetString() == chapter.GetProperty("id").GetString());
+        Assert.True(edge.GetProperty("dashed").GetBoolean());
+
+        // When the person picks it
+        component.Find("[data-testid='graph-atlas-index-option'][data-node-id^='repo:specmanager/']").Click();
+
+        // Then its chip says it is not on this machine and offers nothing to open
+        component.WaitForAssertion(() =>
+            Assert.Contains("not on this machine", component.Find("[data-testid='devbook-atlas-repo-link']").TextContent, StringComparison.Ordinal));
+        Assert.Empty(component.FindAll("[data-testid='devbook-atlas-repo-link'] button"));
+    }
+
+    /// <summary>The notes written so far indexed into the Brain's database, the pane
+    /// opened on the Brain, and its atlas toggled on; every repository chapter it
+    /// opens is recorded.</summary>
+    private (IRenderedComponent<DevbookPane> Component, List<DevbookRepositoryChapter> Opened) OpenBrainAtlas(DevbookPaneBrainHarness harness)
+    {
+        harness.WriteNote(BrainConventions.FileName, TwoAreas);
+        BuildDatabase(harness.BrainFolder);
+        harness.Context.Services.AddSingleton(sp => new BrainAtlas(sp.GetRequiredService<IDevbookFolderSource>()) { DatabaseFor = DatabaseFor });
+
+        var opened = new List<DevbookRepositoryChapter>();
+        var component = harness.Context.Render<DevbookPane>(parameters => parameters
+            .Add(pane => pane.RepositoryAlias, string.Empty)
+            .Add(pane => pane.OnOpenRepositoryChapter, (DevbookRepositoryChapter link) => opened.Add(link)));
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='devbook-atlas-toggle']")));
+
+        component.Find("[data-testid='devbook-atlas-toggle']").Click();
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='graph-atlas-index-option'][data-node-id^='repo:']")));
+        return (component, opened);
+    }
+
+    /// <summary>The model the pane last handed the atlas renderer, once it holds
+    /// nodes. The renderer is called after a render lands, on the renderer's
+    /// dispatcher, so the calls are read there too.</summary>
+    private static async Task<JsonElement> AtlasModelAsync(DevbookPaneBrainHarness harness)
+    {
+        for (var attempt = 0; attempt < 100; attempt++)
+        {
+            var model = await harness.Context.Renderer.Dispatcher.InvokeAsync(() =>
+                harness.Context.JSInterop.Invocations["backlogDiagrams.renderDevbookAtlas"] is { Count: > 0 } renders
+                    ? JsonSerializer.SerializeToElement(renders[^1].Arguments[2])
+                    : default);
+
+            if (model.ValueKind == JsonValueKind.Object && model.GetProperty("nodes").GetArrayLength() > 0) return model;
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Fail("The pane never handed the atlas renderer a model with nodes.");
+        return default;
     }
 
     /// <summary>A Brain note followed out of the map opens in the pane, on its own

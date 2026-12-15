@@ -29,8 +29,9 @@ reached a phone.
 
 §2 was amended in place on 2026-11-04 by flow-spec run `run-mw20z2wp-29i3zl`: a
 viewer acknowledges an alert through a reply the owner takes. That amendment is not
-yet built. It follows the phone's swipe pager, which shows alerts without Dismiss
-until then.
+yet built, and on 2026-12-14 its build was deferred: the two requirements it
+carried left the requirements chapter until a later entry builds them. The phone's
+swipe pager shows alerts without Dismiss until then.
 
 §6 was added in place on 2026-11-05 by flow-spec run `run-mw40wkee-3ldbu8`, accepted
 by the repository owner at its Personal Validation gate: the owner publishes the repository each
@@ -584,11 +585,11 @@ entered, so no test or device check has yet seen a push reach a phone.
   `PushRegistrationTests` when the phone registers, and
   `NotificationOpenRequestTests` the tap. The Android head itself has no unit
   test; its build and a device check prove it.
-- The 2026-11-04 amendment to §2 is not yet built. The flow-code run that builds
-  it names its tests on the
+- The 2026-11-04 amendment to §2 is not yet built, and its build is deferred. The
+  flow-code run that builds it names its tests on the
   [acknowledgement invariant](../../domain/notifications/domain.invariants.md#invariant-an-acknowledgement-settles-only-an-open-alert)
-  and the
-  [requirement](../../domain/notifications/requirements.md#requirement-a-viewer-acknowledges-an-alert-through-its-owner).
+  and restores the two requirements the 2026-12-14 history row withdrew, each
+  naming its own.
 - The 2026-11-05 §6 is not yet built. The flow-code run that builds it names its
   tests: the payload round trip with an older document reading as unknown, a
   push carrying the resolved answer, a failing resolution that leaves the field
@@ -634,6 +635,7 @@ entered, so no test or device check has yet seen a push reach a phone.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-14 | The §2 amendment's build deferred. Its two requirements, "A viewer acknowledges an alert through its owner" and "An alert's actions stay on its owner", leave the notifications requirements chapter; the entry that builds the amendment restores them with their tests. | Neither is built, so neither could name a test at `testing.level` 2. Building the viewer's acknowledgement spans the domain, the owner exchange, the phone's outbox and pager, and another desktop's centre, larger than plan `three-level-spec` entry 28 allowed. The second requirement's one scenario is the phone's Dismiss, so it waits with the first. |
 | 2026-12-01 | §8 built. A stored image path is the file's final spelling, and every later read compares it with the real path of the handle it opened. | Flow-code run `run-mx3wgfus-z4ahro`: comparing with a path derived at read time let a swap inside the read pass. |
 | 2026-11-30 | §8 added: `notify` and `ask` take images by path, read only from registered checkouts, through no link, under `notify:ask` and `runs:write`; one refused file refuses the call. | Attachments on `notify` had no specification, and any MCP client could otherwise have arbitrary files uploaded. |
 | 2026-11-30 | §7 levelled with the build: the owner's centre draws from its own files and other desktops show names; a push answers a change with missing attachments in `AttachmentsMissing`, stores the rest, and the owner uploads again under the same ids. | PR #2108 built it so, and the decision text still described one render hook and a refused push. |

@@ -219,6 +219,8 @@ public sealed class DomainViewFlagRetirementTests : IDisposable
             }
 
             var features = new AppFeatureSettingsStore(AppFeatures.All, path);
+            // The Features and Requirements pages read with the Behaviour view off, which replaces them.
+            Assert.Null(features.SetEnabled(DevbookFeatures.BehaviourView, false));
             context.Services.AddSingleton<IAppFeatureSettings>(features);
         }
 
@@ -229,7 +231,6 @@ public sealed class DomainViewFlagRetirementTests : IDisposable
         context.Services.AddSingleton<DevbookChapterWriter>();
         context.Services.AddSingleton<DevbookMenu>();
         context.Services.AddSingleton<DevbookScope>();
-        context.Services.AddScoped<DevbookOpenChapter>();
         context.Services.AddSingleton<ILocalGitRepositoryService, LocalGitRepositoryService>();
         context.Services.AddSingleton<DevbookUpdateService>();
         context.Services.AddSingleton<IGitHubBranchCatalog>(new StubBranchCatalog());

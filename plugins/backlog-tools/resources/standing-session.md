@@ -1,6 +1,6 @@
 ---
 name: standing-session
-description: How a Backlog skill a person keeps running under /loop behaves as a long-running agent — it marks its Claude Desktop session on its first turn (an icon and an ALL CAPS title, pinned, filed under the Agents section) so it stands out from task sessions, and, where it has a loop kind, checks in with Backlog on every tick and obeys the pause, resume or stop the answer carries; and how much a quiet tick reports — silent, brief (the default) or full, as report:<level> on the /loop line picks — passing noop so the host folds those ticks.
+description: How a Backlog skill a person keeps running under /loop behaves as a long-running agent — the title each such skill gives its session (marking it is Claude Desktop's alone, in backlog-desktop's mark-session.md), and, where it has a loop kind, checks in with Backlog on every tick and obeys the pause, resume or stop the answer carries; and how much a quiet tick reports — silent, brief (the default) or full, as report:<level> on the /loop line picks — passing noop so the host folds those ticks.
 ---
 
 # Standing session
@@ -15,21 +15,7 @@ A skill a person starts as `/loop /<plugin>:<name>`, from `backlog-tools` or a p
 | `tend-brain` | `🧠 BRAIN TENDER` | `brain-tender` |
 | `track-goals` | `🎯 GOAL TRACKER` | — |
 
-## Mark
-
-On its first unpaused turn in a session — never on a later tick — it marks that session so the sidebar
-sets it apart:
-
-1. **Title** it `<icon> <NAME>`, its row's title, with the app's session-title tool on `self`.
-   The title already reads that → skip.
-2. **File** it under the sidebar section `Agents`: take it from the app's section list, else
-   create it, then move `self` there.
-3. **Pin** it with the app's pin tool on `self` — after filing, since a move unpins.
-
-- A tool the host lacks, or one the person declines → skip that step, say so once, go on.
-  Marking never holds up the tick's own work.
-- Never mark a session the skill did not run in, and never mark it again once the person
-  retitled, unpinned or moved it: that is their answer.
+In Claude Desktop, where `backlog-desktop` is loaded, it marks its session with its row's title, per `backlog-desktop/resources/mark-session.md`; under herdr it marks nothing.
 
 ## Check in
 

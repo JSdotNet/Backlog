@@ -21,6 +21,7 @@ public sealed class RoadmapDayToggleAxisTests
     /// still to come.</summary>
     private static readonly DateOnly Friday25September = new(2026, 9, 25);
 
+    private static readonly DateOnly Wednesday7 = new(2026, 10, 7);
     private static readonly DateOnly Thursday8 = new(2026, 10, 8);
     private static readonly DateOnly Friday9 = new(2026, 10, 9);
     private static readonly DateOnly Saturday10 = new(2026, 10, 10);
@@ -35,13 +36,18 @@ public sealed class RoadmapDayToggleAxisTests
     /// and a day off": on the default week, Friday 9 October is offered to block and
     /// Saturday 10 October to unblock.</summary>
     [Fact]
-    public void ADayHead_IsAButton_NamedForWhatPressingItDoes()
+    public void The_names_of_a_worked_and_a_day_off()
     {
         WithCulture("en-US", () =>
         {
+            // Given the default working week
             using var context = Loose();
-            var view = Render(context, new Week(), Monday12October, toggled: _ => { });
+            var week = new Week();
 
+            // When a screen reader reads the heads of Friday 9 and Saturday 10 October
+            var view = Render(context, week, Monday12October, toggled: _ => { });
+
+            // Then it reads "Block Fri 9 Oct" and "Unblock Sat 10 Oct"
             var friday = HeadButton(view, Friday9);
             Assert.Equal("BUTTON", friday.TagName);
             Assert.Equal("button", friday.GetAttribute("type"));
@@ -149,23 +155,29 @@ public sealed class RoadmapDayToggleAxisTests
 
     // --- Hatching and the marker ----------------------------------------------------
 
-    /// <summary>Requirements "A date that is not worked is hatched" and "A date that
-    /// breaks the pattern is marked", scenario "A blocked Friday": Friday 9 October is
+    /// <summary>Requirement "A date that breaks the pattern is marked", scenario "One
+    /// blocked date among a pattern week": Friday 9 October is
     /// hatched as Sunday 11 October is, shows no planned hours, and carries the marker
     /// that Sunday does not.</summary>
     [Fact]
-    public void ABlockedWeekday_IsHatched_ShowsNoHours_AndIsMarked()
+    public void One_blocked_date_among_a_pattern_week()
     {
         WithCulture("en-US", () =>
         {
+            // Given the person blocked Friday 9 October
             using var context = Loose();
             var week = new Week();
             week.Toggle(Friday9);
+
+            // When the axis shows that week in days
             var view = Render(context, week, Monday12OctoberMinusAWeek, toggled: _ => { });
 
+            // Then Friday 9 October's head looks like Sunday 11 October's and carries the
+            // marker, and Sunday 11 October's head does not
             var friday = ColumnOf(view, Friday9);
             var sunday = ColumnOf(view, Sunday11);
 
+            Assert.Equal(ClassesOf(sunday).Append("roadmap-timeline__quarter--override").Order(), ClassesOf(friday).Order());
             Assert.Contains("roadmap-timeline__quarter--weekend", friday.ClassName);
             Assert.Contains("roadmap-timeline__quarter--override", friday.ClassName);
             Assert.Contains("roadmap-timeline__quarter--weekend", sunday.ClassName);
@@ -180,20 +192,26 @@ public sealed class RoadmapDayToggleAxisTests
         });
     }
 
-    /// <summary>Requirement "A date that is not worked is hatched", scenario "An
-    /// unblocked Saturday": Saturday 10 October is not hatched, shows its hours and
+    /// <summary>Requirement "A date that breaks the pattern is marked", scenario "One
+    /// unblocked weekend date": Saturday 10 October is not hatched, shows its hours and
     /// carries the marker; Sunday 11 October still reads as a day off.</summary>
     [Fact]
-    public void AnUnblockedSaturday_IsNotHatched_ShowsItsHours_AndIsMarked()
+    public void One_unblocked_weekend_date()
     {
         WithCulture("en-US", () =>
         {
+            // Given the person unblocked Saturday 10 October
             using var context = Loose();
             var week = new Week();
             week.Toggle(Saturday10);
+
+            // When the axis shows that week in days
             var view = Render(context, week, Monday12OctoberMinusAWeek, toggled: _ => { });
 
+            // Then Saturday 10 October's head looks like an ordinary head and carries the marker
             var saturday = ColumnOf(view, Saturday10);
+
+            Assert.Equal(ClassesOf(ColumnOf(view, Friday9)).Append("roadmap-timeline__quarter--override").Order(), ClassesOf(saturday).Order());
 
             Assert.DoesNotContain("roadmap-timeline__quarter--weekend", saturday.ClassName);
             Assert.Contains("roadmap-timeline__quarter--override", saturday.ClassName);
@@ -208,17 +226,27 @@ public sealed class RoadmapDayToggleAxisTests
     /// <summary>Requirement "A week head sums its dates", scenario "A week with one
     /// blocked and one unblocked date": Friday 9 October blocked and Saturday 10 October
     /// unblocked at 10:00 to 14:00 make week 41 read 38 hours.</summary>
+    /// <para>
+    /// Read on Friday 25 September rather than the scenario's Saturday 3 October: on the
+    /// 3rd the graduated axis rules week 41, next week, a column a day, so it has no week
+    /// head to read; on the 25th it is a week column still to come.
+    /// </para>
     [Fact]
-    public void AWeekHead_SumsItsDates_OverridesIncluded()
+    public void A_week_with_one_blocked_and_one_unblocked_date()
     {
         WithCulture("en-US", () =>
         {
+            // Given the person blocked Friday 9 October and unblocked Saturday 10 October,
+            // whose stored hours are 10:00 to 14:00
             using var context = Loose();
             var week = new Week(saturdayHours: 4);
             week.Toggle(Friday9);
             week.Toggle(Saturday10);
+
+            // When the axis shows week 41
             var view = Render(context, week, Friday25September);
 
+            // Then its head reads 38 hours
             Assert.Equal("38h", HoursLineOf(WeekColumn(view, "Week 41")));
             Assert.Equal("42.5h", HoursLineOf(WeekColumn(view, "Week 42")));
         });
@@ -227,30 +255,66 @@ public sealed class RoadmapDayToggleAxisTests
     // --- How a head looks ---------------------------------------------------------------
 
     /// <summary>
-    /// ADR 0019 Verification 34, requirement "A date that is not worked is hatched": a
-    /// blocked Wednesday's head wears exactly the classes a pattern Saturday's head wears,
-    /// plus the marker, and is still the button that unblocks it. An unblocked Saturday's
-    /// head wears a Friday head's classes, plus the marker.
+    /// ADR 0019 Verification 34, requirement "A date that is not worked is hatched",
+    /// scenario "A blocked Friday": a blocked Friday's head wears exactly the classes a
+    /// pattern Sunday's head wears, plus the marker, shows no hours as Sunday does, and is
+    /// shaded down the chart where it stands as Sunday is.
     /// </summary>
     [Fact]
-    public void ABlockedHead_WearsAWeekendHeadsClasses_AndAnUnblockedOneAWeekdays()
+    public void A_blocked_Friday()
     {
         WithCulture("en-US", () =>
         {
+            // Given the person blocked Friday 9 October
             using var context = Loose();
             var week = new Week();
-            var wednesday7 = new DateOnly(2026, 10, 7);
-            week.Toggle(wednesday7);
-            week.Toggle(Saturday10);
+            week.Toggle(Friday9);
+
+            // When the axis shows that week in days
             var view = Render(context, week, Monday12OctoberMinusAWeek, toggled: _ => { });
 
-            var blocked = ClassesOf(ColumnOf(view, wednesday7));
-            Assert.Equal(ClassesOf(ColumnOf(view, Sunday11)).Append("roadmap-timeline__quarter--override").Order(), blocked.Order());
-            Assert.Equal("Unblock Wed 7 Oct", ColumnOf(view, wednesday7).GetAttribute("aria-label"));
+            // Then Friday 9 October's head and column look exactly like Sunday 11 October's
+            var friday = ColumnOf(view, Friday9);
+            var sunday = ColumnOf(view, Sunday11);
+            Assert.Equal(
+                ClassesOf(sunday).Order(),
+                ClassesOf(friday).Where(name => name != "roadmap-timeline__quarter--override").Order());
+            Assert.Equal(HoursLineOf(sunday), HoursLineOf(friday));
+            var shades = view.FindAll(".roadmap-timeline__weekend").Select(shade => shade.GetAttribute("style")).ToList();
+            Assert.Contains(ShadeStyleOf(sunday), shades);
+            Assert.Contains(ShadeStyleOf(friday), shades);
+        });
+    }
 
-            var unblocked = ClassesOf(ColumnOf(view, Saturday10));
-            Assert.Equal(ClassesOf(ColumnOf(view, Friday9)).Append("roadmap-timeline__quarter--override").Order(), unblocked.Order());
-            Assert.Equal("Block Sat 10 Oct", ColumnOf(view, Saturday10).GetAttribute("aria-label"));
+    /// <summary>
+    /// ADR 0019 Verification 34, requirement "A date that is not worked is hatched",
+    /// scenario "An unblocked Saturday": an unblocked Saturday's head wears a worked
+    /// Thursday head's classes, plus the marker, and no shade is drawn down its column.
+    /// </summary>
+    [Fact]
+    public void An_unblocked_Saturday()
+    {
+        WithCulture("en-US", () =>
+        {
+            // Given the person unblocked Saturday 10 October
+            using var context = Loose();
+            var week = new Week();
+            week.Toggle(Saturday10);
+
+            // When the axis shows that week in days
+            var view = Render(context, week, Monday12OctoberMinusAWeek, toggled: _ => { });
+
+            // Then Saturday 10 October's head and column look like Thursday 8 October's,
+            // with no hatching
+            var saturday = ColumnOf(view, Saturday10);
+            var thursday = ColumnOf(view, Thursday8);
+            Assert.Equal(
+                ClassesOf(thursday).Order(),
+                ClassesOf(saturday).Where(name => name != "roadmap-timeline__quarter--override").Order());
+            Assert.Equal(HoursLineOf(thursday), HoursLineOf(saturday));
+            var shades = view.FindAll(".roadmap-timeline__weekend").Select(shade => shade.GetAttribute("style")).ToList();
+            Assert.DoesNotContain(ShadeStyleOf(saturday), shades);
+            Assert.DoesNotContain(ShadeStyleOf(thursday), shades);
         });
     }
 
@@ -259,13 +323,25 @@ public sealed class RoadmapDayToggleAxisTests
     /// button — no <c>btn</c>, no variant — so nothing but the toggle rule's reset styles
     /// it as anything other than the plain head beside it.</summary>
     [Fact]
-    public void AWorkedHead_WearsNoButtonChrome()
+    public void The_axis_at_rest()
     {
         WithCulture("en-US", () =>
         {
+            // Given the default working week and no day overrides
             using var context = Loose();
-            var view = Render(context, new Week(), Monday12OctoberMinusAWeek, toggled: _ => { });
+            var week = new Week();
 
+            // When the axis shows the week of Monday 5 October in days
+            var view = Render(context, week, Monday12OctoberMinusAWeek, toggled: _ => { });
+
+            // Then no day head shows a button border, fill or shadow: each wears the
+            // head's own classes and the toggle hook, no class of the library's button,
+            // and no style of its own beyond where it stands
+            Assert.All(view.FindAll(".roadmap-timeline__quarter--day"), head =>
+            {
+                Assert.Equal("BUTTON", head.TagName);
+                Assert.DoesNotMatch("border|background|shadow|outline", head.GetAttribute("style") ?? string.Empty);
+            });
             Assert.Equal(
                 ["roadmap-timeline__quarter", "roadmap-timeline__quarter--day", "roadmap-timeline__quarter--toggle"],
                 ClassesOf(HeadButton(view, Thursday8)));
@@ -283,7 +359,29 @@ public sealed class RoadmapDayToggleAxisTests
     /// both figures.
     /// </summary>
     [Fact]
-    public void APastWorkedDay_ReadsItsActualHoursAlone()
+    public void A_past_day()
+    {
+        WithCulture("en-US", () =>
+        {
+            // Given today is Monday 12 October and the person's working stretches total
+            // 6.2 hours on Thursday 8 October, a worked day
+            using var context = Loose();
+            var actual = new Dictionary<DateOnly, double> { [Thursday8] = 6.2 };
+
+            // When the axis shows Thursday 8 October
+            var view = Render(context, new Week(), Monday12October, actual: actual);
+
+            // Then its head reads "6.2h"
+            Assert.Equal("8", LabelOf(ColumnOf(view, Thursday8)));
+            Assert.Equal("6.2h", HoursLineOf(ColumnOf(view, Thursday8)));
+            Assert.Equal("Thursday 8 October 2026 · 6.2h worked of 8.5h planned", ColumnOf(view, Thursday8).GetAttribute("title"));
+        });
+    }
+
+    /// <summary>A past day's head wide enough says its actual hours beside its name, and
+    /// leaves its hours line empty.</summary>
+    [Fact]
+    public void A_wide_past_day_says_its_actual_hours_beside_its_name()
     {
         WithCulture("en-US", () =>
         {
@@ -291,42 +389,49 @@ public sealed class RoadmapDayToggleAxisTests
             var actual = new Dictionary<DateOnly, double> { [Thursday8] = 6.2 };
 
             var wide = Render(context, new Week(), Monday12October, actual: actual, quarterWidth: WideQuarter);
+
             Assert.Equal("Thu 8 · 6.2h", LabelOf(ColumnOf(wide, Thursday8)));
             Assert.Equal(string.Empty, HoursLineOf(ColumnOf(wide, Thursday8)));
             Assert.Equal("Thursday 8 October 2026 · 6.2h worked of 8.5h planned", ColumnOf(wide, Thursday8).GetAttribute("title"));
-
-            var narrow = Render(context, new Week(), Monday12October, actual: actual);
-            Assert.Equal("8", LabelOf(ColumnOf(narrow, Thursday8)));
-            Assert.Equal("6.2h", HoursLineOf(ColumnOf(narrow, Thursday8)));
-            Assert.Equal("Thursday 8 October 2026 · 6.2h worked of 8.5h planned", ColumnOf(narrow, Thursday8).GetAttribute("title"));
         });
     }
 
     /// <summary>ADR 0019 Verification 28 and scenario "A past worked day with no
     /// stretches": a begun worked day nobody worked reads "0h".</summary>
     [Fact]
-    public void APastWorkedDayNobodyWorked_ReadsZero()
+    public void A_past_worked_day_with_no_stretches()
     {
         WithCulture("en-US", () =>
         {
+            // Given today is Monday 12 October and the person has no working stretches on
+            // Wednesday 7 October, a worked day
             using var context = Loose();
-            var view = Render(context, new Week(), Monday12October, actual: new Dictionary<DateOnly, double>());
+            var actual = new Dictionary<DateOnly, double> { [Thursday8] = 6.2 };
 
-            Assert.Equal("0h", HoursLineOf(ColumnOf(view, Friday9)));
-            Assert.Equal("Friday 9 October 2026 · 0h worked of 8.5h planned", ColumnOf(view, Friday9).GetAttribute("title"));
+            // When the axis shows Wednesday 7 October
+            var view = Render(context, new Week(), Monday12October, actual: actual);
+
+            // Then its head reads "0h"
+            Assert.Equal("0h", HoursLineOf(ColumnOf(view, Wednesday7)));
+            Assert.Equal("Wednesday 7 October 2026 · 0h worked of 8.5h planned", ColumnOf(view, Wednesday7).GetAttribute("title"));
         });
     }
 
     /// <summary>Scenario "Today": today has begun, and counts the hours so far.</summary>
     [Fact]
-    public void Today_ReadsTheHoursSoFar()
+    public void Today()
     {
         WithCulture("en-US", () =>
         {
+            // Given today is Monday 12 October, a worked day
+            // And the person's working stretches total 3 hours so far
             using var context = Loose();
             var actual = new Dictionary<DateOnly, double> { [Monday12October] = 3 };
+
+            // When the axis shows today
             var view = Render(context, new Week(), Monday12October, actual: actual);
 
+            // Then its head reads "3.0h"
             Assert.Equal("3.0h", HoursLineOf(ColumnOf(view, Monday12October)));
             Assert.Equal("Monday 12 October 2026 (today) · 3.0h worked of 8.5h planned", ColumnOf(view, Monday12October).GetAttribute("title"));
         });
@@ -336,7 +441,29 @@ public sealed class RoadmapDayToggleAxisTests
     /// Saturday 10 October read "2.0h"; Sunday 11 October, with none, reads nothing, as a
     /// day off always has.</summary>
     [Fact]
-    public void APastDayOff_WithActivity_ReadsItsActualHours()
+    public void Activity_on_a_past_day_off_reads_its_actual_hours()
+    {
+        WithCulture("en-US", () =>
+        {
+            // Given today is Monday 12 October and the person's working stretches total
+            // 2 hours on Saturday 10 October, a day the pattern leaves off
+            using var context = Loose();
+            var actual = new Dictionary<DateOnly, double> { [Saturday10] = 2 };
+
+            // When the axis shows Saturday 10 October
+            var view = Render(context, new Week(), Monday12October, actual: actual);
+
+            // Then its head reads "2.0h"
+            Assert.Equal("2.0h", HoursLineOf(ColumnOf(view, Saturday10)));
+            Assert.Contains("roadmap-timeline__quarter--weekend", ColumnOf(view, Saturday10).ClassName);
+            Assert.Equal(string.Empty, HoursLineOf(ColumnOf(view, Sunday11)));
+        });
+    }
+
+    /// <summary>A past day off wide enough says its actual hours beside its name; the
+    /// Sunday beside it, with none, says nothing more than its name.</summary>
+    [Fact]
+    public void A_wide_past_day_off_says_its_actual_hours_beside_its_name()
     {
         WithCulture("en-US", () =>
         {
@@ -344,24 +471,42 @@ public sealed class RoadmapDayToggleAxisTests
             var actual = new Dictionary<DateOnly, double> { [Saturday10] = 2 };
 
             var wide = Render(context, new Week(), Monday12October, actual: actual, quarterWidth: WideQuarter);
+
             var saturday = ColumnOf(wide, Saturday10);
             Assert.Equal("Sat 10 · 2.0h", LabelOf(saturday));
             Assert.Contains("roadmap-timeline__quarter--weekend", saturday.ClassName);
             Assert.Equal("Saturday 10 October 2026 · not worked · 2.0h worked", saturday.GetAttribute("title"));
             Assert.Equal("Sun 11", LabelOf(ColumnOf(wide, Sunday11)));
             Assert.Equal("Sunday 11 October 2026 · not worked", ColumnOf(wide, Sunday11).GetAttribute("title"));
-
-            var narrow = Render(context, new Week(), Monday12October, actual: actual);
-            Assert.Equal("2.0h", HoursLineOf(ColumnOf(narrow, Saturday10)));
-            Assert.Equal(string.Empty, HoursLineOf(ColumnOf(narrow, Sunday11)));
         });
     }
 
     /// <summary>ADR 0019 Verification 26, scenario "A day still to come": a worked date
-    /// after today reads its planned hours alone and its tooltip keeps the wording it had;
-    /// so does a week still to come.</summary>
+    /// after today reads its planned hours alone, even where stretches are already
+    /// recorded on it; so does a week still to come.</summary>
     [Fact]
-    public void AHeadStillToCome_ReadsItsPlannedHoursAlone()
+    public void A_day_still_to_come()
+    {
+        WithCulture("en-US", () =>
+        {
+            // Given today is Monday 12 October and Tuesday 13 October is a worked day
+            using var context = Loose();
+            var tuesday = Monday12October.AddDays(1);
+            var actual = new Dictionary<DateOnly, double> { [Thursday8] = 6.2, [tuesday] = 4 };
+
+            // When the axis shows Tuesday 13 October
+            var view = Render(context, new Week(), Monday12October, actual: actual);
+
+            // Then its head reads "8.5h"
+            Assert.Equal("8.5h", HoursLineOf(ColumnOf(view, tuesday)));
+            Assert.Equal("42.5h", HoursLineOf(WeekColumn(view, "Week 44")));
+        });
+    }
+
+    /// <summary>A head still to come wide enough says its planned hours beside its name,
+    /// and its tooltip keeps the wording it had.</summary>
+    [Fact]
+    public void A_wide_head_still_to_come_says_its_planned_hours_beside_its_name()
     {
         WithCulture("en-US", () =>
         {
@@ -370,13 +515,10 @@ public sealed class RoadmapDayToggleAxisTests
             var actual = new Dictionary<DateOnly, double> { [Thursday8] = 6.2, [tuesday] = 4 };
 
             var wide = Render(context, new Week(), Monday12October, actual: actual, quarterWidth: WideQuarter);
+
             Assert.Equal("Tue 13 · 8.5h", LabelOf(ColumnOf(wide, tuesday)));
             Assert.Equal("Tuesday 13 October 2026 · 8.5h", ColumnOf(wide, tuesday).GetAttribute("title"));
             Assert.Equal("W44 · 42.5h", LabelOf(WeekColumn(wide, "Week 44")));
-
-            var narrow = Render(context, new Week(), Monday12October, actual: actual);
-            Assert.Equal("8.5h", HoursLineOf(ColumnOf(narrow, tuesday)));
-            Assert.Equal("42.5h", HoursLineOf(WeekColumn(narrow, "Week 44")));
         });
     }
 
@@ -420,10 +562,12 @@ public sealed class RoadmapDayToggleAxisTests
     /// </para>
     /// </summary>
     [Fact]
-    public void TheCurrentWeek_ReadsTheActualHoursOfItsDatesUpToToday()
+    public void The_current_week()
     {
         WithCulture("en-US", () =>
         {
+            // Given today is Wednesday 14 October and the person's working stretches total
+            // 15.5 hours since Monday 12 October
             var wednesday14 = new DateOnly(2026, 10, 14);
             var actual = new Dictionary<DateOnly, double>
             {
@@ -434,20 +578,42 @@ public sealed class RoadmapDayToggleAxisTests
                 [new DateOnly(2026, 10, 17)] = 2
             };
             var weekOfToday = RoadmapWindow.Graduated([], wednesday14.AddDays(-21), DayOfWeek.Monday);
-
             using var context = Loose();
-            var wide = Render(context, new Week(), wednesday14, actual: actual, quarterWidth: WideQuarter, window: weekOfToday);
-            var week42 = WeekColumn(wide, "Week 42");
+
+            // When the axis shows week 42
+            var view = Render(context, new Week(), wednesday14, actual: actual, window: weekOfToday);
+
+            // Then its head reads "15.5h"
+            var week42 = WeekColumn(view, "Week 42");
             Assert.True(week42.ClassList.Contains("roadmap-timeline__quarter--week"));
-            Assert.Equal("W42 · 15.5h", LabelOf(week42));
+            Assert.Equal("W42", LabelOf(week42));
+            Assert.Equal("15.5h", HoursLineOf(week42));
+            Assert.EndsWith(" · 15.5h worked of 42.5h planned", week42.GetAttribute("title"), StringComparison.Ordinal);
+            Assert.Equal("42.5h", HoursLineOf(WeekColumn(view, "Week 43")));
+        });
+    }
 
-            var narrow = Render(context, new Week(), wednesday14, actual: actual, window: weekOfToday);
-            Assert.Equal("W42", LabelOf(WeekColumn(narrow, "Week 42")));
-            Assert.Equal("15.5h", HoursLineOf(WeekColumn(narrow, "Week 42")));
-            Assert.EndsWith(" · 15.5h worked of 42.5h planned", WeekColumn(narrow, "Week 42").GetAttribute("title"), StringComparison.Ordinal);
+    /// <summary>The current week's head wide enough says its actual hours so far beside
+    /// its name.</summary>
+    [Fact]
+    public void A_wide_current_week_says_its_actual_hours_beside_its_name()
+    {
+        WithCulture("en-US", () =>
+        {
+            var wednesday14 = new DateOnly(2026, 10, 14);
+            var actual = new Dictionary<DateOnly, double>
+            {
+                [Monday12October] = 6,
+                [new DateOnly(2026, 10, 13)] = 8,
+                [wednesday14] = 1.5,
+                [new DateOnly(2026, 10, 15)] = 4
+            };
+            var weekOfToday = RoadmapWindow.Graduated([], wednesday14.AddDays(-21), DayOfWeek.Monday);
+            using var context = Loose();
 
-            // The week after it has not begun, and reads its planned hours alone.
-            Assert.Equal("42.5h", HoursLineOf(WeekColumn(narrow, "Week 43")));
+            var wide = Render(context, new Week(), wednesday14, actual: actual, quarterWidth: WideQuarter, window: weekOfToday);
+
+            Assert.Equal("W42 · 15.5h", LabelOf(WeekColumn(wide, "Week 42")));
         });
     }
 

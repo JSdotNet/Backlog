@@ -149,7 +149,7 @@ related: [.devbook/domain/devbook/domain.md#subject-state]
 ```meta
 type: invariant
 rule: devbook.subject-state.refusal-writes-nothing
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Rules.SubjectStateRuleProofs.A_refused_operation_neither_writes_nor_announces, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookSubjectStateStoreTests.A_refused_operation_leaves_the_file_as_it_was_and_says_nothing, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookSubjectStateStoreTests.A_refusal_on_a_subject_with_no_state_creates_no_file, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.DecisionToolsTests.Accepting_with_no_approval_is_refused_not_approved_and_writes_nothing]
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Rules.SubjectStateRuleProofs.A_refused_operation_neither_writes_nor_announces, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookSubjectStateStoreTests.A_refused_operation_leaves_the_file_as_it_was_and_says_nothing, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookSubjectStateStoreTests.A_refusal_on_a_subject_with_no_state_creates_no_file, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProposalDecisionTests.Accepting_with_no_approval_or_at_another_fingerprint_is_refused_and_writes_nothing]
 ```
 
 An operation the rules refuse leaves the subject's state as it was, and the store neither writes nor announces anything.

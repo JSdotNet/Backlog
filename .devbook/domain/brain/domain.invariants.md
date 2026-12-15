@@ -17,6 +17,8 @@ related: [.devbook/domain/brain/domain.md#knowledge-note]
 > Brain declares. The planning fields it carries as any devbook chapter are
 > [Devbook's](../devbook/domain.invariants.md#shared-value-objects).
 
+Not yet built, so not an invariant: a note's `updated_at` moving forward on every change. No code keeps the time, and the note's file carries none.
+
 ### Invariant: A note sits in one area
 
 ```meta
@@ -34,22 +36,13 @@ Enforced at: `BrainCorpusProfile.NoteSitsInOneArea` (`brain.knowledge-note.note-
 
 ```meta
 type: invariant
+tests: unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.CrossLinkingTests.A_link_is_written_into_the_note_and_kept_nowhere_else
 ```
 
 A note's links to tasks and to other notes change only through the note.
 Even [Cross-Linking](#cross-linking) changes them by writing into the note, never by keeping a link anywhere else.
 
-Enforced at: open
-
-### Invariant: The change time moves forward
-
-```meta
-type: invariant
-```
-
-A note's `updated_at` moves forward on every change.
-
-Enforced at: open
+Enforced at: `BrainNoteLinks.Append()`, the app's one link write, which takes the note's text, answers its next text and keeps nothing of its own
 
 ### Invariant: An area is one plain folder, declared once
 
@@ -116,6 +109,42 @@ The file's own name is no folder, and a heading's block names no life of its own
 
 Enforced at: `BrainLife.LifeIsItsFieldElseItsFolder` (`brain.knowledge-note.life-is-its-field-else-its-folder`), in `BrainLife.Of()`, stored on the file's node by `BrainCorpusProfile.ApplyNodeFields()` and by `noteLife` in `tools/devbook/brain.mjs`
 
+### Invariant: A lens folder gives its notes its life
+
+```meta
+type: invariant
+related: [.devbook/domain/brain/domain.md#lens-folder]
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainLifeTests.A_lens_folder_gives_its_notes_its_life_whatever_its_name, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainLifeTests.A_lens_folder_by_another_name_is_built_and_read_back_with_its_life, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.DevbookBuilderParityTests.The_app_matches_the_node_writer_on_a_brain]
+```
+
+A note under a folder `CONVENTIONS.md` lists under `## Lens` has that folder's life, whatever the folder is called and in any case, unless its own `life` field names one.
+A folder named `Werk` is as much a work folder as one named `work`.
+
+Enforced at: `BrainLife.Of(field, notePath, lens)`, through `FromPath(notePath, lens)`, stored on the file's node by `BrainCorpusProfile.ApplyNodeFields()` and by `tools/devbook/brain.mjs`
+
+### Invariant: A lens folder's note keeps its folder as its para
+
+```meta
+type: invariant
+related: [.devbook/domain/brain/domain.md#para-category]
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainCorpusProfileTests.A_lens_folders_merged_note_keeps_its_top_folder_as_its_para]
+```
+
+A note under a lens folder has that lens folder as its `para`, even where the pane merges it into an area's tab, unless its own `para` field names another area.
+
+Enforced at: `BrainCorpusProfile.ApplyNodeFields()`, through `NoteSitsInOneArea`, which keeps the note's top folder unless its block names a `para`
+
+### Invariant: One area folder is one tab
+
+```meta
+type: invariant
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.An_underscored_folder_is_the_declared_area_it_reads_as, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.A_folder_on_disk_in_another_case_is_one_tab, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.Two_folders_that_read_the_same_keep_distinct_tab_names]
+```
+
+A declared area whose folder is on disk in another case, or with a `_` or `-` at either end, takes that folder, so it is one area and not two.
+
+Enforced at: `BrainConventions.Resolve()`, through `SameArea()`, which matches a declared area to the present folder that reads the same
+
 ## Cross-Linking
 
 ```meta
@@ -127,28 +156,28 @@ related: [.devbook/domain/brain/domain.md#cross-linking, .devbook/arc42/adr/0052
 > into an existing note. They narrow [Links change through the note](#invariant-links-change-through-the-note):
 > the link still changes through the note, and only by an append.
 
-### Invariant: Only the two lists change
+### Invariant: Only the tasks list changes
 
 ```meta
 type: invariant
-rule: brain.cross-linking.only-the-two-lists-change
-tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.Rules.BrainRuleProofs.An_append_keeps_every_other_line_ending_as_it_was, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_task_id_appended_to_a_flow_list_changes_only_that_line, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_roadmap_tag_appended_to_an_empty_flow_list_stays_a_flow_list, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_block_list_stays_a_block_list_with_its_own_indentation, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_missing_field_lands_as_the_last_line_of_the_top_block, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.Every_byte_outside_the_list_is_kept, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_block_list_append_keeps_every_other_byte_and_the_byte_order_mark, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_bare_field_with_no_items_becomes_a_flow_list, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_trailing_comma_in_a_flow_list_gets_no_second_comma, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_field_only_a_lower_block_carries_is_added_to_the_top_block, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_file_with_mixed_line_endings_keeps_each_one, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.Links_written_at_once_into_one_note_all_land, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainNoteLinksParityTests.An_appended_task_id_is_in_the_file_s_block_as_the_parse_reads_it, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainNoteLinksParityTests.A_missing_roadmap_field_is_added_where_the_parse_reads_it]
+rule: brain.cross-linking.only-the-tasks-list-changes
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.Rules.BrainRuleProofs.An_append_keeps_every_other_line_ending_as_it_was, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_task_id_appended_to_a_flow_list_changes_only_that_line, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_block_list_stays_a_block_list_with_its_own_indentation, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_missing_field_lands_as_the_last_line_of_the_top_block, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.Every_byte_outside_the_list_is_kept, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_block_list_append_keeps_every_other_byte_and_the_byte_order_mark, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_bare_field_with_no_items_becomes_a_flow_list, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_trailing_comma_in_a_flow_list_gets_no_second_comma, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_field_only_a_lower_block_carries_is_added_to_the_top_block, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_file_with_mixed_line_endings_keeps_each_one, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.Links_written_at_once_into_one_note_all_land, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainNoteLinksParityTests.An_appended_task_id_is_in_the_file_s_block_as_the_parse_reads_it]
 ```
 
-A link write changes only the `tasks` or `roadmap` list in the note's top `meta` block, and leaves every other byte of the file as it was.
+A link write changes only the `tasks` list in the note's top `meta` block, and leaves every other byte of the file as it was.
 The body, the other fields, their key order, comments, blank lines and the list's flow or block style are the person's.
 
-Enforced at: `BrainNoteLinks.OnlyTheTwoListsChange` (`brain.cross-linking.only-the-two-lists-change`), in `BrainNoteLinks.Append()`, which changes only the list's line or adds one line, and `BrainNoteLinkWriter`, which writes the edit back byte for byte as strict UTF-8 with its byte order mark kept, one write at a time
+Enforced at: `BrainNoteLinks.OnlyTheTasksListChanges` (`brain.cross-linking.only-the-tasks-list-changes`), in `BrainNoteLinks.Append()`, which changes only the list's line or adds one line, and `BrainNoteLinkWriter`, which writes the edit back byte for byte as strict UTF-8 with its byte order mark kept, one write at a time
 
 ### Invariant: A present value is not added again
 
 ```meta
 type: invariant
 rule: brain.cross-linking.present-value-is-not-added-again
-tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.Rules.BrainRuleProofs.A_present_value_leaves_the_text_unchanged, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_present_task_id_leaves_the_file_unchanged, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_present_roadmap_tag_in_a_block_list_leaves_the_file_unchanged, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_repeated_link_writes_once]
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.Rules.BrainRuleProofs.A_present_value_leaves_the_text_unchanged, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_present_task_id_leaves_the_file_unchanged, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_repeated_link_writes_once]
 ```
 
-A task id or Roadmap Tag the list already holds is not appended again, so a repeated link leaves the file unchanged.
+A task id the list already holds is not appended again, so a repeated link leaves the file unchanged.
 
 Enforced at: `BrainNoteLinks.PresentValueIsNotAddedAgain` (`brain.cross-linking.present-value-is-not-added-again`), in `BrainNoteLinks.Append()`, which answers `AlreadyPresent` for a value the list holds, and `BrainNoteLinkWriter`, which then writes nothing
 
