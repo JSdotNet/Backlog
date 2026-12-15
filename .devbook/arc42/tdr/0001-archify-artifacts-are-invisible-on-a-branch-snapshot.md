@@ -5,7 +5,6 @@ date: 2026-09-16
 related: [".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0034-archify-renders-are-generated-on-demand-not-committed.md", ".devbook/arc42/11-risks-and-technical-debt.md#technical-debt", ".devbook/domain/devbook/features.md#repository-devbook-areas", ".devbook/arc42/adr/0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md"]
 severity: medium
 c4: [backlog.desktop.devbook]
-status: resolved
 ```
 
 ## Status
