@@ -13,7 +13,18 @@ public interface ISessionPullRequestStates
     /// <summary>The pull request's state, or null when it cannot be told — GitHub not
     /// reachable, the repository archived or not found.</summary>
     Task<SessionPullRequestState?> StateAsync(string repository, int number, CancellationToken cancellationToken = default);
+
+    /// <summary>How many lines the pull request adds and removes, for the Personal Validation
+    /// question's Changes section; null when it cannot be told. A host that reads no size
+    /// answers null, and the question then says so.</summary>
+    Task<SessionPullRequestSize?> SizeAsync(string repository, int number, CancellationToken cancellationToken = default) =>
+        Task.FromResult<SessionPullRequestSize?>(null);
 }
+
+/// <summary>A pull request's size as <see cref="ISessionPullRequestStates.SizeAsync"/> reads it.</summary>
+/// <param name="Additions">Lines it adds.</param>
+/// <param name="Deletions">Lines it removes.</param>
+public sealed record SessionPullRequestSize(int Additions, int Deletions);
 
 /// <summary>A pull request's state as <see cref="ISessionPullRequestStates"/> reads it.</summary>
 public enum SessionPullRequestState
