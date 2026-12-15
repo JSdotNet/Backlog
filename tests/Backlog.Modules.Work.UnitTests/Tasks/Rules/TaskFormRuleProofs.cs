@@ -25,7 +25,7 @@ public sealed class TaskFormRuleProofs
         return [.. editContext.GetValidationMessages(editContext.Field(field))];
     }
 
-    [ProofFact("work.task.planned-hours-within-a-day")]
+    [ProofFact("work.task.planned-hours-within-a-day", Adapter = typeof(PlannedHoursWithinADayOnForm))]
     public async Task The_planned_hours_form_refuses_a_figure_of_more_than_a_day()
     {
         var form = new PlannedHoursForm { On = new DateOnly(2026, 12, 4), Hours = 25m };

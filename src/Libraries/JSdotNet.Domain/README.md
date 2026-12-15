@@ -147,6 +147,25 @@ word. Prove each surfaced rule a second time at the boundary: a `[ProofFact]` th
 `EditContext.ValidateAsync` over the services `AddValidation()` registers fails with the rule off
 only when the form really asked it.
 
+Name the adapter the proof drives, and list the assemblies that hold the forms on the gate:
+
+```csharp
+[ProofFact("sample.booking.stay-is-a-night-or-more", Adapter = typeof(StayIsANightOrMoreOnForm))]
+public async Task A_stay_of_no_nights_is_refused_on_the_form() { /* validate the form, assert the message */ }
+
+public sealed class BookingRulesAreProved()
+    : RuleCoverageGate(typeof(BookingRules).Assembly, typeof(BookingForm).Assembly);
+```
+
+- The knockout disables the guard, so the proof is PROVEN while the adapter asks it. An adapter
+  that judges the value itself still refuses with the guard off: the proof turns VACUOUS and names
+  the adapter that never asked.
+- The rule-off case reports MISWIRED when `Adapter` is no `RuleAdapter`, or asks another rule than
+  the proof names.
+- The proof covers its rule for the gate as a proof at the aggregate does. The gate also fails
+  while a `RuleAdapter` in its adapter assemblies has no proof naming it. The kit finds adapters by
+  their base type's name, so `JSdotNet.Domain.Testing` takes no dependency on the validation package.
+
 ## Where it lives
 
 The package incubates in [JSdotNet/Backlog](https://github.com/JSdotNet/Backlog), its first

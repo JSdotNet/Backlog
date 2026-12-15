@@ -90,6 +90,26 @@ internal sealed class CounterProofFixture
     public void Should_Pass_When_ItNamesARuleNobodyDeclared() =>
         Assert.Equal("Main", Counter.Create("Main").Name);
 
+    /// <summary>PROVEN, at a form: the attribute asks the guard, so with the guard off the zero step goes through.</summary>
+    [ProofFact("sample.counter.step-is-positive", Adapter = typeof(StepIsPositiveOnForm))]
+    public void Should_RefuseAZeroStep_When_TheFormAsksTheGuard() =>
+        Assert.Equal(["A step of 0 does not count up."], CounterForms.Messages(new CounterStepForm { Step = 0 }));
+
+    /// <summary>VACUOUS, at a form: the attribute refuses on its own, so knocking the guard out changes nothing.</summary>
+    [ProofFact("sample.counter.step-is-positive", Adapter = typeof(BypassingStepIsPositiveOnForm))]
+    public void Should_RefuseAZeroStep_When_TheFormBypassesTheGuard() =>
+        Assert.Equal(["A step of 0 does not count up."], CounterForms.Messages(new BypassedStepForm { Step = 0 }));
+
+    /// <summary>MISWIRED: the adapter asks another rule than the one the test names.</summary>
+    [ProofFact("sample.counter.stays-under-limit", Adapter = typeof(StepIsPositiveOnForm))]
+    public void Should_RefuseAZeroStep_When_TheProofNamesAnotherRule() =>
+        Assert.Equal(["A step of 0 does not count up."], CounterForms.Messages(new CounterStepForm { Step = 0 }));
+
+    /// <summary>MISWIRED: what the test names as its adapter is no adapter.</summary>
+    [ProofFact("sample.counter.step-is-positive", Adapter = typeof(Counter))]
+    public void Should_RefuseAZeroStep_When_TheAdapterIsNoAdapter() =>
+        Assert.Equal(["A step of 0 does not count up."], CounterForms.Messages(new CounterStepForm { Step = 0 }));
+
     /// <summary>Not a test a person writes: the id is not a rule id.</summary>
     [ProofFact("Counter")]
     public void Should_Error_When_TheIdIsNoRuleId() =>
