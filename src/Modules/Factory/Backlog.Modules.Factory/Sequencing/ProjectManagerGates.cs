@@ -17,10 +17,11 @@ public interface IProjectManagerGates
     /// null when none is.</summary>
     Task<TimeSpan?> TickForAsync(string repository, CancellationToken cancellationToken = default);
 
-    /// <summary>The person's queue approval the run carries — a session of it started from an
-    /// entry or plan request, or its entry queued by one — or null: a fixer's run, a ship
-    /// block's, or work nobody queued.</summary>
-    Task<RunQueueApproval?> ApprovalOfAsync(string repository, string worktree, string runId, Guid? entryId, CancellationToken cancellationToken = default);
+    /// <summary>The person's queue approval the run carries — the entry or plan request the run was
+    /// started from, which <paramref name="startedAt"/> ties a plan's child run to — or null: a
+    /// fixer's run, a ship block's, a later run of an entry an older request queued, or work
+    /// nobody queued.</summary>
+    Task<RunQueueApproval?> ApprovalOfAsync(string repository, string worktree, string runId, Guid? entryId, DateTimeOffset startedAt, CancellationToken cancellationToken = default);
 }
 
 /// <summary>No project managers: nothing is held for one, and no run carries an approval one could
@@ -32,7 +33,7 @@ public sealed class NoProjectManagerGates : IProjectManagerGates
         Task.FromResult<TimeSpan?>(null);
 
     /// <inheritdoc />
-    public Task<RunQueueApproval?> ApprovalOfAsync(string repository, string worktree, string runId, Guid? entryId, CancellationToken cancellationToken = default) =>
+    public Task<RunQueueApproval?> ApprovalOfAsync(string repository, string worktree, string runId, Guid? entryId, DateTimeOffset startedAt, CancellationToken cancellationToken = default) =>
         Task.FromResult<RunQueueApproval?>(null);
 }
 

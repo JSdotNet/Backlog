@@ -410,8 +410,9 @@ public static class WaitingQuestions
     /// Records a project manager's answer to question <paramref name="index"/> of a question
     /// Backlog still holds — InSession, published to nobody (local ADR 0080 §3). Once every
     /// question has one, the question is Answered and its answers become a Pending delivery, as
-    /// an answer accepted in Backlog does (local ADR 0041 §3). Refused on any other state, on an
-    /// index it does not hold, and on a question already answered.
+    /// an answer accepted in Backlog does (local ADR 0041 §3). Refused on any other state, once it
+    /// is due to the person — the hold has ended — on an index it does not hold, and on a question
+    /// already answered.
     /// </summary>
     public static WaitingQuestionOutcome AnswerHeld(
         WaitingQuestion question,
@@ -426,6 +427,8 @@ public static class WaitingQuestions
             return WaitingQuestionOutcome.Refused(question, "The question holds no such part.");
         if (question.State != WaitingQuestionState.InSession)
             return WaitingQuestionOutcome.Refused(question, $"The question is {question.State}, and only a question Backlog still holds takes a project manager's answer here.");
+        if (question.EscalateAt <= now)
+            return WaitingQuestionOutcome.Refused(question, "The project manager's hold on the question has ended, and it has gone to the person.");
         if (question.Answers[index] is not null)
             return WaitingQuestionOutcome.Refused(question, "That question already has its answer.");
 

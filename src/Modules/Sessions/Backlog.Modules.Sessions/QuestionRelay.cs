@@ -168,7 +168,8 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
 
     /// <summary>
     /// Every question Backlog holds for a project manager now — open, published to nobody yet
-    /// (InSession), and asked in a session whose repository has a project manager checked in —
+    /// (InSession), not yet due to the person, and asked in a session whose repository has a
+    /// project manager checked in —
     /// one per unanswered question of a dialog, oldest first: what a project manager reads first
     /// (local ADR 0080 §3). With no project manager checked in, none is held. The first question of a waiting question is held under its own id, each
     /// later one under an id derived from it (<see cref="HeldId"/>).
@@ -177,9 +178,11 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
     {
         var held = new List<HeldQuestion>();
 
+        var now = Now;
+
         foreach (var question in await _store.ListAsync(openOnly: true, cancellationToken).ConfigureAwait(false))
         {
-            if (question.State != WaitingQuestionState.InSession) continue;
+            if (question.State != WaitingQuestionState.InSession || HoldEnded(question, now)) continue;
             if (await ProjectManagerTickAsync(question.SessionId, cancellationToken).ConfigureAwait(false) is null) continue;
 
             var session = await SessionOfAsync(question.SessionId, cancellationToken).ConfigureAwait(false);
@@ -211,7 +214,10 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
     /// A project manager's answer to a question Backlog holds (local ADR 0080 §3): checked
     /// against the question's answer spec, then recorded; once every question of the waiting
     /// question has one, its answers wait as a delivery, as an answer accepted in Backlog does.
-    /// Null when no held question has <paramref name="id"/>.
+    /// Null when no open question is held under <paramref name="id"/>. The project manager is asked
+    /// first for one tick only: once the question is due to the person, or published to them, its
+    /// answer is refused with <c>relay.hold_ended</c>, which says to pass the question on — the
+    /// person's answer is the one the question now waits on.
     /// </summary>
     public async Task<Result<HeldAnswer>?> AnswerHeldAsync(
         Guid id,
@@ -227,8 +233,6 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
 
         foreach (var question in await _store.ListAsync(openOnly: true, cancellationToken).ConfigureAwait(false))
         {
-            if (question.State != WaitingQuestionState.InSession) continue;
-
             for (var i = 0; i < question.Questions.Count && found is null; i++)
             {
                 if (question.Answers[i] is null && HeldId(question.Id, i) == id)
@@ -243,6 +247,10 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
 
         if (found is null) return null;
 
+        // Asked first for one tick (local ADR 0080 §3): once the hold has ended the question has
+        // gone to the person, and the first answer wins, so the project manager's would race theirs.
+        if (found.State != WaitingQuestionState.InSession || HoldEnded(found, Now)) return HoldEndedFor(found);
+
         // Held only while its repository's project manager is checked in: a question waiting in
         // the session with no project manager present stays the person's.
         if (await ProjectManagerTickAsync(found.SessionId, cancellationToken).ConfigureAwait(false) is null) return null;
@@ -256,6 +264,11 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
         var outcome = await _store.ChangeAsync(found.Id, held => WaitingQuestions.AnswerHeld(held, index, answer, now), cancellationToken).ConfigureAwait(false);
 
         if (outcome.Question is null) return null;
+
+        // Published, or come due, between the read and the write.
+        if (!outcome.Succeeded && (outcome.Question.State != WaitingQuestionState.InSession || HoldEnded(outcome.Question, now)))
+            return HoldEndedFor(outcome.Question);
+
         if (!outcome.Succeeded) return Error.Conflict("relay.already_ended", outcome.Refusal!);
 
         if (outcome.Question.State == WaitingQuestionState.Answered)
@@ -266,6 +279,17 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
 
         return new HeldAnswer(id, [.. choiceIds], string.IsNullOrWhiteSpace(text) ? null : text.Trim(), string.IsNullOrWhiteSpace(note) ? null : note.Trim(), now);
     }
+
+    /// <summary>Whether <paramref name="question"/>'s hold for a project manager is over at
+    /// <paramref name="now"/>: it is due to be published to the person.</summary>
+    private static bool HoldEnded(WaitingQuestion question, DateTimeOffset now) => question.EscalateAt <= now;
+
+    /// <summary>The refusal of a project manager's answer to <paramref name="question"/> once its
+    /// hold has ended: it names the end and says to pass the question on.</summary>
+    private static Error HoldEndedFor(WaitingQuestion question) =>
+        Error.Conflict(
+            "relay.hold_ended",
+            $"The project manager's hold on this question ended at {question.EscalateAt:O}, and it has gone to the person, whose answer it waits on; pass it on to the person rather than answer it.");
 
     /// <summary>The id question <paramref name="index"/> of waiting question
     /// <paramref name="question"/> is held under: the question's own id for the first, and for

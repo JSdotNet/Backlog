@@ -76,17 +76,22 @@ public static class ProjectManagers
     }
 
     /// <summary>
-    /// The person's queue approval a run carries (local ADR 0080 §3): an entry or plan request —
-    /// the person's click — that one of <paramref name="sessionIds"/> was started from, that asks
-    /// for <paramref name="entryId"/>, or that queued a plan <paramref name="entryPlanTags"/>
-    /// names. A cancelled request approves nothing, and a ship request is the app's own, never
-    /// the person's; a fixer starts from no request at all. Null when none matches.
+    /// The person's queue approval a run carries (local ADR 0080 §3): the entry or plan request —
+    /// the person's click — the run was started from, and no other. That is a request whose
+    /// started session is one of <paramref name="sessionIds"/>; or, for a run of one of a plan's
+    /// entries in a child session of its own, a plan request <paramref name="entryPlanTags"/>
+    /// names whose session <paramref name="isRunning"/> reads as still running the plan and that
+    /// was queued no later than <paramref name="runStartedAt"/>. An entry id alone ties nothing:
+    /// an old request for the same entry never approves a later run of it. A cancelled request
+    /// approves nothing, and a ship request is the app's own, never the person's; a fixer starts
+    /// from no request at all. Null when none matches.
     /// </summary>
     public static QueueApproval? QueueApprovalOf(
         IEnumerable<SessionRequest> requests,
         IEnumerable<string> sessionIds,
-        Guid? entryId,
-        IEnumerable<string>? entryPlanTags = null)
+        IEnumerable<string>? entryPlanTags = null,
+        DateTimeOffset? runStartedAt = null,
+        Func<string, bool>? isRunning = null)
     {
         ArgumentNullException.ThrowIfNull(requests);
         ArgumentNullException.ThrowIfNull(sessionIds);
@@ -94,15 +99,26 @@ public static class ProjectManagers
         var sessions = sessionIds.Where(id => !string.IsNullOrWhiteSpace(id)).Select(id => id.Trim()).ToHashSet(StringComparer.Ordinal);
         var plans = (entryPlanTags ?? []).Select(Bare).Where(tag => tag.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var match = requests
+        var queued = requests
             .Where(request => request.Kind is SessionRequestKind.Entry or SessionRequestKind.Plan
-                && request.State != SessionRequestState.Cancelled)
-            .Where(request =>
-                (request.SessionId is { } started && sessions.Contains(started.Trim()))
-                || (request.Kind == SessionRequestKind.Entry && entryId is { } entry && request.EntryId == entry)
-                || (request.Kind == SessionRequestKind.Plan && request.PlanTag is { } tag && plans.Contains(Bare(tag))))
+                && request.State != SessionRequestState.Cancelled
+                && !string.IsNullOrWhiteSpace(request.SessionId))
+            .ToList();
+
+        // The request whose session runs the run itself.
+        var match = queued
+            .Where(request => sessions.Contains(request.SessionId!.Trim()))
             .OrderBy(request => request.CreatedAt)
-            .FirstOrDefault();
+            .FirstOrDefault()
+            // A plan's entry runs in a child session the plan's session started: the plan request
+            // covers it while that session still runs the plan, for a run started after the click.
+            ?? queued
+                .Where(request => request.Kind == SessionRequestKind.Plan
+                    && request.PlanTag is { } tag && plans.Contains(Bare(tag))
+                    && (runStartedAt is not { } started || request.CreatedAt <= started)
+                    && isRunning is not null && isRunning(request.SessionId!.Trim()))
+                .OrderByDescending(request => request.CreatedAt)
+                .FirstOrDefault();
 
         return match is null
             ? null

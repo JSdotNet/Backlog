@@ -146,7 +146,9 @@ public sealed class SequencerTools(FactorySequencing sequencing, SequencerReposi
         + "returns. Never record a reviewer's or your own judgement here — only the person's words. Under a project "
         + "manager's grant it records the project manager's decision instead, by: project-manager, delegated under "
         + "the person's queue approval: accepted only for its own repository's run whose session came from an entry "
-        + "or plan the person queued, and refused (sequencer.not_queued_work) for a fixer's or any other run.")]
+        + "or plan the person queued, and refused (sequencer.not_queued_work) for a fixer's or any other run; "
+        + "and only while the gate is held for it — once that hold has ended the gate is the person's, and the "
+        + "decision is refused (sequencer.hold_ended): pass the gate on to the person instead.")]
     public Task<JsonObject> DecideGateAsync(
         [Description("The run id start_run answered with.")]
         string runId,
