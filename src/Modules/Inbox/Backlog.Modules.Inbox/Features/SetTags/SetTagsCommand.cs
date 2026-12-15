@@ -26,8 +26,9 @@ public sealed class SetTagsCommandHandler(IInboxItemRepository items)
         {
             Ok => Result.Success(),
             Error => Result.Failure(InboxErrors.PersonIsNotATag),
+            Failure => Result.Failure(InboxErrors.PersonIsNotATag),
         };
-        if (tagged is Error refused) return refused;
+        if (tagged is Error or Failure) return tagged;
 
         await items.SaveAsync(item, cancellationToken).ConfigureAwait(false);
 

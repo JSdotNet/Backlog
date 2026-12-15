@@ -89,6 +89,7 @@ public sealed class ReceiveNoteCommandHandler(
         {
             Ok<bool> applied => applied.Value,
             Error => false,
+            Failure => false,
         };
         var added = existing.RecordAttachments(ReceiveCaptureCommandHandler.AttachmentsOf(note.Attachments));
 
@@ -157,6 +158,7 @@ public sealed class ReceiveNoteCommandHandler(
             {
                 Ok => true,
                 Error => false,
+                Failure => false,
             };
         }
 

@@ -84,6 +84,11 @@ public sealed class MergeIntoTaskCommandHandler(
             return Result.Failure(commentError.Code == CommentTaskNotFound ? InboxErrors.MergeTaskNotFound : commentError);
         }
 
+        if (commented is Failure { Error: var firstCommentError })
+        {
+            return Result.Failure(firstCommentError.Code == CommentTaskNotFound ? InboxErrors.MergeTaskNotFound : firstCommentError);
+        }
+
         var archived = await archive
             .Handle(new ArchiveItemCommand(item.Id, command.TaskId, DuplicateOfTask: true), cancellationToken)
             .ConfigureAwait(false);
@@ -92,6 +97,7 @@ public sealed class MergeIntoTaskCommandHandler(
         {
             Ok => archived,
             Error error => Result.Failure(InboxErrors.MergeArchiveFailed(error.Message)),
+            Failure { Error: var error } => Result.Failure(InboxErrors.MergeArchiveFailed(error.Message)),
         };
     }
 }

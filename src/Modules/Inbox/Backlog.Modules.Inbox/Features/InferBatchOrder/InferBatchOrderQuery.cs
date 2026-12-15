@@ -87,6 +87,7 @@ public sealed class InferBatchOrderQueryHandler(
         {
             Ok<InboxPlanDraftDto>(var drafted) => Ordered(drafted),
             Error error => error,
+            Failure failure => failure,
         };
 
         Result<IReadOnlyList<ProposedDependency>> Ordered(InboxPlanDraftDto drafted)
@@ -96,6 +97,7 @@ public sealed class InferBatchOrderQueryHandler(
             {
                 Ok<IReadOnlyList<InboxBatchEdge>>(var edges) => Proposed(edges),
                 Error error => error,
+                Failure failure => failure,
             };
         }
 

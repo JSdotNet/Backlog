@@ -113,6 +113,7 @@ public sealed class InboxTools(IInboxItems inbox, IInboxChangeSignal? changes = 
     {
         var archived = await inbox.ArchiveAsync(id, cancellationToken).ConfigureAwait(false);
         if (archived is Error error) throw McpFailure.From(error);
+        if (archived is Failure { Error: var firstError }) throw McpFailure.From(firstError);
 
         changes?.Raise();
 
@@ -153,6 +154,7 @@ public sealed class InboxTools(IInboxItems inbox, IInboxChangeSignal? changes = 
         {
             Ok<InboxItemDto>(var item) => Captured(item),
             Error error => throw McpFailure.From(error),
+            Failure { Error: var error } => throw McpFailure.From(error),
         };
 
         InboxItemSummaryPayload Captured(InboxItemDto item)

@@ -912,6 +912,7 @@ public sealed class InboxDesktopState : IDisposable
         {
             Ok<IReadOnlyList<InboxSuggestionDto>>(var suggestions) => suggestions,
             Error => [],
+            Failure => [],
         };
         Changed?.Invoke();
     }
@@ -1295,6 +1296,8 @@ public sealed class InboxDesktopState : IDisposable
             Ok<byte[]>(var bytes) => new MemoryStream(bytes, writable: false),
             Error error when error.Code == InboxErrors.AttachmentNotDownloaded.Code || error.Code == InboxErrors.AttachmentNotFound.Code => null,
             Error error => throw new IOException(error.Message),
+            Failure { Error: var error } when error.Code == InboxErrors.AttachmentNotDownloaded.Code || error.Code == InboxErrors.AttachmentNotFound.Code => null,
+            Failure { Error: var error } => throw new IOException(error.Message),
         };
     }
 
@@ -2015,6 +2018,7 @@ public sealed class InboxDesktopState : IDisposable
             {
                 Ok<InboxTriagePassDto>(var proposed) => (proposed, null),
                 Error refused => ((InboxTriagePassDto?)null, refused.Message),
+                Failure { Error: var refused } => ((InboxTriagePassDto?)null, refused.Message),
             };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -2649,6 +2653,12 @@ public sealed class InboxDesktopState : IDisposable
                     break;
                 }
 
+                if (result.Value is Failure { Error: var firstRefused })
+                {
+                    failures.Add(new InboxBulkFailure(member.Id, ItemTitle(member), firstRefused));
+                    break;
+                }
+
                 if (result.Value is Ok<InboxRoutedDto>(var done))
                 {
                     routed.Add(done);
@@ -3116,14 +3126,21 @@ public sealed class InboxDesktopState : IDisposable
                     continue;
                 }
 
-                if (result is not Error inverseRefused)
+                if (result is Error inverseRefused)
                 {
-                    undone.Add(decision);
+                    refusal ??= inverseRefused;
+                    refused++;
                     continue;
                 }
 
-                refusal ??= inverseRefused;
-                refused++;
+                if (result is Failure { Error: var firstInverseRefused })
+                {
+                    refusal ??= firstInverseRefused;
+                    refused++;
+                    continue;
+                }
+
+                undone.Add(decision);
             }
 
             _undo.Undone(undone);
@@ -3197,7 +3214,7 @@ public sealed class InboxDesktopState : IDisposable
     {
         var result = await ModuleInverseAsync(step);
 
-        if (result is Error || ItemOf(step) is not { } id) return result;
+        if (result is Error or Failure || ItemOf(step) is not { } id) return result;
 
         // The decision itself is taken back by now; repositories or a deferral
         // that will not go back on — refused or thrown — are said, but the undo
@@ -3682,6 +3699,7 @@ public sealed class InboxDesktopState : IDisposable
             {
                 Ok<IReadOnlyList<ProposedDependency>>(var inferred) => Added(inferred),
                 Error error => error.Message,
+                Failure { Error: var error } => error.Message,
             };
             if (refused is not null) draft.InferenceRefused(refused);
         }
@@ -4177,7 +4195,10 @@ public sealed class InboxDesktopState : IDisposable
     /// the control that failed is left as it was so the reader can try again.</summary>
     private bool Report(Result result, string testId = ErrorTestId)
     {
-        if (result is not Error error) return false;
+        Error error;
+        if (result is Error refused) error = refused;
+        else if (result is Failure { Error: var firstRefused }) error = firstRefused;
+        else return false;
 
         _toasts?.Publish(ToastMessage.Error(error.Message, testId));
         return true;
@@ -4191,6 +4212,7 @@ public sealed class InboxDesktopState : IDisposable
         {
             Ok<TValue>(var produced) => (produced, false),
             Error error => (default(TValue), Report(error, testId)),
+            Failure { Error: var error } => (default(TValue), Report(error, testId)),
         };
         return refused;
     }

@@ -63,6 +63,7 @@ internal sealed partial class InboxBacklogTarget(
             {
                 Ok<SavedTaskDto>(var savedTask) => Created(savedTask.Entry.Id),
                 Error refused => Named(refused),
+                Failure { Error: var refused } => Named(refused),
             };
             if (failure is { } failed) return Result.Failure<IReadOnlyList<Guid>>(failed);
         }
@@ -190,6 +191,7 @@ internal sealed partial class InboxBacklogTarget(
         {
             Ok<ImportPlanResultDto>(var plan) => Routed(plan),
             Error error => new InboxBatchTargetResultDto([], Ordered(refused), error),
+            Failure { Error: var error } => new InboxBatchTargetResultDto([], Ordered(refused), error),
         };
 
         InboxBatchTargetResultDto Routed(ImportPlanResultDto plan)
@@ -298,6 +300,7 @@ internal sealed partial class InboxBacklogTarget(
         {
             Ok<ImportPlanResultDto>(var plan) => Result.Success<IReadOnlyList<Guid>>([.. plan.Entries.Select(entry => entry.Id)]),
             Error error => error,
+            Failure failure => failure,
         };
     }
 
@@ -412,6 +415,7 @@ internal sealed partial class InboxBacklogTarget(
         {
             Ok<TaskItemDto> => Result.Success(),
             Error error => error,
+            Failure failure => failure,
         };
     }
 
@@ -443,6 +447,7 @@ internal sealed partial class InboxBacklogTarget(
         {
             Ok<List<TaskItemDto>>(var deletable) => await DeletedAsync(deletable).ConfigureAwait(false),
             Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result> DeletedAsync(List<TaskItemDto> deletable) =>
@@ -472,6 +477,7 @@ internal sealed partial class InboxBacklogTarget(
         {
             Ok<List<TaskItemDto>>(var deletable) => await DeletedAsync(deletable).ConfigureAwait(false),
             Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result> DeletedAsync(List<TaskItemDto> deletable)
@@ -489,12 +495,12 @@ internal sealed partial class InboxBacklogTarget(
             }
 
             var deleted = await DeleteAsync(deletable, cancellationToken).ConfigureAwait(false);
-            if (deleted is Error) return deleted;
+            if (deleted is Error or Failure) return deleted;
 
             foreach (var item in laidOut)
             {
                 var removed = await roadmap!.RemoveItemAsync(item.Id, cancellationToken).ConfigureAwait(false);
-                if (removed is Error) return removed;
+                if (removed is Error or Failure) return removed;
             }
 
             return Result.Success();
@@ -552,7 +558,7 @@ internal sealed partial class InboxBacklogTarget(
         foreach (var task in present)
         {
             var deleted = await tasks.DeleteAsync(task.Id, cancellationToken).ConfigureAwait(false);
-            if (deleted is Error) return deleted;
+            if (deleted is Error or Failure) return deleted;
         }
 
         return Result.Success();

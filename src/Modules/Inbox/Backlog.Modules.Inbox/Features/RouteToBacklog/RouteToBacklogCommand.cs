@@ -129,6 +129,7 @@ public sealed class RouteToBacklogCommandHandler(
         {
             Ok<IReadOnlyList<Guid>>(var taskIds) => await RoutedAsync(taskIds).ConfigureAwait(false),
             Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<InboxRoutedDto>> RoutedAsync(IReadOnlyList<Guid> taskIds)
@@ -191,6 +192,7 @@ public sealed class RouteToBacklogCommandHandler(
     {
         Ok => null,
         Error refused => refused,
+        Failure { Error: var refused } => refused,
     };
 
     /// <summary>The item's facts as Tasks is handed them, attachment folder

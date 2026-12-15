@@ -72,6 +72,7 @@ internal static partial class InboxAttachmentDownloads
             {
                 Ok<byte[]>(var content) => await KeptAsync(content).ConfigureAwait(false),
                 Error error => Fail(item, attachmentId, error.Message, clock, logger),
+                Failure { Error: var error } => Fail(item, attachmentId, error.Message, clock, logger),
             };
 
             // Declared in this block to read fileName; awaited inside the try, so a throw is caught below.

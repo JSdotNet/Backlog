@@ -53,6 +53,7 @@ public sealed class RouteToEventCommandHandler(
         {
             Ok<Guid>(var eventId) => await RoutedAsync(eventId).ConfigureAwait(false),
             Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<InboxEventRoutedDto>> RoutedAsync(Guid eventId)

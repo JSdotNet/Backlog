@@ -39,7 +39,8 @@ public sealed class InboxGroup : AggregateRoot<Guid>
     /// (<see cref="InboxGroupRules.Named"/>).</summary>
     public Result Rename(string name)
     {
-        if (InboxGroupRules.Named.Enforce(name) is Error refused) return refused;
+        var refused = InboxGroupRules.Named.Enforce(name);
+        if (refused is Error or Failure) return refused;
 
         Name = (name ?? string.Empty).Trim();
         Touch();
