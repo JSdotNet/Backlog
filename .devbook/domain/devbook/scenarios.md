@@ -50,3 +50,55 @@ journey's own previous run, published on `evidence/main`.
 - **Then** its screenshots are drawn under "From evidence @<commit> on evidence/main"
 
 ![The Verify stage's panel drawing the screenshots from the evidence branch](shot:verify-stage-evidence)
+
+## Explore the architecture from context to component
+
+```meta
+type: scenario
+related: [.devbook/domain/devbook/features.md#c4-zoom-navigation]
+```
+
+A reader of `backlog`'s own devbook opens its architecture and walks the C4 model down one level
+at a time, from the system to its containers and into one container's components, then back up
+without losing their place. The zoom surface is how a reader finds where something lives in the
+architecture, so a model they cannot walk leaves its chapters without a map.
+
+### The surface opens on the system context
+
+- **Given** `backlog`'s devbook has a C4 model
+- **When** the reader opens the Architecture area of its devbook
+- **Then** it shows the zoom bar, a left navigation headed by a find field and the System context view
+
+![The architecture surface open on the System context view](shot:system-context)
+
+### Zooming in opens the containers
+
+- **Given** the System context view shows Prompt Backlog with a Zoom in chip
+- **When** the reader double-clicks Prompt Backlog
+- **Then** the Containers view of Prompt Backlog opens
+
+![The Containers view of Prompt Backlog](shot:containers)
+
+### A selected container names its components step
+
+- **When** the reader selects Desktop App
+- **Then** step 3 of the zoom bar reads Components Desktop App and can be picked
+- **And** step 4 still reads "pick a component"
+
+![Desktop App selected, with step 3 of the bar naming it](shot:container-selected)
+
+### Enter opens the container's components
+
+- **Given** Desktop App has focus on the Containers view
+- **When** the reader presses Enter
+- **Then** the Components view of Desktop App opens
+
+![The Components view of Desktop App](shot:components)
+
+### Zooming out keeps the container selected
+
+- **Given** the Components view of Desktop App is open
+- **When** the reader presses Backspace with the diagram focused
+- **Then** the Containers view opens with Desktop App selected
+
+![The Containers view again, Desktop App still selected](shot:zoomed-out)

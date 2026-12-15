@@ -99,8 +99,7 @@ it, whichever goal holds its tasks.
 
 When an attached session is done, doing, blocked or to do is a domain rule:
 [Goal Progress](../../domain/work/domain.goal.md#goal-progress) and
-[an attached session is done by its work](../../domain/work/requirements.goals.md#requirement-an-attached-session-is-done-by-its-work)
-hold it. The architectural part is that its state is read from Sessions, its
+the requirement that an attached session is done by its work hold it. The architectural part is that its state is read from Sessions, its
 linked tasks from Tasks and its branch pull request from GitHub on every reading;
 nothing is stored on the goal.
 
@@ -109,7 +108,7 @@ nothing is stored on the goal.
 ```meta
 ```
 
-Moved to [an attached session counts once with its tasks and pull request](../../domain/work/requirements.goals.md#requirement-an-attached-session-counts-once-with-its-tasks-and-pull-request).
+Moved to the requirement "An attached session counts once with its tasks and pull request". Until session attachments are built it is held by the Backlog entry that builds them, not by `requirements.goals.md`.
 
 ### 4. Quick add by session number offers what is there
 
@@ -117,7 +116,8 @@ Moved to [an attached session counts once with its tasks and pull request](../..
 ```
 
 Moved to [Attaching work to a goal](../../domain/work/features.goals.md#attaching-work-to-a-goal) and
-[Quick add by session number offers the session and what it has](../../domain/work/requirements.goals.md#requirement-quick-add-by-session-number-offers-the-session-and-what-it-has).
+the requirement "Quick add by session number offers the session and what it has", which the
+Backlog entry that builds session attachments holds until they are built.
 
 ### 5. The Sessions area switch reaches the goal
 

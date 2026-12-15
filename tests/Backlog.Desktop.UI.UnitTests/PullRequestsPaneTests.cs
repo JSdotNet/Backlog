@@ -394,12 +394,15 @@ public sealed class PullRequestsPaneTests : IDisposable
     /// request is still Ready, but the banner says how far behind — the same count the
     /// Up to date line gives — never that it is up to date.</summary>
     [Fact]
-    public void A_ready_pull_request_behind_its_base_says_how_far_in_the_banner_and_the_readiness_list()
+    public void Three_commits_behind()
     {
+        // Given
         using var context = Context(new StubClient().Lists("JSdotNet/Backlog", PullIn("behind-by")));
 
+        // When
         var pane = context.Render<PullRequestsPane>();
 
+        // Then
         pane.WaitForAssertion(() =>
         {
             var banner = pane.Find("[data-testid='pull-request-banner']");
@@ -661,7 +664,7 @@ public sealed class PullRequestsPaneTests : IDisposable
     /// <summary>A merged pull request is no longer open, so the re-read after the
     /// merge takes its row away — the act's own answer.</summary>
     [Fact]
-    public void A_merged_pull_request_leaves_the_list()
+    public void Merging_takes_the_pull_request_off_the_list()
     {
         var client = new StubClient().Lists("JSdotNet/Backlog", Pull("JSdotNet/Backlog", 1, mergeReady: true));
         using var context = Context(client);
@@ -1166,45 +1169,44 @@ public sealed class PullRequestsPaneTests : IDisposable
     /// <summary>A press narrows the list to the lane, a second press lets it go, and
     /// only one lane is pressed at a time.</summary>
     [Fact]
-    public void Pressing_a_lane_filters_the_list_and_pressing_it_again_clears_it()
+    public void Pressing_a_tile_twice()
     {
+        // Given: Needs you is pressed, and #4 waits on its checks.
         var client = new StubClient().Lists(
             "JSdotNet/Backlog",
             Pull("JSdotNet/Backlog", 1, conflicts: true),
             Pull("JSdotNet/Backlog", 2),
-            Pull("JSdotNet/Backlog", 3, draft: true));
+            Pull("JSdotNet/Backlog", 3, draft: true),
+            Pull("JSdotNet/Backlog", 4) with { Checks = GitHubCheckState.Pending });
         using var context = Context(client);
 
         var pane = context.Render<PullRequestsPane>();
-        pane.WaitForAssertion(() => Assert.Equal(3, RowKeys(pane).Count));
+        pane.WaitForAssertion(() => Assert.Equal(4, RowKeys(pane).Count));
 
         pane.Find("[data-testid='pull-requests-lane-needs-you']").Click();
-
         pane.WaitForAssertion(() =>
         {
             Assert.Equal(["JSdotNet/Backlog#1"], RowKeys(pane));
             Assert.Equal("true", pane.Find("[data-testid='pull-requests-lane-needs-you']").GetAttribute("aria-pressed"));
-            Assert.Equal(["needs-you"], Groups(pane).Select(group => group.Lane));
-
-            // The tiles still count every lane: the press narrows the list, not them.
-            Assert.Equal("1", Tiles(pane)[1].Total);
         });
 
-        pane.Find("[data-testid='pull-requests-lane-drafts']").Click();
-
+        // When: the reader presses Waiting twice.
+        pane.Find("[data-testid='pull-requests-lane-waiting']").Click();
         pane.WaitForAssertion(() =>
         {
-            Assert.Equal(["JSdotNet/Backlog#3"], RowKeys(pane));
+            Assert.Equal(["JSdotNet/Backlog#4"], RowKeys(pane));
             Assert.Equal("false", pane.Find("[data-testid='pull-requests-lane-needs-you']").GetAttribute("aria-pressed"));
-            Assert.Equal("true", pane.Find("[data-testid='pull-requests-lane-drafts']").GetAttribute("aria-pressed"));
+            Assert.Equal("true", pane.Find("[data-testid='pull-requests-lane-waiting']").GetAttribute("aria-pressed"));
         });
+        pane.Find("[data-testid='pull-requests-lane-waiting']").Click();
 
-        pane.Find("[data-testid='pull-requests-lane-drafts']").Click();
-
+        // Then
         pane.WaitForAssertion(() =>
         {
-            Assert.Equal(["JSdotNet/Backlog#1", "JSdotNet/Backlog#2", "JSdotNet/Backlog#3"], RowKeys(pane));
-            Assert.Equal("false", pane.Find("[data-testid='pull-requests-lane-drafts']").GetAttribute("aria-pressed"));
+            Assert.Equal(
+                ["JSdotNet/Backlog#1", "JSdotNet/Backlog#2", "JSdotNet/Backlog#3", "JSdotNet/Backlog#4"],
+                RowKeys(pane).Order(StringComparer.Ordinal));
+            Assert.All(pane.FindAll("[data-testid^='pull-requests-lane-']"), tile => Assert.Equal("false", tile.GetAttribute("aria-pressed")));
         });
     }
 
@@ -1285,11 +1287,11 @@ public sealed class PullRequestsPaneTests : IDisposable
         });
     }
 
-    /// <summary>A merged pull request is in no lane, so the merged view has no tiles —
-    /// and the switch lets go of the lane, so the open view comes back whole.</summary>
+    /// <summary>A merged pull request is in no lane, so the merged view has no tiles.</summary>
     [Fact]
-    public void Recently_merged_has_no_lanes_and_lets_go_of_the_lane()
+    public void Opening_Recently_merged()
     {
+        // Given
         var client = new StubClient()
             .Lists("JSdotNet/Backlog", Pull("JSdotNet/Backlog", 1, conflicts: true), Pull("JSdotNet/Backlog", 2))
             .Merged("JSdotNet/Backlog", MergedPull("JSdotNet/Backlog", 10));
@@ -1301,14 +1303,34 @@ public sealed class PullRequestsPaneTests : IDisposable
         pane.Find("[data-testid='pull-requests-lane-needs-you']").Click();
         pane.WaitForAssertion(() => Assert.Single(RowKeys(pane)));
 
+        // When
         pane.Find("[data-testid='pull-requests-view-merged']").Click();
 
+        // Then
         pane.WaitForAssertion(() =>
         {
             Assert.Equal(["JSdotNet/Backlog#10"], RowKeys(pane));
             Assert.Empty(pane.FindAll("[data-testid='pull-requests-lanes']"));
             Assert.Equal([("merged", "Last 14 days", 1)], Groups(pane));
         });
+    }
+
+    /// <summary>Switching to Recently merged lets go of the pressed lane, so the open
+    /// view comes back whole.</summary>
+    [Fact]
+    public void Going_back_to_the_open_view_lets_go_of_the_lane()
+    {
+        var client = new StubClient()
+            .Lists("JSdotNet/Backlog", Pull("JSdotNet/Backlog", 1, conflicts: true), Pull("JSdotNet/Backlog", 2))
+            .Merged("JSdotNet/Backlog", MergedPull("JSdotNet/Backlog", 10));
+        using var context = Context(client);
+
+        var pane = context.Render<PullRequestsPane>();
+        pane.WaitForAssertion(() => Assert.Equal(2, RowKeys(pane).Count));
+        pane.Find("[data-testid='pull-requests-lane-needs-you']").Click();
+        pane.WaitForAssertion(() => Assert.Single(RowKeys(pane)));
+        pane.Find("[data-testid='pull-requests-view-merged']").Click();
+        pane.WaitForAssertion(() => Assert.Equal(["JSdotNet/Backlog#10"], RowKeys(pane)));
 
         pane.Find("[data-testid='pull-requests-view-open']").Click();
 
@@ -1378,8 +1400,9 @@ public sealed class PullRequestsPaneTests : IDisposable
     /// <summary>A pick a filter hides gives way to the first row shown, and comes back
     /// when the filter is let go.</summary>
     [Fact]
-    public void A_selection_a_lane_hides_falls_back_to_the_first_row_shown()
+    public void A_lane_hides_the_pick()
     {
+        // Given
         var client = new StubClient().Lists(
             "JSdotNet/Backlog",
             Pull("JSdotNet/Backlog", 1, conflicts: true),
@@ -1393,8 +1416,10 @@ public sealed class PullRequestsPaneTests : IDisposable
         Select(pane, "JSdotNet/Backlog#2");
         pane.WaitForAssertion(() => Assert.Equal("JSdotNet/Backlog#2", Detail(pane).GetAttribute("data-pull-request")));
 
+        // When
         pane.Find("[data-testid='pull-requests-lane-drafts']").Click();
 
+        // Then
         pane.WaitForAssertion(() =>
         {
             Assert.Equal("JSdotNet/Backlog#3", Detail(pane).GetAttribute("data-pull-request"));
@@ -1478,16 +1503,26 @@ public sealed class PullRequestsPaneTests : IDisposable
     }
 
     [Fact]
-    public void A_pull_request_with_no_checks_says_none_have_reported()
+    public void No_check_has_run_yet()
     {
-        using var context = Context(new StubClient().Lists("JSdotNet/Backlog", Pull("JSdotNet/Backlog", 1) with { Checks = GitHubCheckState.None }));
+        // Given
+        var pull = Pull("JSdotNet/Backlog", 1) with
+        {
+            Checks = GitHubCheckState.None,
+            Reviews = new GitHubReviewSummary(GitHubReviewState.ReviewRequired, Approvals: 1, ChangesRequested: 0)
+        };
+        using var context = Context(new StubClient().Lists("JSdotNet/Backlog", pull));
 
+        // When
         var pane = context.Render<PullRequestsPane>();
 
+        // Then
         pane.WaitForAssertion(() =>
         {
+            var row = Row(pane, "JSdotNet/Backlog#1");
+            Assert.NotNull(row.QuerySelector("[data-testid='pull-request-status-approvals']"));
+            Assert.Null(row.QuerySelector("[data-testid='pull-request-status-checks']"));
             Assert.Equal("No checks have reported yet.", pane.Find("[data-testid='pull-request-detail-checks']").TextContent.Trim());
-            Assert.Empty(pane.FindAll("[data-testid='pull-request-status-checks']"));
         });
     }
 
@@ -2125,19 +2160,22 @@ public sealed class PullRequestsPaneTests : IDisposable
     /// its indent and its "waits on" line there, so the pin never hides what has to
     /// merge first.</summary>
     [Fact]
-    public void A_pinned_stacked_row_keeps_its_indent_and_what_it_waits_on()
+    public void A_pinned_stack()
     {
+        // Given
         var client = new StubClient().Lists(
             "JSdotNet/Backlog",
             Pull("JSdotNet/Backlog", 10),
             Pull("JSdotNet/Backlog", 11, baseRef: "feature-10"));
-        using var context = Context(client, pins: Pins(("JSdotNet/Backlog", 11)));
+        using var context = Context(client, pins: Pins(("JSdotNet/Backlog", 10), ("JSdotNet/Backlog", 11)));
 
+        // When
         var pane = context.Render<PullRequestsPane>();
 
+        // Then
         pane.WaitForAssertion(() =>
         {
-            Assert.Equal("pinned", Groups(pane)[0].Lane);
+            Assert.Equal(("pinned", "Pinned", 2), Groups(pane)[0]);
             var row = Row(pane, "JSdotNet/Backlog#11");
             Assert.Equal("true", row.GetAttribute("data-pinned"));
             Assert.Equal("1", row.GetAttribute("data-stack-depth"));
@@ -2307,25 +2345,44 @@ public sealed class PullRequestsPaneTests : IDisposable
     /// what the filter left against what was read, the subtitle names the filter, and
     /// a filter changed in Settings narrows the rows already read.</summary>
     [Fact]
-    public void A_label_filter_narrows_its_repository_and_says_so()
+    public void A_repository_filtering_on_a_label()
     {
+        // Given
         var client = new StubClient()
             .Lists(
                 "JSdotNet/Backlog",
                 Pull("JSdotNet/Backlog", 1) with { Labels = ["Frontend"] },
-                Pull("JSdotNet/Backlog", 2) with { Labels = ["backend"] })
+                Pull("JSdotNet/Backlog", 2))
             .Lists("JSdotNet/Almanac", Pull("JSdotNet/Almanac", 3));
         using var context = Context(client);
         Assert.Null(SettingsOf(context).SetPullRequestLabels("backlog", ["frontend", "design"]));
 
+        // When
         var pane = context.Render<PullRequestsPane>();
 
+        // Then
         pane.WaitForAssertion(() =>
         {
             Assert.Equal(["JSdotNet/Backlog#1", "JSdotNet/Almanac#3"], RowKeys(pane));
             Assert.Equal("2 of 3 pull requests", pane.Find("[data-testid='pull-requests-count']").TextContent.Trim());
             Assert.Contains("Label filter on backlog: frontend or design.", pane.Find("[data-testid='pull-requests-subtitle']").TextContent, StringComparison.Ordinal);
         });
+    }
+
+    /// <summary>Clearing a repository's label filter lists all of its pull requests again.</summary>
+    [Fact]
+    public void Clearing_the_label_filter_lists_every_pull_request_again()
+    {
+        var client = new StubClient()
+            .Lists(
+                "JSdotNet/Backlog",
+                Pull("JSdotNet/Backlog", 1) with { Labels = ["Frontend"] },
+                Pull("JSdotNet/Backlog", 2))
+            .Lists("JSdotNet/Almanac", Pull("JSdotNet/Almanac", 3));
+        using var context = Context(client);
+        Assert.Null(SettingsOf(context).SetPullRequestLabels("backlog", ["frontend", "design"]));
+        var pane = context.Render<PullRequestsPane>();
+        pane.WaitForAssertion(() => Assert.Equal(["JSdotNet/Backlog#1", "JSdotNet/Almanac#3"], RowKeys(pane)));
 
         Assert.Null(SettingsOf(context).SetPullRequestLabels("backlog", []));
 
@@ -2560,8 +2617,9 @@ public sealed class PullRequestsPaneTests : IDisposable
     /// their tasks, whoever opened them; the detail names the related task of every
     /// pull request, Everyone's included.</summary>
     [Fact]
-    public void Mine_includes_pull_requests_related_to_my_tasks_and_every_detail_names_its_task()
+    public void Choosing_Mine()
     {
+        // Given
         var mineTask = new DeliveryRunReference(DeliveryRunReferenceKind.Task, "My task", null, null, null, EntryId: Guid.NewGuid());
         var otherTask = new DeliveryRunReference(DeliveryRunReferenceKind.Task, "Their task", null, null, null, EntryId: Guid.NewGuid());
         var client = new StubClient().Lists(
@@ -2579,16 +2637,21 @@ public sealed class PullRequestsPaneTests : IDisposable
                 _ => null
             }));
 
-        pane.WaitForAssertion(() => Assert.Equal(["JSdotNet/Backlog#1", "JSdotNet/Backlog#2"], RowKeys(pane)));
-
-        Select(pane, "JSdotNet/Backlog#2");
-        pane.WaitForAssertion(() => Assert.Equal("My task", Text(Detail(pane), "pull-request-task")));
-
+        pane.WaitForAssertion(() => Assert.Equal(2, RowKeys(pane).Count));
         pane.Find("[data-testid='pull-requests-filter-everyone']").Click();
         pane.WaitForAssertion(() => Assert.Equal(["JSdotNet/Backlog#1", "JSdotNet/Backlog#2", "JSdotNet/Backlog#3"], RowKeys(pane)));
 
         Select(pane, "JSdotNet/Backlog#3");
         pane.WaitForAssertion(() => Assert.Equal("Their task", Text(Detail(pane), "pull-request-task")));
+
+        // When
+        pane.Find("[data-testid='pull-requests-filter-mine']").Click();
+
+        // Then
+        pane.WaitForAssertion(() => Assert.Equal(["JSdotNet/Backlog#1", "JSdotNet/Backlog#2"], RowKeys(pane)));
+
+        Select(pane, "JSdotNet/Backlog#2");
+        pane.WaitForAssertion(() => Assert.Equal("My task", Text(Detail(pane), "pull-request-task")));
     }
 
     /// <summary>Two pins made while the first one's read is still out send one read
@@ -2663,6 +2726,465 @@ public sealed class PullRequestsPaneTests : IDisposable
             Assert.Contains("Label filter on backlog: Frontend.", pane.Find("[data-testid='pull-requests-subtitle']").TextContent, StringComparison.Ordinal);
         });
         Assert.Equal(reads, client.ListCalls);
+    }
+
+    // --- Scenarios of .devbook/domain/repositories/requirements.md ------------------
+
+    /// <summary>requirements.md#requirement-a-merged-pull-request-reads-merged-instead-of-its-marks</summary>
+    [Fact]
+    public void A_merged_pull_request()
+    {
+        // Given
+        var client = new StubClient().Lists("JSdotNet/Backlog", Pull("JSdotNet/Backlog", 1));
+        client.Finds(Pull("JSdotNet/Backlog", 1355) with
+        {
+            IsMerged = true,
+            MergedAt = Noon.AddHours(-1),
+            CheckCounts = new GitHubCheckCounts(Passed: 14, Failed: 0, Pending: 0),
+            Reviews = new GitHubReviewSummary(GitHubReviewState.Approved, Approvals: 2, ChangesRequested: 0)
+        });
+        using var context = Context(client, pins: Pins(("JSdotNet/Backlog", 1355)));
+
+        // When
+        var pane = context.Render<PullRequestsPane>();
+
+        // Then
+        pane.WaitForAssertion(() =>
+        {
+            var row = Row(pane, "JSdotNet/Backlog#1355");
+            Assert.Equal("Merged", Text(row, "pull-request-verdict"));
+            Assert.Null(row.QuerySelector("[data-testid='pull-request-status-checks']"));
+            Assert.Null(row.QuerySelector("[data-testid='pull-request-status-approvals']"));
+        });
+    }
+
+    /// <summary>requirements.md#requirement-unreadable-branch-rules-leave-the-approvals-received</summary>
+    [Fact]
+    public void Rules_hidden_from_the_reader()
+    {
+        // Given: the rules of main are read, those of release are not.
+        var client = new StubClient()
+            .Requires("main", 2)
+            .Lists(
+                "JSdotNet/Backlog",
+                Pull("JSdotNet/Backlog", 1372, baseRef: "release") with
+                {
+                    Reviews = new GitHubReviewSummary(GitHubReviewState.ReviewRequired, Approvals: 1, ChangesRequested: 0)
+                });
+        using var context = Context(client);
+
+        // When
+        var pane = context.Render<PullRequestsPane>();
+
+        // Then
+        pane.WaitForAssertion(() =>
+        {
+            var approvals = Row(pane, "JSdotNet/Backlog#1372").QuerySelector("[data-testid='pull-request-status-approvals']")!;
+            Assert.Equal("received", approvals.GetAttribute("data-variant"));
+            Assert.Equal("1", approvals.QuerySelector(".pull-request-status__count")!.TextContent);
+        });
+    }
+
+    /// <summary>requirements.md#requirement-a-row-shows-what-the-pull-request-is-and-what-it-waits-on</summary>
+    [Fact]
+    public void A_pull_request_behind_its_base()
+    {
+        // Given
+        var client = new StubClient().Lists(
+            "JSdotNet/Backlog",
+            Pull("JSdotNet/Backlog", 1341, behind: true, updated: Noon.AddHours(-2)) with
+            {
+                CheckCounts = new GitHubCheckCounts(Passed: 14, Failed: 0, Pending: 0),
+                Reviews = new GitHubReviewSummary(GitHubReviewState.Approved, Approvals: 1, ChangesRequested: 0)
+            });
+        using var context = Context(client);
+
+        // When
+        var pane = context.Render<PullRequestsPane>(parameters => parameters
+            .Add(p => p.RepositoryColour, repository => repository == "JSdotNet/Backlog" ? 2 : null));
+
+        // Then
+        pane.WaitForAssertion(() =>
+        {
+            var row = Row(pane, "JSdotNet/Backlog#1341");
+            var edge = row.QuerySelector("[data-testid='pull-request-repository']")!;
+            Assert.Contains("repo-mark--2", edge.ClassName, StringComparison.Ordinal);
+            Assert.Equal("backlog", edge.TextContent.Trim());
+            Assert.Equal("#1341", row.QuerySelector(".pull-requests-row__number")!.TextContent.Trim());
+            Assert.Equal("Behind", Text(row, "pull-request-verdict"));
+            Assert.Equal("Pull request 1341", row.QuerySelector(".pull-requests-row__title")!.TextContent.Trim());
+            Assert.Equal("feature-1341", row.QuerySelector(".pull-requests-row__branch")!.TextContent.Trim());
+            Assert.Equal("2h ago", row.QuerySelector(".pull-requests-row__age")!.TextContent.Trim());
+            Assert.NotNull(row.QuerySelector("[data-testid='pull-request-status-checks']"));
+            Assert.NotNull(row.QuerySelector("[data-testid='pull-request-status-approvals']"));
+        });
+    }
+
+    /// <summary>requirements.md#requirement-a-pinned-pull-request-stays-in-view</summary>
+    [Fact]
+    public void A_pinned_pull_request_merges()
+    {
+        // Given
+        var client = new StubClient().Lists("JSdotNet/Backlog", Pull("JSdotNet/Backlog", 1, conflicts: true));
+        client.Finds(Pull("JSdotNet/Backlog", 1341) with { IsMerged = true, MergedAt = Noon.AddHours(-1) });
+        using var context = Context(client, pins: Pins(("JSdotNet/Backlog", 1341)));
+
+        var pane = context.Render<PullRequestsPane>();
+        pane.WaitForAssertion(() => Assert.Equal(2, RowKeys(pane).Count));
+
+        // When
+        pane.Find("[data-testid='pull-requests-lane-needs-you']").Click();
+
+        // Then
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Equal("true", pane.Find("[data-testid='pull-requests-lane-needs-you']").GetAttribute("aria-pressed"));
+            Assert.Equal(["JSdotNet/Backlog#1341", "JSdotNet/Backlog#1"], RowKeys(pane));
+            Assert.Equal(("pinned", "Pinned", 1), Groups(pane)[0]);
+            Assert.Equal("true", Row(pane, "JSdotNet/Backlog#1341").GetAttribute("data-pinned"));
+        });
+    }
+
+    /// <summary>requirements.md#requirement-lane-counts-match-the-list</summary>
+    [Fact]
+    public void Mine_and_Needs_you()
+    {
+        // Given: Mine, the pane's default, with two of the reader's pull requests in conflict.
+        var client = new StubClient().Lists(
+            "JSdotNet/Backlog",
+            Pull("JSdotNet/Backlog", 1, conflicts: true),
+            Pull("JSdotNet/Backlog", 2, conflicts: true),
+            Pull("JSdotNet/Backlog", 3),
+            Pull("JSdotNet/Backlog", 4, conflicts: true, mine: false));
+        using var context = Context(client);
+
+        var pane = context.Render<PullRequestsPane>();
+        pane.WaitForAssertion(() => Assert.Equal(3, RowKeys(pane).Count));
+
+        // When
+        pane.Find("[data-testid='pull-requests-lane-needs-you']").Click();
+
+        // Then
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Equal("2", Tiles(pane)[0].Total);
+            Assert.Equal(["JSdotNet/Backlog#1", "JSdotNet/Backlog#2"], RowKeys(pane));
+        });
+    }
+
+    /// <summary>requirements.md#requirement-a-failed-check-or-a-change-request-decides-at-once</summary>
+    [Fact]
+    public void One_failure_among_running_checks()
+    {
+        // Given: GitHub's roll-up still says pending; the counts hold one failure.
+        var client = new StubClient().Lists(
+            "JSdotNet/Backlog",
+            Pull("JSdotNet/Backlog", 1344) with
+            {
+                Checks = GitHubCheckState.Pending,
+                CheckCounts = new GitHubCheckCounts(Passed: 2, Failed: 1, Pending: 11)
+            });
+        using var context = Context(client);
+
+        // When
+        var pane = context.Render<PullRequestsPane>();
+
+        // Then
+        pane.WaitForAssertion(() =>
+            Assert.Equal("FailingChecks", pane.Find("[data-testid='pull-request-banner']").GetAttribute("data-verdict")));
+    }
+
+    /// <summary>requirements.md#requirement-a-failed-check-or-a-change-request-decides-at-once</summary>
+    [Fact]
+    public void Changes_requested_where_no_review_is_required()
+    {
+        // Given: main's rules were read and ask for no review.
+        var client = new StubClient()
+            .Requires("main", null)
+            .Lists(
+                "JSdotNet/Backlog",
+                Pull("JSdotNet/Backlog", 1350) with
+                {
+                    Reviews = new GitHubReviewSummary(GitHubReviewState.ChangesRequested, Approvals: 0, ChangesRequested: 1)
+                });
+        using var context = Context(client);
+
+        // When
+        var pane = context.Render<PullRequestsPane>();
+
+        // Then
+        pane.WaitForAssertion(() =>
+            Assert.Equal("ChangesRequested", pane.Find("[data-testid='pull-request-banner']").GetAttribute("data-verdict")));
+    }
+
+    /// <summary>requirements.md#requirement-ready-waits-on-githubs-mergeable-answer</summary>
+    [Fact]
+    public void Not_yet_mergeable()
+    {
+        // Given: everything met, but GitHub does not yet report it mergeable.
+        using var context = Context(new StubClient().Lists("JSdotNet/Backlog", Pull("JSdotNet/Backlog", 1341, mergeReady: false)));
+
+        var pane = context.Render<PullRequestsPane>();
+        pane.WaitForAssertion(() => Assert.Single(RowKeys(pane)));
+
+        // When
+        Select(pane, "JSdotNet/Backlog#1341");
+
+        // Then
+        pane.WaitForAssertion(() =>
+        {
+            var banner = pane.Find("[data-testid='pull-request-banner']");
+            Assert.Equal("Ready", banner.GetAttribute("data-verdict"));
+            Assert.Equal("Merge when ready", Assert.Single(banner.QuerySelectorAll("[data-testid='pull-request-merge']")).TextContent.Trim());
+            Assert.DoesNotContain("Merge now", banner.TextContent, StringComparison.Ordinal);
+        });
+    }
+
+    /// <summary>requirements.md#requirement-an-auto-merge-github-holds-can-be-cancelled</summary>
+    [Fact]
+    public void A_draft_with_an_auto_merge()
+    {
+        // Given
+        using var context = Context(new StubClient().Lists("JSdotNet/Backlog", Pull("JSdotNet/Backlog", 1341, draft: true, autoMerge: true)));
+
+        var pane = context.Render<PullRequestsPane>();
+        pane.WaitForAssertion(() => Assert.Single(RowKeys(pane)));
+
+        // When
+        Select(pane, "JSdotNet/Backlog#1341");
+
+        // Then
+        pane.WaitForAssertion(() =>
+        {
+            var banner = pane.Find("[data-testid='pull-request-banner']");
+            Assert.Equal("Draft", banner.GetAttribute("data-verdict"));
+            Assert.Equal(
+                ["Cancel auto-merge", "Ready for review"],
+                banner.QuerySelectorAll(".pull-request-banner__acts > *").Select(act => act.TextContent.Trim()).Order(StringComparer.Ordinal));
+        });
+    }
+
+    /// <summary>requirements.md#requirement-the-mergeable-line-names-conflicts-without-counting-files</summary>
+    [Fact]
+    public void Conflicts_in_three_files()
+    {
+        // Given
+        using var context = Context(new StubClient().Lists("JSdotNet/Backlog", Pull("JSdotNet/Backlog", 1350, conflicts: true)));
+
+        var pane = context.Render<PullRequestsPane>();
+        pane.WaitForAssertion(() => Assert.Single(RowKeys(pane)));
+
+        // When
+        Select(pane, "JSdotNet/Backlog#1350");
+
+        // Then
+        pane.WaitForAssertion(() =>
+        {
+            var (_, state, words) = Assert.Single(ReadinessLines(pane), entry => entry.Line == "mergeable");
+            Assert.Equal("failing", state);
+            Assert.Equal("Conflicts with main", words);
+            Assert.DoesNotContain(words, char.IsDigit);
+        });
+    }
+
+    /// <summary>requirements.md#requirement-checks-are-listed-failures-first</summary>
+    [Fact]
+    public void Fourteen_checks()
+    {
+        // Given: two passed, then eleven running, and the one failure last.
+        IEnumerable<GitHubCheck> checks =
+        [
+            new GitHubCheck("restore", GitHubCheckState.Passing, null, null, 41),
+            new GitHubCheck("build", GitHubCheckState.Passing, null, null, 41),
+            .. Enumerable.Range(1, 11).Select(n => new GitHubCheck($"running-{n}", GitHubCheckState.Pending, null, null, 41)),
+            new GitHubCheck("unit", GitHubCheckState.Failing, null, null, 41)
+        ];
+        var pull = Pull("JSdotNet/Backlog", 1344) with
+        {
+            Checks = GitHubCheckState.Failing,
+            CheckCounts = new GitHubCheckCounts(Passed: 2, Failed: 1, Pending: 11),
+            HeadChecks = [.. checks]
+        };
+        using var context = Context(new StubClient().Lists("JSdotNet/Backlog", pull));
+
+        var pane = context.Render<PullRequestsPane>();
+        pane.WaitForAssertion(() => Assert.Single(RowKeys(pane)));
+
+        // When
+        Select(pane, "JSdotNet/Backlog#1344");
+
+        // Then
+        pane.WaitForAssertion(() =>
+        {
+            var list = pane.Find("[data-testid='pull-request-detail-checks']");
+            var shown = list.QuerySelectorAll("li[data-check-state]");
+            Assert.Equal(6, shown.Length);
+            Assert.Equal("unit", shown[0].QuerySelector(".pull-request-detail-checks__name")!.TextContent.Trim());
+            Assert.Equal("Failed", shown[0].QuerySelector(".pull-request-detail-checks__word")!.TextContent.Trim());
+            Assert.All(shown.Skip(1), check => Assert.Equal("Running", check.QuerySelector(".pull-request-detail-checks__word")!.TextContent.Trim()));
+            Assert.Equal("and 8 more", list.QuerySelector(".pull-request-detail-checks__more")!.TextContent.Trim());
+        });
+    }
+
+    /// <summary>requirements.md#requirement-a-failure-past-the-first-fifty-checks-is-found: the
+    /// pane over the 80 checks the read gathered; that the read pages past the first fifty is
+    /// <c>GitHubClientHeadChecksTests.The_seventieth_check_failed</c>.</summary>
+    [Fact]
+    public void The_seventieth_check_failed()
+    {
+        // Given: #1380's head commit has 80 checks and its only failure is the 70th.
+        var pull = Pull("JSdotNet/Backlog", 1380) with
+        {
+            Checks = GitHubCheckState.Failing,
+            CheckCounts = new GitHubCheckCounts(Passed: 79, Failed: 1, Pending: 0),
+            HeadChecks = [.. Enumerable.Range(1, 80).Select(n => new GitHubCheck($"job-{n}", n == 70 ? GitHubCheckState.Failing : GitHubCheckState.Passing, null, null, 41))]
+        };
+        using var context = Context(new StubClient().Lists("JSdotNet/Backlog", pull));
+
+        // When: the pane lists it.
+        var pane = context.Render<PullRequestsPane>();
+
+        // Then
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Equal("FailingChecks", pane.Find("[data-testid='pull-request-banner']").GetAttribute("data-verdict"));
+            var first = pane.Find("[data-testid='pull-request-detail-checks'] li[data-check-state]");
+            Assert.Equal("job-70", first.QuerySelector(".pull-request-detail-checks__name")!.TextContent.Trim());
+            Assert.Equal("Failed", first.QuerySelector(".pull-request-detail-checks__word")!.TextContent.Trim());
+        });
+    }
+
+    /// <summary>requirements.md#requirement-a-pull-request-from-a-fork-has-no-behind-count</summary>
+    [Fact]
+    public void A_fork_s_pull_request()
+    {
+        // Given
+        using var context = Context(new StubClient().Lists("JSdotNet/Backlog", Pull("JSdotNet/Backlog", 1390) with { IsCrossRepository = true, BehindBy = null }));
+        var pane = context.Render<PullRequestsPane>();
+        pane.WaitForAssertion(() => Assert.Single(RowKeys(pane)));
+
+        // When
+        Select(pane, "JSdotNet/Backlog#1390");
+
+        // Then
+        pane.WaitForAssertion(() =>
+        {
+            var (_, _, words) = Assert.Single(ReadinessLines(pane), entry => entry.Line == "up-to-date");
+            Assert.Equal("Not compared", words);
+            Assert.DoesNotContain(words, char.IsDigit);
+        });
+    }
+
+    /// <summary>requirements.md#requirement-re-run-failed-asks-every-failed-workflow-run-once</summary>
+    [Fact]
+    public void GitHub_refuses_one_run()
+    {
+        // Given: three failed workflow runs, one of which GitHub refuses to re-run.
+        var failing = Pull("JSdotNet/Backlog", 1344) with
+        {
+            Checks = GitHubCheckState.Failing,
+            HeadChecks =
+            [
+                new GitHubCheck("build", GitHubCheckState.Failing, null, null, 41),
+                new GitHubCheck("lint", GitHubCheckState.Failing, null, null, 42),
+                new GitHubCheck("e2e", GitHubCheckState.Failing, null, null, 43)
+            ]
+        };
+        var client = new StubClient().Lists("JSdotNet/Backlog", failing).RefusesRun(42, "This workflow run cannot be re-run.");
+        using var context = Context(client);
+
+        var pane = context.Render<PullRequestsPane>();
+        pane.WaitForAssertion(() => Assert.NotEmpty(pane.FindAll("[data-testid='pull-request-rerun-failed']")));
+
+        // When
+        pane.Find("[data-testid='pull-request-rerun-failed']").Click();
+
+        // Then
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Equal(
+                ["rerun JSdotNet/Backlog run 41", "rerun JSdotNet/Backlog run 42", "rerun JSdotNet/Backlog run 43"],
+                client.Acts);
+            Assert.Contains(Toasts(context), toast => toast.Message.Contains("2 of the 3 workflow runs did start again", StringComparison.Ordinal));
+        });
+    }
+
+    /// <summary>requirements.md#requirement-a-pull-request-asking-for-your-review-says-so</summary>
+    [Fact]
+    public void The_viewer_is_asked()
+    {
+        // Given
+        var client = new StubClient().Lists(
+            "JSdotNet/Backlog",
+            Pull("JSdotNet/Backlog", 1363) with
+            {
+                Reviews = new GitHubReviewSummary(GitHubReviewState.ReviewRequired, Approvals: 0, ChangesRequested: 0),
+                ViewerReviewRequested = true
+            });
+        using var context = Context(client);
+
+        // When
+        var pane = context.Render<PullRequestsPane>();
+
+        // Then
+        pane.WaitForAssertion(() =>
+        {
+            var marks = Row(pane, "JSdotNet/Backlog#1363").QuerySelector("[data-testid='pull-request-status']")!;
+            var last = marks.Children[^1];
+            Assert.Equal("pull-request-status-your-review", last.GetAttribute("data-testid"));
+            Assert.Equal("pull-request-status-approvals", marks.Children[^2].GetAttribute("data-testid"));
+            Assert.Equal("your review", last.QuerySelector("[aria-hidden='true']")!.TextContent.Trim());
+            Assert.Equal("your review is requested", last.QuerySelector(".sr-only")!.TextContent.Trim());
+        });
+    }
+
+    /// <summary>requirements.md#requirement-a-pull-request-asking-for-your-review-says-so</summary>
+    [Fact]
+    public void Only_a_team_or_another_person_is_asked()
+    {
+        // Given: the pending requests name a team and another person, not the viewer.
+        var client = new StubClient().Lists(
+            "JSdotNet/Backlog",
+            Pull("JSdotNet/Backlog", 1350) with
+            {
+                Reviews = new GitHubReviewSummary(GitHubReviewState.ReviewRequired, Approvals: 0, ChangesRequested: 0),
+                ViewerReviewRequested = false
+            });
+        using var context = Context(client);
+
+        // When
+        var pane = context.Render<PullRequestsPane>();
+
+        // Then
+        pane.WaitForAssertion(() =>
+        {
+            var row = Row(pane, "JSdotNet/Backlog#1350");
+            Assert.NotNull(row.QuerySelector("[data-testid='pull-request-status']"));
+            Assert.Null(row.QuerySelector("[data-testid='pull-request-status-your-review']"));
+            Assert.DoesNotContain("your review", row.TextContent, StringComparison.Ordinal);
+        });
+    }
+
+    /// <summary>requirements.md#requirement-a-pull-request-asking-for-your-review-says-so</summary>
+    [Fact]
+    public void The_pull_request_has_merged()
+    {
+        // Given: it merged while its review request named the viewer.
+        var client = new StubClient().Lists("JSdotNet/Backlog", Pull("JSdotNet/Backlog", 1));
+        client.Finds(Pull("JSdotNet/Backlog", 1355) with { IsMerged = true, MergedAt = Noon.AddHours(-1), ViewerReviewRequested = true });
+        using var context = Context(client, pins: Pins(("JSdotNet/Backlog", 1355)));
+
+        // When
+        var pane = context.Render<PullRequestsPane>();
+
+        // Then
+        pane.WaitForAssertion(() =>
+        {
+            var row = Row(pane, "JSdotNet/Backlog#1355");
+            Assert.Equal("Merged", Text(row, "pull-request-verdict"));
+            Assert.Null(row.QuerySelector("[data-testid='pull-request-status-your-review']"));
+            Assert.DoesNotContain("your review", row.TextContent, StringComparison.Ordinal);
+        });
     }
 
     // --- Helpers --------------------------------------------------------------
@@ -3178,8 +3700,20 @@ public sealed class PullRequestsPaneTests : IDisposable
         public Task MarkReadyForReviewAsync(GitHubRepositoryRef repository, string pullRequestId, CancellationToken cancellationToken = default) =>
             Act($"ready {pullRequestId}");
 
-        public Task RerunFailedJobsAsync(GitHubRepositoryRef repository, long workflowRunId, CancellationToken cancellationToken = default) =>
-            Act($"rerun {repository.FullName} run {workflowRunId}");
+        private readonly Dictionary<long, string> _refusedRuns = [];
+
+        /// <summary>GitHub refuses to re-run this one workflow run and takes the rest.</summary>
+        public StubClient RefusesRun(long workflowRunId, string message)
+        {
+            _refusedRuns[workflowRunId] = message;
+            return this;
+        }
+
+        public async Task RerunFailedJobsAsync(GitHubRepositoryRef repository, long workflowRunId, CancellationToken cancellationToken = default)
+        {
+            await Act($"rerun {repository.FullName} run {workflowRunId}");
+            if (_refusedRuns.TryGetValue(workflowRunId, out var message)) throw new GitHubException(message);
+        }
 
         public Task MergePullRequestAsync(GitHubRepositoryRef repository, string pullRequestId, GitHubMergeMethod method, CancellationToken cancellationToken = default) =>
             Act($"merge {pullRequestId} {method}");

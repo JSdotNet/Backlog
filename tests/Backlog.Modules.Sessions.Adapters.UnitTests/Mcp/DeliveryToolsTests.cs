@@ -140,6 +140,22 @@ public class DeliveryToolsTests
     }
 
     [Fact]
+    public async Task The_session_is_gone()
+    {
+        // Given a Manager claimed a delivery
+        var delivery = Delivery("cli-gone");
+        Assert.True((await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", cancellationToken: Ct)).Claimed);
+
+        // When it cannot reach the session and marks the delivery released
+        var marked = await _tools.MarkDeliveryAsync(delivery.Id, "released", "manager-1", cancellationToken: Ct);
+
+        // Then the delivery is Pending again
+        Assert.True(marked.Marked);
+        Assert.Equal("pending", marked.Delivery.State);
+        Assert.Equal(AnswerDeliveryState.Pending, (await _questions.GetAsync(delivery.Id, Ct))!.DeliveryAt(_clock.GetUtcNow() + WaitingQuestions.DeliveryLease));
+    }
+
+    [Fact]
     public async Task A_lapsed_claim_reads_as_pending_and_its_holder_can_no_longer_release_it()
     {
         var delivery = Delivery();

@@ -248,7 +248,7 @@
         @* On the Brain too: one map of the whole Brain, its notes and the
            repository chapters they link into (local ADR 0027 §6). A Brain has one
            reading, so it offers no "All knowledge" widening. *@
-        @if (VisibleAreas.Count > 0 && !IsSectionActive("tech") && !_searchOpen && !_reviewOpen)
+        @if (VisibleAreas.Count > 0 && !IsSectionActive("tech") && !IsSectionActive(DevbookQualityView.Key) && !_searchOpen && !_reviewOpen)
         {
             @if (_atlasOpen && !BrainMode)
             {
@@ -349,6 +349,7 @@
                                            IsNodeExpanded="IsMenuNodeExpanded"
                                            NodeClass="MenuNodeClass"
                                            NodeMark="MenuNodeMark"
+                                           NodeRemarks="@(BrainMode ? null : MenuNodeRemarks)"
                                            IsFolderOpening="IsFolderOpening"
                                            OnNodeSelected="SelectMenuNode"
                                            OnOpenFolder="OpenFolderAsync" />
@@ -440,7 +441,9 @@
                                `scenario:<stem>#<label>` image through the same
                                catalog the menu marks its pages from. *@
                             <CascadingValue TValue="IDevbookImageSource" Value="@_scenarioImages" IsFixed="true">
-                                @RenderSection(area.Key)
+                                <CascadingValue TValue="DevbookProofOpening" Value="@_proofOpening">
+                                    @RenderSection(area.Key)
+                                </CascadingValue>
                             </CascadingValue>
 
                             @* The mode's notes linking to the chapter on screen, for
@@ -1005,6 +1008,12 @@
         // stores: a host that composed no scenario store draws the menu as before.
         _scenarioStore = Services.GetService<DevbookScenarioStore>();
         if (_scenarioStore is not null) _scenarioStore.Changed += OnScenariosChanged;
+
+        // Resolved as the panels resolve it, with the same session fallback, so a
+        // row is marked by the store the panel it opens reads its remarks from.
+        _remarkStore = Services.GetService<IDevbookAnnotationStore>() ?? new SessionDevbookAnnotationStore();
+        _remarkStore.Changed += OnRemarksChanged;
+        _remarkFolders = Services.GetService<IDevbookFolderSource>();
         _scenarioImages = new DevbookScenarioImages(_scenarioStore);
 
         _openRepositoryChapter = EventCallback.Factory.Create<DevbookRepositoryChapter>(this, OpenRepositoryChapterAsync);
@@ -1017,6 +1026,31 @@
         }
         _review = Services.GetService<DevbookBranchReview>();
         _overview = Services.GetService<DevbookBranchOverview>();
+
+        // The Behaviour view switch reshapes the Domain menu, so flipping it redraws
+        // the menu without the pane being reopened; any other switch leaves the
+        // fingerprint where it was and the menu is not read again.
+        Scope.SwitchesChanged += OnSwitchesChanged;
+    }
+
+    private async void OnSwitchesChanged()
+    {
+        if (_disposed) return;
+
+        try
+        {
+            await InvokeAsync(async () =>
+            {
+                if (_disposed) return;
+                await RefreshMenuAsync();
+                StateHasChanged();
+            });
+        }
+        catch (Exception)
+        {
+            // An async void handler, as OnDevbookChanged's: a menu that failed to
+            // redraw here is read again on the next change or render.
+        }
     }
 
     /// <summary>
@@ -1139,6 +1173,47 @@
         });
     }
 
+    private IDevbookAnnotationStore _remarkStore = null!;
+    private IDevbookFolderSource? _remarkFolders;
+
+    /// <summary>The remarks each row of the menu is marked with, tallied once per
+    /// menu load, store change or source switch — never on a render, which comes
+    /// with every keystroke typed into a task beside the pane.</summary>
+    private DevbookMenuRemarks _menuRemarks = DevbookMenuRemarks.None;
+
+    /// <summary>Tallies the loaded menu against the store, on the branch the
+    /// repository is read from — the key the panels keep their remarks under. The
+    /// Brain's rows are never marked.</summary>
+    private void RetallyRemarks()
+    {
+        if (BrainMode || _loadedMenuBrain is true)
+        {
+            _menuRemarks = DevbookMenuRemarks.None;
+            return;
+        }
+
+        var alias = _loadedMenuRepositoryAlias;
+        _menuRemarks = DevbookMenuRemarks.Tally(_menuTree, _remarkStore, alias, _remarkFolders?.RemarkBranch(alias));
+    }
+
+    /// <summary>A remark was added, typed, resolved, reopened or deleted — here, over
+    /// MCP or by sync. It arrives on whichever thread wrote it, so the tally and the
+    /// redraw are marshalled.</summary>
+    private void OnRemarksChanged()
+    {
+        if (_disposed) return;
+
+        _ = InvokeAsync(() =>
+        {
+            if (_disposed) return;
+
+            RetallyRemarks();
+            StateHasChanged();
+        });
+    }
+
+    private DevbookRemarkTally MenuNodeRemarks(DevbookMenuNode node) => _menuRemarks.For(node);
+
     /// <summary>A domain row's leading mark: the scenario glyph and its journeys' dot,
     /// on a scenarios file, and nothing on any other row.</summary>
     private RenderFragment? MenuNodeMark(DevbookMenuNode node) =>
@@ -1209,7 +1284,9 @@
         _disposed = true;
         CancelMenuLoad();
         DevbookMenu.Changed -= OnDevbookChanged;
+        Scope.SwitchesChanged -= OnSwitchesChanged;
         if (_scenarioStore is not null) _scenarioStore.Changed -= OnScenariosChanged;
+        if (_remarkStore is not null) _remarkStore.Changed -= OnRemarksChanged;
         if (_mode is not null)
         {
             _mode.Source.Changed -= OnBrainChanged;
@@ -1318,6 +1395,8 @@
     private (string Anchor, string? Path)? HeadingToReveal()
     {
         if (_focus is not { } focus || focus.Focus.Sequence == _revealedFocusSequence) return null;
+        // A focus naming only its file has no heading to bring into view.
+        if (focus.Focus.Anchor.Length == 0) return null;
         if (_menuLoading || _atlasOpen || _searchOpen) return null;
         if (PanelRevealsItsOwnHeading(EffectiveSection)) return null;
         if (FocusFor(EffectiveSection, SelectedChapterPath) is null) return null;
@@ -1371,7 +1450,19 @@
     /// behind it can have moved.
     /// </para>
     /// </summary>
-    private IReadOnlyList<DevbookArea> VisibleAreas => _visibleAreas ??= BrainMode ? _brainAreas : Scope.VisibleAreas(RepositoryAlias);
+    private IReadOnlyList<DevbookArea> VisibleAreas => _visibleAreas ??= BrainMode ? _brainAreas : WithQuality(Scope.VisibleAreas(RepositoryAlias));
+
+    /// <summary>A repository's folders, then the Quality tab when Domain or
+    /// Architecture is among them: it reads their rule chapters, so it shows whenever
+    /// either does. It is no folder — the menu, the atlas and the folder button leave
+    /// it out.</summary>
+    private static IReadOnlyList<DevbookArea> WithQuality(IReadOnlyList<DevbookArea> areas) =>
+        areas.Any(area => area.Key is "domain" or "arc42")
+            ? [.. areas, new DevbookArea(DevbookQualityView.Key, DevbookQualityView.Label)]
+            : areas;
+
+    /// <summary>The folder sections: every visible one but the Quality tab.</summary>
+    private IEnumerable<DevbookArea> FolderAreas => VisibleAreas.Where(area => area.Key != DevbookQualityView.Key);
 
     private IReadOnlyList<DevbookArea>? _visibleAreas;
 
@@ -1627,6 +1718,9 @@
         }
 
         _sourceError = DevbookSource.Select(ActiveRepositoryAlias, value);
+
+        // The remarks a row is marked with are the branch's now being read.
+        if (_sourceError is null) RetallyRemarks();
 
         // The version state was about the source that was just left, so it is
         // dropped rather than shown against the new one — "up to date" earned by
@@ -1942,7 +2036,7 @@
         ? PersonalSource is not null
         : DevbookUpdate.Repository(ActiveRepositoryAlias)?.DevbookSource is not DevbookSourceKind.Branch;
 
-    private bool SectionUsesMenu => !string.Equals(EffectiveSection, "tech", StringComparison.Ordinal);
+    private bool SectionUsesMenu => EffectiveSection is not ("tech" or DevbookQualityView.Key);
 
     /// <summary>Whether the chapter tree sits beside the body. The map and the
     /// search results are both readings of the whole area rather than of the one
@@ -2039,7 +2133,7 @@
     private IReadOnlyList<DevbookAtlasScope> AtlasScopes =>
     [
         DevbookAtlasScope.All,
-        .. VisibleAreas
+        .. FolderAreas
             .Where(area => !string.Equals(area.Key, "instructions", StringComparison.Ordinal))
             .Select(DevbookAtlasScope.ForArea)
             .OfType<DevbookAtlasScope>()
@@ -2177,8 +2271,26 @@
     /// the newer request.</summary>
     private DevbookChapterLink? _pendingChapter;
 
+    /// <summary>The claim last opened from the Quality tab, whose Proof fold opens
+    /// itself; dropped whenever the reader picks another chapter.</summary>
+    private DevbookProofOpening? _proofOpening;
+    private int _proofOpeningSequence;
+
+    /// <summary>A claim pressed on the Quality tab: its chapter opens at its heading
+    /// with the Proof fold open — a Domain file as written, since only that reading
+    /// draws the fold. A claim has no page of its own.</summary>
+    private void OpenClaim(Backlog.Modules.Devbook.Quality.DevbookQualityClaim claim)
+    {
+        if (DevbookQualityReading.LinkFor(claim) is not { } target) return;
+
+        SelectChapter(target);
+        _proofOpening = new DevbookProofOpening(claim.Address, ++_proofOpeningSequence);
+        if (_focus is { } focus) _focus = focus with { Focus = focus.Focus with { OpenProof = true } };
+    }
+
     private void SelectChapter(DevbookChapterLink target)
     {
+        _proofOpening = null;
         if (target is null) return;
 
         _openFile = null;
@@ -2242,9 +2354,13 @@
         // The heading the reference named, kept with the chapter it is in; each
         // followed reference is a new request, so the same part asked for twice is
         // scrolled to twice. One naming no heading leaves nothing focused.
+        // A Behaviour row opens on the root the file names, so a reference to a
+        // features or requirements file with no heading still carries its file.
         _focus = anchor is { Length: > 0 } heading
             ? new ChapterFocus(ActiveRepositoryAlias, target.AreaKey, relativePath, new DevbookFocus(heading, ++_focusSequence) { File = anchorFile })
-            : null;
+            : anchorFile is not null && DevbookMenu.IsBehaviourRowPath(relativePath)
+                ? new ChapterFocus(ActiveRepositoryAlias, target.AreaKey, relativePath, new DevbookFocus(string.Empty, ++_focusSequence) { File = anchorFile })
+                : null;
     }
 
     /// <summary>The heading a followed reference named, in the repository and the
@@ -2580,13 +2696,16 @@
 
         var repositoryAlias = ActiveRepositoryAlias;
         var brain = BrainMode;
-        var visibleKeys = VisibleAreas.Select(area => area.Key).ToArray();
+        var visibleKeys = FolderAreas.Select(area => area.Key).ToArray();
 
         // The Brain's folder is part of what was loaded: a setting moved to
         // another Brain with the same areas is a different set of notes.
+        // So is the Behaviour view switch: on, a context lists one Behaviour row
+        // where it listed Features and Requirements.
+        var behaviourView = !brain && Scope.BehaviourViewOffered;
         var fingerprint = brain
             ? $"brain:{_brainRoot}|{string.Join("|", visibleKeys)}"
-            : string.Join("|", visibleKeys);
+            : string.Join("|", visibleKeys) + (behaviourView ? "|behaviour" : string.Empty);
         if (string.Equals(_loadedMenuRepositoryAlias, repositoryAlias, StringComparison.Ordinal)
             && string.Equals(_loadedMenuVisibleKeyFingerprint, fingerprint, StringComparison.Ordinal))
         {
@@ -2620,7 +2739,7 @@
         {
             var tree = brain && PersonalSource is not null
                 ? await DevbookMenu.LoadBrainAsync(PersonalSource, ShowHidden, cancellationToken, _mode?.NoteFilter)
-                : await DevbookMenu.LoadAsync(visibleKeys, repositoryAlias, cancellationToken);
+                : await DevbookMenu.LoadAsync(visibleKeys, repositoryAlias, cancellationToken, behaviourView);
             if (load != _menuLoadSequence) return;
 
             _menuTree = tree;
@@ -2637,6 +2756,7 @@
             }
 
             _loadedMenuBrain = brain;
+            RetallyRemarks();
 
             var selectedVisible = visibleKeys.Contains(_selectedSection, StringComparer.Ordinal);
             if (!selectedVisible && visibleKeys.Length > 0)
@@ -2803,6 +2923,9 @@
                                      OnOpenTask="OnOpenTask"
                                      OnOpenNote="@(OpenSearchResultElsewhere.HasDelegate ? _openBacklinkNote : default)" />,
             "tech" => @<TechnologyDevbookPanel RepositoryAlias="@ActiveRepositoryAlias" OnNavigateToChapter="SelectChapter" />,
+            @* Not a folder: the claims of Domain and Architecture against the testing
+               level, each opening its chapter with the Proof fold open. *@
+            DevbookQualityView.Key => @<DevbookQualityView RepositoryAlias="@ActiveRepositoryAlias" OnOpenClaim="OpenClaim" />,
             "instructions" => @<InstructionsDevbookPanel RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" OnNavigateToChapter="SelectChapter" />,
             @* A review folder (local ADR 0077 §2): a plain folder read for review,
                never edited, in a panel of its own rather than any area's. *@

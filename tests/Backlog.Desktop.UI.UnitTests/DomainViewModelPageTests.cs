@@ -284,6 +284,51 @@ public sealed class DomainViewModelPageTests : IDisposable
         Assert.Single(view.FindAll("[data-testid='diagram-view']"));
     }
 
+    /// <summary>requirements.md#requirement-fields-lists-each-class-when-no-root-is-drawn.</summary>
+    [Fact]
+    public async Task A_fence_with_no_aggregate_root()
+    {
+        // Given: a classDiagram naming no aggregate root that holds Device with two attributes.
+        await using var harness = CreateHarness();
+        var devices = Path.Combine(_temps[^1].Path, ".domain", "devices");
+        Directory.CreateDirectory(devices);
+        File.WriteAllText(Path.Combine(devices, "model.md"), """
+            # Model: Devices
+
+            ```meta
+            type: model
+            status: draft
+            ```
+
+            The devices.
+
+            ## Model diagram
+
+            ```mermaid
+            classDiagram
+                class Device {
+                    +String name
+                    +DateTime paired_at
+                }
+            ```
+            """);
+        var view = harness.Context.Render<DomainView>(parameters => parameters
+            .Add(v => v.RepositoryAlias, harness.RepositoryAlias)
+            .Add(v => v.SelectedPath, "devices/model.md"));
+        view.WaitForAssertion(() => Assert.Single(view.FindAll("[data-testid='domain-model-tab-fields']")), Patience);
+
+        // When
+        await view.InvokeAsync(() => view.Find("[data-testid='domain-model-tab-fields']").Click());
+
+        // Then
+        view.WaitForAssertion(() => Assert.Equal("Device", Assert.Single(view.FindAll("[data-testid='domain-fields-class']")).GetAttribute("data-name")), Patience);
+        var groups = view.FindAll("[data-testid='domain-fields-class'] [data-testid='domain-fields-group']");
+        Assert.Equal(["date-time", "value"], groups.Select(group => group.GetAttribute("data-kind")).Order());
+        Assert.Equal(
+            ["name", "paired_at"],
+            groups.SelectMany(group => group.QuerySelectorAll("[data-testid='domain-field']")).Select(field => field.GetAttribute("data-name")!).Order());
+    }
+
     /// <summary>An event chip on a unit's lifecycle opens Model on that event's
     /// contract, "Contracts on Model" opens its Events tab, and Model opened from
     /// the menu still lands on Diagram.</summary>

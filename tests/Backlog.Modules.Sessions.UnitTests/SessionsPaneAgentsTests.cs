@@ -582,43 +582,79 @@ public sealed class SessionsPaneAgentsTests
     // --- Cancel requests on a Not running dispatcher -------------------------------------
 
     [Fact]
-    public async Task A_not_running_dispatcher_offers_to_cancel_the_requests_waiting_for_it_and_cancels_them_when_confirmed()
+    public async Task A_Manager_stopped_with_requests_waiting()
     {
+        // Given a Manager that reads Not running with two Requested requests
+        // And no other Manager checking in
         using var context = new Harness(Session(DispatcherId, "📡 SESSION DISPATCHER", state: AgentSessionState.Finished));
         context.CheckIn(DispatcherId, LoopKind.Dispatcher);
         var first = context.Requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon.AddMinutes(-10)));
         var second = context.Requests.Add(SessionRequests.ForPlan("loop-health", "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon.AddMinutes(-5)));
-        var started = context.Requests.Add(SessionRequests.ForPlan("running", "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon.AddMinutes(-30)) with { State = SessionRequestState.Started, SessionId = "child-1" });
-
         var pane = context.Render(view: "all");
-
         pane.WaitForAssertion(() =>
         {
             Assert.Equal("Not running", pane.Find("[data-testid='sessions-loop-state']").TextContent.Trim());
             Assert.Equal("2 requests wait for it.", pane.Find("[data-testid='sessions-loop-recover'] .sessions-loop__recover-line").TextContent.Trim());
-            Assert.Equal("Cancel requests", pane.Find("[data-testid='sessions-loop-cancel-requests']").TextContent.Trim());
+        });
 
-            // Beside the command that starts the loop again.
+        // When the person presses Cancel requests and confirms
+        pane.Find("[data-testid='sessions-loop-cancel-requests']").Click();
+        pane.WaitForElement("[data-testid='sessions-loop-cancel-confirm']").Click();
+
+        // Then both requests read Cancelled
+        pane.WaitForAssertion(() => Assert.Equal(
+            [SessionRequestState.Cancelled, SessionRequestState.Cancelled],
+            new[] { State(context, first.Id), State(context, second.Id) }));
+    }
+
+    /// <summary>The state <paramref name="id"/> is stored in.</summary>
+    private static SessionRequestState State(Harness context, Guid id) =>
+        context.Requests.GetAsync(id, TestContext.Current.CancellationToken).GetAwaiter().GetResult()!.State;
+
+    [Fact]
+    public async Task Cancel_requests_cancels_nothing_until_the_person_confirms()
+    {
+        // Given a Not running Manager offering Cancel requests beside the command that starts it again
+        using var context = new Harness(Session(DispatcherId, "📡 SESSION DISPATCHER", state: AgentSessionState.Finished));
+        context.CheckIn(DispatcherId, LoopKind.Dispatcher);
+        var request = context.Requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon.AddMinutes(-10)));
+        var pane = context.Render(view: "all");
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Equal("Cancel requests", pane.Find("[data-testid='sessions-loop-cancel-requests']").TextContent.Trim());
             Assert.NotNull(pane.Find("[data-testid='sessions-loop-command-copy']"));
         });
 
+        // When the person presses Cancel requests and has not confirmed
         pane.Find("[data-testid='sessions-loop-cancel-requests']").Click();
+        pane.WaitForElement("[data-testid='sessions-loop-cancel-confirm']");
 
-        // It asks first: nothing is cancelled until the person confirms.
-        Assert.Equal(SessionRequestState.Requested, (await context.Requests.GetAsync(first.Id, TestContext.Current.CancellationToken))!.State);
+        // Then the request still reads Requested
+        Assert.Equal(SessionRequestState.Requested, (await context.Requests.GetAsync(request.Id, TestContext.Current.CancellationToken))!.State);
+    }
 
+    [Fact]
+    public async Task Cancelling_the_requests_leaves_one_that_already_has_its_session()
+    {
+        // Given a Not running Manager with a Requested request and a Started one
+        using var context = new Harness(Session(DispatcherId, "📡 SESSION DISPATCHER", state: AgentSessionState.Finished));
+        context.CheckIn(DispatcherId, LoopKind.Dispatcher);
+        var waiting = context.Requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon.AddMinutes(-10)));
+        var started = context.Requests.Add(SessionRequests.ForPlan("running", "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon.AddMinutes(-30)) with { State = SessionRequestState.Started, SessionId = "child-1" });
+        var pane = context.Render(view: "all");
+
+        // When the person presses Cancel requests and confirms
+        pane.WaitForElement("[data-testid='sessions-loop-cancel-requests']").Click();
         pane.WaitForElement("[data-testid='sessions-loop-cancel-confirm']").Click();
 
+        // Then the waiting request reads Cancelled, the Started one is left as it was,
+        // and the loop's list keeps only the Started one
         pane.WaitForAssertion(() =>
         {
+            Assert.Equal(SessionRequestState.Cancelled, State(context, waiting.Id));
             Assert.Empty(pane.FindAll("[data-testid='sessions-loop-cancel-requests']"));
             Assert.Equal(["plan"], pane.FindAll("[data-testid='sessions-loop-item']").Select(item => item.GetAttribute("data-kind")));
         });
-
-        Assert.Equal(SessionRequestState.Cancelled, (await context.Requests.GetAsync(first.Id, TestContext.Current.CancellationToken))!.State);
-        Assert.Equal(SessionRequestState.Cancelled, (await context.Requests.GetAsync(second.Id, TestContext.Current.CancellationToken))!.State);
-
-        // A request that already has its session is not the person's to cancel.
         Assert.Equal(SessionRequestState.Started, (await context.Requests.GetAsync(started.Id, TestContext.Current.CancellationToken))!.State);
     }
 
@@ -890,6 +926,114 @@ public sealed class SessionsPaneAgentsTests
 
         Assert.True(timer.Disposed);
         Assert.Equal(reads, context.Lists);
+    }
+
+    // --- The loop requirements, case by case -------------------------------------------
+
+    private static string RowState(IRenderedComponent<SessionsPane> pane) =>
+        pane.Find("[data-testid='sessions-loop-row-state']").TextContent.Trim();
+
+    [Fact]
+    public async Task A_Manager_waits_for_requests()
+    {
+        // Given a Manager whose wait call reached Backlog 40 seconds ago, its last check_in
+        // 20 minutes back, past its 5-minute heartbeat: without the wait it would read Stalled
+        using var context = new Harness(Session(DispatcherId, "📡 SESSION DISPATCHER"));
+        context.CheckIn(DispatcherId, LoopKind.Dispatcher, activity: LoopActivity.Listening, heartbeatMinutes: 5, at: Noon.AddMinutes(-20));
+        await context.Register.RecordWaitAsync(DispatcherId, Noon.AddSeconds(-40), TestContext.Current.CancellationToken);
+
+        // When the person opens the Sessions list
+        var pane = context.Render();
+
+        // Then its row in the Agents section reads Listening
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Equal("Listening", RowState(pane));
+            Assert.Equal("checked in 40 s ago", pane.Find("[data-testid='sessions-loop-row-check-in']").TextContent.Trim());
+        });
+    }
+
+    [Fact]
+    public void Usage_is_over_the_limit()
+    {
+        // Given a Manager with a usage limit of 80% and three requests waiting
+        using var context = new Harness(Session(DispatcherId, "📡 SESSION DISPATCHER"));
+        for (var i = 0; i < 3; i++) context.Requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon.AddMinutes(-5)));
+
+        // When plan usage reads 84% at its check-in
+        context.CheckIn(
+            DispatcherId,
+            LoopKind.Dispatcher,
+            activity: LoopActivity.Listening,
+            limits: new CapacityLimits(3, 80, 80, 4),
+            reading: new CapacityReading(1, 84, 30, 12, new CapacityLimits(3, 80, 80, 4)),
+            workWaiting: 3);
+        var pane = context.Render();
+
+        // Then it reads Holding and names the usage limit
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Equal("Holding", RowState(pane));
+            Assert.Equal("Plan usage is 84%, over the 80% limit.", pane.Find("[data-testid='sessions-loop-row-holding']").TextContent.Trim());
+        });
+    }
+
+    [Fact]
+    public async Task A_Manager_that_only_waits_after_a_hold()
+    {
+        // Given a Manager with a 5-minute heartbeat that checked in Holding at noon
+        using var context = new Harness(Session(DispatcherId, "📡 SESSION DISPATCHER"));
+        context.CheckIn(DispatcherId, LoopKind.Dispatcher, activity: LoopActivity.Holding, heartbeatMinutes: 5, at: Noon.AddMinutes(-6));
+
+        // When its wait call reaches Backlog at 12:06 and it sends no check_in
+        await context.Register.RecordWaitAsync(DispatcherId, Noon, TestContext.Current.CancellationToken);
+        var pane = context.Render();
+
+        // Then it reads Listening
+        pane.WaitForAssertion(() => Assert.Equal("Listening", RowState(pane)));
+    }
+
+    [Fact]
+    public void A_reading_that_cannot_decide()
+    {
+        // Given a Manager whose CPU reads unavailable and whose other figures have room
+        using var context = new Harness(Session(DispatcherId, "📡 SESSION DISPATCHER"));
+
+        // When it checks in saying it holds
+        context.CheckIn(DispatcherId, LoopKind.Dispatcher, activity: LoopActivity.Holding, reading: new CapacityReading(1, 30, null, 12, CapacityLimits.Default), workWaiting: 2);
+        var pane = context.Render();
+
+        // Then it reads Holding
+        pane.WaitForAssertion(() => Assert.Equal("Holding", RowState(pane)));
+    }
+
+    [Fact]
+    public void A_reading_with_room()
+    {
+        // Given a Manager whose four figures all read within its limits
+        using var context = new Harness(Session(DispatcherId, "📡 SESSION DISPATCHER"));
+        context.Requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon.AddMinutes(-5)));
+
+        // When it checks in saying it holds with requests waiting
+        context.CheckIn(DispatcherId, LoopKind.Dispatcher, activity: LoopActivity.Holding, reading: new CapacityReading(1, 30, 20, 12, CapacityLimits.Default), workWaiting: 1);
+        var pane = context.Render();
+
+        // Then it reads Listening
+        pane.WaitForAssertion(() => Assert.Equal("Listening", RowState(pane)));
+    }
+
+    [Fact]
+    public void A_hung_loop()
+    {
+        // Given a Manager with a 30-minute heartbeat whose session still has a process
+        using var context = new Harness(Session(DispatcherId, "📡 SESSION DISPATCHER", state: AgentSessionState.Running));
+
+        // When 41 minutes pass with no check-in
+        context.CheckIn(DispatcherId, LoopKind.Dispatcher, heartbeatMinutes: 30, at: Noon.AddMinutes(-41));
+        var pane = context.Render(view: "all");
+
+        // Then it reads Stalled
+        pane.WaitForAssertion(() => Assert.Equal("Stalled", RowState(pane)));
     }
 
     // --- Helpers ---------------------------------------------------------------------

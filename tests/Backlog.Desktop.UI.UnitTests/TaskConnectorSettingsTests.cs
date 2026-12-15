@@ -454,19 +454,23 @@ public sealed class TaskConnectorSettingsTests
         });
     }
 
+    /// <summary>Requirement "A target connected again keeps its tasks from Delete
+    /// tasks", .devbook/domain/work/requirements.task.md. The port is faked as the
+    /// module's handler behaves: it refuses a pair that is connected.</summary>
     [Fact]
-    public async Task A_source_connected_again_before_the_confirmation_is_refused_in_words()
+    public async Task Reconnected_while_the_dialog_is_open()
     {
+        // Given the confirmation of Delete tasks open for a disconnected source
         var (context, targets, disconnected) = ComposeDisconnected(new DisconnectedSource(FakeConnector.Id, "owner/old", 3, 0));
         using var _context = context;
-
         var page = context.Render<TaskConnectorSettings>();
         await page.Find("[data-testid='task-connector-disconnected-delete']").ClickAsync(new());
 
-        // Connected elsewhere while the question is open.
+        // When the target is connected again (elsewhere) before the person confirms
         targets.Save(new ConnectedTarget(FakeConnector.Id, "owner/old"));
         await page.Find("[data-testid='task-connector-delete-confirm']").ClickAsync(new());
 
+        // Then no task is deleted, and the page says why
         Assert.Empty(disconnected.Deleted);
         page.WaitForAssertion(() =>
         {

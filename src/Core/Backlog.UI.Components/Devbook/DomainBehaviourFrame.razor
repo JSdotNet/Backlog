@@ -1,0 +1,105 @@
+@implements IDisposable
+
+@*
+    One screenshot of the Behaviour view: a part's shot, a case's Proved by picture,
+    or a frame of a journey's filmstrip (Small). The picture is the host's to fetch —
+    Load is handed the shot back and answers a data URI or null — so it is read only
+    when the shot is drawn, and the storybook draws the same frame from a URI of its
+    own.
+
+    A shot no run captured is a hatched placeholder reading "not run yet". One from
+    the run committed beside scenarios.md carries a "committed run" badge, because
+    evidence/main holds no trace to vouch for it; one from a stale run is greyed and
+    badged stale, because the journey changed since it was taken.
+*@
+
+<figure class="@ClassValue" data-testid="@TestId" data-label="@Shot.Label" data-state="@StateSlug">
+    <div class="domain-behaviour-shot__frame">
+        @if (_uri is not null)
+        {
+            <img class="domain-behaviour-shot__image" src="@_uri" alt="@Alt" loading="lazy" />
+        }
+        else if (Shot.Image is null)
+        {
+            <span class="domain-behaviour-shot__placeholder">not run yet</span>
+        }
+        @if (Shot.Stale)
+        {
+            <Badge Kind="behaviour-run" Slug="stale" CssClass="domain-behaviour-shot__stale">stale</Badge>
+        }
+        else if (Committed && !Shot.FromEvidence && Shot.Image is not null)
+        {
+            <Badge Kind="behaviour-run" Slug="committed" CssClass="domain-behaviour-shot__committed">committed run</Badge>
+        }
+    </div>
+    @if (!Small)
+    {
+        <figcaption class="domain-behaviour-shot__caption">shot: @Shot.Label@(Shot.RanAt is { } at ? $" · {DomainBehaviourWords.Date(at)}" : string.Empty)</figcaption>
+    }
+</figure>
+
+@code {
+    /// <summary>The shot to draw.</summary>
+    [Parameter, EditorRequired]
+    public DomainBehaviourShot Shot { get; set; } = default!;
+
+    /// <summary>Reads the picture: a data URI, or null when it is not there. Null
+    /// draws the frame without a picture.</summary>
+    [Parameter]
+    public Func<DomainBehaviourShot, CancellationToken, Task<string?>>? Load { get; set; }
+
+    /// <summary>A filmstrip frame: small, without its caption.</summary>
+    [Parameter]
+    public bool Small { get; set; }
+
+    /// <summary>Whether the picture came from the run committed beside
+    /// <c>scenarios.md</c> rather than from the evidence ref.</summary>
+    [Parameter]
+    public bool Committed { get; set; }
+
+    [Parameter]
+    public string? TestId { get; set; } = "domain-behaviour-shot";
+
+    private string? _uri;
+    private string? _loadedFor;
+    private CancellationTokenSource? _loading;
+
+    private string Alt => string.IsNullOrWhiteSpace(Shot.Caption) ? $"Screenshot {Shot.Label}" : Shot.Caption;
+
+    private string StateSlug => Shot.Image is null ? "not-run" : Shot.Stale ? "stale" : _uri is null ? "loading" : "shown";
+
+    private string ClassValue =>
+        "domain-behaviour-shot"
+        + (Small ? " domain-behaviour-shot--small" : string.Empty)
+        + (Shot.Stale ? " domain-behaviour-shot--stale" : string.Empty)
+        + (Shot.Image is null ? " domain-behaviour-shot--not-run" : string.Empty);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (string.Equals(_loadedFor, Shot.Image, StringComparison.Ordinal)) return;
+
+        _loadedFor = Shot.Image;
+        _uri = null;
+        _loading?.Cancel();
+        _loading?.Dispose();
+        _loading = null;
+        if (Shot.Image is null || Load is null) return;
+
+        var loading = _loading = new CancellationTokenSource();
+        try
+        {
+            var uri = await Load(Shot, loading.Token);
+            if (!loading.IsCancellationRequested) _uri = uri;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    public void Dispose()
+    {
+        _loading?.Cancel();
+        _loading?.Dispose();
+        _loading = null;
+    }
+}

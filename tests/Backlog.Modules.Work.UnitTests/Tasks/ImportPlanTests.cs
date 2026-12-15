@@ -278,23 +278,103 @@ public sealed class ImportPlanTests
         Assert.Equal(EntryStatus.Archived, StatusOf(store, result, "Already filed away"));
     }
 
-    /// <summary>An entry whose metadata line states no type is born at the
-    /// type a hand-typed entry gets, <see cref="EntryType.Task"/>, because
-    /// Import reads the type off the entry rather than deciding for the plan.
-    /// Status is the one field Import defaults differently: a plan is a
-    /// sequence of work to pick up, so an entry that says nothing about its
-    /// readiness arrives <see cref="EntryStatus.Ready"/> rather than at the
-    /// Draft a hand-typed entry starts at.</summary>
+    /// <summary>Requirement "An entry stating no status arrives ready",
+    /// .devbook/domain/work/requirements.task.md. Status is the one field Import
+    /// defaults differently: a plan is a sequence of work to pick up, so an entry
+    /// that says nothing about its readiness arrives <see cref="EntryStatus.Ready"/>
+    /// rather than at the Draft a hand-typed entry starts at.</summary>
     [Fact]
-    public async Task An_entry_stating_no_type_or_status_takes_a_task_at_ready()
+    public async Task An_entry_with_no_status()
     {
+        // Given an entry with no status word, not drafted from an inbox item
         var store = new InMemoryTaskRepository();
+        const string plan = "# Says nothing about itself\n`prompt` `#myplan`\n\nJust a body.\n";
 
-        var result = await Import(store, "# Says nothing about itself\n`#myplan`\n\nJust a body.\n");
+        // When the plan is imported
+        var result = await Import(store, plan);
 
-        var entry = store.Entries[Assert.Single(result.Entries).Id];
-        Assert.Equal(EntryType.Task, entry.Type);
-        Assert.Equal(EntryStatus.Ready, entry.Status);
+        // Then its task is at ready
+        Assert.Equal(EntryStatus.Ready, store.Entries[Assert.Single(result.Entries).Id].Status);
+    }
+
+    /// <summary>Requirement "An entry stating no type arrives as a task",
+    /// .devbook/domain/work/requirements.task.md. Import reads the type off the
+    /// entry rather than deciding for the plan, so an entry that states none is
+    /// born at the type a hand-typed entry gets.</summary>
+    [Fact]
+    public async Task An_entry_with_no_type()
+    {
+        // Given an entry with no type word, beside one that states prompt
+        var store = new InMemoryTaskRepository();
+        const string plan =
+            "# Says nothing about itself\n`#myplan`\n\nJust a body.\n\n"
+            + "# A prompt to run\n`prompt` `#myplan`\n";
+
+        // When the plan is imported
+        var result = await Import(store, plan);
+
+        // Then its task has the type task
+        Assert.Equal(EntryType.Task, TypeOf(store, result, "Says nothing about itself"));
+    }
+
+    /// <summary>Requirement "A stated status is set directly",
+    /// .devbook/domain/work/requirements.task.md. A settled status on a fresh
+    /// entry is applied as the value it names — no lifecycle step from Ready to
+    /// Done, so nothing stamps a completion the plan did not write.</summary>
+    [Fact]
+    public async Task A_step_finished_before_import()
+    {
+        // Given an entry stating done
+        var store = new InMemoryTaskRepository();
+        const string plan = "# Already finished\n`prompt` `!done` `#myplan`\n";
+
+        // When the plan is imported
+        var result = await Import(store, plan);
+
+        // Then its task is born done
+        Assert.Equal(1, result.Created);
+        Assert.Equal(EntryStatus.Done, StatusOf(store, result, "Already finished"));
+    }
+
+    /// <summary>Requirement "The plan's order becomes dependencies",
+    /// .devbook/domain/work/requirements.task.md.</summary>
+    [Fact]
+    public async Task One_entry_after_another()
+    {
+        // Given entry 2 declared after entry 1
+        var store = new InMemoryTaskRepository();
+        const string plan =
+            "# Entry 1\n`prompt` `#myplan` `id:entry-1`\n\n"
+            + "# Entry 2\n`prompt` `#myplan` `id:entry-2` `after:entry-1`\n";
+
+        // When the plan is imported
+        var result = await Import(store, plan);
+
+        // Then entry 2's task waits on entry 1's task, by its real id
+        var first = Assert.Single(result.Entries, e => e.Title == "Entry 1");
+        var second = store.Entries[Assert.Single(result.Entries, e => e.Title == "Entry 2").Id];
+        Assert.Equal([first.Id.ToString()], second.DependsOn);
+    }
+
+    /// <summary>Requirement "A plan's side steps land as sub-items ahead of their
+    /// entry", .devbook/domain/work/requirements.task.md. The plan writes its setup
+    /// step as a sub-item heading ahead of the work it gates.</summary>
+    [Fact]
+    public async Task A_plugin_to_install_first()
+    {
+        // Given an entry with a setup step to install a plugin, ahead of its own work
+        var store = new InMemoryTaskRepository();
+        const string plan =
+            "# Wire the review hook\n`prompt` `#myplan`\n\n"
+            + "## Install the backlog-tools plugin\nRun the plugin install first.\n\n"
+            + "## Write the hook\n";
+
+        // When the plan is imported
+        var result = await Import(store, plan);
+
+        // Then its task's first sub-item is that setup step
+        var task = store.Entries[Assert.Single(result.Entries).Id];
+        Assert.Equal("Install the backlog-tools plugin", task.SubItems[0].Title);
     }
 
     /// <summary>The Ready default fills a gap, it never overrides: a plan that
@@ -354,23 +434,27 @@ public sealed class ImportPlanTests
         Assert.Equal(EntryStatus.InProgress, updated.Status);
     }
 
-    /// <summary>Dropping the status token from a later plan version is not an
-    /// instruction to send the entry back to Draft. Status is the one field
-    /// <c>TaskEntryFields.ApplyToExisting</c> deliberately leaves alone, so
-    /// progress made on an entry since it was imported survives a re-import that
-    /// says nothing about it.</summary>
+    /// <summary>Requirement "Re-import updates a task under way",
+    /// .devbook/domain/work/requirements.task.md. Dropping the status token from a
+    /// later plan version is not an instruction to send the entry back to Draft:
+    /// status is the one field <c>TaskEntryFields.ApplyToExisting</c> leaves alone
+    /// unless restated, so progress made since the import survives.</summary>
     [Fact]
-    public async Task Reimporting_without_a_status_token_leaves_the_entrys_own_progress_alone()
+    public async Task New_instructions()
     {
+        // Given an in-progress task whose entry has new instructions and no status
         var store = new InMemoryTaskRepository();
-
-        var first = await Import(store, "# Step one\n`prompt` `!ready` `#myplan` `id:step-one`\n");
+        var first = await Import(store, "# Step one\n`prompt` `!ready` `#myplan` `id:step-one`\n\nOriginal instructions.\n");
         var firstId = Assert.Single(first.Entries).Id;
         store.Entries[firstId].SetStatus(EntryStatus.InProgress, new DateOnly(2026, 1, 1));
 
-        await Import(store, "# Step one\n`prompt` `#myplan` `id:step-one`\n\nRevised body.\n");
+        // When the new version is imported
+        await Import(store, "# Step one\n`prompt` `#myplan` `id:step-one`\n\nRevised instructions.\n");
 
-        Assert.Equal(EntryStatus.InProgress, store.Entries[firstId].Status);
+        // Then the task has the new instructions and is still in progress
+        var task = store.Entries[firstId];
+        Assert.Equal("Revised instructions.", task.ContentMd.Trim());
+        Assert.Equal(EntryStatus.InProgress, task.Status);
     }
 
     /// <summary>A block somebody set by hand survives a re-import whose plan says
@@ -397,22 +481,26 @@ public sealed class ImportPlanTests
         Assert.Equal(new DateOnly(2026, 10, 4), store.Entries[firstId].BlockedSince);
     }
 
-    /// <summary>A status a later plan version states cannot reopen finished
-    /// work: the match is settled, so the whole entry is skipped and the status
-    /// it already holds is the one that stays. The companion to
+    /// <summary>Requirement "Re-import leaves settled tasks alone",
+    /// .devbook/domain/work/requirements.task.md. A status a later plan version
+    /// states cannot reopen finished work: the match is settled, so the whole
+    /// entry is skipped. The companion to
     /// <see cref="Reimporting_against_a_done_entry_leaves_it_untouched_and_counts_it_skipped"/>,
     /// which covers the same rule for title and body.</summary>
     [Fact]
-    public async Task Reimporting_cannot_restate_the_status_of_a_settled_entry()
+    public async Task A_restated_status_on_a_finished_task()
     {
+        // Given a done task whose entry now states ready
         var store = new InMemoryTaskRepository();
-
         var first = await Import(store, "# Step one\n`prompt` `!ready` `#myplan` `id:step-one`\n");
         var firstId = Assert.Single(first.Entries).Id;
         store.Entries[firstId].SetStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
+        const string newVersion = "# Step one\n`prompt` `!ready` `#myplan` `id:step-one`\n";
 
-        var second = await Import(store, "# Step one\n`prompt` `!ready` `#myplan` `id:step-one`\n");
+        // When the new version is imported
+        var second = await Import(store, newVersion);
 
+        // Then the task is still done
         Assert.Equal(1, second.Skipped);
         Assert.Equal(EntryStatus.Done, store.Entries[firstId].Status);
     }
@@ -502,25 +590,28 @@ public sealed class ImportPlanTests
         Assert.Single(Live(store));
     }
 
-    /// <summary>Clearing is by plan, not by what the new version happens to
-    /// mention: a prompt dropped from the plan goes with it, which is how a plan
-    /// stops describing work nobody started.</summary>
+    /// <summary>Requirement "Re-import replaces the plan's unstarted tasks",
+    /// .devbook/domain/work/requirements.task.md. Clearing is by plan, not by what
+    /// the new version happens to mention: a prompt dropped from the plan goes with
+    /// it, which is how a plan stops describing work nobody started.</summary>
     [Fact]
-    public async Task Reimporting_removes_a_not_yet_started_entry_the_new_version_dropped()
+    public async Task A_dropped_entry()
     {
+        // Given a plan imported once with a ready entry the new version no longer lists
         var store = new InMemoryTaskRepository();
-
         const string first =
-            "# Step one\n`prompt` `#myplan` `id:step-one`\n\n"
-            + "# Step two\n`prompt` `#myplan` `id:step-two`\n";
-        await Import(store, first);
+            "# Step one\n`prompt` `!ready` `#myplan` `id:step-one`\n\n"
+            + "# Step two\n`prompt` `!ready` `#myplan` `id:step-two`\n";
+        var imported = await Import(store, first);
+        var stepTwoId = Assert.Single(imported.Entries, e => e.Title == "Step two").Id;
 
+        // When the new version is imported
         var second = await Import(store, "# Step one\n`prompt` `#myplan` `id:step-one`\n");
 
-        Assert.Equal(1, second.Replaced);
+        // Then that task is gone
         Assert.Equal(1, second.Removed);
-        var live = Assert.Single(Live(store));
-        Assert.Equal("Step one", live.Title);
+        Assert.NotNull(store.Entries[stepTwoId].DeletedAt);
+        Assert.Equal(["Step one"], Live(store).Select(entry => entry.Title));
     }
 
     /// <summary>Only the plan being brought in is cleared. Another plan's
@@ -541,23 +632,29 @@ public sealed class ImportPlanTests
         Assert.Null(store.Entries[otherId].DeletedAt);
     }
 
-    /// <summary>A hand-typed entry carrying the plan's tag is not part of the
-    /// plan. Only Import writes <c>import_plan_id</c>, and that — not the tag —
-    /// is what says an entry came from a plan and can be replaced by a later
-    /// version of it.</summary>
+    /// <summary>Requirement "Re-import touches only the plan's own tasks",
+    /// .devbook/domain/work/requirements.task.md. Only Import writes
+    /// <c>import_plan_id</c>, and that — not the tag — is what says an entry came
+    /// from a plan and can be replaced by a later version of it.</summary>
     [Fact]
-    public async Task Reimporting_leaves_a_hand_typed_entry_sharing_the_tag_alone()
+    public async Task A_hand_tagged_task()
     {
+        // Given a ready task tagged with the plan by hand, beside the plan's own
+        // imported step
         var store = new InMemoryTaskRepository();
-
-        var handTyped = new TaskItem("Hand typed", string.Empty, EntryType.Task, Priority.Medium, tags: ["myplan"]);
+        var handTyped = new TaskItem("Hand typed", "Typed by hand.", EntryType.Task, Priority.Medium, tags: ["myplan"]);
+        handTyped.SetStatus(EntryStatus.Ready, new DateOnly(2026, 1, 1));
         await store.SaveAsync(handTyped, TestContext.Current.CancellationToken);
-
         await Import(store, "# Step one\n`prompt` `#myplan` `id:step-one`\n");
+
+        // When the new version is imported
         var second = await Import(store, "# Step one\n`prompt` `#myplan` `id:step-one`\n");
 
+        // Then the task is unchanged
         Assert.Equal(1, second.Replaced);
-        Assert.Null(store.Entries[handTyped.Id].DeletedAt);
+        var after = store.Entries[handTyped.Id];
+        Assert.Null(after.DeletedAt);
+        Assert.Equal(("Hand typed", "Typed by hand.", EntryStatus.Ready), (after.Title, after.ContentMd, after.Status));
     }
 
     /// <summary>An entry someone has picked up, finished or archived is never
@@ -784,6 +881,45 @@ public sealed class ImportPlanTests
         var result = await Import(store, "# Only prompt\n`prompt` `repo:its-own-repo`\n", defaultRepo: "widgets");
 
         Assert.Equal(["its-own-repo/its-own-repo"], Assert.Single(result.Entries).RepoIds!);
+    }
+
+    /// <summary>Requirement "The batch's target repository fills only the entries
+    /// naming none", .devbook/domain/work/requirements.task.md.</summary>
+    [Fact]
+    public async Task A_mixed_batch()
+    {
+        // Given a target repository filled in and two entries, one naming its own repository
+        var store = new InMemoryTaskRepository();
+        var directory = new FakeRepositoryDirectory("widgets", "gadgets");
+        const string plan =
+            "# Names none\n`prompt` `#myplan`\n\n"
+            + "# Names its own\n`prompt` `#myplan` `repo:gadgets`\n";
+
+        // When the plan is imported
+        var result = await Import(store, plan, defaultRepo: "widgets", directory: directory);
+
+        // Then each entry keeps its own repository or takes the target
+        Assert.Equal(["someone/widgets"], store.Entries[Assert.Single(result.Entries, e => e.Title == "Names none").Id].RepoIds);
+        Assert.Equal(["someone/gadgets"], store.Entries[Assert.Single(result.Entries, e => e.Title == "Names its own").Id].RepoIds);
+    }
+
+    /// <summary>Requirement "An unknown repository is registered before its task",
+    /// .devbook/domain/work/requirements.task.md.</summary>
+    [Fact]
+    public async Task A_new_repository()
+    {
+        // Given an entry naming a repository the registry has never seen
+        var store = new InMemoryTaskRepository();
+        var directory = new FakeRepositoryDirectory("widgets");
+        const string plan = "# Only prompt\n`prompt` `#myplan` `repo:newcomer`\n";
+
+        // When the plan is imported
+        var result = await Import(store, plan, directory: directory);
+
+        // Then the registry holds that repository and the task targets it
+        var registered = directory.Resolve("newcomer");
+        Assert.NotNull(registered);
+        Assert.Equal([registered.Id], store.Entries[Assert.Single(result.Entries).Id].RepoIds);
     }
 
     /// <summary>A name the registry already knows resolves to that repository's

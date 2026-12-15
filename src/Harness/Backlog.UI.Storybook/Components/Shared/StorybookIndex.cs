@@ -380,6 +380,7 @@ internal static class StorybookIndex
             // the way it does for the tab itself.
             new("devbook/domain-features", "Domain features", "DomainFeatureBoard: a context's features in columns by what they build on, each card with its sub-features, flag or setting and proved requirements, and the detail picking one opens."),
             new("devbook/domain-requirements", "Domain requirements", "DomainRequirementsView, as the design lays it out: the summary cards, features by tested, each requirement a card with its SHALL sentence, proof mark and Given / When / Then rows, and a long feature's rest as rows."),
+            new("devbook/domain-behaviour", "Domain behaviour", "DomainBehaviourView behind the behaviour-view flag: a context's features, requirements and journeys as one graph read from three roots, every node folded to its first line, proof chips, Proved by with the part's shot, and DomainBehaviourFrame's screenshots."),
 
             // After Domain units, whose aggregate page this is the second tab of. The
             // order bends one way here: Domain units draws DomainUnitPage, whose
@@ -416,6 +417,13 @@ internal static class StorybookIndex
             // above have introduced. It draws Badge and MarkdownView, both from
             // groups higher up, so nothing here is shown before its parts.
             new("devbook/annotations", "Review notes", "DevbookAnnotationNote: the devbook convention's `annotation` fence drawn as a read-only review note under the passage it is about — never as the YAML it is written in, and never as the person's own margin remark."),
+
+            // After Review notes, which it is the counterpart of: that page is the
+            // repository's fence, this one where the person's own margin remarks are
+            // — marked on a menu row. Its own page because a mark that rolls up a
+            // folder is a convention of its own. It draws TreeView, which Menus
+            // introduced above, and its own mark.
+            new("devbook/remark-marks", "Remark marks", "DevbookRemarkMark: a page with margin remarks marked in the Devbook menu — an open count, a quiet ring once all are resolved, nothing without — and a folder carrying the mark of the pages beneath it."),
 
             // After Review notes, last in the chapter: the Brain is a devbook of the
             // person's own (local ADR 0026), and this is where its folder is chosen.

@@ -135,8 +135,10 @@ public sealed class StandUpTests : IDisposable
 
     /// <summary>Scenario "A task done outside every goal".</summary>
     [Fact]
-    public async Task Finished_lists_only_what_a_goal_counts()
+    public async Task A_task_done_outside_every_goal()
     {
+        // Given "Invoice PDF export", of the goal, was done 14 October, and "VAT rate per
+        // line item", of no goal, was done too
         var invoice = Add(Make.Task("Invoice PDF export", GoalsTaskStatus.Done, completedOn: Oct(14)));
         Add(Make.Task("VAT rate per line item", GoalsTaskStatus.Done, completedOn: Oct(14)));
         Add(Make.Task("Done the week before", GoalsTaskStatus.Done, completedOn: Oct(9)));
@@ -144,11 +146,14 @@ public sealed class StandUpTests : IDisposable
         await GoalAsync("Devbook search ships");
         await GoalAsync("Customers get paid faster", MakeGoal.Task(invoice.Id));
 
+        // When the stand-up is read
         var standUp = await ReadAsync();
 
+        // Then "Invoice PDF export" is under the goal, and "VAT rate per line item" is not listed
         Assert.Equal(["Customers get paid faster"], standUp.Finished.Select(group => group.GoalTitle));
         Assert.Equal(["Invoice PDF export"], Titles(standUp.Finished, "Customers get paid faster"));
         Assert.Equal(Oct(14), standUp.Finished[0].Items[0].DoneOn);
+        Assert.DoesNotContain(standUp.Finished.SelectMany(group => group.Items), item => item.Title == "VAT rate per line item");
     }
 
     [Fact]

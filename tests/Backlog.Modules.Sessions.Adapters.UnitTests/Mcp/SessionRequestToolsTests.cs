@@ -64,6 +64,27 @@ public class SessionRequestToolsTests
         Assert.Equal("manager-1", answer.Request.ClaimedBy);
     }
 
+    [Fact]
+    public async Task Two_dispatchers_claim_the_same_request()
+    {
+        // Given a request is Requested and two dispatchers received it
+        var request = Entry();
+        var first = await _tools.ListSessionRequestsAsync("requested", TestContext.Current.CancellationToken);
+        var second = await _tools.ListSessionRequestsAsync("requested", TestContext.Current.CancellationToken);
+        Assert.Equal(request.Id, Assert.Single(first.Requests).Id);
+        Assert.Equal(request.Id, Assert.Single(second.Requests).Id);
+
+        // When both claim it
+        var firstClaim = await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", cancellationToken: TestContext.Current.CancellationToken);
+        var secondClaim = await _tools.ClaimSessionRequestAsync(request.Id, "manager-2", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Then the first claim holds it and the second is refused
+        Assert.True(firstClaim.Claimed);
+        Assert.False(secondClaim.Claimed);
+        Assert.NotNull(secondClaim.Refusal);
+        Assert.Equal("manager-1", (await _queue.GetAsync(request.Id, TestContext.Current.CancellationToken))!.ClaimedBy);
+    }
+
     /// <summary>A dispatcher whose first answer was lost and that claims again already
     /// holds the request, and is told so rather than told it was taken.</summary>
     [Fact]

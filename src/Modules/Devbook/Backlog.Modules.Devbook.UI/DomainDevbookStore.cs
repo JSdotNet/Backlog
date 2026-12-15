@@ -409,6 +409,26 @@ public sealed class DomainDevbookStore : IDisposable
         return null;
     }
 
+    /// <summary>
+    /// The repository's <c>.devbook/config.json</c> beside <paramref name="view"/>'s
+    /// folders, whose policy names the testing level the Quality tab reads claims
+    /// against when no trace does; null when there is none or it cannot be read.
+    /// </summary>
+    public static string? ReadDevbookConfig(DomainDevbookView view)
+    {
+        if (string.IsNullOrWhiteSpace(view.RepositoryRoot)) return null;
+
+        try
+        {
+            var file = Path.Combine(view.RepositoryRoot, ".devbook", "config.json");
+            return File.Exists(file) ? File.ReadAllText(file) : null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     private DomainDevbookDocument ReadDocument(string path, string root, DomainDevbookDocumentKind kind) =>
         _documents.GetOrAdd(path, () => ParseDocument(path, root, kind));
 

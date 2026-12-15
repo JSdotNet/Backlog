@@ -283,6 +283,35 @@ public sealed class PlanMyDayTests
         });
     }
 
+    /// <summary>Requirement "My Day offers no suggestions",
+    /// .devbook/domain/work/requirements.task.md.</summary>
+    [Fact]
+    public async Task Ready_work_not_picked()
+    {
+        // Given several ready entries and plans, none picked for today
+        var (host, _) = await HostAsync(
+            "# Wire it +alpha\n`prompt` `!ready`\n",
+            "# Open the account +alpha\n`task` `!ready`\n",
+            "# Ship the release +beta\n`task` `!ready`\n",
+            "# Book the room\n`task` `!ready`\n",
+            "# Write the runbook\n`task` `!ready` `*high`\n");
+        using var _host = host;
+        var pane = RenderPlans(host);
+
+        // When the person opens My Day
+        pane.Find("[data-testid='flat-quick-view'][data-view='MyDay']").Click();
+
+        // Then My Day lists none of them and shows no suggestion group
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Empty(host.State.FilteredRows);
+            Assert.Empty(pane.FindAll("[data-testid='plans-today']"));
+            foreach (var title in new[] { "Wire it", "Open the account", "Ship the release", "Book the room", "Write the runbook" })
+                Assert.DoesNotContain(title, pane.Markup, StringComparison.Ordinal);
+            Assert.DoesNotContain("Suggest", pane.Markup, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
     [Fact]
     public async Task My_Day_shows_no_Plans_today_while_no_plan_is_on_it()
     {

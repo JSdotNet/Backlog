@@ -1033,6 +1033,22 @@ public sealed class LobesAtlasTakeoverTests : IDisposable
         });
     }
 
+    /// <summary>The renderer holds the zoom at 2.4 however far the reader
+    /// scrolls, and its last report is 2.4
+    /// (<c>LobesRendererScriptTests.At_the_limit</c>); the foot reads that
+    /// report as 240%.</summary>
+    [Fact]
+    public async Task At_the_limit()
+    {
+        var component = Render();
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='lobes-atlas-zoom']")));
+        var graph = component.FindComponent<GraphAtlas>();
+
+        await graph.InvokeAsync(() => graph.Instance.CameraMoved(-0.7, -0.2, 2.4));
+
+        component.WaitForAssertion(() => Assert.Equal("240%", component.Find("[data-testid='lobes-atlas-zoom']").TextContent.Trim()));
+    }
+
     // ----- Every control -------------------------------------------------------------
 
     [Theory]

@@ -12,6 +12,8 @@ each source draws on it as a [Calendar Layer](domain.md#calendar-layer).
 
 It is a composition, not a context (local ADR 0073 §6); its chapters stay in `domain/` because its requirements live here.
 
+It has no journey: the backlog works without the Calendar, which only lays out what other contexts own, so its requirements are proved below the end-to-end level.
+
 Inside the boundary:
 
 - the Calendar surface, its grid, its range and its days;

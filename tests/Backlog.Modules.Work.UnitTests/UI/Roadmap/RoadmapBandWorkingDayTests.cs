@@ -315,6 +315,354 @@ public sealed class RoadmapBandWorkingDayTests : RoadmapBandHarness
         Assert.True(new ShellNavigationStore(ShellNavigationFile).RoadmapHoursShown);
     }
 
+    // --- Requirements "Blocking and unblocking a day" ------------------------------------
+
+    /// <summary>Requirement "A blocked date counts no hours": blocking Friday 9 October
+    /// from its head leaves it no hours and week 41 its other 34.</summary>
+    [Fact]
+    public async Task Blocking_a_Friday()
+    {
+        // Given Friday 9 October is worked from 09:00 to 17:30
+        Configure("JSdotNet/Backlog");
+        await ImportedAsync("plan-a");
+        using var context = GatheringContext(14);
+        var band = Drawn(context, Monday5October);
+        Assert.Equal("8.5h", HoursLine(band, Friday9October));
+
+        // When the person blocks it
+        DayHead(band, Friday9October).Click();
+
+        // Then its head shows no hours and week 41 counts 34 hours
+        band.WaitForAssertion(() => Assert.Equal(string.Empty, HoursLine(band, Friday9October)));
+        Assert.Equal(TimeSpan.FromHours(34), HoursOfWeek(Monday5October));
+    }
+
+    /// <summary>Requirement "An unblocked date counts its weekday's hours": an unblocked
+    /// Saturday counts the 10:00 to 14:00 Saturday stores, and the next Saturday none.</summary>
+    [Fact]
+    public async Task Unblocking_a_Saturday()
+    {
+        // Given Saturday is not worked and stores 10:00 to 14:00
+        Configure("JSdotNet/Backlog");
+        Assert.Null(WorkingWeek.SetDay(DayOfWeek.Saturday, false, new TimeOnly(10, 0), new TimeOnly(14, 0)));
+        await ImportedAsync("plan-a");
+        using var context = GatheringContext(14);
+        var band = Drawn(context, Monday5October);
+
+        // When the person unblocks Saturday 10 October
+        DayHead(band, Saturday10October).Click();
+
+        // Then that date counts 4 hours and Saturday 17 October still counts none
+        band.WaitForAssertion(() => Assert.Equal("4h", HoursLine(band, Saturday10October)));
+        Assert.Equal(TimeSpan.FromHours(4), PaceFile.WorkingWeek.WorkedOn(Saturday10October));
+        Assert.Equal(string.Empty, HoursLine(band, Saturday10October.AddDays(7)));
+        Assert.Equal(TimeSpan.Zero, PaceFile.WorkingWeek.WorkedOn(Saturday10October.AddDays(7)));
+    }
+
+    /// <summary>Requirement "Returning to the pattern removes the override": a second
+    /// press on a blocked Friday's head leaves no override behind.</summary>
+    [Fact]
+    public async Task Unblocking_a_blocked_Friday()
+    {
+        // Given the person blocked Friday 9 October
+        Configure("JSdotNet/Backlog");
+        await ImportedAsync("plan-a");
+        Assert.Null(PaceFile.ToggleWorkedDay(Friday9October));
+        using var context = GatheringContext(14);
+        var band = Drawn(context, Monday5October);
+        Assert.Equal(string.Empty, HoursLine(band, Friday9October));
+
+        // When the person presses its head again
+        DayHead(band, Friday9October).Click();
+
+        // Then Friday 9 October holds no override and counts 8.5 hours
+        band.WaitForAssertion(() => Assert.Equal("8.5h", HoursLine(band, Friday9October)));
+        Assert.Null(PaceFile.WorkingWeek.OverrideOn(Friday9October));
+        Assert.Empty(PaceFile.WorkingWeek.Overrides);
+        Assert.Equal(TimeSpan.FromHours(8.5), PaceFile.WorkingWeek.WorkedOn(Friday9October));
+    }
+
+    /// <summary>
+    /// Requirement "A past date can be changed": a Friday already gone is blocked as one
+    /// to come would be, and the two-week pace measured over it counts its hours out.
+    /// <para>
+    /// On the harness's dates rather than the scenario's: the pace is measured as of the
+    /// harness's clock, Friday 25 September, so the past Friday blocked is the 18th —
+    /// last week's, as Friday 9 October is on Monday 12 October.
+    /// </para>
+    /// </summary>
+    [Fact]
+    public async Task Blocking_last_Friday()
+    {
+        // Given today is Friday 25 September, and 17 points were finished in the two
+        // weeks the pace is measured over, 85 working hours: 8.5 a week
+        Configure("JSdotNet/Backlog");
+        Finished.Add(new CompletedEffortDto(PaceToday, 17) { RepositoryAliases = ["backlog"] });
+        await ImportedAsync("plan-a");
+        using var context = GatheringContext(14);
+        var band = Drawn(context, PaceToday);
+        band.WaitForAssertion(() => Assert.Equal("8.5", PaceSlider(band).GetAttribute("value")));
+
+        // When the person blocks Friday 18 September
+        DayHead(band, Friday18September).Click();
+
+        // Then Friday 18 September counts no hours and the measured paces count without
+        // it: 17 points over 76.5 hours, 9.4444 a week
+        band.WaitForAssertion(() => Assert.Equal("9.4444", PaceSlider(band).GetAttribute("value")));
+        Assert.Equal(TimeSpan.Zero, PaceFile.WorkingWeek.WorkedOn(Friday18September));
+        Assert.Equal(string.Empty, HoursLine(band, Friday18September));
+    }
+
+    // --- Requirement "An effort window counts the overrides" -----------------------------
+
+    /// <summary>A blocked Wednesday inside a one-week window pushes its end one worked
+    /// date on, to Monday 12 October, without a reload.</summary>
+    [Fact]
+    public async Task A_blocked_day_in_the_window()
+    {
+        // Given a plan of 7 points at 7 points a week starts on Monday 5 October
+        Configure("JSdotNet/Backlog");
+        var plan = await ImportedAsync("plan-a");
+        using var context = GatheringContext(7);
+        var band = Drawn(context, Monday5October);
+        band.WaitForAssertion(() => Assert.Equal((Monday5October, 5), DrawnWindow(band, plan.Id)));
+
+        // When the person blocks Wednesday 7 October
+        DayHead(band, Monday5October.AddDays(2)).Click();
+
+        // Then the plan ends on Monday 12 October instead of Friday 9 October
+        band.WaitForAssertion(() => Assert.Equal((Monday5October, 8), DrawnWindow(band, plan.Id)));
+    }
+
+    /// <summary>An unblocked Saturday that stores a full day takes the blocked
+    /// Wednesday's place, so the window ends on Saturday 10 October.</summary>
+    [Fact]
+    public async Task An_unblocked_day_in_the_window()
+    {
+        // Given the same plan with Wednesday 7 October blocked
+        // And Saturday stores 09:00 to 17:30
+        Configure("JSdotNet/Backlog");
+        Assert.Null(WorkingWeek.SetDay(DayOfWeek.Saturday, false, new TimeOnly(9, 0), new TimeOnly(17, 30)));
+        var plan = await ImportedAsync("plan-a");
+        Assert.Null(PaceFile.ToggleWorkedDay(Monday5October.AddDays(2)));
+        using var context = GatheringContext(7);
+        var band = Drawn(context, Monday5October);
+        band.WaitForAssertion(() => Assert.Equal((Monday5October, 8), DrawnWindow(band, plan.Id)));
+
+        // When the person unblocks Saturday 10 October
+        DayHead(band, Saturday10October).Click();
+
+        // Then the plan ends on Saturday 10 October
+        band.WaitForAssertion(() => Assert.Equal((Monday5October, 6), DrawnWindow(band, plan.Id)));
+    }
+
+    // --- Requirements "Reading the near term closely", through the band ------------------
+
+    /// <summary>Requirement "The Hours switch shows or hides the hours line": switched
+    /// off, no head shows an hours figure and no column changes its width.</summary>
+    [Fact]
+    public async Task Turning_the_hours_off()
+    {
+        // Given the Hours switch is on
+        Configure("JSdotNet/Backlog");
+        await ImportedAsync("plan-a");
+        ActualHours.Answer = new Dictionary<DateOnly, TimeSpan> { [Thursday24September] = TimeSpan.FromHours(6.2) };
+        using var context = GatheringContext(14);
+        var band = Drawn(context, PaceToday);
+        band.WaitForAssertion(() => Assert.Equal("6.2h", HoursLine(band, Thursday24September)));
+        Assert.Equal("true", HoursSwitch(band).GetAttribute("aria-checked"));
+        Assert.Equal("8.5h", HoursLine(band, Monday28September));
+        var widths = ColumnStyles(band);
+
+        // When the person turns it off
+        HoursSwitch(band).Click();
+
+        // Then no day or week head shows an hours figure
+        // And every column keeps its width
+        band.WaitForAssertion(() => Assert.Empty(band.FindAll(".roadmap-timeline__quarter-hours")));
+        Assert.Equal("false", HoursSwitch(band).GetAttribute("aria-checked"));
+        Assert.Equal(widths, ColumnStyles(band));
+    }
+
+    /// <summary>Requirement "A begun head shows no hours when actual hours cannot be
+    /// read": the session activity unreadable, every begun head says nothing, the heads
+    /// to come their planned hours, and the bars stand where readable hours put them.</summary>
+    [Fact]
+    public async Task Session_activity_is_unreadable()
+    {
+        // Given today is Monday 12 October and session activity is unreadable
+        Configure("JSdotNet/Backlog");
+        var plan = await ImportedAsync("plan-a");
+        ActualHours.Answer = new Dictionary<DateOnly, TimeSpan>();
+        (DateOnly Start, int Days) before;
+        using (var readable = GatheringContext(14))
+        {
+            var drawn = Drawn(readable, Monday12October);
+            drawn.WaitForAssertion(() => Assert.Equal("0h", HoursLine(drawn, Monday12October)));
+            before = DrawnWindow(drawn, plan.Id);
+        }
+
+        ActualHours.Fails = true;
+
+        // When the roadmap opens on last week in days
+        using var context = GatheringContext(14);
+        var band = Drawn(context, Monday12October);
+        band.WaitForAssertion(() => Assert.True(ActualHours.Reads >= 2));
+
+        // Then last week's, today's and week 42's heads show no hours
+        // And Tuesday 13 October's head reads "8.5h"
+        // And the bars are drawn as before
+        for (var date = Monday5October; date <= Monday12October; date = date.AddDays(1))
+        {
+            Assert.Equal(string.Empty, HoursLine(band, date));
+        }
+
+        Assert.Equal("8.5h", HoursLine(band, Monday12October.AddDays(1)));
+        Assert.Equal(before, DrawnWindow(band, plan.Id));
+    }
+
+    /// <summary>Requirement "A head that has begun shows its actual hours": a past
+    /// Saturday the pattern leaves off reads the hours the person worked on it.</summary>
+    [Fact]
+    public async Task A_past_day_not_worked()
+    {
+        // Given today is Monday 12 October and the person's working stretches total 2
+        // hours on Saturday 10 October, a day the pattern leaves off
+        Configure("JSdotNet/Backlog");
+        await ImportedAsync("plan-a");
+        ActualHours.Answer = new Dictionary<DateOnly, TimeSpan> { [Saturday10October] = TimeSpan.FromHours(2) };
+        Assert.False(PaceFile.WorkingWeek.IsWorked(Saturday10October));
+
+        // When the axis shows Saturday 10 October
+        using var context = GatheringContext(14);
+        var band = Drawn(context, Monday12October);
+
+        // Then its head reads "2.0h"
+        band.WaitForAssertion(() => Assert.Equal("2.0h", HoursLine(band, Saturday10October)));
+        Assert.Contains("roadmap-timeline__quarter--weekend", DayHead(band, Saturday10October).ClassName);
+    }
+
+    // --- Requirement "A begun head's hours open the report behind them" ------------------
+
+    /// <summary>Pressing a begun day's hours opens the report on that date's week, with
+    /// the day's total and each stretch it adds up from.</summary>
+    [Fact]
+    public async Task Checking_a_day_s_figure()
+    {
+        // Given today is Monday 5 October and Thursday 1 October's head reads "4.0h"
+        Configure("JSdotNet/Backlog");
+        await ImportedAsync("plan-a");
+        ActualHours.Answer = new Dictionary<DateOnly, TimeSpan> { [Thursday1October] = TimeSpan.FromHours(4) };
+        var report = new FourHoursOnThursday();
+        using var context = GatheringContext(14);
+        context.Services.AddSingleton<IRoadmapHoursReport>(report);
+        var band = Drawn(context, Monday5October);
+        band.WaitForAssertion(() => Assert.Equal("4.0h", HoursOpener(band, Thursday1October).TextContent.Trim()));
+
+        // When the person presses "4.0h"
+        HoursOpener(band, Thursday1October).Click();
+
+        // Then the report opens on 28 September to 4 October
+        // And Thursday's total reads 4.0h
+        // And each stretch shows when it ran, its length and its prompts
+        band.WaitForAssertion(() => Assert.NotEmpty(band.FindAll("[data-testid='roadmap-hours-stretch']")));
+        Assert.Equal([(Monday28September, Monday28September.AddDays(6))], report.Asked);
+        var thursday = band.Find("[data-testid='roadmap-hours-day-2026-10-01']");
+        Assert.Contains("4.0h", thursday.QuerySelector(".roadmap-hours__day-total")!.TextContent, StringComparison.Ordinal);
+        Assert.All(thursday.QuerySelectorAll("[data-testid='roadmap-hours-stretch']"), stretch =>
+        {
+            Assert.NotEmpty(stretch.QuerySelector(".roadmap-hours__when")!.TextContent.Trim());
+            Assert.NotEmpty(stretch.QuerySelector(".roadmap-hours__length")!.TextContent.Trim());
+            Assert.NotEmpty(stretch.QuerySelector(".roadmap-hours__turns")!.TextContent.Trim());
+        });
+        Assert.Equal(
+            [("10:00–12:00", "2:00", "3 prompts"), ("14:00–16:00", "2:00", "1 prompt")],
+            thursday.QuerySelectorAll("[data-testid='roadmap-hours-stretch']").Select(stretch => (
+                stretch.QuerySelector(".roadmap-hours__when")!.TextContent.Trim(),
+                stretch.QuerySelector(".roadmap-hours__length")!.TextContent.Trim(),
+                stretch.QuerySelector(".roadmap-hours__turns")!.TextContent.Trim())).ToList());
+    }
+
+    /// <summary>The hours sit over a day head that is a toggle of its own, and pressing
+    /// them opens the report without blocking the day.</summary>
+    [Fact]
+    public async Task The_day_head_still_toggles()
+    {
+        // Given Thursday 1 October's head reads "4.0h"
+        Configure("JSdotNet/Backlog");
+        await ImportedAsync("plan-a");
+        ActualHours.Answer = new Dictionary<DateOnly, TimeSpan> { [Thursday1October] = TimeSpan.FromHours(4) };
+        using var context = GatheringContext(14);
+        context.Services.AddSingleton<IRoadmapHoursReport>(new FourHoursOnThursday());
+        var band = Drawn(context, Monday5October);
+        band.WaitForAssertion(() => Assert.Equal("4.0h", HoursOpener(band, Thursday1October).TextContent.Trim()));
+
+        // When the person presses "4.0h"
+        HoursOpener(band, Thursday1October).Click();
+        band.WaitForAssertion(() => Assert.NotEmpty(band.FindAll("[data-testid='roadmap-hours-stretch']")));
+
+        // Then Thursday 1 October stays a worked day
+        Assert.True(PaceFile.WorkingWeek.IsWorked(Thursday1October));
+        Assert.Empty(PaceFile.WorkingWeek.Overrides);
+        Assert.Equal(Named("Block", Thursday1October), DayHead(band, Thursday1October).GetAttribute("aria-label"));
+    }
+
+    private static readonly DateOnly Thursday1October = new(2026, 10, 1);
+    private static readonly DateOnly Monday5October = new(2026, 10, 5);
+    private static readonly DateOnly Friday9October = new(2026, 10, 9);
+    private static readonly DateOnly Saturday10October = new(2026, 10, 10);
+    private static readonly DateOnly Monday12October = new(2026, 10, 12);
+    private static readonly DateOnly Friday18September = new(2026, 9, 18);
+
+    /// <summary>The working hours the device's week counts over the seven dates from
+    /// <paramref name="monday"/>, its day overrides included.</summary>
+    private TimeSpan HoursOfWeek(DateOnly monday) =>
+        TimeSpan.FromTicks(Enumerable.Range(0, 7).Sum(offset => PaceFile.WorkingWeek.WorkedOn(monday.AddDays(offset)).Ticks));
+
+    /// <summary>Where every head of the axis stands and how wide it is.</summary>
+    private static List<string?> ColumnStyles(IRenderedComponent<RoadmapBand> band) =>
+        [.. band.FindAll(".roadmap-timeline__axis .roadmap-timeline__quarter:not(.roadmap-timeline__hours-layer)").Select(head => head.GetAttribute("style"))];
+
+    /// <summary>The button a begun head's hours are, which opens the report.</summary>
+    private static AngleSharp.Dom.IElement HoursOpener(IRenderedComponent<RoadmapBand> band, DateOnly date) =>
+        band.Find($"#roadmap-hours-{date:yyyy-MM-dd}");
+
+    /// <summary>The report behind the heads: four hours on Thursday 1 October in two
+    /// stretches, and nothing on the other days of the week asked.</summary>
+    private sealed class FourHoursOnThursday : IRoadmapHoursReport
+    {
+        private static readonly TimeSpan Summer = TimeSpan.FromHours(2);
+
+        public List<(DateOnly From, DateOnly Through)> Asked { get; } = [];
+
+        public Task<IReadOnlyList<RoadmapWorkedDayDto>?> ReadDaysAsync(DateOnly from, DateOnly through, CancellationToken cancellationToken = default)
+        {
+            Asked.Add((from, through));
+
+            var days = new List<RoadmapWorkedDayDto>();
+            for (var date = from; date <= through && date <= Monday5October; date = date.AddDays(1))
+            {
+                days.Add(date == Thursday1October
+                    ? new RoadmapWorkedDayDto(date, TimeSpan.FromHours(4),
+                    [
+                        new RoadmapWorkedStretchDto(
+                            new DateTimeOffset(2026, 10, 1, 10, 0, 0, Summer),
+                            new DateTimeOffset(2026, 10, 1, 12, 0, 0, Summer),
+                            3,
+                            [new("Roadmap heads", "JSdotNet/Backlog", "tower")]),
+                        new RoadmapWorkedStretchDto(
+                            new DateTimeOffset(2026, 10, 1, 14, 0, 0, Summer),
+                            new DateTimeOffset(2026, 10, 1, 16, 0, 0, Summer),
+                            1,
+                            [new("Hours report", null, "tower")])
+                    ])
+                    : new RoadmapWorkedDayDto(date, TimeSpan.Zero, []));
+            }
+
+            return Task.FromResult<IReadOnlyList<RoadmapWorkedDayDto>?>(days);
+        }
+    }
+
     private static IRenderedComponent<RoadmapBand> Drawn(BunitContext context, DateOnly today)
     {
         var band = context.Render<RoadmapBand>(parameters => parameters.Add(view => view.Today, today));

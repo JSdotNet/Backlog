@@ -118,6 +118,47 @@ public class RoadmapCompletedWorkTests
         Assert.Equal("site", work.AliasesById["JSdotNet/Site"]);
     }
 
+    /// <summary>requirements.md#requirement-finished-work-of-an-archived-repository-still-counts:
+    /// the finished work read from the backlog, and the pace the roadmap module measures
+    /// from it, over the registry before and after <c>site</c> is archived.</summary>
+    [Fact]
+    public async Task Pace_after_archiving()
+    {
+        // Given: site finished work last month.
+        using var temp = new TemporaryDirectory("pace-after-archiving");
+        var entries = TasksTestHost.EntriesFor(new InMemoryTaskRepository(), new FixedDirectory(Configured));
+        var written = await entries.ImportPlanAsync(
+            "# Count the ledger\n`task` `repo:JSdotNet/Site` `effort:3` `!done` `completed:2026-09-14`\n" +
+            "# Close the year\n`task` `repo:JSdotNet/Site` `effort:5` `!done` `completed:2026-09-21`\n",
+            cancellationToken: TestContext.Current.CancellationToken);
+        Assert.IsNotType<JSdotNet.Domain.Results.Error>(written.Value);
+
+        IReadOnlyList<TasksRepositoryRef> registry = Configured;
+        var work = new RoadmapCompletedWork(() => entries, () => new FixedDirectory(registry));
+        var pace = TasksTestHost.PaceFor(
+            new Backlog.Modules.Work.Adapters.FileSystem.PlanningVelocitySettingsStore(Path.Combine(temp.Path, "planning-velocity.json")),
+            work,
+            new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.Zero)));
+
+        var historyBefore = await work.CompletedSinceAsync(Since, TestContext.Current.CancellationToken);
+        var paceBefore = await pace.ReadAsync("site", TestContext.Current.CancellationToken);
+        Assert.Equal(["site", "site"], historyBefore.Select(entry => string.Join(",", entry.RepositoryAliases)));
+        Assert.NotNull(paceBefore.LastFourWeeks);
+
+        // When
+        registry = [Configured[0], Configured[1] with { IsArchived = true }];
+
+        // Then
+        var historyAfter = await work.CompletedSinceAsync(Since, TestContext.Current.CancellationToken);
+        var paceAfter = await pace.ReadAsync("site", TestContext.Current.CancellationToken);
+        Assert.Equal(
+            historyBefore.Select(entry => (entry.CompletedOn, entry.Effort, string.Join(',', entry.RepositoryAliases))),
+            historyAfter.Select(entry => (entry.CompletedOn, entry.Effort, string.Join(',', entry.RepositoryAliases))));
+        Assert.Equal(
+            (paceBefore.LastTwoWeeks, paceBefore.LastFourWeeks, paceBefore.LastEightWeeks),
+            (paceAfter.LastTwoWeeks, paceAfter.LastFourWeeks, paceAfter.LastEightWeeks));
+    }
+
     private static TaskItemDto Entry(string title, DateOnly? completedOn, int? effort, params string[] repoIds) =>
         new(Guid.NewGuid(), title, string.Empty, EntryType.Task, Priority.Medium,
             completedOn is null ? EntryStatus.Ready : EntryStatus.Done,
@@ -132,7 +173,9 @@ public class RoadmapCompletedWorkTests
     {
         public IReadOnlyList<TasksRepositoryRef> Repositories => repositories;
 
-        public TasksRepositoryRef? Resolve(string name) => null;
+        public TasksRepositoryRef? Resolve(string name) =>
+            repositories.FirstOrDefault(repository => string.Equals($"{repository.Owner}/{repository.Name}", name, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(repository.Alias, name, StringComparison.OrdinalIgnoreCase));
 
         public Result<TasksRepositoryRef> Register(string name) => new TasksRepositoryRef(name, name, name);
     }

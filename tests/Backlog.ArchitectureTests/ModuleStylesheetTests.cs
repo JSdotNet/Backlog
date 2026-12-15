@@ -198,7 +198,7 @@ public class ModuleStylesheetTests
                 ".folder-devbook", ".folder-document", ".folder-section", ".design-token", ".ai-tabs",
                 ".devbook-chapters", ".devbook-c4-", ".devbook-record-model", ".devbook-proposals",
                 ".devbook-folder-open", ".devbook-table-wrap", ".devbook-atlas", ".devbook-search",
-                ".devbook-review", ".devbook-adoption"
+                ".devbook-review", ".devbook-adoption", ".devbook-quality"
             ],
             // The stack is the pane chrome's; these place Devbook's own panels in its
             // sections. The annotated block and the data table are the library's;

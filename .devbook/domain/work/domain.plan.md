@@ -219,6 +219,14 @@ It is a string rather than an enum, as `area` is on a
 [Task](domain.task.md#task): the taxonomy is the person's, and an enum would
 need a release for every new workstream.
 
+A lane is not a [track](features.plan.md#sequencing-work-into-tracks). A track
+would be ordered and depended upon, and making the lane ordered would change what
+every label already written means. A track also rests on an **area** two workers
+cannot collide in: the person's own word makes that their judgement, while
+deriving it from the repository's paths would make the plan hold repository facts
+it keeps opaque under [Repository Scope](#repository-scope). Which one, and so
+whether a track promises safe concurrency or only advises it, is open.
+
 ### Task Link
 
 ```meta

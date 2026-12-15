@@ -60,6 +60,39 @@ public sealed class WeeklyReviewSurfaceTests : IDisposable
         });
     }
 
+    /// <summary>Requirements scenario "One deferral undated, one due this week". Today is
+    /// Wednesday 11 November 2026.</summary>
+    [Fact]
+    public void One_deferral_undated_one_due_this_week()
+    {
+        // Given "Learn the cello" is deferred undated, and "Renew passport" was deferred to 13 November
+        _source.Inputs = new WeeklyReviewInputs(
+            [
+                new ReviewInboxItem(Guid.NewGuid(), "Learn the cello", Deferred: true),
+                new ReviewInboxItem(Guid.NewGuid(), "Renew passport", Deferred: true, DeferredUntil: new DateOnly(2026, 11, 13))
+            ],
+            null,
+            [],
+            [],
+            []);
+
+        // When the review opens
+        var review = Render();
+
+        // Then Get clear lists "Learn the cello" with "No review date: look at it again.",
+        // and "Renew passport" as deferred to 13 November
+        review.WaitForAssertion(() =>
+        {
+            Assert.Equal("get-clear", review.Find("[data-testid='weekly-review-stage']").GetAttribute("data-stage"));
+            var lines = review.FindAll("[data-testid='weekly-review-line']");
+            Assert.Equal(2, lines.Count);
+            Assert.Contains("Learn the cello", lines[0].TextContent, StringComparison.Ordinal);
+            Assert.Contains("No review date: look at it again.", lines[0].TextContent, StringComparison.Ordinal);
+            Assert.Contains("Renew passport", lines[1].TextContent, StringComparison.Ordinal);
+            Assert.Contains("Deferred to 13 Nov 2026", lines[1].TextContent, StringComparison.Ordinal);
+        });
+    }
+
     [Fact]
     public void A_stage_with_nothing_left_shows_done()
     {

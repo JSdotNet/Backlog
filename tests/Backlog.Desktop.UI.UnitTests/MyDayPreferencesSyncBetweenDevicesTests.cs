@@ -76,24 +76,27 @@ public sealed class MyDayPreferencesSyncBetweenDevicesTests : IDisposable
         Assert.False(new MyDayPreferencesStore(b.PreferencesPath).ClearsOvernight);
     }
 
-    /// <summary>Verification 3: a newly paired desktop that never touched the switch
-    /// sends nothing of its own, and takes A's value rather than replacing it with the
-    /// default.</summary>
+    /// <summary>Verification 3, and requirement "A device that never set the switch reads
+    /// it as on", .devbook/domain/work/requirements.task.md: a newly paired desktop that
+    /// never touched the switch sends nothing of its own, and takes A's value rather
+    /// than replacing it with the default.</summary>
     [Fact]
-    public async Task A_new_desktop_with_no_preferences_sends_nothing_and_takes_the_others()
+    public async Task A_newly_paired_desktop()
     {
+        // Given a desktop has Clear My Day overnight off and a second desktop that never
+        // set it is paired
         using var a = Device("a");
         Assert.Null(a.Preferences.SetClearsOvernight(false));
         Assert.IsNotType<Error>((await a.SyncAsync()).Value);
-
         using var fresh = Device("fresh");
-        var pushed = await fresh.PushAsync();
-        Assert.Equal(0, pushed.Pushed);
-        Assert.Equal(0, _replica.PushesFrom(fresh.DeviceId));
         Assert.False(File.Exists(fresh.PreferencesPath));
 
+        // When the second desktop syncs
         Assert.IsNotType<Error>((await fresh.SyncAsync()).Value);
 
+        // Then the second desktop sends no choice of its own and reads the switch as off
+        // afterwards
+        Assert.Equal(0, _replica.PushesFrom(fresh.DeviceId));
         Assert.False(fresh.Preferences.ClearsOvernight);
         Assert.False(a.Preferences.ClearsOvernight);
     }

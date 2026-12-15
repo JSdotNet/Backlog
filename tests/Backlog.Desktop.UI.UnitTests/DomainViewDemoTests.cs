@@ -157,6 +157,24 @@ public sealed class DomainViewDemoTests : IDisposable
         Assert.Equal("false", component.Find(DemoOption).GetAttribute("aria-pressed"));
     }
 
+    /// <summary>requirements.md#requirement-a-click-demo-shows-with-its-page: the
+    /// page's one demo is offered on it. "On no other" is the reader moving on to a
+    /// page no demo pairs with, which <see cref="A_page_without_a_demo_shows_no_strip"/>
+    /// does.</summary>
+    [Fact]
+    public async Task A_page_s_own_demo()
+    {
+        // Given: the tasks context holds features.md and features.demo.html.
+        await using var harness = CreateHarness();
+
+        // When
+        var view = RenderView(harness, "tasks/features.md");
+
+        // Then
+        view.WaitForAssertion(() => Assert.Equal("features", view.Find("[data-testid='domain-view']").GetAttribute("data-page")), Patience);
+        view.WaitForAssertion(() => Assert.Equal("Demo", Assert.Single(view.FindAll("[data-testid='domain-view-demo']")).TextContent.Trim()), Patience);
+    }
+
     [Fact]
     public async Task A_contexts_folder_shows_the_contexts_own_demo()
     {
@@ -364,6 +382,8 @@ public sealed class DomainViewDemoTests : IDisposable
         var settings = new WorkspaceSettingsStore(Path.Combine(root, "store"));
         var gitHub = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));
         var features = new AppFeatureSettingsStore(AppFeatures.All, Path.Combine(root, "features", "features.json"));
+        // The Features and Requirements pages read with the Behaviour view off, which replaces them.
+        Assert.Null(features.SetEnabled(DevbookFeatures.BehaviourView, false));
 
         var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog");
         Assert.Empty(errors);

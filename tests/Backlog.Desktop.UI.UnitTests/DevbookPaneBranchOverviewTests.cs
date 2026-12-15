@@ -200,6 +200,32 @@ public sealed class DevbookPaneBranchOverviewTests
         });
     }
 
+    /// <summary>The Quality tab follows the folders a repository's Domain or
+    /// Architecture is read from, with its own glyph; it is no folder, so it has no
+    /// chapter menu beside it.</summary>
+    [Fact]
+    public async Task The_Quality_tab_follows_the_folders_when_Architecture_is_visible()
+    {
+        await using var harness = CreateHarness(branches: ["main"]);
+
+        var component = harness.Render();
+
+        component.WaitForAssertion(() =>
+        {
+            var tabs = component.FindAll("[role='tab']").Select(tab => tab.TextContent.Trim()).ToList();
+            Assert.Equal("Quality", tabs[^1]);
+            Assert.NotNull(Tab(component, "Quality").QuerySelector("svg[data-testid='devbook-tab-icon-quality']"));
+        });
+
+        Raise(component, () => Tab(component, "Quality").Click());
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.NotNull(component.Find("[data-testid='devbook-quality']"));
+            Assert.Empty(component.FindAll("[data-testid='devbook-atlas-toggle']"));
+        });
+    }
+
     // --- The version control -------------------------------------------------
 
     /// <summary>The load already asked git where the clone stands, so a clone
