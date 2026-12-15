@@ -224,6 +224,7 @@ public sealed class DomainViewBehaviourPageTests : IDisposable
         // Then
         component.WaitForAssertion(() =>
         {
+            Assert.Single(component.FindAll("[data-testid='domain-view-modes']"));
             Assert.Single(component.FindAll("[data-testid='domain-view-written']"));
             var toggles = component.FindAll("[data-testid='devbook-proof-fold-toggle']");
             Assert.Equal(2, toggles.Count);
@@ -231,6 +232,16 @@ public sealed class DomainViewBehaviourPageTests : IDisposable
                 ["false", "true"],
                 toggles.Select(toggle => toggle.GetAttribute("aria-expanded")));
             Assert.EndsWith("tasks/requirements.md#requirement-a-captured-task-lands-in-the-inbox", toggles[1].GetAttribute("data-chapter"), StringComparison.Ordinal);
+        }, Patience);
+
+        // When
+        await component.InvokeAsync(() => component.Find("[data-testid='domain-view-mode-units']").Click());
+
+        // Then
+        component.WaitForAssertion(() =>
+        {
+            Assert.Single(component.FindAll("[data-testid='domain-behaviour']"));
+            Assert.Empty(component.FindAll("[data-testid='domain-view-written']"));
         }, Patience);
     }
 
