@@ -58,9 +58,9 @@
     - a goal moved on the board — dragged by its grip, or Move up / Move down — through
       IGoals.MoveAsync at its new place. The board draws the new order at once; a refusal
       shows above the board, and the reading after it puts the stored order back;
-    - a state picked for an impediment, through IImpediments.MoveAsync with no person,
-      so the last one stands. A refusal shows above the board and the picker goes back
-      to the stored state;
+    - a state picked for an impediment, through IImpediments.MoveAsync with who the
+      stand-up last read it with, so the new step keeps that person. A refusal shows
+      above the board and the picker goes back to the stored state;
     - a note written on an impediment's row, through IImpediments.EditNoteAsync, blank
       clearing it. A refusal shows above the board and the row shows the stored note;
     - Raise impediment, through IImpediments.RaiseAsync with the title, the note and the
@@ -748,9 +748,11 @@ else
             _writing = true;
             try
             {
-                // No person: the last one the impediment was with stands. A refusal is
-                // read again too, so the picker draws the stored state from a fresh reading.
-                var moved = await impediments.MoveAsync(id, GoalsMapper.State(request.State));
+                // The picker names no person, so the move carries who the stand-up last
+                // read the impediment with: the new step keeps them. A refusal is read
+                // again too, so the picker draws the stored state from a fresh reading.
+                var with = _reading?.Impediments.FirstOrDefault(impediment => impediment.Id == id)?.With;
+                var moved = await impediments.MoveAsync(id, GoalsMapper.State(request.State), with);
                 if (moved is Error error) _writeError = error.Message;
                 return true;
             }

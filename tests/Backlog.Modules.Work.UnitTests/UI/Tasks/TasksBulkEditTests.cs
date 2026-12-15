@@ -1367,6 +1367,39 @@ public sealed class TasksBulkEditTests
         Assert.NotEqual(string.Empty, outcome.Failures[0].Error.Code);
     }
 
+    /// <summary>A bulk save is pinned to the version each row was read at, as a
+    /// single save is: a task another device saved since the list read it is
+    /// refused rather than written over, and the rest of the batch still lands.</summary>
+    [Fact]
+    public async Task One_task_changed_elsewhere()
+    {
+        // Given three selected tasks, one changed on another device meanwhile
+        using var host = await TasksPaneHost.CreateAsync();
+        var one = await host.WriteEntryAsync(First);
+        var two = await host.WriteEntryAsync(Second);
+        var three = await host.WriteEntryAsync("# Order the cables\n`task` `*medium` `!ready` `#infra`\n");
+        await host.State.SelectAsync(null);
+        host.State.SetSelection([one.TaskId, two.TaskId, three.TaskId]);
+
+        var elsewhere = host.EntriesElsewhere();
+        var token = TestContext.Current.CancellationToken;
+        var theirs = (await elsewhere.ListAsync(token)).Single(entry => entry.Id == three.Id);
+        var theirText = EntryTextParser.ToRawText(theirs) + "\nOrdered from the other supplier.\n";
+        Assert.IsType<Ok<SavedTaskDto>>((await elsewhere.SaveFromTextAsync(theirs.Id, theirText, theirs.Order, cancellationToken: token)).Value);
+
+        // When the person sets their status
+        var outcome = await host.State.BulkChangeStatusAsync(EntryStatus.InProgress);
+
+        // Then two tasks change and the outcome names the third as not saved
+        Assert.Equal(2, outcome.Updated);
+        var failure = Assert.Single(outcome.Failures);
+        Assert.Equal(three.TaskId, failure.Id);
+        Assert.Equal("Order the cables", failure.Title);
+
+        var stored = (await elsewhere.ListAsync(token)).Single(entry => entry.Id == three.Id);
+        Assert.Contains("Ordered from the other supplier.", EntryTextParser.ToRawText(stored), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task A_partial_failure_reads_differently_from_a_clean_run()
     {

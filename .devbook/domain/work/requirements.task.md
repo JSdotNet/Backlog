@@ -2092,6 +2092,7 @@ The system SHALL add the chosen tags to every selected task, or withdraw one nam
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksBulkEditTests.One_task_changed_elsewhere]
 ```
 
 The system SHALL save every selected task it can and report the ones it could not save beside the count of tasks changed.

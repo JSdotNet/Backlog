@@ -382,6 +382,77 @@ public sealed class RoadmapBandForecastTests : RoadmapBandHarness
     }
 
     [Fact]
+    public async Task A_finished_part_beside_an_open_one()
+    {
+        // Given a plan's own task in finance is done and in fincent is open
+        // And shared tasks filed under both are still open
+        Assert.Null(PaceFile.SetOwn(6m, "fincent"));
+        var plan = await SharedPlanAsync(RanFifthToSixth, string.Empty);
+
+        // When the roadmap draws the plan
+        using var context = Context();
+        var band = OpenedOn(context, Monday12);
+
+        // Then only finance's bar is drawn in the done style
+        // And both are locked
+        band.WaitForAssertion(() =>
+        {
+            var finance = BarIn(band, plan.Id, "finance");
+            var fincent = BarIn(band, plan.Id, "fincent");
+            Assert.True(DrawnDone(band, finance));
+            Assert.False(DrawnDone(band, fincent));
+            Assert.True(finance.Locked);
+            Assert.True(fincent.Locked);
+        });
+    }
+
+    [Fact]
+    public async Task A_band_whose_own_task_is_done_draws_finished_while_shared_tasks_stay_open()
+    {
+        // Given a plan's own finance task ran 5 to 6 October and is done
+        // And its own fincent task and the shared tasks under both are open
+        Assert.Null(PaceFile.SetOwn(6m, "fincent"));
+        var plan = await SharedPlanAsync(RanFifthToSixth, string.Empty);
+
+        // When the roadmap lays the plan out
+        using var context = Context();
+        var band = OpenedOn(context, Monday12);
+
+        // Then finance's part is drawn finished over 5 to 6 October
+        band.WaitForAssertion(() =>
+        {
+            var finance = BarIn(band, plan.Id, "finance");
+            Assert.Equal((October(5), October(6)), (finance.Start, finance.End));
+            Assert.True(DrawnDone(band, finance));
+        });
+    }
+
+    [Fact]
+    public async Task Shared_tasks_left_alone_count_where_own_work_ended_last()
+    {
+        // Given the plan of the previous scenario
+        // And fincent's own task ran 7 to 8 October and is done
+        Assert.Null(PaceFile.SetOwn(6m, "fincent"));
+        var plan = await SharedPlanAsync(RanFifthToSixth, "`!done` `started:2026-10-07` `completed:2026-10-08`");
+
+        // When the roadmap lays the plan out
+        using var context = Context();
+        var band = OpenedOn(context, Monday12);
+
+        // Then fincent's band carries the 6 shared points from 7 to 16 October
+        // And finance's part stays finished
+        band.WaitForAssertion(() =>
+        {
+            var fincent = BarIn(band, plan.Id, "fincent");
+            var finance = BarIn(band, plan.Id, "finance");
+            Assert.Equal((October(7), October(16)), (fincent.Start, fincent.End));
+            Assert.False(DrawnDone(band, fincent));
+            Assert.Equal((October(5), October(6)), (finance.Start, finance.End));
+            Assert.True(DrawnDone(band, finance));
+        });
+    }
+
+    [Fact]
     public async Task Open_shared_tasks_count_where_own_work_is_still_open()
     {
         // Given that plan with fincent at 6 points a week

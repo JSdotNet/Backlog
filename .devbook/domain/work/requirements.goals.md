@@ -986,6 +986,7 @@ The system SHALL record with each move the day it was made and who the impedimen
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.Handled_by_the_account_manager]
 ```
 
 The system SHALL keep who an impediment was last with when the person moves it with the stand-up's state picker.

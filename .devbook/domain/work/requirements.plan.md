@@ -988,7 +988,7 @@ related: [.devbook/domain/work/features.plan.md#forecasting-work-in-flight]
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.A_finished_plan_looking_back]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.A_finished_part_beside_an_open_one, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.A_finished_plan_looking_back]
 ```
 
 The system SHALL draw a part whose counted tasks are all done in a done style that tells it apart from an unfinished part by more than its lock and its full fill.
@@ -1149,7 +1149,7 @@ The system SHALL end the window of a plan laid out in parts on the latest part e
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.A_task_filed_under_two_repositories_counts_in_both, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.Open_shared_tasks_count_where_own_work_is_still_open]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.A_task_filed_under_two_repositories_counts_in_both, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.A_band_whose_own_task_is_done_draws_finished_while_shared_tasks_stay_open, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.Open_shared_tasks_count_where_own_work_is_still_open, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.Shared_tasks_left_alone_count_where_own_work_ended_last]
 ```
 
 The system SHALL count a shared task in full in each of its bands still holding open own tasks, else in those whose own work ended last, or in all when none had own tasks.
