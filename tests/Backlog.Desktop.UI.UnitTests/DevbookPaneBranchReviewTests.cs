@@ -334,7 +334,6 @@ public sealed class DevbookPaneBranchReviewTests
         context.Services.AddSingleton<InstructionSourceDiscovery>();
         context.Services.AddSingleton<DevbookMenu>();
         context.Services.AddSingleton<DevbookScope>();
-        context.Services.AddScoped<DevbookOpenChapter>();
         context.Services.AddSingleton<DevbookUpdateService>();
         context.Services.AddSingleton<IGitHubBranchCatalog>(catalog);
         context.Services.AddSingleton<DevbookSourceSelection>();

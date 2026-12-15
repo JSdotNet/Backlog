@@ -7,9 +7,9 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// <summary>
 /// Picking work up from a Brain note in the pane
 /// (<c>.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane</c>): a note
-/// offers Create task — from the line selected in it, or the note — and a project
-/// note Plan this project; each says what it did, a link the note refused as a
-/// warning, and each stays on screen disabled with its reason when it cannot run.
+/// offers Create task — from the line selected in it, or the note; it says what it
+/// did, a link the note refused as a warning, and stays on screen disabled with its
+/// reason when it cannot run.
 /// </summary>
 public sealed class DevbookPaneBrainPickupTests
 {
@@ -67,7 +67,7 @@ public sealed class DevbookPaneBrainPickupTests
     {
         var pickup = new FakePickup
         {
-            Answer = new BrainPickupResult(BrainPickupOutcome.NotLinked, [Guid.NewGuid()], null, "Task created. The link was not written into the note: The note's top meta block is never closed."),
+            Answer = new BrainPickupResult(BrainPickupOutcome.NotLinked, [Guid.NewGuid()], "Task created. The link was not written into the note: The note's top meta block is never closed."),
         };
         var (harness, component) = await OpenAsync("projects/move.md", pickup);
         await using var _ = harness;
@@ -82,25 +82,6 @@ public sealed class DevbookPaneBrainPickupTests
         });
     }
 
-    [Fact]
-    public async Task Plan_this_project_is_offered_on_a_project_note_and_asks_for_it()
-    {
-        var pickup = new FakePickup
-        {
-            Answer = new BrainPickupResult(BrainPickupOutcome.Linked, [Guid.NewGuid(), Guid.NewGuid()], "move-house-1a2b3c4d", "Planned as +move-house-1a2b3c4d: 2 tasks, and the note names the plan."),
-        };
-        var (harness, component) = await OpenAsync("projects/move.md", pickup);
-        await using var _ = harness;
-
-        component.Find("[data-testid='brain-note-plan-project']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.Equal(["projects/move.md"], pickup.Plans);
-            Assert.Contains("+move-house-1a2b3c4d", component.Find("[data-testid='brain-note-pickup-status']").TextContent);
-        });
-    }
-
     /// <summary>
     /// The open note is read again once the pickup linked it, so its Tasks section
     /// lists the task the message says it lists — though the Brain's database, which
@@ -110,7 +91,7 @@ public sealed class DevbookPaneBrainPickupTests
     public async Task Create_task_lists_the_new_task_on_the_open_note_at_once()
     {
         var id = Guid.NewGuid();
-        var pickup = new FakePickup { Answer = new BrainPickupResult(BrainPickupOutcome.Linked, [id], null, "Task created, and the note lists it.") };
+        var pickup = new FakePickup { Answer = new BrainPickupResult(BrainPickupOutcome.Linked, [id], "Task created, and the note lists it.") };
         var (harness, component) = await OpenAsync("projects/move.md", pickup, new LaggingTaskLinks());
         await using var _ = harness;
         pickup.OnPick = () => harness.WriteNote("projects/move.md", $"# Move house\n\n```meta\nroadmap: []\ntasks: [{id:D}]\n```\n\n- [ ] Buy boxes\n");
@@ -126,35 +107,12 @@ public sealed class DevbookPaneBrainPickupTests
         Assert.Equal("Task created, and the note lists it.", component.Find("[data-testid='brain-note-pickup-status']").TextContent.Trim());
     }
 
-    /// <summary>The note is read again after a plan as well. The read view draws no
-    /// <c>roadmap</c> field, so the file the pickup writes carries a body line too, to
-    /// show which text is on screen.</summary>
-    [Fact]
-    public async Task Plan_this_project_reads_the_note_it_named_the_plan_in_again()
-    {
-        var pickup = new FakePickup
-        {
-            Answer = new BrainPickupResult(BrainPickupOutcome.Linked, [Guid.NewGuid()], "move-house-1a2b3c4d", "Planned as +move-house-1a2b3c4d: 1 task, and the note names the plan."),
-        };
-        var (harness, component) = await OpenAsync("projects/move.md", pickup);
-        await using var _ = harness;
-        pickup.OnPick = () => harness.WriteNote("projects/move.md", "# Move house\n\n```meta\nroadmap: [move-house-1a2b3c4d]\n```\n\n- [ ] Buy boxes\n- [ ] Book the van\n");
-
-        component.Find("[data-testid='brain-note-plan-project']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.Contains("Book the van", component.Find("[data-testid='brain-note-file']").TextContent);
-            Assert.Contains("+move-house-1a2b3c4d", component.Find("[data-testid='brain-note-pickup-status']").TextContent);
-        });
-    }
-
     [Fact]
     public async Task A_link_the_note_refused_lists_no_task_the_note_does_not_name()
     {
         var pickup = new FakePickup
         {
-            Answer = new BrainPickupResult(BrainPickupOutcome.NotLinked, [Guid.NewGuid()], null, "Task created. The link was not written into the note: The note's top meta block is never closed."),
+            Answer = new BrainPickupResult(BrainPickupOutcome.NotLinked, [Guid.NewGuid()], "Task created. The link was not written into the note: The note's top meta block is never closed."),
         };
         var (harness, component) = await OpenAsync("projects/move.md", pickup, new LaggingTaskLinks());
         await using var _ = harness;
@@ -170,29 +128,16 @@ public sealed class DevbookPaneBrainPickupTests
     }
 
     [Fact]
-    public async Task A_note_outside_projects_offers_no_plan()
-    {
-        var (harness, component) = await OpenAsync("areas/home.md", new FakePickup());
-        await using var _ = harness;
-
-        Assert.NotNull(component.Find("[data-testid='brain-note-create-task']"));
-        Assert.Empty(component.FindAll("[data-testid='brain-note-plan-project']"));
-    }
-
-    [Fact]
     public async Task Each_action_that_cannot_run_stays_disabled_with_its_reason()
     {
-        var pickup = new FakePickup { TaskReason = "Set up your Brain in Settings › Storage first.", PlanReason = "No plan drafter is configured." };
+        var pickup = new FakePickup { TaskReason = "Set up your Brain in Settings › Storage first." };
         var (harness, component) = await OpenAsync("projects/move.md", pickup);
         await using var _ = harness;
 
         var create = component.Find("[data-testid='brain-note-create-task']");
         Assert.True(create.HasAttribute("disabled"));
         Assert.Equal("Set up your Brain in Settings › Storage first.", create.GetAttribute("title"));
-
-        var plan = component.Find("[data-testid='brain-note-plan-project']");
-        Assert.True(plan.HasAttribute("disabled"));
-        Assert.Equal("No plan drafter is configured.", plan.GetAttribute("title"));
+        Assert.Empty(component.FindAll("[data-testid='brain-note-plan-project']"));
     }
 
     [Fact]
@@ -208,13 +153,9 @@ public sealed class DevbookPaneBrainPickupTests
     {
         public List<(string Path, string? Line)> Tasks { get; } = [];
 
-        public List<string> Plans { get; } = [];
-
         public string? TaskReason { get; init; }
 
-        public string? PlanReason { get; init; }
-
-        public BrainPickupResult Answer { get; init; } = new(BrainPickupOutcome.Linked, [Guid.NewGuid()], null, "Task created, and the note lists it.");
+        public BrainPickupResult Answer { get; init; } = new(BrainPickupOutcome.Linked, [Guid.NewGuid()], "Task created, and the note lists it.");
 
         /// <summary>What the pickup writes into the note, as the real link writer
         /// does before it answers.</summary>
@@ -222,18 +163,9 @@ public sealed class DevbookPaneBrainPickupTests
 
         public string? CreateTaskUnavailableReason => TaskReason;
 
-        public string? PlanUnavailableReason => PlanReason;
-
         public Task<BrainPickupResult> CreateTaskAsync(string notePath, string? line = null, CancellationToken cancellationToken = default)
         {
             Tasks.Add((notePath, line));
-            OnPick?.Invoke();
-            return Task.FromResult(Answer);
-        }
-
-        public Task<BrainPickupResult> PlanProjectAsync(string notePath, CancellationToken cancellationToken = default)
-        {
-            Plans.Add(notePath);
             OnPick?.Invoke();
             return Task.FromResult(Answer);
         }

@@ -104,7 +104,6 @@
     <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.Adapters\Backlog.Modules.Inbox.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Adapters\Backlog.Modules.Work.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
-    <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.AzureFoundry\Backlog.Infrastructure.AzureFoundry.csproj" />
     <!-- The desktop web harness. Referencing a harness from a test project is
          allowed; only shipping projects under src/ may not
          (HarnessIsNotDeployedTests). -->
@@ -176,7 +175,6 @@
     <Compile Include="..\Shared\TestDoubles\HeldWaitingQuestions.cs" Link="Shared\TestDoubles\HeldWaitingQuestions.cs" />
     <Compile Include="..\Shared\TestDoubles\RecordingTelemetry.cs" Link="Shared\TestDoubles\RecordingTelemetry.cs" />
     <Compile Include="..\Shared\TestDoubles\FailableMcpGrantStore.cs" Link="Shared\TestDoubles\FailableMcpGrantStore.cs" />
-    <Compile Include="..\Shared\TestDoubles\StubAzureFoundryChatClient.cs" Link="Shared\TestDoubles\StubAzureFoundryChatClient.cs" />
     <Compile Include="..\Shared\TestDoubles\StubGitHubClient.cs" Link="Shared\TestDoubles\StubGitHubClient.cs" />
     <Compile Include="..\Shared\TestDoubles\RecordingNotifications.cs" Link="Shared\TestDoubles\RecordingNotifications.cs" />
     <Compile Include="..\Shared\TestDoubles\RecordingTaskItems.cs" Link="Shared\TestDoubles\RecordingTaskItems.cs" />

@@ -167,7 +167,6 @@ The scripting language for build, release, and hook automation on Windows.
   - packaging;
   - `Deploy-Azure.ps1`;
   - `Get-SyncServiceVersion.ps1`;
-  - `Initialize-SelfHostedRunner.ps1`;
   - `Install-AndroidApp.ps1`;
   - `stop-aspire-before-pr.ps1`.
 - **Why** — the release workflows run on Windows runners, where packaging,

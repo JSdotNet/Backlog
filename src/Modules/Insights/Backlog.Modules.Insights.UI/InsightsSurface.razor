@@ -6,7 +6,7 @@
 @*
     Insights as a shell surface (local ADR 0043 §1, §3): a takeover, in the main
     window in place of the main view or in a window of its own. What it reads of the
-    window — the repository scope, the hues and Ask AI — comes through the window's
+    window — the repository scope and the hues — comes through the window's
     InsightsSurfaceWiring. The Sessions tab's link to every session is a jump to the
     Sessions surface through the window's navigator, offered while the catalog offers
     that surface. `tab=<id>` opens it on that tab: the Sessions surface's See usage asks
@@ -15,7 +15,6 @@
 <InsightsPane RepositoryAliases="@(_wiring?.RepositoryAliases?.Invoke() ?? [])"
                RepositoryColour="@_wiring?.RepositoryColour"
                OnOpenSessions="@OpenSessionsCallback"
-               OnAskAi="@AskAiCallback"
                InitialTab="@InitialTab" />
 
 @code {
@@ -47,7 +46,4 @@
         Catalog.TryGet(SessionsSurfaceId, out _)
             ? EventCallback.Factory.Create(this, () => Navigator.Show(SessionsSurfaceId))
             : default;
-
-    private EventCallback<string> AskAiCallback =>
-        _wiring?.AskAi is { } askAi ? EventCallback.Factory.Create(this, askAi) : default;
 }

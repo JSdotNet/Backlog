@@ -11,7 +11,7 @@ namespace Backlog.Modules.Inbox.Features.RouteToBacklog;
 /// the route set to Tasks, realised as a call on
 /// <see cref="IInboxBacklogTarget"/> rather than an event.
 /// <paramref name="EntryType"/> is the kind of entry to make, one of
-/// <see cref="InboxTriagePassDto.EntryTypes"/> compared case-insensitively, or
+/// <see cref="InboxEntryTypes.All"/> compared case-insensitively, or
 /// null for a task. <paramref name="Schedule"/> is the due date and My Day
 /// chosen beside Move to backlog, given to every entry; null for neither.
 /// <paramref name="DoneNow"/> is the Done now decision (local ADR 0054): one
@@ -19,16 +19,13 @@ namespace Backlog.Modules.Inbox.Features.RouteToBacklog;
 /// the work is already over, so there is nothing to fan out.
 /// <paramref name="WaitingFor"/> is the Waiting for decision (local ADR 0054 §4):
 /// the plain route, every entry made with who it waits on and the optional
-/// follow-up date.
-/// <paramref name="PlanTag"/> is "Add to an existing plan…": the existing plan's
-/// <c>+tag</c>, its sigil optional, given to every entry; null for none.</summary>
+/// follow-up date.</summary>
 public sealed record RouteToBacklogCommand(
     Guid Id,
     string? EntryType = null,
     InboxRouteScheduleDto? Schedule = null,
     bool DoneNow = false,
-    InboxWaitingForDto? WaitingFor = null,
-    string? PlanTag = null);
+    InboxWaitingForDto? WaitingFor = null);
 
 /// <summary>
 /// The order of the two writes is the decision here. Tasks is asked first and
@@ -72,18 +69,13 @@ public sealed class RouteToBacklogCommandHandler(
 
         // The type goes into entry text as a word, so only the vocabulary's own
         // words get that far.
-        var entryType = InboxTriagePassDto.EntryTypeOf(command.EntryType);
+        var entryType = InboxEntryTypes.Of(command.EntryType);
         if (entryType is null && !string.IsNullOrWhiteSpace(command.EntryType)) return InboxErrors.UnknownEntryType(command.EntryType.Trim());
 
         // Who it waits on goes into entry text as a token's value, so a blank one
         // — no waiting-for at all — or one a backtick would break is refused
         // before anything is made.
         if (command.WaitingFor is { IsValid: false }) return InboxErrors.WaitingForWhoRequired;
-
-        // The plan's tag goes into entry text as a token too, so only a tag
-        // the grammar reads as one gets that far.
-        string? planTag = null;
-        if (command.PlanTag is not null && (planTag = InboxPlanTag.Existing(command.PlanTag)) is null) return InboxErrors.PlanTagInvalid;
 
         var item = await items.GetAsync(command.Id, cancellationToken).ConfigureAwait(false);
         if (item is null) return InboxErrors.ItemNotFound;
@@ -109,7 +101,6 @@ public sealed class RouteToBacklogCommandHandler(
             WaitingFor = command.WaitingFor is { } waitingFor
                 ? new InboxWaitingForDto(waitingFor.Who.Trim().ReplaceLineEndings(" "), waitingFor.FollowUpOn)
                 : null,
-            PlanTag = planTag,
         };
 
         // Done now: one task, ticked off today on the same local calendar. The

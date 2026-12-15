@@ -13,7 +13,7 @@ namespace Backlog.ArchitectureTests;
 /// desktop web harness — must not drift on it, and a MAUI head cannot be composed
 /// in a test process. So this is a text scan, the same shape and the same limits as
 /// <see cref="TaskSyncClientRegistrationTests"/>: a composition root that wires the
-/// Inbox into the desktop shell (it names <c>AddInboxAiContentSource(</c>) must also
+/// Inbox into the desktop shell (it names <c>AddInboxSurface(</c>) must also
 /// name <c>AddInboxSettings(</c>. It cannot tell whether the line runs.
 /// </para>
 /// </summary>
@@ -27,7 +27,7 @@ public class InboxSettingsRegistrationTests
         var files = CompositionRoots().ToList();
 
         var inboxHosts = files
-            .Where(file => file.Text.Contains("AddInboxAiContentSource(", StringComparison.Ordinal))
+            .Where(file => file.Text.Contains("AddInboxSurface(", StringComparison.Ordinal))
             .ToList();
 
         // Both desktop heads compose the Inbox today; an empty list would make the
@@ -44,7 +44,7 @@ public class InboxSettingsRegistrationTests
             offenders.Count == 0,
             "These composition roots put the Inbox in the desktop shell without registering its settings "
             + "section, so the routing rules are missing from their settings screen. Call "
-            + "AddInboxSettings() beside AddInboxAiContentSource():\n" + string.Join('\n', offenders));
+            + "AddInboxSettings() beside AddInboxSurface():\n" + string.Join('\n', offenders));
     }
 
     /// <summary>Every <c>MauiProgram.cs</c> or <c>Program.cs</c> under the app heads

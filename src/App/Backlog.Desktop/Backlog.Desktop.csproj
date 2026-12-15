@@ -129,7 +129,6 @@
     <!-- The Brain's published surface (local ADR 0040): this head answers its
          folder picker port with the Windows folder dialog. -->
     <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.AzureFoundry\Backlog.Infrastructure.AzureFoundry.csproj" />
     <!-- The feed readers behind the Inbox's Capture button, and the delivery
          that hands what they found to the Inbox. -->
     <ProjectReference Include="..\..\Modules\Capture\Backlog.Modules.Capture.Adapters\Backlog.Modules.Capture.Adapters.csproj" />

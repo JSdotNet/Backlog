@@ -368,22 +368,5 @@ public sealed class UndoOutlastsSyncEchoTests : IDisposable
 
         public Task<InboxBatchTargetResultDto> CreateBatchTasksAsync(InboxBatchRouteRequestDto request, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
-
-        public Task<Result<IReadOnlyList<Guid>>> ImportPlanAsync(
-            string planMarkdown,
-            Guid sourceInboxId,
-            IReadOnlyList<string> allowedRepoIds,
-            string? attachmentPath = null,
-            CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public Result<IReadOnlyList<InboxBatchEdge>> ReadDraftedOrder(
-            string planMarkdown,
-            IReadOnlyCollection<Guid> itemIds,
-            IReadOnlyList<string> allowedRepoIds) =>
-            throw new NotSupportedException();
-
-        public Task<Result> CommentOnTaskAsync(InboxMergeRequestDto request, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
     }
 }

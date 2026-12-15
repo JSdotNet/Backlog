@@ -345,7 +345,6 @@ public sealed class DomainViewContextPageTests : IDisposable
         context.Services.AddSingleton<DevbookChapterWriter>();
         context.Services.AddSingleton<DevbookMenu>();
         context.Services.AddSingleton<DevbookScope>();
-        context.Services.AddScoped<DevbookOpenChapter>();
         context.Services.AddSingleton<ILocalGitRepositoryService, LocalGitRepositoryService>();
         context.Services.AddSingleton<DevbookUpdateService>();
         context.Services.AddSingleton<IGitHubBranchCatalog>(new StubBranchCatalog());

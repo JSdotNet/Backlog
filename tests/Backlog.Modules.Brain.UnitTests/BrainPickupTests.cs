@@ -1,5 +1,3 @@
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
@@ -11,9 +9,7 @@ namespace Backlog.Modules.Brain.UnitTests;
 /// (<c>.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane</c>) against
 /// real note files and the real link writer: Create task files a draft task in the
 /// Brain scope or the note's repositories, pointing back at the note, and lists it in
-/// the note's <c>tasks</c>; Plan this project drafts a plan from the note and the
-/// notes it links to, lays it out with the note as its Knowledge Ref, and names it in
-/// the note's <c>roadmap</c>. A note whose <c>meta</c> block does not parse keeps the
+/// the note's <c>tasks</c>. A note whose <c>meta</c> block does not parse keeps the
 /// work and says the link was not written.
 /// </summary>
 [Collection(BrainRootCollection.Name)]
@@ -35,10 +31,10 @@ public sealed class BrainPickupTests : IDisposable
 
     private string Read(string relativePath) => File.ReadAllText(_temp.Combine(relativePath.Split('/')));
 
-    private BrainPickup Pickup(PickupRecordingTaskItems? tasks, IInboxPlanDrafter? drafter = null, string? brainFolder = "<default>")
+    private BrainPickup Pickup(PickupRecordingTaskItems? tasks, string? brainFolder = "<default>")
     {
         var source = new BrainFolderSource(() => brainFolder == "<default>" ? _temp.Path : brainFolder);
-        return new BrainPickup(tasks, source, new BrainNoteLinkWriter(source), drafter, new KnownRepositories());
+        return new BrainPickup(tasks, source, new BrainNoteLinkWriter(source), new KnownRepositories());
     }
 
     private const string Plain = """
@@ -153,13 +149,12 @@ public sealed class BrainPickupTests : IDisposable
     }
 
     [Fact]
-    public async Task Without_a_brain_or_a_backlog_both_actions_are_unavailable_with_a_reason()
+    public async Task Without_a_brain_or_a_backlog_create_task_is_unavailable_with_a_reason()
     {
-        var noBrain = Pickup(new PickupRecordingTaskItems(), new FixedDrafter("# x\n"), brainFolder: null);
+        var noBrain = Pickup(new PickupRecordingTaskItems(), brainFolder: null);
         Assert.Equal(BrainPickup.NoBrain, noBrain.CreateTaskUnavailableReason);
-        Assert.Equal(BrainPickup.NoBrain, noBrain.PlanUnavailableReason);
 
-        var noBacklog = Pickup(tasks: null, new FixedDrafter("# x\n"));
+        var noBacklog = Pickup(tasks: null);
         Assert.Equal(BrainPickup.NoBacklog, noBacklog.CreateTaskUnavailableReason);
 
         var refused = await noBrain.CreateTaskAsync("areas/home.md", cancellationToken: Ct);
@@ -167,137 +162,16 @@ public sealed class BrainPickupTests : IDisposable
     }
 
     [Fact]
-    public void Without_a_drafter_only_plan_is_unavailable()
-    {
-        var none = Pickup(new PickupRecordingTaskItems());
-        Assert.Null(none.CreateTaskUnavailableReason);
-        Assert.Equal(BrainPickup.NoDrafter, none.PlanUnavailableReason);
-
-        var unconfigured = Pickup(new PickupRecordingTaskItems(), new FixedDrafter("# x\n", available: false));
-        Assert.Equal("Set the endpoint first.", unconfigured.PlanUnavailableReason);
-    }
-
-    private const string Project = """
-        # Move house
-
-        ```meta
-        type: note
-        repos: [JSdotNet/Backlog]
-        related: [resources/movers.md, "#brain:people/sam.md#phone", repo:backlog/.devbook/arc42/01.md]
-        roadmap: []
-        ```
-
-        Out by June.
-        """;
-
-    [Fact]
-    public async Task Plan_this_project_drafts_from_the_note_and_its_links_imports_under_a_plan_entry_and_names_the_tag()
-    {
-        Note("projects/move.md", Project);
-        Note("resources/movers.md", "# Movers\n\nCall Acme.\n");
-        Note("people/sam.md", "# Sam\n\nKnows a van.\n");
-        var tasks = new PickupRecordingTaskItems();
-        var drafter = new FixedDrafter("""
-            # Rough plan
-            `plan` `+whatever`
-
-            # Book movers
-            `task` `!draft` `+tag` `id:book` `repo:JSdotNet/Backlog`
-
-            # Pack
-            `task` `!ready` `+tag` `#home` `id:pack` `after:book`
-            """);
-
-        var result = await Pickup(tasks, drafter).PlanProjectAsync("projects/move.md", Ct);
-
-        Assert.Equal(BrainPickupOutcome.Linked, result.Outcome);
-        var request = Assert.Single(drafter.Requests);
-        Assert.Equal("Move house", request.Title);
-        Assert.Equal(["JSdotNet/Backlog"], request.RepoIds);
-        Assert.Contains("Out by June.", request.BodyMd);
-        Assert.Contains("Call Acme.", request.BodyMd);
-        Assert.Contains("Knows a van.", request.BodyMd);
-        Assert.Equal(result.RoadmapTag, request.PlanTag);
-        Assert.StartsWith("move-house-", result.RoadmapTag);
-
-        var import = Assert.Single(tasks.Imports);
-        var segments = EntryTextParser.SplitSegments(import).Select(EntryTextParser.Parse).ToList();
-        var plan = Assert.Single(segments, segment => segment.Kind == EntryKind.Plan);
-        Assert.Equal("Move house", plan.Title.Trim());
-        Assert.Contains($"+{result.RoadmapTag}", plan.Tags);
-        Assert.Equal(["#brain:projects/move.md"], plan.DevbookReferences);
-        Assert.DoesNotContain(segments, segment => segment.Title.Trim() == "Rough plan");
-        var steps = segments.Where(segment => segment.Kind != EntryKind.Plan).ToList();
-        Assert.Equal(2, steps.Count);
-        Assert.All(steps, step =>
-        {
-            Assert.Contains($"+{result.RoadmapTag}", step.Tags);
-            Assert.DoesNotContain("+tag", step.Tags);
-            Assert.Equal(EntryStatus.Draft, step.Status);
-        });
-        Assert.Equal(2, result.TaskIds.Count);
-
-        Assert.Contains($"roadmap: [{result.RoadmapTag}]", Read("projects/move.md"));
-    }
-
-    [Fact]
-    public async Task A_plan_naming_a_repository_the_note_does_not_is_refused_before_import()
-    {
-        Note("projects/move.md", Project);
-        var tasks = new PickupRecordingTaskItems();
-        var drafter = new FixedDrafter("# Book movers\n`task` `!draft` `repo:someone/else`\n");
-
-        var result = await Pickup(tasks, drafter).PlanProjectAsync("projects/move.md", Ct);
-
-        Assert.Equal(BrainPickupOutcome.Failed, result.Outcome);
-        Assert.Contains("someone/else", result.Message);
-        Assert.Empty(tasks.Imports);
-    }
-
-    [Fact]
-    public async Task A_refused_roadmap_link_keeps_the_plan_and_says_so()
-    {
-        Note("projects/move.md", "# Move house\n\nNo meta block at all.\n");
-        var tasks = new PickupRecordingTaskItems();
-        var drafter = new FixedDrafter("# Pack\n`task` `!draft`\n");
-
-        var result = await Pickup(tasks, drafter).PlanProjectAsync("projects/move.md", Ct);
-
-        Assert.Equal(BrainPickupOutcome.NotLinked, result.Outcome);
-        Assert.Single(tasks.Imports);
-        Assert.NotNull(result.RoadmapTag);
-        Assert.Contains("The link was not written into the note", result.Message);
-    }
-
-    [Fact]
     public async Task A_note_naming_a_repository_the_workspace_does_not_have_makes_nothing()
     {
         Note("projects/typo.md", "# Typo\n\n```meta\nrepos: [JSdotNet/Backlgo]\n```\n");
         var tasks = new PickupRecordingTaskItems();
-        var drafter = new FixedDrafter("# Pack\n`task`\n");
 
-        var task = await Pickup(tasks, drafter).CreateTaskAsync("projects/typo.md", cancellationToken: Ct);
-        var plan = await Pickup(tasks, drafter).PlanProjectAsync("projects/typo.md", Ct);
+        var task = await Pickup(tasks).CreateTaskAsync("projects/typo.md", cancellationToken: Ct);
 
         Assert.Equal(BrainPickupOutcome.Failed, task.Outcome);
         Assert.Contains("JSdotNet/Backlgo", task.Message);
-        Assert.Equal(BrainPickupOutcome.Failed, plan.Outcome);
         Assert.Empty(tasks.Saves);
-        Assert.Empty(tasks.Imports);
-        Assert.Empty(drafter.Requests);
-    }
-
-    [Fact]
-    public async Task Plan_this_project_is_refused_on_a_note_outside_projects()
-    {
-        Note("areas/home.md", Plain);
-        var drafter = new FixedDrafter("# Pack\n`task`\n");
-
-        var result = await Pickup(new PickupRecordingTaskItems(), drafter).PlanProjectAsync("areas/home.md", Ct);
-
-        Assert.Equal(BrainPickupOutcome.Failed, result.Outcome);
-        Assert.Equal(BrainPickup.NotAProject, result.Message);
-        Assert.Empty(drafter.Requests);
     }
 
     [Theory]
@@ -339,21 +213,6 @@ public sealed class BrainPickupTests : IDisposable
         public Result<TasksRepositoryRef> Register(string name) => throw new NotSupportedException("A pickup never registers a repository.");
     }
 
-    private sealed class FixedDrafter(string plan, bool available = true) : IInboxPlanDrafter
-    {
-        public List<InboxPlanDraftRequestDto> Requests { get; } = [];
-
-        public bool IsAvailable => available;
-
-        public string? UnavailableReason => available ? null : "Set the endpoint first.";
-
-        public Task<Result<InboxPlanDraftDto>> DraftAsync(InboxPlanDraftRequestDto request, CancellationToken cancellationToken = default)
-        {
-            Requests.Add(request);
-            return Task.FromResult(Result.Success(new InboxPlanDraftDto(plan)));
-        }
-    }
-
     /// <summary>Create n tasks, then File it: each task's <c>#brain:</c> reference
     /// to the inbox path the note left becomes one to the filed copy, its heading
     /// kept; a reference to another note, and an id that names no task, stay as
@@ -385,12 +244,10 @@ public sealed class BrainPickupTests : IDisposable
         Assert.Equal(0, await Pickup(tasks: null).RepointTasksAsync([Guid.NewGuid().ToString("D")], "_inbox/a.md", "areas/a.md", Ct));
     }
 
-    // Differs from RecordingTaskItems: records devbook references and answers an import without its plan entry.
+    // Differs from RecordingTaskItems: records devbook references.
     private sealed class PickupRecordingTaskItems : ITaskItems
     {
         public List<(Guid Id, string RawText)> Saves { get; } = [];
-
-        public List<string> Imports { get; } = [];
 
         public Dictionary<Guid, IReadOnlyList<string>> References { get; } = [];
 
@@ -405,16 +262,8 @@ public sealed class BrainPickupTests : IDisposable
             return Task.FromResult(Result.Success(new SavedTaskDto(Entry(created, EntryTextParser.Parse(rawText).Title))));
         }
 
-        public Task<Result<ImportPlanResultDto>> ImportPlanAsync(string rawText, string? defaultRepo = null, IReadOnlyDictionary<string, string>? repoMatches = null, string? sourceInboxId = null, IReadOnlyDictionary<string, string>? sourceInboxIds = null, bool layOutOnRoadmap = false, CancellationToken cancellationToken = default)
-        {
-            Imports.Add(rawText);
-            var entries = EntryTextParser.SplitSegments(rawText)
-                .Select(EntryTextParser.Parse)
-                .Where(parsed => parsed.Kind != EntryKind.Plan)
-                .Select(parsed => Entry(Guid.NewGuid(), parsed.Title))
-                .ToList();
-            return Task.FromResult(Result.Success(new ImportPlanResultDto(entries.Count, 0, 0, 0, 0, entries)));
-        }
+        public Task<Result<ImportPlanResultDto>> ImportPlanAsync(string rawText, string? defaultRepo = null, IReadOnlyDictionary<string, string>? repoMatches = null, string? sourceInboxId = null, IReadOnlyDictionary<string, string>? sourceInboxIds = null, bool layOutOnRoadmap = false, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException("A pickup imports no plan.");
 
         public Task<Result<TaskItemDto>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default)
         {

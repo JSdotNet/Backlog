@@ -102,30 +102,16 @@ public static class MobileShellServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Dictation as the screens inject it (local ADR 0045 §6): <typeparamref name="TOnDevice"/>,
-    /// the host's own recogniser, and the cloud engine, behind the
-    /// <see cref="SelectingSpeechTranscriber"/> that picks one each turn.
+    /// Dictation as the screens inject it: <typeparamref name="TOnDevice"/>, the host's own
+    /// recogniser, the only engine (local ADR 0083). Scoped, like the recognisers: one turn per
+    /// screen's circuit or web view.
     /// </summary>
-    /// <remarks>
-    /// The host registers the rest, because each is its own: the <see cref="IAudioRecorder"/>
-    /// for its platform, and <see cref="CloudTranscriptionClient"/> as a typed client against
-    /// its sync address with the sync pipeline and no retry. Scoped, like the recognisers:
-    /// one turn per screen's circuit or web view. The per-run fallback is a singleton.
-    /// </remarks>
     public static IServiceCollection AddDictation<TOnDevice>(this IServiceCollection services)
         where TOnDevice : class, ISpeechTranscriber
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.AddScoped<TOnDevice>();
-        services.TryAddSingleton<CloudDictationAvailability>();
-        services.AddScoped<CloudSpeechTranscriber>();
-        services.AddScoped<ISpeechTranscriber>(provider => new SelectingSpeechTranscriber(
-            provider.GetRequiredService<TOnDevice>(),
-            provider.GetRequiredService<CloudSpeechTranscriber>(),
-            provider.GetRequiredService<ISpeechSettingsStore>(),
-            provider.GetRequiredService<CloudDictationAvailability>(),
-            provider.GetRequiredService<ISyncStatusSource>()));
+        services.AddScoped<ISpeechTranscriber, TOnDevice>();
 
         return services;
     }

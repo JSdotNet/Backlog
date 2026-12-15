@@ -50,10 +50,9 @@ public sealed class SpendByDayInsightsTests
     {
         var claude = new Stub(Entries(("2026-08-02", 10m)));
         var copilot = new Stub(Entries(("2026-08-03", 1m)));
-        var azure = new Stub(Entries(("2026-08-04", 1m)));
-        var budgets = new FixedBudgets { [SpendProvider.Claude] = 100m, [SpendProvider.AzureFoundry] = 25m };
+        var budgets = new FixedBudgets { [SpendProvider.Claude] = 100m, [SpendProvider.Copilot] = 25m };
 
-        var byDay = await Costs(claude, copilot, azure, budgets).GetByDayAsync(TestContext.Current.CancellationToken);
+        var byDay = await Costs(claude, copilot, budgets).GetByDayAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(new InsightsMoney(125m, "USD"), byDay.Value!.Budget);
     }
@@ -75,9 +74,9 @@ public sealed class SpendByDayInsightsTests
     public async Task Two_currencies_are_not_added_into_one_bar()
     {
         var claude = new Stub(Entries(("2026-08-02", 10m)));
-        var azure = new Stub(Entries(("2026-08-02", 4m, "EUR")));
+        var copilot = new Stub(Entries(("2026-08-02", 4m, "EUR")));
 
-        var byDay = await Costs(claude, Silent(), azure).GetByDayAsync(TestContext.Current.CancellationToken);
+        var byDay = await Costs(claude, copilot).GetByDayAsync(TestContext.Current.CancellationToken);
 
         Assert.False(byDay.HasValue);
         Assert.False(string.IsNullOrWhiteSpace(byDay.Availability.Reason));
@@ -89,9 +88,9 @@ public sealed class SpendByDayInsightsTests
     public async Task Two_currencies_on_different_days_still_refuse()
     {
         var claude = new Stub(Entries(("2026-08-02", 10m)));
-        var azure = new Stub(Entries(("2026-08-03", 4m, "EUR")));
+        var copilot = new Stub(Entries(("2026-08-03", 4m, "EUR")));
 
-        var byDay = await Costs(claude, Silent(), azure).GetByDayAsync(TestContext.Current.CancellationToken);
+        var byDay = await Costs(claude, copilot).GetByDayAsync(TestContext.Current.CancellationToken);
 
         Assert.False(byDay.HasValue);
     }
@@ -103,10 +102,10 @@ public sealed class SpendByDayInsightsTests
     public async Task A_quiet_provider_with_a_budget_counts_in_the_months_currency()
     {
         var claude = new Stub(SpendReport.Empty);
-        var azure = new Stub(Entries(("2026-08-03", 4m, "EUR")));
-        var budgets = new FixedBudgets { [SpendProvider.Claude] = 100m, [SpendProvider.AzureFoundry] = 50m };
+        var copilot = new Stub(Entries(("2026-08-03", 4m, "EUR")));
+        var budgets = new FixedBudgets { [SpendProvider.Claude] = 100m, [SpendProvider.Copilot] = 50m };
 
-        var byDay = await Costs(claude, Silent(), azure, budgets).GetByDayAsync(TestContext.Current.CancellationToken);
+        var byDay = await Costs(claude, copilot, budgets).GetByDayAsync(TestContext.Current.CancellationToken);
 
         Assert.True(byDay.HasValue);
         Assert.Equal("EUR", byDay.Value!.Currency);
@@ -124,7 +123,7 @@ public sealed class SpendByDayInsightsTests
     {
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 10, 12, 22, 5, 0, TimeSpan.Zero));
         clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("test-plus-two", TimeSpan.FromHours(2), "+02", "+02"));
-        var costs = new CostInsights(new Stub(Entries(("2026-10-12", 4m))), Silent(), Silent(), clock);
+        var costs = new CostInsights(new Stub(Entries(("2026-10-12", 4m))), Silent(), clock);
 
         var byDay = await costs.GetByDayAsync(TestContext.Current.CancellationToken);
 
@@ -138,7 +137,7 @@ public sealed class SpendByDayInsightsTests
     public async Task On_the_last_day_of_the_month_no_day_is_projected()
     {
         var claude = new Stub(Entries(("2026-08-31", 3m)));
-        var costs = new CostInsights(claude, Silent(), Silent(), new FakeTimeProvider(new DateTimeOffset(2026, 8, 31, 22, 0, 0, TimeSpan.Zero)));
+        var costs = new CostInsights(claude, Silent(), new FakeTimeProvider(new DateTimeOffset(2026, 8, 31, 22, 0, 0, TimeSpan.Zero)));
 
         var byDay = await costs.GetByDayAsync(TestContext.Current.CancellationToken);
 
@@ -193,8 +192,8 @@ public sealed class SpendByDayInsightsTests
         Assert.Null(gpt.OutputTokens);
     }
 
-    private static CostInsights Costs(Stub claude, Stub copilot, Stub? azure = null, ISpendBudgetSettings? budgets = null) =>
-        new(claude, copilot, azure ?? Silent(), new FakeTimeProvider(Now), budgets);
+    private static CostInsights Costs(Stub claude, Stub copilot, ISpendBudgetSettings? budgets = null) =>
+        new(claude, copilot, new FakeTimeProvider(Now), budgets);
 
     private static Stub Silent() => new(SpendReport.Empty) { Availability = InsightAvailability.Unavailable("Not configured in this test.") };
 
@@ -204,9 +203,9 @@ public sealed class SpendByDayInsightsTests
     private static SpendReport Entries(params (string Date, decimal Amount, string Currency)[] days) =>
         new([.. days.Select(day => new SpendEntry(DateOnly.Parse(day.Date, System.Globalization.CultureInfo.InvariantCulture), "meter", null, new InsightsMoney(day.Amount, day.Currency)))]);
 
-    /// <summary>One stub for all three ports: these tests are about the derivation, and
+    /// <summary>One stub for both ports: these tests are about the derivation, and
     /// which port a figure came in on is the constructor argument's to say.</summary>
-    private sealed class Stub(SpendReport report) : IClaudeSpendSource, ICopilotSpendSource, IAzureFoundrySpendSource
+    private sealed class Stub(SpendReport report) : IClaudeSpendSource, ICopilotSpendSource
     {
         public InsightAvailability Availability { get; init; } = InsightAvailability.Available;
 

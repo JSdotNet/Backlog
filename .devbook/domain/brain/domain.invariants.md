@@ -162,14 +162,14 @@ related: [.devbook/domain/brain/domain.md#cross-linking, .devbook/arc42/adr/0052
 
 ```meta
 type: invariant
-rule: brain.cross-linking.only-the-two-lists-change
+rule: brain.cross-linking.only-the-tasks-list-changes
 tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.Rules.BrainRuleProofs.An_append_keeps_every_other_line_ending_as_it_was, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_task_id_appended_to_a_flow_list_changes_only_that_line, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_block_list_stays_a_block_list_with_its_own_indentation, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_missing_field_lands_as_the_last_line_of_the_top_block, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.Every_byte_outside_the_list_is_kept, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_block_list_append_keeps_every_other_byte_and_the_byte_order_mark, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_bare_field_with_no_items_becomes_a_flow_list, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_trailing_comma_in_a_flow_list_gets_no_second_comma, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_field_only_a_lower_block_carries_is_added_to_the_top_block, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_file_with_mixed_line_endings_keeps_each_one, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.Links_written_at_once_into_one_note_all_land, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainNoteLinksParityTests.An_appended_task_id_is_in_the_file_s_block_as_the_parse_reads_it]
 ```
 
 A link write changes only the `tasks` list in the note's top `meta` block, and leaves every other byte of the file as it was.
 The body, the other fields, their key order, comments, blank lines and the list's flow or block style are the person's.
 
-Enforced at: `BrainNoteLinks.OnlyTheTwoListsChange` (`brain.cross-linking.only-the-two-lists-change`), in `BrainNoteLinks.Append()`, which changes only the list's line or adds one line, and `BrainNoteLinkWriter`, which writes the edit back byte for byte as strict UTF-8 with its byte order mark kept, one write at a time
+Enforced at: `BrainNoteLinks.OnlyTheTasksListChanges` (`brain.cross-linking.only-the-tasks-list-changes`), in `BrainNoteLinks.Append()`, which changes only the list's line or adds one line, and `BrainNoteLinkWriter`, which writes the edit back byte for byte as strict UTF-8 with its byte order mark kept, one write at a time
 
 ### Invariant: A present value is not added again
 

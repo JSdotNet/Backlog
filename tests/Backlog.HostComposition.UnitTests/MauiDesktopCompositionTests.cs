@@ -279,12 +279,6 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         Assert.NotSame(
             first.ServiceProvider.GetRequiredService<AppUpdateWindowRequests>(),
             second.ServiceProvider.GetRequiredService<AppUpdateWindowRequests>());
-        Assert.NotSame(
-            first.ServiceProvider.GetRequiredService<Backlog.Modules.Inbox.Abstractions.Services.IInboxPlanDrafter>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Inbox.Abstractions.Services.IInboxPlanDrafter>());
-        Assert.NotSame(
-            first.ServiceProvider.GetRequiredService<Backlog.Modules.Inbox.Abstractions.Services.IInboxTriageAdvisor>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Inbox.Abstractions.Services.IInboxTriageAdvisor>());
         Assert.Same(
             first.ServiceProvider.GetRequiredService<ITaskChangeSignal>(),
             second.ServiceProvider.GetRequiredService<ITaskChangeSignal>());
@@ -796,7 +790,6 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             GitHubSettings = root => new GitHubSettingsStore(Path.Combine(appData, "github.settings.json"), root),
             PullRequestPins = _ => new PullRequestPinsStore(Path.Combine(appData, "pull-request-pins.json")),
             ClaudeSettings = _ => new ClaudeSettingsStore(Path.Combine(appData, "claude.settings.json")),
-            AzureFoundrySettings = _ => new Backlog.Infrastructure.AzureFoundry.AzureFoundrySettingsStore(Path.Combine(appData, "azure-foundry.json")),
             AzureMapsSettings = _ => new Backlog.Modules.Events.Adapters.AzureMaps.AzureMapsSettingsStore(Path.Combine(appData, "azure-maps.json")),
             BrainSettings = _ => new BrainSettingsStore(Path.Combine(appData, BrainSettingsStore.FileName)),
             FolderEditorLauncher = _ => new VsCodeFolderEditorLauncher(),
@@ -851,8 +844,6 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             sp.GetRequiredService<Backlog.Desktop.UI.Mcp.WindowLinkTokens>(),
             () => sp.GetRequiredService<WorkspaceSettingsStore>().McpServerPort,
             sp.GetService<Microsoft.Extensions.Logging.ILogger<Backlog.Desktop.UI.Mcp.DesktopSurfaceWindowHost>>()));
-
-        Backlog.Infrastructure.AzureFoundry.AzureFoundryRegistration.AddAzureFoundryCostClient(services);
     }
 
     /// <summary>The head's windows, which a test cannot open.</summary>

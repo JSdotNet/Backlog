@@ -576,11 +576,10 @@ public sealed class EventPageAdapterTests
     }
 
     /// <summary>The assemblies a call to a model would need: the solution's
-    /// two AI adapters and the client libraries they and the wider .NET
+    /// Claude adapter and the client libraries it and the wider .NET
     /// ecosystem reach a model through.</summary>
     private static readonly string[] AiAssemblies =
     [
-        "Backlog.Infrastructure.AzureFoundry",
         "Backlog.Infrastructure.Claude",
         "Microsoft.Extensions.AI",
         "Azure.AI",

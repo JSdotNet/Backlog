@@ -311,8 +311,6 @@
     /// not in every host; without one its provider counts as not set up.</summary>
     private ClaudeSettingsStore? _claude;
 
-    private AzureFoundrySettingsStore? _azureFoundry;
-
     /// <summary>This machine's MCP server, read off for the same reason: only the
     /// desktop head composes one, and without it the page draws no badge.</summary>
     private IMcpEndpointSource? _mcp;
@@ -347,12 +345,10 @@
         SettingsPages.Accounts => SettingsBadges.Count(GitHub.Settings.Current.Accounts.Count),
         SettingsPages.Ai => SettingsBadges.AiProviders(
             usageMetrics: UsageMetricsEnabled,
-            aiAssistant: Features.IsEnabled(AppFeatures.AiAssistant),
             claude: _claude?.Current.IsConfigured == true,
             // Usage is read as every configured account, or as this machine's own
             // sign-in when there is none - the AI page's own rule.
-            gitHub: GitHub.Settings.Current.Accounts.Count > 0 || _screen.Connection?.IsConnected == true,
-            azureFoundry: _azureFoundry?.Current.IsConfigured == true),
+            gitHub: GitHub.Settings.Current.Accounts.Count > 0 || _screen.Connection?.IsConnected == true),
         SettingsPages.Storage => null,
         SettingsPages.McpServer => SettingsBadges.McpServer(_mcp?.IsListening, failed: _mcp?.Unavailable is not null, waiting: WaitingRequests),
         _ when IsSwitchedOff(page) => SettingsBadges.Off,
@@ -366,7 +362,7 @@
         // The MCP server is always on while the app runs, and its page is about
         // reaching it - which matters before any feature is, not because of one.
         SettingsPages.Features or SettingsPages.Storage or SettingsPages.Repositories or SettingsPages.McpServer => true,
-        SettingsPages.Ai => Features.IsEnabled(AppFeatures.AiAssistant) || UsageMetricsEnabled,
+        SettingsPages.Ai => UsageMetricsEnabled,
 
         // An account is only ever used to authenticate a GitHub call, and the two
         // features that make one are the integration itself and the organization
@@ -448,12 +444,10 @@
         // Every badge in the menu follows the setting behind it, wherever that
         // setting was changed - this screen, another window, a sync.
         _claude = Services.GetService<ClaudeSettingsStore>();
-        _azureFoundry = Services.GetService<AzureFoundrySettingsStore>();
         _mcp = Services.GetService<IMcpEndpointSource>();
         Features.Changed += OnFeaturesChanged;
         GitHub.Settings.Changed += OnBadgeChanged;
         if (_claude is not null) _claude.Changed += OnBadgeChanged;
-        if (_azureFoundry is not null) _azureFoundry.Changed += OnBadgeChanged;
         if (_mcp is not null) _mcp.Changed += OnBadgeChanged;
         _accessRequests = Services.GetService<Backlog.SharedKernel.Mcp.IMcpAccessRequestStore>();
         if (_accessRequests is not null) _accessRequests.Changed += OnBadgeChanged;
@@ -562,7 +556,6 @@
         Features.Changed -= OnFeaturesChanged;
         GitHub.Settings.Changed -= OnBadgeChanged;
         if (_claude is not null) _claude.Changed -= OnBadgeChanged;
-        if (_azureFoundry is not null) _azureFoundry.Changed -= OnBadgeChanged;
         if (_mcp is not null) _mcp.Changed -= OnBadgeChanged;
         if (_accessRequests is not null) _accessRequests.Changed -= OnBadgeChanged;
         foreach (var source in _badgeSources.Values) source.Changed -= OnBadgeChanged;

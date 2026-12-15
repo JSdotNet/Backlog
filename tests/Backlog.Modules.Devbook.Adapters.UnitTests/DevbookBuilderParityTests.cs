@@ -856,8 +856,7 @@ public class DevbookBuilderParityTests : IDisposable
                 ("outline_entry", "id"),
                 ("chapter", "id"),
                 ("demo", "path"),
-                ("demo_link", "chapter_path, line, ordinal"),
-                ("chapter_embedding", "content_hash")
+                ("demo_link", "chapter_path, line, ordinal")
             ])
         {
             differences.AddRange(Compare(table, Rows(node, table, order), Rows(app, table, order)));

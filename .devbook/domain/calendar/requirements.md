@@ -213,7 +213,7 @@ The system SHALL offer the Calendar as a header tab of its own after the view sw
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.While_the_calendar_shows_there_is_no_github_check_and_no_ask_ai
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.While_the_calendar_shows_there_is_no_github_check
 ```
 
 The system SHALL offer no GitHub check while the Calendar shows.

@@ -9,8 +9,7 @@ namespace Backlog.Modules.Inbox.UI;
 /// </summary>
 /// <remarks>
 /// <para>
-/// An extension method on the precedent of <see cref="InboxAiContentRegistration"/>:
-/// whether a host's settings screen carries the Inbox is the host's decision, and
+/// An extension method: whether a host's settings screen carries the Inbox is the host's decision, and
 /// the shell knows the page only as the <see cref="SettingsSection"/> this adds.
 /// </para>
 /// <para>

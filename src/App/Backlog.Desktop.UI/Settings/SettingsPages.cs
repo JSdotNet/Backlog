@@ -64,7 +64,7 @@ public static class SettingsPages
             CardTitles: [McpServerSettingsPage.EndpointCardTitle, McpServerSettingsPage.AgentsCardTitle, McpServerSettingsPage.RemoteConnectorCardTitle, McpServerSettingsPage.ActivityCardTitle, McpServerSettingsPage.BackgroundCardTitle]),
         new(Ai, "AI providers", 0, typeof(AiSettingsPage),
             Group: SettingsGroup.Ai,
-            CardTitles: AiCardTitles(usageMetrics: true, aiAssistant: true)),
+            CardTitles: AiCardTitles(usageMetrics: true)),
         new(Events, "Events", 0, typeof(EventsSettingsPage),
             Group: SettingsGroup.ProductAreas,
             CardTitles: [EventsSettingsPage.AzureMapsCardTitle]),
@@ -80,18 +80,15 @@ public static class SettingsPages
     public static IReadOnlyList<SettingsSection> BuiltInAsDrawn(Func<string, bool> isEnabled) =>
     [
         .. BuiltIn.Select(page => page.Id == Ai
-            ? page with { CardTitles = AiCardTitles(isEnabled(AppFeatures.UsageMetrics), isEnabled(AppFeatures.AiAssistant)) }
+            ? page with { CardTitles = AiCardTitles(isEnabled(AppFeatures.UsageMetrics)) }
             : page)
     ];
 
     /// <summary>The cards the AI page draws, in its order: the two usage APIs while
-    /// usage metrics are on, Azure Foundry while the AI assistant is. <see cref="BuiltIn"/>
-    /// lists all three - every card the page can draw.</summary>
-    public static IReadOnlyList<string> AiCardTitles(bool usageMetrics, bool aiAssistant) =>
-    [
-        .. usageMetrics ? (string[])["Claude usage API", "GitHub usage API"] : [],
-        .. aiAssistant ? (string[])["Azure Foundry AI"] : [],
-    ];
+    /// usage metrics are on. <see cref="BuiltIn"/> lists both - every card the page
+    /// can draw.</summary>
+    public static IReadOnlyList<string> AiCardTitles(bool usageMetrics) =>
+        usageMetrics ? ["Claude usage API", "GitHub usage API"] : [];
 
     /// <summary>Whether <paramref name="id"/> names one of the app-wide pages, which
     /// win over a registered section that takes the same id.</summary>

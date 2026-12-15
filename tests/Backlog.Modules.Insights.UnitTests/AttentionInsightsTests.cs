@@ -99,8 +99,7 @@ public class AttentionInsightsTests
         var cost = new StubCost(InsightResult<SpendProjectionInsight>.Ready(new SpendProjectionInsight(
             [
                 Projection(SpendProvider.Claude, monthToDate: 80m, daily: 5m, budget: 100m),
-                Projection(SpendProvider.Copilot, monthToDate: 10m, daily: 1m, budget: 100m),
-                Projection(SpendProvider.AzureFoundry, monthToDate: 500m, daily: 50m, budget: null)
+                Projection(SpendProvider.Copilot, monthToDate: 10m, daily: 1m, budget: 100m)
             ])));
 
         var result = await Attention(cost: cost).GetNeedsYouAsync(InsightsScope.Default, TestContext.Current.CancellationToken);

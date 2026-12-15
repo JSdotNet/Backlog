@@ -6,8 +6,8 @@ namespace Backlog.Modules.Brain.Abstractions;
 /// <c>.devbook/domain/brain/domain.md#cross-linking</c> writes through, beside
 /// <see cref="IBrainNoteWriter"/>, which only ever creates notes.
 /// <para>
-/// A link is an append to one of two lists in the note's top <c>meta</c> block —
-/// a task id to <c>tasks</c>, a Roadmap Tag to <c>roadmap</c> — and the text edit
+/// A link is an append of a task id to the <c>tasks</c> list in the note's top
+/// <c>meta</c> block, and the text edit
 /// itself is <see cref="BrainNoteLinks.Append"/>'s, which keeps every other byte
 /// of the file. A note is named by its path relative to the Brain's root, with
 /// <c>/</c> between segments, as <see cref="BrainNoteWrite.RelativePath"/> names
@@ -19,9 +19,6 @@ public interface IBrainNoteLinkWriter
 {
     /// <summary>Appends <paramref name="taskId"/> to the note's <c>tasks</c> list.</summary>
     Task<BrainLinkWrite> AppendTaskAsync(string notePath, string taskId, CancellationToken cancellationToken = default);
-
-    /// <summary>Appends <paramref name="roadmapTag"/> to the note's <c>roadmap</c> list.</summary>
-    Task<BrainLinkWrite> AppendRoadmapTagAsync(string notePath, string roadmapTag, CancellationToken cancellationToken = default);
 
     /// <summary>Moves the note's file, unchanged, into the Brain's archive area,
     /// keeping its path below the area it leaves.</summary>

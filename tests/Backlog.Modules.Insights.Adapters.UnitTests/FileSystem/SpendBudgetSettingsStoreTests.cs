@@ -26,7 +26,6 @@ public class SpendBudgetSettingsStoreTests : IDisposable
 
         Assert.Null(store.BudgetFor(SpendProvider.Claude));
         Assert.Null(store.BudgetFor(SpendProvider.Copilot));
-        Assert.Null(store.BudgetFor(SpendProvider.AzureFoundry));
         Assert.False(File.Exists(SettingsFile));
     }
 
@@ -35,13 +34,25 @@ public class SpendBudgetSettingsStoreTests : IDisposable
     {
         var store = Store();
         Assert.Null(store.Set(SpendProvider.Claude, 100m));
-        Assert.Null(store.Set(SpendProvider.AzureFoundry, 49.5m));
+        Assert.Null(store.Set(SpendProvider.Copilot, 49.5m));
 
         var reopened = Store();
 
         Assert.Equal(100m, reopened.BudgetFor(SpendProvider.Claude));
-        Assert.Null(reopened.BudgetFor(SpendProvider.Copilot));
-        Assert.Equal(49.5m, reopened.BudgetFor(SpendProvider.AzureFoundry));
+        Assert.Equal(49.5m, reopened.BudgetFor(SpendProvider.Copilot));
+    }
+
+    /// <summary>Azure Foundry is no longer a provider (local ADR 0083): a budget an
+    /// earlier version saved for it is dropped and the others are kept.</summary>
+    [Fact]
+    public void A_saved_azure_foundry_budget_is_dropped_and_the_rest_are_kept()
+    {
+        File.WriteAllText(SettingsFile, """{ "Claude": 80, "AzureFoundry": 49.5, "Copilot": 20 }""");
+
+        var store = Store();
+
+        Assert.Equal(80m, store.BudgetFor(SpendProvider.Claude));
+        Assert.Equal(20m, store.BudgetFor(SpendProvider.Copilot));
     }
 
     [Fact]
@@ -85,7 +96,6 @@ public class SpendBudgetSettingsStoreTests : IDisposable
 
         Assert.Equal(80m, store.BudgetFor(SpendProvider.Claude));
         Assert.Null(store.BudgetFor(SpendProvider.Copilot));
-        Assert.Null(store.BudgetFor(SpendProvider.AzureFoundry));
     }
 
     [Fact]

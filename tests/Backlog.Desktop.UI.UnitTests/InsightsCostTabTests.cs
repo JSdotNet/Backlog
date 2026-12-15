@@ -25,7 +25,7 @@ public sealed class InsightsCostTabTests
         var part = context.Render<SpendThisMonthPart>(parameters => parameters.Add(p => p.Scope, InsightsScope.Default));
 
         Assert.Contains("Anthropic", part.Find("[data-testid='dashboard-spend-month-claude']").TextContent, StringComparison.Ordinal);
-        Assert.Contains("Azure AI Foundry", part.Find("[data-testid='dashboard-spend-month-azure-foundry']").TextContent, StringComparison.Ordinal);
+        Assert.Contains("Copilot", part.Find("[data-testid='dashboard-spend-month-copilot']").TextContent, StringComparison.Ordinal);
     }
 
     /// <summary>The chip sits in the card's corner beside the provider's name: the card
@@ -94,8 +94,7 @@ public sealed class InsightsCostTabTests
             Task.FromResult(InsightResult<SpendThisMonthInsight>.Ready(new SpendThisMonthInsight(
             [
                 new MonthlySpend(SpendProvider.Claude, new InsightsMoney(178m, "USD"), null, MonthStart, Today, true),
-                new MonthlySpend(SpendProvider.Copilot, new InsightsMoney(34m, "USD"), new InsightsMoney(12m, "USD"), MonthStart, Today, false),
-                new MonthlySpend(SpendProvider.AzureFoundry, new InsightsMoney(20m, "EUR"), null, MonthStart, Today, false)
+                new MonthlySpend(SpendProvider.Copilot, new InsightsMoney(34m, "USD"), new InsightsMoney(12m, "USD"), MonthStart, Today, false)
             ])));
 
         public Task<InsightResult<SpendByModelInsight>> GetByModelAsync(CancellationToken cancellationToken = default) =>

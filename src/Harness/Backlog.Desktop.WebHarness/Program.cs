@@ -5,7 +5,6 @@ using Backlog.Desktop.UI.Mcp;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Desktop.WebHarness;
 using Backlog.Desktop.WebHarness.Components;
-using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Modules.Events.Adapters.AzureMaps;
 using Backlog.Modules.Brain.Adapters;
 using Backlog.Infrastructure.Claude;
@@ -37,14 +36,6 @@ using Backlog.Modules.Inbox.Adapters.FileSystem;
 using Backlog.Modules.Insights.Adapters.FileSystem;
 using Backlog.Modules.Work.Adapters.FileSystem;
 using Backlog.SharedKernel.Devbook;
-// The deployment and API key the harness seeds for the local azure-foundry-test
-// service. The key is a marker, not a credential: it is how a later session
-// recognises a stored configuration as its own seed rather than a person's.
-const string LocalAzureFoundryDeployment = "local-ai";
-const string LocalAzureFoundryApiKeyMarker = "local-development";
-// The scope the seed reads spend for. The stand-in service answers any scope
-// with the same canned bill, so the value only has to look like one.
-const string LocalAzureFoundryCostScope = "/subscriptions/local-development/resourceGroups/local/providers/Microsoft.CognitiveServices/accounts/local-ai";
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -54,7 +45,7 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 // Everything this harness composes alike with the desktop head: every module,
-// adapter, Ask AI source and settings page, in one place both call so the two
+// adapter and settings page, in one place both call so the two
 // cannot drift — and since this harness is the one a test starts, this is what puts
 // the desktop head's registrations in front of provider validation. What follows
 // the call is this harness's own.
@@ -67,7 +58,6 @@ builder.Services.AddRazorComponents()
 // watermark and each skip what the other had pushed, silently, because nothing
 // about that fails.
 var localDevelopment = Path.Combine(builder.Environment.ContentRootPath, "obj", "local-development");
-var azureFoundrySettings = CreateLocalDevelopmentAzureFoundrySettingsStore(builder.Environment.ContentRootPath);
 builder.Services.AddDesktopComposition(new DesktopCompositionOptions
 {
     // Constructed at startup rather than on first use, as the desktop host does:
@@ -147,8 +137,7 @@ builder.Services.AddDesktopComposition(new DesktopCompositionOptions
     GitHubSettings = root => CreateLocalDevelopmentGitHubSettingsStore(builder.Environment.ContentRootPath, root),
     PullRequestPins = _ => CreateLocalDevelopmentPullRequestPinsStore(builder.Environment.ContentRootPath),
     ClaudeSettings = _ => CreateLocalDevelopmentClaudeSettingsStore(builder.Environment.ContentRootPath),
-    AzureFoundrySettings = _ => azureFoundrySettings,
-    // Per worktree, like the Foundry file: a map key typed in a harness session is not the
+    // Per worktree, like the Claude file: a map key typed in a harness session is not the
     // installed app's, and the harness never reads the person's own.
     AzureMapsSettings = _ => CreateLocalDevelopmentAzureMapsSettingsStore(builder.Environment.ContentRootPath),
     // The desktop head's own tools adapter, configured to read the catalog and run
@@ -183,16 +172,6 @@ builder.Services.AddDesktopComposition(new DesktopCompositionOptions
     // show one visitor's toasts to every other.
     WindowStateLifetime = ServiceLifetime.Scoped
 });
-
-// The Inbox's AI triage (local ADR 0023) without Azure: when Inbox:FakeTriageAdvisor
-// is true — the default in this harness's Development settings — a deterministic
-// advisor replaces the Foundry one the composition registered, so every card and
-// every proposal of the pass can be seen and driven. Off, the harness asks the
-// Foundry deployment its settings name, as the desktop app does.
-if (builder.Configuration.GetValue<bool>(FakeInboxTriageAdvisor.ConfigurationKey))
-{
-    builder.Services.Replace(ServiceDescriptor.Singleton<IInboxTriageAdvisor, FakeInboxTriageAdvisor>());
-}
 
 // The Events map (local ADR 0061) without Azure: when Events:FakeMap is true, the default in
 // this harness's Development settings, a geocoder answering from a fixed table of towns and
@@ -243,12 +222,6 @@ builder.Services.AddTaskConnector<HarnessTaskConnector>();
 // to drive a test, protecting a host that holds nothing the Origin check is not
 // already closing.
 builder.Services.AddBacklogMcpServer(McpAudit.HarnessCaller).WithHttpTransport();
-// The bill for the Azure Foundry resource. When the settings are this session's
-// local seed, the query goes to the stand-in service beside the chat one — with a
-// token nothing signed, because the stand-in checks none — so the Insights view's
-// Cost section has figures without an Azure sign-in. A person's own Foundry
-// configuration keeps the real client, and their real bill.
-AddAzureFoundryCostClient(builder.Services, azureFoundrySettings);
 // The ⧉ on a header item opens /window/{surfaceId} in a new browser tab (local ADR
 // 0043 §7). Each tab is its own circuit and so its own scope; nothing more is needed
 // for a tab to be a window with view state of its own. It is the same class the
@@ -297,10 +270,6 @@ if (app.Configuration.GetValue(EventsSeed.ConfigurationKey, false)
 // host to start one, and a loop only one of the two heads runs is a loop nobody
 // can test against the harness.
 _ = app.Services.GetRequiredService<TaskSyncWorker>();
-
-// And the Inbox's transcription of meeting recordings (local ADR 0049), started as the
-// desktop head starts it, against the harness's local Foundry stand-in.
-app.Services.GetRequiredService<Backlog.Modules.Inbox.Services.InboxRecordingTranscriptionWorker>().Start();
 
 // And the journal's catch-up on start (local ADR 0076 §7), as the desktop head runs it.
 app.Services.GetRequiredService<Backlog.Modules.Inbox.Services.InboxJournalCatchUp>().Start();
@@ -627,70 +596,6 @@ static GitHubSettingsStore CreateLocalDevelopmentGitHubSettingsStore(string cont
 
     return settings;
 }
-
-static void AddAzureFoundryCostClient(IServiceCollection services, AzureFoundrySettingsStore settings)
-{
-    var localEndpoint = Environment.GetEnvironmentVariable("BACKLOG_AZURE_FOUNDRY_LOCAL_ENDPOINT");
-
-    if (string.IsNullOrWhiteSpace(localEndpoint) || !IsLocalAzureFoundrySeed(settings.Current))
-    {
-        services.AddAzureFoundryCostClient();
-        return;
-    }
-
-    services.AddSingleton<IAzureManagementTokenSource, LocalAzureManagementTokenSource>();
-    services.AddAzureFoundryCostClient(new Uri(localEndpoint));
-}
-
-static AzureFoundrySettingsStore CreateLocalDevelopmentAzureFoundrySettingsStore(string contentRootPath)
-{
-    var settingsPath = Environment.GetEnvironmentVariable("BACKLOG_AZURE_FOUNDRY_SETTINGS_PATH");
-    if (string.IsNullOrWhiteSpace(settingsPath))
-    {
-        settingsPath = Path.Combine(contentRootPath, "obj", "local-development", "azure-foundry.settings.json");
-    }
-
-    var settings = new AzureFoundrySettingsStore(settingsPath);
-    SeedLocalAzureFoundrySettings(settings);
-    return settings;
-}
-
-// Every git worktree shares one Backlog.Debug workspace and therefore one
-// Azure Foundry settings file, while the azure-foundry-test service binds a
-// fresh dynamic port per Aspire session. A seed left behind by an earlier
-// session (any worktree) therefore points at a port nobody listens on any
-// more, and "Create plan" fails with a connection refused. The seed is told
-// apart from a person's own configuration by its API key: the marker below
-// is never a real key, so a stored configuration carrying it is ours to
-// overwrite with this session's endpoint, and anything else is left alone.
-static void SeedLocalAzureFoundrySettings(AzureFoundrySettingsStore settings)
-{
-    var localEndpoint = Environment.GetEnvironmentVariable("BACKLOG_AZURE_FOUNDRY_LOCAL_ENDPOINT");
-    if (string.IsNullOrWhiteSpace(localEndpoint) || HasUserConfiguredAzureFoundry(settings.Current))
-    {
-        return;
-    }
-
-    var error = settings.SetConnection(localEndpoint, LocalAzureFoundryDeployment, LocalAzureFoundryApiKeyMarker, AzureFoundrySettingsStore.DefaultApiVersion)
-        ?? settings.SetCostScope(LocalAzureFoundryCostScope);
-    if (error is not null)
-    {
-        throw new InvalidOperationException(error);
-    }
-}
-
-// A configuration is the user's own unless its API key is the local seed's
-// marker. An endpoint or deployment with no key at all is still the user's:
-// a half-entered form is not something the harness gets to finish for them.
-static bool HasUserConfiguredAzureFoundry(AzureFoundrySettings settings) =>
-    !IsLocalAzureFoundrySeed(settings)
-    && (!string.IsNullOrWhiteSpace(settings.Endpoint)
-        || !string.IsNullOrWhiteSpace(settings.Deployment)
-        || !string.IsNullOrWhiteSpace(settings.ApiKey));
-
-static bool IsLocalAzureFoundrySeed(AzureFoundrySettings settings) =>
-    string.Equals(settings.ApiKey, LocalAzureFoundryApiKeyMarker, StringComparison.Ordinal);
-
 
 static AppFeatureSettingsStore CreateLocalDevelopmentFeatureSettingsStore(string contentRootPath)
 {

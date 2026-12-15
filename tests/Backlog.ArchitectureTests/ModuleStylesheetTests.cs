@@ -129,13 +129,8 @@ public class ModuleStylesheetTests
             "Inbox",
             "src/Modules/Inbox/Backlog.Modules.Inbox.UI/wwwroot/inbox.css",
             "_content/Backlog.Modules.Inbox.UI/inbox.css",
-            [".inbox-pane", ".inbox-triage", ".inbox-pass", ".inbox-route-panel", ".inbox-zero"],
-            // The toggle is the library's; these two colour it only where a pass
-            // row's proposals are accepted.
-            [
-                ".btn--toggle.inbox-pass__accept--on",
-                ".btn--toggle.inbox-pass__accept--mixed"
-            ],
+            [".inbox-pane", ".inbox-triage", ".inbox-route-panel", ".inbox-zero"],
+            [],
             // The takeover the pane fills is the shell's (Home.razor).
             [".workspace-surface > .inbox-pane"],
             // Only the desktop UI references the Inbox module; the mobile heads draw
@@ -440,8 +435,6 @@ public class ModuleStylesheetTests
     [InlineData("Inbox", ".inbox-pane__sources", "display: flex; flex: 1 1 0; flex-direction: column; gap: var(--spacing-sm); min-height: 0; min-width: 0; overflow-y: auto")]
     [InlineData("Inbox", ".inbox-pane__split", "min-height: 0; min-width: 0")]
     [InlineData("Inbox", ".inbox-triage", "display: flex; flex: 1 1 0; flex-direction: column; gap: var(--spacing-md); min-height: 0; min-width: 0; overflow: auto")]
-    [InlineData("Inbox", ".btn--toggle.inbox-pass__accept--on", "background: var(--color-success); border-color: var(--color-success-text); color: var(--color-text-primary)")]
-    [InlineData("Inbox", ".btn--toggle.inbox-pass__accept--mixed", "border-color: var(--color-success-text); border-style: dashed; color: var(--color-text-primary)")]
     [InlineData("Sessions", ".sessions-panel__count", "border: var(--border-width) solid var(--color-border); border-radius: var(--border-radius-full); color: var(--color-text-secondary); font-size: var(--font-size-xs); padding: var(--spacing-2xs) var(--spacing-xs); white-space: nowrap")]
     [InlineData("Sessions", ".delivery-economics__phase", "align-items: center; background: transparent; border: 0; border-radius: var(--border-radius-md); color: var(--color-text-primary); cursor: pointer; display: grid; font: inherit; gap: var(--spacing-sm); grid-template-columns: var(--delivery-economics-columns); min-width: 58rem; padding: var(--spacing-sm) var(--spacing-md); text-align: left; width: 100%")]
     [InlineData("Sessions", ".schedules-page__card .card__body", "display: flex; flex-direction: column; gap: var(--spacing-sm); height: 100%")]

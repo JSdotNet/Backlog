@@ -50,9 +50,6 @@ namespace Backlog.Desktop.UI.Shell;
 /// </summary>
 public static class AppFeatures
 {
-    /// <summary>The assistant panel in the app chrome.</summary>
-    public const string AiAssistant = "ai-assistant";
-
     /// <summary>The AI usage report on the settings screen.</summary>
     public const string UsageMetrics = "usage-metrics";
 
@@ -79,12 +76,6 @@ public static class AppFeatures
             DevbookFeatures.Search,
             "Devbook search",
             "Find the chapter that answers a question across every devbook area at once. Results name the chapter they came from, so you can open it. A repository whose devbook database has not been generated says so instead of showing an empty list.",
-            EnabledByDefault: false,
-            Status: AppFeatureStatus.Dev),
-        new(
-            DevbookFeatures.SemanticSearch,
-            "Devbook search by meaning",
-            "Also find chapters that mean what you asked even when they do not use your words, beside the search that matches the words themselves. Needs a devbook database built with an embedding model; without one, searching by words still answers.",
             EnabledByDefault: false,
             Status: AppFeatureStatus.Dev),
         new(
@@ -159,12 +150,6 @@ public static class AppFeatures
             AppFeatureKeys.CopilotCli,
             "Copilot CLI",
             "Start GitHub Copilot CLI from Backlog workflows.",
-            Status: AppFeatureStatus.Dev,
-            Group: AppFeatureGroup.CrossCutting),
-        new(
-            AiAssistant,
-            "AI assistant",
-            "Ask questions about visible task content through Azure Foundry.",
             Status: AppFeatureStatus.Dev,
             Group: AppFeatureGroup.CrossCutting),
         new(

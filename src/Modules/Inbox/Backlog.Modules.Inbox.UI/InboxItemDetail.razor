@@ -7,11 +7,9 @@
     bar stays. Once an item has been routed or archived the decisions go except
     "Move to list", filing being allowed in every state.
 
-    The header is the library's SectionHeader with the two acts that are not
-    the decision the item is waiting for in its Actions slot: have a plan
-    drafted about it, or delete it. "Create plan" stays when it cannot run,
-    disabled with its reason on the title, because unavailability never hides
-    an act; "Delete" removes an item whatever became of it.
+    The header is the library's SectionHeader with the act that is not the
+    decision the item is waiting for in its Actions slot: "Delete", which
+    removes an item whatever became of it.
 
     What the body shows depends on the kind. A video gets its thumbnail and the
     link; an article or a link gets the link and whatever excerpt was captured;
@@ -83,30 +81,6 @@
                            TestId="inbox-detail-header">
                 <Actions>
                     <ButtonGroup AriaLabel="Item actions" CssClass="inbox-pane__action-row" TestId="inbox-detail-action-row">
-                        @if (open)
-                        {
-                            <AppButton Size="ButtonSize.Small"
-                                       Variant="ButtonVariant.Ghost"
-                                       Disabled="@(!Availability.Available || State.RouteRunning || State.BulkRunning)"
-                                       Busy="@State.PlanRunning"
-                                       BusyLabel="Drafting a plan"
-                                       Title="@(Availability.Available ? "Ask the AI for an import plan and add it to the backlog" : Availability.Reason)"
-                                       OnClick="State.CreatePlanAsync"
-                                       TestId="inbox-create-plan">Create plan</AppButton>
-                            @* Off by default, and disabled with the Brain's own reason
-                               while it cannot take a note (features.md#create-plan-from-an-item).
-                               The reason sits on a wrapper: a disabled input shows no tooltip. *@
-                            <span class="inbox-pane__plan-project-note"
-                                  title="@(State.ToBrainUnavailableReason ?? InboxDesktopState.StartProjectNoteTitle)"
-                                  data-testid="inbox-create-plan-project-note-hint">
-                                <Checkbox Label="@InboxDesktopState.StartProjectNoteLabel"
-                                          Checked="@(State.StartProjectNote && State.ToBrainUnavailableReason is null)"
-                                          CheckedChanged="State.SetStartProjectNote"
-                                          Disabled="@(State.ToBrainUnavailableReason is not null || !Availability.Available || State.RouteRunning || State.BulkRunning)"
-                                          Busy="@State.PlanRunning"
-                                          TestId="inbox-create-plan-project-note" />
-                            </span>
-                        }
                         <DeleteButton Size="ButtonSize.Small"
                                       Disabled="@Busy"
                                       OnClick="() => _deleteOpen = true"
@@ -465,7 +439,7 @@
             @if (open)
             {
                 <AppButton Variant="ButtonVariant.Primary"
-                           Disabled="@(State.PlanRunning || State.BulkRunning)"
+                           Disabled="@State.BulkRunning"
                            Busy="@State.RouteRunning"
                            BusyLabel="Moving to backlog"
                            Title="@($"{RouteTitle(repos)} (r)")"
@@ -735,8 +709,6 @@
 
     private static string SuggestionTestId(InboxSuggestionDto suggestion) => InboxSuggestionWords.TestId(suggestion);
 
-    private (bool Available, string? Reason) Availability => State.PlanDrafterAvailability;
-
     private static string Title(InboxItemDto item) =>
         string.IsNullOrWhiteSpace(item.Title) ? "Untitled" : item.Title;
 
@@ -898,9 +870,9 @@
     /// <summary>One row per file that is not drawn as a thumbnail: its name and
     /// size, Open when it is on this machine, and Retry with the reason when its
     /// download failed. A file still waiting for its first fetch says so. A
-    /// recording on this machine plays in its row, under its name, and one whose
-    /// transcription failed three times says so with the last reason and Retry
-    /// (local ADR 0049 §6).</summary>
+    /// recording on this machine plays in its row, under its name, beside Transcribe,
+    /// disabled with its reason — no transcription service is set up (local ADR 0083
+    /// §2) — as its wrapper's title and its own aria-describedby.</summary>
     private RenderFragment FileRows(InboxItemDto item) => @<text>
         @{ var files = item.Attachments.Where(attachment => !InboxDesktopState.ShowsAsThumbnail(attachment)).ToList(); }
         @if (files.Count > 0)
@@ -920,6 +892,18 @@
                             {
                                 var itemId = item.Id;
                                 var fileId = file.Id;
+                                var reasonId = $"inbox-attachment-transcribe-reason-{file.Id:N}";
+                                @* The TaskAction pattern for a refused act: the title sits on the
+                                   wrapper, because a disabled button raises no pointer events of its
+                                   own, and the same sentence reaches a screen reader through the
+                                   button's aria-describedby. *@
+                                <span title="@NoTranscriptionReason" data-testid="@($"inbox-attachment-transcribe-wrap-{file.Id:N}")">
+                                    <AppButton Size="ButtonSize.Small"
+                                               Disabled="true"
+                                               aria-describedby="@reasonId"
+                                               TestId="@($"inbox-attachment-transcribe-{file.Id:N}")">Transcribe</AppButton>
+                                    <span id="@reasonId" class="sr-only">@NoTranscriptionReason</span>
+                                </span>
                                 <AudioPlayer @key="file.Id"
                                              Source="@(new AudioSource(file.ContentType, cancellation => State.OpenAttachmentStreamAsync(itemId, fileId, cancellation)))"
                                              AriaLabel="@($"Play {file.Name}")"
@@ -927,19 +911,6 @@
                                              CssClass="inbox-pane__file-player"
                                              TestId="@($"inbox-attachment-player-{file.Id:N}")"
                                              MissingTestId="@($"inbox-attachment-player-missing-{file.Id:N}")" />
-                            }
-                            @if (file.TranscriptionFailure is { } failure)
-                            {
-                                <AppButton Size="ButtonSize.Small"
-                                           Busy="@(State.RetryingAttachmentId == file.Id)"
-                                           BusyLabel="Queuing"
-                                           Disabled="@(State.RetryingAttachmentId is not null)"
-                                           OnClick="() => State.RetryTranscriptionAsync(file.Id)"
-                                           TestId="@($"inbox-attachment-transcription-retry-{file.Id:N}")">Retry</AppButton>
-                                <Alert BaseClass="inbox-pane__file-error"
-                                       Role="status"
-                                       Message="@($"Transcription failed: {failure.LastReason}")"
-                                       TestId="@($"inbox-attachment-transcription-error-{file.Id:N}")" />
                             }
                         }
                         else if (file.LastError is { } error)
@@ -967,6 +938,10 @@
             </ul>
         }
     </text>;
+
+    /// <summary>Why Transcribe is disabled on every recording row: no transcriber is bound
+    /// (local ADR 0083 §2).</summary>
+    internal const string NoTranscriptionReason = "No transcription service is set up";
 
     /// <summary>A size the way a file manager writes one.</summary>
     internal static string Size(long bytes) => bytes switch

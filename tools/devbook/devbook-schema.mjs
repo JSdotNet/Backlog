@@ -53,7 +53,10 @@ const SCHEMA_TEXT = readFileSync(new URL('./devbook-schema.sql', import.meta.url
  *  7 — `archify_artifact` was dropped with Archify (local ADR 0057).
  *
  *  8 — the `rule` rows of `node_attribute` were added: the code rule an
- *  invariant names (devbook contract 41). */
+ *  invariant names (devbook contract 41).
+ *
+ *  9 — `chapter_embedding` and the `embeddingModel` meta key were dropped
+ *  with the semantic tier (local ADR 0083). */
 export const SCHEMA_VERSION = (() => {
     const match = /^-- schema-version: (\d+)\s*$/m.exec(SCHEMA_TEXT);
     if (!match) throw new Error('devbook-schema.sql carries no `-- schema-version: N` line.');
@@ -149,20 +152,6 @@ export const SCHEMA_VERSION = (() => {
  * populated explicitly after `chapter` is filled; there are no synchronisation
  * triggers, because nothing ever updates a row here. The database is built whole
  * and renamed into place.
- *
- * `chapter_embedding` — keyed by `content_hash` rather than by chapter address,
- * so an unchanged chapter that moved is never re-embedded. This writer leaves it
- * empty; the app fills it after its own build (`DevbookChapterEmbeddings`, through
- * the Foundry `text-embedding-3-small` deployment) and carries the rows across a
- * rebuild for text that did not change.
- * `vector` is `dimensions` IEEE-754 single-precision values, little-endian,
- * packed with no header — byte for byte what a `Float32Array` serialises to,
- * which is why this writer needs no encoder of its own. That layout is a
- * cross-language agreement like every other column here, so it is written down
- * rather than left to whichever side wrote first: `DevbookDatabase.ReadVector`
- * decodes exactly this and `DevbookVectorEncodingTests` pins it. `model` is
- * what produced the vector, and a reader configured for a different one ignores
- * the row rather than comparing across coordinate spaces.
  *
  * `demo` — one row per `*.demo.html` in an adopted folder: the agreed,
  * clickable picture of what a person sees, which devbook's `devbook-domain.md`

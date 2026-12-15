@@ -61,15 +61,13 @@
             <Alert Message="@_saveError" TestId="brain-note-save-error" Role="status" />
 
             @* Picking work up from the note (local ADR 0052): Create task, from the
-               note or the line the reader selected in it, and on a project note
-               Plan this project. Each stays on screen when it cannot run, disabled
-               with its reason as its title. A mouse press on the bar does not move
+               note or the line the reader selected in it. It stays on screen when it
+               cannot run, disabled with its reason as its title. A mouse press on the bar does not move
                the selection, so the line selected in the note is still selected
                when Create task reads it. *@
             @if (_pickup is { } pickup && !_editing)
             {
                 var taskReason = pickup.CreateTaskUnavailableReason;
-                var planReason = pickup.PlanUnavailableReason;
                 <div class="brain-note__pickup" @onmousedown:preventDefault="true">
                     <ButtonGroup AriaLabel="Pick work up from this note" TestId="brain-note-pickup">
                         <AppButton Size="ButtonSize.Small"
@@ -80,17 +78,6 @@
                                    title="@(taskReason ?? CreateTaskHint)"
                                    OnClick="CreateTaskAsync"
                                    TestId="brain-note-create-task">Create task</AppButton>
-                        @if (IsProjectNote)
-                        {
-                            <AppButton Size="ButtonSize.Small"
-                                       Variant="ButtonVariant.Ghost"
-                                       Disabled="@(planReason is not null || (_picking && !_planning))"
-                                       Busy="@_planning"
-                                       BusyLabel="Drafting a plan"
-                                       title="@(planReason ?? PlanHint)"
-                                       OnClick="PlanProjectAsync"
-                                       TestId="brain-note-plan-project">Plan this project</AppButton>
-                        }
                     </ButtonGroup>
                     <Alert Message="@_pickupMessage"
                            Inline="true"
@@ -297,11 +284,9 @@
             : DevbookChapterContent.None;
         var tasks = await ReadNoteTasksAsync(chapter.Chapter?.RelativePath);
         if (_taskLinks is not null && chapter.Text is { } written) tasks = WithNamedTasks(tasks, written);
-        var projectsFolder = _pickup is null ? null : await ReadProjectsFolderAsync();
         if (read != _read || _disposed) return;
 
         if (!string.Equals(_loadedPath, path, StringComparison.OrdinalIgnoreCase)) _pickupMessage = null;
-        _projectsFolder = projectsFolder;
 
         var sameNote = string.Equals(_loadedPath, path, StringComparison.OrdinalIgnoreCase) && SameFolder(_loadedRoot, folder);
         _loadedPath = path;
@@ -352,42 +337,17 @@
         return named.Count == 0 ? listed : [.. listed, .. named];
     }
 
-    /// <summary>The Brain's projects area folder, read off the render thread: the
-    /// areas are a walk of the folder. Null when the Brain declares none, so a note
-    /// under <c>projects/</c> is still a project note.</summary>
-    private async Task<string?> ReadProjectsFolderAsync()
-    {
-        if (Services.GetService<IBrainFolderSource>() is not { } brain) return null;
-
-        try
-        {
-            return await Task.Run(() => BrainNoteDestinations.ProjectsArea(brain.Areas())?.Folder);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            return null;
-        }
-    }
-
     /// <summary>Makes work from the note. Null in a host that composes none, where
     /// the note offers no pickup.</summary>
     private IBrainPickup? _pickup;
 
     private ElementReference _noteElement;
-    private string? _projectsFolder;
     private string? _pickupMessage;
     private bool _pickupLinked = true;
     private bool _creatingTask;
-    private bool _planning;
     private bool _picking;
 
     private const string CreateTaskHint = "Make a draft task from this note, or from the line selected in it, and list it in the note's tasks";
-
-    private const string PlanHint = "Ask the AI for a plan about this project, with the notes it links to, and name the plan in the note's roadmap";
-
-    /// <summary>Whether the open note is a project note: Plan this project is
-    /// offered on no other.</summary>
-    private bool IsProjectNote => BrainPickupText.IsProjectNote(NotePath, _projectsFolder);
 
     /// <summary>Create task: the line the reader selected in the note, if any, is
     /// its title, else the note's own title.</summary>
@@ -397,24 +357,15 @@
 
         // Busy before the selection is read, so a second click while it is read
         // makes no second task.
-        Begin(creating: true);
+        Begin();
         var line = await SelectedTextAsync();
         await PickUpAsync(path, () => pickup.CreateTaskAsync(path, line));
     }
 
-    private Task PlanProjectAsync()
-    {
-        if (_pickup is not { } pickup || NotePath is not { } path || _picking) return Task.CompletedTask;
-
-        Begin(creating: false);
-        return PickUpAsync(path, () => pickup.PlanProjectAsync(path));
-    }
-
-    private void Begin(bool creating)
+    private void Begin()
     {
         _picking = true;
-        _creatingTask = creating;
-        _planning = !creating;
+        _creatingTask = true;
         _pickupMessage = null;
     }
 
@@ -446,7 +397,6 @@
         {
             _picking = false;
             _creatingTask = false;
-            _planning = false;
         }
 
         if (_disposed || !string.Equals(NotePath, path, StringComparison.OrdinalIgnoreCase)) return;

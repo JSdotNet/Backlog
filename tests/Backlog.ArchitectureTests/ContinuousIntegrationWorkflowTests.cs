@@ -10,7 +10,7 @@ namespace Backlog.ArchitectureTests;
 ///
 /// <para>Nothing else can prove these. A workflow runs only on GitHub, and each of
 /// them fails quietly: a missing timeout is noticed when a hung workload install has
-/// already blocked the self-hosted runner, and a nightly run that passes
+/// already blocked the runner, and a nightly run that passes
 /// <c>--parallel none</c> is green while testing nothing it was added for. The
 /// files are read as text, line by line, because the repository takes no YAML
 /// dependency for one test class; the shapes it reads are the two-space jobs and
@@ -48,7 +48,6 @@ public class ContinuousIntegrationWorkflowTests
         ["evidence.yml"] = 30,
 
         [ReleaseWorkflow] = 60,
-        ["deploy-foundry.yml"] = 60,
         ["deploy-sync.yml"] = 60,
         ["deploy-all.yml"] = 60,
     };
