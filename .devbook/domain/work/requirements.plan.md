@@ -1,4 +1,4 @@
-# Plan
+# Planning work that has no task yet
 
 ```meta
 type: requirements
