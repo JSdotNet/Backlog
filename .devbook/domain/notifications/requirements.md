@@ -747,17 +747,33 @@ Proved by: scenarios.md#the-run-asks-to-be-approved
 
 #### Scenario: A stage that reported no evidence
 
-- **Given** a delivery run whose Scope stage is done with no output and that recorded no screenshot
+- **Given** a delivery run whose Scope stage is done with no output
 - **When** its Personal Validation stage reports its handoff
-- **Then** the body has a Scope line saying no evidence was reported, and a line saying nothing on the run was verified on screen
-- **And** the summary counts that stage as one without evidence and says there are no screenshots
+- **Then** the body has a Scope line saying no evidence was reported
+
+#### Scenario: A run with no screenshot
+
+- **Given** a delivery run that recorded no screenshot
+- **When** its Personal Validation stage reports its handoff
+- **Then** the body says nothing on the run was verified on screen
+
+#### Scenario: The summary states the decision state
+
+- **Given** a delivery run with a stage that reported no evidence and no screenshot
+- **When** its Personal Validation stage reports its handoff
+- **Then** the summary counts that stage as one without evidence and says there are no screenshots
 
 #### Scenario: The size of the change
 
 - **Given** a delivery run whose Personal Validation stage passes its draft pull request
 - **When** Desktop A reads the pull request's size within the gate's read budget
-- **Then** the body lists the lines it adds and removes under Changes, after the pull request, and the summary carries them
-- **And** a size not read within the budget is listed as not read, its files on the pull request
+- **Then** the body lists the lines it adds and removes under Changes, after the pull request
+
+#### Scenario: A size not read
+
+- **Given** a delivery run whose Personal Validation stage passes its draft pull request
+- **When** its size is not read within the gate's read budget
+- **Then** the body lists the size as not read under Changes
 
 #### Scenario: A gate that reports no handoff yet
 
