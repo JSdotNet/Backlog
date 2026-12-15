@@ -2,6 +2,7 @@ using Backlog.Modules.Work.Abstractions.Plans;
 using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Work.Plans.DomainModels;
+using Backlog.Modules.Work.Plans.Features.GetPlan;
 using Backlog.Modules.Work.Plans.Features.ImportPlanItems;
 using Backlog.Modules.Work.Plans.Features.RescheduleItem;
 using Backlog.Modules.Work.Plans.Features.UpdateItem;
@@ -255,6 +256,47 @@ public class ImportPlanItemsTests
         Assert.Equal(ImportPlacement.DueDate, item.PlacedByImport);
     }
 
+    /// <summary>Requirement "A due date before the start places the plan on that day",
+    /// .devbook/domain/work/requirements.plan.md.</summary>
+    [Fact]
+    public async Task Due_before_what_it_waits_on_ends()
+    {
+        // Given, on Monday 12 October, a plan due on Wednesday 14 October that waits on a
+        // plan ending on Friday 16 October
+        SetToday(new DateOnly(2026, 10, 12));
+        var plan = RoadmapPlan.Empty();
+        var first = Assert.IsType<Ok<RoadmapItem>>(plan.AddItem(
+            "First", PlannedWindow.Of(new DateOnly(2026, 10, 12), new DateOnly(2026, 10, 16)),
+            tag: PlanningTag.Of("first")).Value).Value;
+        _plans.Current = plan;
+
+        // When the plan is imported
+        await ImportedAsync([Entry("plan-a", due: new DateOnly(2026, 10, 14), after: "first")], new PlanTagEffortDto("plan-a", 7, 0));
+
+        // Then it runs on Wednesday 14 October alone, and the roadmap reports the contradiction
+        var item = Stored("plan-a");
+        Assert.Equal(PlannedWindow.Of(new DateOnly(2026, 10, 14), new DateOnly(2026, 10, 14)), item.Window);
+        var read = await new GetPlanQueryHandler(_plans).Handle(new GetPlanQuery(), TestContext.Current.CancellationToken);
+        var contradiction = Assert.Single(read.Contradictions);
+        Assert.Equal((item.Id, first.Id), (contradiction.NodeId, contradiction.DependsOnId));
+    }
+
+    /// <summary>Requirement "A plan with nothing sized takes one working week",
+    /// .devbook/domain/work/requirements.plan.md.</summary>
+    [Fact]
+    public async Task Unsized_tasks_only()
+    {
+        // Given a plan with no due date whose two tasks registered no estimate, waiting on
+        // nothing — counted as a point each, they would take two days at 7 a week
+        SetToday(new DateOnly(2026, 10, 12));
+
+        // When it is imported on Monday 12 October
+        await ImportedAsync([Entry("plan-a")], new PlanTagEffortDto("plan-a", 0, 2));
+
+        // Then it runs from Monday 12 to Friday 16 October
+        Assert.Equal(PlannedWindow.Of(new DateOnly(2026, 10, 12), new DateOnly(2026, 10, 16)), Stored("plan-a").Window);
+    }
+
     [Fact]
     public async Task EveryNewWindowIsScheduled_WithNoPreviousWindow()
     {
@@ -272,17 +314,23 @@ public class ImportPlanItemsTests
     // --- Skipping ---------------------------------------------------------
 
     [Fact]
-    public async Task AnEntryWithNoTag_IsReportedAndSkipped()
+    public async Task A_plan_entry_with_no_tag()
     {
-        var result = await ImportedAsync(
+        // Given a roadmap document holding a plan entry with no tag (and one with a blank
+        // one) beside a tagged entry
+        IReadOnlyList<PlanImportEntryDto> document =
         [
             new PlanImportEntryDto("Nameless plan", Tag: null),
             new PlanImportEntryDto("Blank plan", Tag: "  "),
             Entry("plan-a")
-        ]);
+        ];
 
+        // When it is imported
+        var result = await ImportedAsync(document);
+
+        // Then no item is created for that entry, and the import names it
+        Assert.Equal(["plan-a"], _plans.Current.Items.Select(item => item.Tag.Value));
         Assert.Equal(["Nameless plan", "Blank plan"], result.SkippedWithoutTag);
-        Assert.Single(_plans.Current.Items);
     }
 
     /// <summary>ADR 0019 Verification 2, for the importer: imported on a Saturday, an
@@ -459,25 +507,30 @@ public class ImportPlanItemsTests
     }
 
     [Fact]
-    public async Task ACycle_RefusesTheWholeBatch_AndThePlanIsLeftAsItWas()
+    public async Task Two_entries_waiting_on_each_other()
     {
+        // Given a plan holding one item, and a roadmap document whose entries alpha and
+        // beta each wait on the other, beside an entry with no part in the circle
         var plan = RoadmapPlan.Empty();
         plan.AddItem("Untouched", PlannedWindow.Of(Today, Today.AddDays(2)), tag: PlanningTag.Of("untouched"));
         _plans.Current = plan;
 
+        // When it is imported
         var result = await ImportAsync(
         [
-            Entry("plan-a", after: "plan-b"),
-            Entry("plan-b", after: "plan-a"),
-            Entry("plan-c")
+            Entry("alpha", after: "beta"),
+            Entry("beta", after: "alpha"),
+            Entry("gamma")
         ]);
 
-        Assert.IsType<Error>(result.Value);
-        Assert.Equal("work.plan.a-cycle-is-refused", Assert.IsType<Error>(result.Value).Code);
-        // Not half-applied: none of the three was created, not even the one with no
-        // part in the cycle.
+        // Then the plan is unchanged — not even gamma was created — and the import names
+        // the dependency that closed the circle
         Assert.Equal(["Untouched"], _plans.Current.Items.Select(item => item.Title));
         Assert.Equal(0, _plans.Saves);
+        var refusal = Assert.IsType<Error>(result.Value);
+        Assert.Equal("work.plan.a-cycle-is-refused", refusal.Code);
+        Assert.Contains("beta", refusal.Message, StringComparison.Ordinal);
+        Assert.Contains("alpha", refusal.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -507,15 +560,21 @@ public class ImportPlanItemsTests
     // --- Re-importing -----------------------------------------------------
 
     [Fact]
-    public async Task AReimport_UpdatesTheItemByTag_RatherThanAddingASecond()
+    public async Task A_renamed_plan()
     {
-        await ImportedAsync([Entry("plan-a", "First title")]);
+        // Given an item tagged release-q4 titled "Release"
+        await ImportedAsync([Entry("release-q4", "Release")]);
+        var id = Stored("release-q4").Id;
 
+        // When a roadmap document whose release-q4 entry is titled "Q4 release" is re-imported
         var result = await ImportedAsync(
-            [new PlanImportEntryDto("Second title", "plan-a", RepositoryAliases: ["fincent"], Priority: PlanningPriority.Low)]);
+            [new PlanImportEntryDto("Q4 release", "release-q4", RepositoryAliases: ["fincent"], Priority: PlanningPriority.Low)]);
 
-        var item = Stored("plan-a");
-        Assert.Equal("Second title", item.Title);
+        // Then the same item is titled "Q4 release", its repositories and priority brought
+        // up to date with it
+        var item = Stored("release-q4");
+        Assert.Equal(id, item.Id);
+        Assert.Equal("Q4 release", item.Title);
         Assert.Equal(["fincent"], item.Scope.Aliases);
         Assert.Equal(PlanningPriority.Low, item.Priority);
         Assert.Null(item.Notes);
@@ -570,35 +629,42 @@ public class ImportPlanItemsTests
     }
 
     [Fact]
-    public async Task AReimport_NeverDeletes_AnItemTheDocumentStoppedDescribing()
+    public async Task A_plan_dropped_from_the_document()
     {
-        await ImportedAsync([Entry("plan-a"), Entry("plan-b")]);
+        // Given an item tagged old-plan that an earlier roadmap document created
+        await ImportedAsync([Entry("new-plan"), Entry("old-plan")]);
+        var id = Stored("old-plan").Id;
 
-        await ImportedAsync([Entry("plan-a")]);
+        // When a document without an old-plan entry is imported
+        await ImportedAsync([Entry("new-plan")]);
 
+        // Then the item tagged old-plan is still planned
+        Assert.Equal(id, Stored("old-plan").Id);
         Assert.Equal(2, _plans.Current.Items.Count);
-        Assert.NotNull(Stored("plan-b"));
     }
 
     [Fact]
-    public async Task ATagSharedByExistingItems_UpdatesTheFirst_AndReportsTheRest()
+    public async Task A_tag_two_items_carry()
     {
+        // Given two planned items tagged launch
         var plan = RoadmapPlan.Empty();
         var window = PlannedWindow.Of(Today, Today.AddDays(3));
-        var first = Assert.IsType<Ok<RoadmapItem>>(plan.AddItem("First", window, tag: PlanningTag.Of("shared")).Value).Value;
-        var second = Assert.IsType<Ok<RoadmapItem>>(plan.AddItem("Second", window, tag: PlanningTag.Of("shared")).Value).Value;
+        var first = Assert.IsType<Ok<RoadmapItem>>(plan.AddItem("First", window, tag: PlanningTag.Of("launch")).Value).Value;
+        var second = Assert.IsType<Ok<RoadmapItem>>(plan.AddItem("Second", window, tag: PlanningTag.Of("launch")).Value).Value;
         _plans.Current = plan;
 
-        var result = await ImportedAsync([Entry("shared", "Imported")]);
+        // When a roadmap document with a launch entry is imported
+        var result = await ImportedAsync([Entry("launch", "Imported")]);
 
-        var ambiguity = Assert.Single(result.AmbiguousTags);
-        Assert.Equal("shared", ambiguity.Tag);
-        Assert.Equal(first.Id, ambiguity.UpdatedItemId);
-        Assert.Equal([second.Id], ambiguity.OtherItemIds);
-
-        var items = _plans.Current.ItemsTagged(PlanningTag.Of("shared"));
+        // Then the item created first is updated, and the import names the other
+        var items = _plans.Current.ItemsTagged(PlanningTag.Of("launch"));
         Assert.Equal(["Imported", "Second"], items.Select(item => item.Title));
         Assert.Equal(first.Id, Assert.Single(result.Updated).Id);
+
+        var ambiguity = Assert.Single(result.AmbiguousTags);
+        Assert.Equal("launch", ambiguity.Tag);
+        Assert.Equal(first.Id, ambiguity.UpdatedItemId);
+        Assert.Equal([second.Id], ambiguity.OtherItemIds);
     }
 
     [Fact]

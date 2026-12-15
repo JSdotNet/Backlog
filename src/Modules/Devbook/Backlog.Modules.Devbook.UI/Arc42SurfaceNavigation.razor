@@ -100,6 +100,11 @@
     [Parameter]
     public string? OpenPath { get; set; }
 
+    /// <summary>The remarks on a chapter or record, by its path — answered from a
+    /// lookup the panel keeps, never the store. Null marks nothing.</summary>
+    [Parameter]
+    public Func<string, DevbookRemarkTally>? RemarksOf { get; set; }
+
     [Parameter]
     public EventCallback<C4ViewIndexEntry> OnOpenView { get; set; }
 
@@ -305,11 +310,56 @@
             {
                 <span class="sr-only">, documents this view</span>
             }
+            @RemarkMark(ChapterRemarks(chapter))
             @if (chapter.Views > 0)
             {
                 <Badge BaseClass="arc42-surface-nav__badge" Kind="c4" TestId="arc42-surface-chapter-c4">C4 @chapter.Views</Badge>
             }
         </AppButton>
+    </text>;
+
+    // ---- the remarks ---------------------------------------------------------------
+
+    /// <summary>The remarks on one chapter or record.</summary>
+    private DevbookRemarkTally Own(string path) => RemarksOf?.Invoke(path) ?? DevbookRemarkTally.None;
+
+    /// <summary>The remarks on everything a fold lists — every decision, the
+    /// guidelines with them, whatever the filter shows.</summary>
+    private DevbookRemarkTally Held(Fold fold)
+    {
+        IEnumerable<string> paths = fold switch
+        {
+            Fold.BuildingBlocks => BuildingBlocks.Select(block => block.Path),
+            Fold.Decisions => Decisions.Select(record => record.Path),
+            _ => Debt.Select(record => record.Path)
+        };
+
+        var tally = DevbookRemarkTally.None;
+        foreach (var path in paths) tally += Own(path);
+        return tally;
+    }
+
+    /// <summary>A chapter's line carries its own remarks and, for a chapter that holds a
+    /// list — 05, 09, 11 — the remarks on everything folded under it, as a folder in the
+    /// Devbook menu carries the pages beneath it.</summary>
+    private DevbookRemarkTally ChapterRemarks(Arc42SurfaceChapter chapter) =>
+        chapter.BuildingBlock
+            ? Own(chapter.Path)
+            : Own(chapter.Path) + (chapter.Number switch
+            {
+                Arc42Surface.BuildingBlocksChapter => Held(Fold.BuildingBlocks),
+                Arc42Surface.DecisionsChapter => Held(Fold.Decisions),
+                Arc42Surface.DebtChapter => Held(Fold.Debt),
+                _ => DevbookRemarkTally.None
+            });
+
+    /// <summary>The library's remark mark at a line's trailing edge, in the line's own
+    /// slot; nothing for no remarks.</summary>
+    private static RenderFragment RemarkMark(DevbookRemarkTally remarks) => @<text>
+        @if (!remarks.IsNone)
+        {
+            <span class="arc42-surface-nav__remarks"><DevbookRemarkMark Open="@remarks.Open" Resolved="@remarks.Resolved" /></span>
+        }
     </text>;
 
     // ---- what the chapters hold ----------------------------------------------------
@@ -355,13 +405,18 @@
             var regionId = Id($"fold-{number}");
             var marks = Marks(fold);
             var label = $"{name}, {detail}{(marks ? ", documents this view" : null)}";
+            // Only a fold standing in for a missing chapter carries the remarks; with a
+            // chapter, its line beside the twisty does. The label is what a screen
+            // reader hears for the fold, so the mark's words go into it.
+            var orphanRemarks = chapter is null ? Held(fold) : DevbookRemarkTally.None;
+            var orphanLabel = $"{number} {label}{DevbookRemarkMark.SpokenWords(orphanRemarks.Open, orphanRemarks.Resolved)}";
         }
         <div class="arc42-surface-nav__branch">
             <FoldControl BaseClass="@(chapter is null ? "arc42-surface-nav__fold arc42-surface-nav__fold--orphan" : "arc42-surface-nav__fold arc42-surface-nav__fold--twisty")"
                          Controls="@regionId"
                          Expanded="@expanded"
                          ExpandedChanged="@(open => SetOpen(fold, open))"
-                         AriaLabel="@(chapter is null ? $"{number} {label}" : label)"
+                         AriaLabel="@(chapter is null ? orphanLabel : label)"
                          title="@($"{name} · {detail}")"
                          TestId="@testId">
                 <LabelContent>
@@ -374,6 +429,7 @@
                         {
                             <span class="arc42-surface-nav__mark" aria-hidden="true" data-testid="@($"{testId}-mark")"></span>
                         }
+                        @RemarkMark(orphanRemarks)
                     }
                 </LabelContent>
             </FoldControl>
@@ -459,6 +515,7 @@
                        OnClick="() => OnOpenDocument.InvokeAsync(record.Path)">
                 <span class="arc42-surface-nav__number">@record.Number</span>
                 <span class="arc42-surface-nav__label">@record.Title</span>
+                @RemarkMark(Own(record.Path))
                 @if (record.Note is not null)
                 {
                     <span class="arc42-surface-nav__detail arc42-surface-nav__detail--note" data-testid="arc42-surface-record-note">@record.Note</span>

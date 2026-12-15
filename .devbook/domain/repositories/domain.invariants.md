@@ -15,6 +15,8 @@ related: [.devbook/domain/repositories/domain.md#repository-registry]
 
 > The rules the Repository Registry holds every registry edit to, and the rules it will hold its health scoring to. Scanning and health scoring are planned and not built.
 
+Two of its rules have no code yet, so they are not invariants yet: health metrics are to be calculated only for a registered repository, and an [Access Hint](domain.md#access-hint) is to name where a credential is kept and never hold the credential.
+
 ### Invariant: Archiving keeps the repository's identity and settings
 
 ```meta
@@ -84,55 +86,62 @@ A merge always moves the renamed row's alias to the kept row's, custom or not.
 
 Enforced at: `GitHubSettingsStore.RenameRelabelsOnlyAnOldNameAlias` (`repositories.repository-registry.rename-relabels-only-an-old-name-alias`), in `GitHubSettingsStore.RenameRepository()`, with `GitHubSettings.UniqueAlias()`
 
-### Invariant: Only a registered repository is scored
+### Invariant: An evidence source git would not take is never saved
 
 ```meta
 type: invariant
+related: [.devbook/domain/repositories/requirements.md#requirement-a-branch-or-folder-git-would-not-take-is-refused]
+tests: unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.EvidenceSourceSettingsTests.A_ref_or_prefix_git_would_not_take_is_refused_and_nothing_saved
 ```
 
-Health metrics are calculated only for a registered repository.
+A repository's evidence branch never holds a name git would not take, such as one with a space, a leading dash or a `..`, and its evidence folder never climbs out of that branch.
 
-Enforced at: open
+Enforced at: `GitHubSettingsStore.SetEvidenceSource()`, which saves nothing when `EvidenceSourceSetting.TryCleanRef()` or `EvidenceSourceSetting.TryCleanPrefix()` refuses the value
+
+### Invariant: Every other registry edit keeps the evidence source
+
+```meta
+type: invariant
+related: [.devbook/domain/repositories/requirements.md#requirement-the-evidence-source-travels-to-a-paired-device]
+tests: unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.EvidenceSourceSettingsTests.Every_other_mutator_keeps_the_source
+```
+
+Only setting the evidence source changes a repository's evidence branch and folder; retyping the list, a colour, a clone, a devbook source, labels or a rename leave them as they were.
+
+Enforced at: `GitHubSettingsStore.SetEvidenceSource()`, the one mutator that writes them, with `GitHubSettingsStore.PreserveExistingRepositorySettings()` carrying them through `SetRepositories()`
 
 ### Invariant: An environment has one home
 
 ```meta
 type: invariant
+tests: [unit:dotnet:Backlog.Modules.Repositories.UnitTests.EnvironmentsTests.The_no_repository_group_holds_its_own_environments_apart_from_every_repository, unit:dotnet:Backlog.Modules.Repositories.UnitTests.EnvironmentsTests.A_repository_id_names_its_home_whatever_its_case, unit:dotnet:Backlog.Modules.Repositories.UnitTests.EnvironmentsTests.An_environment_is_arranged_only_in_its_own_home]
 ```
 
 Each [Environment](domain.md#environment) belongs to exactly one repository or to the [No-repository Group](domain.md#no-repository-group).
 
-Enforced at: open
+Enforced at: `Environments` (`src/Modules/Repositories/Backlog.Modules.Repositories/Services/Environments.cs`), which keeps each environment under the one `EnvironmentHome` it was added to and finds it only there
 
 ### Invariant: An environment keeps its name and says how to reach it
 
 ```meta
 type: invariant
+tests: [unit:dotnet:Backlog.Modules.Repositories.UnitTests.EnvironmentsTests.An_environment_needs_a_name_and_a_launch_link_that_can_be_opened, unit:dotnet:Backlog.Modules.Repositories.UnitTests.EnvironmentsTests.Arranging_an_environment_leaves_its_name_type_and_launch_link_alone]
 ```
 
 Each [Environment](domain.md#environment) keeps its name for its whole life and has a type and exactly one [Launch Link](domain.md#launch-link).
 
-Enforced at: open
+Enforced at: `Environments.Add()`, which refuses an environment without a name or an openable launch link; no mutator renames one
 
 ### Invariant: Arranging an environment leaves its launch link alone
 
 ```meta
 type: invariant
+tests: unit:dotnet:Backlog.Modules.Repositories.UnitTests.EnvironmentsTests.Arranging_an_environment_leaves_its_name_type_and_launch_link_alone
 ```
 
 Pinning, hiding or reordering an [Environment](domain.md#environment) never changes its launch link.
 
-Enforced at: open
-
-### Invariant: The registry holds no environment secret
-
-```meta
-type: invariant
-```
-
-An [Access Hint](domain.md#access-hint) names where a credential is kept and never holds the credential.
-
-Enforced at: open
+Enforced at: `Environments.SetPinned()`, `Environments.SetHidden()` and `Environments.Move()`, which change only the pin, the hidden flag and the order
 
 ## Repository Scan
 
@@ -143,32 +152,8 @@ related: [.devbook/domain/repositories/domain.md#repository-scan]
 
 > The rules every Repository Scan will keep, whoever starts it.
 
-### Invariant: A scan populates the package manifests
+No code yet runs a scan, so its rules are not invariants yet. Once built, every scan is to:
 
-```meta
-type: invariant
-```
-
-A scan populates the repository's [package manifests](domain.md#package-manifest) from the manifest files it parses.
-
-Enforced at: open
-
-### Invariant: A scan syncs the GitHub metadata
-
-```meta
-type: invariant
-```
-
-A scan syncs the repository's [GitHub metadata](domain.md#github-metadata).
-
-Enforced at: open
-
-### Invariant: Every scan records a health snapshot
-
-```meta
-type: invariant
-```
-
-Every scan generates a [Health Score Snapshot](domain.md#health-score-snapshot).
-
-Enforced at: open
+- populate the repository's [package manifests](domain.md#package-manifest) from the manifest files it parses;
+- sync the repository's [GitHub metadata](domain.md#github-metadata);
+- generate a [Health Score Snapshot](domain.md#health-score-snapshot).

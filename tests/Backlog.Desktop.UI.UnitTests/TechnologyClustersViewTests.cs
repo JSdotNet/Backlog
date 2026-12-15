@@ -443,24 +443,34 @@ public sealed class TechnologyClustersViewTests : IDisposable
         Assert.Equal(3, component.FindAll("[data-testid='technology-clusters-cluster']").Count);
     }
 
+    /// <summary>Over the Technology view's own harness, whose layers a test writes,
+    /// so the selection is the scenario's SQLite, in a Data layer of its own beside
+    /// the Shared one.</summary>
     [Fact]
-    public async Task The_view_opens_on_the_selection_another_view_made()
+    public async Task Arriving_with_a_selection()
     {
-        await using var harness = CreateHarness();
-        var component = await harness.RenderClustersAsync();
+        // Given: SQLite is selected in Overview.
+        await using var harness = TechnologyViewTests.CreateHarness(
+            _roots,
+            false,
+            TechnologyViewTests.Layer(TechnologyViewTests.Shared, "Shared", TechnologyViewTests.Chapter(".NET Runtime", "runtime")),
+            TechnologyViewTests.Layer("data.md", "Data",
+                TechnologyViewTests.Chapter("SQLite", "library", dependsOn: [TechnologyViewTests.Id(TechnologyViewTests.Shared, ".NET Runtime")]),
+                TechnologyViewTests.Chapter("Dapper", "library", dependsOn: [TechnologyViewTests.Id("data.md", "SQLite")])));
+        var component = await harness.RenderOverviewAsync();
+        TechnologyViewTests.Row(component, "SQLite").Click();
 
-        component.Find("[data-testid='technology-overview-tab']").Click();
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='technology-row']")));
-        component.FindAll("[data-testid='technology-row']")
-            .Single(row => row.QuerySelector(".tech-overview__name")!.TextContent.Trim() == "bUnit")
-            .Click();
-
+        // When
         component.Find("[data-testid='technology-clusters-tab']").Click();
 
-        component.WaitForAssertion(() => Assert.Equal("bUnit", component.Find("[data-testid='technology-clusters-crumb-technology']").TextContent.Trim()));
-        Assert.Equal("Testing", component.Find("[data-testid='technology-clusters-crumb-layer']").TextContent.Trim());
-        Assert.Equal("true", Pill(component, "testing.md#bunit").GetAttribute("aria-pressed"));
-        Assert.Equal("true", component.Find("[data-testid='technology-clusters-technology-row'][data-id='.tech/testing.md#bunit']").GetAttribute("aria-pressed"));
+        // Then: SQLite's layer is open with SQLite in focus, and the breadcrumb reads All layers, the layer and SQLite.
+        component.WaitForAssertion(() => Assert.Equal("SQLite", component.Find("[data-testid='technology-clusters-crumb-technology']").TextContent.Trim()));
+        Assert.Equal("All layers", component.Find("[data-testid='technology-clusters-crumb-all']").TextContent.Trim());
+        Assert.Equal("Data", component.Find("[data-testid='technology-clusters-crumb-layer']").TextContent.Trim());
+        Assert.Equal(["Dapper", "SQLite"], PillNames(component).Order(StringComparer.Ordinal).ToArray());
+        Assert.Equal("true", Pill(component, "data.md#sqlite").GetAttribute("aria-pressed"));
+        Assert.Equal("false", Pill(component, "data.md#dapper").GetAttribute("aria-pressed"));
+        Assert.Equal("true", component.Find("[data-testid='technology-clusters-technology-row'][data-id='.tech/data.md#sqlite']").GetAttribute("aria-pressed"));
     }
 
     /// <summary>Blazor is on the trail twice; only the visit the reader is on is current.</summary>

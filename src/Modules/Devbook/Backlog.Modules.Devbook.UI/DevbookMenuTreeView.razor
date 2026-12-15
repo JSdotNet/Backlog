@@ -28,7 +28,7 @@
           IsNodeExpanded="node => IsNodeExpanded(Original(node))"
           NodeClass="node => NodeClass(Original(node))"
           NodeMark="@(NodeMark is null ? null : MarkFor)"
-          NodeTrail="@CountFor"
+          NodeTrail="@TrailFor"
           IsFolderOpening="node => IsFolderOpening(Original(node))"
           OnNodeSelected="node => OnNodeSelected.InvokeAsync(Original(node))"
           OnOpenFolder="node => OnOpenFolder.InvokeAsync(Original(node))" />
@@ -83,6 +83,13 @@
     /// its run's dot on a scenario page.</summary>
     [Parameter]
     public Func<DevbookMenuNode, RenderFragment?>? NodeMark { get; set; }
+
+    /// <summary>What a row's remarks add up to — its page's, or a folder's pages
+    /// beneath it — drawn at the row's trailing edge, or null for no marks (the
+    /// Brain). Answered from a lookup the host keeps, never from the store: the
+    /// menu renders on every keystroke typed beside it.</summary>
+    [Parameter]
+    public Func<DevbookMenuNode, DevbookRemarkTally>? NodeRemarks { get; set; }
 
     [Parameter]
     public Func<DevbookMenuNode, bool> IsFolderOpening { get; set; } = static _ => false;
@@ -143,9 +150,30 @@
 
     private RenderFragment? MarkFor(TreeNode node) => NodeMark?.Invoke(Original(node));
 
+    /// <summary>A row's trailing edge: a Domain kind's count, then the mark of the
+    /// remarks on the row's page or beneath its folder; null when it has neither.</summary>
+    private RenderFragment? TrailFor(TreeNode node)
+    {
+        var original = Original(node);
+        var count = CountFor(original);
+        var remarks = NodeRemarks?.Invoke(original) ?? DevbookRemarkTally.None;
+        if (count is null && remarks.IsNone) return null;
+
+        // Composed rather than written as markup, so no whitespace joins the row's
+        // accessible name between the label, the count and the mark.
+        return builder =>
+        {
+            builder.AddContent(0, count);
+            if (!remarks.IsNone) builder.AddContent(1, RemarkMarkFor(remarks));
+        };
+    }
+
+    private static RenderFragment RemarkMarkFor(DevbookRemarkTally remarks) =>
+        @<DevbookRemarkMark Open="@remarks.Open" Resolved="@remarks.Resolved" />;
+
     /// <summary>A kind row's count in the Domain view: how many rows it
     /// holds, read with the label ("Domain, 13 items").</summary>
-    private RenderFragment? CountFor(TreeNode node) => Original(node).Count is { } count
+    private static RenderFragment? CountFor(DevbookMenuNode node) => node.Count is { } count
         ? @<span data-testid="devbook-menu-count"><span class="sr-only">, </span>@count<span class="sr-only">@(count == 1 ? " item" : " items")</span></span>
         : null;
 

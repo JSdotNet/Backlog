@@ -14,11 +14,11 @@ namespace Backlog.Desktop.UI.Devbook;
 internal static class DomainViewDemos
 {
     /// <summary>The demos the page a menu path opens owns, read off disk: none for
-    /// Context map, no row, or a page the store cannot read — the page says why.</summary>
+    /// Context map, Behaviour, no row, or a page the store cannot read — the page says why.</summary>
     internal static async Task<IReadOnlyList<DevbookDemos.LoadedDemo>> ReadAsync(
         DomainDevbookStore? store, string? alias, string? selectedPath, IServiceProvider services, Func<bool> stale)
     {
-        if (store is null || DomainViewUnit.PageFor(selectedPath) is DomainViewPage.None or DomainViewPage.ContextMap) return [];
+        if (store is null || DomainViewUnit.PageFor(selectedPath) is DomainViewPage.None or DomainViewPage.ContextMap or DomainViewPage.Behaviour) return [];
 
         try
         {

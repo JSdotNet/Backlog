@@ -1,8 +1,10 @@
+using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Modules.Devbook.Contracts.Database;
 using Bunit;
 
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -20,13 +22,16 @@ public sealed class DevbookPaneUnifiedSearchTests
     /// <summary>Scenario: Everywhere — the Brain group comes first and the
     /// repository's after it.</summary>
     [Fact]
-    public async Task Everywhere_lists_the_brain_group_first_and_the_repository_after_it()
+    public async Task Everywhere()
     {
+        // Given: a word that occurs in a Brain note and in a chapter of the repository.
         await using var harness = CreateWithDatabases();
 
+        // When
         var component = OpenSearch(harness, harness.RenderBrain());
         Ask(component, Word);
 
+        // Then
         component.WaitForAssertion(() =>
             Assert.Equal(["brain", harness.RepositoryAlias], Sources(component)));
         Assert.Contains("Everywhere", component.Find("[data-testid='devbook-search'] h3").TextContent, StringComparison.Ordinal);
@@ -49,14 +54,17 @@ public sealed class DevbookPaneUnifiedSearchTests
     /// <summary>Scenario: Brain only — under the Brain chip only the Brain note is
     /// listed.</summary>
     [Fact]
-    public async Task The_brain_chip_lists_only_the_brain_note()
+    public async Task Brain_only()
     {
+        // Given: a word that occurs in a Brain note and in a chapter of the repository.
         await using var harness = CreateWithDatabases();
 
+        // When
         var component = OpenSearch(harness, harness.Render(harness.RepositoryAlias));
         component.Find("[data-testid='devbook-search-scope-brain']").Click();
         Ask(component, Word);
 
+        // Then
         component.WaitForAssertion(() => Assert.Equal(["brain"], Sources(component)));
         Assert.Equal("work/retro.md#retro", component.Find(".devbook-search__address").TextContent.Trim());
     }
@@ -147,7 +155,51 @@ public sealed class DevbookPaneUnifiedSearchTests
         });
     }
 
-    private static DevbookPaneBrainHarness CreateWithDatabases(bool brainDatabase = true)
+    /// <summary>requirements.md#requirement-a-source-with-no-database-is-named: a
+    /// repository whose database is not built is named, with the reason, after
+    /// the Brain group that answered.</summary>
+    [Fact]
+    public async Task A_repository_with_no_index()
+    {
+        // Given: a configured repository whose devbook database has not been built.
+        await using var harness = CreateWithDatabases(repositoryDatabase: false);
+
+        // When
+        var component = OpenSearch(harness, harness.RenderBrain());
+        Ask(component, Word);
+
+        // Then
+        component.WaitForAssertion(() =>
+        {
+            var unavailable = component.Find("[data-testid='devbook-search-unavailable']");
+            Assert.Contains($"{harness.RepositoryAlias} is not searchable yet", unavailable.TextContent, StringComparison.OrdinalIgnoreCase);
+            Assert.False(string.IsNullOrWhiteSpace(unavailable.QuerySelector(".empty-state__description, p")?.TextContent));
+            Assert.Equal(
+                ["devbook-search-group", "devbook-search-unavailable"],
+                component.FindAll("[data-testid='devbook-search-group'], [data-testid='devbook-search-unavailable']").Select(part => part.GetAttribute("data-testid")));
+        });
+    }
+
+    /// <summary>requirements.md#requirement-a-review-folder-is-not-searched.</summary>
+    [Fact]
+    public async Task A_word_only_a_review_folder_holds()
+    {
+        // Given: the review folder defaults holds the only file that mentions retention.
+        await using var harness = CreateWithDatabases(reviewFolderNote: "# Data\n\nThe retention of old builds is thirty days.\n");
+
+        // When
+        var component = OpenSearch(harness, harness.Render(harness.RepositoryAlias));
+        component.Find($"[data-testid='devbook-search-scope-{harness.RepositoryAlias}']").Click();
+        Ask(component, "retention");
+
+        // Then
+        component.WaitForAssertion(() => Assert.NotNull(component.Find("[data-testid='devbook-search-none']")));
+        Assert.DoesNotContain(
+            component.FindAll(".devbook-search__address"),
+            address => address.TextContent.Trim().StartsWith("defaults/", StringComparison.Ordinal));
+    }
+
+    private static DevbookPaneBrainHarness CreateWithDatabases(bool brainDatabase = true, bool repositoryDatabase = true, string? reviewFolderNote = null)
     {
         var harness = DevbookPaneBrainHarness.Create();
         harness.WriteNote("CONVENTIONS.md", "## Areas\n\n- Work — `work`\n");
@@ -157,8 +209,18 @@ public sealed class DevbookPaneUnifiedSearchTests
         var chapter = Path.Combine(clone, ".arc42", "02-retro.md");
         File.WriteAllText(chapter, $"# Retro\n\nThe {Word} is where the team looks back.\n");
 
+        if (reviewFolderNote is not null)
+        {
+            Directory.CreateDirectory(Path.Combine(clone, "defaults"));
+            File.WriteAllText(Path.Combine(clone, "defaults", "data.md"), reviewFolderNote);
+            Assert.Null(harness.Context.Services.GetRequiredService<GitHubSettingsStore>().AddReviewFolder(harness.RepositoryAlias, "defaults"));
+        }
+
         var ct = TestContext.Current.CancellationToken;
-        Assert.True(DevbookDatabaseBuilder.Build(clone, DevbookDatabaseLocation.ForRepositoryRoot(clone)!, ct));
+        if (repositoryDatabase)
+        {
+            Assert.True(DevbookDatabaseBuilder.Build(clone, DevbookDatabaseLocation.ForRepositoryRoot(clone)!, ct));
+        }
 
         if (brainDatabase)
         {

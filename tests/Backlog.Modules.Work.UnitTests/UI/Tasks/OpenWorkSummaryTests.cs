@@ -93,6 +93,31 @@ public sealed class OpenWorkSummaryTests
         Assert.Equal(expected, pane.Find(Summary).TextContent.Trim());
     }
 
+    /// <summary>Requirement "The open-work total ignores the list's filters",
+    /// .devbook/domain/work/requirements.task.md.</summary>
+    [Fact]
+    public async Task A_tag_pressed()
+    {
+        // Given ten open tasks in the repository scope, three of them tagged review
+        using var host = await TasksPaneHost.CreateAsync("backlog = JSdotNet/Backlog");
+        for (var n = 1; n <= 10; n++)
+        {
+            var tag = n <= 3 ? " `#review`" : string.Empty;
+            await host.WriteEntryAsync($"# Task {n}\n`task` `!ready` `repo:backlog` `effort:1`{tag}\n");
+        }
+        await host.State.SelectAsync(null);
+        var pane = host.Render();
+
+        // When the person presses a tag that three of them carry
+        await pane.FindAll("[data-testid='tag-filter-option']")
+            .Single(chip => chip.TextContent.Contains("review", StringComparison.Ordinal))
+            .ClickAsync(new());
+
+        // Then the total still counts ten
+        Assert.Equal(3, host.State.FilteredRows.Count);
+        Assert.Equal("10", pane.Find(Summary).QuerySelector(".open-work-summary__number")!.TextContent);
+    }
+
     [Fact]
     public async Task Pressing_it_opens_the_report_and_escape_closes_it()
     {

@@ -64,19 +64,23 @@ public class TasksRepositoryScopeTests
     // of the same ordered set, held as the reserved empty value, so the anchor, Ctrl
     // and the remembered order apply to it as they do to a repository.
 
-    /// <summary>Brain alone keeps the rows no repository claims. Without it an entry
-    /// targeting nothing is reachable only by scoping to all repositories and reading
-    /// past everything that does have one.</summary>
+    /// <summary>Requirement "Brain alone shows the tasks with no repository",
+    /// .devbook/domain/work/requirements.task.md. Brain alone keeps the rows no repository
+    /// claims. Without it an entry targeting nothing is reachable only by scoping to all
+    /// repositories and reading past everything that does have one.</summary>
     [Fact]
-    public async Task The_brain_alone_keeps_the_rows_no_repository_claims()
+    public async Task Brain_pressed()
     {
+        // Given tasks with and without a repository
         using var host = await TasksPaneHost.CreateAsync("backlog = JSdotNet/Backlog");
         var piled = await host.WriteEntryAsync("# Buy milk\n`task` `@backlog`\n");
         var targeted = await host.WriteEntryAsync("# Provision the box\n`task` `repo:backlog`\n");
         await host.State.SelectAsync(null);
 
+        // When the person presses Brain alone — the press the header's Brain chip makes
         host.State.SetBrainFilter();
 
+        // Then only the tasks with no repository show
         Assert.True(host.State.BrainInScope);
         Assert.True(host.State.BrainIsAnchor);
         Assert.Equal([BrainScope.Value], host.State.SelectedRepositoryAliases);

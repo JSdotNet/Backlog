@@ -40,6 +40,9 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Backlog.Modules.DevPc.Adapters.UnitTests" />
+    <!-- The pane tests that create a catalog from this machine over a temporary home,
+         through the manifest paths a test points the adapter at. -->
+    <InternalsVisibleTo Include="Backlog.Modules.DevPc.UnitTests" />
   </ItemGroup>
 
 </Project>

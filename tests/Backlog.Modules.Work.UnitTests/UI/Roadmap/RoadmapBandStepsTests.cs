@@ -87,4 +87,30 @@ public sealed class RoadmapBandStepsTests : RoadmapBandHarness
         Assert.Empty(band.FindAll(".roadmap-bar__toggle"));
         Assert.Empty(band.FindAll(".roadmap-step__title"));
     }
+
+    /// <summary>Requirement "The bar fills with the effort done", scenario "Half the
+    /// effort done": the item gathers its tasks from the real backlog through the real
+    /// rollup, as the host composes it.</summary>
+    [Fact]
+    public async Task Half_the_effort_done()
+    {
+        // Given an item gathering a done 4-point task, an open 4-point task and an open
+        // task with no estimate
+        Configure("JSdotNet/Backlog");
+        await Planning.AddItemAsync("Launch", new DateOnly(2026, 1, 5), new DateOnly(2026, 1, 30), repositoryAliases: ["backlog"], tag: "launch", cancellationToken: TestContext.Current.CancellationToken);
+        var written = await TasksTestHost.EntriesFor(Settings).ImportPlanAsync(
+            "# Done\n`task` `+launch` `effort:4` `!done`\n\n# Open\n`task` `+launch` `effort:4`\n\n# Unsized\n`task` `+launch`\n",
+            cancellationToken: TestContext.Current.CancellationToken);
+        Assert.IsNotType<Error>(written.Value);
+        using var context = Context();
+
+        // When the roadmap draws the item
+        var band = Drawn(context);
+
+        // Then its bar is half filled
+        band.WaitForAssertion(() => Assert.Contains("width: 50%", band.Find(".roadmap-bar__fill").GetAttribute("style")));
+
+        // And one unsized step is counted beside it
+        Assert.Equal("1 unestimated", band.Find(".roadmap-bar__unestimated").TextContent);
+    }
 }

@@ -130,20 +130,32 @@ public sealed class GoalsTests : IDisposable
     }
 
     /// <summary>Scenario "Deleting a goal with a plan attached": the goal is gone and what
-    /// it held belongs to no goal, the work itself untouched — the port writes no task.</summary>
+    /// it held belongs to no goal, so an in-progress task shows under No goal; the work
+    /// itself is untouched — the port writes no task.</summary>
     [Fact]
-    public async Task Deleting_a_goal_frees_what_it_held()
+    public async Task Deleting_a_goal_with_a_plan_attached()
     {
+        // Given the goal holds +bank-integration and the task "Credit notes", in progress
         var goal = await CreateAsync();
-        var credit = Guid.NewGuid();
+        _tasks.Tasks.AddRange(Enumerable.Range(0, 3).Select(i => Make.Task($"Entry {i}", i == 0 ? GoalsTaskStatus.Done : GoalsTaskStatus.Ready, plan: "bank-integration")));
+        var credit = Make.Task("Credit notes", GoalsTaskStatus.InProgress, tags: ["invoicing"], pullRequests: [new PullRequestRefDto("JSdotNet/Backlog", "1338")]);
+        _tasks.Tasks.Add(credit);
+        List<GoalsTaskDto> before = [.. _tasks.Tasks];
         await Goals.AttachAsync(goal.Id, GoalItemDto.ForPlan("+bank-integration"), cancellationToken: Cancellation);
-        await Goals.AttachAsync(goal.Id, GoalItemDto.ForTask(credit), cancellationToken: Cancellation);
+        await Goals.AttachAsync(goal.Id, GoalItemDto.ForTask(credit.Id), cancellationToken: Cancellation);
 
-        Assert.IsType<Ok>((await Goals.DeleteAsync(goal.Id, Cancellation)).Value);
+        // When the person deletes the goal and confirms
+        var deleted = await Goals.DeleteAsync(goal.Id, Cancellation);
 
+        // Then the goal is gone, every task of +bank-integration and "Credit notes" are
+        // unchanged, and "Credit notes", in progress, belongs to no goal — No goal lists it
+        Assert.IsType<Ok>(deleted.Value);
         Assert.Equal("work.goal_not_found", Assert.IsType<Error>((await Goals.GetAsync(goal.Id, Cancellation)).Value).Code);
-        Assert.Null(Assert.IsType<Ok<GoalDto?>>((await Goals.FindGoalOfAsync(GoalItemDto.ForTask(credit), Cancellation)).Value).Value);
         Assert.Empty(Assert.IsType<Ok<IReadOnlyList<GoalSummaryDto>>>((await Goals.ListAsync(cancellationToken: Cancellation)).Value).Value);
+        Assert.Equal(before, _tasks.Tasks);
+        Assert.Equal(GoalsTaskStatus.InProgress, _tasks.Tasks.Single(task => task.Id == credit.Id).Status);
+        Assert.Null(Assert.IsType<Ok<GoalDto?>>((await Goals.FindGoalOfAsync(GoalItemDto.ForTask(credit.Id), Cancellation)).Value).Value);
+        Assert.Null(Assert.IsType<Ok<GoalDto?>>((await Goals.FindGoalOfAsync(GoalItemDto.ForPlan("bank-integration"), Cancellation)).Value).Value);
     }
 
     // --- Attaching work to a goal ------------------------------------------------
@@ -239,6 +251,151 @@ public sealed class GoalsTests : IDisposable
 
         Assert.Empty(Assert.IsType<Ok<GoalDto>>(detached.Value).Value.Attachments);
         Assert.Equal(saves + 1, _repository.Saves);
+    }
+
+    /// <summary>Scenario "Detaching a task": the task keeps its status, tags and linked
+    /// pull requests — the port writes no task.</summary>
+    [Fact]
+    public async Task Detaching_a_task()
+    {
+        // Given the goal holds the task "Credit notes", which is in progress
+        var goal = await CreateAsync();
+        var credit = Make.Task("Credit notes", GoalsTaskStatus.InProgress, tags: ["invoicing"], pullRequests: [new PullRequestRefDto("JSdotNet/Backlog", "1338")]);
+        _tasks.Tasks.Add(credit);
+        await Goals.AttachAsync(goal.Id, GoalItemDto.ForTask(credit.Id), cancellationToken: Cancellation);
+
+        // When the person detaches it
+        var detached = await Goals.DetachAsync(goal.Id, GoalItemDto.ForTask(credit.Id), Cancellation);
+
+        // Then "Credit notes" is still in progress with the same tags and linked pull requests
+        Assert.IsType<Ok<GoalDto>>(detached.Value);
+        var after = Assert.Single(_tasks.Tasks);
+        Assert.Equal(GoalsTaskStatus.InProgress, after.Status);
+        Assert.Equal(credit.Tags, after.Tags);
+        Assert.Equal(credit.PullRequests, after.PullRequests);
+    }
+
+    // --- Counting what a goal holds ---------------------------------------------
+
+    private async Task<GoalProgressDto> ProgressAsync(Guid goalId) =>
+        Assert.Single(
+            Assert.IsType<Ok<IReadOnlyList<GoalSummaryDto>>>((await Goals.ListAsync(cancellationToken: Cancellation)).Value).Value,
+            summary => summary.Goal.Id == goalId).Progress;
+
+    private void Plan(string tag, int entries, int done, string repository = "backlog") =>
+        _tasks.Tasks.AddRange(Enumerable.Range(0, entries).Select(i => Make.Task(
+            $"Entry {i}",
+            i < done ? GoalsTaskStatus.Done : GoalsTaskStatus.Ready,
+            plan: tag,
+            repository: repository,
+            completedOn: i < done ? MakeGoal.Today : null)));
+
+    /// <summary>Scenario "A plan of nine entries".</summary>
+    [Fact]
+    public async Task A_plan_of_nine_entries()
+    {
+        // Given the goal holds only +bank-integration, which has 9 entries, 5 of them done
+        var goal = await CreateAsync();
+        Plan("bank-integration", 9, 5);
+        await Goals.AttachAsync(goal.Id, GoalItemDto.ForPlan("+bank-integration"), cancellationToken: Cancellation);
+
+        // When the goal is read
+        var progress = await ProgressAsync(goal.Id);
+
+        // Then its progress is 5/9
+        Assert.Equal((5, 9), (progress.Done, progress.Total));
+    }
+
+    /// <summary>Scenario "An entry filed later".</summary>
+    [Fact]
+    public async Task An_entry_filed_later()
+    {
+        // Given the goal holds +bank-integration at 5/9
+        var goal = await CreateAsync();
+        Plan("bank-integration", 9, 5);
+        await Goals.AttachAsync(goal.Id, GoalItemDto.ForPlan("+bank-integration"), cancellationToken: Cancellation);
+        var before = await ProgressAsync(goal.Id);
+        Assert.Equal((5, 9), (before.Done, before.Total));
+
+        // When a new task is filed under +bank-integration
+        _tasks.Tasks.Add(Make.Task("Statement parser", plan: "bank-integration"));
+
+        // Then the goal's progress reads 5/10
+        var progress = await ProgressAsync(goal.Id);
+        Assert.Equal((5, 10), (progress.Done, progress.Total));
+    }
+
+    /// <summary>Scenario "A task with two pull requests".</summary>
+    [Fact]
+    public async Task A_task_with_two_pull_requests()
+    {
+        // Given the goal holds only the task "Invoice PDF export", which links #1338 and #1340
+        var goal = await CreateAsync();
+        var invoice = Make.Task("Invoice PDF export", GoalsTaskStatus.InProgress, pullRequests: [new PullRequestRefDto("JSdotNet/Backlog", "1338"), new PullRequestRefDto("JSdotNet/Backlog", "1340")]);
+        _tasks.Tasks.Add(invoice);
+        _pulls.Known.Add(new GoalPullRequestDto("JSdotNet/Backlog", "1338", LinkedPullRequestState.Merged, MakeGoal.Today, Checks: null, Approvals: null));
+        _pulls.Known.Add(new GoalPullRequestDto("JSdotNet/Backlog", "1340", LinkedPullRequestState.Open, null, Checks: null, Approvals: null));
+        await Goals.AttachAsync(goal.Id, GoalItemDto.ForTask(invoice.Id), cancellationToken: Cancellation);
+
+        // When the goal is read
+        var progress = await ProgressAsync(goal.Id);
+
+        // Then its total is 1
+        Assert.Equal(1, progress.Total);
+    }
+
+    /// <summary>Scenario "A pull request attached beside its task".</summary>
+    [Fact]
+    public async Task A_pull_request_attached_beside_its_task()
+    {
+        // Given the goal holds the task "Invoice PDF export", which links #1338, and holds #1338 as well
+        var goal = await CreateAsync();
+        var invoice = Make.Task("Invoice PDF export", GoalsTaskStatus.InProgress, pullRequests: [new PullRequestRefDto("JSdotNet/Backlog", "1338")]);
+        _tasks.Tasks.Add(invoice);
+        _pulls.Known.Add(new GoalPullRequestDto("JSdotNet/Backlog", "1338", LinkedPullRequestState.Open, null, Checks: null, Approvals: null));
+        await Goals.AttachAsync(goal.Id, GoalItemDto.ForTask(invoice.Id), cancellationToken: Cancellation);
+        await Goals.AttachAsync(goal.Id, GoalItemDto.ForPullRequest("JSdotNet/Backlog", 1338), cancellationToken: Cancellation);
+
+        // When the goal is read
+        var progress = await ProgressAsync(goal.Id);
+
+        // Then its total is 1
+        Assert.Equal(1, progress.Total);
+    }
+
+    /// <summary>Scenario "A merged pull request".</summary>
+    [Fact]
+    public async Task A_merged_pull_request()
+    {
+        // Given the goal holds only #1352, which is merged
+        var goal = await CreateAsync();
+        _pulls.Known.Add(new GoalPullRequestDto("JSdotNet/Backlog", "1352", LinkedPullRequestState.Merged, MakeGoal.Today, Checks: null, Approvals: null));
+        await Goals.AttachAsync(goal.Id, GoalItemDto.ForPullRequest("JSdotNet/Backlog", 1352), cancellationToken: Cancellation);
+
+        // When the goal is read
+        var progress = await ProgressAsync(goal.Id);
+
+        // Then its progress is 1/1
+        Assert.Equal((1, 1), (progress.Done, progress.Total));
+    }
+
+    /// <summary>Scenario "Attached twice over".</summary>
+    [Fact]
+    public async Task Attached_twice_over()
+    {
+        // Given the goal holds +bank-integration, 9 entries, and also its entry "Customer search by IBAN" as a task
+        var goal = await CreateAsync();
+        Plan("bank-integration", 8, 3);
+        var iban = Make.Task("Customer search by IBAN", GoalsTaskStatus.InProgress, plan: "bank-integration");
+        _tasks.Tasks.Add(iban);
+        await Goals.AttachAsync(goal.Id, GoalItemDto.ForPlan("+bank-integration"), cancellationToken: Cancellation);
+        await Goals.AttachAsync(goal.Id, GoalItemDto.ForTask(iban.Id), cancellationToken: Cancellation);
+
+        // When the goal is read
+        var progress = await ProgressAsync(goal.Id);
+
+        // Then its total is 9
+        Assert.Equal(9, progress.Total);
     }
 
     // --- The list with its counts ------------------------------------------------

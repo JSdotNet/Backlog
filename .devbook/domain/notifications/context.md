@@ -292,6 +292,41 @@ published, pushed to the phone, answered with the answer and its device
 (or acknowledged, for the alert), and closed. **Clear test** closes the test, as does sending a new one. The push row reads *not reported*, because the phone push
 carries no delivery receipt.
 
+On the phone the person reads and answers on the Notifications screen in
+`Backlog.Mobile.UI`, opened from the Notifications tab:
+
+- **Refresh.** It pulls the feed when it opens, when the app comes back to the
+  front, and every 30 seconds while a reply made there waits. It has no refresh button.
+- **The pager.** One waiting item per card, oldest first, with "n / total" and a dot
+  per item. What waits is every open question with no reply on its way, and every
+  open alert. A card shows the kind, severity, age, owner desktop's name, and its
+  presence, an offline owner reading "delivers on wake". Its title opens the detail,
+  which shows any notification, a settled one included.
+- **Answering.** Choice buttons, checkboxes for multiple choice, or a plain-text
+  box. Each box that takes words can be dictated into, one box at a time; listening
+  stops on send or on moving to another notification, words past the length limit
+  are left out with a note, and a phone with no speech recogniser shows the control
+  unavailable. A reply or a Dismiss leaves through the device outbox as a
+  `notification-reply` entry. The verdict reads "Answered from this phone",
+  "Answered elsewhere" with the winning answer, the owner's reason with the
+  controls back, or "Acknowledged on this phone" / "Acknowledged elsewhere".
+- **Presence.** The owner pushes each open question again every 10 minutes; a
+  phone that has heard nothing from it for 15 minutes reads it as offline.
+- **Filters.** From and Repository sit behind a filter button at the start of the
+  pager's row. From uses the centre's rule; Repository reads the repository the
+  owner published, and **Brain**. Both start at All, and a filter that leaves
+  nothing shows an empty state with **Clear filters**.
+- **The tray.** An Android push for each published or changed notification shows its
+  title and summary; the presence re-push sends none. A single-choice question of
+  up to three choices gets one action per choice, an open-answer-only question an
+  inline reply, and choices with an open answer, up to two choices, both. Anything
+  else, the Personal Validation question and `answerOn: owner` included, gets no
+  actions and a tap opens it in the app. A settled notification leaves the tray;
+  swiping an alert away clears only the tray. The phone registers for the push once
+  paired, and again when Firebase hands it a new token.
+
+Another desktop acknowledges an alert from its centre's Acknowledge.
+
 ## Over MCP
 
 Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) (local ADRs 0012, 0073 §6).
@@ -366,6 +401,34 @@ contract, as an open host service.
   implements over Repositories' `IPullRequests` (local ADR 0042). A choice's text reaches
   the handler with the answer. Closing by subject also closes the MCP tools'
   notifications about a session.
+- **Sessions, the validation question.** Its body opens with up to six screenshots
+  from every stage's evidence, newest report first, each a `png`, `jpeg` or `webp` of
+  at most 5 MB; the handoff follows, so cutting a long body drops no image. The
+  desktop uploads them after the stage reports and pushes the question once they
+  are up. The phone checks each against the hash the question lists and shows the
+  file name for one it cannot fetch, that does not match, or is over 30 days old;
+  the same bytes show once, and another desktop shows file names. Dismiss is drawn
+  as a small text action after the buttons. `get_run` returns the choice that
+  answered and the follow-up entry's id, so an orchestrator tells Reject from
+  Revise; an older build's open-text answer records as Revise. The follow-up is a
+  task, not a session request (local ADR 0038 §1), and an attended `execute-plan`
+  runs it once the gated entry lands.
+- **Sessions, schedules and loops.** Alerts come from "Backlog · <repository> ·
+  Schedules" (Open run, Open Schedules) and "Backlog · Sessions" (Open Sessions,
+  Acknowledge), per local ADR 0051. One closes when the run's session is archived,
+  a missed schedule's run starts, the loop checks in again, or, for Failed, a later
+  run finishes Review ready. An alert the `sessions` flag closed is raised again when
+  the flag comes back on while its cause holds.
+- **Work, spec-manager.** A signed-in desktop follows the installation's
+  notification stream, pulling on each change, every five minutes besides, and every
+  two minutes while the stream is down. The answer goes back to spec-manager; an
+  alert says so when the product takes no answers from a connected app or someone
+  answered first, and while signed out the answer waits. A question that reaches the
+  person again is asked under an id every desktop that held it derives alike; one
+  answered here does not come back. Other notifications arrive as alerts, a mention
+  as a warning and the rest info, and one read there closes as "Read in
+  spec-manager". spec-manager also pushes each question to a subscribed phone; the
+  product's card says how to switch that off.
 - **MCP server, publishing.** `notify` and `ask` publish keyed by the call. A
   notification is about the calling session (`sessions` / `session` / its id) when
   the caller names one; otherwise a question is about itself (`mcp` / `ask` / the

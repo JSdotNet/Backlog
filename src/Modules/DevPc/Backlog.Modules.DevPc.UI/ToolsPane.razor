@@ -1652,6 +1652,10 @@
 
     private bool _toolsLoading;
     private string? _toolMessage;
+
+    /// <summary>Whether the last read of the catalog threw, so an edit that keeps its
+    /// own message does not cover the reason the read failed.</summary>
+    private bool _lastReadFailed;
     private string? _toolActionKey;
     private bool _commandsShown;
     private IReadOnlyList<DevToolInfo> _tools = [];
@@ -2207,10 +2211,12 @@
             _canEditCatalog = catalog.CanEditCatalog;
             _commands = catalog.Commands;
             _checkedAt = Time.GetUtcNow();
+            _lastReadFailed = false;
         }
         catch (Exception ex)
         {
             _toolMessage = $"Tools could not be checked: {ex.Message}";
+            _lastReadFailed = true;
         }
         finally
         {
@@ -2368,8 +2374,11 @@
 
     /// <summary>"Create from this machine": the catalog written already holds what
     /// the hosts here have installed, so the first check shows the machine as it
-    /// is rather than an empty list to fill by hand.</summary>
-    private Task CreateCatalogAsync() => RunCatalogEditAsync(CreateKey, () => DevTools.CreateCatalogFromMachineAsync());
+    /// is rather than an empty list to fill by hand. Its own message is kept over the
+    /// re-read's "showing tools" line: the counts and what was left out of the
+    /// catalog (dev-pc-management requirements, "Creating a catalog from this machine says what
+    /// it left out") are said once, here, and nowhere else.</summary>
+    private Task CreateCatalogAsync() => RunCatalogEditAsync(CreateKey, () => DevTools.CreateCatalogFromMachineAsync(), keepMessage: true);
 
     /// <summary>"Add tools one at a time": the catalog the add form writes into
     /// has to exist first, so this writes it and then opens the form — the port's
@@ -2846,7 +2855,10 @@
     /// line, which is the one moment that line is worth less than what it
     /// overwrites.</para>
     /// </summary>
-    private async Task<bool> RunCatalogEditAsync(string busyKey, Func<Task<DevToolActionResult>> edit)
+    /// <param name="keepMessage">Whether the edit's own answer stays on the status line
+    /// after a re-read that worked — for an edit whose answer carries more than "done".
+    /// A re-read that failed still says so instead.</param>
+    private async Task<bool> RunCatalogEditAsync(string busyKey, Func<Task<DevToolActionResult>> edit, bool keepMessage = false)
     {
         _toolActionKey = busyKey;
         try
@@ -2860,6 +2872,11 @@
             }
 
             await RefreshToolsAsync();
+            if (keepMessage && !_lastReadFailed)
+            {
+                _toolMessage = result.Message;
+            }
+
             return true;
         }
         finally

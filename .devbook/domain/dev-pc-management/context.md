@@ -16,6 +16,8 @@ Dev PC Management supports multiple development PCs from a single interface:
   [tool catalog](features.md#copilot-tool-catalog) declares;
 - trigger remote updates.
 
+It has no journey: the backlog works without it, an optional area, and an end-to-end run cannot wake or update a real machine, so its requirements are proved below the end-to-end level.
+
 Outside it: which agent ran on a machine, where, and for how long. That is
 [Sessions](../sessions/domain.session-log.md#session-log)' question. "Which agent worked
 where" is a different question in a different language from "how is this PC
@@ -38,6 +40,20 @@ says this machine should have:
 - Claude plugin marketplaces;
 - MCP servers;
 - the applications and checks the setup guide asks for.
+
+A plugin is installed by its host CLI, Copilot's or Claude's, and a marketplace
+before any Claude plugin from it. An MCP server is a .NET tool or a command plus
+its registration. An application is a winget package, a VS Code extension, a
+command or a manual check. A repository's own technologies and their ratings are
+its devbook `tech/` folder, not the catalog.
+
+Create from this machine reads the hosts' own manifests and switches each entry
+on or off as its host has it. It takes every Copilot plugin with a source to
+install it from, every Claude plugin installed for the user (one entry for a
+plugin both hosts have), every Claude marketplace, and every MCP server
+registered with Claude or Claude Desktop. It leaves out applications, plugins
+installed for one project, and Copilot's own MCP servers. The web harness reads
+no host's manifests, so there it writes the empty catalog and says so.
 
 The flag is on by default and marked `DEV`. The settings screen lists it
 from the feature catalog in `AppFeatures.cs`, and a person's choice is kept in

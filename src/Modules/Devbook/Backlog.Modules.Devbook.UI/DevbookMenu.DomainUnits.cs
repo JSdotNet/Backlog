@@ -48,6 +48,52 @@ public sealed partial class DevbookMenu
         ("model", "Model")
     ];
 
+    /// <summary>The kinds a context is read by with the Behaviour view on
+    /// (<c>.devbook/domain/devbook/context.md#behaviour-view</c>): Features and
+    /// Requirements fold into one Behaviour row, in the Features position.</summary>
+    private static readonly (string Prefix, string Label)[] BehaviourUnitKinds =
+    [
+        ("domain", "Domain"),
+        ("actors", "Actors"),
+        (BehaviourKind, "Behaviour"),
+        ("skills", "Skills"),
+        ("model", "Model")
+    ];
+
+    /// <summary>The kinds the Behaviour row stands for.</summary>
+    private static readonly string[] BehaviourKinds = ["features", "requirements"];
+
+    private const string BehaviourKind = "behaviour";
+
+    /// <summary>The last segment of a context's Behaviour row path. The row has no
+    /// file behind it, so its path is made up — <c>tasks/@behaviour</c> — and no
+    /// devbook file or folder name starts with <c>@</c>, so it is none the context
+    /// holds.</summary>
+    public const string BehaviourRowName = "@behaviour";
+
+    /// <summary>The Behaviour row's path for a context: <c>tasks/@behaviour</c>.</summary>
+    public static string BehaviourRowPath(string context) => $"{context.TrimEnd('/')}/{BehaviourRowName}";
+
+    /// <summary>Whether a Domain path is a context's Behaviour row.</summary>
+    public static bool IsBehaviourRowPath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return false;
+
+        var normalized = path.Replace('\\', '/').Trim('/');
+        var slash = normalized.LastIndexOf('/');
+        return slash > 0 && string.Equals(normalized[(slash + 1)..], BehaviourRowName, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>The context a Behaviour row path is in: <c>tasks</c> for
+    /// <c>tasks/@behaviour</c>; null for any other path.</summary>
+    public static string? BehaviourRowContext(string? path) =>
+        IsBehaviourRowPath(path) ? path!.Replace('\\', '/').Trim('/')[..^(BehaviourRowName.Length + 1)] : null;
+
+    /// <summary>Whether a file stem is of a kind: the kind's own file, or a split of it.</summary>
+    private static bool IsOfKind(string stem, string kind) =>
+        string.Equals(stem, kind, StringComparison.OrdinalIgnoreCase)
+        || stem.StartsWith(kind + ".", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Whether <paramref name="directory"/> is a bounded context: a
     /// directory directly under the Domain folder.</summary>
     private static bool IsBoundedContextDirectory(string root, string directory) =>
@@ -73,7 +119,8 @@ public sealed partial class DevbookMenu
         string areaKey,
         DevbookMenuOutline outline,
         List<(string DiskPath, DevbookMenuNode Node)> directories,
-        List<(string DiskPath, DevbookMenuNode Node)> files)
+        List<(string DiskPath, DevbookMenuNode Node)> files,
+        bool behaviourView)
     {
         var relativeDirectory = RelativeDirectory(root, directory);
         var listed = files.Where(file => !ShowsOnAnotherPage(Path.GetFileName(file.DiskPath))).ToList();
@@ -85,11 +132,23 @@ public sealed partial class DevbookMenu
         var units = new List<DevbookMenuNode>();
         var claimed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var (prefix, label) in DomainUnitKinds)
+        foreach (var (prefix, label) in behaviourView ? BehaviourUnitKinds : DomainUnitKinds)
         {
+            // One row for every features and requirements file, split or not: the
+            // page reads them all, so the row has no children and counts none.
+            if (prefix == BehaviourKind)
+            {
+                var behaviour = byStem.Keys.Where(stem => BehaviourKinds.Any(kind => IsOfKind(stem, kind))).ToList();
+                if (behaviour.Count == 0) continue;
+
+                claimed.UnionWith(behaviour);
+                var rowPath = BehaviourRowPath(RelativePath(root, directory));
+                units.Add(new DevbookMenuNode(rowPath.ToLowerInvariant(), label, rowPath, DevbookMenuNodeKind.File, areaKey, [], true));
+                continue;
+            }
+
             var stems = byStem.Keys
-                .Where(stem => string.Equals(stem, prefix, StringComparison.OrdinalIgnoreCase)
-                    || stem.StartsWith(prefix + ".", StringComparison.OrdinalIgnoreCase))
+                .Where(stem => IsOfKind(stem, prefix))
                 .ToList();
             if (stems.Count == 0) continue;
 
@@ -172,9 +231,11 @@ public sealed partial class DevbookMenu
     /// The rows a Domain path is shown on when the menu lists by unit and the path
     /// has no row of its own, nearest first: an invariants subpage on its domain
     /// page (<c>tasks/domain.order.invariants.md</c> on <c>tasks/domain.order.md</c>),
-    /// <c>dependencies.md</c> on its context's row. Empty for any other path. A
-    /// reference into one of those files, or a selection made under the flat list,
-    /// lands on the page it shows on rather than nowhere.
+    /// <c>dependencies.md</c> on its context's row, and a features or requirements
+    /// file on its context's Behaviour row — the host the pane looks for only when
+    /// the file draws no row, which is while the Behaviour view is on. Empty for any
+    /// other path. A reference into one of those files, or a selection made under
+    /// the flat list, lands on the page it shows on rather than nowhere.
     /// </summary>
     public static IReadOnlyList<string> DomainUnitHosts(string relativePath)
     {
@@ -192,8 +253,10 @@ public sealed partial class DevbookMenu
             return [context + "/" + name[..^".invariants.md".Length] + ".md"];
         }
 
-        return string.Equals(name, "dependencies.md", StringComparison.OrdinalIgnoreCase)
-            ? [context + "/context.md", context]
+        if (string.Equals(name, "dependencies.md", StringComparison.OrdinalIgnoreCase)) return [context + "/context.md", context];
+
+        return name.EndsWith(".md", StringComparison.OrdinalIgnoreCase) && BehaviourKinds.Any(kind => IsOfKind(name[..^".md".Length], kind))
+            ? [BehaviourRowPath(context)]
             : [];
     }
 

@@ -48,6 +48,25 @@
         </div>
     </Story>
 
+    <Story Name="A stage list"
+           Description="The run detail's stage list as the Sessions pane draws it: a stage's mode chip, then its model and the effort chip the run recorded. One stage of each mode, told apart by shape. Scope recorded no effort and Personal Validation runs no model, so neither wears an effort chip, not even an empty one."
+           Code="@StageListCode">
+        <div class="sb-stack" data-testid="stage-list">
+            @foreach (var stage in StageList)
+            {
+                <div class="sb-row" data-testid="@($"stage-list-{stage.Id}")">
+                    <span class="sb-label">@stage.Name</span>
+                    <ModeChip Mode="@stage.Mode" TestId="@($"stage-list-{stage.Id}-mode")" />
+                    @if (stage.Model is { } model)
+                    {
+                        <span>@model</span>
+                    }
+                    <EffortChip Effort="@stage.Effort" TestId="@($"stage-list-{stage.Id}-effort")" />
+                </div>
+            }
+        </div>
+    </Story>
+
     <Story Name="On a session row"
            Description="How the Sessions pane composes them on a row's second and third lines: the model with its effort chip after it, then the run's strip and summary. The row itself — the pressable card, the repository edge, the detail panel beside the list — is the pane's own markup and is reviewed in the running application."
            Code="@RowCode">
@@ -103,6 +122,21 @@
             .Select((step, index) => index == 2 ? step with { Tone = FlowStepTone.Skipped, Status = "Skipped" } : step)];
 
     private static readonly IReadOnlyList<FlowStep> NoSteps = [];
+
+    /// <summary>One stage of each mode; Scope recorded no effort and the gate runs no model.</summary>
+    private static readonly (string Id, string Name, string Mode, string? Model, string? Effort)[] StageList =
+    [
+        ("scope", "Scope", "inline", "Opus 5.5", null),
+        ("implement", "Implement", "delegate", "Sonnet 5", "high"),
+        ("review", "Review", "fork", "Opus 5.5", "xhigh"),
+        ("validation", "Personal Validation", "gate", null, null)
+    ];
+
+    private const string StageListCode = """
+        <ModeChip Mode="@stage.Mode" />
+        <span>@stage.Model</span>
+        <EffortChip Effort="@stage.Effort" />   @* none recorded draws nothing *@
+        """;
 
     private const string FailedSummary = "flow-code · Build & Test failed";
 

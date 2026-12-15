@@ -121,6 +121,7 @@ carries an outline.
 
 ```meta
 type: requirement
+tests: [e2e:dotnet:Backlog.EndToEndTests.StageChipsTests.Effort_not_recorded, e2e:dotnet:Backlog.EndToEndTests.StageChipsTests.Effort_recorded]
 ```
 
 A stage SHALL show an effort chip only when the run recorded an effort for it.
@@ -192,6 +193,7 @@ at 3.45:1.
 
 ```meta
 type: requirement
+tests: [e2e:dotnet:Backlog.EndToEndTests.StageChipsTests.Modes_compared_without_colour, e2e:dotnet:Backlog.EndToEndTests.StageChipsTests.Mode_named_for_assistive_technology]
 ```
 
 Each of the four mode chips SHALL have a shape no other mode chip has, so a mode

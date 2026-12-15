@@ -2,6 +2,7 @@ using System.Globalization;
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Features.DeleteTask;
 using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
 using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Changes;
@@ -163,6 +164,27 @@ public sealed class RecurringTaskTests
 
         Assert.Null(again.SpawnedOccurrenceId);
         Assert.Equal(2, store.Entries.Count);
+    }
+
+    /// <summary>Requirement "A deleted successor is not spawned again",
+    /// .devbook/domain/work/requirements.task.md.</summary>
+    [Fact]
+    public async Task The_person_stops_a_repeat()
+    {
+        // Given a weekly task whose next occurrence the person deleted
+        var store = new InMemoryTaskRepository();
+        var id = await Save(store, null, Text(Open));
+        await Save(store, id, Text(Ticked));
+        var successor = store.Successor(id);
+        await new DeleteTaskCommandHandler(store).Handle(new DeleteTaskCommand(successor.Id), TestContext.Current.CancellationToken);
+
+        // When the person unticks the weekly task and ticks it off again
+        await Save(store, id, Text(Open));
+        var again = await SaveResult(store, id, Text(Ticked));
+
+        // Then no next occurrence comes back
+        Assert.Null(again.SpawnedOccurrenceId);
+        Assert.DoesNotContain(store.Entries.Values, entry => entry.Id != id && entry.DeletedAt is null);
     }
 
     [Fact]

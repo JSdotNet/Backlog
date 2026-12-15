@@ -62,61 +62,61 @@ related: [".devbook/design/design-principles.md#keyboard-first", ".devbook/desig
 Intentional modal focus traps that release on close are the one exception to
 *Full operability*. Composite widgets are menus, tabs, lists and the slash menu.
 
-### Sync Direction Arrow Pad
+### Sync Direction Picker
 
 ```meta
 related: [".devbook/domain/devbook/features.md#sync-verdicts-beside-a-chapter", ".devbook/design/accessibility.md#target-sizes-and-text"]
 ```
 
-The editable `sync` direction of a devbook block is an arrow pad: four keys
-around a centre naming the direction in force, each key where its arrow points.
-The pad is one roving tab stop. Tab reaches the key for what the block states,
-or the centre when it states `sync`, `off` or nothing. The next Tab leaves the pad.
+The editable `sync` direction of a devbook file is a picker: one badge-sized
+button naming the direction in force. Enter or Space opens a menu of the five
+directions, and `inherit` when the file states one. With the focus on the button,
+an arrow states a direction without opening the menu, and the focus stays put.
 
-| Key | States | Announced as |
-|---|---|---|
-| ArrowUp | `report` | "Report (↑)" |
-| ArrowLeft | `pull` | "Pull (←)" |
-| ArrowRight | `push` | "Push (→)" |
-| ArrowDown | nothing — the block inherits | "Inherit (↓)" |
-| Enter / Space on the centre | opens a menu: `sync`, `off`, and `inherit` when the block states a direction | — |
+| Key | States |
+|---|---|
+| ArrowUp | `report` |
+| ArrowLeft | `pull` |
+| ArrowRight | `push` |
+| ArrowDown | nothing — the file inherits |
 
-- The arrows work from any part of the pad and take the focus, and the tab
-  stop, to the key they reached.
 - A held arrow states once: repeats are ignored, because each change writes a
   file.
-- An arrow held with Alt, Ctrl, Meta or Shift is not the pad's and passes
+- An arrow held with Alt, Ctrl, Meta or Shift is not the picker's and passes
   through untouched. Alt+ArrowLeft stays the browser's Back.
-- Each key carries `aria-keyshortcuts` and `aria-pressed`; the pad is
-  `role="group"` named by its label.
+- An arrow naming what the file already states raises nothing.
+- The button carries `aria-keyshortcuts` and names its arrows in its title. A
+  focused button's new name is rarely read out, so a polite live region
+  announces each change.
 
 ### Requirement: Sync direction by arrow key
 
 ```meta
 type: requirement
+tests: [e2e:dotnet:Backlog.EndToEndTests.SyncDirectionKeysTests.An_arrow_states_its_direction, e2e:dotnet:Backlog.EndToEndTests.SyncDirectionKeysTests.A_held_arrow_states_once, e2e:dotnet:Backlog.EndToEndTests.SyncDirectionKeysTests.A_modified_arrow_is_not_the_picker_s]
 ```
 
-The sync arrow pad SHALL state a direction from its arrow key once per press,
-and SHALL leave a repeated or modified arrow alone.
+The sync direction picker SHALL state a direction from its arrow key once per
+press, and SHALL leave a repeated or modified arrow alone.
 
 #### Scenario: An arrow states its direction
 
-- **Given** a block that states no direction and the pad's centre has focus
+- **Given** a file that states no direction and the picker has focus
 - **When** the person presses ArrowRight
-- **Then** the block states `push`
-- **And** the focus and the tab stop move to the right key
+- **Then** the file states `push`
+- **And** the focus stays on the picker
 
 #### Scenario: A held arrow states once
 
-- **Given** the pad has focus
+- **Given** the picker has focus
 - **When** the person holds ArrowUp until it repeats
-- **Then** the block states `report` once
+- **Then** the file states `report` once
 
-#### Scenario: A modified arrow is not the pad's
+#### Scenario: A modified arrow is not the picker's
 
-- **Given** the pad has focus
+- **Given** the picker has focus
 - **When** the person presses Alt+ArrowLeft
-- **Then** the block's direction is unchanged
+- **Then** the file's direction is unchanged
 
 ### Roving Button Groups
 
@@ -258,20 +258,16 @@ related: [".devbook/design/typography-and-layout.md#iconography", ".devbook/desi
 The target minimum includes icon-only buttons and drag handles. Scale tokens let
 OS and browser font-size and zoom settings take effect.
 
-**Exception — the sync direction arrow pad.** Its four keys are 24 × 24 px
-(1.5rem, WCAG 2.2's 2.5.8 AA minimum), not 44 × 44 px. Each key's hit area
-reaches a further `spacing-sm` outward in the direction of its arrow. It never
-reaches inward or sideways, so a loose press on one key cannot land on the
-centre or a neighbour.
+**Exception — the sync direction picker.** It is a badge-sized button, below
+44 × 44 px.
 
-- **Why:** the pad is an inline control beside a block's status, and three rows
-  of 44 px keys would stand far taller than the heading the pad sits on.
+- **Why:** the picker is an inline control beside a file's status, and a 44 px
+  button would stand far taller than the heading it sits on.
 - **Bounds:**
   - Every direction stays reachable without a pointer, per
-    `#sync-direction-arrow-pad`, and `sync` and `off` through the centre's menu.
-  - The centre is a badge-sized button, and the same exception covers it.
-  - The exception covers this pad only. Any other control below 44 × 44 px needs
-    its own exception here.
+    `#sync-direction-picker`: the arrows, and the menu Enter or Space opens.
+  - The exception covers this picker only. Any other control below 44 × 44 px
+    needs its own exception here.
 
 **Exception — the dots on the Technology Clusters map.** On All layers each
 technology is a dot button that opens its layer on it. A dot's press area is its

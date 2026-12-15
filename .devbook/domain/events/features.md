@@ -23,14 +23,11 @@ link what it produced. The pane's left column holds the [Events map](#events-map
 above a list of the events by date, and picking an event opens it in the editor.
 
 The list keeps [Upcoming, then Past, by date](requirements.md#requirement-the-pane-lists-events-by-date-upcoming-then-past),
-whatever an event's state: a Skipped one keeps its date, and one marked Attended
-before its last day is still Upcoming. Each row's mark
-shows the state's tone, and an upcoming event on the map also shows its
-[Map number](domain.md#map-number).
+whatever an event's state. Each row's mark shows the state's tone, and an upcoming
+event on the map also shows its [Map number](domain.md#map-number).
 
 [An event added or changed elsewhere shows in an open pane](requirements.md#requirement-an-open-pane-shows-a-change-made-elsewhere),
-in the main window and in a popped-out one: over MCP, through the To Event route, or
-in another window.
+popped out or not: over MCP, through the To Event route, or in another window.
 
 ### Adding an event
 
@@ -47,7 +44,7 @@ and the event's own page can disagree.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/events/domain.md#map-point, .devbook/domain/events/domain.md#address, .devbook/domain/events/requirements.md#requirement-upcoming-events-on-the-map-are-numbered-in-date-order, .devbook/arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md]
+related: [.devbook/domain/events/domain.md#map-point, .devbook/domain/events/domain.md#address, .devbook/domain/events/domain.md#address-lookup, .devbook/domain/events/requirements.md#requirement-upcoming-events-on-the-map-are-numbered-in-date-order, .devbook/domain/events/requirements.md#requirement-a-numbered-event-out-of-view-shows-on-the-maps-edge, .devbook/domain/events/requirements.md#requirement-the-venue-field-says-where-the-event-is-on-the-map, .devbook/domain/events/requirements.md#requirement-an-address-is-geocoded-once-when-it-is-saved, .devbook/domain/events/requirements.md#requirement-the-map-says-when-it-is-offline, .devbook/domain/events/requirements.md#requirement-the-maps-place-in-the-pane-lasts-for-the-session, .devbook/arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md]
 ```
 
 ```mermaid
@@ -61,74 +58,39 @@ flowchart LR
     Point --> Draw["The map draws a pin from the stored point"]
 ```
 
-A map of where the events are, above the list. The map reads the
-[Map Point](domain.md#map-point) stored on each event. It uses online map tiles,
-so it needs a connection, and [says so when offline](requirements.md#requirement-the-map-says-when-it-is-offline). Sending the address and the
-map's view to third parties is [the online map decision](../../arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md).
-
-**Pins.** Each event with a point and a state other than Skipped has a pin. An
-upcoming event's pin carries its [Map number](domain.md#map-number), the same as
-its row, so the numbers follow the dates. A past event's pin is grey and
-unnumbered. A numbered event out of view [shows on the map's edge](requirements.md#requirement-a-numbered-event-out-of-view-shows-on-the-maps-edge).
-
-**Picking.** [Picking a pin or a row selects the event in both](requirements.md#requirement-picking-a-pin-or-a-row-selects-the-event-in-both).
-The legend names the tones in words: Going, Spotted or considering, Past.
-
-**Not on the map.** A row says why its event has no pin: *Online*, *No venue
-yet* for an event with no address, *Address not found*, or *Address not looked
-up yet*. Not found means the
-geocoder looked and found nothing; not looked up yet means it was never asked,
-because the app was offline, had no map key, or the call failed. The editor's
-venue field says the same, or gives the event's number when it is on the map,
-and offers *Look up now* for an address not looked up yet or not found. Nothing retries in the
-background: the next save, *Look up now*, or the person first saving the map key
-looks it up.
-
-The person can hide the map and resize it against the list. Whether it shows,
-its height and its zoom last for the session only.
+A map of where the events are, above the list, so the person sees what comes next
+and where. An upcoming event's [Map number](domain.md#map-number) shows on
+[its pin and its row](requirements.md#requirement-upcoming-events-on-the-map-are-numbered-in-date-order),
+and [picking either selects both](requirements.md#requirement-picking-a-pin-or-a-row-selects-the-event-in-both).
+[A row says why its event has no pin](requirements.md#requirement-an-event-off-the-map-says-why),
+and the editor offers to look its address up again.
 
 ### Add an event over MCP
 
 ```meta
 type: sub-feature
 depends-on: [.devbook/domain/events/features.md#adding-an-event]
-related: [.devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md, .devbook/domain/events/requirements.md#requirement-an-assistant-adds-an-event-in-one-write, .devbook/domain/events/requirements.md#requirement-the-mcp-tool-is-withdrawn-while-the-area-is-off, .devbook/domain/inbox/features.md#work-the-queue-over-mcp]
+related: [.devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md, .devbook/domain/events/requirements.md#requirement-an-assistant-adds-an-event-in-one-write, .devbook/domain/events/requirements.md#requirement-the-mcp-tool-is-withdrawn-while-the-area-is-off, .devbook/domain/inbox/features.md#work-the-queue-over-mcp, .devbook/domain/events/context.md#over-mcp]
 tests: [unit:dotnet:Backlog.Modules.Events.Adapters.UnitTests.Mcp.EventToolsTests, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests, integration:dotnet:Backlog.HostComposition.UnitTests.McpServerCompositionTests.An_event_added_over_mcp_reaches_an_events_pane_open_in_another_scope]
 ```
 
 Let an assistant add an event it hears of, such as a conference named in a mail,
-without opening the pane. The app's MCP server carries one Events tool,
-`add_knowledge_event`, behind the [Events area](context.md#events-area) flag. It
-does what [Adding an event](#adding-an-event) does, [in one write](requirements.md#requirement-an-assistant-adds-an-event-in-one-write).
-
-Only the title is required. The call may also name the series, the start and end
-in ISO 8601, online or a venue, the link, what to learn, the ticket state and the
-cost. A series name joins the series of that name, whatever its case, and an unknown
-name starts one. The tool answers the new event's id, title, state, series and dates.
-Calling it twice adds two events.
-
-A rule the pane would refuse is refused with its code, and nothing is written: no
-event and no series. So is a name two series share, a date that is not ISO 8601,
-and an unknown ticket word. A time with no offset takes this desktop's offset for
-that day, as the pane does.
+without the person opening the pane. It adds what [Adding an event](#adding-an-event)
+adds, [in one write](requirements.md#requirement-an-assistant-adds-an-event-in-one-write),
+while the [Events area](context.md#events-area) is on.
 
 ### Deciding on an event
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/events/domain.md#knowledge-event-state]
+related: [.devbook/domain/events/domain.md#knowledge-event-state, .devbook/domain/events/requirements.md#requirement-an-event-moves-forward-and-may-skip-states, .devbook/domain/events/requirements.md#requirement-skipping-asks-why, .devbook/domain/events/requirements.md#requirement-emptying-a-costs-currency-keeps-the-cost, .devbook/domain/events/domain.invariants.md#invariant-a-cost-is-not-negative-and-names-its-currency]
 ```
 
-The person moves an event forward as they decide: Considering, Going, Attended,
-Harvested. A move may skip states, so a dotNET Friday afternoon goes from Spotted
-straight to Going. A Spotted, Considering or Going event can be Skipped, and the
-pane asks why. A Going one is Skipped when it is called off or the person gives up
-the ticket.
-
-While deciding, the person records what they want to learn, the key dates, the
-ticket state and the cost. They also record the place: online, or a venue name
-and its address, which puts the event on the [Events map](#events-map). A cost needs its currency: emptying the currency of a saved
-cost keeps the cost as it was, and the field says a currency is needed.
+The person [moves an event forward](requirements.md#requirement-an-event-moves-forward-and-may-skip-states)
+as they decide: Considering, Going, Attended, Harvested, skipping states at will.
+[A Spotted, Considering or Going event can be Skipped](requirements.md#requirement-skipping-asks-why),
+with a reason. Along the way they record what they want to learn, key dates, ticket,
+cost and place, which puts it on the [map](#events-map).
 
 ### Removing an event
 
@@ -137,14 +99,10 @@ type: sub-feature
 related: [.devbook/domain/events/requirements.md#requirement-an-event-added-by-mistake-can-be-removed, .devbook/domain/events/domain.invariants.md#invariant-only-an-event-with-no-harvest-task-is-removed]
 ```
 
-The person removes an event added by mistake, such as a second copy of an item
-routed To Event twice, once they confirm. The pane offers no remove for an event
-with a harvest task, because its harvest is worth keeping. A Going one that was
-called off is Skipped instead.
-
-[Removing takes nothing with it](requirements.md#requirement-an-event-added-by-mistake-can-be-removed), and
-the series stays too. A removed event cannot be brought back
-in the first version.
+The person [removes an event added by mistake](requirements.md#requirement-an-event-added-by-mistake-can-be-removed),
+such as a second copy of an item routed To Event twice, once they confirm; its tasks,
+notes and series stay. An event with a harvest task stays, because its harvest is
+worth keeping, and a Going one that was called off is Skipped instead.
 
 ### Event series
 
@@ -161,26 +119,20 @@ editions.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/events/domain.md#note-link, .devbook/domain/brain/domain.md#knowledge-note]
+related: [.devbook/domain/events/domain.md#note-link, .devbook/domain/brain/domain.md#knowledge-note, .devbook/domain/events/requirements.md#requirement-a-linked-note-opens-where-it-lives, .devbook/domain/events/requirements.md#requirement-the-note-picker-narrows-to-what-is-typed, .devbook/domain/events/requirements.md#requirement-a-moved-brain-note-shows-as-missing, .devbook/domain/events/domain.invariants.md#invariant-a-note-or-task-is-linked-once, .devbook/domain/events/domain.invariants.md#invariant-a-verdict-waits-for-the-event]
 ```
 
-The person links Brain notes holding the takeaways, and Talk notes taken on the
-phone. Each link opens its note: a Brain note in the Devbook on the Brain side, a
-Talk note in the Inbox, in the list it is filed in. A host with no Inbox shows a Talk note without the jump. A Talk note
-is linked from the Inbox only until the event is harvested, which files it into the
-Brain ([Harvest task](#harvest-task)). The note picker narrows its
-list to the notes whose title or path holds what is typed. A Brain path names one
-note whatever its case, and with or without `./`, so a note is never linked twice. A
-Brain note no longer at its path shows as missing, and the person can link it again.
-A wrong link can be removed. Once the event is Attended, the person writes the
-verdict.
+The person links the Brain notes holding the takeaways and the Talk notes taken on
+the phone, so the event leads to what it produced. [Each link opens its note](requirements.md#requirement-a-linked-note-opens-where-it-lives),
+a wrong one can be removed, and [a moved Brain note shows as missing](requirements.md#requirement-a-moved-brain-note-shows-as-missing).
+Once the event is Attended, the person writes the [verdict](domain.md#verdict).
 
 ## To Event route
 
 ```meta
 type: feature
 feature-flag: .devbook/domain/events/context.md#events-area
-related: [.devbook/domain/events/requirements.md#to-event-route, .devbook/domain/inbox/features.md#route-to-event, .devbook/domain/capture/features.md#event-page-monitor]
+related: [.devbook/domain/events/requirements.md#to-event-route, .devbook/domain/inbox/features.md#route-to-event, .devbook/domain/capture/features.md#event-page-monitor, .devbook/domain/events/requirements.md#requirement-a-found-date-that-breaks-a-rule-does-not-stop-the-route, .devbook/domain/events/context.md#interfaces]
 tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.SpotKnowledgeEventTests, unit:dotnet:Backlog.Modules.Events.UnitTests.EventsModuleRegistrationTests.The_published_contract_resolves_over_the_hosts_repositories]
 ```
 
@@ -188,13 +140,8 @@ Discovery runs through the Inbox. A capture source in Capture reads the event
 pages it watches and brings each new edition into the Inbox as an item. In triage
 the person routes it **To Event**, and Events makes it a Spotted knowledge event.
 
-The event takes the item's title and link, and the dates and place the capture
-found, as [the requirements](requirements.md#to-event-route) say. A found date a rule would refuse
-never refuses the route: an end before the start is dropped, and a time with no offset
-keeps its day.
-
-Events takes the route through `IKnowledgeEvents`, its published contract in
-`Backlog.Modules.Events.Abstractions`.
+The event takes the item's title and link, and [the dates and place the capture found](requirements.md#requirement-found-dates-travel-with-the-item).
+[A found date that breaks a rule does not stop the route](requirements.md#requirement-a-found-date-that-breaks-a-rule-does-not-stop-the-route).
 
 The route is the Inbox's [Route to Event](../inbox/features.md#route-to-event),
 which also picks the event's Series. The watched pages are Capture's
@@ -225,15 +172,15 @@ feature-flag: .devbook/domain/events/context.md#events-area
 related: [.devbook/domain/events/requirements.md#harvest-task, .devbook/domain/events/domain.md#harvest-task-policy, .devbook/domain/events/context.md#desktop-clock, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md, .devbook/domain/brain/domain.md#knowledge-note]
 ```
 
-The day after a Going event ends, a task `Harvest <event title>` appears under the
-Brain scope, linked to the event. It reminds the person to write up the takeaways.
+The day after a Going event ends, a task named Harvest and the event's title appears
+under the Brain scope, linked to the event. It reminds the person to write up the takeaways.
 Marking the event Harvested completes the task. No notification is raised: the
 task is the reminder.
 
 Marking the event Harvested also
 [files its Talk notes into the Brain](requirements.md#requirement-harvested-files-the-talk-notes-into-the-brain)
-(local ADR 0073 §8). When `tend-brain` later files a note away, its link shows as missing,
-as any moved Brain note does.
+When the Brain is tended later and a note is filed away, its link shows as
+missing, as any moved Brain note does.
 
 The [Harvest Task Policy](domain.md#harvest-task-policy) does the work. An event the
 person marked Attended before its end day passed gets no harvest task in the first
@@ -253,7 +200,7 @@ while Going or later, outlined while Considering. Its key dates mark their own d
 Spotted and Skipped events stay off it, so nothing reaches the Calendar unasked.
 
 The events are the Calendar's Events [layer](../calendar/domain.md#calendar-layer),
-read from Events' read contract through a port the Calendar owns (local ADR 0055).
+read from Events' read contract through a port the Calendar owns.
 The layer changes no event: an event is not dragged to another day there.
 
 ## Events on the phone
@@ -270,29 +217,19 @@ Events list, or following a link to an event, then reads that Events are off. It
 events, soonest first, then the undated ones. Skipped and removed events, and those
 whose last day has passed, stay off the list.
 
-At the venue the person opens the event on the phone: its state, series, dates,
+At the venue the person opens the event: its state, series, dates,
 place, link, key dates, what they wanted to learn, and its notes. A Talk note the phone holds opens from the event. A Brain note
-link reads as its title only, because the phone cannot see the Brain.
+link reads as its title only, because the Brain stays off the phone.
 
 ### Attach a Talk note
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/capture/features.md#talk-note, .devbook/domain/events/domain.md#attachment-request, .devbook/domain/events/requirements.md#requirement-a-talk-note-is-attached-through-a-desktop]
+related: [.devbook/domain/capture/features.md#talk-note, .devbook/domain/events/domain.md#attachment-request, .devbook/domain/events/requirements.md#requirement-a-talk-note-is-attached-through-a-desktop, .devbook/domain/events/requirements.md#requirement-the-events-page-says-where-a-request-stands, .devbook/domain/events/requirements.md#requirement-a-talk-note-names-the-events-it-is-attached-to]
 ```
 
-From an event's page on the phone, the person picks one of the phone's
-[Talk notes](../capture/features.md#talk-note) or meetings and attaches it to that
-event. The page offers, newest first, the notes and meetings the phone holds that
-the event does not list yet. A note whose request waits or was sent is not offered
-again, and a refused one is. A skipped event offers nothing to attach, because
-nobody takes notes at an event they skipped. The note's own page has no picker.
-
-The phone sends an [Attachment Request](domain.md#attachment-request), and the note
-itself does not change. Until a desktop applies it, the event's page says whether
-its request is waiting to send, sent, not sent with the reason and a retry, or
-refused with the reason. A note attached to two events shows each request on its
-own event, and a sent request's line is still there when the person comes back to
-the event. Once a desktop applies it, the event lists the note. The note reads
-"Attached to" with each event that lists it, and where a request still on the
-phone stands.
+From an event's page on the phone, the person attaches one of the phone's
+[Talk notes](../capture/features.md#talk-note) or meetings to it, so what they noted
+at a talk joins its event. The phone sends an [Attachment Request](domain.md#attachment-request),
+and [the event lists the note once a desktop applies it](requirements.md#requirement-a-talk-note-is-attached-through-a-desktop).
+Until then [the page says where the request stands](requirements.md#requirement-the-events-page-says-where-a-request-stands).

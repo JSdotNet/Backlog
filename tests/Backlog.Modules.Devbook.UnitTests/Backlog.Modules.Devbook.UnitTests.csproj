@@ -12,6 +12,7 @@
   <ItemGroup>
     <Using Include="Backlog.Modules.Devbook.Abstractions" />
     <Using Include="Backlog.Modules.Devbook.Chapters" />
+    <Using Include="Backlog.Modules.Devbook.Quality" />
     <Using Include="Backlog.Modules.Devbook.Remarks" />
   </ItemGroup>
 

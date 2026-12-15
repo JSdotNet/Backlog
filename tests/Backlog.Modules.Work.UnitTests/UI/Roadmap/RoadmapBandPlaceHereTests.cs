@@ -82,6 +82,40 @@ public class RoadmapBandPlaceHereTests : RoadmapBandHarness
         Assert.Equal(["backlog"], placed.RepositoryAliases);
     }
 
+    /// <summary>
+    /// Requirement "The band for work under no repository is always drawn", scenario
+    /// "Planning the next project". The double-click is the script's; what it calls on
+    /// the chart is <see cref="RoadmapTimeline.SlotActivated"/>, with the row it landed
+    /// on and how far in from the track's left edge — here, the left edge of a day head.
+    /// </summary>
+    [Fact]
+    public async Task Planning_the_next_project()
+    {
+        // Given the roadmap is open
+        Configure("JSdotNet/Backlog");
+        using var context = Context();
+        var band = await PlannedAsync(context);
+        var head = band.FindAll(".roadmap-timeline__quarter--toggle")[0];
+        var day = DateOnly.ParseExact(head.GetAttribute("data-testid")![^10..], "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var left = double.Parse(
+            head.GetAttribute("style")!.Split(';')[0].Replace("left:", string.Empty, StringComparison.Ordinal).Replace("rem", string.Empty, StringComparison.Ordinal).Trim(),
+            System.Globalization.CultureInfo.InvariantCulture);
+
+        // When the person double-clicks in the "Planned" lane of that band
+        var timeline = band.FindComponent<RoadmapTimeline>();
+        await band.InvokeAsync(() => timeline.Instance.SlotActivated($"{RoadmapPlanView.NoRepositoryGroupId}::Planned", left + 0.01));
+
+        // Then a new item filed under no repository is started there
+        band.WaitForElement("[data-testid=\"roadmap-editor\"]");
+        var editor = band.FindComponent<RoadmapItemEditor>().Instance;
+        Assert.Null(editor.Item);
+        var placement = Assert.IsType<RoadmapItemPlacement>(editor.Placement);
+        Assert.Null(placement.Repository);
+        Assert.Equal("Planned", placement.Lane);
+        Assert.Equal(DayOfWeek.Monday, placement.Start.DayOfWeek);
+        Assert.InRange(day.DayNumber - placement.Start.DayNumber, 0, 6);
+    }
+
     [Fact]
     public async Task TheNoRepositoryBandFilesNewWorkAgainstNoRepository()
     {

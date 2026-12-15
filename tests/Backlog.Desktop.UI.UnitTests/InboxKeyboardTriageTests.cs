@@ -384,6 +384,30 @@ public sealed class InboxKeyboardTriageTests
         }
     }
 
+    /// <summary>A key in a field types. Two gates keep "a" in the tag field from
+    /// archiving: components.js never hands a key typed in an input to
+    /// <c>OnShortcutAsync</c> — pinned as source by
+    /// <see cref="Components_js_decides_at_the_keydown_that_a_key_in_a_field_or_with_a_modifier_types"/>
+    /// — and no Blazor keydown handler between the field and the pane takes it as
+    /// a shortcut, which is what this drives.</summary>
+    [Fact]
+    public async Task Typing_a_tag()
+    {
+        using var harness = Harness.Create();
+        var item = harness.Inbox.Seed("Tag me");
+        var pane = await harness.RenderAsync();
+        await harness.SelectAsync(pane, item.Id);
+
+        // The browser sends the key down, then the letter into the field.
+        await pane.Find("[data-testid='inbox-detail-tags'] input").KeyDownAsync(new KeyboardEventArgs { Key = "a" });
+        Assert.Equal(InboxStatus.Unprocessed, harness.Inbox.Find(item.Id)!.Status);
+
+        await pane.Find("[data-testid='inbox-detail-tags'] input").InputAsync(new ChangeEventArgs { Value = "a" });
+
+        Assert.Equal("a", pane.Find("[data-testid='inbox-detail-tags'] input").GetAttribute("value"));
+        Assert.Equal(InboxStatus.Unprocessed, harness.Inbox.Find(item.Id)!.Status);
+    }
+
     [Fact]
     public void Components_js_decides_at_the_keydown_that_a_key_in_a_field_or_with_a_modifier_types()
     {

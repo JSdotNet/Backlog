@@ -701,7 +701,7 @@ public static partial class DomainUnits
     /// <summary>A reference written in <paramref name="fromDocument"/>, rooted
     /// and spelled the one way two references are compared in: beneath the domain
     /// folder, lower case — <c>tasks/domain.md#task</c>.</summary>
-    internal static string Resolve(string related, string fromDocument)
+    public static string Resolve(string related, string fromDocument)
     {
         var text = related.Trim().Trim('"', '\'');
         if (text.StartsWith('#')) return Normalize(PathOf(fromDocument) + text);
@@ -733,7 +733,7 @@ public static partial class DomainUnits
     }
 
     /// <summary>A rooted reference beneath the domain folder, lower case.</summary>
-    internal static string Normalize(string reference)
+    public static string Normalize(string reference)
     {
         var text = reference.Trim().Replace('\\', '/');
         if (text.StartsWith("./", StringComparison.Ordinal)) text = text[2..];

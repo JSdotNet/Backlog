@@ -41,7 +41,8 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
     public async Task<DevbookMenuTree> LoadAsync(
         IReadOnlyCollection<string> visibleAreaKeys,
         string? repositoryAlias = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool behaviourView = false)
     {
         ArgumentNullException.ThrowIfNull(visibleAreaKeys);
         cancellationToken.ThrowIfCancellationRequested();
@@ -51,7 +52,7 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
         foreach (var folder in DevbookFolderSetting.Defaults()
                      .Where(folder => visibleAreaKeys.Contains(AreaKey(folder.Key), StringComparer.Ordinal)))
         {
-            folders.Add(await ReadFolderAsync(folder, repositoryAlias, cancellationToken).ConfigureAwait(false));
+            folders.Add(await ReadFolderAsync(folder, repositoryAlias, behaviourView, cancellationToken).ConfigureAwait(false));
         }
 
         // The review folders after the sections, in the order the keys list them.
@@ -314,7 +315,7 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
         Children = [.. node.Children.Select(child => RebaseOnRoot(child, tabFolder, tabKey))]
     };
 
-    private async Task<DevbookMenuNode> ReadFolderAsync(DevbookFolderSetting folder, string? repositoryAlias, CancellationToken cancellationToken)
+    private async Task<DevbookMenuNode> ReadFolderAsync(DevbookFolderSetting folder, string? repositoryAlias, bool behaviourView, CancellationToken cancellationToken)
     {
         var areaKey = AreaKey(folder.Key);
         var location = await source.PrepareListingAsync(folder.Key, repositoryAlias, cancellationToken).ConfigureAwait(false);
@@ -345,7 +346,7 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
             // Once per area, not once per directory: the folder's convention and
             // the generated titles are both settled here and handed down the walk.
             var outline = DevbookMenuOutline.Read(fullPath, areaKey);
-            var children = EnumerateChildren(tree, fullPath, fullPath, areaKey, outline, cancellationToken, domainUnits: domainUnits);
+            var children = EnumerateChildren(tree, fullPath, fullPath, areaKey, outline, cancellationToken, domainUnits: domainUnits, behaviourView: behaviourView);
             if (domainUnits) children = await WithContextMapRowAsync(tree, children, fullPath, areaKey, cancellationToken).ConfigureAwait(false);
             return new DevbookMenuNode(areaKey, folder.DisplayName, folder.Key, DevbookMenuNodeKind.Folder, areaKey, children, true);
         }, cancellationToken).ConfigureAwait(false);
@@ -470,7 +471,8 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
         bool includeAllFiles = false,
         bool skipDotEntries = false,
         bool domainUnits = false,
-        Func<string, bool>? descends = null)
+        Func<string, bool>? descends = null,
+        bool behaviourView = false)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -491,7 +493,7 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
                     DirectoryNodePath(tree, areaKey, root, path),
                     DevbookMenuNodeKind.Folder,
                     areaKey,
-                    EnumerateChildren(tree, root, path, areaKey, outline, cancellationToken, includeAllFiles, skipDotEntries, domainUnits, descends),
+                    EnumerateChildren(tree, root, path, areaKey, outline, cancellationToken, includeAllFiles, skipDotEntries, domainUnits, descends, behaviourView),
                     true)));
 
             // The file the directory's own row opens is not listed again beneath it.
@@ -514,7 +516,7 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
             // name on disk is carried alongside it.
             if (domainUnits && IsBoundedContextDirectory(root, directory))
             {
-                return ContextUnits(root, directory, areaKey, outline, [.. directories], [.. files]);
+                return ContextUnits(root, directory, areaKey, outline, [.. directories], [.. files], behaviourView);
             }
 
             var relativeDirectory = RelativeDirectory(root, directory);

@@ -166,6 +166,27 @@ public sealed class MetadataViewContractTests
         Assert.Single(view.FindAll("dt"), label => label.TextContent == "ext");
     }
 
+    /// <summary>requirements.md#requirement-another-tools-state-is-carried-as-written:
+    /// read with its folder named, so the view reports findings, and none is about
+    /// the plugin's key.</summary>
+    [Fact]
+    public void A_plugin_s_own_key()
+    {
+        // Given: a chapter whose metadata holds ext.archify.layer: core.
+        using var context = new BunitContext();
+        const string Block = "status: draft\next.archify.layer: core";
+
+        // When
+        var view = Render(context, Block, DevbookFolder.Arc42);
+
+        // Then
+        var entry = Assert.Single(view.Find("[data-testid='devbook-ext']").QuerySelectorAll("code.devbook-value"));
+        Assert.Equal("archify.layer: core", entry.TextContent);
+        Assert.Equal("ext.archify.layer", entry.GetAttribute("title"));
+        Assert.Single(view.FindAll("dt"), label => label.TextContent == "ext");
+        Assert.DoesNotContain(view.FindAll(".devbook-findings__item"), item => item.TextContent.Contains("archify", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void A_type_row_is_still_drawn_where_the_file_writes_type()
     {

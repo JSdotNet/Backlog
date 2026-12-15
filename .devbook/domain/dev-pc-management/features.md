@@ -99,34 +99,12 @@ type: sub-feature
 related: [.devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md, .devbook/domain/dev-pc-management/domain.md#team-tools-baseline]
 ```
 
-Track the tooling a development machine is expected to run, as a catalog the
-repository declares, layered with each machine's own choices. The catalog holds
-four kinds of entry:
-
-| Kind | What it is |
-|---|---|
-| Plugin | A Copilot or Claude plugin, which the host CLI installs |
-| Marketplace | A Claude plugin marketplace, which every Claude plugin installed from it needs first |
-| MCP server | A server, installed as a .NET tool or by a command, plus its registration |
-| Application | Software or a check the setup guide asks for |
-
-An application entry is one of:
-
-- a winget package;
-- a VS Code extension;
-- a command;
-- a manual check.
-
-The catalog states which tools belong to the working setup. This machine's own
-choices record what the PC has enabled and which version is installed.
-Each tool reports its installed version against the available one, so "behind",
-"up to date" and "not installed" stay distinct. A manual check has nothing to
-detect, so it carries this machine's acknowledgement instead.
-
-The catalog is the team tool baseline (local ADR 0073 §5): the tools every
-development machine must have, and the version each must reach. No other context
-defines one. A repository's own technologies and their ratings are its devbook
-`tech/` folder, not this catalog.
+Track the plugins, marketplaces, MCP servers and applications a development
+machine should run, in a catalog the repository declares and each machine
+layers its own choices over. Each tool reads up to
+date, behind or not installed, and a manual check takes this machine's
+acknowledgement instead. The catalog is the
+[team tool baseline](domain.md#team-tools-baseline).
 
 ### Catalog authoring
 
@@ -134,20 +112,14 @@ defines one. A repository's own technologies and their ratings are its devbook
 type: sub-feature
 feature-flag: .devbook/domain/dev-pc-management/context.md#system-tools
 depends-on: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
+related: [.devbook/domain/dev-pc-management/requirements.md#catalog-authoring]
 ```
 
-Author the catalog from the machine, not only by editing a file. A person can:
-
-- create the catalog where none exists, after being shown the resolved path it
-  will be written to;
-- add or remove an entry, giving an application or an MCP server the download
-  page somebody installing it by hand gets it from;
-- import a JSON file or pasted text to replace the whole catalog in one step. The
-  prior catalog is kept as a backup, and invalid input is rejected without
-  touching what is already declared.
-
-Removing an entry also clears any override this machine recorded against it, so
-the catalog and a machine's choices cannot drift into a stale combination.
+Author the catalog from the machine rather than by editing a file. A person
+can create it where none exists, add or remove an entry with the download page
+somebody installing it by hand gets it from, or
+[import a whole catalog](requirements.md#requirement-an-import-replaces-the-whole-catalog-or-nothing)
+from a file or pasted text.
 
 ### System tools pane
 
@@ -170,53 +142,11 @@ flowchart TD
     Kinds --> Groups[Catalog groups]
 ```
 
-Read the catalog against this machine one kind at a time.
-
-The pane leads with a sentence saying what is outstanding on the tab on show: how
-many entries are behind, missing or not yet confirmed, or that everything
-matches the catalog. When several are outstanding,
-[the sentence counts each, in order](requirements.md#requirement-the-headline-counts-each-kind-of-outstanding-in-order). It reads "Three updates
-waiting, two tools missing and one item to confirm" on the Overview and "Two
-plugins behind and one missing" on a kind tab.
-
-Under it a quieter line says how long ago the catalog was checked: just now, so
-many minutes or hours ago, or the date. It also says how many entries the tab holds
-and how many already match. It changes when the pane next redraws, never on a timer.
-
-The tabs, in order, are:
-
-- Overview;
-- Plugins;
-- Marketplaces;
-- MCP servers;
-- Applications;
-- Checklist, which holds the applications nothing can check and somebody confirms
-  by hand.
-
-Each kind tab [counts the entries that need action](requirements.md#requirement-each-kind-tab-counts-the-entries-that-need-action),
-and a [host filter narrows every tab and count](requirements.md#requirement-the-host-filter-narrows-every-tab-and-every-count)
-to the entries for Claude or for Copilot.
-
-Within a kind tab, a toolbar narrows to the entries that need action or by name.
-Each catalog group is a card that
-[starts folded when nothing in it is outstanding](requirements.md#requirement-a-group-with-nothing-outstanding-starts-folded).
-[An open group shows its work before what matches](requirements.md#requirement-an-open-group-shows-its-work-before-what-matches),
-which waits behind "n more up to date — show".
-
-The tab and the host filter are [remembered on this machine](requirements.md#requirement-the-tab-and-the-host-filter-are-remembered-on-this-machine),
-never synced, and [a new machine opens on the Overview](requirements.md#requirement-overview-is-where-a-new-machine-opens).
-
-At phone width the pane never scrolls sideways:
-
-- the tab strip stays on one row and scrolls on its own;
-- a group's label wraps rather than running past its card;
-- a row's actions wrap onto a second line when they no longer fit;
-- a long note, such as a registry path or a URL, breaks inside its card.
-
-The keyboard reaches every control in reading order, and the arrow keys move along
-the host filter and the tab strip. Escape in one of the pane's dialogs (adding a
-tool, importing a catalog, reading the last run's transcript) closes that dialog
-and leaves the pane open. The next Escape closes the pane.
+Read the catalog against this machine one kind at a time, on an Overview and
+a tab per kind, and find what needs doing without reading what matches. A
+[headline](requirements.md#requirement-the-headline-counts-each-kind-of-outstanding-in-order) says what
+is outstanding, and a [host filter](requirements.md#requirement-the-host-filter-narrows-every-tab-and-every-count)
+and a toolbar narrow to one host, to what needs action or to a name.
 
 ### Overview tab
 
@@ -227,63 +157,13 @@ depends-on: [.devbook/domain/dev-pc-management/features.md#system-tools-pane, .d
 related: [.devbook/domain/dev-pc-management/requirements.md#overview-tab]
 ```
 
-Read every kind at once. Four headline figures lead, and
-[they count the entries this machine wants](requirements.md#requirement-the-headline-figures-count-the-entries-this-machine-wants);
-[the by-host lines of Updates add up to that figure](requirements.md#requirement-the-updates-split-adds-up-to-the-updates-figure).
-An entry switched off on this machine, or one whose version could not be looked up,
-is left out of every figure, and
-[the host filter narrows every figure](requirements.md#requirement-the-host-filter-narrows-every-overview-figure)
-as on the kind tabs.
-
-Under the figures, [Needs you lists every action in a fixed order](requirements.md#requirement-needs-you-lists-every-action-in-a-fixed-order).
-When nothing is left, Needs you says everything matches the catalog. Over a list,
-it says the list is only the exceptions.
-
-Beside Needs you, one bar per kind says how many of that kind's entries match, and
-opens that kind's tab. [The last run this machine finished](requirements.md#requirement-last-run-shows-the-last-finished-run)
-also sits there, and [the tab strip's "Last run transcript"](requirements.md#requirement-the-strips-transcript-link-opens-the-last-run)
-opens it whole. A tab opened from the Overview takes the keyboard focus to that tab
-in the strip.
-
-At its foot [the Overview names where the setup comes from](requirements.md#requirement-the-footer-names-where-the-setup-comes-from).
-The kind tabs keep Add tool and Import in their toolbars.
-
-The download page an entry installed by hand links to is the one its catalog
-entry names, when that is an http or https address. Otherwise it is derived from
-the entry's mechanism: the winstall.app page for a winget id, or the Marketplace
-page for a VS Code extension. An entry with neither links to its kind's tab, where
-the note under the row says what to do.
-
-A machine with no catalog yet opens on "No tool catalog on this machine yet". That
-screen says where the catalog would be written and offers two choices side by side:
-create this machine's catalog (recommended), or import a team catalog. A quieter
-third way creates an empty catalog to add tools one at a time.
-
-"Create from this machine" writes a catalog that already holds what the hosts here
-have installed, read from their own manifests. Each entry is switched on or off as
-its host has it. The catalog holds:
-
-- every Copilot plugin with a source to install it from;
-- every Claude plugin installed for the user, with one entry for a plugin both
-  hosts have;
-- every Claude marketplace;
-- every MCP server registered with Claude or Claude Desktop.
-
-It leaves out:
-
-- applications, because nothing can name one before its entry exists;
-- plugins installed only for one project;
-- Copilot's own MCP servers;
-- every header and environment value, which is where tokens live.
-
-What was left out is said after the write. Neither choice ever writes over an
-existing catalog. The web harness reads no host's manifests, so there it writes
-the empty catalog and says so.
-
-A catalog with nothing in it offers the same choices, to add a tool or import a
-team catalog, only where the host can write the catalog. A read-only host says
-so instead. While the first check is running, the pane shows placeholder rows in
-the tab strip, toolbar and group cards rather than a sentence.
+See the whole machine at once: the
+[headline figures](requirements.md#requirement-the-headline-figures-count-the-entries-this-machine-wants),
+[Needs you](requirements.md#requirement-needs-you-lists-every-action-in-a-fixed-order), a bar per kind,
+the [last run](requirements.md#requirement-last-run-shows-the-last-finished-run) and where the setup comes
+from. A machine with no catalog yet is
+[offered a start](requirements.md#requirement-a-machine-with-no-catalog-is-offered-three-ways-to-start):
+built from what its hosts have installed, imported from the team, or empty.
 
 ## Remote tool updates
 
@@ -311,8 +191,7 @@ stateDiagram-v2
 
 A queued update is a [Pending Update](domain.md#pending-update) and waits while
 its machine is offline. [Remote Update](domain.md#remote-update) runs it through
-the machine's native package manager. Once it completes or fails, it leaves
-`pending_updates` for `updates_history` as an
+the machine's native package manager. Once it completes or fails, it is kept as an
 [Update Record](domain.md#update-record). Updates report progress with rollback on failure, and an update can require explicit confirmation.
 
 ### Local tool enablement and updates
@@ -321,33 +200,13 @@ the machine's native package manager. Once it completes or fails, it leaves
 type: sub-feature
 feature-flag: .devbook/domain/dev-pc-management/context.md#system-tools
 depends-on: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
+related: [.devbook/domain/dev-pc-management/requirements.md#local-tool-enablement-and-updates]
 ```
 
-Act on the machine the person is sitting at:
-
-- re-check the catalog for newer versions;
-- update one tool, or every updatable tool at once;
-- switch a tool on or off for this machine, without changing what the catalog
-  declares for everyone else. The switch on its row shows whether this machine wants it.
-
-Each action reports whether it succeeded. The
-[System tools](context.md#system-tools) flag switches tool management off on
-machines where it does not apply.
-
-While an update of every tool runs, the pane header reads "Updating"
-with how many tools the run takes, how many are done and how many are running. A
-progress bar under it fills as steps finish. Checking and updating are unavailable
-until the run ends.
-
-A "This run" list names every tool the run takes, in order, each reading
-done, running, queued or failed. Each also gives the versions it goes from and to
-and, once finished, how long it took. The list sits beside the run's transcript as it is
-written, which can be copied and read with long lines wrapped or not. The tools
-stay on screen under it.
-
-A tool whose step fails goes back to needing action, with the reason under its row
-and on its Needs you card, until the next run starts. The run's transcript stays
-open beside it.
+Act on the machine the person is sitting at: re-check the catalog for newer
+versions, update one tool or every updatable one at once, and switch a tool on
+or off for this machine alone. A run of every tool shows its progress tool by
+tool beside its transcript as it is written.
 
 ### Last run record
 
@@ -355,23 +214,13 @@ open beside it.
 type: sub-feature
 feature-flag: .devbook/domain/dev-pc-management/context.md#system-tools
 depends-on: [.devbook/domain/dev-pc-management/features.md#local-tool-enablement-and-updates]
-related: [.devbook/domain/dev-pc-management/domain.md#last-tool-run]
+related: [.devbook/domain/dev-pc-management/domain.md#last-tool-run, .devbook/domain/dev-pc-management/requirements.md#requirement-a-read-only-hosts-update-all-is-kept-as-a-failed-run]
 ```
 
-Keep the last Update all, Update, Install or Clear stale cache this machine
-finished, so it survives an app restart. The record holds:
-
-- which kind of run it was;
-- when it started and finished;
-- whether it succeeded, failed or partly failed;
-- each tool it touched, with the version it came from and was going
-  to, how its step ended and how long it took;
-- the whole transcript.
-
-Only the most recent run is kept, per machine and beside its own tool
-choices. A new run replaces it once it finishes, and a machine that has never finished one has none. A host that only reads the catalog
-refuses an Update all before any tool is touched. That is kept as a
-failed run with no tool steps and the refusal as its transcript.
+Keep the last run this machine finished, whether an Update all, Update, Install
+or Clear stale cache, so its outcome, each tool's step and the whole transcript
+survive an app restart. Only the latest is kept: a new run replaces it once it
+finishes.
 
 ## Security
 

@@ -1,0 +1,41 @@
+@using Backlog.Modules.Devbook.Abstractions
+@using Backlog.Modules.Devbook.Quality
+
+@*
+    The flags the trace raised on a claim, one badge each: why it stopped on its rung.
+    A flag the repository's testing level makes block wears the fault tone, one that
+    only warns the alert tone, and a blocking flag leads. Beside the proof mark at the
+    heading, and again in the Proof fold under it. On the Quality tab each flag is
+    tagged with the testing level it blocks from: "L2 · no test linked".
+*@
+@if (Flags.Count > 0)
+{
+    <span class="devbook-proof-flags" data-testid="@TestId">
+        @foreach (var flag in Flags.OrderByDescending(flag => flag.Blocks))
+        {
+            <Badge Kind="proof"
+                   Slug="@(flag.Blocks ? "failed" : "skipped")"
+                   Title="@(flag.Blocks ? $"{flag.Flag}: blocks the check at this testing level" : $"{flag.Flag}: warns at this testing level")"
+                   CssClass="devbook-proof-flag"
+                   TestId="devbook-proof-flag"
+                   data-blocks="@(flag.Blocks ? "true" : "false")">@Label(flag)</Badge>
+        }
+    </span>
+}
+
+@code {
+    /// <summary>The flags, as the trace row or the check gave them.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<DevbookTraceFlag> Flags { get; set; } = [];
+
+    [Parameter]
+    public string TestId { get; set; } = "devbook-proof-flags";
+
+    /// <summary>Whether each flag is tagged with the testing level it blocks from;
+    /// a flag devbook does not list stays untagged. Off by default.</summary>
+    [Parameter]
+    public bool LevelTags { get; set; }
+
+    private string Label(DevbookTraceFlag flag) =>
+        LevelTags && DevbookQualityLevels.BlocksFrom(flag.Flag) is { } level ? $"L{level} · {flag.Flag}" : flag.Flag;
+}

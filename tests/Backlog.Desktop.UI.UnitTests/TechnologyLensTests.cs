@@ -312,10 +312,15 @@ public sealed class TechnologyLensTests : IDisposable
     }
 
     [Fact]
-    public void The_board_table_says_what_each_lens_shows_and_reads()
+    public void The_lens_table()
     {
-        var board = RenderBoard(Folder(Tech("net", "runtime")));
+        // Given: the reader opens Type lenses.
+        var view = Folder(Tech("net", "runtime"));
 
+        // When: the board is drawn.
+        var board = RenderBoard(view);
+
+        // Then
         var rows = board.FindAll("[data-testid='technology-lens-table-table'] tbody tr")
             .Select(row => row.QuerySelectorAll("td").Select(cell => cell.TextContent.Trim()).ToArray())
             .ToArray();
@@ -326,6 +331,11 @@ public sealed class TechnologyLensTests : IDisposable
         Assert.Equal("version, alternatives", rows[0][2]);
         Assert.Equal("depends-on, related", rows[1][2]);
         Assert.Equal("alternatives, related", rows[3][2]);
+        Assert.All(rows, row =>
+        {
+            Assert.Equal(3, row.Length);
+            Assert.All(row, cell => Assert.False(string.IsNullOrWhiteSpace(cell)));
+        });
     }
 
     [Fact]

@@ -26,7 +26,7 @@ related: [.devbook/domain/calendar/features.md#calendar-view, .devbook/domain/wo
 What one source draws on the Calendar's days. There are three: the **Tasks layer**, the
 **Plans layer** and the **Events layer**. Each is read through a
 [port the Calendar owns](context.md#dependencies), and the Calendar draws them all on
-its own grid. [A layer writes only back through its source](requirements.md#requirement-the-calendar-keeps-only-its-range-and-choices).
+its own grid. [A layer writes only back through its source](requirements.md#requirement-a-change-is-written-through-the-context-that-owns-it).
 
 ### Layer Choice
 
