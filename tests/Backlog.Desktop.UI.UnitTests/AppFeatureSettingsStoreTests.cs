@@ -129,17 +129,17 @@ public sealed class AppFeatureSettingsStoreTests
         Assert.Equal(AppFeatureGroup.Domain, feature.Group);
     }
 
-    /// <summary>The Behaviour view is still being built: one Domain row per context that reads
-    /// features, requirements and journeys as one graph, marked Dev and on unless a person turns
-    /// it off, so a fresh workspace reads a context through its Behaviour row. The key is a
-    /// persisted value and is pinned as a literal.</summary>
+    /// <summary>The Behaviour view is built but not yet proven: one Domain row per context that
+    /// reads features, requirements and journeys as one graph, marked Beta and on unless a person
+    /// turns it off, so a fresh workspace reads a context through its Behaviour row while the
+    /// switch stays the way back. The key is a persisted value and is pinned as a literal.</summary>
     [Fact]
-    public void The_behaviour_view_is_a_dev_product_area_that_starts_on()
+    public void The_behaviour_view_is_a_beta_product_area_that_starts_on()
     {
         var feature = Assert.Single(AppFeatures.All, feature => feature.Key == DevbookFeatures.BehaviourView);
 
         Assert.Equal("behaviour-view", feature.Key);
-        Assert.Equal(AppFeatureStatus.Dev, feature.Status);
+        Assert.Equal(AppFeatureStatus.Beta, feature.Status);
         Assert.True(feature.EnabledByDefault);
         Assert.Equal(AppFeatureGroup.Domain, feature.Group);
     }
