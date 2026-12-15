@@ -127,6 +127,7 @@
                           Compact="true"
                           AriaLabel="@($"Devbook source for {ActiveRepositoryAlias}")"
                           TestId="devbook-source-select"
+                          title="@DevbookSource.Summary(ActiveRepositoryAlias)"
                           Placeholder="Search branches"
                           Value="@DevbookSource.Label(ActiveRepositoryAlias)"
                           ValueChanged="SetSourceQuery"
@@ -297,16 +298,6 @@
                BaseClass="@DevbookUpdatePresentation.StatusClass(_updateState)"
                Role="status"
                TestId="devbook-update-status" />
-        @* The same row, for the other thing a reader asks of the strip: which
-           source they just switched to. Switching between a clone and a branch
-           at the same commit changes nothing on screen — the files are the same
-           files — and a select that answers with silence reads as a select that
-           did nothing. The two messages never share the row: a switch drops the
-           version answer above, and a check or pull drops this. *@
-        <Alert Message="@_sourceStatus"
-               BaseClass="devbook-stack__update-status"
-               Role="status"
-               TestId="devbook-source-status" />
         @* Why the source field refused what was typed. Under the strip rather than
            beside the field: a sentence on the strip took the width the field and
            the tabs needed, squeezing the field to a sliver and the tabs into one
@@ -1475,12 +1466,6 @@
     /// </summary>
     private string? _sourceError;
 
-    /// <summary>The sentence under the strip after a source switch, saying what
-    /// is being read now. Null until somebody switches, so the row costs nothing
-    /// on a pane nobody has touched; dropped again by whatever next claims the
-    /// row or moves the scope.</summary>
-    private string? _sourceStatus;
-
     /// <summary>What has been typed in the source field since it last committed,
     /// or null. Only a filter: the source changes on a commit, never a keystroke.</summary>
     private string? _sourceQuery;
@@ -1605,12 +1590,11 @@
     /// in Settings has always taken.
     /// </para>
     /// <para>
-    /// What it does do is say so. A clone and a branch at the same commit read
-    /// identically, and the only visible trace of the switch is the status
-    /// control giving way to a badge — which is not a change anybody reads as
-    /// "done". The selection's own summary is the sentence, the same one the
-    /// settings screen keeps under its copy of the control, so the two surfaces
-    /// cannot describe one source two ways.
+    /// Nor does it announce the switch in a row of its own: a sentence under the
+    /// strip took a line of the pane for an information message. The source
+    /// field's tooltip says what is being read instead — the selection's own
+    /// summary, the same sentence the settings screen keeps under its copy of the
+    /// control, so the two surfaces cannot describe one source two ways.
     /// </para>
     /// </summary>
     private async Task ChangeDevbookSourceAsync(string? value)
@@ -1633,11 +1617,6 @@
         // a clone must not sit beside a branch nobody has fetched. Switching back
         // to the clone takes up what the branch overview last knew of it.
         ReseedUpdateState();
-
-        // Only when the choice was written: a refused switch already has the
-        // error beside the control, and a sentence claiming the new source under
-        // it would contradict the error.
-        _sourceStatus = _sourceError is null ? DevbookSource.Summary(ActiveRepositoryAlias) : null;
 
         // A review open over the branch just left is about that branch: it
         // follows the switch to another one, and closes on the way to the clone.
@@ -2514,10 +2493,6 @@
                 : await DevbookUpdate.CheckAsync(alias);
             _updateStateSeeded = false;
             _checkedRepositoryAlias = alias;
-
-            // The row is the version's now. The switch it was announcing is the
-            // source this answer is about, so nothing is lost by letting it go.
-            _sourceStatus = null;
         }
         finally
         {
@@ -2545,11 +2520,8 @@
         _checkedRepositoryAlias = RepositoryAlias;
         ReseedUpdateState();
 
-        // Same reasoning for the source sentence: it named the repository that
-        // was just left, and read under another one it would be a lie about it.
-        // And for the search typed into the field: it was typed among that
-        // repository's branches.
-        _sourceStatus = null;
+        // Same reasoning for the search typed into the source field: it was typed
+        // among that repository's branches.
         _sourceQuery = null;
         _sourceError = null;
     }
