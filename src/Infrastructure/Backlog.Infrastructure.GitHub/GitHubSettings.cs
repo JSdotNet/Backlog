@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -1120,11 +1119,9 @@ public sealed partial class GitHubSettingsStore
     /// </summary>
     private static GitHubRepositoryRef Renamed(GitHubRepositoryRef row, string alias, GitHubRepositoryRef coordinate)
     {
-        var renamed = new StrongBox<GitHubRepositoryRef>(
-            row with { Alias = alias, Owner = coordinate.Owner, Name = coordinate.Name, Archived = false });
-        RenameKeepsArchived.Apply(renamed, row.Archived, static (kept, archived) =>
-            kept.Value = kept.Value! with { Archived = archived });
-        return renamed.Value!;
+        var renamed = row with { Alias = alias, Owner = coordinate.Owner, Name = coordinate.Name, Archived = false };
+        return RenameKeepsArchived.Apply(renamed, row.Archived, static (kept, archived) =>
+            kept with { Archived = archived });
     }
 
     /// <summary>The current settings with these repositories in place of the

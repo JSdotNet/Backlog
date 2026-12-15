@@ -25,7 +25,7 @@ tests: [unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.RecurringTaskTests.A_su
 
 The next occurrence carries what [Occurrence Spawning](domain.md#occurrence-spawning) lists as what the repeat is of, and starts at `ready` with everything about the finished occurrence left empty.
 
-Enforced at: structure — `RecurrencePolicy.NextOccurrence()`; its ordinary test is `RecurringTaskTests.A_successor_carries_the_repeat_and_leaves_the_occurrence_behind`
+Enforced at: `RecurrencePolicy.NextOccurrence()`
 
 ### Invariant: An occurrence has at most one successor
 
@@ -231,7 +231,7 @@ tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilder
 
 Gathering every item of a plan in one pass answers each item exactly as gathering that item alone does.
 
-Enforced at: structure — `RoadmapItemRollupBuilder.BuildPlan()`, which builds each item through the same `Build()` over one read of each supplier; its ordinary test is `RoadmapItemRollupBuilderTests.BuildPlan_AgreesWithBuild_ForTheSameItem`
+Enforced at: `RoadmapItemRollupBuilder.BuildPlan()`, which builds each item through the same `Build()` over one read of each supplier
 
 ### Invariant: Every item of a plan is answered
 
@@ -243,7 +243,7 @@ tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilder
 A plan-wide gathering holds an answer for every item of the plan, and an item that gathered nothing answers empty.
 "Gathered nothing" is then never confused with "was not asked about".
 
-Enforced at: structure — `RoadmapItemRollupBuilder.BuildPlan()`; its ordinary test is `RoadmapItemRollupBuilderTests.BuildPlan_AnswersEveryItem_IncludingTheOnesThatGatheredNothing`
+Enforced at: `RoadmapItemRollupBuilder.BuildPlan()`
 
 ### Invariant: Gathering never writes
 
@@ -255,7 +255,7 @@ tests: unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.RoadmapIte
 Gathering changes nothing in the plan, in a task, in a chapter or in a Brain note, and stores none of what it reads, the actual dates included.
 An unreachable supplier therefore shrinks a total rather than corrupting a plan.
 
-Enforced at: structure — `IRoadmapItemRollup`, whose two operations only answer; `RoadmapItemRollupService` calls nothing on the backlog but `ListAsync()` and nothing on the Brain but `IRoadmapBrainNotes.ReadAsync()`, and `RoadmapItemRollupBuilder` is a pure function
+Enforced at: `IRoadmapItemRollup`, whose two operations only answer; `RoadmapItemRollupService` calls nothing on the backlog but `ListAsync()` and nothing on the Brain but `IRoadmapBrainNotes.ReadAsync()`, and `RoadmapItemRollupBuilder` is a pure function
 
 ## My Day
 
@@ -276,7 +276,7 @@ tests: [unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.MyDayTests, unit:dotnet
 Whether a task or a plan is in today's My Day is answered by the same rule over its date, today, the day it was finished and the Clear My Day overnight setting.
 Two rules would let a plan and its own entries disagree about today.
 
-Enforced at: structure — `MyDay.Includes()` in `Backlog.Modules.Work.Abstractions`, which the plan's reading calls with the plan's date and the day its last entry was ticked off; its ordinary test is `MyDayTests`
+Enforced at: `MyDay.Includes()` in `Backlog.Modules.Work.Abstractions`, which the plan's reading calls with the plan's date and the day its last entry was ticked off
 
 ### Invariant: Putting a plan on My Day never moves its window
 
@@ -288,7 +288,7 @@ tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PutPlanOnMyDayTests.Putt
 Setting or clearing a plan's My Day date leaves its Planned Window where it was.
 My Day is this morning's choice, not a plan for when the work happens.
 
-Enforced at: structure — `RoadmapPlan.PutPlanOnMyDay()`
+Enforced at: `RoadmapPlan.PutPlanOnMyDay()`
 
 ### Invariant: Every item carrying the tag takes the date
 

@@ -119,7 +119,7 @@ tests: [unit:dotnet:Backlog.Modules.Repositories.UnitTests.EnvironmentsTests.The
 
 Each [Environment](domain.md#environment) belongs to exactly one repository or to the [No-repository Group](domain.md#no-repository-group).
 
-Enforced at: structure — `Environments` (`src/Modules/Repositories/Backlog.Modules.Repositories/Services/Environments.cs`), which keeps each environment under the one `EnvironmentHome` it was added to and finds it only there
+Enforced at: `Environments` (`src/Modules/Repositories/Backlog.Modules.Repositories/Services/Environments.cs`), which keeps each environment under the one `EnvironmentHome` it was added to and finds it only there
 
 ### Invariant: An environment keeps its name and says how to reach it
 
@@ -141,7 +141,7 @@ tests: unit:dotnet:Backlog.Modules.Repositories.UnitTests.EnvironmentsTests.Arra
 
 Pinning, hiding or reordering an [Environment](domain.md#environment) never changes its launch link.
 
-Enforced at: structure — `Environments.SetPinned()`, `Environments.SetHidden()` and `Environments.Move()`, which change only the pin, the hidden flag and the order
+Enforced at: `Environments.SetPinned()`, `Environments.SetHidden()` and `Environments.Move()`, which change only the pin, the hidden flag and the order
 
 ## Repository Scan
 

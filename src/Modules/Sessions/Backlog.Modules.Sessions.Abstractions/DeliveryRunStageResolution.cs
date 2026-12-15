@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -157,15 +156,8 @@ public sealed record DeliveryRunStageExecution(
 
     /// <summary>Whether a value on the stage was inferred rather than recorded — the ?
     /// mark. The mode is the value inference decides.</summary>
-    public bool Inferred
-    {
-        get
-        {
-            var inferred = new StrongBox<bool>();
-            AnInferredValueSaysItWasInferred.Apply(inferred, ModeRecorded, static (marked, recorded) => marked.Value = !recorded);
-            return inferred.Value;
-        }
-    }
+    public bool Inferred =>
+        AnInferredValueSaysItWasInferred.Apply(false, ModeRecorded, static (_, recorded) => !recorded);
 
     /// <summary>The implement ⇄ review round the stage's latest pass worked, as
     /// <see cref="DeliveryRunStage.Round"/> carries it; null where it reported none.</summary>

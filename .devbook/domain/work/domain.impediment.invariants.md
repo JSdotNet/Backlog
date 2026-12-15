@@ -141,7 +141,7 @@ tests: unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentInvariantTests
 Holding back or releasing an item adds no state change and leaves the impediment's state as it was.
 What an impediment holds back is not a step in its history.
 
-Enforced at: structure — `HoldBack()`, `Release()`
+Enforced at: `HoldBack()`, `Release()`
 
 ## Stand-up Reading
 
@@ -201,4 +201,4 @@ tests: unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.StandUpTests.Ready_to_re
 Reading an impediment as Ready to resolve leaves its state, its history and its held-back items as they were, and stores nothing.
 Only a person resolves an impediment.
 
-Enforced at: structure — `Stand-up Reading`
+Enforced at: `Stand-up Reading`

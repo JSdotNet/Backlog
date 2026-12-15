@@ -1,8 +1,8 @@
 # ADR 0079: Domain rules are named, return Result and are proved by knockout tests
 
 ```meta
-date: 2026-12-15
-related: [".devbook/arc42/adr/guidelines/0004-result-objects-for-expected-failures.md", ".devbook/arc42/adr/guidelines/0017-http-error-contract-and-problem-details.md", ".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/arc42/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md", ".devbook/arc42/adr/0067-each-module-ships-its-own-ui-project-and-the-apps-compose-them.md", ".devbook/arc42/08-crosscutting-concepts.md", ".devbook/arc42/09-architecture-decisions.md"]
+date: 2026-12-08
+related: [".devbook/arc42/adr/guidelines/0004-result-objects-for-expected-failures.md", ".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/arc42/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md", ".devbook/arc42/adr/0067-each-module-ships-its-own-ui-project-and-the-apps-compose-them.md", ".devbook/arc42/08-crosscutting-concepts.md", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog]
 c4-touches: [backlog.desktop.work, backlog.desktop.repositories]
 ```
@@ -75,11 +75,6 @@ Aggregate behaviour returns `Result`; a violation is an `Error` whose code is th
 throwing for rule violations; exceptions stay for what no caller can anticipate. A rule is a
 named object, not an inline `if`: a `Guard<T>` rejects a change, an `Effect` makes one happen.
 
-The rule id is the code inside a domain only. Each published edge — the sync API, the MCP
-tools, the HTTP Problem Details of
-[guideline 0017](guidelines/0017-http-error-contract-and-problem-details.md) — translates it to
-the code that edge already publishes, so no client-visible code changes.
-
 ### 4. A rule is proved by a knockout test
 
 `JSdotNet.Domain.Testing` proves rules; no mutation-testing tool does. A
@@ -114,16 +109,8 @@ aggregate's rule.
 
 ### 6. Invariant chapters name their rule
 
-An invariant chapter carries `rule: <id>` in its meta, a field devbook contract 41 defines, so a
+An invariant chapter carries `rule: <id>` in its meta, a field the devbook plugin defines, so a
 chapter, its rule and its proving test share one key.
-
-An invariant is in one of three states:
-
-| State | Meta and `Enforced at:` line | When |
-| --- | --- | --- |
-| Ruled | `rule: <id>`; the line names the rule object | A named `Guard<T>` or `Effect` holds it, and a `[ProofFact]` proves it |
-| Open | `Enforced at: open` | Not built yet |
-| Structure | No `rule:`; `Enforced at: structure — <what holds it>` | A knockout has nothing to switch off: a type's shape, a negative "nothing happens", a default value, or a computed shape with no branch. A computed-shape one names its ordinary test on the same line |
 
 ### 7. Scope
 
@@ -138,9 +125,8 @@ is implemented; so does every open invariant elsewhere.
 
 - Every aggregate method that throws for a rule today changes signature to return `Result`, and
   its callers handle the `Error`; `InvalidStatusTransitionException` and its kin go.
-- Each ruled invariant gains a `[ProofFact]` test; a vacuous existing test turns the suite red
-  until it is fixed. A structure invariant gains none: its ordinary tests stay its proof.
-- An invariant chapter is ruled, open or structure (§6); one that is none of them is unfinished.
+- Each invariant gains a `[ProofFact]` test; a vacuous existing test turns the suite red until
+  it is fixed.
 - `JSdotNet.Domain.slnx` builds and tests on its own, and Backlog's build includes its projects.
 - The test run grows by one rule-off case per proving test, run serially.
 - A project that references `JSdotNet.Domain` by `ProjectReference` adds
@@ -154,10 +140,9 @@ is implemented; so does every open invariant elsewhere.
   summary and keeps them as the `rule-proofs` artifact. The `domain-library` job builds and tests
   `JSdotNet.Domain.slnx` alone on Linux, so a dependency on the repository around the folder
   fails before the move.
-- **An `Effect` knockout counts no evaluations yet.** A guard's knockout counts them; an
-  effect's seam is a flag, so an effect proof is never reported MISWIRED today. §4's MISWIRED row
-  stands for effects too: the knockout is to count an effect's evaluations so an effect proof can
-  reach it.
+- **Open: an `Effect` knockout counts no evaluations.** A guard's knockout counts them; an
+  effect's seam is a flag, so an effect proof is never reported MISWIRED. Whether a proof should
+  count an effect's evaluations is decision entry 32 of plan `proven-domain-rules`, undecided.
 
 ## Rejected
 
@@ -182,8 +167,5 @@ is implemented; so does every open invariant elsewhere.
 
 | Date | Change | Why |
 | --- | --- | --- |
-| 2026-12-15 | §3: the rule id is a violation's code inside a domain, and each published edge translates it to the code it already publishes. | Decision entry 30 of plan `proven-domain-rules`: no client-visible code changes; entry 33 brings the code level with it. |
-| 2026-12-15 | §6 and Consequences: a third state, `Enforced at: structure`, beside a rule and `open`; §6 names devbook contract 41 for `rule`. The 42 invariants a knockout has nothing to switch off are re-marked. | Decision entry 31 of plan `proven-domain-rules`; entry 34 makes `check-metadata.mjs` enforce rule, open or structure. |
-| 2026-12-15 | No change to §4: the MISWIRED row stands for an `Effect`; the open Consequence now says so. | Decision entry 32 of plan `proven-domain-rules`; entry 35 makes an effect proof able to reach MISWIRED. |
 | 2026-12-08 | Built; §1's table says the analyzers and the `RuleCatalog` generator ship inside the `JSdotNet.Domain` package rather than as packages of their own; Consequences name the coverage gate, the `.editorconfig` severities, the CI rule-proofs report and the open `Effect` limit. | The final check of plan `proven-domain-rules`: PR #2300 built them that way. |
 | 2026-12-04 | Proposed and accepted. | Entry `record-adr` of plan `proven-domain-rules` records the choices the research page settled. |

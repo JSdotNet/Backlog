@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
@@ -375,9 +374,7 @@ public sealed class ReceiveCaptureCommandHandler(
         var name = (person ?? string.Empty).Trim().TrimStart('@').Trim();
         if (name.Length == 0) return null;
 
-        var source = new StrongBox<string>(name);
-        SourcePersonCarriesItsSigil.Apply(source, 0, static (held, _) => held.Value = "@" + held.Value);
-        return source.Value;
+        return SourcePersonCarriesItsSigil.Apply(name, 0, static (held, _) => "@" + held);
     }
 
     /// <summary>The same reading <see cref="InboxItem.SetTags"/> refuses on:

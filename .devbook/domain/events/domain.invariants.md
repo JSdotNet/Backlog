@@ -362,7 +362,7 @@ tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.AttachmentRequestInvariantT
 
 An attachment request is written once and never changed. A desktop applies it whole, then deletes it.
 
-Enforced at: structure — the type itself, which has no mutator; no rule guards it, since there is no change to refuse
+Enforced at: the type itself, which has no mutator; no rule guards it, since there is no change to refuse
 
 ## Harvest Task Policy
 

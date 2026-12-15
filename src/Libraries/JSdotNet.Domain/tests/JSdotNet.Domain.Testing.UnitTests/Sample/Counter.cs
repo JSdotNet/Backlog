@@ -66,7 +66,7 @@ internal sealed class Counter : AggregateRoot<int>
             return error;
         }
 
-        Note = note;
+        Note = CounterRules.NoteIsTrimmed.Apply(note, 0, static (text, _) => text?.Trim());
         return Result.Success();
     }
 
@@ -96,6 +96,8 @@ internal static class CounterRules
         "sample.counter.step-is-positive",
         step => step > 0,
         step => $"A step of {step} does not count up.");
+
+    public static readonly Effect NoteIsTrimmed = Rule.Effect("sample.counter.note-is-trimmed");
 
     public static readonly Guard<string?> NoteIsSet = Rule.Guard<string?>(
         "sample.counter.note-is-set",

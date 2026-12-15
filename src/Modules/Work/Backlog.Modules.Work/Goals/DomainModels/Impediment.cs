@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Work.Goals.DomainModels.Rules;
 using JSdotNet.Domain.Entities;
@@ -166,9 +165,8 @@ public sealed class Impediment : AggregateRoot<Guid>
     {
         if (!ImpedimentRules.ResolvedStaysResolved.Check(State)) return Result.Failure(GoalsErrors.ImpedimentResolved());
 
-        var resolving = new StrongBox<bool>(false);
-        ImpedimentRules.AnyOpenMayBeResolved.Apply(resolving, state, static (skip, target) => skip.Value = target == ImpedimentState.Resolved);
-        if (!resolving.Value && !ImpedimentRules.MovesForward.Check((State, state)))
+        var resolving = ImpedimentRules.AnyOpenMayBeResolved.Apply(false, state, static (_, target) => target == ImpedimentState.Resolved);
+        if (!resolving && !ImpedimentRules.MovesForward.Check((State, state)))
             return Result.Failure(GoalsErrors.ImpedimentMoveNotAllowed(State, state));
 
         var last = _history[^1].On;

@@ -7,8 +7,9 @@ namespace JSdotNet.Domain.Testing;
 /// <summary>
 /// Knocks one rule out for the length of a <c>using</c> scope, by writing the rule's private
 /// field from here (local ADR 0079 §4): a <see cref="Guard{T}"/> gets a predicate that allows
-/// everything and counts its calls, an <see cref="Effect"/> stops applying its change. The
-/// original is restored when the scope is disposed, whatever the body did.
+/// everything, an <see cref="Effect"/> one that makes no change, and either counts how often
+/// the rule was reached. The original is restored when the scope is disposed, whatever the
+/// body did.
 /// </summary>
 /// <remarks>
 /// A knockout changes the rule for the whole process. <see cref="ProofFactAttribute"/> runs
@@ -37,7 +38,7 @@ public static class RuleKnockout
     {
         ArgumentNullException.ThrowIfNull(guard);
 
-        var scope = RuleKnockoutScope.Open(guard, guard.Id, countsEvaluations: true);
+        var scope = RuleKnockoutScope.Open(guard, guard.Id);
         ref var predicate = ref GuardFields<T>.Predicate(guard);
         var original = predicate;
         predicate = _ =>
@@ -49,21 +50,21 @@ public static class RuleKnockout
         return scope;
     }
 
-    /// <summary>
-    /// Knocks an effect out: until the scope is disposed it applies no change. An effect's
-    /// seam is a flag, so the scope cannot count how often the effect was reached:
-    /// <see cref="RuleKnockoutScope.Evaluations"/> stays <see langword="null"/>.
-    /// </summary>
+    /// <summary>Knocks an effect out: until the scope is disposed it applies no change, and counts how often it was reached.</summary>
     /// <param name="effect">The effect to knock out.</param>
     public static RuleKnockoutScope Disable(Effect effect)
     {
         ArgumentNullException.ThrowIfNull(effect);
 
-        var scope = RuleKnockoutScope.Open(effect, effect.Id, countsEvaluations: false);
-        ref var enabled = ref EffectEnabled(effect);
-        var original = enabled;
-        enabled = false;
-        scope.Restore = () => EffectEnabled(effect) = original;
+        var scope = RuleKnockoutScope.Open(effect, effect.Id);
+        ref var applies = ref EffectApplies(effect);
+        var original = applies;
+        applies = () =>
+        {
+            scope.Evaluated();
+            return false;
+        };
+        scope.Restore = () => EffectApplies(effect) = original;
         return scope;
     }
 
@@ -89,8 +90,8 @@ public static class RuleKnockout
         throw new ArgumentException($"'{type}' is not a rule: knock out a Guard<T> or an Effect.", nameof(rule));
     }
 
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_enabled")]
-    private static extern ref bool EffectEnabled(Effect effect);
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_applies")]
+    private static extern ref Func<bool> EffectApplies(Effect effect);
 
     // UnsafeAccessor reaches a field of a generic type through a class with the same type parameters.
     private static class GuardFields<T>
@@ -108,18 +109,16 @@ public sealed class RuleKnockoutScope : IDisposable
     private static readonly HashSet<object> s_active = new(ReferenceEqualityComparer.Instance);
 
     private readonly object _rule;
-    private readonly bool _countsEvaluations;
     private int _evaluations;
     private int _disposed;
 
-    private RuleKnockoutScope(object rule, string ruleId, bool countsEvaluations)
+    private RuleKnockoutScope(object rule, string ruleId)
     {
         _rule = rule;
         RuleId = ruleId;
-        _countsEvaluations = countsEvaluations;
     }
 
-    internal static RuleKnockoutScope Open(object rule, string ruleId, bool countsEvaluations)
+    internal static RuleKnockoutScope Open(object rule, string ruleId)
     {
         lock (s_active)
         {
@@ -129,17 +128,14 @@ public sealed class RuleKnockoutScope : IDisposable
             }
         }
 
-        return new RuleKnockoutScope(rule, ruleId, countsEvaluations);
+        return new RuleKnockoutScope(rule, ruleId);
     }
 
     /// <summary>The id of the rule knocked out.</summary>
     public string RuleId { get; }
 
-    /// <summary>
-    /// How often the knocked-out rule was evaluated, or <see langword="null"/> for an
-    /// <see cref="Effect"/>, whose flag cannot count.
-    /// </summary>
-    public int? Evaluations => _countsEvaluations ? Volatile.Read(ref _evaluations) : null;
+    /// <summary>How often the knocked-out rule was evaluated: a guard asked, or an effect reached.</summary>
+    public int Evaluations => Volatile.Read(ref _evaluations);
 
     internal Action Restore { get; set; } = static () => { };
 

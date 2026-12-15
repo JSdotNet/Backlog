@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -276,9 +275,8 @@ internal sealed partial class HarvestTaskPolicy(
     {
         // A fresh id unless the rule derives it from the event: with the rule knocked out, each
         // desktop and each check would file a task of its own.
-        var derived = new StrongBox<string>(Guid.NewGuid().ToString("D"));
-        FiledUnderTheDerivedId.Apply(derived, due.Id, static (id, eventId) => id.Value = HarvestTaskId(eventId).ToString("D"));
-        var taskId = derived.Value!;
+        var taskId = FiledUnderTheDerivedId.Apply(
+            Guid.NewGuid().ToString("D"), due.Id, static (_, eventId) => HarvestTaskId(eventId).ToString("D"));
 
         var filed = await tasks.FileOnceAsync(taskId, TitlePrefix + due.Title, cancellationToken).ConfigureAwait(false);
         if (filed is not Ok<bool>(var filedNow)) return false;

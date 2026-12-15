@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Text;
 
 using Backlog.SharedKernel.Domain;
@@ -47,9 +46,7 @@ public sealed record PlannedWindow : IValueObject
     {
         get
         {
-            var days = new StrongBox<int>(End.DayNumber - Start.DayNumber);
-            AWindowCountsBothItsDays.Apply(days, 0, static (count, _) => count.Value++);
-            return days.Value;
+            return AWindowCountsBothItsDays.Apply(End.DayNumber - Start.DayNumber, 0, static (count, _) => count + 1);
         }
     }
 
@@ -125,10 +122,9 @@ public sealed class RepositoryScope : IEquatable<RepositoryScope>, IValueObject
     {
         if (aliases is null) return Unfiled;
 
-        var held = new StrongBox<IEnumerable<string>>(aliases.Select(alias => alias ?? string.Empty));
-        ScopeAliasesAreNormalizedAndDistinct.Apply(held, 0, static (typed, _) =>
-            typed.Value = typed.Value!.Select(Normalize).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
-        var normalized = held.Value!.Where(AnEmptyScopeIsUnfiled.Check).ToArray();
+        var held = ScopeAliasesAreNormalizedAndDistinct.Apply(aliases.Select(alias => alias ?? string.Empty), 0, static (typed, _) =>
+            typed.Select(Normalize).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
+        var normalized = held.Where(AnEmptyScopeIsUnfiled.Check).ToArray();
 
         return normalized.Length == 0 ? Unfiled : new RepositoryScope(normalized);
     }

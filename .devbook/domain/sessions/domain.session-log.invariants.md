@@ -85,7 +85,7 @@ tests: unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionLogInvariantTests.A
 
 `Session State` has no Failed value, because a record that stops says nothing about why.
 
-Enforced at: structure — `AgentSessionState` (Running, Stalled, Finished, and Waiting, which the question relay gives a live session)
+Enforced at: `AgentSessionState` (Running, Stalled, Finished, and Waiting, which the question relay gives a live session)
 
 ### Invariant: An open Waiting Question makes a live session Waiting
 
@@ -110,7 +110,7 @@ tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSour
 A fact the agent did not record is absent from the log, never inferred.
 A repository guessed from a folder path looks exactly like a recorded one, and is wrong.
 
-Enforced at: structure — each reader, with no single point: `CopilotSessionReader` and `ClaudeSessionReader` leave an unrecorded turn count or branch empty, and `SessionTools` keeps a resolved repository beside the recorded one
+Enforced at: each reader, with no single point: `CopilotSessionReader` and `ClaudeSessionReader` leave an unrecorded turn count or branch empty, and `SessionTools` keeps a resolved repository beside the recorded one
 
 ### Invariant: The log says how complete it is
 
@@ -174,7 +174,7 @@ tests: [unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTe
 A replicated session record carries exactly the fields in [the published list](domain.session-log.md#session-log) and nothing else, so no prompt, tool output or file content ever leaves the machine.
 That is the whole reason a record may leave the machine at all (local ADR 0005).
 
-Enforced at: structure — the `SessionRecord` wire contract, which only `SessionRecordMapping.ToRecord()` builds
+Enforced at: the `SessionRecord` wire contract, which only `SessionRecordMapping.ToRecord()` builds
 
 ### Invariant: The desktop record's facts never travel
 
@@ -279,7 +279,7 @@ tests: unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionLogInvariantTests.A
 Every session carries the instant of its last activity, while its start may be unknown.
 Some evidence is only a file with a timestamp on it, and that timestamp is what `Liveness Assessment` reads.
 
-Enforced at: structure — `AgentSession` (`LastActivityAt` is required, `StartedAt` is optional)
+Enforced at: `AgentSession` (`LastActivityAt` is required, `StartedAt` is optional)
 
 ### Invariant: A reading since a horizon is never capped by the session limit
 
@@ -329,7 +329,7 @@ tests: unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTes
 
 A session keeps only the instant of each human turn, never what the person typed.
 
-Enforced at: structure — `AgentSessionActivity.HumanTurns`, a list of instants that the session record and the wire carry as they are; `ActivityEvent`, which carries whether a line was a human turn and nothing of its text
+Enforced at: `AgentSessionActivity.HumanTurns`, a list of instants that the session record and the wire carry as they are; `ActivityEvent`, which carries whether a line was a human turn and nothing of its text
 
 ### Invariant: A run's status is the word its file wrote
 
@@ -341,7 +341,7 @@ tests: unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunReader
 A delivery run's status is the status word its file states, kept verbatim and never mapped onto a smaller set.
 The dashboards wrote seven spellings across two generations, and a mapping would decide what a writer meant rather than report what it wrote.
 
-Enforced at: structure — `DeliveryRun.Status`, a string the `DeliveryRunReader` fills from the file
+Enforced at: `DeliveryRun.Status`, a string the `DeliveryRunReader` fills from the file
 
 ### Invariant: A run that names no trigger was attended
 

@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -346,9 +345,8 @@ public static partial class BrainNoteLinks
     private static BrainLinkEdit Changed(List<BrainTextLine> lines)
     {
         var text = new StringBuilder();
-        var ownEndings = new StrongBox<bool>(false);
-        OnlyTheTwoListsChange.Apply(ownEndings, 0, static (keep, _) => keep.Value = true);
-        foreach (var line in lines) text.Append(line.Text).Append(ownEndings.Value || line.Ending.Length == 0 ? line.Ending : "\n");
+        var ownEndings = OnlyTheTwoListsChange.Apply(false, 0, static (_, _) => true);
+        foreach (var line in lines) text.Append(line.Text).Append(ownEndings || line.Ending.Length == 0 ? line.Ending : "\n");
         return new BrainLinkEdit(BrainLinkOutcome.Appended, text.ToString(), null);
     }
 

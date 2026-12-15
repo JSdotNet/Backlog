@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Infrastructure.FileSystem;
@@ -101,10 +100,9 @@ public sealed class AgentSessionRecordStore(Func<string> root) : IAgentSessionRe
     /// the agent and the id, because two agents may issue the same string.</summary>
     private string PathFor(AgentSession session)
     {
-        var identity = new StrongBox<string>(session.Id);
-        ASessionIsIdentifiedByAgentAndSessionId.Apply(identity, session, static (key, of) => key.Value = $"{of.Kind}:{of.Id}");
+        var identity = ASessionIsIdentifiedByAgentAndSessionId.Apply(session.Id, session, static (_, of) => $"{of.Kind}:{of.Id}");
 
-        return Path.Combine(_root(), CachePaths.Safe(session.Id, identity.Value) + ".json");
+        return Path.Combine(_root(), CachePaths.Safe(session.Id, identity) + ".json");
     }
 
     private static AgentSessionRecord? Read(string path)

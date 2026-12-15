@@ -179,7 +179,7 @@ tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteCla
 
 The account, the organization and the e-mail address Claude Code attaches to every event are never stored with a request.
 
-Enforced at: structure — `ClaudeApiRequest`, which has no field for them
+Enforced at: `ClaudeApiRequest`, which has no field for them
 
 ### Invariant: An unknown figure stays unknown
 
@@ -484,7 +484,7 @@ A session request holds these and no field for anything an entry says:
 
 Entry text arrives through sync, imports and capture, so a brief built from it would run whatever anyone who can write an entry wrote.
 
-Enforced at: structure — `SessionRequest`, which has no field for entry text (ADR 0038 §1)
+Enforced at: `SessionRequest`, which has no field for entry text (ADR 0038 §1)
 
 ### Invariant: Only the app creates a request
 
@@ -574,7 +574,7 @@ tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Re
 
 A Requested request stays Requested however long no dispatcher runs; only the person's cancel ends it unanswered.
 
-Enforced at: structure — `SessionRequests` and `SqliteSessionRequestStore`, which have no expiry (ADR 0038 §3)
+Enforced at: `SessionRequests` and `SqliteSessionRequestStore`, which have no expiry (ADR 0038 §3)
 
 ### Invariant: Linked and Cancelled are final
 

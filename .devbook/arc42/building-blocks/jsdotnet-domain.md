@@ -35,18 +35,7 @@ return await handler.Handle(command, ct) switch
   `return value;` or `return error;`, which convert implicitly. `Failure` refuses
   `Error.None`.
 - **Entities and rules:** `JSdotNet.Domain.Entities` and `JSdotNet.Domain.Rules`, per
-  local ADR 0079, with the package's analyzers `JSDOM001`–`JSDOM003` and the `RuleCatalog`
-  generator.
-- **Named rules:** each invariant is a `Guard<T>` or an `Effect` whose id is
-  `<context>.<aggregate>.<rule>`, and a violation is an `Error` whose `Code` is that id
-  ([local ADR 0079 §3](../adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md#3-behaviour-returns-result-coded-by-the-rule-id)).
-  The id is the code inside a domain only: each published edge translates it to the code it
-  already publishes.
-- **Proofs:** a `[ProofFact("<rule-id>")]` from `JSdotNet.Domain.Testing` runs once with the
-  rule on and once knocked out, and fails `dotnet test` unless the verdict is PROVEN
-  ([§4](../adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md#4-a-rule-is-proved-by-a-knockout-test)).
-  An invariant a knockout has nothing to switch off is marked `Enforced at: structure` instead
-  ([§6](../adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md#6-invariant-chapters-name-their-rule)).
+  local ADR 0079, with the package's analyzers `JSDOM001`–`JSDOM003`.
 
 ## Integration
 
@@ -83,8 +72,7 @@ same way:
   or `Assert.IsType<Error>(result.Value)`.
 - **Mapping to HTTP:** `ErrorType` picks the status of the Problem Details answer that
   inherited ADR 0017 defines, at the sync edge described in
-  [Sync's interfaces](../../domain/sync/context.md#interfaces). The answer's `code` is the
-  one the edge publishes, never a rule id.
+  [Sync's interfaces](../../domain/sync/context.md#interfaces).
 
 The class-based members `IsSuccess`, `Error`, `Unwrap()` and `TryGetValue` are gone, and so
 are the `switch` statements the sync workers and the MCP connector settings page used to
