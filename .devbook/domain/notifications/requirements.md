@@ -767,7 +767,7 @@ Proved by: scenarios.md#the-run-asks-to-be-approved
 
 - **Given** a delivery run whose Personal Validation stage passes its draft pull request
 - **When** Desktop A reads the pull request's size within the gate's read budget
-- **Then** the body lists the lines it adds and removes under Changes, after the pull request
+- **Then** the body lists the lines it adds and removes under Changes and in the summary
 
 #### Scenario: A size not read
 
