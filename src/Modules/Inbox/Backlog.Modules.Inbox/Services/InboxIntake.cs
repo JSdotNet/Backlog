@@ -23,6 +23,7 @@ internal sealed class InboxIntake(ICommandHandler<ReceiveCaptureCommand, Result<
         {
             Ok<InboxIntakeOutcome>(var outcome) => outcome,
             Error => throw new InvalidOperationException("A failed result has no value."),
+            Failure => throw new InvalidOperationException("A failed result has no value."),
         };
     }
 }

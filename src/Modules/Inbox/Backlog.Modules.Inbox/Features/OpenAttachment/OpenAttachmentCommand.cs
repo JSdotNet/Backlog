@@ -24,6 +24,7 @@ public sealed class OpenAttachmentCommandHandler(IInboxItemRepository items, IIn
         {
             Ok<InboxAttachment>(var attachment) => Opened(attachment),
             Error error => Result.Failure(error),
+            Failure failure => failure,
         };
 
         Result Opened(InboxAttachment attachment)

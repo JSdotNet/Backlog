@@ -49,7 +49,8 @@ public sealed class LinkToTaskCommandHandler(
 
         try
         {
-            if (item.LinkToTask(command.TaskId, repoIds, clock.GetUtcNow()).AsInvalidTransition() is Error refused) return refused;
+            var refused = item.LinkToTask(command.TaskId, repoIds, clock.GetUtcNow()).AsInvalidTransition();
+            if (refused is Error or Failure) return refused;
         }
         catch (ArgumentException)
         {

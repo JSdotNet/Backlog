@@ -207,6 +207,7 @@ public sealed class ReceiveCaptureCommandHandler(
                 {
                     Ok => true,
                     Error => false,
+                    Failure => false,
                 };
             }
 
@@ -224,6 +225,7 @@ public sealed class ReceiveCaptureCommandHandler(
                     {
                         Ok => true,
                         Error => false,
+                        Failure => false,
                     };
                 });
             }
@@ -252,6 +254,7 @@ public sealed class ReceiveCaptureCommandHandler(
                 {
                     Ok<bool> applied => applied.Value,
                     Error => false,
+                    Failure => false,
                 };
 
             // An item made before this build read files: record what it lacks

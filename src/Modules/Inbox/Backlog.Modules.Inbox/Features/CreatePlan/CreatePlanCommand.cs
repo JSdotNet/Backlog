@@ -88,6 +88,7 @@ public sealed class CreatePlanCommandHandler(
         {
             Ok<InboxPlanDraftDto>(var drafted) => await DraftedAsync(drafted).ConfigureAwait(false),
             Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<InboxRoutedDto>> DraftedAsync(InboxPlanDraftDto drafted)
@@ -106,6 +107,7 @@ public sealed class CreatePlanCommandHandler(
                     WithPlanEntry(drafted.PlanMarkdown, item.Title, planTag, [.. item.RepoIds], written.NotePath),
                     written.NotePath).ConfigureAwait(false),
                 Error error => error,
+                Failure failure => failure,
             };
         }
 
@@ -129,6 +131,7 @@ public sealed class CreatePlanCommandHandler(
             {
                 Ok<IReadOnlyList<Guid>>(var taskIds) => await RoutedAsync(taskIds, notePath).ConfigureAwait(false),
                 Error error => error,
+                Failure failure => failure,
             };
         }
 

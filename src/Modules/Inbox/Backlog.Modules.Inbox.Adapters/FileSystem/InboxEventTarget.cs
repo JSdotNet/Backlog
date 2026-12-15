@@ -56,6 +56,7 @@ internal sealed class InboxEventTarget(IKnowledgeEvents? events = null, IAppFeat
         {
             Ok<SpottedKnowledgeEventDto>(var spot) => spot.EventId,
             Error error => InboxErrors.EventNotMade(error.Message),
+            Failure { Error: var error } => InboxErrors.EventNotMade(error.Message),
         };
     }
 

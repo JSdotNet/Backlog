@@ -48,6 +48,7 @@ public sealed class ProposeBatchQueryHandler(
         {
             Ok<string>(var planTag) => await ProposedAsync(planTag).ConfigureAwait(false),
             Error error => Result.Failure<InboxBatchProposalDto>(error),
+            Failure failure => failure,
         };
 
         async Task<Result<InboxBatchProposalDto>> ProposedAsync(string planTag)

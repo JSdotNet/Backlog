@@ -99,7 +99,7 @@ public sealed class InboxUndoRouteTests : IDisposable
     private async Task<TaskItemDto> TaskAsync(string text)
     {
         var saved = await Tasks.SaveFromTextAsync(null, text, 0, cancellationToken: TestContext.Current.CancellationToken);
-        Assert.True(saved is Ok<SavedTaskDto>, saved is Error error ? error.Message : null);
+        Assert.True(saved is Ok<SavedTaskDto>, saved is Error error ? error.Message : saved is Failure failure ? failure.Error.Message : null);
         return Assert.IsType<Ok<SavedTaskDto>>(saved.Value).Value.Entry;
     }
 

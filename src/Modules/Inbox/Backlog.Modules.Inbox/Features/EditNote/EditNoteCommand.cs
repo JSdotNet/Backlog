@@ -25,7 +25,8 @@ public sealed class EditNoteCommandHandler(IInboxItemRepository items, TimeProvi
         // Labelled by the title before the edit: the note as the person found it.
         using var change = TriageChangeSet.BeginEdit(item.Title);
 
-        if (item.EditNote(command.Title, command.BodyMd, clock.GetUtcNow()).AsInvalidTransition() is Error refused) return refused;
+        var refused = item.EditNote(command.Title, command.BodyMd, clock.GetUtcNow()).AsInvalidTransition();
+        if (refused is Error or Failure) return refused;
 
         await items.SaveAsync(item, cancellationToken).ConfigureAwait(false);
 

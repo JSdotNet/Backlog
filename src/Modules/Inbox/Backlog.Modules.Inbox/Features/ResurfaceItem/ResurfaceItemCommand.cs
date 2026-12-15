@@ -18,7 +18,8 @@ public sealed class ResurfaceItemCommandHandler(IInboxItemRepository items, Time
         var item = await items.GetAsync(command.Id, cancellationToken).ConfigureAwait(false);
         if (item is null) return Result.Failure(InboxErrors.ItemNotFound);
 
-        if (item.Resurface(clock.GetUtcNow()).AsInvalidTransition() is Error refused) return refused;
+        var refused = item.Resurface(clock.GetUtcNow()).AsInvalidTransition();
+        if (refused is Error or Failure) return refused;
 
         await items.SaveAsync(item, cancellationToken).ConfigureAwait(false);
 

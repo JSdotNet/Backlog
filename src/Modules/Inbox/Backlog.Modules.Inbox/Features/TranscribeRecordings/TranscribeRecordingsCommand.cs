@@ -119,6 +119,7 @@ public sealed partial class TranscribeRecordingsCommandHandler(
         {
             Ok<InboxRecordingTranscriptDto>(var transcript) => await WrittenAsync(transcript).ConfigureAwait(false),
             Error error => await FailedAsync(error).ConfigureAwait(false),
+            Failure { Error: var error } => await FailedAsync(error).ConfigureAwait(false),
         };
 
         async Task<bool> FailedAsync(Error error)
@@ -225,6 +226,7 @@ public sealed partial class TranscribeRecordingsCommandHandler(
         {
             Ok<bool> changed => changed.Value,
             Error => false,
+            Failure => false,
         };
         if (!appended) return false;
 

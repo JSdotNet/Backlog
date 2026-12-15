@@ -117,10 +117,14 @@ public static partial class BrainNoteLinks
 
         var lines = Split(text);
         var block = FindBlock(lines);
-        if (UnparsableBlockIsNotWritten.Enforce(block.Error) is Error blockError) return Refuse(blockError.Message);
+        var blockVerdict = UnparsableBlockIsNotWritten.Enforce(block.Error);
+        if (blockVerdict is Error blockError) return Refuse(blockError.Message);
+        if (blockVerdict is Failure { Error: var firstBlockError }) return Refuse(firstBlockError.Message);
 
         var parsed = ParseBlock(lines, block.Open + 1, block.Close, key);
-        if (UnparsableBlockIsNotWritten.Enforce(parsed.Error) is Error error) return Refuse(error.Message);
+        var parsedVerdict = UnparsableBlockIsNotWritten.Enforce(parsed.Error);
+        if (parsedVerdict is Error error) return Refuse(error.Message);
+        if (parsedVerdict is Failure { Error: var firstError }) return Refuse(firstError.Message);
 
         var comparer = field == BrainLinkField.Tasks ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 

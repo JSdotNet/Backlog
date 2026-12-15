@@ -248,6 +248,7 @@ public static class InboxTriagePassApply
         {
             Ok<InboxBatchRoutedDto>(var batch) => Landed(batch),
             Error error => new Step(null, new Refusal(FirstItem(plan), error, WholePlan: true)),
+            Failure { Error: var error } => new Step(null, new Refusal(FirstItem(plan), error, WholePlan: true)),
         };
 
         Step Landed(InboxBatchRoutedDto batch)
@@ -297,6 +298,7 @@ public static class InboxTriagePassApply
         {
             var assigned = await inbox.AssignRepositoriesAsync(route.ItemId, route.Repositories, cancellationToken).ConfigureAwait(false);
             if (assigned is Error refused) return new Step(null, new Refusal(route.ItemId, refused));
+            if (assigned is Failure { Error: var firstRefused }) return new Step(null, new Refusal(route.ItemId, firstRefused));
         }
 
         var routed = await inbox.RouteToBacklogAsync(route.ItemId, route.EntryType, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -305,6 +307,7 @@ public static class InboxTriagePassApply
         {
             Ok<InboxRoutedDto>(var value) => new Step(new InboxTriageApplied(route, Routed: value), null),
             Error error => new Step(null, new Refusal(route.ItemId, error)),
+            Failure { Error: var error } => new Step(null, new Refusal(route.ItemId, error)),
         };
     }
 
@@ -320,6 +323,7 @@ public static class InboxTriagePassApply
             {
                 Ok<InboxBrainRoutedDto>(var value) => new Step(new InboxTriageApplied(outcome, Brain: value), null),
                 Error error => new Step(null, new Refusal(outcome.ItemId, error)),
+                Failure { Error: var error } => new Step(null, new Refusal(outcome.ItemId, error)),
             };
         }
 
@@ -330,6 +334,7 @@ public static class InboxTriagePassApply
             {
                 Ok<InboxRoutedDto>(var value) => new Step(new InboxTriageApplied(outcome, Routed: value), null),
                 Error error => new Step(null, new Refusal(outcome.ItemId, error)),
+                Failure { Error: var error } => new Step(null, new Refusal(outcome.ItemId, error)),
             };
         }
 
@@ -338,6 +343,7 @@ public static class InboxTriagePassApply
         {
             Ok<InboxRoutedDto>(var value) => new Step(new InboxTriageApplied(outcome, Routed: value), null),
             Error error => new Step(null, new Refusal(outcome.ItemId, error)),
+            Failure { Error: var error } => new Step(null, new Refusal(outcome.ItemId, error)),
         };
     }
 
@@ -349,6 +355,7 @@ public static class InboxTriagePassApply
         {
             Ok => new Step(new InboxTriageApplied(decision), null),
             Error error => new Step(null, new Refusal(itemId, error)),
+            Failure { Error: var error } => new Step(null, new Refusal(itemId, error)),
         };
     }
 

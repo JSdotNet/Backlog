@@ -27,6 +27,7 @@ public sealed class ReadAttachmentQueryHandler(IInboxItemRepository items, IInbo
         {
             Ok<InboxAttachment>(var attachment) => await ReadAsync(attachment).ConfigureAwait(false),
             Error error => Result.Failure<byte[]>(error),
+            Failure failure => failure,
         };
 
         async Task<Result<byte[]>> ReadAsync(InboxAttachment attachment)

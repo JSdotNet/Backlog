@@ -35,6 +35,7 @@ public sealed class MoveListToGroupCommandHandler(IInboxOrganizerRepository orga
         {
             Ok => list.SetOrder(siblings.Count == 0 ? 0 : siblings.Max(sibling => sibling.Order) + 1),
             Error refused => refused,
+            Failure failure => failure,
         };
 
         if (moved is Ok) await organizer.SaveListAsync(list, cancellationToken).ConfigureAwait(false);
