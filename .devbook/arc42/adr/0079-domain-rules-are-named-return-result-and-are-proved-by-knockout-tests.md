@@ -61,7 +61,7 @@ other repository could reuse them.
 
 | Package | Holds |
 | --- | --- |
-| `JSdotNet.Domain` | `Result`, `Ok`, `Error`, `Failure`, `Result<T>`; `Entity<TId>`, `AggregateRoot<TId>` and `ImmutableAggregateRoot<TSelf, TId>` with Id, Version and typed domain events; `IEntity<TId>`, `IAggregateRoot`, `IDomainEvent`; the named `Guard<T>` and `Effect` rules. Under `analyzers/dotnet/cs` it also carries the Roslyn rules `JSDOM001`–`JSDOM003` over rule ids and their use and `JSDOM004`–`JSDOM007` over immutable aggregates (§10), built from the unpackable `JSdotNet.Domain.Analyzers` project, and the `RuleCatalog` source generator from `JSdotNet.Domain.Generators` |
+| `JSdotNet.Domain` | `Result`, `Ok`, `Error`, `Failure`, `Result<T>`; `Entity<TId>`, `AggregateRoot<TId>` and `ImmutableAggregateRoot<TSelf, TId>` with Id, Version and typed domain events; `IEntity<TId>`, `IAggregateRoot`, `IDomainEvent`; the named `Guard<T>` and `Effect` rules. Under `analyzers/dotnet/cs` it also carries the Roslyn rules `JSDOM001`–`JSDOM003` over rule ids and their use and `JSDOM004`–`JSDOM008` over immutable aggregates (§10), built from the unpackable `JSdotNet.Domain.Analyzers` project, and the `RuleCatalog` source generator from `JSdotNet.Domain.Generators` |
 | `JSdotNet.Domain.Testing` | `[ProofFact]`, the knockout scope, the verdicts and the `RuleCoverageGate` |
 | `JSdotNet.Domain.Validation` | `[Rule<T>]` and the mapping from a rule violation to a validation result |
 | `JSdotNet.Domain.Validation.Blazor` | The bridge from a violation to a Blazor form's field messages |
@@ -183,7 +183,12 @@ An immutable aggregate is a `record` deriving from the abstract record
 carrying the events it raised; the handler swaps the reference and saves it. Analyzers reported
 as errors hold its subtypes immutable: no setter (`JSDOM004`), no `public` or `protected` `init`
 (`JSDOM005`), no writable field (`JSDOM006`) and no mutable collection (`JSDOM007`); the
-compiler already keeps a class from deriving from a record. The mutable `AggregateRoot<TId>` stays for aggregates not yet moved,
+compiler already keeps a class from deriving from a record. A subtype with state of its own
+declares `Equals` over its own type and `GetHashCode()`, both handing on to the base, or C#
+compares it field by field; `JSDOM008`, an error too, reports one that leaves either out.
+`JSDOM002` and `JSDOM003` hold immutable aggregates as they hold the mutable base, and
+`JSDOM002` also reports a new version — a `with` on the instance or a `Raise` — that a member of
+any return type builds and throws away. The mutable `AggregateRoot<TId>` stays for aggregates not yet moved,
 such as `TaskItem`.
 
 ### 11. Value objects and command validation
@@ -224,8 +229,9 @@ aggregate.
   a case compiled. Each area's change was reviewed for its `Failure` arms; step 3 turned the
   check back on, and it found the lone `is Error` checks and sole `Error` arms the area changes
   had missed.
-- `JSdotNet.Domain`'s analyzers grow the immutability rules for `ImmutableAggregateRoot` subtypes,
-  reported as errors; the mutable base keeps `JSDOM002` and `JSDOM003`.
+- `JSdotNet.Domain`'s analyzers grow the immutability and identity-equality rules for
+  `ImmutableAggregateRoot` subtypes, reported as errors; `JSDOM002` and `JSDOM003` cover both
+  bases.
 - Every caller of `ClearDomainEvents()` moves to `DequeueEvents()`, and SharedKernel's
   `IDomainEvent` and `IValueObject` markers go.
 - **Open: an `Effect` knockout counts no evaluations.** A guard's knockout counts them; an
@@ -266,6 +272,7 @@ aggregate.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-16 | §1 and §10 name `JSDOM008`, an immutable aggregate's equality by `Id`; §10 extends `JSDOM002` and `JSDOM003` to immutable aggregates and `JSDOM002` to a discarded new version. | Entry `immutability-analyzer-gaps` of plan `jsdotnet-domain-refactor-prep` closes what the analyzers left to documentation. |
 | 2026-12-16 | Built: §8 completed, `Result` is `(Ok, Failure)` and CS8509 an error again; §1 and §10 name `JSDOM004`–`JSDOM007`; §4 adds the adapter proof a `[ProofFact]` with `Adapter` makes. | Entry `review-plan` of plan `jsdotnet-domain-refactor-prep` records what PRs #2571–#2592 built. |
 | 2026-12-15 | Amended: `Result` gains a `Failure` case carrying every error, reached in the steps of §8 with CS8509 suppressed for that window only; typed domain events with `DequeueEvents()` (§9); `ImmutableAggregateRoot<TSelf, TId>` (§10); value objects without a marker and a command validator returning every error (§11). | Entry `record-decisions` of plan `jsdotnet-domain-refactor-prep` records what the refactor proposals settled, before the code moves. |
 | 2026-12-08 | Built; §1's table says the analyzers and the `RuleCatalog` generator ship inside the `JSdotNet.Domain` package rather than as packages of their own; Consequences name the coverage gate, the `.editorconfig` severities, the CI rule-proofs report and the open `Effect` limit. | The final check of plan `proven-domain-rules`: PR #2300 built them that way. |

@@ -168,6 +168,34 @@ public class VoidStateChangeAnalyzerTests
         Assert.Empty(diagnostics);
     }
 
+    [Theory]
+    [InlineData("public Result Extend(int nights) { _ = this with { Nights = Nights + nights }; return Result.Success(); }", "this with { Nights = Nights + nights }")]
+    [InlineData("public Result<Booking> Extend(int nights) { Raise(new Extended(nights)); return this; }", "Raise(new Extended(nights))")]
+    [InlineData("public Booking Extend(int nights) { _ = (this with { Nights = Nights + nights }).Raise(new Extended(nights)); return this; }", "(this with { Nights = Nights + nights }).Raise(new Extended(nights))")]
+    [InlineData("private void Touch() { Raise(new Extended(Nights)); }", "Raise(new Extended(Nights))")]
+    [InlineData("public int Count { get { _ = this with { Nights = 0 }; return Nights; } }", "this with { Nights = 0 }")]
+    public async Task Should_ReportAWarning_When_ANewVersionIsThrownAwayInAMethodThatIsNotVoid(string member, string discarded)
+    {
+        var diagnostics = await AnalyzerHarness.AnalyzeAsync(new VoidStateChangeAnalyzer(), Booking.Replace("{0}", member, StringComparison.Ordinal));
+
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal("JSDOM002", diagnostic.Id);
+        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
+        Assert.Equal(discarded, diagnostic.Spanned());
+    }
+
+    [Theory]
+    [InlineData("public Result<Booking> Extend(int nights) { var next = this with { Nights = Nights + nights }; return next.Raise(new Extended(nights)); }")]
+    [InlineData("public bool WouldFit(int nights) => (this with { Nights = Nights + nights }).Nights < 30;")]
+    [InlineData("public Result<Booking> Extend(int nights) { var next = this with { Nights = Nights + nights }; _ = next.Nights; return next; }")]
+    [InlineData("private sealed record Guest(string Name) { public Guest Renamed(string name) { _ = this with { Name = name }; return this; } }")]
+    public async Task Should_ReportNothing_When_TheNewVersionIsKept(string member)
+    {
+        var diagnostics = await AnalyzerHarness.AnalyzeAsync(new VoidStateChangeAnalyzer(), Booking.Replace("{0}", member, StringComparison.Ordinal));
+
+        Assert.Empty(diagnostics);
+    }
+
     [Fact]
     public async Task Should_ReportNothing_When_TheTypeIsNoEntity()
     {

@@ -57,10 +57,10 @@ return await handler.Handle(command, ct) switch
   `[Rule<T>]` attributes over a command and returns a `Result` whose `Failure` holds every error,
   each coded by its rule id.
 - **Entities and rules:** `JSdotNet.Domain.Entities` and `JSdotNet.Domain.Rules`, per
-  local ADR 0079, with the package's analyzers `JSDOM001`–`JSDOM003`, and `JSDOM004`–`JSDOM007`,
+  local ADR 0079, with the package's analyzers `JSDOM001`–`JSDOM003`, and `JSDOM004`–`JSDOM008`,
   errors that keep an `ImmutableAggregateRoot<TSelf, TId>` subtype and the records nested in it
   free of setters, `public` or `protected` `init` accessors, writable fields and mutable
-  collections.
+  collections, and keep the subtype equal by its `Id`.
 - **Proving a rule:** a `[ProofFact("<rule-id>")]` in `JSdotNet.Domain.Testing` knocks the rule
   out and passes only when the test then fails. One that names `Adapter = typeof(X)` proves a
   `RuleAdapter` asks its guard, and a `RuleCoverageGate` given the forms' assemblies fails
