@@ -12,7 +12,7 @@ namespace JSdotNet.Domain.Validation.UnitTests;
 /// </summary>
 public sealed class BookingRuleProofs
 {
-    [ProofFact("sample.booking.stay-is-a-night-or-more")]
+    [ProofFact("sample.booking.stay-is-a-night-or-more", Adapter = typeof(StayIsANightOrMoreOnForm))]
     public async Task A_stay_of_no_nights_is_refused_on_the_form()
     {
         using var services = new ServiceCollection().AddValidation().BuildServiceProvider();
@@ -26,5 +26,5 @@ public sealed class BookingRuleProofs
     }
 }
 
-/// <summary>Every rule the sample declares is proved.</summary>
-public sealed class SampleRulesAreProved() : RuleCoverageGate(typeof(BookingRules).Assembly);
+/// <summary>Every rule the sample declares, and every adapter its forms ask a rule through, is proved.</summary>
+public sealed class SampleRulesAreProved() : RuleCoverageGate(typeof(BookingRules).Assembly, typeof(BookingForm).Assembly);

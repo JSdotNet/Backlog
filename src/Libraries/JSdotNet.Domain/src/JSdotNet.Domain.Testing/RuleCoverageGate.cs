@@ -9,13 +9,21 @@ namespace JSdotNet.Domain.Testing;
 /// project, give it the domain assembly, and it fails while a rule that assembly declares has no
 /// <see cref="ProofFactAttribute"/> test for its id in the deriving project.
 /// </summary>
+/// <remarks>
+/// A proof that drives a form's <c>[Rule&lt;TAdapter&gt;]</c> names the same rule id, so it
+/// covers the rule just as a proof at the aggregate does. Given the assemblies that hold the
+/// forms, the gate also fails while one of their <c>RuleAdapter</c>s has no proof that names it
+/// through <see cref="ProofFactAttribute.Adapter"/>. A proof counts for the gate whatever its
+/// verdict: one that is not PROVEN fails on its own.
+/// </remarks>
 /// <param name="domainAssembly">The assembly that declares the rules.</param>
+/// <param name="adapterAssemblies">The assemblies whose <c>RuleAdapter</c>s must each be proved; none by default.</param>
 /// <example>
 /// <code>
-/// public sealed class WorkRulesAreProved() : RuleCoverageGate(typeof(TaskItem).Assembly);
+/// public sealed class WorkRulesAreProved() : RuleCoverageGate(typeof(TaskItem).Assembly, typeof(PlannedHoursForm).Assembly);
 /// </code>
 /// </example>
-public abstract class RuleCoverageGate(Assembly domainAssembly)
+public abstract class RuleCoverageGate(Assembly domainAssembly, params Assembly[] adapterAssemblies)
 {
     /// <summary>Fails when a rule of the domain assembly has no <see cref="ProofFactAttribute"/> test.</summary>
     [Fact]
@@ -31,6 +39,19 @@ public abstract class RuleCoverageGate(Assembly domainAssembly)
             throw new RuleCoverageException(
                 $"No [ProofFact] in {GetType().Assembly.GetName().Name} proves: "
                 + string.Join(", ", unproved.Select(rule => $"{rule.Id} ({rule.DeclaringType.Name}.{rule.Member})")));
+        }
+    }
+
+    /// <summary>Fails when a <c>RuleAdapter</c> of the adapter assemblies has no <see cref="ProofFactAttribute"/> test that names it.</summary>
+    [Fact]
+    public void Should_ProveEveryRuleAdapter_When_TheGateNamesAdapterAssemblies()
+    {
+        var unproved = UnprovedAdapters(adapterAssemblies.SelectMany(RuleAdapters.Declared), ProvedAdapters(GetType().Assembly));
+        if (unproved.Count != 0)
+        {
+            throw new RuleCoverageException(
+                $"No [ProofFact(..., Adapter = typeof(...))] in {GetType().Assembly.GetName().Name} proves: "
+                + string.Join(", ", unproved.Select(adapter => adapter.FullName)));
         }
     }
 
@@ -54,22 +75,44 @@ public abstract class RuleCoverageGate(Assembly domainAssembly)
         return [.. rules.Where(rule => !provedIds.Contains(rule.Id)).OrderBy(rule => rule.Id, StringComparer.Ordinal)];
     }
 
+    /// <summary>The adapters no proving test names, in full-name order.</summary>
+    /// <param name="adapters">The adapters the forms declare.</param>
+    /// <param name="provedAdapters">The adapters the proving tests name.</param>
+    public static IReadOnlyList<Type> UnprovedAdapters(IEnumerable<Type> adapters, IReadOnlySet<Type> provedAdapters)
+    {
+        ArgumentNullException.ThrowIfNull(adapters);
+        ArgumentNullException.ThrowIfNull(provedAdapters);
+
+        return [.. adapters.Distinct().Where(adapter => !provedAdapters.Contains(adapter)).OrderBy(adapter => adapter.FullName, StringComparer.Ordinal)];
+    }
+
+    /// <summary>
+    /// The adapters the <see cref="ProofFactAttribute"/> tests in <paramref name="testAssembly"/>
+    /// name through <see cref="ProofFactAttribute.Adapter"/>, among the tests xUnit runs.
+    /// </summary>
+    /// <param name="testAssembly">The assembly holding the proving tests.</param>
+    public static IReadOnlySet<Type> ProvedAdapters(Assembly testAssembly) =>
+        Proofs(testAssembly).Select(proof => proof.Adapter).OfType<Type>().ToHashSet();
+
     /// <summary>
     /// The rule ids the <see cref="ProofFactAttribute"/> tests in <paramref name="testAssembly"/>
     /// name. Only tests xUnit runs count: public methods of public, non-abstract classes, which
     /// includes what such a class inherits.
     /// </summary>
     /// <param name="testAssembly">The assembly holding the proving tests.</param>
-    public static IReadOnlySet<string> ProvedRuleIds(Assembly testAssembly)
+    public static IReadOnlySet<string> ProvedRuleIds(Assembly testAssembly) =>
+        Proofs(testAssembly).Select(proof => proof.RuleId).ToHashSet(StringComparer.Ordinal);
+
+    // Only tests xUnit runs count: public methods of public, non-abstract classes, inherited ones included.
+    private static IEnumerable<ProofFactAttribute> Proofs(Assembly testAssembly)
     {
         ArgumentNullException.ThrowIfNull(testAssembly);
 
         return testAssembly.GetExportedTypes()
             .Where(type => type.IsClass && !type.IsAbstract)
             .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static))
-            .Select(method => method.GetCustomAttribute<ProofFactAttribute>()?.RuleId)
-            .OfType<string>()
-            .ToHashSet(StringComparer.Ordinal);
+            .Select(method => method.GetCustomAttribute<ProofFactAttribute>())
+            .OfType<ProofFactAttribute>();
     }
 }
 

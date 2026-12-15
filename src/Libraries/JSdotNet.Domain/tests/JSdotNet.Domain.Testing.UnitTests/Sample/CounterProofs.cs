@@ -10,6 +10,10 @@ public class CounterProofs
 {
     private static readonly DateOnly Today = new(2026, 12, 4);
 
+    [ProofFact("sample.counter.step-is-positive", Adapter = typeof(StepIsPositiveOnForm))]
+    public void Should_RefuseAZeroStep_When_TheFormIsValidated() =>
+        Assert.Equal(["A step of 0 does not count up."], CounterForms.Messages(new CounterStepForm { Step = 0 }));
+
     [ProofFact("sample.counter.stays-under-limit")]
     public void Should_RefuseTheStep_When_ItWouldPassTheLimit()
     {

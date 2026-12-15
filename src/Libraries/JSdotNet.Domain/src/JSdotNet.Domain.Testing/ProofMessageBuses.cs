@@ -39,7 +39,8 @@ internal sealed class VerdictMessageBus(
     string ruleId,
     OutcomeMessageBus ruleOn,
     RuleKnockoutScope? knockout,
-    string? unreachable) : IMessageBus
+    string? unreachable,
+    string? adapter) : IMessageBus
 {
     /// <summary>What to add to the run's failure count once the result has been replaced.</summary>
     public int FailedAdjustment { get; private set; }
@@ -76,6 +77,14 @@ internal sealed class VerdictMessageBus(
         var description = unreachable is not null
             ? ProofJudge.Describe(verdict, ruleId, evaluations, unreachable)
             : ProofJudge.Describe(verdict, ruleId, evaluations, verdict == ProofVerdict.Broken ? ruleOn.Failure : failure);
+
+        // A form proof that passed with the guard off and never asked it: the adapter refuses on
+        // its own, or the test never validated the form.
+        if (adapter is not null && verdict == ProofVerdict.Vacuous && evaluations == 0)
+        {
+            description += Environment.NewLine
+                + $"{adapter} never asked {ruleId}'s guard: either the attribute refuses on its own, a second copy of the rule that can drift from it — derive it from RuleAdapter<TModel, TInput> and map the model onto the guard — or the test never validated the form.";
+        }
 
         Verdict = verdict;
 
