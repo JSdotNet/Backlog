@@ -26,7 +26,7 @@ internal static class DevbookRemarkControls
     public static DevbookRemarkCallbacks For(
         object receiver,
         bool repositoryArchived,
-        Action<int> add,
+        Action<MarkdownCommentStart> add,
         Action<string> resolve,
         Action<MarkdownComment> edit,
         Action<string> delete,
@@ -52,7 +52,7 @@ internal static class DevbookRemarkControls
 /// <summary>The remark callbacks a read view is bound to; <c>default</c> binds
 /// none.</summary>
 internal readonly record struct DevbookRemarkCallbacks(
-    EventCallback<int> Add,
+    EventCallback<MarkdownCommentStart> Add,
     EventCallback<string> Resolve,
     EventCallback<MarkdownComment> Edit,
     EventCallback<string> Delete,

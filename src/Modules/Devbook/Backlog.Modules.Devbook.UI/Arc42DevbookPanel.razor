@@ -1018,9 +1018,11 @@
     /// opens a fresh one straight into its own textarea rather than asking a
     /// reader to find the Edit button first. The empty body is exactly the signal
     /// that tells it to, and the store keeps it as a draft until it is typed into.</summary>
-    private void AddChapterComment(int blockIndex)
+    private void AddChapterComment(MarkdownCommentStart start)
     {
         if (_chapterDocument is not { } document || RepositoryArchived) return;
+
+        var blockIndex = start.BlockIndex;
 
         // Asked of the view rather than worked out here: it owns the block list
         // the index came from, and this panel holds the file's whole text.
@@ -1030,7 +1032,8 @@
             blockIndex,
             DevbookAnnotationComments.LocalAuthor,
             _chapterView?.BlockDigestAt(blockIndex),
-            branch: RemarkBranch);
+            branch: RemarkBranch,
+            quote: start.Quote);
 
         RefreshChapterComments();
     }

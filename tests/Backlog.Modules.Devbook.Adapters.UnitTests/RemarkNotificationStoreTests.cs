@@ -255,11 +255,12 @@ public sealed class RemarkNotificationStoreTests
             string author,
             string? blockHash = null,
             DevbookAnnotationKind kind = DevbookAnnotationKind.Comment,
-            string? branch = null)
+            string? branch = null,
+            string? quote = null)
         {
             var remark = new DevbookAnnotation(
                 Guid.NewGuid(), repositoryAlias ?? string.Empty, chapterPath, blockIndex, string.Empty, author, Noon, Noon,
-                BlockHash: blockHash, Kind: kind, Branch: branch);
+                BlockHash: blockHash, Kind: kind, Branch: branch, Quote: DevbookAnnotation.QuoteOf(quote));
             _remarks[remark.Id] = remark;
             Changed?.Invoke();
             return remark;

@@ -401,7 +401,7 @@
     public MarkdownCommentLayout CommentLayout { get; set; } = MarkdownCommentLayout.Margin;
 
     [Parameter]
-    public EventCallback<int> OnAddComment { get; set; }
+    public EventCallback<MarkdownCommentStart> OnAddComment { get; set; }
 
     [Parameter]
     public EventCallback<string> OnResolveComment { get; set; }
