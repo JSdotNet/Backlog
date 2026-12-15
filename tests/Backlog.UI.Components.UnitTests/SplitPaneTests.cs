@@ -215,7 +215,8 @@ public sealed class SplitPaneTests
     /// The class turns the grid's tracks into rows; the attribute tells the JS drag to
     /// read the pointer's Y and measure the layout's height. A split whose grid stacked
     /// while the drag still read X would resize the map by moving sideways. The floor
-    /// goes out on the stacked split only: the side-by-side drag keeps its own.
+    /// goes out on both: the pointer drag stops at the declared MinRem either way, the
+    /// same floor as the keyboard resize and aria-valuemin.
     /// </para>
     /// </summary>
     [Fact]
@@ -225,11 +226,12 @@ public sealed class SplitPaneTests
         context.JSInterop.Mode = JSRuntimeMode.Loose;
 
         var beside = context.Render<SplitPane>(parameters => parameters
+            .Add(p => p.MinRem, 10)
             .Add(p => p.TestId, "split"));
 
         var besideRoot = beside.Find("[data-testid='split']");
         Assert.Equal("horizontal", besideRoot.GetAttribute("data-pane-orientation"));
-        Assert.Null(besideRoot.GetAttribute("data-pane-min"));
+        Assert.Equal("10", besideRoot.GetAttribute("data-pane-min"));
         Assert.DoesNotContain("split-pane--vertical", besideRoot.GetAttribute("class") ?? string.Empty, StringComparison.Ordinal);
 
         var stacked = context.Render<SplitPane>(parameters => parameters

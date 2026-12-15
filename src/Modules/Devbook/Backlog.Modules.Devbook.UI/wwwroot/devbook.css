@@ -4557,7 +4557,7 @@
     scrollbar-gutter: auto;
 }
 
-.devbook-stack:has(> .devbook-stack__body > .devbook-stack__section > .devbook-pane--arc42 > .arc42-surface) {
+.devbook-stack:has(> .devbook-stack__body > .split-pane__end > .devbook-stack__section > .devbook-pane--arc42 > .arc42-surface) {
     gap: var(--spacing-sm);
 }
 
