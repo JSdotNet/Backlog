@@ -10,9 +10,10 @@ namespace Backlog.Desktop.UI.Mcp;
 /// repository, bound to it, and its token carries <see cref="RepositoryClaim"/>, read from the
 /// grant store and never from the token. A caller holding it reaches the fixed list in
 /// <see cref="Tools"/> — the read tools, <c>list_needs_you</c>, <c>list_sessions</c>,
-/// <c>answer_question</c>, <c>decide_gate</c> and <c>list_held_gates</c>, <c>transition</c> and its own <c>check_in</c> —
-/// whatever scopes the grant holds, and nothing else: no <c>start_session</c>, no write beyond
-/// <c>transition</c>.
+/// <c>answer_question</c>, <c>decide_gate</c> and <c>list_held_gates</c>, <c>transition</c>, its runs'
+/// <c>list_runs</c> and <c>get_run</c>, <c>comment</c> on its entries (the verdict note), <c>notify</c>,
+/// its own <c>check_in</c> and its digest's <c>record_digest</c> and <c>list_digest</c> — whatever scopes
+/// the grant holds, and nothing else: nothing that starts, stops or edits, no <c>start_session</c>.
 /// <para>
 /// <b>Each call reaches its own repository alone.</b> <see cref="RefusalAsync"/> reads the
 /// repository every listed call reaches from its arguments — a <c>repository</c> it names, the
@@ -51,6 +52,12 @@ public static class McpProjectManagerAccess
         /// <summary><c>check_in</c> as a <c>project-manager</c> with its own repository.</summary>
         CheckIn,
 
+        /// <summary><c>worktree</c>: a worktree whose runs and sessions are the repository's alone.</summary>
+        Worktree,
+
+        /// <summary><c>notify</c>: a title that opens with the repository, and any <c>sessionId</c> one of its sessions.</summary>
+        Notify,
+
         /// <summary>Reaches no repository: the person's goals.</summary>
         None
     }
@@ -73,8 +80,15 @@ public static class McpProjectManagerAccess
         ["decide_gate"] = Reach.Run,
         ["list_held_gates"] = Reach.RepositoryArgument,
         ["transition"] = Reach.Entry,
-        // Its tick.
+        // Its runs, read to watch, steer and follow up; the verdict note and its notifications.
+        ["list_runs"] = Reach.Worktree,
+        ["get_run"] = Reach.Worktree,
+        ["comment"] = Reach.Entry,
+        ["notify"] = Reach.Notify,
+        // Its tick, and the digest of it.
         ["check_in"] = Reach.CheckIn,
+        ["record_digest"] = Reach.RepositoryArgument,
+        ["list_digest"] = Reach.RepositoryArgument,
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>The tools a project manager's grant reaches.</summary>
@@ -160,6 +174,24 @@ public static class McpProjectManagerAccess
                     ? null
                     : $"A project manager's grant for {bound} answers only an open question one of {bound}'s sessions asked about itself.";
 
+            case Reach.Worktree:
+                var known = await reach.RepositoriesOfWorktreeAsync(Text(arguments, "worktree"), cancellationToken).ConfigureAwait(false);
+
+                return known.Count > 0 && known.All(repository => reach.Names(repository, bound))
+                    ? null
+                    : $"A project manager's grant for {bound} reads only the runs of a worktree {bound}'s runs or sessions are recorded in.";
+
+            case Reach.Notify:
+                if (!NamesInTitle(Text(arguments, "title"), bound, reach))
+                {
+                    return $"A project manager's grant for {bound} notifies only with a title that opens with its repository: '{bound} · …'.";
+                }
+
+                return Text(arguments, "sessionId") is not { } about
+                       || reach.Names(await reach.RepositoryOfSessionAsync(about, cancellationToken).ConfigureAwait(false), bound)
+                    ? null
+                    : other;
+
             case Reach.Run:
                 return reach.Names(await reach.RepositoryOfRunAsync(Text(arguments, "runId"), cancellationToken).ConfigureAwait(false), bound)
                     ? null
@@ -171,6 +203,18 @@ public static class McpProjectManagerAccess
 
         async Task<bool> InEntryAsync(Guid id) =>
             (await reach.RepositoriesOfEntryAsync(id, cancellationToken).ConfigureAwait(false)).Any(repository => reach.Names(repository, bound));
+    }
+
+    /// <summary>Whether <paramref name="title"/>'s first part, before its first <c> · </c>, names
+    /// <paramref name="bound"/>: its <c>owner/name</c> or its name alone, without regard to case.</summary>
+    private static bool NamesInTitle(string? title, string bound, McpRepositoryReach reach)
+    {
+        if (string.IsNullOrWhiteSpace(title)) return false;
+
+        var head = title.Split('·', 2)[0].Trim();
+        var name = bound.Split('/').Last();
+
+        return reach.Names(head, bound) || string.Equals(head, name, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>The string <paramref name="name"/> holds in <paramref name="arguments"/>, or null.</summary>

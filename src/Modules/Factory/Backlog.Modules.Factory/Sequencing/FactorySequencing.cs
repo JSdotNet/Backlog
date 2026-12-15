@@ -446,7 +446,9 @@ public sealed class FactorySequencing(
     /// own repository's run that carries the person's queue approval — never a fixer's, a ship
     /// block's or work nobody queued, which stay the person's and are refused with
     /// <c>sequencer.not_queued_work</c> — recorded <c>by: project-manager</c> as delegated,
-    /// "project manager, under your queue approval".
+    /// "project manager, under your queue approval". It decides only while the gate is held for it:
+    /// once the hold has ended the gate is the person's, and its decision is refused with
+    /// <c>sequencer.hold_ended</c>, saying to pass the gate on.
     /// </summary>
     public async Task<JsonObject> DecideGateAsync(string runId, string gate, string decision, string? note, GateDecider decider, CancellationToken cancellationToken = default)
     {
@@ -472,7 +474,7 @@ public sealed class FactorySequencing(
                 throw new SequencerRefusal("sequencer.not_its_repository", $"A project manager for {managed} decides only {managed}'s gates; this run is {asked.Repository}'s.");
             }
 
-            approval = await BestEffortAsync(() => _projectManagers.ApprovalOfAsync(asked.Repository, asked.Worktree, asked.RunId, asked.EntryId, cancellationToken)).ConfigureAwait(false)
+            approval = await BestEffortAsync(() => _projectManagers.ApprovalOfAsync(asked.Repository, asked.Worktree, asked.RunId, asked.EntryId, asked.StartedAt, cancellationToken)).ConfigureAwait(false)
                 ?? throw new SequencerRefusal(
                     "sequencer.not_queued_work",
                     "A project manager decides a gate only inside work the person queued; this run's session was started from no entry or plan request — a fixer's, a ship block's, or nobody's — so its gate is the person's.");
@@ -495,6 +497,17 @@ public sealed class FactorySequencing(
             }
 
             if (run.Decisions.TryGetValue(gate, out var held)) return DecisionAnswer(gate, held);
+
+            // The project manager is asked first for one tick (local ADR 0080 §3): once that hold
+            // has ended the gate has gone to the person, and a decision now would race theirs.
+            if (approval is not null && HoldEnded(run))
+            {
+                throw new SequencerRefusal(
+                    "sequencer.hold_ended",
+                    run.ProjectManagerHoldUntil is { } ended
+                        ? $"The project manager's hold on the '{gate}' gate ended at {ended:O}, and the gate has gone to the person, whose answer it waits on; pass it on to the person rather than decide it."
+                        : $"The '{gate}' gate was not held for a project manager — none was checked in when the run reached it — so it went to the person, whose answer it waits on; pass it on to the person rather than decide it.");
+            }
 
             var recorded = approval is null
                 ? new GateDecision(decision, note, null, null, SequencerSteps.BySession, null, null, _clock.GetUtcNow())
@@ -563,7 +576,7 @@ public sealed class FactorySequencing(
                 continue;
             }
 
-            var approval = await BestEffortAsync(() => _projectManagers.ApprovalOfAsync(run.Repository, run.Worktree, run.RunId, run.EntryId, cancellationToken)).ConfigureAwait(false);
+            var approval = await BestEffortAsync(() => _projectManagers.ApprovalOfAsync(run.Repository, run.Worktree, run.RunId, run.EntryId, run.StartedAt, cancellationToken)).ConfigureAwait(false);
 
             gates.Add(new JsonObject
             {
@@ -582,6 +595,13 @@ public sealed class FactorySequencing(
 
     /// <summary>The visit a project manager hold is read for: the run's arrival at its gate.</summary>
     private static DateTimeOffset HoldKey(SequencerRun run) => run.GateReachedAt ?? DateTimeOffset.MinValue;
+
+    /// <summary>Whether the gate's hold for the project manager has been read for this visit and
+    /// is over — it ran out, or none was set because no project manager was checked in — so the
+    /// gate has gone to the person. A visit not looked at yet has not been routed anywhere.</summary>
+    private bool HoldEnded(SequencerRun run) =>
+        run.ProjectManagerHoldFor == HoldKey(run)
+        && (run.ProjectManagerHoldUntil is not { } until || until <= _clock.GetUtcNow());
 
     /// <summary>
     /// Whether the decision gate the run stands at is held for the repository's project manager

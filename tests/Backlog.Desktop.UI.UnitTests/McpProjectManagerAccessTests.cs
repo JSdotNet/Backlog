@@ -22,7 +22,9 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// A project manager's own grant (local ADR 0080 §2): the app makes one bound to each registered
 /// repository; its token names that repository, read from the grant store; it reaches the read
 /// tools, <c>list_needs_you</c>, <c>list_sessions</c>, <c>answer_question</c>, <c>decide_gate</c>,
-/// <c>list_held_gates</c>, <c>transition</c> and its own <c>check_in</c> — never <c>start_session</c> or any other write —
+/// <c>list_held_gates</c>, <c>transition</c>, its own <c>check_in</c>, its runs' <c>list_runs</c> and <c>get_run</c>,
+/// <c>comment</c> on its entries, <c>notify</c> and its digest's <c>record_digest</c> and <c>list_digest</c> —
+/// never <c>start_session</c> or anything else that starts, stops or edits —
 /// and each call is refused for any repository but its own, or one it cannot name.
 /// </summary>
 public sealed class McpProjectManagerAccessTests : IDisposable
@@ -47,14 +49,15 @@ public sealed class McpProjectManagerAccessTests : IDisposable
     [
         "list_entries", "find_item", "read_item", "get_plan_items", "list_goals", "list_knowledge_chapters",
         "read_knowledge_chapter", "list_needs_you", "list_sessions", "answer_question", "decide_gate", "list_held_gates", "transition",
-        "check_in",
+        "check_in", "list_runs", "get_run", "comment", "notify", "record_digest", "list_digest",
     ];
 
     /// <summary>Tools its scopes or another grant's list would reach, that it never does.</summary>
     public static TheoryData<string> NeverReached =>
     [
-        "start_session", "create_item", "comment", "set_blocked", "claim_session_request", "set_kill_switch",
-        "resume_repository", "devbook_post_note", "notify", "request_access", "grant_agent",
+        "start_session", "create_item", "set_blocked", "claim_session_request", "set_kill_switch",
+        "resume_repository", "devbook_post_note", "request_access", "grant_agent", "link_change",
+        "start_run", "update_stage", "finish_run", "close", "ask",
     ];
 
     [Fact]
@@ -116,6 +119,8 @@ public sealed class McpProjectManagerAccessTests : IDisposable
     [InlineData("list_entries")]
     [InlineData("list_knowledge_chapters")]
     [InlineData("read_knowledge_chapter")]
+    [InlineData("record_digest")]
+    [InlineData("list_digest")]
     public async Task A_tool_naming_a_repository_is_refused_for_another_or_none(string tool)
     {
         var manager = await BoundTokenAsync(Mine);
@@ -132,6 +137,7 @@ public sealed class McpProjectManagerAccessTests : IDisposable
     [Theory]
     [InlineData("transition")]
     [InlineData("read_item")]
+    [InlineData("comment")]
     public async Task An_entry_tool_is_refused_for_another_repositorys_entry_or_an_unknown_one(string tool)
     {
         var manager = await BoundTokenAsync(Mine);
@@ -227,6 +233,46 @@ public sealed class McpProjectManagerAccessTests : IDisposable
         Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, "check_in", Args(("kind", "dispatcher"), ("repository", Mine)), reach, Ct));
     }
 
+    /// <summary>Its runs are read by worktree: one whose runs and sessions are its repository's
+    /// alone, never one another repository's work is recorded in, or one nothing names.</summary>
+    [Theory]
+    [InlineData("list_runs")]
+    [InlineData("get_run")]
+    public async Task A_run_read_is_refused_for_a_worktree_not_its_repositorys_alone(string tool)
+    {
+        var manager = await BoundTokenAsync(Mine);
+        var reach = WorktreeReach();
+
+        Assert.Null(await McpProjectManagerAccess.RefusalAsync(manager, tool, Args(("worktree", @"D:\worktrees\mine"), ("runId", "r1")), reach, Ct));
+        Assert.Null(await McpProjectManagerAccess.RefusalAsync(manager, tool, Args(("worktree", "d:/worktrees/MINE/"), ("runId", "r1")), reach, Ct));
+        Assert.Null(await McpProjectManagerAccess.RefusalAsync(manager, tool, Args(("worktree", @"D:\worktrees\my-session-only")), reach, Ct));
+        Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, tool, Args(("worktree", @"D:\worktrees\theirs"), ("runId", "r2")), reach, Ct));
+        Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, tool, Args(("worktree", @"D:\worktrees\shared")), reach, Ct));
+        Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, tool, Args(("worktree", @"D:\worktrees\nobody")), reach, Ct));
+
+        // Runs are filed under the worktree's dashboard key, with no session needed beside them.
+        Assert.Null(await McpProjectManagerAccess.RefusalAsync(manager, tool, Args(("worktree", @"D:\worktrees\runs-only")), reach, Ct));
+        Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, tool, Args(("worktree", @"D:\worktrees\two-runs")), reach, Ct));
+        Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, tool, Args(), reach, Ct));
+    }
+
+    /// <summary>It notifies the person about its own repository alone: a title that opens with
+    /// it, and any session it names one of its repository's.</summary>
+    [Fact]
+    public async Task It_notifies_only_about_its_own_repository()
+    {
+        var manager = await BoundTokenAsync(Mine);
+        var reach = Reach();
+
+        Assert.Null(await McpProjectManagerAccess.RefusalAsync(manager, "notify", Args(("title", "JSdotNet/Backlog · Entry 4 · Gate"), ("severity", "warning")), reach, Ct));
+        Assert.Null(await McpProjectManagerAccess.RefusalAsync(manager, "notify", Args(("title", "Backlog · Entry 4 · Blocked")), reach, Ct));
+        Assert.Null(await McpProjectManagerAccess.RefusalAsync(manager, "notify", Args(("title", "Backlog · Entry 4 · Gate"), ("sessionId", MySession)), reach, Ct));
+        Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, "notify", Args(("title", "Fincent · Entry 2 · Gate")), reach, Ct));
+        Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, "notify", Args(("title", "Something happened")), reach, Ct));
+        Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, "notify", Args(("title", "Backlog · Entry 4 · Gate"), ("sessionId", TheirSession)), reach, Ct));
+        Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, "notify", Args(), reach, Ct));
+    }
+
     [Fact]
     public async Task Its_goals_reach_no_repository_and_are_read()
     {
@@ -305,6 +351,34 @@ public sealed class McpProjectManagerAccessTests : IDisposable
         new ListedCentre([MyQuestion, TheirQuestion, GateQuestion]),
         new Registry(),
         held);
+
+    private static McpRepositoryReach WorktreeReach() => new(
+        null,
+        new StubSessionSource(
+            SessionIn(MySession, @"D:\worktrees\my-session-only", Mine),
+            SessionIn(TheirSession, @"D:\worktrees\shared", Theirs)),
+        new ListedRuns(
+        [
+            RunIn("r1", @"D:\worktrees\mine", Mine),
+            RunIn("r2", @"D:\worktrees\theirs", Theirs),
+            RunIn("r3", @"D:\worktrees\shared", Mine),
+            RunIn("r4", @"D:\worktrees\runs-only", Mine),
+            RunIn("r5", @"D:\worktrees\two-runs", Mine),
+            RunIn("r6", @"D:\worktrees\two-runs", Theirs),
+        ]),
+        null,
+        new Registry());
+
+    private static AgentSession SessionIn(string id, string folder, string resolved) =>
+        new(id, AgentSessionKind.Claude, "tower", "DEV-TOWER", "A session", folder, null, null, null,
+            DateTimeOffset.UnixEpoch, AgentSessionState.Running, null, AgentSessionOrigin.Local)
+        { ResolvedRepository = resolved };
+
+    // Filed as the dashboard files a run: under its worktree's key, never the path.
+    private static DeliveryRun RunIn(string id, string worktree, string repository) =>
+        new(id, "dashboard", DeliveryRunWorktrees.KeyOf(worktree)!, "tree", "tower", "DEV-TOWER", "flow-code", "A run", "in_progress", null, [],
+            null, DateTimeOffset.UnixEpoch, [], null, null, [], [])
+        { Repository = repository };
 
     private static HeldQuestion Held(string session) => new(
         Guid.NewGuid(), session, "A session asks", "Which database?", "Which database?", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddMinutes(5),
