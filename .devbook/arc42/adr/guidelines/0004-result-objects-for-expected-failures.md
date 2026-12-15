@@ -50,7 +50,9 @@ human-readable message, and optionally validation detail.
 
 - **Domain models do not throw for their invariants** (rule 2). Local ADR 0079 makes
   each invariant a named rule whose violation the aggregate returns as an `Error`
-  coded by the rule id, so the application layer has nothing to translate.
+  coded by the rule id, so the application layer has no exception to translate.
+  The rule id is the code inside a domain only: a delivery adapter (rule 4)
+  translates it to the code its edge already publishes.
 - The shape is richer than the organization's sketch — one `Error` value object
   rather than loose `ErrorCode` / `ErrorMessage` strings, plus an `ErrorType`
   classification. Same contract, better typed.

@@ -60,7 +60,7 @@ tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvarian
 
 A notification carries no deadline and no default answer, so time alone never settles a question.
 
-Enforced at: constructor
+Enforced at: structure — constructor
 
 ### Invariant: State moves only forward from Open
 

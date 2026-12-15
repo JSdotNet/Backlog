@@ -25,7 +25,7 @@ tests: unit:dotnet:Backlog.Modules.Inbox.UnitTests.InboxItemTests.The_capture_in
 
 The original source link and `captured_at` are preserved unchanged for the life of the item.
 
-Enforced at: constructor (neither has a setter)
+Enforced at: structure — constructor (neither has a setter)
 
 ### Invariant: Status follows the lifecycle
 
@@ -229,7 +229,7 @@ tests: unit:dotnet:Backlog.Modules.Inbox.UnitTests.InboxItemTests.A_replica_capt
 
 An item that arrived through sync carries the capture's own id.
 
-Enforced at: constructor (`FromCapture`)
+Enforced at: structure — constructor (`FromCapture`); its ordinary test is `InboxItemTests.A_replica_capture_keeps_the_captures_id`
 
 ### Invariant: Capture tags go through SetTags
 
@@ -318,7 +318,7 @@ An attachment's name, content type, size and sha256 stay as they were first
 recorded. Every change to the local copy keeps them as they are. They record
 what was sent, like the capture instant.
 
-Enforced at: `InboxAttachment` (no setters; `Downloaded()` and `Failed()` copy the capture's members unchanged), `RecordAttachments()`
+Enforced at: structure — `InboxAttachment` (no setters; `Downloaded()` and `Failed()` copy the capture's members unchanged), `RecordAttachments()`
 
 ### Invariant: A file is on this machine or it is not, never both
 
@@ -498,7 +498,7 @@ tests: unit:dotnet:Backlog.Modules.Inbox.UnitTests.SuggestionTests.Suggesting_ch
 Asking for suggestions leaves the item exactly as it was: no tag, repository,
 status or stamp changes until the reader takes a suggestion through its own act.
 
-Enforced at: `InboxClassifier.Suggest()`
+Enforced at: structure — `InboxClassifier.Suggest()`
 
 ### Invariant: A turned-down suggestion is never offered again
 

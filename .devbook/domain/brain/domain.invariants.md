@@ -42,7 +42,7 @@ tests: unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.CrossLinkingTests.A_
 A note's links to tasks and to other notes change only through the note.
 Even [Cross-Linking](#cross-linking) changes them by writing into the note, never by keeping a link anywhere else.
 
-Enforced at: `BrainNoteLinks.Append()`, the app's one link write, which takes the note's text, answers its next text and keeps nothing of its own
+Enforced at: structure — `BrainNoteLinks.Append()`, the app's one link write, which takes the note's text, answers its next text and keeps nothing of its own
 
 ### Invariant: An area is one plain folder, declared once
 
