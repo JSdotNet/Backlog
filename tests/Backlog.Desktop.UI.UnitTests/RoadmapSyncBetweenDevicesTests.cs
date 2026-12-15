@@ -411,6 +411,38 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
     }
 
     /// <summary>
+    /// The receiving side of "A blocked day reaches the other device" when the second
+    /// device has never saved a pace, nor pulled one: it holds no pace document at all
+    /// when the first device's week, block included, arrives. Scenario "A blocked day
+    /// reaches the other device" of requirement "Day overrides travel inside the working
+    /// week".
+    /// </summary>
+    [Fact]
+    public async Task A_blocked_day_reaches_a_device_that_never_saved_a_pace()
+    {
+        // Given two paired devices with sync on, the second never having saved a pace
+        using var a = Device("a");
+        using var b = Device("b");
+        await a.AddItemAsync("Ship sync");
+        Assert.Null(a.Pace.Set(9m));
+        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
+        Assert.False(File.Exists(b.Pace.SettingsPath));
+        Assert.Equal(TimeSpan.FromHours(8.5), b.Week.Current.WorkedOn(Friday9October));
+
+        // When the person blocks Friday 9 October on the first device
+        var onA = a.Roadmap(Monday12October);
+        onA.Find($"[data-testid='roadmap-timeline-day-{Friday9October:yyyy-MM-dd}']").Click();
+        onA.WaitForAssertion(() => Assert.False(a.Week.Current.IsWorked(Friday9October)));
+
+        Assert.IsNotType<Error>((await a.SyncAsync()).Value);
+        Assert.IsNotType<Error>((await b.SyncAsync()).Value);
+
+        // Then the second device counts no hours on Friday 9 October
+        Assert.Equal(TimeSpan.Zero, b.Week.Current.WorkedOn(Friday9October));
+        Assert.Equal(0d, b.Roadmap(Monday12October).FindComponent<RoadmapTimeline>().Instance.PlannedHoursOn!(Friday9October));
+    }
+
+    /// <summary>
     /// ADR 0019 §5 over sync: the overrides ride under the week's own stamp, so the newer
     /// change to the week wins with its overrides — here without the first device's
     /// block. Scenario "A newer change to the week wins with its overrides" of
