@@ -29,7 +29,7 @@ public sealed class SqliteLoopRegister : ILoopRegister
         + "checked_in_at, command, command_set_at, "
         + "limit_sessions, limit_usage_percent, limit_cpu_percent, limit_min_free_gb, "
         + "reading_taken, reading_working_sessions, reading_plan_usage_percent, reading_cpu_percent, reading_free_memory_gb, "
-        + "work_waiting, reported_at";
+        + "work_waiting, reported_at, repository";
 
     private readonly string _databasePath;
     private readonly TimeProvider _clock;
@@ -198,7 +198,9 @@ public sealed class SqliteLoopRegister : ILoopRegister
             Reading = reading,
             WorkWaiting = IntOrNull(reader, 20),
             // A row from before the column, or one no wait has moved since its check-in, holds none.
-            ReportedAt = Instant(reader.IsDBNull(21) ? null : reader.GetString(21))
+            ReportedAt = Instant(reader.IsDBNull(21) ? null : reader.GetString(21)),
+            // A row from before the column, or a loop that serves every repository, names none.
+            Repository = reader.IsDBNull(22) ? null : reader.GetString(22)
         };
 
         return new LoopSession(checkIn, command, Instant(reader.IsDBNull(10) ? null : reader.GetString(10)));
@@ -233,7 +235,7 @@ public sealed class SqliteLoopRegister : ILoopRegister
                     $held_sessions, $held_notes, $checked_in_at, $command, $command_set_at,
                     $limit_sessions, $limit_usage_percent, $limit_cpu_percent, $limit_min_free_gb,
                     $reading_taken, $reading_working_sessions, $reading_plan_usage_percent, $reading_cpu_percent,
-                    $reading_free_memory_gb, $work_waiting, $reported_at)
+                    $reading_free_memory_gb, $work_waiting, $reported_at, $repository)
             ON CONFLICT (session_id) DO UPDATE SET
                 kind = excluded.kind, activity = excluded.activity, heartbeat_minutes = excluded.heartbeat_minutes,
                 held_requests = excluded.held_requests, held_deliveries = excluded.held_deliveries,
@@ -244,7 +246,8 @@ public sealed class SqliteLoopRegister : ILoopRegister
                 reading_taken = excluded.reading_taken, reading_working_sessions = excluded.reading_working_sessions,
                 reading_plan_usage_percent = excluded.reading_plan_usage_percent,
                 reading_cpu_percent = excluded.reading_cpu_percent, reading_free_memory_gb = excluded.reading_free_memory_gb,
-                work_waiting = excluded.work_waiting, reported_at = excluded.reported_at{commandColumns};
+                work_waiting = excluded.work_waiting, reported_at = excluded.reported_at,
+                repository = excluded.repository{commandColumns};
             """;
 
         var checkIn = loop.CheckIn;
@@ -272,6 +275,7 @@ public sealed class SqliteLoopRegister : ILoopRegister
         command.Parameters.AddWithValue("$reading_free_memory_gb", Value(reading?.FreeMemoryGb));
         command.Parameters.AddWithValue("$work_waiting", Value(checkIn.WorkWaiting));
         command.Parameters.AddWithValue("$reported_at", (object?)Text(checkIn.ReportedAt) ?? DBNull.Value);
+        command.Parameters.AddWithValue("$repository", (object?)checkIn.Repository ?? DBNull.Value);
 
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
@@ -320,7 +324,10 @@ public sealed class SqliteLoopRegister : ILoopRegister
             new("loop_check_ins", "work_waiting", "INTEGER NULL"),
             // The full check-in's own time once a dispatch wait moved checked_in_at past it
             // (local ADR 0051 §3); null reads as checked_in_at, which a row from before it is.
-            new("loop_check_ins", "reported_at", "TEXT NULL")
+            new("loop_check_ins", "reported_at", "TEXT NULL"),
+            // The repository a project manager checks in for (local ADR 0080 §2); null for a
+            // loop that serves every repository, which every row from before it is.
+            new("loop_check_ins", "repository", "TEXT NULL")
         ]);
 }
 

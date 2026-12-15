@@ -203,6 +203,22 @@ public sealed class SessionAlertsTests
         Assert.StartsWith(expected, alert!.Body, StringComparison.Ordinal);
     }
 
+    /// <summary>A stalled project manager's alert names the repository it answers for, as written
+    /// (local ADR 0080 §2); a project manager that stopped raises none, since nothing waits on it.</summary>
+    [Fact]
+    public void A_stalled_project_managers_alert_names_its_repository()
+    {
+        var stalled = Loop(LoopKind.ProjectManager, LoopState.Stalled, heartbeat: 10);
+        stalled = stalled with { Loop = stalled.Loop with { CheckIn = stalled.Loop.CheckIn with { Repository = "JSdotNet/Backlog" } } };
+
+        var alert = SessionAlerts.ForLoop(stalled, LoopWaitingWork.None, Utc);
+
+        Assert.Equal(SessionAlertCause.Stalled, alert!.Cause);
+        Assert.Equal("Project manager of JSdotNet/Backlog stalled", alert.Title);
+        Assert.StartsWith("The **project manager of JSdotNet/Backlog** is still running, but it has not checked in since 05:30: its heartbeat is 10 minutes.", alert.Body, StringComparison.Ordinal);
+        Assert.Null(SessionAlerts.ForLoop(Loop(LoopKind.ProjectManager, LoopState.NotRunning), new LoopWaitingWork(3, 0), Utc));
+    }
+
     [Fact]
     public void A_dispatcher_not_running_while_requests_wait_raises_a_critical_alert_that_counts_them()
     {

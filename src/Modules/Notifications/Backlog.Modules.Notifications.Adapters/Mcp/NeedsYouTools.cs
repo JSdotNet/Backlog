@@ -26,8 +26,11 @@ namespace Backlog.Modules.Notifications.Adapters.Mcp;
 /// </summary>
 /// <param name="centre">The owner instance's notification centre, or null where the host composed
 /// none — a viewer, or a host without notifications; both tools then refuse as not available.</param>
+/// <param name="repositories">Which repository a question belongs to, for <c>list_needs_you</c>
+/// narrowed to one (local ADR 0080 §2); null where the host composed none, and then a narrowed
+/// list holds nothing rather than every repository's questions.</param>
 [McpServerToolType]
-public sealed class NeedsYouTools(INotificationCentre? centre = null)
+public sealed class NeedsYouTools(INotificationCentre? centre = null, IQuestionRepositoryReader? repositories = null)
 {
     internal const string ListNeedsYou = "list_needs_you";
     internal const string AnswerQuestion = "answer_question";
@@ -37,15 +40,33 @@ public sealed class NeedsYouTools(INotificationCentre? centre = null)
         "Every open question waiting on the person in the Backlog app, newest first: its id, title, summary, "
         + "its Markdown body (the evidence the asker gave), severity, where it came from, the context that asked it, what it is about, when it was asked, and how it may be answered - its choices "
         + "with their ids and labels, whether several may be picked, and whether it takes text or a note. "
-        + "Answer one with answer_question. Read-only.")]
-    public async Task<NeedsYouListPayload> ListNeedsYouAsync(CancellationToken cancellationToken = default)
+        + "Answer one with answer_question. Optionally only the questions of one repository's sessions. Read-only.")]
+    public async Task<NeedsYouListPayload> ListNeedsYouAsync(
+        [Description("Optional. The repository in owner/name form, e.g. JSdotNet/Backlog: only the questions its sessions asked. "
+            + "Omit it for every open question. A project manager's grant must name its own.")]
+        string? repository = null,
+        CancellationToken cancellationToken = default)
     {
         var listed = await Centre().ListAsync(cancellationToken).ConfigureAwait(false);
+        var open = listed.Where(view => view.IsOpenQuestion).OrderByDescending(view => view.CreatedAt).ToList();
 
-        return new NeedsYouListPayload([.. listed
-            .Where(view => view.IsOpenQuestion)
-            .OrderByDescending(view => view.CreatedAt)
-            .Select(NeedsYouPayload.From)]);
+        if (!string.IsNullOrWhiteSpace(repository))
+        {
+            var kept = new List<NotificationView>(open.Count);
+
+            foreach (var view in open)
+            {
+                var belongs = repositories is null
+                    ? null
+                    : await repositories.RepositoryOfAsync(view, cancellationToken).ConfigureAwait(false);
+
+                if (string.Equals(belongs, repository.Trim(), StringComparison.OrdinalIgnoreCase)) kept.Add(view);
+            }
+
+            open = kept;
+        }
+
+        return new NeedsYouListPayload([.. open.Select(NeedsYouPayload.From)]);
     }
 
     [McpServerTool(Name = AnswerQuestion, Title = "Answer a question waiting on the person", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]

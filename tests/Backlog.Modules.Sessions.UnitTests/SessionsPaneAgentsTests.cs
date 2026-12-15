@@ -21,6 +21,7 @@ public sealed class SessionsPaneAgentsTests
 
     private const string DispatcherId = "dispatcher-1";
     private const string TenderId = "tender-1";
+    private const string ManagerId = "project-manager-1";
 
     // --- The Agents section ----------------------------------------------------
 
@@ -373,6 +374,63 @@ public sealed class SessionsPaneAgentsTests
             Assert.Empty(pane.FindAll("[data-testid='sessions-loop-capacity']"));
             Assert.Empty(pane.FindAll("[data-testid='sessions-loop-work']"));
         });
+    }
+
+    /// <summary>A project manager that checked in reads Listening on its row and card, with the
+    /// repository it answers for, its own /loop line, no capacity and no work list (local ADR
+    /// 0080 §2).</summary>
+    [Fact]
+    public void A_checked_in_project_manager_shows_its_repository_where_the_dispatchers_heartbeat_shows()
+    {
+        using var context = new Harness(Session(ManagerId, "📋 PROJECT MANAGER"));
+        context.CheckIn(ManagerId, LoopKind.ProjectManager, heartbeatMinutes: 10, at: Noon.AddSeconds(-40), repository: "JSdotNet/Backlog");
+        context.Capacity = new CapacityReading(1, 10, 10, 20, CapacityLimits.Default);
+
+        var pane = context.Render();
+
+        pane.WaitForAssertion(() =>
+        {
+            var row = pane.Find("[data-testid='sessions-row']");
+            Assert.Equal("Agent", row.QuerySelector("[data-testid='sessions-purpose']")!.TextContent.Trim());
+            Assert.Equal("Listening", row.QuerySelector("[data-testid='sessions-loop-row-state']")!.TextContent.Trim());
+            Assert.Equal("Project manager of JSdotNet/Backlog", row.QuerySelector("[data-testid='sessions-loop-holds']")!.TextContent.Trim());
+            Assert.Equal("checked in 40 s ago", row.QuerySelector("[data-testid='sessions-loop-row-check-in']")!.TextContent.Trim());
+
+            var card = pane.Find("[data-testid='sessions-detail'] [data-testid='sessions-loop']");
+            Assert.Equal("/loop /backlog-herdr:project-manager JSdotNet/Backlog", card.QuerySelector("[data-testid='sessions-loop-command']")!.TextContent.Trim());
+            Assert.Equal("Project manager of JSdotNet/Backlog", card.QuerySelector("[data-testid='sessions-loop-repository']")!.TextContent.Trim());
+            Assert.StartsWith("Last check-in 40 s ago · every 10 minutes", card.QuerySelector("[data-testid='sessions-loop-check-in']")!.TextContent.Trim(), StringComparison.Ordinal);
+            Assert.Equal(
+                "Wakes on the 10-minute heartbeat to answer, watch and steer its repository's sessions.",
+                card.QuerySelector("[data-testid='sessions-loop-wakes']")!.TextContent.Trim());
+            Assert.Empty(pane.FindAll("[data-testid='sessions-loop-capacity']"));
+            Assert.Empty(pane.FindAll("[data-testid='sessions-loop-work']"));
+        });
+    }
+
+    /// <summary>A project manager quiet past its heartbeat plus ten minutes, its session still
+    /// running, reads Stalled; it never reads Holding, since it starts nothing.</summary>
+    [Fact]
+    public void A_stalled_project_manager_reads_Stalled_and_never_Holding()
+    {
+        using var context = new Harness(Session(ManagerId, "📋 PROJECT MANAGER"));
+        context.CheckIn(ManagerId, LoopKind.ProjectManager, LoopActivity.Holding, heartbeatMinutes: 10, at: Noon.AddMinutes(-21), repository: "JSdotNet/Backlog");
+
+        var pane = context.Render(view: "all");
+
+        pane.WaitForAssertion(() =>
+        {
+            var chip = pane.Find("[data-testid='sessions-loop-row-state']");
+            Assert.Equal("Stalled", chip.TextContent.Trim());
+            Assert.Contains("badge--tone-alert", chip.ClassName, StringComparison.Ordinal);
+            Assert.Contains("quiet past", pane.Find("[data-testid='sessions-loop-check-in']").TextContent, StringComparison.Ordinal);
+            Assert.Empty(pane.FindAll("[data-testid='sessions-loop-row-holding']"));
+        });
+
+        Assert.Equal(LoopState.Listening, LoopSessions.StateAt(
+            LoopSessions.CheckIn(ManagerId, LoopKind.ProjectManager, LoopActivity.Holding, 10, LoopHeldWork.None, Noon) with { Repository = "JSdotNet/Backlog" },
+            LoopProcess.Alive,
+            Noon.AddMinutes(1)));
     }
 
     [Fact]
@@ -979,12 +1037,14 @@ public sealed class SessionsPaneAgentsTests
             DateTimeOffset? at = null,
             CapacityLimits? limits = null,
             CapacityReading? reading = null,
-            int workWaiting = 0) =>
+            int workWaiting = 0,
+            string? repository = null) =>
             Register.CheckInAsync(LoopSessions.CheckIn(sessionId, kind, activity, heartbeatMinutes, held ?? LoopHeldWork.None, at ?? Noon.AddMinutes(-1)) with
             {
                 Limits = limits ?? CapacityLimits.Default,
                 Reading = reading,
-                WorkWaiting = workWaiting
+                WorkWaiting = workWaiting,
+                Repository = repository
             }).GetAwaiter().GetResult();
 
         public async Task ScheduleAsync(string scheduleId, bool needsYou = false, bool failed = false, bool held = false)

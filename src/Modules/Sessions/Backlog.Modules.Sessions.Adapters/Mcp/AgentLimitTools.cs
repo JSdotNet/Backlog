@@ -116,6 +116,24 @@ public sealed record AgentLimitsPayload(
             [.. reading.Paused.Select(pause => new PausedRepositoryPayload(pause.Repository, pause.FailuresInRow, pause.Since))],
             [.. (entries ?? []).Distinct().Where(reading.CapReached)]);
     }
+
+    /// <summary>The payload a project manager of <paramref name="repository"/> checks in to
+    /// (local ADR 0080 §2): the kill switch and the budget as a dispatcher reads them, its own
+    /// repository's pause alone among the paused ones, and no entries at cap — it queues and
+    /// starts nothing.</summary>
+    public static AgentLimitsPayload ForRepository(AgentLimitsReading reading, string repository)
+    {
+        ArgumentNullException.ThrowIfNull(reading);
+        ArgumentException.ThrowIfNullOrWhiteSpace(repository);
+
+        var all = From(reading);
+
+        return all with
+        {
+            PausedRepositories = [.. all.PausedRepositories.Where(pause =>
+                string.Equals(pause.Repository, repository.Trim(), StringComparison.OrdinalIgnoreCase))]
+        };
+    }
 }
 
 /// <summary>The daily budget and the per-item cap beside the spend (local ADR 0080 §4).</summary>

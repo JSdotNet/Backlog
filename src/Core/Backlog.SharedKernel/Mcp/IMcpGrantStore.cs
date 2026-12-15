@@ -18,8 +18,10 @@ public interface IMcpGrantStore
 
     /// <summary>A new grant at version 1, with a new id and its own sealed secret. Refuses
     /// any scope outside <see cref="McpScopes.Grantable"/> — <see cref="McpScopes.DevbookDecide"/>
-    /// among them — with an <see cref="ArgumentException"/> (local ADR 0058 §4).</summary>
-    McpGrant Create(string name, IReadOnlyList<string> scopes, string createdBy);
+    /// among them — with an <see cref="ArgumentException"/> (local ADR 0058 §4). With
+    /// <paramref name="repository"/>, the grant is bound to that one repository, as
+    /// <c>owner/name</c> (local ADR 0080 §2); the binding never changes after.</summary>
+    McpGrant Create(string name, IReadOnlyList<string> scopes, string createdBy, string? repository = null);
 
     /// <summary>Replaces the grant's scopes and raises its version, so a token minted under the
     /// old scopes is refused on its next request and the client's headers helper fetches one

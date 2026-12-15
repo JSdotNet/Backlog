@@ -27,9 +27,9 @@ namespace Backlog.Desktop.UI.Mcp;
 /// gate, a device pairing or any other context's question stays the person's.
 /// </para>
 /// <para>
-/// ADR 0080 §2 gives a project manager a grant of its own, bound to its repository. Grants carry
-/// no repository today, so the project manager runs its calls under the Manager grant and keeps
-/// to its repository itself; the narrower grant is a later change.
+/// ADR 0080 §2 gives a project manager a grant of its own, bound to its repository, which
+/// <see cref="McpProjectManagerAccess"/> holds to that repository; this list stays for the
+/// orchestrator, and for a project manager not yet moved to its own grant.
 /// </para>
 /// </summary>
 public static class McpManagerAccess
