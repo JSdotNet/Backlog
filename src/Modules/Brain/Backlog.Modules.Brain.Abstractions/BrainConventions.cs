@@ -106,6 +106,16 @@ public static partial class BrainConventions
             candidate => !candidate.Ignored.Contains(candidate.Folder),
             candidate => $"`{candidate.Folder}` is listed under Ignore, so it is no area.");
 
+    /// <summary>
+    /// A declared area whose folder is on disk in another case, or with a <c>_</c> or <c>-</c>
+    /// at either end, takes that folder, so it is one area and one tab, not two
+    /// (<c>.devbook/domain/brain/domain.invariants.md</c>, local ADR 0079). The effect is the
+    /// declared area taking the present folder that reads the same (<see cref="SameArea"/>),
+    /// in <see cref="Resolve"/>.
+    /// </summary>
+    public static readonly Effect OneAreaFolderIsOneTab =
+        Rule.Effect("brain.knowledge-note.one-area-folder-is-one-tab");
+
     /// <summary>The file at the Brain's root that declares its areas.</summary>
     public const string FileName = "CONVENTIONS.md";
 
@@ -220,9 +230,11 @@ public static partial class BrainConventions
         var kept = new List<BrainArea>();
         foreach (var area in leading.Where(area => IgnoredFolderIsNeverAnArea.Check((area.Folder, skipped))))
         {
-            var folder = present.Any(candidate => string.Equals(candidate, area.Folder, StringComparison.OrdinalIgnoreCase))
-                ? null
-                : present.FirstOrDefault(candidate => !named.Contains(candidate) && SameArea(candidate, area.Folder));
+            var folder = OneAreaFolderIsOneTab.Apply<string?, (BrainArea Area, List<string> Present, HashSet<string> Named)>(
+                null, (area, present, named), static (_, on) =>
+                    on.Present.Any(candidate => string.Equals(candidate, on.Area.Folder, StringComparison.OrdinalIgnoreCase))
+                        ? null
+                        : on.Present.FirstOrDefault(candidate => !on.Named.Contains(candidate) && SameArea(candidate, on.Area.Folder)));
             if (folder is not null) named.Add(folder);
             kept.Add(folder is null ? area : area with { Folder = folder });
         }

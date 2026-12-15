@@ -1,6 +1,8 @@
 using Backlog.Modules.Repositories.Abstractions.Environments;
 using Backlog.Modules.Repositories.Abstractions.Services;
 
+using JSdotNet.Domain.Rules;
+
 namespace Backlog.Modules.Repositories.Services;
 
 /// <summary>
@@ -15,6 +17,20 @@ internal sealed class Environments : IEnvironments
     public const string UrlNotWebAddress = "A URL launch link has to be an http or https address.";
     public const string NotFound = "That environment is no longer there.";
     public const string CannotMove = "That environment can't move further.";
+
+    /// <summary>
+    /// An environment has a name and one launch link that can be opened — a URL one an http or
+    /// https address — from the moment it is added (<c>.devbook/domain/repositories/domain.invariants.md</c>,
+    /// local ADR 0079). Asked by <see cref="Add"/> of the trimmed name and link; no mutator
+    /// renames an environment or replaces its link afterwards. Its message is the sentence the
+    /// settings screen shows: <see cref="NameRequired"/>, <see cref="LinkRequired"/> or
+    /// <see cref="UrlNotWebAddress"/>.
+    /// </summary>
+    public static readonly Guard<(string Name, LaunchLink Link)> AnEnvironmentHasANameAndALaunchLink =
+        Rule.Guard<(string Name, LaunchLink Link)>(
+            "repositories.repository-registry.an-environment-has-a-name-and-a-launch-link",
+            environment => WhyRefused(environment.Name, environment.Link) is null,
+            environment => WhyRefused(environment.Name, environment.Link)!);
 
     private readonly IEnvironmentStore _store;
     private readonly Lock _gate = new();
@@ -60,9 +76,7 @@ internal sealed class Environments : IEnvironments
         var trimmedName = name?.Trim() ?? string.Empty;
         var value = link.Value?.Trim() ?? string.Empty;
 
-        if (trimmedName.Length == 0) return NameRequired;
-        if (value.Length == 0) return LinkRequired;
-        if (link.Kind == LaunchLinkKind.Url && !EnvironmentLaunch.IsWebAddress(value)) return UrlNotWebAddress;
+        if (AnEnvironmentHasANameAndALaunchLink.Enforce((trimmedName, link with { Value = value })) is Error refused) return refused.Message;
 
         var hints = (accessHints ?? [])
             .Select(hint => hint?.Trim() ?? string.Empty)
@@ -73,6 +87,16 @@ internal sealed class Environments : IEnvironments
         var environment = new RepositoryEnvironment(Guid.NewGuid(), trimmedName, type, link with { Value = value }, hints);
 
         return Edit(list => list.Add(new StoredEnvironment(home, environment)));
+    }
+
+    /// <summary>Why an environment named <paramref name="name"/> reached through
+    /// <paramref name="link"/>, both trimmed, cannot be added; null when it can.</summary>
+    private static string? WhyRefused(string name, LaunchLink link)
+    {
+        if (name.Length == 0) return NameRequired;
+        if (link.Value.Length == 0) return LinkRequired;
+        if (link.Kind == LaunchLinkKind.Url && !EnvironmentLaunch.IsWebAddress(link.Value)) return UrlNotWebAddress;
+        return null;
     }
 
     public string? SetPinned(EnvironmentHome home, Guid id, bool pinned) =>

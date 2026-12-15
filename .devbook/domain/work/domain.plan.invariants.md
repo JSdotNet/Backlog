@@ -433,19 +433,20 @@ tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemCompletionTes
 
 The keep-up projection reads an item completed by hand with the window it is stored with, even when the import sized it by its effort.
 
-Enforced at: `RoadmapProjection.One()`, which hands back the stored item when its parts are placed where its work ran
+Enforced at: structure — an item no task carries is never laid out by its effort: `RoadmapItemParts.Of()` places it `Stored`, or `WhereItRan` once a person completed it, and `RoadmapProjection.One()` hands back the stored item for both; its ordinary test is `RoadmapItemCompletionTests.TheKeepUpProjection_LeavesAnItemCompletedByHandWhereItWasPlanned`
 
 ### Invariant: What waits on an item completed by hand waits until its completion day
 
 ```meta
 type: invariant
 related: [.devbook/domain/work/features.plan.md#planning-work-that-has-no-task-yet]
-tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemCompletionTests.WhatWaitsOnAnItemCompletedByHand_IsReleasedWhenItWasCompleted_NotWhenItsWindowEnds
+rule: work.plan.what-waits-on-a-completion-by-hand-waits-until-its-day
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapCompletionRuleProofs.What_waits_on_an_item_completed_by_hand_is_released_on_its_completion_day, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemCompletionTests.WhatWaitsOnAnItemCompletedByHand_IsReleasedWhenItWasCompleted_NotWhenItsWindowEnds]
 ```
 
 An item completed by hand holds back the items that wait on it until its `completed_on`, not until its planned end.
 
-Enforced at: `RoadmapProjection.Lay()`, which closes an item completed by hand on its `completed_on`
+Enforced at: `RoadmapProjection.WhatWaitsOnACompletionByHandWaitsUntilItsDay` (`work.plan.what-waits-on-a-completion-by-hand-waits-until-its-day`), in `RoadmapProjection.Lay()`, which closes an item completed by hand on its `completed_on`
 
 ### Invariant: A window sized by effort is never shorter than its start day
 
@@ -457,4 +458,4 @@ tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.EffortWindowTests.AWindo
 
 A window sized by its effort, an item's or a part's, runs at least the day it starts, however little effort it gathered.
 
-Enforced at: `EffortWindow.EndFrom()`, which counts the start day whole
+Enforced at: structure — `EffortWindow.EndFrom()` walks `WorkingHours.LastDayOf()`, which takes the first worked day's whole hours before it can stop, so no branch ends a window before it; its ordinary test is `EffortWindowTests.AWindowIsNeverShorterThanItsStartDay`

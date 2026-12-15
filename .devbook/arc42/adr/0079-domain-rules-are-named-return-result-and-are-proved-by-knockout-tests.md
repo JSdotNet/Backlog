@@ -154,10 +154,11 @@ is implemented; so does every open invariant elsewhere.
   summary and keeps them as the `rule-proofs` artifact. The `domain-library` job builds and tests
   `JSdotNet.Domain.slnx` alone on Linux, so a dependency on the repository around the folder
   fails before the move.
-- **An `Effect` knockout counts no evaluations yet.** A guard's knockout counts them; an
-  effect's seam is a flag, so an effect proof is never reported MISWIRED today. §4's MISWIRED row
-  stands for effects too: the knockout is to count an effect's evaluations so an effect proof can
-  reach it.
+- An `Effect` knockout counts its evaluations as a guard's does, so an effect proof whose rule
+  never ran reads MISWIRED (§4). An effect that replaces a value uses the value-returning
+  `Apply<T, TArg>(T, TArg, Func<T, TArg, T>)`.
+- No invariant is left unmarked: the fourteen that were none of the three states (§6) when
+  `check-metadata.mjs` began to enforce them are ruled or structure, and its baseline is gone.
 
 ## Rejected
 
@@ -182,6 +183,7 @@ is implemented; so does every open invariant elsewhere.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-15 | Consequences: an `Effect` knockout counts its evaluations, so the open limit goes; no invariant is left unmarked and the metadata check's baseline is gone. | Entry 35 of plan `proven-domain-rules` (#2569) made an effect proof able to reach MISWIRED; entry `rule-unmarked-invariants` ruled the last fourteen invariants or marked them structure. |
 | 2026-12-15 | §3: the rule id is a violation's code inside a domain, and each published edge translates it to the code it already publishes. | Decision entry 30 of plan `proven-domain-rules`: no client-visible code changes; entry 33 brings the code level with it. |
 | 2026-12-15 | §6 and Consequences: a third state, `Enforced at: structure`, beside a rule and `open`; §6 names devbook contract 41 for `rule`. The 42 invariants a knockout has nothing to switch off are re-marked. | Decision entry 31 of plan `proven-domain-rules`; entry 34 makes `check-metadata.mjs` enforce rule, open or structure. |
 | 2026-12-15 | No change to §4: the MISWIRED row stands for an `Effect`; the open Consequence now says so. | Decision entry 32 of plan `proven-domain-rules`; entry 35 makes an effect proof able to reach MISWIRED. |

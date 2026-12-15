@@ -1,3 +1,5 @@
+using JSdotNet.Domain.Rules;
+
 namespace Backlog.Infrastructure.GitHub;
 
 /// <summary>
@@ -14,6 +16,22 @@ public static class EvidenceSourceSetting
 {
     private static readonly char[] RefusedInRef = [' ', '\t', '~', '^', ':', '?', '*', '[', '\\'];
 
+    /// <summary>
+    /// A repository's evidence branch never holds a name git would not take — a space, a
+    /// leading dash, a <c>..</c> — and its evidence folder never climbs out of that branch
+    /// (<c>.devbook/domain/repositories/domain.invariants.md</c>, local ADR 0079). Asked of the
+    /// trimmed ref by <see cref="TryCleanRef"/> and of the trimmed folder by
+    /// <see cref="TryCleanPrefix"/>, so <see cref="GitHubSettingsStore.SetEvidenceSource"/>
+    /// saves nothing it refuses. A part left null is not judged.
+    /// </summary>
+    public static readonly Guard<(string? Ref, string? Prefix)> EvidenceSourceIsOneGitWouldTake =
+        Rule.Guard<(string? Ref, string? Prefix)>(
+            "repositories.repository-registry.evidence-source-is-one-git-would-take",
+            source => (source.Ref is null || IsRefGitWouldTake(source.Ref)) && (source.Prefix is null || IsFolderInsideTheRef(source.Prefix)),
+            source => source.Ref is not null && !IsRefGitWouldTake(source.Ref)
+                ? $"'{source.Ref}' is not a branch name git would take."
+                : $"'{source.Prefix}' is not a folder inside the evidence ref.");
+
     /// <summary>The ref as stored, or a reason it is refused. Null stays null, blank
     /// becomes empty, anything else is trimmed and must be a ref git would take.</summary>
     public static bool TryCleanRef(string? evidenceRef, out string? cleaned, out string? refusal)
@@ -23,15 +41,9 @@ public static class EvidenceSourceSetting
         if (evidenceRef is null) return true;
 
         var trimmed = evidenceRef.Trim();
-        if (trimmed.Length > 0
-            && (trimmed.IndexOfAny(RefusedInRef) >= 0
-                || trimmed.StartsWith('-')
-                || trimmed.StartsWith('/')
-                || trimmed.EndsWith('/')
-                || trimmed.Contains("..", StringComparison.Ordinal)
-                || trimmed.Contains("//", StringComparison.Ordinal)))
+        if (trimmed.Length > 0 && EvidenceSourceIsOneGitWouldTake.Enforce((trimmed, null)) is Error refused)
         {
-            refusal = $"'{trimmed}' is not a branch name git would take.";
+            refusal = refused.Message;
             return false;
         }
 
@@ -49,15 +61,29 @@ public static class EvidenceSourceSetting
         var trimmed = (prefix ?? string.Empty).Trim().Replace('\\', '/').Trim('/');
         if (trimmed.Length == 0) return true;
 
-        if (trimmed.Split('/').Any(segment => segment is "" or "." or ".."))
+        if (EvidenceSourceIsOneGitWouldTake.Enforce((null, trimmed)) is Error refused)
         {
-            refusal = $"'{trimmed}' is not a folder inside the evidence ref.";
+            refusal = refused.Message;
             return false;
         }
 
         cleaned = trimmed;
         return true;
     }
+
+    /// <summary>Whether git would take <paramref name="trimmed"/> as a branch name.</summary>
+    private static bool IsRefGitWouldTake(string trimmed) =>
+        trimmed.IndexOfAny(RefusedInRef) < 0
+        && !trimmed.StartsWith('-')
+        && !trimmed.StartsWith('/')
+        && !trimmed.EndsWith('/')
+        && !trimmed.Contains("..", StringComparison.Ordinal)
+        && !trimmed.Contains("//", StringComparison.Ordinal);
+
+    /// <summary>Whether <paramref name="trimmed"/> is a folder inside the ref: no empty,
+    /// <c>.</c> or <c>..</c> segment.</summary>
+    private static bool IsFolderInsideTheRef(string trimmed) =>
+        !trimmed.Split('/').Any(segment => segment is "" or "." or "..");
 
     /// <summary>The ref as read from a stored row: one this build would refuse reads as
     /// unset, so a hand-edited registry falls back to the default.</summary>

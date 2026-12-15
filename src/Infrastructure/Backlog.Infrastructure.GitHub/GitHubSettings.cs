@@ -2382,7 +2382,7 @@ public sealed partial class GitHubSettingsStore
             };
         }
 
-        return repository with
+        var rebuilt = repository with
         {
             CloneDirectory = string.IsNullOrWhiteSpace(repository.CloneDirectory) ? existing.CloneDirectory : repository.CloneDirectory,
             Token = CleanToken(repository.Token) ?? existing.Token,
@@ -2397,12 +2397,6 @@ public sealed partial class GitHubSettingsStore
             DevbookBranch = CleanBranch(repository.DevbookBranch) ?? existing.DevbookBranch,
             UseLocalDevbookFolder = repository.UseLocalDevbookFolder ?? existing.UseLocalDevbookFolder,
             DevbookFolders = DevbookFolderSetting.Normalize(existing.DevbookFolders),
-
-            // Carried for the same reason: the grammar has no evidence source in it,
-            // and a re-typed list would otherwise turn a source somebody switched off
-            // back on. Only SetEvidenceSource changes it.
-            EvidenceRef = existing.EvidenceRef,
-            EvidencePrefix = existing.EvidencePrefix,
 
             // Carried for the same reason: the grammar has no labels in it, and a
             // re-typed list would otherwise clear every repository's filter.
@@ -2420,6 +2414,12 @@ public sealed partial class GitHubSettingsStore
             // changes it.
             Archived = repository.Archived || existing.Archived
         };
+
+        // Carried for the same reason: the grammar has no evidence source in it, and a
+        // re-typed list would otherwise turn a source somebody switched off back on. Only
+        // SetEvidenceSource changes it.
+        return OtherEditsKeepTheEvidenceSource.Apply(rebuilt, existing, static (row, stored) =>
+            row with { EvidenceRef = stored.EvidenceRef, EvidencePrefix = stored.EvidencePrefix });
     }
 
     /// <summary>
