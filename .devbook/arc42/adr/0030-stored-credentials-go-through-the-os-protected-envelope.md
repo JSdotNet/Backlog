@@ -4,7 +4,7 @@
 date: 2026-10-15
 related: [".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/11-risks-and-technical-debt.md#architectural-risks", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/tech/desktop.md#systemsecuritycryptographyprotecteddata", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md#identity", ".devbook/domain/sync/domain.md#device-key", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/0010-backup-is-the-database-committed-to-a-repository.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
 c4: [backlog.desktop, backlog.mobile]
-c4-touches: [github, claude, azureFoundry, backlog.cloud]
+c4-touches: [github, claude, backlog.cloud]
 ```
 
 Every third-party credential Backlog keeps on a device is sealed by the operating
@@ -38,7 +38,7 @@ envelope. Three settings stores wrote their secrets as plaintext JSON under
 |---|---|---|
 | `github.json` | `GitHubSettingsStore` | each account's personal access token, and each repository's token |
 | `claude.json` | `ClaudeSettingsStore` | each account's Admin API key |
-| `azure-foundry.json` | `AzureFoundrySettingsStore` | the API key |
+| `azure-foundry.json` | a store for a hosted model's API key, removed since by local ADR 0083 | the API key |
 
 **Nothing recorded why.** Only the MCP token had a written reason, in ADR 0012's
 Consequences. That reason covers a token that guards a loopback server for the
@@ -72,7 +72,7 @@ local design defends against that, and this one does not claim to.
 ```mermaid
 flowchart LR
     Settings["Settings page<br/>pastes a key"] --> Store["Settings store<br/>holds the key in memory"]
-    Store -->|Seal| File["github.json · claude.json · azure-foundry.json<br/>&quot;token&quot;: &quot;dpapi:…&quot;"]
+    Store -->|Seal| File["github.json · claude.json<br/>&quot;token&quot;: &quot;dpapi:…&quot;"]
     File -->|Open| Store
     File -.->|plaintext from an earlier release| Migrate["read as is,<br/>written back sealed"]
     File -.->|envelope this user cannot open| Empty["reads as no key"]
@@ -89,7 +89,6 @@ flowchart LR
 | Spec-manager OAuth tokens | `DpapiSpecManagerTokenStore` | DPAPI, whole file | not composed |
 | GitHub account and repository tokens | `GitHubSettingsStore` | DPAPI, per value | not composed |
 | Claude Admin API keys | `ClaudeSettingsStore` | DPAPI, per value | not composed |
-| Azure Foundry API key | `AzureFoundrySettingsStore` | DPAPI, per value | not composed |
 | MCP grant secrets (local ADR 0058 §3) | `FileMcpGrantStore` | DPAPI, per value | not composed |
 | Azure Maps key (local ADR 0061 §4) | `AzureMapsSettingsStore` | DPAPI, per value | not composed |
 
@@ -100,7 +99,7 @@ secret, so it has no row above: the platform keeps it, and no envelope applies. 
 credential row stays for a device with no key store and for one paired before keys,
 which drops its credential at its next token fetch.
 
-The four settings stores are desktop-only. Only the Windows head and the desktop
+The three settings stores are desktop-only. Only the Windows head and the desktop
 web harness construct them, and only the Windows head constructs the grant store,
 so none needs an Android secure store.
 
@@ -112,8 +111,8 @@ so none needs an Android secure store.
 A sealed value is `dpapi:` followed by the base64 of a `ProtectedData` envelope
 under `CurrentUser` scope. Every other field stays legible JSON, so the clone
 directory, the endpoint and the account login can still be read and diagnosed.
-One helper, `SecretEnvelope`, does this for all four stores. It lives in the
-GitHub adapter, and the Claude, Azure Foundry and file-system adapters compile it
+One helper, `SecretEnvelope`, does this for all of them. It lives in the
+GitHub adapter, and the Claude and file-system adapters compile it
 in, the way they share `IsoTimestamps`.
 
 ### 3. Plaintext from an earlier release is sealed on first read
@@ -244,8 +243,8 @@ unchanged.
 
 Look for tests that show these behaviours:
 
-1. **No key in the clear.** After a save, `github.json`, `claude.json` and
-   `azure-foundry.json` do not contain the key text, and a new store reads it back.
+1. **No key in the clear.** After a save, `github.json` and `claude.json` do not
+   contain the key text, and a new store reads it back.
 2. **Plaintext is sealed on first read.** A file from an earlier release loads
    with its key, and afterwards holds only the sealed form.
 3. **An unopenable envelope reads as no key.** The rest of the settings load.

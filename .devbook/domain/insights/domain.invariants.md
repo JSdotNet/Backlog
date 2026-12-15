@@ -15,62 +15,11 @@ related: [.devbook/domain/insights/domain.md#productivity-ledger]
 
 > The rules the Productivity Ledger holds its entries to.
 
-### Invariant: The ledger is append-only
+No code yet keeps a Productivity Ledger, so its rules are not invariants yet. Once built, the ledger is to hold that:
 
-```meta
-type: invariant
-```
-
-A recorded [Productivity Entry](domain.md#productivity-entry) is never edited or removed; a correction arrives as a new entry.
-
-Enforced at: open
-
-### Invariant: An entry names its source
-
-```meta
-type: invariant
-```
-
-Every Productivity Entry names its source.
-
-Enforced at: open
-
-### Invariant: An entry has an activity kind
-
-```meta
-type: invariant
-```
-
-Every Productivity Entry has an [Activity Kind](domain.md#activity-kind).
-
-Enforced at: open
-
-### Invariant: An entry has a time
-
-```meta
-type: invariant
-```
-
-Every Productivity Entry has a time range or a timestamp.
-
-Enforced at: open
-
-### Invariant: An AI-assisted entry names its tool
-
-```meta
-type: invariant
-```
-
-An AI-assisted entry names the AI tool or session that did the work whenever that is known.
-
-Enforced at: open
-
-### Invariant: Summaries never change entries
-
-```meta
-type: invariant
-```
-
-Computing a summary never changes a source entry.
-
-Enforced at: open
+- a recorded [Productivity Entry](domain.md#productivity-entry) is never edited or removed, and a correction arrives as a new entry;
+- every entry names its source;
+- every entry has an [Activity Kind](domain.md#activity-kind);
+- every entry has a time range or a timestamp;
+- an AI-assisted entry names the AI tool or session that did the work whenever that is known;
+- computing a summary never changes a source entry.

@@ -3722,7 +3722,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// whether "no change" is a row to count or a row to ignore.
     /// </para>
     /// </remarks>
-    private async Task<Result> RewriteMetadataAsync(EntryRow row, string rewritten, bool forceWhenEqual = false)
+    private async Task<Result> RewriteMetadataAsync(
+        EntryRow row,
+        string rewritten,
+        bool forceWhenEqual = false,
+        DateTimeOffset? expectedUpdatedAt = null)
     {
         if (row.IsReadOnly) return Result.Success();
         if (string.Equals(rewritten, row.RawText, StringComparison.Ordinal) && !forceWhenEqual) return Result.Success();
@@ -3730,7 +3734,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         CancelDebounce(row);
         row.RawText = rewritten;
 
-        var saved = await SaveRowAsync(row, isFlush: true);
+        var saved = await SaveRowAsync(row, isFlush: true, expectedUpdatedAt);
 
         ApplyFilter();
         Changed?.Invoke();
@@ -3977,6 +3981,18 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
                 continue;
             }
 
+            // Pinned to the version the row was read at, as an agent's write is: a
+            // row another device saved since the list read it is refused and
+            // reloaded, never written over with text built on the older read.
+            var (changedElsewhere, version) = await ReadVersionAsReadAsync(row);
+
+            if (changedElsewhere)
+            {
+                await ReloadAfterStaleWriteAsync(row);
+                failures.Add(new BulkEditFailure(row.TaskId, row.PreviewTitle, StaleTaskWrites.StaleWrite));
+                continue;
+            }
+
             var rewritten = rewrite(row);
             var force = forceWhenEqual?.Invoke(row) ?? false;
 
@@ -3986,7 +4002,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
                 continue;
             }
 
-            var saved = await RewriteMetadataAsync(row, rewritten, force);
+            var saved = await RewriteMetadataAsync(row, rewritten, force, version);
 
             if (saved is Error error) failures.Add(new BulkEditFailure(row.TaskId, row.PreviewTitle, error));
             else updated++;
@@ -3995,6 +4011,46 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         Changed?.Invoke();
 
         return new BulkEditOutcome(updated, unchanged, failures);
+    }
+
+    /// <summary>
+    /// Whether the store still holds the entry as this list read it, and the
+    /// version it holds, so the save that follows can be pinned to it.
+    /// <para>
+    /// The list keeps the entry it read, not its version, so the two are read
+    /// here: the version first, then the entry. A write landing between the two
+    /// reads shows as changed text, and one landing after them as a version the
+    /// pinned save refuses — either way the older text is not written over it.
+    /// </para>
+    /// <para>
+    /// Not changed, and no version, for a row with nothing stored to compare, a
+    /// store that keeps no versions, or one that cannot be read now: the save
+    /// then goes as an unpinned one would, and reports its own refusal.
+    /// </para>
+    /// </summary>
+    private async Task<(bool ChangedElsewhere, DateTimeOffset? Version)> ReadVersionAsReadAsync(EntryRow row)
+    {
+        if (row.Id is not { } id || !_entries.TryGetValue(id, out var loaded)) return (false, null);
+
+        try
+        {
+            var version = await _entryUseCases.GetUpdatedAtAsync(id);
+            if (version is null) return (false, null);
+
+            var stored = await _entryUseCases.GetAsync(id);
+            if (stored is null) return (false, null);
+
+            var changed = !string.Equals(
+                EntryTextParser.ToRawText(loaded),
+                EntryTextParser.ToRawText(stored),
+                StringComparison.Ordinal);
+
+            return (changed, version);
+        }
+        catch (Exception)
+        {
+            return (false, null);
+        }
     }
 
     /// <summary>
@@ -6186,7 +6242,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <remarks>The result is this row's own. An overflow segment is a different
     /// entry, so a refusal on one of those is not a refusal of the save the
     /// caller asked for — reporting it here would blame the wrong row.</remarks>
-    private async Task<Result> SaveRowAsync(EntryRow row, bool isFlush)
+    /// <param name="expectedUpdatedAt">The version the row's text was read at, when
+    /// the save is to be refused should the store hold any other; null saves on
+    /// whatever the store holds.</param>
+    private async Task<Result> SaveRowAsync(EntryRow row, bool isFlush, DateTimeOffset? expectedUpdatedAt = null)
     {
         if (_storeMayBeAhead) await RebaseOnStoreAsync(row);
 
@@ -6202,7 +6261,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             row.RawText = segments[0];
         }
 
-        var saved = await ApplySegmentAsync(row, segments.Count > 0 ? segments[0] : row.RawText, rewriteText: isFlush);
+        var saved = await ApplySegmentAsync(row, segments.Count > 0 ? segments[0] : row.RawText, rewriteText: isFlush, expectedUpdatedAt);
 
         if (!isFlush || overflow.Count == 0)
         {
@@ -6283,7 +6342,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// made of it. Everything about what a token means, which fields change, and
     /// what a new entry starts as lives behind that call — this only has to know
     /// how to show the answer and how to say "saving".</summary>
-    private async Task<Result> ApplySegmentAsync(EntryRow row, string text, bool rewriteText)
+    private async Task<Result> ApplySegmentAsync(
+        EntryRow row,
+        string text,
+        bool rewriteText,
+        DateTimeOffset? expectedUpdatedAt = null)
     {
         SetSaveState(AppSaveState.Saving);
 
@@ -6307,7 +6370,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         Result<SavedTaskDto> saved;
         try
         {
-            saved = await _entryUseCases.SaveFromTextAsync(row.Id, text, Math.Max(Rows.IndexOf(row), 0));
+            var order = Math.Max(Rows.IndexOf(row), 0);
+            saved = row.Id is { } pinnedId && expectedUpdatedAt is { } version
+                ? await _entryUseCases.SaveFromTextAsync(pinnedId, text, order, version)
+                : await _entryUseCases.SaveFromTextAsync(row.Id, text, order);
         }
         catch (Exception exception)
         {

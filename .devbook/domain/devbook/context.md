@@ -79,15 +79,9 @@ database tables and the Brain's use of the same builder.
     element and a `view` node per view, with `contains` and `relationship` edges, plus
     `embeds`, `c4` and `c4-touches` edges.
   - The app draws each view from the DSL on demand, so no rendering of it is stored.
-- **Structural first, semantic optional.** The structural tier is deterministic and
-  builds offline. Embeddings are keyed by chapter content hash, need a model, and
-  are versioned by it. A reader must work correctly with the semantic tier absent,
-  falling back to full-text search.
-
-  The app fills the semantic tier after each check, through the
-  Foundry deployment `text-embedding-3-small`. It embeds only the chapter texts the
-  database has no vector for and carries the rest across a rebuild. With no deployment
-  configured it calls nothing.
+- **Structural and full-text only.** The database is deterministic and builds
+  offline. Search is full-text; no chapter is embedded and no model is called
+  (local ADR 0004, as amended by local ADR 0083).
 - **The app builds it.** A C# builder beside the reader parses the folders the
   way the devbook generator does and writes every table; the reader stays
   read-only. `tools/devbook/build-database.mjs` remains as CI's build check. It is
@@ -154,6 +148,30 @@ flowchart TB
   because scanning the corpus per query is a hang, not a fallback.
 - **One artifact, every channel.** Desktop, mobile and the IDE extensions read the
   same schema rather than each carrying its own markdown parser.
+
+**Reading the chapters**
+
+- **The C4 surface reads the chapter files' own metadata**, never the database or a
+  file beside the model (local ADR 0046): which element a record names, a TDR's
+  severity, which ADR supersedes which, and which code a component maps to. Each
+  load checks the files the model was read from, so a pull or an editor's change is
+  read on the next load; a change to chapters alone keeps the parsed workspace and
+  its layout.
+- **A journey's run** is fetched from the evidence branch only when a run or a
+  screenshot is shown, so opening the pane never waits on GitHub. Without one it is
+  read at `<scenarios file without .md>/<journey>/run.json`. Run versions 3 (names
+  the journey), 2 (names a pre-scenarios journey page) and 1 (spec-manager's older
+  format, proving no signature) are read; the scenario register only at schema 2,
+  any other read as none. Staleness is worked out on read by signing each journey
+  the way devbook does, never stored.
+- **Click demos are indexed beside the chapters**: `demo.html` pairs with the
+  boundary document, `<page>.demo.html` with its page, and each `demo` field points
+  into one. A demo has no place in the reading order and is not searched. An
+  assistant reading a page is told its demos by path and place, never their HTML.
+- **A branch review is held for the session only**: read from GitHub, nothing
+  cloned, written to disk or prepared.
+- **A cross-reference into the backlog folder** reads with that folder's own status
+  vocabulary, though the folder is not an area.
 
 ## Devbook editing
 
@@ -237,19 +255,15 @@ catalog, and this chapter gains its `default`.
 type: feature-flag
 key: devbook-domain-view
 default: off
-related: [".devbook/domain/devbook/features.md#domain-view-by-unit", ".devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md", ".devbook/domain/devbook/requirements.md#requirement-the-flag-off-keeps-todays-domain-view"]
+related: [".devbook/domain/devbook/features.md#domain-view-by-unit", ".devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md"]
 ```
 
-Turning it on replaces the Domain area of the Devbook with the
-[Domain view by unit](features.md#domain-view-by-unit). The menu then lists a
+The switch is retired. The Domain area of the Devbook is the
+[Domain view by unit](features.md#domain-view-by-unit) for everyone: the menu lists a
 bounded context's files as units, and each row opens a page drawn for the kind of
-file it is (local ADR 0047). Turned off, the Domain area is today's view,
-unchanged.
-
-It ships off and marked `DEV` until the new view is accepted. Only the Domain area reads it. The other areas of the Devbook do not. The
-settings screen lists it from the feature catalog in `AppFeatures.cs`, and a
-person's choice is kept in `features.json` beside the app's other per-device
-choices.
+file it is (local ADR 0047). The key is no longer in the feature catalog in
+`AppFeatures.cs`, and a `features.json` that still names it reads and saves without
+it. The chapter stays so the references to the switch keep resolving.
 
 The plan has built every page: the Context map, a context's page with its
 neighbours and its **Overview**, Domain, Features, Requirements, Model, Flow, and
@@ -279,8 +293,27 @@ true**, which reads its rules from the invariants file beside the page; see
 The Domain page draws each lifecycle and process a unit's chapter opens with in
 the lifecycle's own style, and the Domain page's Glossary lists the context's terms and model chapters A to Z.
 
-The flag is retired when the old Domain view is removed, which a later plan does.
-The new view then always shows.
+## Behaviour view
+
+```meta
+type: feature-flag
+key: behaviour-view
+default: on
+related: [".devbook/domain/devbook/features.md#behaviour-view", ".devbook/domain/devbook/requirements.md#requirement-the-flag-off-keeps-the-features-and-requirements-rows"]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.AppFeatureSettingsStoreTests.The_behaviour_view_is_a_dev_product_area_that_starts_on, unit:dotnet:Backlog.Desktop.UI.UnitTests.AppFeatureSettingsStoreTests.Features_are_listed_in_settings_order]
+```
+
+Turning it on replaces a context's Features and Requirements rows in the Domain
+area's menu with one Behaviour row, between Actors and Skills. Its page reads the
+context's features, requirements and journeys as one graph; see
+[Behaviour view](features.md#behaviour-view). A reference to a features or
+requirements file then opens that page on the node it names. Off, the menu lists
+Features and Requirements as before.
+
+It ships on and marked `DEV`. For one release it is the way back: switched off, the
+menu lists the two pages the graph replaces. Only the Domain area's menu and its
+pages read it. The menu is drawn again when it changes, with no restart. The flag
+is retired after that release.
 
 ## Over MCP
 

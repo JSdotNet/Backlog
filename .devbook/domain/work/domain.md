@@ -57,7 +57,7 @@ can be taken off again, and the task holds what unlinking does:
 
 ```meta
 type: domain-service
-related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.md#taskcompleted, .devbook/domain/work/domain.md#occurrencespawned, .devbook/domain/work/requirements.task.md#recurring-tasks]
+related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.md#taskcompleted, .devbook/domain/work/domain.md#occurrencespawned, .devbook/domain/work/requirements.task.md#recurring-tasks, .devbook/domain/work/domain.invariants.md#occurrence-spawning]
 ```
 
 **Recurring task occurrences**
@@ -121,8 +121,8 @@ Everything about the occurrence rather than the repeat starts fresh:
   `attachment` are all empty.
 
 That the next occurrence
-[carries the repeat and starts the occurrence fresh](requirements.task.md#requirement-the-next-occurrence-carries-the-repeat-and-starts-the-occurrence-fresh)
-is a requirement. A repeating task accumulates one completed task per occurrence, the
+[carries the repeat and starts fresh](domain.invariants.md#invariant-the-next-occurrence-carries-the-repeat-and-starts-fresh)
+is an invariant. A repeating task accumulates one completed task per occurrence, the
 cost of keeping the record. [Archive and lifecycle](features.task.md#archive-and-lifecycle) bounds it:
 completed occurrences archive out of default views.
 
@@ -133,7 +133,7 @@ another desktop gets its successor.
 [A task that arrives ticked spawns nothing](requirements.task.md#requirement-a-task-that-arrives-ticked-spawns-nothing),
 as a task created ticked spawns nothing: it records something done.
 
-[An occurrence has at most one successor](requirements.task.md#requirement-an-occurrence-has-at-most-one-successor).
+[An occurrence has at most one successor](domain.invariants.md#invariant-an-occurrence-has-at-most-one-successor).
 The successor's id is derived from the id of the occurrence it follows, so every
 desktop spawns the same task and the replica keeps one copy.
 Nothing is created when a task with that id already exists,
@@ -986,7 +986,10 @@ A part is finished when every task it counts is done. When the work hands over t
 another repository and back, that repository has one part per phase.
 
 A part waits on the parts holding the tasks its own tasks wait on, as
-[Roadmap Item Gathering](#roadmap-item-gathering) carries them. The item's window
+[Roadmap Item Gathering](#roadmap-item-gathering) carries them. A wait on work the
+item did not gather is not counted, and a circle of waits between parts is broken
+at the earliest part still waiting, as the gathering breaks one between tasks.
+The item's window
 runs from the earliest part start to the latest part end and is what the item
 stores. Parts are worked out on every reading and never stored. See
 [Placing a plan in time](features.plan.md#placing-a-plan-in-time) for where a part
@@ -1224,7 +1227,7 @@ related: [.devbook/domain/work/domain.task.md#task-status, .devbook/domain/work/
 
 A task is delivered when its status is Done, or when every pull request it links is merged; either is enough. A task with no linked pull request is delivered only by its status. A pull request is delivered when merged. A plan's entry is a task, delivered the same way. An item was delivered on the day its task was [completed](#completed), or its last pull request merged.
 
-A session is [delivered by its work](requirements.goals.md#requirement-an-attached-session-is-delivered-by-its-work), never by its [state](../sessions/domain.session-log.md#session-state): a finished session may have shipped nothing. It was delivered on the earlier of the day its branch pull request merged and the day its last linked task was delivered.
+A session is delivered by its work ([ADR 0037](../../arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md), not built yet), never by its [state](../sessions/domain.session-log.md#session-state): a finished session may have shipped nothing. It was delivered on the earlier of the day its branch pull request merged and the day its last linked task was delivered.
 
 It is the goals' word, so a task's [status](domain.task.md#task-status) *Done* and its
 [Completed](#completed) day stay the status alone (local

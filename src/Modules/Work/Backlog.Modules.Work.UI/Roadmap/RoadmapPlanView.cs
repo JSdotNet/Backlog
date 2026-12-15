@@ -1008,9 +1008,9 @@ public static class RoadmapPlanView
             EndResizable: part.DrawnFrom is { Finished: false, Ran: false },
             Tentative: noTask,
             Overdue: overdue,
-            // Only a whole item that is over: a part that ran inside work still in flight
-            // is history, but the item it belongs to is not done.
-            Done: part.DrawnFrom is { Finished: true },
+            // A part whose counted tasks are all done, in a finished item or beside a part
+            // still in flight (requirements.plan.md#requirement-a-finished-part-is-drawn-as-done).
+            Done: part.DrawnFrom is { Finished: true } or { Ran: true },
             // The item's id is the key its parts share: the timeline compares it and
             // never parses it, so the bar-id grammar stays this view's.
             PartOf: part.PartCount > 1 ? part.Item.Id.ToString() : null,

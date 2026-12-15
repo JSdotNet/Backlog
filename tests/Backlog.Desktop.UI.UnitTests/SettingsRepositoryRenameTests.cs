@@ -35,13 +35,28 @@ public sealed class SettingsRepositoryRenameTests
     /// on the card under that alias. The old alias still finds the repository.
     /// </summary>
     [Fact]
-    public void Renaming_from_the_card_re_points_entries_and_inbox_items_and_says_so()
+    public async Task Renaming_a_repository()
     {
+        // Given
         using var settings = RenderSettings(entriesMoved: 12, itemsMoved: 1);
+        var clone = Path.Combine(settings.Root, "clones", "backlog");
+        Assert.Null(settings.GitHub.SetCloneDirectory("backlog", clone));
         OpenRepositoryCard(settings.Component);
 
-        Rename(settings.Component, "JSdotNet/Backlog-renamed");
+        // The clone folder is checked with git in the background, and its answer
+        // re-renders the card; the rename waits for it, as SetCloneDirectory does.
+        settings.Component.WaitForAssertion(() =>
+        {
+            var status = settings.Component.Find("[data-testid='repo-clone-status']").TextContent;
+            Assert.False(string.IsNullOrWhiteSpace(status));
+            Assert.DoesNotContain("Checking the local clone", status, StringComparison.Ordinal);
+        });
 
+        // When
+        await settings.Component.InvokeAsync(() => Rename(settings.Component, "JSdotNet/Backlog-renamed"));
+
+        // Then
+        Assert.Equal(clone, settings.GitHub.Current.Find("backlog-renamed")!.CloneDirectory);
         Assert.Equal([("JSdotNet/Backlog", "JSdotNet/Backlog-renamed")], settings.Tasks.Renames);
         Assert.Equal([("JSdotNet/Backlog", "JSdotNet/Backlog-renamed")], settings.Inbox.Renames);
         Assert.Equal(
@@ -87,7 +102,7 @@ public sealed class SettingsRepositoryRenameTests
     /// note says only that it was renamed - no alias moved to name.
     /// </summary>
     [Fact]
-    public void Renaming_a_repository_with_a_chosen_alias_keeps_it_and_names_no_alias()
+    public void A_chosen_alias_survives_a_rename_and_no_alias_is_named()
     {
         using var settings = RenderSettings(entriesMoved: 2, repositories: "bl = JSdotNet/Backlog\ndocs = JSdotNet/Docs");
         SettingsMenu.Open(settings.Component, "Repositories");
@@ -110,20 +125,23 @@ public sealed class SettingsRepositoryRenameTests
     /// card that was kept, and that card is the one left open.
     /// </summary>
     [Fact]
-    public void Renaming_onto_a_configured_repository_merges_into_it_and_says_so_on_its_card()
+    public void Folding_a_placeholder()
     {
-        using var settings = RenderSettings(entriesMoved: 3);
+        // Given: a placeholder me/app holds three entries and org/app is registered.
+        using var settings = RenderSettings(entriesMoved: 3, repositories: "app = me/app\norg-app = org/app");
         OpenRepositoryCard(settings.Component);
+        Assert.Equal("me/app", settings.Component.Find(".repo-card__title").TextContent.Trim());
 
-        Rename(settings.Component, "JSdotNet/Docs");
+        // When
+        Rename(settings.Component, "org/app");
 
-        Assert.Equal([("JSdotNet/Backlog", "JSdotNet/Docs")], settings.Tasks.Renames);
-        Assert.Equal([("JSdotNet/Backlog", "JSdotNet/Docs")], settings.Inbox.Renames);
-        Assert.Equal("JSdotNet/Docs", Assert.Single(settings.GitHub.Current.Repositories).FullName);
+        // Then
+        Assert.Equal([("me/app", "org/app")], settings.Tasks.Renames);
+        Assert.Equal("org/app", Assert.Single(settings.GitHub.Current.Repositories).FullName);
         Assert.Equal(
-            "Merged JSdotNet/Backlog into JSdotNet/Docs; 3 entries and 0 inbox items followed it.",
+            "Merged me/app into org/app; 3 entries and 0 inbox items followed it.",
             settings.Component.Find("[data-testid='repo-rename-note']").TextContent.Trim());
-        Assert.Equal("JSdotNet/Docs", settings.Component.Find(".repo-card__title").TextContent.Trim());
+        Assert.Equal("org/app", settings.Component.Find(".repo-card__title").TextContent.Trim());
         Assert.Empty(settings.Component.FindAll(".setting__status--error"));
     }
 
@@ -249,13 +267,16 @@ public sealed class SettingsRepositoryRenameTests
     /// form open with nothing renamed: a name to correct, not a rename that
     /// half happened.</summary>
     [Fact]
-    public void A_name_that_is_not_a_coordinate_is_refused_on_the_form_and_renames_nothing()
+    public void A_name_without_an_owner()
     {
+        // Given
         using var settings = RenderSettings();
         OpenRepositoryCard(settings.Component);
 
+        // When
         Rename(settings.Component, "not-a-repository");
 
+        // Then
         Assert.Equal(GitHubSettingsStore.RenameNotACoordinate, settings.Component.Find("[data-testid='repo-rename-status'] .setting__status--error").TextContent.Trim());
         Assert.NotEmpty(settings.Component.FindAll("[data-testid='repo-rename']"));
         Assert.Empty(settings.Tasks.Renames);
@@ -283,17 +304,22 @@ public sealed class SettingsRepositoryRenameTests
     /// a sentence pointing at the control that is one.
     /// </summary>
     [Fact]
-    public void Retyping_an_owner_name_in_the_list_renames_nothing_and_points_at_Rename()
+    public void Editing_the_name_in_the_list()
     {
+        // Given
         using var settings = RenderSettings();
         OpenRepositoryCard(settings.Component);
 
+        // When
         Retype(settings.Component, "backlog = JSdotNet/Backlog-renamed\ndocs = JSdotNet/Docs");
 
+        // Then
         Assert.Empty(settings.Tasks.Renames);
         Assert.Empty(settings.Inbox.Renames);
         Assert.Empty(settings.GitHub.Current.Renames);
-        Assert.Contains("use Rename on its card", settings.Component.Find("[data-testid='github-repos-replaced-hint']").TextContent, StringComparison.Ordinal);
+        var hint = settings.Component.Find("[data-testid='github-repos-replaced-hint']").TextContent;
+        Assert.Contains("Removed JSdotNet/Backlog and added JSdotNet/Backlog-renamed.", hint, StringComparison.Ordinal);
+        Assert.Contains("use Rename on its card", hint, StringComparison.Ordinal);
     }
 
     [Fact]

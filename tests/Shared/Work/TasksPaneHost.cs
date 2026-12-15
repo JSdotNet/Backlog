@@ -94,7 +94,8 @@ internal sealed partial class TasksPaneHost : IDisposable
     /// registers one; a test that cares about planned tags hands one in here.
     /// <paramref name="clock"/> is what the state's debounce, flash and dwell wait
     /// on, for a test that wants to move time rather than sleep through it;
-    /// <paramref name="storeCalls"/> counts the state's calls into the use cases.</summary>
+    /// <paramref name="storeCalls"/> counts the state's calls into the use cases;
+    /// <paramref name="myDayClock"/> stamps a change to the My Day preferences.</summary>
     public static async Task<TasksPaneHost> CreateAsync(
         IRoadmapTagSource? roadmapTags,
         string[] repositories,
@@ -103,7 +104,8 @@ internal sealed partial class TasksPaneHost : IDisposable
         IDevbookReferenceResolver? devbookReferences = null,
         LinkedTaskSources? linkedSources = null,
         ILinkedSessionStates? sessionStates = null,
-        ITaskChangeSignal? taskWrites = null)
+        ITaskChangeSignal? taskWrites = null,
+        TimeProvider? myDayClock = null)
     {
         var temp = new TemporaryDirectory("backlog-pane-host");
         var root = temp.Path;
@@ -123,7 +125,7 @@ internal sealed partial class TasksPaneHost : IDisposable
         var gitHub = new GitHubIntegration(gitHubSettings, client, new StubProbe(new GitHubConnection(true, "Connected.")));
         var features = new AppFeatureSettingsStore(FeatureCatalog, Path.Combine(root, "features.json"));
         var toasts = new ToastChannel();
-        var myDay = new MyDayPreferencesStore(Path.Combine(root, MyDayPreferencesStore.FileName));
+        var myDay = new MyDayPreferencesStore(Path.Combine(root, MyDayPreferencesStore.FileName), myDayClock);
         var state = TasksTestHost.StateFor(store, gitHub, copilot: null, roadmapTags: roadmapTags, toasts: toasts, clock: clock, storeCalls: storeCalls, devbookReferences: devbookReferences, linkedSources: linkedSources, sessionStates: sessionStates, myDayPreferences: myDay, taskWrites: taskWrites);
 
         await state.InitializeAsync();

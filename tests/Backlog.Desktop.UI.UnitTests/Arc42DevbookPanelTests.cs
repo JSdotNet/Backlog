@@ -431,6 +431,32 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         return harness;
     }
 
+    /// <summary>The surface's navigation marks a record's remarks, read from the store
+    /// the panel keeps them in, and follows the store as a remark is resolved — on the
+    /// fold that stands in for a missing 09 here, which says them in its name.</summary>
+    [Fact]
+    public async Task The_navigation_marks_a_records_remarks_and_follows_the_store()
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, withAnnotations: true);
+        var store = harness.Annotations!;
+        var remark = store.Add(harness.RepositoryAlias, DecisionPath, 0, "Job");
+        store.Edit(remark.Id, "Which alternative did we reject?");
+
+        var component = harness.Render(null);
+
+        component.WaitForAssertion(() => Assert.EndsWith(
+            ", 1 open remark",
+            component.Find("[data-testid='arc42-surface-decisions']").GetAttribute("aria-label"),
+            StringComparison.Ordinal));
+
+        store.SetResolved(remark.Id, true);
+
+        component.WaitForAssertion(() => Assert.EndsWith(
+            ", remarks resolved",
+            component.Find("[data-testid='arc42-surface-decisions']").GetAttribute("aria-label"),
+            StringComparison.Ordinal));
+    }
+
     private static AngleSharp.Dom.IElement SurfaceChapter(IRenderedComponent<Arc42DevbookPanel> component, string title) =>
         component.FindAll("[data-testid='arc42-surface-chapter']").Single(line => line.TextContent.Contains(title, StringComparison.Ordinal));
 

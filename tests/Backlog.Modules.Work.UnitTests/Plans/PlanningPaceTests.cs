@@ -254,22 +254,44 @@ public class PlanningPaceTests
         Assert.Null(PlanningPace.Measured([new(Today, 17)], Today, 2, week));
     }
 
-    /// <summary>The paces read through the port count the overrides the week carries,
-    /// and hand the week on with them, so placement counts the same dates.</summary>
+    /// <summary>Requirement "A measured pace counts the hours in its stretch", through
+    /// the pace the roadmap reads: the paces count the overrides the week carries, and
+    /// hand the week on with them, so placement counts the same dates.</summary>
     [Fact]
-    public async Task ThePacesCountTheOverridesTheWeekCarries()
+    public async Task A_two_week_stretch_with_a_blocked_Friday()
     {
+        // Given 17 points were finished over the last two weeks and one Friday in them
+        // was blocked
         var blocked = WorkingHours.Default.Toggled(new DateOnly(2026, 9, 18));
         var settings = new Settings(5m, PaceSource.LastTwoWeeks) { Week = blocked };
         var pace = new PlanningPace(settings, new Finished([new(Today, 17)]), new FakeTimeProvider(Noon));
 
+        // When the roadmap measures the two-week pace
         var paces = await pace.ReadAsync(cancellationToken: TestContext.Current.CancellationToken);
         var inUse = await pace.ReadPacesInUseAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal(9.4444m, paces.LastTwoWeeks);
+        // Then it shows 17 / 76.5 x 42.5, about 9.44 points a week
+        Assert.Equal(Math.Round(17m / 76.5m * 42.5m, 4), paces.LastTwoWeeks);
+        Assert.Equal(9.4444m, inUse.Global);
         Assert.Same(blocked, paces.Week);
         Assert.Same(blocked, inUse.Week);
-        Assert.Equal(9.4444m, inUse.Global);
+    }
+
+    /// <summary>Requirement "A measured pace counts the hours in its stretch": with no
+    /// override in the stretch, its two weeks hold 85 hours.</summary>
+    [Fact]
+    public async Task A_stretch_with_no_overrides()
+    {
+        // Given 17 points were finished over the last two weeks and no date in them
+        // carries an override
+        var settings = new Settings(5m, PaceSource.LastTwoWeeks) { Week = WorkingHours.Default };
+        var pace = new PlanningPace(settings, new Finished([new(Today, 17)]), new FakeTimeProvider(Noon));
+
+        // When the roadmap measures the two-week pace
+        var paces = await pace.ReadAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+        // Then it shows 8.5 points a week
+        Assert.Equal(8.5m, paces.LastTwoWeeks);
     }
 
     /// <summary>A toggle goes to the settings, and the pace announces it, so a band

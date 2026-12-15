@@ -95,18 +95,41 @@ public sealed class ModelPriceSettingsTests
     }
 
     [Fact]
-    public void Two_rows_for_one_model_are_refused()
+    public void A_second_row_for_the_same_model()
     {
+        // Given the Model prices page with a row for one model
         var (context, store) = Context(new ModelPriceTable([new ModelPrice("opus", 5m, 25m, 0.5m, 6.25m)]));
         using var _context = context;
-
         var page = context.Render<ModelPriceSettings>();
 
+        // When the person adds a second row naming that model
         page.Find("[data-testid='model-price-add']").Click();
         page.FindAll("input[data-testid='model-price-model']")[1].Change("Opus");
 
+        // Then the row is refused and nothing is saved
         Assert.Contains("has two rows", page.Find("[data-testid='model-prices-status']").TextContent);
         Assert.Single(store.Table.Prices);
+    }
+
+    [Fact]
+    public void A_rate_written_with_a_comma()
+    {
+        // Given the Model prices page with a row for one model
+        var (context, store) = Context(new ModelPriceTable([new ModelPrice("opus", 5m, 25m, 0.5m, 6.25m)]));
+        using var _context = context;
+        var frame = context.Render<SettingsFrame>(parameters => parameters
+            .Add(f => f.Title, "Model prices")
+            .AddChildContent<ModelPriceSettings>());
+        string Headline() => frame.Find("[data-testid='settings-headline']").TextContent.Trim();
+        frame.WaitForAssertion(() => Assert.Equal("1 model price prices the runs Claude Code reported no cost for.", Headline()));
+
+        // When the person types a rate of 0,30
+        frame.Find("input[data-testid='model-price-cache-read']").Change("0,30");
+
+        // Then the rate is refused, nothing is saved and the headline count does not move
+        Assert.Contains("is not a price", frame.Find("[data-testid='model-prices-status']").TextContent);
+        Assert.Equal(0.5m, Assert.Single(store.Table.Prices).CacheReadPerMTok);
+        Assert.Equal("1 model price prices the runs Claude Code reported no cost for.", Headline());
     }
 
     [Fact]

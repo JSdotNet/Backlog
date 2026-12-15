@@ -369,30 +369,46 @@ public sealed class EntryScheduleControlsTests
         Assert.Contains("10:45–11:30", detail.TextContent, StringComparison.Ordinal);
     }
 
-    /// <summary>Changing the start keeps the length: moving a 45-minute block to the
-    /// afternoon does not quietly make it a 30-minute one. Changing the length keeps
-    /// the start.</summary>
+    /// <summary>Requirement "Changing one half of an agenda time keeps the other",
+    /// .devbook/domain/work/requirements.task.md: changing the start keeps the length,
+    /// so moving a 45-minute block to the afternoon does not quietly make it a
+    /// 30-minute one.</summary>
     [Fact]
-    public async Task Changing_an_agenda_time_keeps_the_half_not_changed()
+    public async Task A_new_start()
     {
+        // Given a task in today's My Day with the block 10:45–11:30
         using var host = await TasksPaneHost.CreateAsync();
         var row = await host.WriteEntryAsync(InMyDayEntry(" `at:10:45` `for:45m`"));
-
         var pane = host.Render();
         Assert.Contains("10:45–11:30", pane.Find("[data-testid='entry-action-agenda']").TextContent, StringComparison.Ordinal);
-
         await pane.Find("[data-testid='entry-action-agenda-set']").ClickAsync(new());
         Assert.Equal("10:45", pane.Find("[data-testid='entry-agenda-start-select'] select").GetAttribute("value"));
 
+        // When the person picks 14:00 as its start
         await pane.Find("[data-testid='entry-agenda-start-select'] select").ChangeAsync(new() { Value = "14:00" });
 
+        // Then the block reads 14:00–14:45
         Assert.Equal(new AgendaTime(new TimeOnly(14, 0), 45), row.PreviewAgendaTime);
         Assert.Contains("`at:14:00` `for:45m`", row.RawText, StringComparison.Ordinal);
-        Assert.Empty(pane.FindAll("[data-testid='entry-agenda-start-select']"));
+        Assert.Contains("14:00–14:45", pane.Find("[data-testid='entry-action-agenda']").TextContent, StringComparison.Ordinal);
+        Assert.Contains("14:00–14:45", pane.Find($"[data-task-id='{row.TaskId}'] .task-item__detail--agenda").TextContent, StringComparison.Ordinal);
+    }
 
+    /// <summary>Changing the length keeps the start: a block made two hours long
+    /// still begins when it did.</summary>
+    [Fact]
+    public async Task A_new_length_keeps_the_start()
+    {
+        // Given a task in today's My Day with the block 14:00–14:45
+        using var host = await TasksPaneHost.CreateAsync();
+        var row = await host.WriteEntryAsync(InMyDayEntry(" `at:14:00` `for:45m`"));
+        var pane = host.Render();
         await pane.Find("[data-testid='entry-action-agenda-set']").ClickAsync(new());
+
+        // When the person picks two hours as its length
         await pane.Find("[data-testid='entry-agenda-duration-select'] select").ChangeAsync(new() { Value = "120" });
 
+        // Then the block reads 14:00–16:00
         Assert.Equal(new AgendaTime(new TimeOnly(14, 0), 120), row.PreviewAgendaTime);
         Assert.Contains("`at:14:00` `for:120m`", row.RawText, StringComparison.Ordinal);
         Assert.Contains("14:00–16:00", pane.Find($"[data-task-id='{row.TaskId}'] .task-item__detail--agenda").TextContent, StringComparison.Ordinal);

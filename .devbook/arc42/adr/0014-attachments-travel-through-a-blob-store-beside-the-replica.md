@@ -215,7 +215,9 @@ then on; the blob is a courier, not a home.
   deletes the blob of each file the edit dropped, by the same own-copy rule. It
   releases only after the push, and only a file the note the replica then holds
   no longer names, so an edit refused as stale releases nothing. Built in
-  `PushTasksCommand` (PR #1806).
+  `PushTasksCommand` (PR #1806). Since local ADR 0083 no transcriber is bound,
+  so a meeting recording keeps its audio and this release runs when a person
+  removes a file from a note.
 
 ## Consequences
 

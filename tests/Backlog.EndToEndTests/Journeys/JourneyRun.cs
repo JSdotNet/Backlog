@@ -21,7 +21,7 @@ namespace Backlog.EndToEndTests.Journeys;
 internal sealed class JourneyRun
 {
     private readonly JourneyAttribute _journey;
-    private readonly IPage _page;
+    private IPage _page;
     private readonly JsonObject _parts = [];
     private readonly JsonObject _captured = [];
     private readonly JsonObject _failures = [];
@@ -43,6 +43,10 @@ internal sealed class JourneyRun
 
     /// <summary>The journey's anchor, its run folder's name.</summary>
     public string Anchor => _journey.Address[(_journey.Address.IndexOf('#', StringComparison.Ordinal) + 1)..];
+
+    /// <summary>Points the shots, and the failure shots, at another page from here on:
+    /// a journey that walks two devices shoots the one the part ends on.</summary>
+    public void Watch(IPage page) => _page = page;
 
     public static JourneyRun Start<TSpec>(IPage page)
     {

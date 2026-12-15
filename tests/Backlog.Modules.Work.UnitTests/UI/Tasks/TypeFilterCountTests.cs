@@ -69,4 +69,28 @@ public sealed class TypeFilterCountTests
         Assert.Empty(host.State.TypeFilters);
         Assert.Empty(host.Render().FindAll(".filter-group--type"));
     }
+
+    /// <summary>Requirement "The source and type filters offer only open work",
+    /// .devbook/domain/work/requirements.task.md.</summary>
+    [Fact]
+    public async Task No_open_ideas()
+    {
+        // Given no open task of the type idea — only a finished one — beside open prompts
+        // and tasks
+        using var host = await TasksPaneHost.CreateAsync();
+        await host.WriteEntryAsync("# Draft the brief\n`prompt` `!ready`\n");
+        await host.WriteEntryAsync("# Water the plants\n`task` `!ready`\n");
+        await host.WriteEntryAsync("# A dark mode\n`idea` `!done` `completed:2026-09-23`\n");
+        await host.State.SelectAsync(null);
+        var pane = host.Render();
+        await pane.InvokeAsync(() => pane.Instance.ListNarrowChangedAsync(true));
+
+        // When the person opens the type filter
+        await pane.Find("[data-testid='filter-menu-button']").ClickAsync(new());
+
+        // Then idea is not offered
+        var offered = pane.Find("[data-testid='filter-menu-panel']").QuerySelectorAll(Chip)
+            .Select(chip => chip.GetAttribute("data-type"));
+        Assert.Equal(["prompt", "task"], offered);
+    }
 }

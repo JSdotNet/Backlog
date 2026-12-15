@@ -145,6 +145,68 @@ public sealed class LinkedWorkSectionTests
         });
     }
 
+    /// <summary>requirements.md#requirement-a-merged-pull-request-reads-merged-instead-of-its-marks</summary>
+    [Fact]
+    public async Task A_linked_pull_request_that_merged()
+    {
+        // Given: a task links #1301, which the open list does not hold and the task list recorded merged.
+        using var host = await TasksPaneHost.CreateAsync(Repository);
+        var row = await host.WriteEntryAsync(Entry);
+        Assert.Null(await host.State.LinkWorkAsync(row, Repository, "1301", PullRequestTarget));
+        row.PullRequestStates = new Dictionary<EntryPullRequestLink, Backlog.Modules.Work.Abstractions.Tasks.Services.LinkedPullRequestState>
+        {
+            [new EntryPullRequestLink(Repository, 1301)] = Backlog.Modules.Work.Abstractions.Tasks.Services.LinkedPullRequestState.Merged
+        };
+        var reader = Reader(host);
+        await reader.ReadAsync();
+
+        // When
+        var section = host.Context.Render<LinkedWorkSection>(parameters => parameters
+            .Add(p => p.Row, row)
+            .Add(p => p.Reader, reader));
+
+        // Then
+        section.WaitForAssertion(() =>
+        {
+            var card = section.Find("[data-testid='work-links-pull-requests'] [data-pull-request='JSdotNet/Backlog#1301']");
+            Assert.Contains("Merged", card.GetAttribute("title"), StringComparison.Ordinal);
+            Assert.Null(card.QuerySelector("[data-testid='work-pull-request-status-checks']"));
+            Assert.Null(card.QuerySelector("[data-testid='work-pull-request-status-approvals']"));
+        });
+    }
+
+    /// <summary>requirements.md#requirement-a-repository-wears-its-colour-everywhere-it-shows:
+    /// the task row and its session's row in the Sessions area, wired to the colour the
+    /// shell wires them to (<c>ShellSurfaceWiring</c>).</summary>
+    [Fact]
+    public async Task A_task_and_its_session()
+    {
+        // Given: backlog has the second identity colour; a task is filed against it and its session runs there.
+        using var host = await TasksPaneHost.CreateAsync(Repository);
+        Assert.Null(host.GitHub.Settings.SetShowRepositoryColours(true));
+        Assert.Null(host.GitHub.Settings.SetRepositoryColour("backlog", 2));
+        var row = await host.WriteEntryAsync(Entry);
+        host.Context.Services.AddSingleton<Backlog.Modules.Sessions.Abstractions.IAgentSessionSource>(
+            new StubSessionSource(Session("work", AgentSessionState.Running, Noon.AddMinutes(-6), resolved: Repository)));
+        host.Context.Services.AddSingleton<IDeliveryRunSource>(new NoRuns());
+
+        // When
+        var tasks = host.Render();
+        var sessions = host.Context.Render<Backlog.Modules.Sessions.UI.SessionsPane>(parameters => parameters
+            .Add(p => p.RepositoryColour, host.State.RepositoryColourFor));
+
+        // Then
+        Assert.Contains("repo-mark--2", tasks.Find($"[data-testid='entry-list-{row.Id ?? row.Key}']").ClassName, StringComparison.Ordinal);
+        sessions.WaitForAssertion(() =>
+            Assert.Contains("repo-mark--2", sessions.Find("[data-testid='sessions-repository']").ClassName, StringComparison.Ordinal));
+    }
+
+    private sealed class NoRuns : IDeliveryRunSource
+    {
+        public Task<DeliveryRunCatalog> GetRunsAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(DeliveryRunCatalog.Empty);
+    }
+
     /// <summary>With only one of Sessions and Pull requests on, the other column is not
     /// drawn in the section, and its link action names only the kind left.</summary>
     [Fact]

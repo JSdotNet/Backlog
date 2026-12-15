@@ -8,29 +8,45 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// Switching the source has to be visible even when it changes nothing on
+/// Switching the source has to be discoverable even when it changes nothing on
 /// screen. A clone and a branch at the same commit hold the same files, so the
-/// panels re-read and draw the same chapters; the one trace of the switch was
-/// the status control giving way to a badge, and a reader who did not know to
-/// look for that saw a select that did nothing. The sentence under the strip is
-/// the confirmation, and these assert it on the rendered markup — including that
-/// it makes way for the version answer rather than stacking under it.
+/// panels re-read and draw the same chapters. A sentence under the strip once
+/// said what was being read, and took a line of the pane for an information
+/// message; the source field's tooltip says it now, and these assert it on the
+/// rendered markup — and that no row comes back.
 /// </summary>
 public sealed class DevbookPaneSourceStatusTests
 {
     [Fact]
-    public async Task Nothing_is_said_about_the_source_until_somebody_switches_it()
+    public async Task The_source_field_says_what_it_reads_in_its_tooltip()
     {
         await using var harness = CreateHarness();
 
         var component = harness.Render();
 
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-menu__item")));
+        Assert.Equal("Reading the local clone. Devbook can be edited here.", SourceInput(component).GetAttribute("title"));
+    }
+
+    [Fact]
+    public async Task Switching_to_a_branch_puts_the_snapshot_sentence_in_the_source_tooltip()
+    {
+        await using var harness = CreateHarness();
+
+        var component = harness.Render();
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-menu__item")));
+
+        CommitSource(component, DevbookSourceSelection.DefaultBranchLabel);
+
+        component.WaitForAssertion(() => Assert.StartsWith(
+            "Reading the default branch as a read-only snapshot.",
+            SourceInput(component).GetAttribute("title"),
+            StringComparison.Ordinal));
         Assert.Empty(component.FindAll("[data-testid='devbook-source-status']"));
     }
 
     [Fact]
-    public async Task Switching_to_a_branch_says_the_branch_is_being_read_as_a_snapshot()
+    public async Task Switching_back_to_the_clone_puts_the_clone_sentence_in_the_source_tooltip()
     {
         await using var harness = CreateHarness();
 
@@ -38,80 +54,17 @@ public sealed class DevbookPaneSourceStatusTests
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-menu__item")));
 
         CommitSource(component, DevbookSourceSelection.DefaultBranchLabel);
-
-        component.WaitForAssertion(() =>
-        {
-            var status = component.Find("[data-testid='devbook-source-status']");
-            Assert.Equal("status", status.GetAttribute("role"));
-            Assert.StartsWith("Reading the default branch as a read-only snapshot.", status.TextContent.Trim(), StringComparison.Ordinal);
-        });
-    }
-
-    [Fact]
-    public async Task Switching_back_to_the_clone_says_the_clone_is_being_read()
-    {
-        await using var harness = CreateHarness();
-
-        var component = harness.Render();
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-menu__item")));
-
-        CommitSource(component, DevbookSourceSelection.DefaultBranchLabel);
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='devbook-source-status']")));
+        component.WaitForAssertion(() => Assert.StartsWith(
+            "Reading the default branch as a read-only snapshot.",
+            SourceInput(component).GetAttribute("title"),
+            StringComparison.Ordinal));
 
         CommitSource(component, DevbookSourceSelection.LocalFolderLabel);
 
         component.WaitForAssertion(() => Assert.Equal(
             "Reading the local clone. Devbook can be edited here.",
-            component.Find("[data-testid='devbook-source-status']").TextContent.Trim()));
-    }
-
-    /// <summary>The row is one row. A check answers the question the switch
-    /// sentence was standing in for, so the answer replaces it.</summary>
-    [Fact]
-    public async Task A_version_check_takes_the_row_back_from_the_switch_sentence()
-    {
-        await using var harness = CreateHarness();
-        harness.Git.NextCheck = new LocalGitRepositoryUpdateCheck(
-            LocalGitRepositoryCurrency.UpToDate, 0, 0, false, "origin/main", "On the latest version of origin/main.");
-
-        var component = harness.Render();
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-menu__item")));
-
-        // Away and back: the clone is already being read, and committing the
-        // source already read is no switch and says nothing.
-        CommitSource(component, DevbookSourceSelection.DefaultBranchLabel);
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='devbook-source-status']")));
-        CommitSource(component, DevbookSourceSelection.LocalFolderLabel);
-        component.WaitForAssertion(() => Assert.Equal(
-            "Reading the local clone. Devbook can be edited here.",
-            component.Find("[data-testid='devbook-source-status']").TextContent.Trim()));
-
-        await component.InvokeAsync(() => component.Find("[data-testid='devbook-update-action']").Click());
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.Equal(
-                "On the latest version of origin/main.",
-                component.Find("[data-testid='devbook-update-status']").TextContent.Trim());
-            Assert.Empty(component.FindAll("[data-testid='devbook-source-status']"));
-        });
-    }
-
-    /// <summary>The sentence names a repository, so it leaves with it.</summary>
-    [Fact]
-    public async Task Moving_the_scope_drops_the_switch_sentence()
-    {
-        await using var harness = CreateHarness();
-
-        var component = harness.Render();
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-menu__item")));
-
-        CommitSource(component, DevbookSourceSelection.DefaultBranchLabel);
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='devbook-source-status']")));
-
-        component.Render(parameters => parameters.Add(pane => pane.RepositoryAlias, null));
-
-        component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='devbook-source-status']")));
+            SourceInput(component).GetAttribute("title")));
+        Assert.Empty(component.FindAll("[data-testid='devbook-source-status']"));
     }
 
     // --- Searching and typing a branch ----------------------------------------
@@ -135,7 +88,6 @@ public sealed class DevbookPaneSourceStatusTests
                 "No branch named \"no-such-branch\" in JSdotNet/Backlog.",
                 component.Find("[data-testid='devbook-source-error']").TextContent.Trim());
             Assert.Equal(DevbookSourceSelection.LocalFolderLabel, SourceInput(component).GetAttribute("value"));
-            Assert.Empty(component.FindAll("[data-testid='devbook-source-status']"));
         });
 
         Assert.Equal(DevbookSourceKind.LocalFolder, harness.Settings.Current.Find(harness.RepositoryAlias)!.DevbookSource);
@@ -186,7 +138,7 @@ public sealed class DevbookPaneSourceStatusTests
         {
             Assert.StartsWith(
                 "Reading release/2.0 as a read-only snapshot.",
-                component.Find("[data-testid='devbook-source-status']").TextContent.Trim(),
+                SourceInput(component).GetAttribute("title"),
                 StringComparison.Ordinal);
             Assert.Equal("release/2.0", SourceInput(component).GetAttribute("value"));
         });
@@ -214,7 +166,7 @@ public sealed class DevbookPaneSourceStatusTests
         {
             Assert.StartsWith(
                 $"Reading {Branch} as a read-only snapshot.",
-                component.Find("[data-testid='devbook-source-status']").TextContent.Trim(),
+                SourceInput(component).GetAttribute("title"),
                 StringComparison.Ordinal);
             Assert.Equal(Branch, SourceInput(component).GetAttribute("value"));
             Assert.Empty(component.FindAll("[data-testid='devbook-source-error']"));
@@ -244,7 +196,7 @@ public sealed class DevbookPaneSourceStatusTests
     }
 
     /// <summary>Enter on the field as it stands commits the source already being
-    /// read. That is no switch, so nothing announces one.</summary>
+    /// read. That is no switch, so nothing is refused.</summary>
     [Fact]
     public async Task Committing_the_source_already_read_says_nothing()
     {
@@ -256,7 +208,6 @@ public sealed class DevbookPaneSourceStatusTests
         CommitSource(component, DevbookSourceSelection.LocalFolderLabel);
 
         component.WaitForAssertion(() => Assert.Equal(DevbookSourceSelection.LocalFolderLabel, SourceInput(component).GetAttribute("value")));
-        Assert.Empty(component.FindAll("[data-testid='devbook-source-status']"));
         Assert.Empty(component.FindAll("[data-testid='devbook-source-error']"));
     }
 
@@ -276,7 +227,6 @@ public sealed class DevbookPaneSourceStatusTests
         component.WaitForAssertion(() =>
             Assert.Equal(DevbookSourceSelection.LocalFolderLabel, SourceInput(component).GetAttribute("value")));
         Assert.Empty(component.FindAll("[data-testid='devbook-source-error']"));
-        Assert.Empty(component.FindAll("[data-testid='devbook-source-status']"));
         Assert.Equal(0, harness.Catalog.Listings);
         Assert.Equal(DevbookSourceKind.LocalFolder, harness.Settings.Current.Find(harness.RepositoryAlias)!.DevbookSource);
     }
@@ -295,7 +245,7 @@ public sealed class DevbookPaneSourceStatusTests
 
         component.WaitForAssertion(() => Assert.StartsWith(
             "Reading the default branch as a read-only snapshot.",
-            component.Find("[data-testid='devbook-source-status']").TextContent.Trim(),
+            SourceInput(component).GetAttribute("title"),
             StringComparison.Ordinal));
         Assert.Equal(0, harness.Catalog.Listings);
     }
@@ -317,7 +267,6 @@ public sealed class DevbookPaneSourceStatusTests
         component.WaitForAssertion(() =>
             Assert.Equal(DevbookSourceSelection.LocalFolderLabel, SourceInput(component).GetAttribute("value")));
         Assert.Empty(component.FindAll("[data-testid='devbook-source-error']"));
-        Assert.Empty(component.FindAll("[data-testid='devbook-source-status']"));
         Assert.Equal(DevbookSourceKind.LocalFolder, harness.Settings.Current.Find(harness.RepositoryAlias)!.DevbookSource);
     }
 
@@ -334,7 +283,6 @@ public sealed class DevbookPaneSourceStatusTests
         component.WaitForAssertion(() =>
             Assert.Equal(DevbookSourceSelection.LocalFolderLabel, SourceInput(component).GetAttribute("value")));
         Assert.Empty(component.FindAll("[data-testid='devbook-source-error']"));
-        Assert.Empty(component.FindAll("[data-testid='devbook-source-status']"));
         Assert.Equal(0, harness.Catalog.Listings);
     }
 

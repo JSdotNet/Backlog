@@ -162,8 +162,8 @@ type: language
 
 The scripting language for build, release, and hook automation on Windows.
 
-- **Used for** — the `run:` steps of both release workflows and the Foundry
-  deployment, and the scripts under `build/`:
+- **Used for** — the `run:` steps of the release and deploy workflows, and the
+  scripts under `build/`:
   - packaging;
   - `Deploy-Azure.ps1`;
   - `Get-SyncServiceVersion.ps1`;
@@ -179,14 +179,12 @@ The scripting language for build, release, and hook automation on Windows.
 rating: adopted
 type: language
 depends-on: [".devbook/tech/tooling.md#azure-cli"]
-related: [".devbook/tech/cloud.md#azure-ai-foundry"]
+related: [".devbook/arc42/07-deployment-view.md#provisioning-and-delivery"]
 ```
 
 The infrastructure-as-code language for this repository's Azure resources.
 
-- **Used for** — two templates. `infra/foundry/main.bicep` and its
-  `.bicepparam` declare the AI Services account and its model deployments.
-  `infra/sync/main.bicep` declares the cloud sync tier:
+- **Used for** — `infra/sync/main.bicep`, which declares the cloud sync tier:
   - Cosmos DB;
   - a storage account with its `attachments` blob container;
   - a container registry;
@@ -201,17 +199,17 @@ The infrastructure-as-code language for this repository's Azure resources.
 ```meta
 rating: adopted
 type: tool
-related: [".devbook/tech/cloud.md#azure-ai-foundry", ".devbook/tech/tooling.md#github-actions"]
+related: [".devbook/tech/tooling.md#github-actions"]
 ```
 
 The deployment and diagnostics entry point for Azure.
 
-- **Used for** — `.github/workflows/deploy-foundry.yml`, which runs these steps on
-  a self-hosted runner: build the Bicep → validate → `deployment group what-if` →
-  create the deployment.
-- **Why** — the self-hosted runner is already signed in to it. When it is not,
-  the workflow fails with an explicit message rather than deploying into the
-  wrong subscription.
+- **Used for** — `build/Deploy-Azure.ps1`, which validates, previews, and deploys
+  the sync tier from a developer machine; the deployed-version lookup in
+  `deploy-sync`; and the `app-insights-exceptions` report.
+- **Why** — a signed-in session is the one prerequisite. When it is missing, the
+  script fails with an explicit message rather than deploying into the wrong
+  subscription.
 
 ## Azure Developer CLI
 
@@ -230,8 +228,7 @@ The provision-and-deploy driver for the cloud sync tier.
   `Backlog.Modules.Sync.Api` as a container app.
 - **Why** — the Azure CLI deploys a template but does not build and push a
   container image. `azd` does both from one service definition, so the workflow
-  needs no hand-rolled build, tag, push, and update sequence. The foundry
-  deployment stays on the Azure CLI because it deploys no code.
+  needs no hand-rolled build, tag, push, and update sequence.
 - **How** — it is scoped to a resource group, so `azd` deploys into a group
   created by hand. With `azd auth login --federated-credential-provider github`
   the workflow stores no secret; the runner mints a short-lived OpenID Connect
@@ -276,7 +273,7 @@ The CI/CD automation platform.
   - `auto-merge`: turns on auto-merge for every pull request that is not a draft.
   - `codeql`.
   - `devbook-meta` and `devbook-metadata`: the two halves of the devbook gate.
-  - `deploy-foundry`, `deploy-sync`, and `deploy-all`.
+  - `deploy-sync` and `deploy-all`.
   - `release-all`: one release of the desktop MSIX, the Android APK, and the
     sync service under one `vX.Y.Z` number, nightly and on demand.
   - `app-insights-exceptions`: the scheduled exceptions report.

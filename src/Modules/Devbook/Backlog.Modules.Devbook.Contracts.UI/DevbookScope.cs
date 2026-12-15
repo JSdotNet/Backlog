@@ -99,6 +99,11 @@ public sealed class DevbookScope(GitHubSettingsStore repositories, IDevbookFolde
     /// state, and the decision state beside it.</summary>
     public bool StatusShown => features.IsEnabled(DevbookFeatures.Status);
 
+    /// <summary>Whether the Domain menu lists one Behaviour row per bounded context
+    /// in place of its Features and Requirements rows, opening the Behaviour view
+    /// (<c>.devbook/domain/devbook/context.md#behaviour-view</c>).</summary>
+    public bool BehaviourViewOffered => features.IsEnabled(DevbookFeatures.BehaviourView);
+
     /// <summary>
     /// Raised when a feature switch changes, so a panel showing a chapter can
     /// redraw what <see cref="EditOffered"/> and <see cref="StatusShown"/> now

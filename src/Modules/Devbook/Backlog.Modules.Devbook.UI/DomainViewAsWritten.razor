@@ -64,6 +64,7 @@
                       DevbookFolder="DevbookFolder.Domain"
                       DevbookDocumentPath="@DocumentPath"
                       ChapterAdornment="@DevbookSyncAdornment.For(_syncVerdicts, Services.GetService<IDevbookFolderSource>(), RepositoryAlias, DocumentPath, _traces?.Peek(RepositoryAlias))"
+                      ChapterInsert="@DevbookProofInsert.For(Services.GetService<IDevbookFolderSource>(), RepositoryAlias, DocumentPath, _chapter.Text, _traces?.Peek(RepositoryAlias), PaneImages)"
                       CanEditDevbookStatus="false"
                       ShowDevbookStatus="@StatusShown"
                       OnDevbookNavigate="NavigateAsync"
@@ -97,6 +98,11 @@
     /// <summary>The repository whose Domain folder this is.</summary>
     [Parameter]
     public string? RepositoryAlias { get; set; }
+
+    /// <summary>The pane's scenario images: the journeys and runs a rule chapter's
+    /// Proof fold shows, and where their screenshots are read from.</summary>
+    [CascadingParameter]
+    public IDevbookImageSource? PaneImages { get; set; }
 
     /// <summary>The page's primary file, relative to the Domain folder:
     /// <c>context-map.md</c>, <c>tasks/domain.task.md</c>.</summary>

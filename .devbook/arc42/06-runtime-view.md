@@ -181,10 +181,10 @@ sequenceDiagram
 ## Meeting Recording
 
 ```meta
-related: [".devbook/domain/capture/features.md#meeting-recording", ".devbook/domain/inbox/domain.md#meeting", ".devbook/domain/inbox/requirements.md#recordings-on-a-note", ".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/adr/0048-meeting-audio-is-recorded-as-aac-in-an-adts-stream.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0049-the-desktop-transcribes-a-meeting-recording-through-foundry-then-removes-the-audio.md", ".devbook/tech/mobile.md#android-mediarecorder", ".devbook/tech/cloud.md#gpt-4o-transcribe"]
+related: [".devbook/domain/capture/features.md#meeting-recording", ".devbook/domain/inbox/domain.md#meeting", ".devbook/domain/inbox/requirements.md#recordings-on-a-note", ".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/adr/0048-meeting-audio-is-recorded-as-aac-in-an-adts-stream.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0049-the-desktop-transcribes-a-meeting-recording-through-foundry-then-removes-the-audio.md", ".devbook/tech/mobile.md#android-mediarecorder", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
 ```
 
-A meeting is an Inbox item of content kind `meeting`. It starts from the note editor's Meeting type and **Record**, or from `/notes/new?kind=meeting`, which opens a new one already recording. Only a meeting records. Its recording reaches the desktop as one more of its files, and the desktop turns it into text in its body. The journey after Stop is the staged note-file upload of **Talk Note Upload**, and the note itself syncs as **Mobile Note Sync** describes. Local ADR 0048 decides the recording, local ADR 0049 the transcription; both are built.
+A meeting is an Inbox item of content kind `meeting`. It starts from the note editor's Meeting type and **Record**, or from `/notes/new?kind=meeting`, which opens a new one already recording. Only a meeting records. Its recording reaches the desktop as one more of its files and stays there as audio. The journey after Stop is the staged note-file upload of **Talk Note Upload**, and the note itself syncs as **Mobile Note Sync** describes. Local ADR 0048 decides the recording; local ADR 0049, as amended by local ADR 0083, keeps transcription as a disabled step.
 
 ```mermaid
 sequenceDiagram
@@ -195,8 +195,6 @@ sequenceDiagram
     participant Outbox as SQLite Outbox
     participant Sync as Sync Service
     participant Desk as Desktop
-    participant Worker as Transcription worker
-    participant Foundry as Azure Foundry
 
     ME->>Editor: Record
     Editor->>Rec: Start (foreground service, type microphone)
@@ -218,26 +216,7 @@ sequenceDiagram
     end
     Outbox->>Sync: POST /api/sync/tasks (type note, names the file)
     Desk->>Sync: Pull the note, download the file
-    Desk-->>ME: Inbox item with a player
-    Desk->>Worker: Queue the note
-
-    alt sha256 already transcribed
-        Worker->>Desk: Append the kept sections if missing, remove the file
-    else New recording, Foundry configured
-        Worker->>Worker: Remux ADTS to M4A parts of at most 5 min
-        loop Each part, in order
-            Worker->>+Foundry: Transcribe (gpt-4o-transcribe, prompt = tail of the part before)
-            Foundry-->>-Worker: Text, headed [hh:mm:ss] by the worker
-        end
-        Worker->>+Foundry: Summarize the transcript (chat deployment)
-        Foundry-->>-Worker: Summary, decisions, - [ ] action items
-        Worker->>Desk: Re-read the note, append ## Transcript + ## Summary, remove the file, keep the sha256
-    else A part or the summary failed
-        Worker-->>Desk: Nothing changes; tried again on the next pull or start
-    end
-
-    Desk->>Sync: POST /api/sync/tasks (note no longer names the file)
-    Sync->>Sync: Release the dropped file's blob
+    Desk-->>ME: Inbox item with a player and a disabled Transcribe button
 ```
 
 - **Started in the foreground.** Android 11 and later let a microphone service start only while the app is on screen, so Record starts it from the open note.
@@ -246,9 +225,7 @@ sequenceDiagram
 - **Paused by a call.** A phone call takes the microphone; the recording pauses and resumes only on Resume.
 - **A note gone mid-recording.** When the pull hides the note because the desktop deleted it, the recording runs on and Stop saves it to a new note "Recording · <date>".
 - **The upload is the existing one.** Each part is a note file: uploaded over any connection before the note that names it, checkpointed and retried on its own. A 409, 413 or 415 on a part sets the whole note aside, as for any file. The sync service allows `audio/aac`, `audio/mp4` and `audio/x-m4a`; the deployed service must carry that before a phone build that records ships.
-- **Transcribed once, on the desktop.** `InboxRecordingTranscriptionWorker` takes one note at a time, queued by the pull that brought a recording down and, on start, for every open note with one. `TranscribeRecordingsCommand` keeps each transcribed sha256 with its sections, so a file is never sent twice. Without Foundry configured, nothing is sent and the recording stays.
-- **Appended, never replaced.** The note is read again after Foundry answers, so a phone edit that arrived meanwhile is kept. A later file of a rolled-over recording appends `## Transcript (part 2)`.
-- **The audio goes with the transcript.** The same save removes the file from the note; the pushed note releases its blob, as **Mobile Note Sync** says. A phone edit that names the file again is repaired from the kept sections on the next pull.
+- **Transcription is a disabled step.** The download transcribes nothing. Each recording row has a Transcribe button, shown disabled with "No transcription service is set up", because no transcriber is bound to `IInboxRecordingTranscriber` (local ADR 0083). Nothing is sent and the recording stays on the note. A transcriber bound later runs on that press and follows local ADR 0049: once per sha256, appended sections, then the audio removed.
 
 ## Mobile My Day and Task Push
 

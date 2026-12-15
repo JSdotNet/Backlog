@@ -84,20 +84,24 @@ public sealed class SourceInboxIdTests
     /// wrote about — a captured article, a forwarded mail — and an entry born
     /// Ready is a prompt an agent may pick up. So every entry an inbox-sourced
     /// import creates is born Draft, whatever the text says, and a person
-    /// promotes it; the hand-pasted import keeps its Ready default.</summary>
+    /// promotes it; the hand-pasted import keeps its Ready default. Requirement "An
+    /// entry drafted from an inbox item arrives as a draft",
+    /// .devbook/domain/work/requirements.task.md.</summary>
     [Fact]
-    public async Task An_imported_plan_from_the_inbox_creates_draft_entries_even_when_the_text_says_ready()
+    public async Task A_drafted_entry_stating_ready()
     {
+        // Given entries drafted from an inbox item, the first stating ready
         var store = new InMemoryTaskRepository();
         var handler = new ImportPlanCommandHandler(store, new FakeRepositoryDirectory());
-
         const string plan =
             "# Says ready\n`prompt` `!ready` `#inbox-plan-1` `id:one`\n\n"
             + "# Says nothing\n`prompt` `#inbox-plan-1` `id:two`\n\n"
             + "# Says in progress\n`prompt` `!in-progress` `#inbox-plan-1` `id:three`\n";
 
+        // When the plan is imported
         var result = await handler.Handle(new ImportPlanCommand(plan, SourceInboxId: InboxItem), TestContext.Current.CancellationToken);
 
+        // Then its task is at draft — every entry's is, whatever its text states
         var ok = Assert.IsType<Ok<ImportPlanResultDto>>(result.Value);
         Assert.Equal(3, ok.Value.Created);
         Assert.All(store.Entries.Values, entry =>

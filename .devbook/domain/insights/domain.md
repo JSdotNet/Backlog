@@ -202,9 +202,8 @@ related: [.devbook/domain/insights/context.md#monthly-spend-budget, .devbook/dom
 ```
 
 An assistant whose spend the dashboard reads, kept apart from the others all the
-way to the screen. There are three: **Anthropic**, **Copilot** and **Azure AI
-Foundry**, and the dashboard names them that way wherever it shows them. The
+way to the screen. There are two: **Anthropic** and **Copilot**, and the dashboard names them that way wherever it shows them. The
 Anthropic provider is the Claude spend, named for the company because the report
-is Anthropic's bill. The providers report on different terms: an estimate, a
-metered balance, or a bill in the subscription's currency. Their figures are
+is Anthropic's bill. The providers report on different terms: an estimate or a
+metered balance. Their figures are
 therefore never added into one total, except where a budget line has to be a sum.

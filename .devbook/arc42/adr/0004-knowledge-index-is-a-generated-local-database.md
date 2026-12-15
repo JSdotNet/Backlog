@@ -1,17 +1,24 @@
 # ADR 0004: One generated local database holds the derived knowledge layer; markdown stays canonical
 
 ```meta
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/domain/devbook/context.md", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md", ".devbook/domain/devbook/features.md#repository-devbook-areas", ".devbook/tech/tooling.md#devbook-meta-generator", ".devbook/tech/shared.md#sqlite", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md"]
+date: 2026-12-15
+related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/domain/devbook/context.md", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md", ".devbook/domain/devbook/features.md#repository-devbook-areas", ".devbook/tech/tooling.md#devbook-meta-generator", ".devbook/tech/shared.md#sqlite", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
 c4: [backlog.desktop.devbook]
-c4-touches: [backlog.mobile, backlog.ide, azureFoundry]
+c4-touches: [backlog.mobile, backlog.ide]
 ```
 
 ## Status
 
 Accepted, and built — with the exceptions the note below names rather than
 leaves to be discovered. What is not built is the refresh machinery that was
-never required for correctness. The semantic tier's live call is built since
-2026-10-13; see the amendment below.
+never required for correctness. The semantic tier is dropped since 2026-12-15;
+see the amendment below.
+
+> **Amended 2026-12-15: the semantic tier is dropped.** Local
+> [ADR 0083](0083-backlog-calls-no-hosted-model-and-foundry-leaves.md) removes
+> Foundry, so nothing computes an embedding: the refresher embeds no chapter, and
+> devbook search is full-text (FTS5) alone, tier 1 of the ladder. The 2026-10-13
+> amendment below and the tier-2 text of the Decision are history now.
 
 > **Amended 2026-11-19: Archify is retired, and the database holds no artifact
 > rows.** *(Proposed with local ADR 0057.)* Local ADR 0057 removes Archify from
@@ -314,7 +321,8 @@ it does not own.
 Deterministic, offline, no network, seconds to build. This tier keeps the
 convention's determinism rule and stays checkable.
 
-**Tier 2 — semantic.** One embedding per chapter, keyed by the chapter's content
+**Tier 2 — semantic.** *Dropped 2026-12-15 (local ADR 0083): no embedding is
+computed, and retrieval is tier 1 alone.* One embedding per chapter, keyed by the chapter's content
 hash so an unchanged chapter is never re-embedded. This tier needs a model, is
 versioned by it, and is not reproducible byte for byte, so it must sit outside any
 determinism or staleness check.
@@ -392,8 +400,7 @@ just reads more markdown. Cheapest first:
   appears without reopening the pane. Debounced and coalesced into a single pass,
   because a branch switch changes hundreds of files at once.
 - **In the background** — a low-priority pass runs the generator over repositories
-  and areas nobody has opened, and computes the embeddings the structural tier does
-  not need. Idle-triggered, cancellable, and never on the path of a panel waiting
+  and areas nobody has opened. Idle-triggered, cancellable, and never on the path of a panel waiting
   to draw.
 - **On demand** — the generator command a contributor already runs in a terminal,
   and the scheduled job that reconciles the default branch. Unchanged by this
@@ -568,6 +575,17 @@ Open, and deliberately not decided here:
   what it does today.
 - **Which embedding model**, and therefore what the database is pinned to.
   *Closed 2026-10-13: `text-embedding-3-small`, the deployment `infra/foundry`
-  creates, written by the app after each check — see the amendment under Status.*
+  creates, written by the app after each check — see the amendment under Status.
+  Moot since 2026-12-15: local ADR 0083 drops the semantic tier.*
 - **Whether chapter body text is stored** in the database. FTS and chunking both
   need it, and it duplicates the markdown either way.
+
+## History
+
+```meta
+```
+
+| Date | Change | Why |
+| --- | --- | --- |
+| 2026-12-15 | The semantic tier is dropped: no embedding is computed and search is full-text alone. | Local ADR 0083 removes Foundry, the only embedding model the app called. |
+| 2026-08-27 | One generated local database holds the derived knowledge layer; Markdown stays canonical. | The panels needed one place to read the graph, the text and the search index from. |

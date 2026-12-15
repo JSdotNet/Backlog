@@ -66,7 +66,8 @@ A plan's editor SHALL offer Open in Tasks only while tasks carry the plan, Compl
 
 - **Given** "Write the launch post" gathers no task and was completed on Friday 9 October
 - **When** the person opens its editor
-- **Then** the editor offers Reopen, and neither Complete nor Open in Tasks
+- **Then** the editor offers Reopen
+- **And** it offers neither Complete nor Open in Tasks
 
 #### Scenario: Reopening
 
@@ -78,54 +79,24 @@ A plan's editor SHALL offer Open in Tasks only while tasks carry the plan, Compl
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.ATaskLessItemCompletedByHand_IsDrawnFinished_WhereItWasPlanned_AndNeverOverdue, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.ATaskLessItemCompletedByHand_IsDrawnFinished_WithoutAForecastToo]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.ATaskLessItemCompletedByHand_IsDrawnFinished_WhereItWasPlanned_AndNeverOverdue, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.ATaskLessItemCompletedByHand_IsDrawnFinished_WithoutAForecastToo, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandEditingTests.CompletingFromTheEditor_StoresTheDay_AndDrawsTheBarDone]
 ```
 
 The system SHALL draw a plan completed by hand over its planned window, locked and in the done style [every finished part wears](#requirement-a-finished-part-is-drawn-as-done), and never as overdue or as work with no task yet.
 
 #### Scenario: A plan completed after its window ended
 
-- **Given** "Write the launch post" gathers no task and was completed on Monday 12 October
+- **Given** the task-less "Write the launch post" was completed on Monday 12 October
 - **When** the roadmap draws the plan
 - **Then** its bar runs from Monday 5 to Friday 9 October in the done style
-- **And** the bar is locked, carries no overdue alert, and is not outlined as work with no task yet
-
-### Requirement: Keep-up leaves a plan completed by hand alone
-
-```meta
-type: requirement
-tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemCompletionTests.TheKeepUpProjection_LeavesAnItemCompletedByHandWhereItWasPlanned
-```
-
-The system SHALL leave the window of a plan completed by hand as it is stored, even when the plan is sized by its effort.
-
-#### Scenario: An effort-sized plan completed by hand
-
-- **Given** "Write the launch post" was placed by its effort, gathers no task, and was completed on Thursday 8 October
-- **When** the roadmap draws the plan on Monday 12 October
-- **Then** its window stays from Monday 5 to Friday 9 October and does not start today
-
-### Requirement: Work waiting on a plan completed by hand waits until its completion date
-
-```meta
-type: requirement
-tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemCompletionTests.WhatWaitsOnAnItemCompletedByHand_IsReleasedWhenItWasCompleted_NotWhenItsWindowEnds
-```
-
-The system SHALL end the wait of every item that depends on a plan completed by hand on the plan's completion date rather than on its planned end.
-
-#### Scenario: Completed early
-
-- **Given** "Publish the launch" waits on "Write the launch post", which was completed on Wednesday 7 October
-- **When** the roadmap lays out "Publish the launch"
-- **Then** its wait on "Write the launch post" ends on Wednesday 7 October, not on Friday 9 October
+- **And** it is locked with no overdue alert or task-less outline
 
 ### Requirement: The dashboard reads a plan completed by hand as finished
 
 ```meta
 type: requirement
 related: [.devbook/domain/insights/features.md#whether-each-plan-will-land-in-its-window]
-tests: [unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.RoadmapPlanProgressSourceTests.A_task_less_item_completed_by_hand_crosses_as_finished_on_the_day_it_was_completed, unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.RoadmapPlanProgressSourceTests.An_item_its_tasks_carry_crosses_by_its_tasks_whatever_day_was_set_by_hand]
+tests: [unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.RoadmapPlanProgressSourceTests.A_task_less_item_completed_by_hand_crosses_as_finished_on_the_day_it_was_completed, unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.RoadmapPlanProgressSourceTests.An_item_its_tasks_carry_crosses_by_its_tasks_whatever_day_was_set_by_hand, seam:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.PlanOutlookCompletedByHandTests.The_outlook_after_completing, seam:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.PlanOutlookCompletedByHandTests.A_task_filed_after_completing]
 ```
 
 The system SHALL report a plan completed by hand as Finished in the dashboard's plan outlook, with its completion date as the day it landed.
@@ -142,6 +113,44 @@ The system SHALL report a plan completed by hand as Finished in the dashboard's 
 - **When** the person reads the dashboard's plan outlook
 - **Then** the plan is not read as Finished, because its task is open
 
+## Syncing the plan between devices
+
+```meta
+type: requirements
+related: [.devbook/domain/work/features.plan.md#syncing-the-plan-between-devices]
+```
+
+### Requirement: The newer saved plan replaces the older whole
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.RoadmapSyncBetweenDevicesTests.Both_devices_saved]
+```
+
+The system SHALL replace a synced plan whole with the newer of two saves on every paired device, rather than merge the two item by item.
+
+#### Scenario: Both devices saved
+
+- **Given** two paired devices with sync on, each of which saved the plan since they last synced
+- **When** the devices sync
+- **Then** both hold the plan saved later, without the earlier save's changes
+
+### Requirement: A device that never saved a plan sends none
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.RoadmapSyncBetweenDevicesTests.Pairing_a_new_machine]
+```
+
+The system SHALL send no plan from a device that has never saved one, so a newly paired device shows the plan another device holds.
+
+#### Scenario: Pairing a new machine
+
+- **Given** a device holding a plan
+- **And** a newly paired device that has never saved one
+- **When** the devices sync
+- **Then** both show the first device's plan
+
 ## Carrying the pace with the person
 
 ```meta
@@ -153,6 +162,7 @@ related: [.devbook/domain/work/features.plan.md#carrying-the-pace-with-the-perso
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.RoadmapSyncBetweenDevicesTests.A_blocked_day_reaches_the_other_device, integration:dotnet:Backlog.Desktop.UI.UnitTests.RoadmapSyncBetweenDevicesTests.A_newer_change_to_the_week_wins_with_its_overrides]
 ```
 
 The system SHALL carry day overrides inside the working week of the synced pace document, under that week's own change stamp, so the newer change to the week wins with its overrides.
@@ -167,12 +177,14 @@ The system SHALL carry day overrides inside the working week of the synced pace 
 
 - **Given** the first device blocked Friday 9 October and the second device has not pulled it
 - **When** the person changes Monday's hours on the second device and the devices sync
-- **Then** both devices hold the second device's working week, and Friday 9 October is worked
+- **Then** both devices hold the second device's working week
+- **And** Friday 9 October is worked
 
 ### Requirement: A working week without overrides has none
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.RoadmapSyncBetweenDevicesTests.A_pace_saved_before_overrides_existed]
 ```
 
 The system SHALL read a working week that carries no overrides list as one with no day overrides.
@@ -182,6 +194,37 @@ The system SHALL read a working week that carries no overrides list as one with 
 - **Given** a pace document whose working week has no overrides list
 - **When** the roadmap opens
 - **Then** every date counts the hours its weekday's pattern gives it
+
+### Requirement: The pace syncs apart from the plan
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.RoadmapSyncBetweenDevicesTests.Pace_on_one_device_plan_on_the_other]
+```
+
+The system SHALL sync the pace and the working week apart from the plan, so a pace changed on one device and the plan edited on another both survive.
+
+#### Scenario: Pace on one device, plan on the other
+
+- **Given** two paired devices with sync on
+- **When** the person changes the pace on the first device and moves a plan on the second before they sync
+- **Then** both devices hold the new pace and the moved plan
+
+### Requirement: A device that never set a pace sends none
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.RoadmapSyncBetweenDevicesTests.Pairing_a_device_with_no_pace]
+```
+
+The system SHALL send no pace from a device on which no pace was ever set, so that device reads the pace another paired device sends instead of seven points a week.
+
+#### Scenario: Pairing a device with no pace
+
+- **Given** a device placing plans at 12 points a week
+- **And** a newly paired device on which no pace was set
+- **When** the devices sync
+- **Then** both place plans at 12 points a week
 
 ## Reading the near term closely
 
@@ -194,6 +237,7 @@ related: [.devbook/domain/work/features.plan.md#reading-the-near-term-closely]
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapDayToggleAxisTests.A_blocked_Friday, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapDayToggleAxisTests.An_unblocked_Saturday]
 ```
 
 The system SHALL draw the head and column of every date counting no hours, unworked weekday or blocked, in a pattern weekend's colours and hatching, and every other date as an ordinary head.
@@ -214,6 +258,7 @@ The system SHALL draw the head and column of every date counting no hours, unwor
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapDayToggleAxisTests.The_axis_at_rest]
 ```
 
 The system SHALL draw a day head with the same border, fill and text it had before heads became toggles, so nothing but keyboard focus sets it apart from the original axis.
@@ -234,6 +279,7 @@ The system SHALL draw a day head with the same border, fill and text it had befo
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapDayToggleAxisTests.One_blocked_date_among_a_pattern_week, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapDayToggleAxisTests.One_unblocked_weekend_date]
 ```
 
 The system SHALL put a small marker on the head of every date that carries a day override, and on no other head, without changing the look its worked or not-worked state gives it.
@@ -242,7 +288,8 @@ The system SHALL put a small marker on the head of every date that carries a day
 
 - **Given** the person blocked Friday 9 October
 - **When** the axis shows that week in days
-- **Then** Friday 9 October's head looks like Sunday 11 October's and carries the marker, and Sunday 11 October's head does not
+- **Then** Friday 9 October's head looks like Sunday 11 October's and carries the marker
+- **And** Sunday 11 October's head does not
 
 #### Scenario: One unblocked weekend date
 
@@ -254,6 +301,7 @@ The system SHALL put a small marker on the head of every date that carries a day
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapDayToggleAxisTests.A_week_with_one_blocked_and_one_unblocked_date]
 ```
 
 The system SHALL count as each week head's planned hours the sum of the working hours of its seven dates, day overrides included.
@@ -268,6 +316,7 @@ The system SHALL count as each week head's planned hours the sum of the working 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandWorkingDayTests.Turning_the_hours_off, integration:dotnet:Backlog.Desktop.UI.UnitTests.RoadmapSyncBetweenDevicesTests.The_choice_stays_on_the_device]
 ```
 
 The system SHALL put one Hours switch on the roadmap toolbar, on by default and remembered on the device without syncing, and show no hours on any head while it
@@ -277,18 +326,21 @@ is off.
 
 - **Given** the Hours switch is on
 - **When** the person turns it off
-- **Then** no day or week head shows an hours figure, and every column keeps its width
+- **Then** no day or week head shows an hours figure
+- **And** every column keeps its width
 
 #### Scenario: The choice stays on the device
 
-- **Given** two paired devices with sync on, and the person turned the Hours switch off on the first
-- **When** the person restarts the app on the first device and opens the roadmap on the second
-- **Then** the first device's switch is still off and the second device's is on
+- **Given** two paired devices with sync on
+- **And** the person turned the Hours switch off on the first
+- **When** the person restarts the first and opens the roadmap on the second
+- **Then** the first device's switch is still off and the second's is on
 
 ### Requirement: A head that has begun shows its actual hours
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapDayToggleAxisTests.A_past_day, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapDayToggleAxisTests.A_past_worked_day_with_no_stretches, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandWorkingDayTests.A_past_day_not_worked, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapDayToggleAxisTests.Today, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapDayToggleAxisTests.The_current_week, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapDayToggleAxisTests.A_day_still_to_come]
 ```
 
 The system SHALL show only actual hours up to now on each begun day and week head, today and the current week included, and only planned hours on each head still to come.
@@ -313,7 +365,8 @@ The system SHALL show only actual hours up to now on each begun day and week hea
 
 #### Scenario: Today
 
-- **Given** today is Monday 12 October, a worked day, and the person's working stretches total 3 hours so far
+- **Given** today is Monday 12 October, a worked day
+- **And** the person's working stretches total 3 hours so far
 - **When** the axis shows today
 - **Then** its head reads "3.0h"
 
@@ -333,27 +386,31 @@ The system SHALL show only actual hours up to now on each begun day and week hea
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.Two_turns_20_minutes_apart_join, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.Two_turns_40_minutes_apart_stay_apart, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.The_pause_counts_from_the_end_of_the_answer, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.Moving_between_sessions_within_half_an_hour, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.An_evening_past_midnight_counts_on_its_own_date, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.A_stretch_across_four_in_the_morning_counts_toward_both_dates, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.An_open_stretch_counts_up_to_now, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.A_stretch_ends_at_the_end_of_the_reply, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.Overnight_subagent_work_adds_nothing, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.Overlapping_stretches_count_once]
 ```
 
 The system SHALL count as a date's actual hours the time the person's working stretches cover on that date, over every session on every paired machine, counting overlapping time once.
 
 #### Scenario: Two turns 20 minutes apart join
 
-- **Given** on Thursday 8 October the person prompted at 10:00, the agent answered until 10:05, and the person prompted again at 10:20 and the agent answered until 10:30
-- **When** the axis shows that day
-- **Then** its actual hours are one stretch of 30 minutes, from 10:00 to 10:30
+- **Given** the person prompted at 10:00 and the agent answered until 10:05
+- **And** the person prompted again at 10:20 and the agent answered until 10:30
+- **When** the axis shows Thursday 8 October
+- **Then** its actual hours are one stretch from 10:00 to 10:30
 
 #### Scenario: Two turns 40 minutes apart stay apart
 
-- **Given** on Thursday 8 October the person prompted at 10:00, the agent answered until 10:05, and the person prompted again at 10:40 and the agent answered until 10:45
-- **When** the axis shows that day
-- **Then** its actual hours are two stretches of 5 minutes each, and the 35 minutes between them count nothing
+- **Given** the person prompted at 10:00 and the agent answered until 10:05
+- **And** the person prompted again at 10:40 and the agent answered until 10:45
+- **When** the axis shows Thursday 8 October
+- **Then** its actual hours are two 5-minute stretches
 
 #### Scenario: The pause counts from the end of the answer
 
-- **Given** on Thursday 8 October the person prompted at 09:00, the agent answered until 09:40, and the person prompted again at 09:45 and the agent answered until 09:50
-- **When** the axis shows that day
-- **Then** its actual hours are one stretch of 50 minutes, from 09:00 to 09:50
+- **Given** the person prompted at 09:00 and the agent answered until 09:40
+- **And** the person prompted again at 09:45 and the agent answered until 09:50
+- **When** the axis shows Thursday 8 October
+- **Then** its actual hours are one stretch from 09:00 to 09:50
 
 #### Scenario: Moving between sessions within half an hour
 
@@ -381,15 +438,17 @@ The system SHALL count as a date's actual hours the time the person's working st
 
 #### Scenario: A stretch ends at the end of the reply
 
-- **Given** on Thursday 8 October the person prompted at 11:00, the agent answered until 11:45, and the person made no turn after it
-- **When** the axis shows that day
+- **Given** the person prompted at 11:00 and the agent answered until 11:45
+- **And** the person made no turn after it
+- **When** the axis shows Thursday 8 October
 - **Then** its actual hours are one stretch of 45 minutes, from 11:00 to 11:45
 
 #### Scenario: Overnight subagent work adds nothing
 
-- **Given** the person's last turn on Wednesday 7 October came at 22:00, its reply ended at 22:10, and subagents went on working until 06:00 on Thursday 8 October with no human turn
+- **Given** the reply to the person's last turn on Wednesday 7 October ended at 22:10
+- **And** subagents worked on until 06:00 on Thursday 8 October with no human turn
 - **When** the axis shows Thursday 8 October
-- **Then** the night's subagent work adds no actual hours to it
+- **Then** the subagent work adds no actual hours
 
 #### Scenario: Overlapping stretches count once
 
@@ -401,21 +460,24 @@ The system SHALL count as a date's actual hours the time the person's working st
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.A_hand_back_or_a_task_notification_is_not_a_human_turn, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.An_answer_to_the_agent_s_question_is_a_human_turn, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.A_session_that_does_not_record_who_made_a_turn]
 ```
 
 The system SHALL start or extend a working stretch only at a human turn.
 
 #### Scenario: A hand-back or a task notification is not a human turn
 
-- **Given** on Thursday 8 October the person prompted at 10:00, the agent answered until 10:05, and at 10:20 a task notification and a subagent's hand-back made the agent answer again until 10:40
-- **When** the axis shows that day
-- **Then** its actual hours are one stretch of 5 minutes, from 10:00 to 10:05
+- **Given** the person prompted at 10:00 and the agent answered until 10:05
+- **And** at 10:20 a task notification and a hand-back made the agent answer until 10:40
+- **When** the axis shows Thursday 8 October
+- **Then** its actual hours are one stretch from 10:00 to 10:05
 
 #### Scenario: An answer to the agent's question is a human turn
 
-- **Given** on Thursday 8 October the person prompted at 10:00, the agent asked a question at 10:10, and the person answered it at 10:25 and the agent answered until 10:35
-- **When** the axis shows that day
-- **Then** its actual hours are one stretch of 35 minutes, from 10:00 to 10:35
+- **Given** the person prompted at 10:00 and the agent asked a question at 10:10
+- **And** the person answered at 10:25 and the agent answered until 10:35
+- **When** the axis shows Thursday 8 October
+- **Then** its actual hours are one stretch from 10:00 to 10:35
 
 #### Scenario: A session that does not record who made a turn
 
@@ -427,6 +489,7 @@ The system SHALL start or extend a working stretch only at a human turn.
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandWorkingDayTests.Checking_a_day_s_figure, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandWorkingDayTests.The_day_head_still_toggles]
 ```
 
 The system SHALL let the person open, from the hours on a begun day or week head, the working days of its week with each day's total and the working stretches it adds up from.
@@ -435,7 +498,9 @@ The system SHALL let the person open, from the hours on a begun day or week head
 
 - **Given** today is Monday 5 October and Thursday 1 October's head reads "4.0h"
 - **When** the person presses "4.0h"
-- **Then** the report opens on 28 September to 4 October, Thursday's total reads 4.0h, and its stretches each show when they ran, how long they count and their prompts
+- **Then** the report opens on 28 September to 4 October
+- **And** Thursday's total reads 4.0h
+- **And** each stretch shows when it ran, its length and its prompts
 
 #### Scenario: The day head still toggles
 
@@ -447,15 +512,80 @@ The system SHALL let the person open, from the hours on a begun day or week head
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandWorkingDayTests.Session_activity_is_unreadable]
 ```
 
 The system SHALL show no hours on a head that has begun when the actual hours cannot be read, because a planned figure there would read as hours worked.
 
 #### Scenario: Session activity is unreadable
 
-- **Given** today is Monday 12 October and the session activity cannot be read
+- **Given** today is Monday 12 October and session activity is unreadable
 - **When** the roadmap opens on last week in days
-- **Then** the heads of last week, today and week 42 show no hours, Tuesday 13 October's head reads "8.5h", and the bars are drawn as before
+- **Then** last week's, today's and week 42's heads show no hours
+- **And** Tuesday 13 October's head reads "8.5h"
+- **And** the bars are drawn as before
+
+### Requirement: The axis is ruled finer near today
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapNearTermAxisTests.Reading_the_roadmap_on_Monday_12_October]
+```
+
+The system SHALL rule the axis a column a day over last, this and next week, a column a week over the three weeks either side, then months for about a quarter, then quarters.
+
+#### Scenario: Reading the roadmap on Monday 12 October
+
+- **Given** today is Monday 12 October
+- **When** the roadmap opens
+- **Then** each date from Monday 5 to Sunday 25 October has a column
+- **And** each week from Monday 14 September and from Monday 26 October, three either side, has one
+
+### Requirement: The past is ruled only as far back as something drawn
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapNearTermAxisTests.Nothing_before_September]
+```
+
+The system SHALL always rule the four weeks before this one, and rule earlier months and quarters only when something drawn reaches that far back.
+
+#### Scenario: Nothing before September
+
+- **Given** today is Monday 12 October and nothing drawn starts before Monday 14 September
+- **When** the roadmap opens
+- **Then** the axis starts on Monday 14 September
+
+### Requirement: The chart fills its width and opens on last week
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapNearTermAxisTests.A_short_plan]
+```
+
+The system SHALL widen every column by one factor until the chart from last week on fills the width it is given, and open the chart scrolled to last week.
+
+#### Scenario: A short plan
+
+- **Given** a plan whose last bar ends on Friday 23 October, read on Monday 12 October
+- **When** the roadmap opens
+- **Then** the chart starts at Monday 5 October and its columns reach the right edge
+
+### Requirement: Every column keeps its width whether worked or not
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0019-roadmap-counts-the-working-week.md]
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapNearTermAxisTests.A_weekend_column]
+```
+
+The system SHALL draw a date the person does not work as wide as a worked date, so a drag of the same distance moves a bar by the same number of days.
+
+#### Scenario: A weekend column
+
+- **Given** a working week of Monday to Friday
+- **When** the roadmap draws the days of this week
+- **Then** Saturday and Sunday are as wide as Friday
 
 ## Blocking and unblocking a day
 
@@ -468,6 +598,7 @@ related: [.devbook/domain/work/features.plan.md#blocking-and-unblocking-a-day]
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapDayToggleAxisTests.The_names_of_a_worked_and_a_day_off]
 ```
 
 The system SHALL make each day column's head a button that pointer, Enter or Space presses, named "Block" plus the date on a worked date and "Unblock" plus the date on any other.
@@ -488,6 +619,7 @@ The system SHALL make each day column's head a button that pointer, Enter or Spa
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandWorkingDayTests.Blocking_a_Friday]
 ```
 
 The system SHALL count no working hours on a date the person blocked.
@@ -502,6 +634,7 @@ The system SHALL count no working hours on a date the person blocked.
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandWorkingDayTests.Unblocking_a_Saturday]
 ```
 
 The system SHALL count on a date the person unblocked the hours from the start to the end its weekday stores in the weekly pattern.
@@ -516,6 +649,7 @@ The system SHALL count on a date the person unblocked the hours from the start t
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandWorkingDayTests.Unblocking_a_blocked_Friday]
 ```
 
 The system SHALL remove a date's day override when a press makes the date match its weekday's pattern again.
@@ -530,6 +664,7 @@ The system SHALL remove a date's day override when a press makes the date match 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandWorkingDayTests.Blocking_last_Friday]
 ```
 
 The system SHALL let the person block or unblock a date that has passed as they would a date to come.
@@ -551,6 +686,7 @@ related: [.devbook/domain/work/features.plan.md#setting-days-off-in-a-list]
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapDaysOffDialogTests.Opening_the_dialog]
 ```
 
 The system SHALL put a Days off button on the roadmap toolbar that opens the Days off dialog.
@@ -565,15 +701,18 @@ The system SHALL put a Days off button on the roadmap toolbar that opens the Day
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapDaysOffDialogTests.Future_overrides_first_past_ones_hidden, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapDaysOffDialogTests.Showing_the_past]
 ```
 
 The Days off dialog SHALL list every day override with its date, weekday and blocked or unblocked state, dates to come first and soonest first, and past dates only once the person asks.
 
 #### Scenario: Future overrides first, past ones hidden
 
-- **Given** today is Saturday 3 October and the person blocked Friday 25 September and Friday 9 October and unblocked Saturday 17 October
+- **Given** today is Saturday 3 October
+- **And** 25 September and 9 October are blocked and 17 October unblocked
 - **When** the person opens the Days off dialog
-- **Then** it lists "Fri 9 Oct, blocked" and then "Sat 17 Oct, unblocked", and not Friday 25 September
+- **Then** it lists "Fri 9 Oct, blocked" before "Sat 17 Oct, unblocked"
+- **And** 25 September is hidden
 
 #### Scenario: Showing the past
 
@@ -585,15 +724,18 @@ The Days off dialog SHALL list every day override with its date, weekday and blo
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapDaysOffDialogTests.Two_weeks_off, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapDaysOffDialogTests.A_range_over_a_date_already_blocked, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapDaysOffDialogTests.A_range_over_an_unblocked_Saturday]
 ```
 
 A range added in the Days off dialog SHALL block each date the weekly pattern works, add no override where it leaves one off, and remove any unblocked override, making every date a day off.
 
 #### Scenario: Two weeks off
 
-- **Given** the default working week and no day overrides
+- **Given** no day overrides
 - **When** the person adds days off from Monday 12 October to Sunday 25 October
-- **Then** the ten weekdays from Monday 12 to Friday 23 October are blocked, the four weekend dates carry no override, and weeks 42 and 43 each count no hours
+- **Then** the ten weekdays from 12 to 23 October are blocked
+- **And** the four weekend dates carry no override
+- **And** weeks 42 and 43 count no hours
 
 #### Scenario: A range over a date already blocked
 
@@ -611,6 +753,7 @@ A range added in the Days off dialog SHALL block each date the weekly pattern wo
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapDaysOffDialogTests.Working_a_Saturday]
 ```
 
 The system SHALL unblock a single date the person adds as worked in the Days off dialog when the weekly pattern leaves it off, and add no override when the pattern already works it.
@@ -631,6 +774,7 @@ The system SHALL unblock a single date the person adds as worked in the Days off
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapDaysOffDialogTests.Removing_a_blocked_Friday]
 ```
 
 The system SHALL remove a date's day override when the person removes its entry from the Days off dialog.
@@ -645,20 +789,23 @@ The system SHALL remove a date's day override when the person removes its entry 
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapDaysOffDialogTests.The_head_shows_a_date_blocked_in_the_dialog, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapDaysOffDialogTests.A_plan_moves_at_once, integration:dotnet:Backlog.Desktop.UI.UnitTests.RoadmapSyncBetweenDevicesTests.A_range_reaches_the_other_device]
 ```
 
 The system SHALL record each Days off dialog change as the same day override a press on the date's head records, and lay the bars out again as soon as it is made.
 
 #### Scenario: The head shows a date blocked in the dialog
 
-- **Given** the axis shows the week of Monday 5 October in days
-- **When** the person adds days off from Friday 9 October to Friday 9 October in the Days off dialog
-- **Then** Friday 9 October's head looks like Sunday 11 October's, carries the marker, and is named "Unblock Fri 9 Oct"
+- **Given** the axis shows week 41 in days
+- **When** the person adds Friday 9 October as days off in the dialog
+- **Then** Friday 9 October's head looks like Sunday 11 October's
+- **And** it carries the marker
+- **And** it is named "Unblock Fri 9 Oct"
 
 #### Scenario: A plan moves at once
 
 - **Given** a plan of 7 points at 7 points a week starts on Monday 5 October
-- **When** the person adds days off from Wednesday 7 October to Wednesday 7 October in the Days off dialog
+- **When** the person adds Wednesday 7 October as days off in the dialog
 - **Then** the plan's bar ends on Monday 12 October without the dialog being closed
 
 #### Scenario: A range reaches the other device
@@ -685,15 +832,62 @@ The system SHALL put one Completed switch on the roadmap toolbar beside Hours, o
 
 #### Scenario: Turning the finished plans off
 
-- **Given** the Completed switch is on, "Write the launch post" was finished on Friday 9 October, and "Publish the launch" waits on it in the same lane
-- **When** the person turns the switch off
-- **Then** "Write the launch post" is not drawn, its lane closes up over "Publish the launch", and no arrow is drawn between them
+- **Given** "Write the launch post" is finished
+- **And** "Publish the launch" waits on it in the same lane
+- **When** the person turns the Completed switch off
+- **Then** "Write the launch post" is not drawn
+- **And** its lane closes up and draws no arrow
 
 #### Scenario: The choice stays on the device
 
-- **Given** two paired devices with sync on, and the person turned the Completed switch off on the first
-- **When** the person restarts the app on the first device and opens the roadmap on the second
-- **Then** the first device's switch is still off and the second device's is on
+- **Given** two paired devices with sync on
+- **And** the person turned the Completed switch off on the first
+- **When** the person restarts the first and opens the roadmap on the second
+- **Then** the first device's switch is still off and the second's is on
+
+### Requirement: A finished plan is drawn where its work ran
+
+```meta
+type: requirement
+related: [.devbook/domain/work/domain.md#roadmap-item-gathering]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.A_plan_that_finished_early, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.No_completion_is_known]
+```
+
+The system SHALL draw a plan whose gathered tasks are all done from its earliest task start to its latest completion, or to its planned end but not after today when no completion is known.
+
+#### Scenario: A plan that finished early
+
+- **Given** a plan planned to end on Friday 30 October whose tasks ran from Monday 5 to Thursday 8 October
+- **When** the roadmap draws it on Monday 12 October
+- **Then** its bar runs from Monday 5 to Thursday 8 October
+
+#### Scenario: No completion is known
+
+- **Given** a plan planned to end on Friday 30 October, whose tasks were all done with no completion day recorded
+- **When** the roadmap draws it on Monday 12 October
+- **Then** its bar ends on Monday 12 October
+
+### Requirement: A plan read off its work is locked
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.plan.md#forecasting-work-in-flight]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.Dragging_a_finished_plan, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.Opening_a_plan_in_flight]
+```
+
+The system SHALL keep the bar of a plan whose dates are read off its work, finished or in flight, from being dragged, while opening it still edits the stored item.
+
+#### Scenario: Dragging a finished plan
+
+- **Given** a plan whose tasks are all done
+- **When** the person drags its bar
+- **Then** the bar stays where its work ran
+
+#### Scenario: Opening a plan in flight
+
+- **Given** a plan some of whose tasks are done and some open
+- **When** the person opens it and changes its title
+- **Then** the stored item carries the new title
 
 ## Archiving a finished plan's project note
 
@@ -706,14 +900,15 @@ related: [.devbook/domain/work/features.plan.md#archiving-a-finished-plans-proje
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.A_plan_that_finishes_while_the_app_is_open_is_offered_once, unit:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.A_plan_already_finished_when_the_app_opens_is_left_to_the_weekly_review, unit:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.A_Brain_with_no_archive_area_is_never_offered_the_move, unit:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.An_old_plan_is_not_offered_when_the_archive_area_appears_later, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.FinishedProjectNoteTests.Only_a_finished_plans_resolved_project_notes_are_selected, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainRoadmapProjectNotesTests.Only_a_note_in_the_projects_area_can_be_archived, unit:dotnet:Backlog.UI.Components.UnitTests.ToastTrayTests.An_offer_draws_its_button_runs_it_on_the_press_and_goes]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.A_plan_that_finishes_while_the_app_is_open_is_offered_once, integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.A_plan_already_finished_when_the_app_opens_is_left_to_the_weekly_review, integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.A_Brain_with_no_archive_area_is_never_offered_the_move, integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.An_old_plan_is_not_offered_when_the_archive_area_appears_later, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.FinishedProjectNoteTests.Only_a_finished_plans_resolved_project_notes_are_selected, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainRoadmapProjectNotesTests.Only_a_note_in_the_projects_area_can_be_archived, seam:dotnet:Backlog.UI.Components.UnitTests.ToastTrayTests.An_offer_draws_its_button_runs_it_on_the_press_and_goes]
 ```
 
-The system SHALL, when a plan whose project note sits in the projects area of a Brain with an archive area becomes finished while the app is open, raise one toast offering **Move the project note to the archive**, and SHALL offer each plan once per device.
+The system SHALL offer **Move the project note to the archive** once per device when a plan whose project note sits in the projects area of a Brain with an archive area finishes while the app is open.
 
 #### Scenario: The last task of a plan is ticked off
 
-- **Given** the plan "House move" names `#brain:projects/house.md`, and one of its tasks is still open
+- **Given** the plan "House move" names `#brain:projects/house.md`
+- **And** one of its tasks is still open
 - **When** the person ticks that task off
 - **Then** a toast says "House move is done" and offers **Move the project note to the archive**
 
@@ -721,37 +916,57 @@ The system SHALL, when a plan whose project note sits in the projects area of a 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.The_press_moves_the_file_unchanged_and_the_Knowledge_Ref_follows, unit:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.Pressing_the_offer_archives_the_note_and_says_where_it_went, unit:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.A_refused_move_leaves_the_plan_as_it_was, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.FinishedProjectNoteTests.Every_ref_naming_the_moved_note_follows_it_with_its_heading_kept, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainRoadmapProjectNotesTests.The_move_answers_the_new_path_and_keeps_the_bytes]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.The_press_moves_the_file_unchanged_and_the_Knowledge_Ref_follows, integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.Pressing_the_offer_archives_the_note_and_says_where_it_went, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.FinishedProjectNoteTests.Every_ref_naming_the_moved_note_follows_it_with_its_heading_kept, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainRoadmapProjectNotesTests.The_move_answers_the_new_path_and_keeps_the_bytes]
 ```
 
-The system SHALL, on the press, move the note's file byte for byte into the Brain's archive area through the link writer, and SHALL point every Knowledge Ref of the plan that named the note at the new path, keeping the heading it named. A refused move SHALL leave the plan unchanged.
+On the press, the system SHALL move the note's file byte for byte into the Brain's archive area and point every Knowledge Ref of the plan that named it at the new path, heading kept.
 
 #### Scenario: Pressing the offer
 
 - **Given** the offer for "House move", whose Knowledge Ref is `#brain:projects/house.md#budget`
 - **When** the person presses **Move the project note to the archive**
-- **Then** the note is at `archive/house.md` with the same bytes, and the plan's Knowledge Ref reads `#brain:archive/house.md#budget`
+- **Then** the note is at `archive/house.md` with the same bytes
+- **And** the plan's Knowledge Ref reads `#brain:archive/house.md#budget`
+
+### Requirement: A refused move leaves the plan unchanged
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.plan.md#archiving-a-finished-plans-project-note]
+tests: integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.A_refused_move_leaves_the_plan_as_it_was
+```
+
+The system SHALL leave the plan's Knowledge Refs unchanged when the Brain refuses to move its project note.
+
+#### Scenario: The archive already holds the note's name
+
+- **Given** the offer for "House move"
+- **And** the archive area already holds a `house.md`
+- **When** the person presses **Move the project note to the archive**
+- **Then** the plan's Knowledge Ref still reads `#brain:projects/house.md`
 
 ### Requirement: Dismissing the offer changes nothing
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.Dismissing_the_offer_changes_nothing_and_it_is_not_offered_again, unit:dotnet:Backlog.UI.Components.UnitTests.ToastTrayTests.A_toast_with_no_action_draws_no_button]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.Dismissing_the_offer_changes_nothing_and_it_is_not_offered_again, seam:dotnet:Backlog.UI.Components.UnitTests.ToastTrayTests.A_toast_with_no_action_draws_no_button]
 ```
 
 The system SHALL write nothing when the offer is dismissed or times out, and SHALL not offer the same plan again on that device, after a restart or after the plan is reopened and finished again.
 
 #### Scenario: Dismissing the offer
 
-- **Given** the offer for "House move"
-- **When** the person dismisses it, restarts the app, then reopens a task of the plan and ticks it off again
-- **Then** the note is still at `projects/house.md`, the plan's refs are unchanged, and no offer appears
+- **Given** the person dismissed the offer for "House move"
+- **And** restarted the app
+- **When** the person reopens a task of the plan and ticks it off again
+- **Then** no offer appears
+- **And** the note is still at `projects/house.md` with the plan's refs unchanged
 
 ### Requirement: The weekly review lists finished plans' project notes
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.Mcp.BrainReviewToolTests.The_review_lists_the_project_notes_of_finished_plans_to_archive, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.Mcp.BrainReviewToolTests.A_host_with_no_roadmap_lists_nothing_to_archive, unit:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.A_finished_plan_lists_its_project_notes_once_each_and_nothing_else]
+tests: [seam:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.Mcp.BrainReviewToolTests.The_review_lists_the_project_notes_of_finished_plans_to_archive, seam:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.Mcp.BrainReviewToolTests.A_host_with_no_roadmap_lists_nothing_to_archive, integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.A_finished_plan_lists_its_project_notes_once_each_and_nothing_else]
 ```
 
 The system SHALL answer, through `list_brain_reviews` under `toArchive`, every finished plan's project note still in the projects area, with its path, its title and the plan's title, whether or not the plan was offered the move.
@@ -773,21 +988,18 @@ related: [.devbook/domain/work/features.plan.md#forecasting-work-in-flight]
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.A_finished_part_beside_an_open_one, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.A_finished_plan_looking_back]
 ```
 
 The system SHALL draw a part whose counted tasks are all done in a done style that tells it apart from an unfinished part by more than its lock and its full fill.
 
-A part counts its own tasks and the shared tasks
-[it carries](#requirement-a-shared-task-counts-where-own-work-is-still-open), so a
-band whose own tasks are all done can draw finished while shared tasks filed under
-it are still open. A part that counts no task is drawn as done only when the whole
-plan is finished.
-
 #### Scenario: A finished part beside an open one
 
-- **Given** a plan whose own task in `finance` was done on Tuesday 6 October and whose own task in `fincent` is open, with shared tasks filed under both still open
-- **When** the roadmap draws the plan on Monday 12 October
-- **Then** `finance`'s bar is drawn in the done style, `fincent`'s is not, and both are locked
+- **Given** a plan's own task in `finance` is done and in `fincent` is open
+- **And** shared tasks filed under both are still open
+- **When** the roadmap draws the plan
+- **Then** only `finance`'s bar is drawn in the done style
+- **And** both are locked
 
 #### Scenario: A finished plan looking back
 
@@ -795,11 +1007,84 @@ plan is finished.
 - **When** the person scrolls the roadmap back to that week
 - **Then** each of its bars is drawn in the done style
 
+### Requirement: A part that counts no task is done only with its plan
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.plan.md#forecasting-work-in-flight]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.A_repository_holding_none_of_the_plan_s_tasks]
+```
+
+The system SHALL draw a part that counts no task in the done style only when the whole plan is finished.
+
 #### Scenario: A repository holding none of the plan's tasks
 
 - **Given** a plan filed under `app` and `docs` whose one task is filed under `app` alone and is open
 - **When** the roadmap draws the plan on Monday 12 October
 - **Then** neither `app`'s bar nor `docs`'s is drawn in the done style
+
+### Requirement: A begun part starts when its work began
+
+```meta
+type: requirement
+related: [.devbook/domain/work/domain.md#roadmap-item-gathering]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.Work_begun_before_a_hand_placed_window]
+```
+
+The system SHALL start a forecast part whose work has begun on the earliest start of its begun tasks, before or after the plan's planned start, for a plan placed by hand too.
+
+#### Scenario: Work begun before a hand-placed window
+
+- **Given** a plan placed by hand from Monday 19 October, whose task in `app` was started on Wednesday 7 October and is still open
+- **When** the roadmap draws it on Monday 12 October
+- **Then** `app`'s part starts on Wednesday 7 October
+
+### Requirement: An unestimated open task counts as one point
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.Two_unsized_tasks]
+```
+
+The system SHALL count each open task that registered no estimate as one point when forecasting how long a part's open work takes.
+
+#### Scenario: Two unsized tasks
+
+- **Given** a part whose two open tasks registered no estimate, its repository at 2 points a week, nothing begun
+- **When** the roadmap draws it on Monday 12 October
+- **Then** the part ends on Friday 16 October
+
+### Requirement: A pinned end moves only the parts that end latest
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.Pinning_a_plan_of_two_parts]
+```
+
+The system SHALL end every part tied for a plan's latest forecast end on its pinned end, not before the first day its open work can be drawn on, and leave every other part on its forecast.
+
+#### Scenario: Pinning a plan of two parts
+
+- **Given** a plan in flight forecast to end on Friday 16 October in `app` and Friday 23 in `site`
+- **When** the person pins its end on Friday 30 October
+- **Then** `site`'s part ends on Friday 30 October
+- **And** `app`'s still ends on Friday 16
+
+### Requirement: Pulling an earlier part's end pins the plan's end
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.Pulling_the_first_part]
+```
+
+The system SHALL pin a plan's end as many days later as a pull on an earlier part's end moved that part, and show the forecast with its pace in the detail of each part the pin moved.
+
+#### Scenario: Pulling the first part
+
+- **Given** the unpinned plan of the previous scenario
+- **When** the person pulls `app`'s end from Friday 16 to Tuesday 20 October
+- **Then** the plan's end is pinned on Tuesday 27 October
+- **And** `site`'s detail still shows its forecast end of Friday 23 October
 
 ## Placing a plan in time
 
@@ -808,6 +1093,9 @@ type: requirements
 related: [.devbook/domain/work/features.plan.md#placing-a-plan-in-time]
 ```
 
+Unless a scenario says otherwise, the scenarios start on Monday 12 October, and each
+plan waits on nothing and is still sized by its effort.
+
 ### Requirement: Each repository draws its own part at its own pace
 
 ```meta
@@ -815,75 +1103,92 @@ type: requirement
 tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandPartsTests, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.ImportPlanAcrossRoadmapTests.A_plan_waiting_on_a_plan_imported_with_it_starts_the_worked_day_after_it_ends, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemPartsTests, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.OneRepositorysSliceOfALargePlan_SpansOnlyThatRepositorysWork]
 ```
 
-The system SHALL lay out a plan sized by its effort as one part per repository, each counting its own tasks and the shared tasks it carries at its repository's pace from the day after what it waits on ends, and SHALL end the plan's window on the latest part end.
-
-An [own task](domain.md#own-task) is filed under one repository, and a
-[shared task](domain.md#shared-task) under several. Which bands carry a shared
-task is
-[the next requirement](#requirement-a-shared-task-counts-where-own-work-is-still-open).
-
-The scenarios start on Monday 12 October. Each plan waits on nothing unless the
-scenario says so, and its window is still sized by its effort.
+The system SHALL lay out a plan sized by its effort as one part per repository, each counting the tasks it carries at its repository's pace from the day after what it waits on ends.
 
 #### Scenario: A part waits on another repository's part
 
-- **Given** a plan with a 4-point task in `app` and a 4-point task in `site` that waits on it, both repositories at 4 points a week
+- **Given** a plan's 4-point task in `site` waits on its 4-point task in `app`
+- **And** both are at 4 points a week
 - **When** the roadmap lays the plan out
-- **Then** `app`'s band draws it from Monday 12 to Friday 16 October and `site`'s band from Monday 19 to Friday 23 October
-
-#### Scenario: The plan ends on its latest part end
-
-- **Given** the plan of the previous scenario, and a second plan of 4 points in `app` that depends on it
-- **When** the roadmap lays both plans out
-- **Then** the first plan's window is Monday 12 to Friday 23 October, and the second plan starts on Monday 26 October
+- **Then** `app`'s part runs 12 to 16 October
+- **And** `site`'s runs 19 to 23 October
 
 #### Scenario: One repository's part of a large plan
 
-- **Given** a plan of 52 points filed under seven repositories, of which 16 open points are filed in `fincent` and wait on no other repository's tasks, `fincent` placed at 40 points a week
+- **Given** a 52-point plan in seven repositories, 16 open points of it in `fincent`
+- **And** `fincent` at 40 points a week, waiting on no other repository
 - **When** the roadmap lays the plan out
-- **Then** `fincent`'s band draws the plan from Monday 12 to Tuesday 13 October, and not over the whole plan's window
+- **Then** `fincent`'s band draws it on 12 and 13 October only
 
 #### Scenario: Dragging a part moves the whole plan
 
-- **Given** the plan of the first scenario, drawn from Monday 12 to Friday 16 October in `app` and from Monday 19 to Friday 23 October in `site`
+- **Given** a plan drawn over 12 to 16 October in `app`, 19 to 23 in `site`
 - **When** the person drags the `site` part to a new date
-- **Then** the plan is moved by hand, and both bands draw it over its one moved window
+- **Then** the plan is moved by hand
+- **And** both bands draw it over its one moved window
+
+### Requirement: A plan's window ends on its latest part end
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.plan.md#placing-a-plan-in-time]
+tests: integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandPartsTests.Each_band_draws_its_own_part_and_the_item_stores_their_envelope
+```
+
+The system SHALL end the window of a plan laid out in parts on the latest part end.
+
+#### Scenario: The plan ends on its latest part end
+
+- **Given** a plan's last part, in `site`, ends on Friday 23 October
+- **And** a second plan waits on it
+- **When** the roadmap lays both plans out
+- **Then** the first plan ends on Friday 23 October
+- **And** the second starts on Monday 26 October
 
 ### Requirement: A shared task counts where own work is still open
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.A_task_filed_under_two_repositories_counts_in_both, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.A_band_whose_own_task_is_done_draws_finished_while_shared_tasks_stay_open, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.Open_shared_tasks_count_where_own_work_is_still_open, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.Shared_tasks_left_alone_count_where_own_work_ended_last]
 ```
 
 The system SHALL count a shared task in full in each of its bands still holding open own tasks, else in those whose own work ended last, or in all when none had own tasks.
 
-A band whose own tasks are all done therefore draws its part as finished, where
-its work ran. That holds as long as each open shared task filed under it has another band
-whose own work is still open. The scenarios start on Monday 12 October, and each
-plan waits on nothing.
-
 #### Scenario: A task filed under two repositories counts in both
 
-- **Given** a plan whose one task of 8 points is filed under `app` and `site`, `app` placed at 8 points a week and `site` at 4
+- **Given** one 8-point task is filed under `app` and `site`
+- **And** `app` is placed at 8 points a week and `site` at 4
 - **When** the roadmap lays the plan out
-- **Then** `app`'s band draws it from Monday 12 to Friday 16 October and `site`'s band from Monday 12 to Friday 23 October
+- **Then** `app`'s part runs 12 to 16 October
+- **And** `site`'s runs 12 to 23 October
 
 #### Scenario: A band whose own task is done draws finished while shared tasks stay open
 
-- **Given** a plan whose own task in `finance`, of 5 points, was started on Monday 5 October and done on Tuesday 6 October, whose own task in `fincent`, of 6 points, is open, and whose three shared tasks of 2 points each, filed under `finance` and `fincent`, are open, `fincent` placed at 6 points a week
+- **Given** a plan's own `finance` task ran 5 to 6 October and is done
+- **And** its own `fincent` task and the shared tasks under both are open
 - **When** the roadmap lays the plan out
-- **Then** `finance`'s band draws its part as finished from Monday 5 to Tuesday 6 October, `fincent`'s band draws 12 points from Monday 12 to Friday 23 October, and the plan's window ends on Friday 23 October
+- **Then** `finance`'s part is drawn finished over 5 to 6 October
+
+#### Scenario: Open shared tasks count where own work is still open
+
+- **Given** that plan with `fincent` at 6 points a week
+- **And** `fincent`'s own task is 6 points and its three shared tasks 2 each
+- **When** the roadmap lays the plan out
+- **Then** `fincent`'s band draws 12 points from Monday 12 to Friday 23 October
 
 #### Scenario: Shared tasks left alone count where own work ended last
 
-- **Given** the plan of the previous scenario, except that `fincent`'s own task was started on Wednesday 7 October and done on Thursday 8 October
+- **Given** the plan of the previous scenario
+- **And** `fincent`'s own task ran 7 to 8 October and is done
 - **When** the roadmap lays the plan out
-- **Then** `finance`'s band draws its part as finished from Monday 5 to Tuesday 6 October, and `fincent`'s band draws its part from Wednesday 7 to Friday 16 October, carrying the 6 shared points
+- **Then** `fincent`'s band carries the 6 shared points from 7 to 16 October
+- **And** `finance`'s part stays finished
 
 ### Requirement: An effort window counts the overrides
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandWorkingDayTests.A_blocked_day_in_the_window, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandWorkingDayTests.An_unblocked_day_in_the_window]
 ```
 
 The system SHALL count an effort-sized window forward over each date's working hours, giving a blocked date none and an unblocked date its weekday's hours, and re-place it as soon as a date is toggled.
@@ -896,7 +1201,8 @@ The system SHALL count an effort-sized window forward over each date's working h
 
 #### Scenario: An unblocked day in the window
 
-- **Given** the same plan, Wednesday 7 October blocked, and Saturday stores 09:00 to 17:30
+- **Given** the same plan with Wednesday 7 October blocked
+- **And** Saturday stores 09:00 to 17:30
 - **When** the person unblocks Saturday 10 October
 - **Then** the plan ends on Saturday 10 October
 
@@ -904,6 +1210,7 @@ The system SHALL count an effort-sized window forward over each date's working h
 
 ```meta
 type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningPaceTests.A_two_week_stretch_with_a_blocked_Friday, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningPaceTests.A_stretch_with_no_overrides]
 ```
 
 The system SHALL measure a pace as the points finished in its measuring period, divided by the working hours that period holds with its day overrides, times the weekly pattern's total hours.
@@ -929,17 +1236,15 @@ tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandKeepUpTe
 
 The system SHALL lay out again, every time the roadmap is read, each plan whose window is still sized by its effort and whose work is unfinished, from today over the effort not yet done.
 
-The scenarios use a pace of 7 points a week, and nothing in the plans has begun.
-
 #### Scenario: A plan left behind starts today
 
-- **Given** a plan of 7 points sized by its effort, stored from Monday 5 to Friday 9 October
+- **Given** an unstarted plan of 7 points at 7 points a week, stored from Monday 5 to Friday 9 October
 - **When** the roadmap opens on Monday 12 October
-- **Then** the plan runs from Monday 12 to Friday 16 October and is still sized by its effort
+- **Then** the plan runs from Monday 12 to Friday 16 October, still sized by its effort
 
 #### Scenario: A finished task pulls the end in
 
-- **Given** a plan of two 7-point tasks sized by its effort, running from Monday 12 to Friday 23 October
+- **Given** a plan of two unstarted 7-point tasks at 7 points a week, running from Monday 12 to Friday 23 October
 - **When** one of the tasks is marked done on Monday 12 October
 - **Then** the plan ends on Friday 16 October
 
@@ -955,33 +1260,19 @@ The scenarios use a pace of 7 points a week, and nothing in the plans has begun.
 - **When** the roadmap opens on Monday 12 October
 - **Then** the plan still runs from Monday 5 to Friday 9 October
 
-### Requirement: A plan is never shorter than its start day
-
-```meta
-type: requirement
-tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.EffortWindowTests.AWindowIsNeverShorterThanItsStartDay
-```
-
-The system SHALL give a plan sized by its effort, and each of its parts, a window of at least the day it starts, however little effort it gathered.
-
-#### Scenario: One point at a fast pace
-
-- **Given** a plan whose one task registered 1 point, placed at 1000 points a week
-- **When** the roadmap lays the plan out from Monday 12 October
-- **Then** the plan runs on Monday 12 October alone
-
 ### Requirement: A due date ends the plan whatever its effort
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportedPlanPlacementTests.ADueDateEndsTheWindow_WhateverTheEffort, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.ADueDateEndsTheWindow]
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportedPlanPlacementTests.ADueDateEndsTheWindow_WhateverTheEffort, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.ADueDateEndsTheWindow]
 ```
 
 The system SHALL end a plan that states a due date on that date, without consulting the pace or the effort its tasks registered.
 
 #### Scenario: A large plan with a near due date
 
-- **Given** a plan due on Friday 23 October whose tasks registered 40 points, and a pace of 7 points a week
+- **Given** a plan due on Friday 23 October whose tasks registered 40 points
+- **And** a pace of 7 points a week
 - **When** the plan is imported on Monday 12 October
 - **Then** the plan runs from Monday 12 to Friday 23 October
 
@@ -989,7 +1280,7 @@ The system SHALL end a plan that states a due date on that date, without consult
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.PlanningVelocitySettingsStoreTests.An_untouched_store_reads_seven_points_a_week_and_writes_no_file, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.PlanningVelocitySettingsStoreTests.A_hand_edited_file_the_roadmap_could_not_divide_by_reads_as_the_default]
+tests: [integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.PlanningVelocitySettingsStoreTests.An_untouched_store_reads_seven_points_a_week_and_writes_no_file, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.PlanningVelocitySettingsStoreTests.A_hand_edited_file_the_roadmap_could_not_divide_by_reads_as_the_default]
 ```
 
 The system SHALL read an unset or unreadable pace, and one that is not a positive number, as seven points a working week.
@@ -1010,27 +1301,186 @@ The system SHALL read an unset or unreadable pace, and one that is not a positiv
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandPaceTests.A_pace_the_roadmap_could_not_divide_by_says_so_and_changes_nothing, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.PlanningVelocitySettingsStoreTests.A_pace_of_zero_or_less_is_refused_and_changes_nothing, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.PlanningVelocitySettingsStoreTests.A_pace_too_fine_to_write_down_is_refused_rather_than_rounded_away, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.PlanningVelocitySettingsStoreTests.A_pace_that_is_not_a_number_is_refused_and_changes_nothing]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandPaceTests.A_pace_the_roadmap_could_not_divide_by_says_so_and_changes_nothing, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.PlanningVelocitySettingsStoreTests.A_pace_of_zero_or_less_is_refused_and_changes_nothing, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.PlanningVelocitySettingsStoreTests.A_pace_too_fine_to_write_down_is_refused_rather_than_rounded_away, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.PlanningVelocitySettingsStoreTests.A_pace_that_is_not_a_number_is_refused_and_changes_nothing]
 ```
 
 The system SHALL refuse a typed pace of zero or less, finer than 0.0001, or with a comma as the decimal mark, say why beside the field, and leave the pace as it was.
 
-The scenarios start from a pace of 4 points a week.
-
 #### Scenario: Zero
 
+- **Given** the pace is 4 points a week
 - **When** the person types 0 as the pace
-- **Then** the roadmap says the pace must be above zero, and the pace stays 4
+- **Then** the roadmap says the pace must be above zero
+- **And** the pace stays 4
 
 #### Scenario: Finer than four decimal places
 
+- **Given** the pace is 4 points a week
 - **When** the person types 0.00001 as the pace
-- **Then** the roadmap refuses it rather than rounding it, and the pace stays 4
+- **Then** the roadmap refuses it rather than rounding it
+- **And** the pace stays 4
 
 #### Scenario: A decimal comma
 
+- **Given** the pace is 4 points a week
 - **When** the person types 2,5 as the pace
-- **Then** the roadmap refuses it as not a number, and the pace stays 4
+- **Then** the roadmap refuses it as not a number
+- **And** the pace stays 4
+
+### Requirement: An effort window starts on a worked day
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.Waiting_on_a_plan_that_ends_on_a_Friday]
+```
+
+The system SHALL move the start of a plan or part sized by its effort that falls on a day the person does not work to their next working day.
+
+#### Scenario: Waiting on a plan that ends on a Friday
+
+- **Given** a plan of 7 points at 7 points a week that waits on a plan ending on Friday 9 October
+- **When** the roadmap lays it out
+- **Then** it runs from Monday 12 to Friday 16 October
+
+### Requirement: A due date before the start places the plan on that day
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.plan.md#surfacing-contradictions-instead-of-fixing-them]
+tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.Due_before_what_it_waits_on_ends]
+```
+
+The system SHALL keep a due date that falls before the plan could start, place the plan on that one day, and report the contradiction.
+
+#### Scenario: Due before what it waits on ends
+
+- **Given** a plan due on Wednesday 14 October that waits on a plan ending on Friday 16 October
+- **When** the plan is imported
+- **Then** it runs on Wednesday 14 October alone
+- **And** the roadmap reports the contradiction
+
+### Requirement: A plan with nothing sized takes one working week
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.Unsized_tasks_only]
+```
+
+The system SHALL give a plan or part with no due date whose gathered work registered no effort one working week.
+
+#### Scenario: Unsized tasks only
+
+- **Given** a plan with no due date whose tasks registered no estimate and which waits on nothing
+- **When** it is imported on Monday 12 October
+- **Then** it runs from Monday 12 to Friday 16 October
+
+### Requirement: A named repository holding no task draws the plan's window
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.Documentation_named_no_task_filed]
+```
+
+The system SHALL draw the part of a repository the plan names but files none of its tasks under over the plan's own window.
+
+#### Scenario: Documentation named, no task filed
+
+- **Given** a plan filed under `app` and `docs`, running from Monday 12 to Friday 16 October, whose tasks are all filed under `app`
+- **When** the roadmap draws it
+- **Then** `docs`'s band draws it from Monday 12 to Friday 16 October
+
+### Requirement: Waiting work follows a moved plan while the importer places it
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.The_plan_it_waits_on_moves_later, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.Waiting_work_placed_by_hand]
+```
+
+The system SHALL move work that waits on a moved plan to start the day after it ends, keeping its length, while that work is unstarted and its window is still sized by its effort.
+
+#### Scenario: The plan it waits on moves later
+
+- **Given** an unstarted plan of 7 points sized by its effort that waits on a plan ending on Friday 16 October
+- **When** the person moves that plan to end on Friday 23 October
+- **Then** the waiting plan runs from Monday 26 to Friday 30 October
+
+#### Scenario: Waiting work placed by hand
+
+- **Given** the waiting plan was moved by hand to Monday 19 to Friday 23 October
+- **When** the plan it waits on moves to end on Friday 23 October
+- **Then** it keeps its dates
+- **And** the roadmap reports the contradiction
+
+### Requirement: A re-imported document brings its items up to date
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md#5-placed_by_import-and-what-a-re-import-may-touch]
+tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.A_renamed_plan]
+```
+
+The system SHALL bring a planned item's title, repositories, priority and dependencies up to date from the entry carrying its tag in a re-imported roadmap document, keeping the item's identity.
+
+#### Scenario: A renamed plan
+
+- **Given** an item tagged `release-q4` titled "Release"
+- **When** a roadmap document whose `release-q4` entry is titled "Q4 release" is re-imported
+- **Then** the same item is titled "Q4 release"
+
+### Requirement: An import removes no planned item
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.A_plan_dropped_from_the_document]
+```
+
+The system SHALL keep on the plan every item a re-imported roadmap document no longer describes.
+
+#### Scenario: A plan dropped from the document
+
+- **Given** an item tagged `old-plan` that an earlier roadmap document created
+- **When** a document without an `old-plan` entry is imported
+- **Then** the item tagged `old-plan` is still planned
+
+### Requirement: An import names what it could not do
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.A_plan_entry_with_no_tag, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.A_tag_two_items_carry]
+```
+
+The system SHALL skip a plan entry with no tag, drop a dependency that names nothing, and update only the first of several items sharing a tag, naming each in the import's report.
+
+#### Scenario: A plan entry with no tag
+
+- **Given** a roadmap document holding a plan entry with no tag
+- **When** it is imported
+- **Then** no item is created for that entry
+- **And** the import names it
+
+#### Scenario: A tag two items carry
+
+- **Given** two planned items tagged `launch`
+- **When** a roadmap document with a `launch` entry is imported
+- **Then** the item created first is updated
+- **And** the import names the other
+
+### Requirement: A circular roadmap document is refused whole
+
+```meta
+type: requirement
+related: [.devbook/domain/work/domain.plan.invariants.md#invariant-a-cycle-is-refused]
+tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.Two_entries_waiting_on_each_other]
+```
+
+The system SHALL refuse a roadmap document whose dependencies would make the plan circular, creating and revising nothing, and name the dependency that did not fit.
+
+#### Scenario: Two entries waiting on each other
+
+- **Given** a roadmap document whose entries `alpha` and `beta` each wait on the other
+- **When** it is imported
+- **Then** the plan is unchanged
+- **And** the import names the dependency that closed the circle
 
 ## Reading and rescheduling on a timeline
 
@@ -1043,7 +1493,7 @@ related: [.devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-ti
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.A_gesture_that_travelled_no_whole_week_reports_nothing, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.An_edge_that_clamps_back_to_where_it_started_reports_nothing]
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.A_gesture_that_travelled_no_whole_week_reports_nothing, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.An_edge_that_clamps_back_to_where_it_started_reports_nothing, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.Picked_up_and_put_back, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.An_edge_pulled_past_the_other_edge]
 ```
 
 The system SHALL propose no plan change when a bar is dropped on its own lane less than half a week from its pick-up point, or a pulled edge clamps back to its previous date.
@@ -1065,7 +1515,7 @@ The system SHALL propose no plan change when a bar is dropped on its own lane le
 ```meta
 type: requirement
 related: [.devbook/domain/work/requirements.plan.md#planning-work-that-has-no-task-yet]
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.AnItemTasksCarry_OffersToOpenThemInTasks_NamedForTheItem, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.AnItemTasksCarry_OffersNothing_WhereTheHostCannotShowTasks, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.AnOpenTaskLessItem_OffersToComplete_NeverToOpenInTasks, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.ACompletedTaskLessItem_OffersNothingOnItsBar, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.AnItemInTwoBands_CarriesItsActionOnTheBarThatEndsLast_Only, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.EachItemSaysWhetherTasksCarryIt_AndWhetherItWasCompletedByHand, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.AnItemTasksCarry_IsNotCompletedByHand_WhateverDayWasSet, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.EveryPartOfAnItemAnswersForTheItem, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.WithoutTheGatheredWork_NoItemSaysWhatItOffers]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandOpenTasksTests.The_bars_own_action_opens_the_plan_in_tasks_without_opening_the_editor, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandOpenTasksTests.A_bar_no_task_carries_offers_complete_and_completing_it_draws_it_done, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.AnItemTasksCarry_OffersToOpenThemInTasks_NamedForTheItem, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.AnItemTasksCarry_OffersNothing_WhereTheHostCannotShowTasks, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.AnOpenTaskLessItem_OffersToComplete_NeverToOpenInTasks, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.ACompletedTaskLessItem_OffersNothingOnItsBar, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.AnItemInTwoBands_CarriesItsActionOnTheBarThatEndsLast_Only, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.EachItemSaysWhetherTasksCarryIt_AndWhetherItWasCompletedByHand, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.AnItemTasksCarry_IsNotCompletedByHand_WhateverDayWasSet, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.EveryPartOfAnItemAnswersForTheItem, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.WithoutTheGatheredWork_NoItemSaysWhatItOffers]
 ```
 
 While a plan's latest-ending bar is hovered or focused, its end SHALL show Open in Tasks when tasks carry it, Complete when none does and it is open, and no action when completed by hand.
@@ -1098,16 +1548,16 @@ While a plan's latest-ending bar is hovered or focused, its end SHALL show Open 
 
 ```meta
 type: requirement
-tests: unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.OnceTasksCarryAnItemCompletedByHand_TheTasksWin_AndItsPassedWindowIsOverdue
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.OnceTasksCarryAnItemCompletedByHand_TheTasksWin_AndItsPassedWindowIsOverdue, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.A_plan_left_open_past_its_window, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.A_plan_whose_tasks_are_all_done, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandForecastTests.A_plan_still_inside_its_window]
 ```
 
-The system SHALL draw a bar whose window ended before today while its work is open with an error-red outline, which leaves the bar's leading edge in its band colour, and a "!" chip in the fault tone, and say "Overdue: ended" with the bar's end date in its detail.
+The system SHALL draw a bar whose window ended before today while its work is open with an error-red outline and a "!" chip in the fault tone, and open its detail with "Overdue: ended" and the end date.
 
 #### Scenario: A plan left open past its window
 
-- **Given** a plan placed by hand from Monday 5 to Friday 9 October with one open task
+- **Given** a plan from Monday 5 to Friday 9 October with one open task
 - **When** the roadmap draws it on Monday 12 October
-- **Then** its bar has an error-red outline and a "!" chip in the fault tone
+- **Then** its bar has an error-red outline and a "!" chip
 - **And** its detail opens with "Overdue: ended 9 Oct 2026"
 
 #### Scenario: A plan whose tasks are all done
@@ -1127,10 +1577,10 @@ The system SHALL draw a bar whose window ended before today while its work is op
 ```meta
 type: requirement
 related: [.devbook/domain/work/domain.md#part, .devbook/domain/work/features.plan.md#reading-the-plan-by-repository]
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.EachRepositorysPart_CarriesWhichPartItIs_UnderAKeyItsSiblingsShare, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.WorkInThreeRepositories_NamesBothOtherBandsAsAlsoIn, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.WorkNamingOneRepositoryKeepsItsBareId, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewHandOverTests.EachHandOverPhase_SaysWhichPartItIs_AndWhereTheOthersAre, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewArchivedTests.The_active_part_of_an_item_says_its_other_part_is_in_an_archived_repository, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewArchivedTests.With_show_archived_on_the_archived_part_is_named_as_also_in, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.A_bar_that_is_one_of_several_parts_carries_a_chip_saying_which_and_a_whole_bar_none, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.A_part_count_of_one_draws_no_chip_even_with_a_key]
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.A_bar_that_is_one_of_several_parts_carries_a_chip_saying_which_and_a_whole_bar_none, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.A_part_count_of_one_draws_no_chip_even_with_a_key, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.EachRepositorysPart_CarriesWhichPartItIs_UnderAKeyItsSiblingsShare, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.WorkInThreeRepositories_NamesBothOtherBandsAsAlsoIn, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.WorkNamingOneRepositoryKeepsItsBareId, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewHandOverTests.EachHandOverPhase_SaysWhichPartItIs_AndWhereTheOthersAre, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewArchivedTests.The_active_part_of_an_item_says_its_other_part_is_in_an_archived_repository, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewArchivedTests.With_show_archived_on_the_archived_part_is_named_as_also_in]
 ```
 
-The system SHALL draw each of an item's several parts with an `N/M` chip, numbered in band order or in phase order when the work hands over, and say "Part N of M" in its detail with the other bands its drawn parts sit in, and draw a whole bar with neither.
+The system SHALL mark each of an item's several parts with an `N/M` chip, in band order or phase order when the work hands over, and say "Part N of M" and its other bands in its detail.
 
 #### Scenario: An item in three repositories
 
@@ -1141,9 +1591,9 @@ The system SHALL draw each of an item's several parts with an `N/M` chip, number
 
 #### Scenario: Work that hands over and back
 
-- **Given** a plan whose work runs in backlog, then fincent, then backlog again
+- **Given** a plan whose work runs in backlog then fincent then backlog again
 - **When** the roadmap draws it
-- **Then** its bars carry the chips 1/3, 2/3 and 3/3 in phase order
+- **Then** its bars carry 1/3, 2/3 and 3/3 in phase order
 - **And** the first says "Part 1 of 3 · handed over between repositories · also in fincent"
 
 #### Scenario: A part in an archived repository that is not drawn
@@ -1165,7 +1615,7 @@ The system SHALL draw each of an item's several parts with an `N/M` chip, number
 ```meta
 type: requirement
 related: [.devbook/domain/work/domain.md#part, .devbook/domain/work/features.plan.md#reading-the-plan-by-repository]
-tests: [unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.Pointing_at_one_part_marks_its_siblings_and_nothing_else, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.Focusing_one_part_marks_its_siblings_the_way_a_pointer_does, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.Pointing_at_a_whole_bar_marks_no_siblings, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.A_part_at_an_arrows_far_end_reads_as_both_related_and_a_sibling, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.A_sibling_off_the_chain_is_marked_and_not_dimmed]
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.Pointing_at_one_part_marks_its_siblings_and_nothing_else, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.Focusing_one_part_marks_its_siblings_the_way_a_pointer_does, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.Pointing_at_a_whole_bar_marks_no_siblings, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.A_part_at_an_arrows_far_end_reads_as_both_related_and_a_sibling, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.A_sibling_off_the_chain_is_marked_and_not_dimmed]
 ```
 
 While one part is hovered, focused or pinned, the system SHALL draw a dashed frame on each of its sibling parts and leave those siblings undimmed.
@@ -1205,21 +1655,22 @@ While one part is hovered, focused or pinned, the system SHALL draw a dashed fra
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.Pointing_at_one_link_of_a_chain_traces_the_whole_chain_and_dims_the_rest, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.Pointing_at_something_with_no_arrows_dims_nothing, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.A_chain_holds_the_links_on_paths_through_the_traced_thing_and_no_others, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Something_with_no_links_is_a_chain_of_itself_alone]
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.Pointing_at_one_link_of_a_chain_traces_the_whole_chain_and_dims_the_rest, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.Pointing_at_something_with_no_arrows_dims_nothing, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.A_chain_holds_the_links_on_paths_through_the_traced_thing_and_no_others, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Something_with_no_links_is_a_chain_of_itself_alone]
 ```
 
 While a bar or milestone with arrows is hovered or focused, the system SHALL ring everything else on its chain upstream and downstream, however many links away, and dim whatever is neither on the chain nor a sibling part.
 
 #### Scenario: The middle of a chain
 
-- **Given** plan A, plan B waiting on A, and plan C waiting on B, with plan D unlinked
+- **Given** plan B waits on plan A and plan C on plan B
+- **And** plan D is unlinked
 - **When** the person points at plan B
-- **Then** plans A and C are ringed and the two arrows between the three are drawn as traced
+- **Then** plans A and C are ringed and both arrows are drawn as traced
 - **And** plan D is dimmed
 
 #### Scenario: The start of a chain
 
-- **Given** plan A, plan B waiting on A, and plan C waiting on B
+- **Given** plan B waits on plan A and plan C on plan B
 - **When** the person moves keyboard focus to plan A
 - **Then** plans B and C are ringed
 
@@ -1233,18 +1684,18 @@ While a bar or milestone with arrows is hovered or focused, the system SHALL rin
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.The_badge_pins_the_trace_without_opening_the_bar_and_a_second_press_lets_it_go, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.A_badge_carries_no_grip_so_a_press_on_it_never_starts_a_drag, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.Pinning_another_bar_moves_the_pin_and_the_pin_wins_over_a_hover, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.A_click_on_a_bar_still_opens_it_while_a_trace_is_pinned, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.The_first_thing_in_a_chain_has_a_badge_too_and_a_bar_with_no_arrows_has_none, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.A_bar_too_short_to_hold_its_badge_leaves_it_off_and_T_still_pins_it, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.A_wide_enough_bar_holds_its_badge_and_reserves_room_for_it]
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.The_badge_pins_the_trace_without_opening_the_bar_and_a_second_press_lets_it_go, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.A_badge_carries_no_grip_so_a_press_on_it_never_starts_a_drag, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.Pinning_another_bar_moves_the_pin_and_the_pin_wins_over_a_hover, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.A_click_on_a_bar_still_opens_it_while_a_trace_is_pinned, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.The_first_thing_in_a_chain_has_a_badge_too_and_a_bar_with_no_arrows_has_none, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.A_bar_too_short_to_hold_its_badge_leaves_it_off_and_T_still_pins_it, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.A_wide_enough_bar_holds_its_badge_and_reserves_room_for_it]
 ```
 
-The system SHALL show on every bar with arrows that is wide enough to hold it a badge counting the bar's arrows in and out, which pins the bar's trace on a press and releases it on the next, without opening the bar or starting a drag.
+The system SHALL show a badge counting its arrows on every bar with arrows wide enough to hold it, pinning the bar's trace on a press and releasing it on the next, without opening the bar or dragging.
 
 #### Scenario: Pinning and releasing
 
-- **Given** plan B waiting on plan A, with plan C waiting on B
-- **When** the person presses the badge on plan B
-- **Then** the badge reads 2 and the chain A, B, C stays traced with the pointer moved away
-- **And** plan B's editor does not open
-- **When** the person presses the badge again
+- **Given** a chain A, B, C
+- **When** the person presses plan B's badge
+- **Then** the badge reads 2 and the chain stays traced with the pointer away
+- **And** B's editor stays shut
+- **When** the person presses it again
 - **Then** nothing is ringed or dimmed
 
 #### Scenario: Pressing the badge never drags
@@ -1255,10 +1706,11 @@ The system SHALL show on every bar with arrows that is wide enough to hold it a 
 
 #### Scenario: Moving the pin
 
-- **Given** the trace of plan B is pinned, and plan E is on a chain of its own
+- **Given** plan B's trace is pinned
+- **And** plan E is on another chain
 - **When** the person points at plan E
 - **Then** plan B's chain stays traced
-- **When** the person presses the badge on plan E
+- **When** the person presses plan E's badge
 - **Then** plan E's chain is traced and plan B's is dimmed
 
 #### Scenario: A click while pinned
@@ -1269,7 +1721,8 @@ The system SHALL show on every bar with arrows that is wide enough to hold it a 
 
 #### Scenario: Who carries a badge
 
-- **Given** plan A with no dependency of its own, plan B waiting on A, and plan D with no arrows
+- **Given** plan B waits on plan A, which has no dependency of its own
+- **And** plan D has no arrows
 - **When** the roadmap draws them
 - **Then** plans A and B carry a badge and plan D carries none
 
@@ -1291,7 +1744,7 @@ The system SHALL show on every bar with arrows that is wide enough to hold it a 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.T_on_a_focused_bar_pins_its_trace_and_T_again_clears_it, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.T_on_a_focused_milestone_pins_its_trace]
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.T_on_a_focused_bar_pins_its_trace_and_T_again_clears_it, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.T_on_a_focused_milestone_pins_its_trace]
 ```
 
 The system SHALL pin the trace of the focused bar or milestone when the person presses T, and release it when T is pressed again.
@@ -1314,7 +1767,7 @@ The system SHALL pin the trace of the focused bar or milestone when the person p
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.Escape_with_a_pin_and_nothing_grabbed_clears_the_pin, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.Escape_while_a_bar_is_grabbed_cancels_the_grab_and_keeps_the_pin]
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.Escape_with_a_pin_and_nothing_grabbed_clears_the_pin, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.Escape_while_a_bar_is_grabbed_cancels_the_grab_and_keeps_the_pin]
 ```
 
 The system SHALL release a pinned trace when the person presses Escape in the chart, and keep it when that Escape cancels a grab or a pointer gesture.
@@ -1336,7 +1789,7 @@ The system SHALL release a pinned trace when the person presses Escape in the ch
 
 ```meta
 type: requirement
-tests: unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.A_pin_on_a_bar_that_leaves_the_chart_is_let_go_and_hovering_traces_again
+tests: seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.A_pin_on_a_bar_that_leaves_the_chart_is_let_go_and_hovering_traces_again
 ```
 
 The system SHALL release a pinned trace when the bar or milestone it is on is no longer drawn on the chart.
@@ -1353,7 +1806,7 @@ The system SHALL release a pinned trace when the bar or milestone it is on is no
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.An_arrow_alone_in_its_corridor_keeps_exactly_the_plain_path, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Elbows_turning_in_one_column_are_drawn_in_columns_of_their_own, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Detours_returning_along_one_channel_are_drawn_along_channels_of_their_own, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Runs_that_share_a_column_without_overlapping_keep_their_plain_paths, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Returns_that_share_a_channel_without_overlapping_keep_their_plain_paths, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Elbows_with_little_room_take_every_free_column_before_any_two_share_one]
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.An_arrow_alone_in_its_corridor_keeps_exactly_the_plain_path, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Elbows_turning_in_one_column_are_drawn_in_columns_of_their_own, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Detours_returning_along_one_channel_are_drawn_along_channels_of_their_own, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Runs_that_share_a_column_without_overlapping_keep_their_plain_paths, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Returns_that_share_a_channel_without_overlapping_keep_their_plain_paths, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Elbows_with_little_room_take_every_free_column_before_any_two_share_one, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineCorridorTests.Two_elbows_turning_in_one_column, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineCorridorTests.Two_detours_returning_along_one_channel, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineCorridorTests.Sharing_without_overlapping, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineCorridorTests.An_arrow_alone, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineCorridorTests.Little_room]
 ```
 
 The system SHALL draw arrows whose vertical runs or return detours would overlap in one column or channel in a column or channel each while a free one is left, and draw every other arrow along its plain path.
@@ -1392,34 +1845,98 @@ The system SHALL draw arrows whose vertical runs or return detours would overlap
 
 ```meta
 type: requirement
-tests: unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Detours_under_their_own_row_step_down_only_and_never_through_a_bar
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Detours_under_their_own_row_step_down_only_and_never_through_a_bar, seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineCorridorTests.Several_detours_in_one_row]
 ```
 
-The system SHALL draw the return of each arrow that doubles back within one row in the gap under that row's bar, each overlapping return lower than the one before while there is room above the next row's bar, and never up through the bar it left.
+The system SHALL draw each arrow that doubles back within one row returning under that row's bar, each overlapping return lower while room is left above the next row, never up through the bar it left.
 
 #### Scenario: Several detours in one row
 
-- **Given** five plans in one row, each waiting on work in that row that ends after it starts, their returns overlapping
+- **Given** five plans in one row each wait on work there that ends after they start
+- **And** their returns overlap
 - **When** the roadmap draws the arrows
-- **Then** each return runs along a channel of its own under the row's bar, each lower than the one before
+- **Then** each return runs in its own lower channel under the row's bar
 - **And** none crosses a bar
+
+### Requirement: The roadmap stays open until another view replaces it
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.Escape_in_the_roadmap, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.Closing_the_Inbox]
+```
+
+The system SHALL keep the roadmap as the main view until the person picks another view, and return to it when the Inbox, the Devbook, Insights, Tools, the session list or the pull requests list opened over it closes.
+
+#### Scenario: Escape in the roadmap
+
+- **Given** the roadmap is open with nothing grabbed and no trace pinned
+- **When** the person presses Escape
+- **Then** the roadmap stays open
+
+#### Scenario: Closing the Inbox
+
+- **Given** the person opened the Inbox from the roadmap
+- **When** the person closes the Inbox
+- **Then** the roadmap shows again
+
+### Requirement: The band for work under no repository is always drawn
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.plan.md#reading-the-plan-by-repository, .devbook/domain/work/domain.md#band]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandTests.Every_item_has_a_repository, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandPlaceHereTests.Planning_the_next_project]
+```
+
+The system SHALL always draw the band for work under no configured repository, unnamed and uncoloured, announced as "No repository", with one empty "Planned" lane when nothing is filed there.
+
+#### Scenario: Every item has a repository
+
+- **Given** a plan whose items are all filed under configured repositories
+- **When** the roadmap draws it
+- **Then** a last band with one empty "Planned" lane is drawn
+- **And** a screen reader calls it "No repository"
+
+#### Scenario: Planning the next project
+
+- **Given** the roadmap is open
+- **When** the person double-clicks in the "Planned" lane of that band
+- **Then** a new item filed under no repository is started there
 
 ### Requirement: The roadmap draws a Goals band below its dates
 
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.plan.md#the-goals-band, .devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#4-the-roadmap-draws-a-goals-band]
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.The_band_sits_below_the_dates_band_with_one_row_per_goal_in_goal_order, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.A_span_runs_from_the_earliest_plan_start_to_the_due_day_and_says_title_and_done_of_total, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.A_goal_holding_no_plan_starts_on_its_first_attachment_day_and_at_risk_is_drawn_in_the_warning_colour, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.Nothing_is_placed_on_a_goals_row, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.A_stand_up_read_that_lands_after_the_plan_is_drawn_draws_the_band, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapGoalsBandTests.With_no_milestones_the_band_comes_first]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.The_band_sits_below_the_dates_band_with_one_row_per_goal_in_goal_order, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.A_span_runs_from_the_earliest_plan_start_to_the_due_day_and_says_title_and_done_of_total, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.A_goal_holding_no_plan_starts_on_its_first_attachment_day_and_at_risk_is_drawn_in_the_warning_colour, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.Nothing_is_placed_on_a_goals_row, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.A_stand_up_read_that_lands_after_the_plan_is_drawn_draws_the_band, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapGoalsBandTests.With_no_milestones_the_band_comes_first]
 ```
 
-The system SHALL draw below the Dates band, in goal order, one locked span per goal from its plans' earliest start, or its first attachment's day, to its due day, titled with `done/total`, a goal At risk carrying a warning chip that reads "At risk" in words, never the ⚠ an impediment puts on a plan.
+The system SHALL draw below the Dates band, in goal order, one locked span per goal from its plans' earliest start, or its first attachment's day, to its due day, titled with `done/total`.
 
 #### Scenario: A goal holding two plans
 
-- **Given** a goal due 18 December holding +payments-export from 23 November and +bank-files from 1 December, 7 of its 12 items done
+- **Given** a goal due 18 December holding +payments-export from 23 November and +bank-files
+- **And** 7 of 12 items are done
 - **When** the roadmap draws it
-- **Then** its span runs from 23 November to 18 December and reads "Customers get paid faster 7/12"
-- **And** it cannot be dragged
+- **Then** it spans 23 November to 18 December
+- **And** it reads "Customers get paid faster 7/12"
+- **And** it is locked
+
+#### Scenario: A goal holding no plan
+
+- **Given** a goal holding two tasks, the first attached on 26 November
+- **When** the roadmap draws it
+- **Then** its span starts on 26 November
+
+### Requirement: A goal At risk carries a chip that says so in words
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.plan.md#the-goals-band]
+tests: integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.A_goal_holding_no_plan_starts_on_its_first_attachment_day_and_at_risk_is_drawn_in_the_warning_colour
+```
+
+The system SHALL put on the span of a goal At risk a warning chip reading "At risk" in words, never the ⚠ an impediment puts on a plan.
 
 #### Scenario: A goal At risk
 
@@ -1428,18 +1945,12 @@ The system SHALL draw below the Dates band, in goal order, one locked span per g
 - **Then** its span carries a warning chip that reads "At risk"
 - **And** the chip is not the ⚠ a held-back plan carries
 
-#### Scenario: A goal holding no plan
-
-- **Given** a goal holding two tasks, the first attached on 26 November
-- **When** the roadmap draws it
-- **Then** its span starts on 26 November
-
 ### Requirement: A goal's landing date is a marker on its row, and no goal draws no band
 
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.plan.md#the-goals-band, .devbook/domain/work/domain.goal.md#goal-forecast]
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.The_landing_marker_follows_the_due_day_when_late_and_is_absent_without_a_landing_date, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.No_goal_draws_no_band_and_marks_no_bar, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.A_goal_set_while_the_roadmap_is_open_draws_the_band, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapGoalsBandTests.A_chart_with_nothing_on_it_gets_no_band]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.The_landing_marker_follows_the_due_day_when_late_and_is_absent_without_a_landing_date, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.No_goal_draws_no_band_and_marks_no_bar, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.A_goal_set_while_the_roadmap_is_open_draws_the_band, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapGoalsBandTests.A_chart_with_nothing_on_it_gets_no_band]
 ```
 
 The system SHALL draw a goal's landing date as a marker on its row, none without one, and draw no Goals band while no goal is set.
@@ -1467,10 +1978,10 @@ The system SHALL draw a goal's landing date as a marker on its row, none without
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.plan.md#the-goals-band]
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.Each_plan_the_goal_holds_by_tag_carries_its_mark_and_selecting_the_span_picks_them_out, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.A_plan_whose_entry_another_goal_holds_as_a_task_keeps_its_own_goals_mark, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapGoalsBandTests.Selecting_a_span_picks_out_the_bars_of_the_plans_it_holds]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.Each_plan_the_goal_holds_by_tag_carries_its_mark_and_selecting_the_span_picks_them_out, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.A_plan_whose_entry_another_goal_holds_as_a_task_keeps_its_own_goals_mark, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapGoalsBandTests.Selecting_a_span_picks_out_the_bars_of_the_plans_it_holds]
 ```
 
-The system SHALL draw on each bar of a plan a goal holds by its tag the goal's mark, `◆n` by its place in the band, whatever task of the plan another goal holds, and pick those bars out while the goal's span is selected, opening no editor.
+The system SHALL mark each bar of a plan a goal holds by its tag with `◆n`, n being the goal's place in the band, and pick those bars out while the goal's span is selected.
 
 #### Scenario: Selecting a goal
 
@@ -1490,10 +2001,10 @@ The system SHALL draw on each bar of a plan a goal holds by its tag the goal's m
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.plan.md#the-goals-band, .devbook/domain/work/domain.impediment.md#impediment]
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.A_plan_an_open_impediment_holds_back_by_its_tag_carries_a_warning_titled_with_it, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapGoalsBandTests.A_plan_an_open_impediment_holds_back_through_one_of_its_entries_carries_its_warning, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapGoalsBandTests.Without_the_rollup_an_entry_impediment_marks_nothing]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.A_plan_an_open_impediment_holds_back_by_its_tag_carries_a_warning_titled_with_it, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapGoalsBandTests.A_plan_an_open_impediment_holds_back_through_one_of_its_entries_carries_its_warning, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapGoalsBandTests.Without_the_rollup_an_entry_impediment_marks_nothing]
 ```
 
-The system SHALL draw a ⚠ warning chip, titled with the first-raised open impediment holding the plan back by its tag or through one of its entries, on that plan's bars, and say "Held back:" with the impediment's title in its detail.
+The system SHALL put on a plan's bars a ⚠ warning chip titled with the first-raised open impediment holding it back by its tag or an entry, and say "Held back:" with that title in its detail.
 
 #### Scenario: Held back by its tag
 
@@ -1512,3 +2023,87 @@ The system SHALL draw a ⚠ warning chip, titled with the first-raised open impe
 - **Given** a resolved impediment held back +payments-export
 - **When** the roadmap draws +payments-export
 - **Then** its bar carries no warning
+
+## Reading a plan's steps inside its item
+
+```meta
+type: requirements
+related: [.devbook/domain/work/features.plan.md#reading-a-plans-steps-inside-its-item]
+```
+
+### Requirement: The bar fills with the effort done
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandStepsTests.Half_the_effort_done]
+```
+
+The system SHALL fill a planned item's bar with the effort done over the effort registered, with the count of unsized steps beside it.
+
+#### Scenario: Half the effort done
+
+- **Given** an item gathering a done 4-point task, an open 4-point task and an open task with no estimate
+- **When** the roadmap draws the item
+- **Then** its bar is half filled
+- **And** one unsized step is counted beside it
+
+## Laying out a plan whose tasks arrived first
+
+```meta
+type: requirements
+related: [.devbook/domain/work/features.plan.md#laying-out-a-plan-whose-tasks-arrived-first]
+```
+
+### Requirement: The shelf lists the plan tags no item holds
+
+```meta
+type: requirement
+related: [.devbook/domain/work/domain.md#plan-sigil]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandShelfTests.A_plan_imported_as_tasks, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandShelfTests.A_general_tag]
+```
+
+The system SHALL list on a shelf beside the timeline, one card each, every plan tag written with the plan sigil that tasks carry and no planned item holds, and draw no shelf when there is none.
+
+#### Scenario: A plan imported as tasks
+
+- **Given** two 4-point tasks and one unsized task tagged `+payments-export`
+- **And** no item tagged `payments-export`
+- **When** the roadmap opens
+- **Then** the shelf holds a card reading `+payments-export`, 3 tasks, 8 points, 1 unsized
+
+#### Scenario: A general tag
+
+- **Given** tasks tagged `#payments-export` and no item tagged `payments-export`
+- **When** the roadmap opens
+- **Then** no shelf is drawn
+
+### Requirement: Plan it lays the plan out from its tasks' effort
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandShelfTests.Planning_a_shelved_plan]
+```
+
+The system SHALL create, on Plan it, an item titled from the card's tag, filed under its tasks' repositories and placed from their registered effort, and take the card off the shelf.
+
+#### Scenario: Planning a shelved plan
+
+- **Given** the shelf holds a card for `+payments-export`, whose tasks are filed under `app`
+- **When** the person presses Plan it
+- **Then** an item tagged `payments-export` is placed in `app`'s band
+- **And** the card leaves the shelf
+
+### Requirement: An import lays out task-only plans only when asked
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.ImportPlanAcrossRoadmapTests.Refreshing_a_plan_s_tasks]
+```
+
+The system SHALL create an item per plan tag of an imported document holding no plan entry only while the Import dialog's option for it, off by default, is on.
+
+#### Scenario: Refreshing a plan's tasks
+
+- **Given** a document of task entries tagged `+payments-export` and no plan entry
+- **When** it is imported with the option left off
+- **Then** no planned item is created

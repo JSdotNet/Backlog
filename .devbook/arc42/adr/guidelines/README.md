@@ -93,7 +93,7 @@ always say which set you mean.
 | [0012](0012-authentication-external-identity-providers.md) | OIDC for external identity | `proposed` | GitHub OAuth, cloud auth |
 | [0013](0013-authorization-zero-trust.md) | Zero Trust authorization | `proposed`; applied for the MCP surface by local ADR 0058 | sync service, MCP surface, module calls |
 | [0014](0014-persistence-and-repository-boundaries.md) | Persistence and repository boundaries | `active` | `Backlog.Infrastructure.Sqlite` |
-| [0015](0015-resilience-for-outbound-dependencies.md) | Resilience at adapter boundaries | `active` | GitHub, Claude, Foundry calls |
+| [0015](0015-resilience-for-outbound-dependencies.md) | Resilience at adapter boundaries | `active` | GitHub, Claude calls |
 | [0017](0017-http-error-contract-and-problem-details.md) | Problem Details error contract | `proposed` | the sync API surface |
 | [0018](0018-configuration-and-options-binding.md) | Typed options, validated at startup | `proposed` | every host |
 

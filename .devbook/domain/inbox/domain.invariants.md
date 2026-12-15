@@ -377,18 +377,16 @@ file keeps the name, so a retry writes to the same place the first attempt did.
 
 Enforced at: `InboxItemRules.FileNameIsUniqueInItsFolder` (`inbox.item.file-name-is-unique-in-its-folder`), in `AttachmentFileName()`
 
-### Invariant: A merged item names its task as a task
+### Invariant: An archived duplicate names what it duplicates
 
 ```meta
 type: invariant
 rule: inbox.item.duplicate-names-what-it-duplicates
-tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.InboxItemRuleProofs.An_item_archived_as_a_duplicate_names_the_task_it_repeats, unit:dotnet:Backlog.Modules.Inbox.UnitTests.MergeIntoTaskTests.A_merge_hands_the_captures_title_link_and_notes_to_the_task_and_archives_it_as_the_tasks_duplicate, unit:dotnet:Backlog.Modules.Inbox.UnitTests.MergeIntoTaskTests.An_item_archived_without_a_duplicate_names_no_task]
+tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.MergeOnRouteTests.A_merge_routes_the_kept_item_alone_and_archives_the_others_as_its_duplicates]
 ```
 
-An item archived as a duplicate records what it duplicates in `DuplicateOf`.
-`DuplicateOfTask` says whether that id is a backlog task's, when the item was
-merged into a task, or another inbox item's. An item that names nothing is a
-duplicate of no task.
+An item archived as a duplicate records the inbox item it duplicates in
+`DuplicateOf`. An item that names nothing is a duplicate of nothing.
 
 Enforced at: `InboxItemRules.DuplicateNamesWhatItDuplicates` (`inbox.item.duplicate-names-what-it-duplicates`), in `Archive()`
 

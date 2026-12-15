@@ -341,23 +341,47 @@ public sealed class GitHubPushFlowTests : IDisposable
     /// The policy PR #1428 set: a prompt entry is done when its pull request merges
     /// into the repository's default branch. The background check that colours the
     /// link is the read that says so, and the entry moves to Done on it — the status
-    /// alone: its step keeps its own and the entry is not ticked.
+    /// alone: its step keeps its own and the entry is not ticked. Requirement "A merge
+    /// moves a prompt entry to Done once", .devbook/domain/work/requirements.task.md.
     /// </summary>
     [Fact]
-    public async Task A_prompt_in_progress_goes_done_when_its_pull_request_merges_into_the_default_branch()
+    public async Task A_merge_into_the_default_branch()
     {
+        // Given an in-progress prompt entry linked to an open pull request
         var harness = Build("JSdotNet/Backlog");
         var row = await LinkedEntryAsync(harness, "`prompt` `!in-progress` `repo:backlog`", 708);
+
+        // When the pull request merges into the default branch (and the check reads it)
         harness.Client.PullRequestStates[708] = GitHubItemState.Merged;
         harness.Client.PullRequestBases[708] = "main";
-
         await harness.State.CheckPullRequestsAsync();
 
+        // Then the entry moves to Done
         var moved = harness.State.Rows.Single(r => r.Id == row.Id);
         Assert.Equal(EntryStatus.Done, moved.Status);
         Assert.Contains("## Step one\n`task` `!in-progress`", moved.RawText, StringComparison.Ordinal);
         Assert.Null(moved.CompletedOn);
         Assert.Empty(harness.Toasts.Visible);
+    }
+
+    /// <summary>Requirement "A merge moves a prompt entry to Done once",
+    /// .devbook/domain/work/requirements.task.md: the move is a prompt entry's alone.</summary>
+    [Fact]
+    public async Task A_task_entry()
+    {
+        // Given an in-progress task entry linked to an open pull request
+        var harness = Build("JSdotNet/Backlog");
+        var row = await LinkedEntryAsync(harness, "`task` `!in-progress` `repo:backlog`", 708);
+
+        // When the pull request merges into the default branch (and the check reads it)
+        harness.Client.PullRequestStates[708] = GitHubItemState.Merged;
+        harness.Client.PullRequestBases[708] = "main";
+        await harness.State.CheckPullRequestsAsync();
+
+        // Then the entry keeps its status
+        var read = harness.State.Rows.Single(r => r.Id == row.Id);
+        Assert.Equal(LinkedPullRequestState.Merged, read.PullRequestStates.Values.Single());
+        Assert.Equal(EntryStatus.InProgress, read.Status);
     }
 
     [Fact]

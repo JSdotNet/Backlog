@@ -4445,6 +4445,24 @@
     grid-column: 2;
 }
 
+/* A chapter's or record's remarks, at the line's trailing edge before its C4 badge.
+   On a record line, a third grid column beside the title, so the note under the
+   title keeps the title's column. */
+.arc42-surface-nav__remarks {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-self: center;
+}
+
+.arc42-surface-nav__item--record:has(> .arc42-surface-nav__remarks) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.arc42-surface-nav__item--record > .arc42-surface-nav__remarks {
+    grid-column: 3;
+    grid-row: 1;
+}
+
 .arc42-surface-nav__badge {
     flex: 0 0 auto;
     padding: 0 var(--spacing-xs);
@@ -4557,7 +4575,7 @@
     scrollbar-gutter: auto;
 }
 
-.devbook-stack:has(> .devbook-stack__body > .devbook-stack__section > .devbook-pane--arc42 > .arc42-surface) {
+.devbook-stack:has(> .devbook-stack__body > .split-pane__end > .devbook-stack__section > .devbook-pane--arc42 > .arc42-surface) {
     gap: var(--spacing-sm);
 }
 
@@ -4628,5 +4646,150 @@
     .devbook-stack__section > .devbook-pane--arc42 .arc42-surface .devbook-document {
         max-height: none;
         overflow: visible;
+    }
+}
+
+/* --- Quality -------------------------------------------------------------- */
+
+/* The Quality tab: its own left navigation of boundaries beside the selected
+   boundary's page — a summary, then the claims grouped by what blocks them. */
+.devbook-quality {
+    height: 100%;
+    min-height: 0;
+}
+
+.devbook-quality-board {
+    display: grid;
+    grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
+    gap: var(--spacing-md);
+    height: 100%;
+    min-height: 0;
+}
+
+.devbook-quality-board__nav {
+    overflow: auto;
+    border-right: var(--border-width) solid var(--color-border);
+    padding-right: var(--spacing-sm);
+}
+
+.devbook-quality-page {
+    display: grid;
+    align-content: start;
+    gap: var(--spacing-md);
+    overflow: auto;
+    padding-bottom: var(--spacing-lg);
+}
+
+.devbook-quality-page__source {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.devbook-quality-page__headline {
+    margin: 0;
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-lg);
+}
+
+.devbook-quality-page__summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--spacing-md);
+}
+
+.devbook-quality-page__kinds {
+    display: grid;
+    gap: var(--spacing-sm);
+}
+
+.devbook-quality-page__shape-text {
+    margin: 0;
+    color: var(--color-text-secondary);
+}
+
+.devbook-quality-ladder {
+    display: grid;
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.devbook-quality-ladder__step {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs);
+    color: var(--color-text-secondary);
+}
+
+.devbook-quality-ladder__step--current,
+.devbook-quality-ladder__step--next {
+    color: var(--color-text-primary);
+}
+
+.devbook-quality-ladder__name {
+    font-weight: var(--font-weight-semibold);
+}
+
+.devbook-quality-ladder__blockers {
+    font-size: var(--font-size-sm);
+}
+
+.devbook-quality-group {
+    display: grid;
+    gap: var(--spacing-xs);
+}
+
+.devbook-quality-group__heading {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    margin: 0;
+    font-size: var(--font-size-base);
+}
+
+.devbook-quality-group__claims {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.devbook-quality-claim {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs) var(--spacing-sm);
+    padding: var(--spacing-xs) 0;
+    border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.devbook-quality-claim__title {
+    flex: 1 1 16rem;
+    justify-content: flex-start;
+    text-align: left;
+}
+
+.devbook-quality-claim__levels {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-2xs);
+}
+
+.devbook-quality-claim__proof {
+    color: var(--color-text-link);
+}
+
+@media (max-width: 720px) {
+    .devbook-quality-board {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .devbook-quality-board__nav {
+        border-right: none;
+        border-bottom: var(--border-width) solid var(--color-border);
+        padding-right: 0;
     }
 }
