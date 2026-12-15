@@ -37,9 +37,9 @@
 {
     @Modes("domain-view__modes")
 }
-@if (_asWritten && Page is not (DomainViewPage.None or DomainViewPage.Behaviour))
+@if (_asWritten && WrittenFile is { } written)
 {
-    <DomainViewAsWritten @key="SelectedPath" RepositoryAlias="@RepositoryAlias" SelectedPath="@DomainViewUnit.WrittenFile(SelectedPath)" Focus="@WrittenFocus" OnNavigateToChapter="OnNavigateToChapter" />
+    <DomainViewAsWritten @key="written" RepositoryAlias="@RepositoryAlias" SelectedPath="@written" Focus="@WrittenFocus" OnNavigateToChapter="OnNavigateToChapter" />
 }
 else
 {
@@ -199,8 +199,24 @@ else
     /// <summary>Whether the group heads the page on a row of its own: on every page
     /// but Context map read by unit, whose page ends its Map | List row with it, and
     /// Behaviour, which reads several files as one graph and has no file to show as
-    /// written.</summary>
-    private bool ModesOnTop => Page is not (DomainViewPage.None or DomainViewPage.Behaviour) && !(Page == DomainViewPage.ContextMap && !_asWritten);
+    /// written — unless a claim opened from the Quality tab named one
+    /// (<see cref="ClaimFile"/>).</summary>
+    private bool ModesOnTop => WrittenFile is not null && !(Page == DomainViewPage.ContextMap && !_asWritten);
+
+    /// <summary>The file As written reads: the selected row's, or on Behaviour the
+    /// claim's file (<see cref="ClaimFile"/>). Null where there is none to read.</summary>
+    private string? WrittenFile => Page switch
+    {
+        DomainViewPage.None => null,
+        DomainViewPage.Behaviour => ClaimFile,
+        _ => DomainViewUnit.WrittenFile(SelectedPath)
+    };
+
+    /// <summary>The requirements or features file a claim opened from the Quality
+    /// tab names while its Behaviour row is shown. Only As written draws a rule's
+    /// Proof fold, so the claim is read there, on its heading, for as long as the
+    /// pane holds the request; Unit view then opens the graph on the same node.</summary>
+    private string? ClaimFile => Focus is { OpenProof: true, File: { } file } ? DomainUnits.Normalize(file) : null;
 
     /// <summary>The node a reference followed to a features or requirements file
     /// asks the Behaviour page to open: the file the focus names, with its anchor.

@@ -902,7 +902,7 @@ The system SHALL list a boundary's claims under the first flag that blocks each,
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_claims_title_and_proof_link_open_its_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_claim_opened_from_Quality_opens_its_Proof_fold_and_every_other_stays_folded, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_fold_stays_folded_when_no_claim_was_opened]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_claims_title_and_proof_link_open_its_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_claim_opened_from_Quality_opens_its_Proof_fold_and_every_other_stays_folded, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.A_fold_stays_folded_when_no_claim_was_opened, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBehaviourPageTests.A_claim_opened_from_Quality_opens_its_requirements_file_as_written_with_its_Proof_fold_open]
 ```
 
 The system SHALL open, from a claim's title or its "Proof on the chapter →" link, the claim's chapter with that chapter's Proof fold open, and give a claim no page of its own on the Quality tab.
