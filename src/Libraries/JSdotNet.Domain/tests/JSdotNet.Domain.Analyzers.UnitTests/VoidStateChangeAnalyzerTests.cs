@@ -11,7 +11,7 @@ public class VoidStateChangeAnalyzerTests
         using JSdotNet.Domain.Results;
         using JSdotNet.Domain.Rules;
 
-        public sealed record Counted(int Value);
+        public sealed record Counted(int Value) : IDomainEvent;
 
         public sealed class Counter(int id) : AggregateRoot<int>(id)
         {
