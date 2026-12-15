@@ -15,6 +15,8 @@ related: [.devbook/domain/repositories/domain.md#repository-registry]
 
 > The rules the Repository Registry holds every registry edit to, and the rules it will hold its health scoring to. Scanning and health scoring are planned and not built.
 
+Two of its rules have no code yet, so they are not invariants yet: health metrics are to be calculated only for a registered repository, and an [Access Hint](domain.md#access-hint) is to name where a credential is kept and never hold the credential.
+
 ### Invariant: Archiving keeps the repository's identity and settings
 
 ```meta
@@ -108,16 +110,6 @@ Only setting the evidence source changes a repository's evidence branch and fold
 
 Enforced at: `GitHubSettingsStore.SetEvidenceSource()`, the one mutator that writes them, with `GitHubSettingsStore.PreserveExistingRepositorySettings()` carrying them through `SetRepositories()`
 
-### Invariant: Only a registered repository is scored
-
-```meta
-type: invariant
-```
-
-Health metrics are calculated only for a registered repository.
-
-Enforced at: open
-
 ### Invariant: An environment has one home
 
 ```meta
@@ -151,16 +143,6 @@ Pinning, hiding or reordering an [Environment](domain.md#environment) never chan
 
 Enforced at: `Environments.SetPinned()`, `Environments.SetHidden()` and `Environments.Move()`, which change only the pin, the hidden flag and the order
 
-### Invariant: The registry holds no environment secret
-
-```meta
-type: invariant
-```
-
-An [Access Hint](domain.md#access-hint) names where a credential is kept and never holds the credential.
-
-Enforced at: open
-
 ## Repository Scan
 
 ```meta
@@ -170,32 +152,8 @@ related: [.devbook/domain/repositories/domain.md#repository-scan]
 
 > The rules every Repository Scan will keep, whoever starts it.
 
-### Invariant: A scan populates the package manifests
+No code yet runs a scan, so its rules are not invariants yet. Once built, every scan is to:
 
-```meta
-type: invariant
-```
-
-A scan populates the repository's [package manifests](domain.md#package-manifest) from the manifest files it parses.
-
-Enforced at: open
-
-### Invariant: A scan syncs the GitHub metadata
-
-```meta
-type: invariant
-```
-
-A scan syncs the repository's [GitHub metadata](domain.md#github-metadata).
-
-Enforced at: open
-
-### Invariant: Every scan records a health snapshot
-
-```meta
-type: invariant
-```
-
-Every scan generates a [Health Score Snapshot](domain.md#health-score-snapshot).
-
-Enforced at: open
+- populate the repository's [package manifests](domain.md#package-manifest) from the manifest files it parses;
+- sync the repository's [GitHub metadata](domain.md#github-metadata);
+- generate a [Health Score Snapshot](domain.md#health-score-snapshot).

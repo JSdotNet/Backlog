@@ -290,7 +290,7 @@ type: value-object
 aliases: [AccessHint]
 ```
 
-A non-secret pointer that helps the person reach an [Environment](#environment): the credential store that holds the secret, a tenant label, a VPN requirement or a local profile ([the registry holds no environment secret](domain.invariants.md#invariant-the-registry-holds-no-environment-secret)).
+A non-secret pointer that helps the person reach an [Environment](#environment): the credential store that holds the secret, a tenant label, a VPN requirement or a local profile. It never holds the secret itself, a rule [no code keeps yet](domain.invariants.md#repository-registry).
 
 ### Environment Type
 

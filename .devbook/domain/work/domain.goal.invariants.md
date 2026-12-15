@@ -15,6 +15,8 @@ related: [.devbook/domain/work/domain.goal.md#goal]
 
 > The rules a goal holds itself and its attachments to, including those its [Goal Attachment](domain.goal.md#goal-attachment) enforces.
 
+Session attachments are not built ([local ADR 0037](../../arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md) is proposed), so their rule is no invariant yet: a session attachment is to carry an agent and a non-blank [session id](../sessions/domain.session-log.md#session-identity) (`work.session_without_identity`), because a session id is unique only within the agent that issued it.
+
 ### Invariant: A goal has a title
 
 ```meta
@@ -76,18 +78,6 @@ A pull request attachment carries a repository and a positive number (`work.goal
 A bare number names a different pull request in every repository.
 
 Enforced at: `GoalAttachment.PullRequestNamesItsRepository` (`work.goal.pull-request-names-its-repository`), in `Goal Attachment`
-
-### Invariant: A session attachment names its agent and session id
-
-```meta
-type: invariant
-related: [.devbook/domain/sessions/domain.session-log.md#session-identity, .devbook/arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md]
-```
-
-A session attachment carries an agent and a non-blank session id (`work.session_without_identity`).
-A session id is unique only within the agent that issued it.
-
-Enforced at: `Goal Attachment`
 
 ## Goal Assignment
 
