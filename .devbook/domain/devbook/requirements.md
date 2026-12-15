@@ -299,8 +299,9 @@ While [Devbook status](context.md#devbook-status) is on, the system SHALL show a
 #### Scenario: A decision record
 
 - **Given** Devbook status is on
-- **And** an assistant set a decision record to `proposed`, then to `decided` in a later pull request
-- **When** the reader opens the record
+- **And** an assistant set a decision record to `proposed`
+- **And** a later pull request set it to `decided`
+- **When** the reader opens it
 - **Then** it shows `decided` with who set it and when
 - **And** it offers no state to pick
 
@@ -928,7 +929,9 @@ The system SHALL, when `evidence/main` holds no trace, list each claim with its 
 - **Given** `evidence/main` holds no `trace.json`
 - **When** the reader opens a context on the Quality tab
 - **Then** it reads "No trace on evidence/main"
-- **And** each row shows linked or no test, its check flags, and no proof mark
+- **And** each row shows whether a test is linked
+- **And** each row shows its check flags
+- **And** no row shows a proof mark
 
 ## Choosing where the devbook is read from
 
