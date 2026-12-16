@@ -67,8 +67,8 @@ public static class McpTokenRetirement
     /// registration it serves — a repository's <c>.mcp.json</c> with no <c>--grant</c>, and the
     /// user-scope one the Dev PC row installs — is what the delivery flows call through:
     /// <c>devbook:write</c> for their review notes, <c>ui:open</c> for the windows they open, and
-    /// <c>factory:sequence</c> for the sequencer tools the <c>delivery-backlog</c> proxy calls
-    /// (local ADR 0081 §4). <c>sessions:dispatch</c> is not among them: it is the
+    /// <c>factory:sequence</c> for the <c>delivery.sequencer@1</c> tools a run calls on Backlog's
+    /// <c>backlog</c> MCP server (local ADR 0081 §4). <c>sessions:dispatch</c> is not among them: it is the
     /// <see cref="ManagerGrantName"/> grant's alone (local ADR 0058 §4).</summary>
     public static IReadOnlyList<string> DeliveryAdditions { get; } =
         [McpScopes.DevbookWrite, McpScopes.UiOpen, McpScopes.FactorySequence];

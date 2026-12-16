@@ -11,7 +11,7 @@ namespace Backlog.Modules.Factory.Checking;
 /// A configuration that breaks the schema is refused <c>shape</c> alone, because the other
 /// rules read a well-formed graph. Otherwise every rule runs and every refusal found is
 /// reported. The rules follow devbook's reference checker
-/// (<c>plugins/delivery/tools/factory/check.mjs</c>, delivery 1.45.0) rule for rule; the
+/// (<c>plugins/delivery/tools/factory/check.mjs</c>, delivery 1.46.0) rule for rule; the
 /// conformance vectors under <c>tests/Fixtures/factory-conformance/</c> are what this class is
 /// held to.
 /// </para>

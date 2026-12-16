@@ -22,7 +22,7 @@ public sealed class SequencerRefusal(string code, string message) : InvalidOpera
 /// <summary>
 /// Walks a run through its pinned configuration (devbook's engine contract, <b>The
 /// Sequencer</b>), giving the answers devbook's local sequencer
-/// (<c>plugins/delivery/tools/factory/sequencer.mjs</c>, delivery 1.45.0) gives over the same
+/// (<c>plugins/delivery/tools/factory/sequencer.mjs</c>, delivery 1.46.0) gives over the same
 /// file: the shared start, the lane Scope's flow and kind pick, each step's edge for the outcome
 /// the runner reports, a step's <c>when</c>, the budgets a hand-back spends, the pairs a
 /// <c>withPrevious</c> opens, and the gates a condition passes over. The walk vectors under

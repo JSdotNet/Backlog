@@ -21,7 +21,7 @@
     <RootNamespace>Backlog.Modules.Factory</RootNamespace>
     <!-- The Factory component's one-line description in the C4 workspace:
          devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
-    <Description>Each repository's factory configuration: the lanes a delivery run follows over delivery's blocks, checked on every save and versioned when valid.</Description>
+    <Description>Each repository's factory configuration: the lanes a delivery run follows over delivery's blocks, read from .devbook/factory.json, checked on every edit, and proposed as a pull request.</Description>
     <C4Tags>Supporting</C4Tags>
   </PropertyGroup>
 

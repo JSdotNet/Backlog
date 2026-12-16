@@ -9,7 +9,7 @@ namespace Backlog.Modules.Factory.UnitTests;
 /// <summary>
 /// The checker held to devbook's factory contract vectors
 /// (<c>JSdotNet/devbook:plugins/delivery/resources/factory/conformance/*.json</c>, delivery
-/// 1.45.0), copied byte for byte to <c>tests/Fixtures/factory-conformance/</c>. A valid vector trips nothing; an
+/// 1.46.0), copied byte for byte to <c>tests/Fixtures/factory-conformance/</c>. A valid vector trips nothing; an
 /// invalid one trips exactly its refusal and nothing else. When devbook ships new vectors, copy
 /// them over the fixtures and this suite says whether the checker still agrees.
 /// </summary>
@@ -80,12 +80,12 @@ public sealed class FactoryConformanceVectorTests
     }
 
     [Theory]
-    [InlineData("factory.schema.json", "f9c4470bb1ea28ebf532865197fad846ff98d33ddffadbab5791564b9643dcb4")]
+    [InlineData("factory.schema.json", "f0daef305210f881c0f739a2dc9aab3ceddc128f60ca5717df2eb8ad99914a5e")]
     [InlineData("lanes.json", "61dfab581df69f5c30a460ede8cf307bc3efc28734a6d8facae33ec220805642")]
-    public void The_embedded_contract_files_are_delivery_1_45_0_byte_for_byte(string file, string sha256)
+    public void The_embedded_contract_files_are_delivery_1_46_0_byte_for_byte(string file, string sha256)
     {
         // The SHA-256 of plugins/delivery/resources/factory.schema.json and factory/lanes.json
-        // as delivery 1.45.0 ships them; a new release is a new copy and a new hash here.
+        // as delivery 1.46.0 ships them; a new release is a new copy and a new hash here.
         var text = file == "lanes.json" ? FactoryContractResources.DefaultLanes : FactoryContractResources.Schema;
 
         Assert.Equal(sha256, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text))));

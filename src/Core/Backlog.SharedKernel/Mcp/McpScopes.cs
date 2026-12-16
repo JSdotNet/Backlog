@@ -59,12 +59,14 @@ public static class McpScopes
     /// <summary>Approve, accept, decide or decline. In no grant and served by no tool.</summary>
     public const string DevbookDecide = "devbook:decide";
 
-    /// <summary>The delivery surface, the <c>link_*</c> tools and the run figures.</summary>
+    /// <summary>The delivery surface — <c>start_run</c>, the sixth <c>delivery.sequencer@1</c>
+    /// operation, among it — the <c>link_*</c> tools and the run figures.</summary>
     public const string RunsWrite = "runs:write";
 
     /// <summary>The <c>delivery.sequencer@1</c> tools — <c>get_configuration</c>, <c>next_step</c>,
-    /// <c>complete_step</c>, <c>wait_gate</c> and <c>decide_gate</c> — on the Backlog delivery
-    /// grant alone (local ADR 0081 §4).</summary>
+    /// <c>complete_step</c>, <c>wait_gate</c> and <c>decide_gate</c> (local ADR 0081 §4) — and
+    /// <c>list_held_gates</c> (local ADR 0080 §3), on the Backlog delivery grant alone.
+    /// <c>start_run</c> sits under <see cref="RunsWrite"/>.</summary>
     public const string FactorySequence = "factory:sequence";
 
     /// <summary>Notify the person, ask a question and read its answer.</summary>
