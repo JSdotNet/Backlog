@@ -1,7 +1,7 @@
 # ADR 0080: An orchestrator and one project manager per repository run the agents, inside Backlog's limits
 
 ```meta
-date: 2026-12-15
+date: 2026-12-17
 related: [".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md", ".devbook/arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md", ".devbook/arc42/01-introduction-and-goals.md", ".devbook/arc42/02-constraints.md", ".devbook/arc42/10-quality-requirements.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts"]
 ```
 
@@ -50,9 +50,14 @@ plans and queues nothing; it checks in, watches, steers, follows up, reviews pul
 merged entries, keeps a digest and approves a step's gate inside work the person queued (§2–§3);
 the orchestrator gains a `plans` limit and its housekeeping (§1, §4). Amended again the same day:
 releasing a finished session's resources moved from the orchestrator to the project manager (§1,
-§2), not yet built — the orchestrator's Clean up step still releases them. None of the amendment is
-built: the `project-manager` skill described above still queues and leaves every gate to the
+§2), built since, as the next paragraph says. Otherwise none of the amendment is built: the `project-manager` skill described above still queues and leaves every gate to the
 person, and the orchestrator has no `plans` limit, resume, cleanup or red-branch hold.
+
+Partly built 2026-12-17, by the fixes from plan `orchestrator-pm-roles`'s final check
+([History](#history)). §1's room left is worked out in the orchestrator's code, and the
+orchestrator's Clean up step is gone. §2 item 9's release is the `project-manager` skill's
+Release step. §3's checks that Backlog can know itself are held back in the app, on a project
+manager's `decide_gate`. §5's usage-limit exemption is in the app.
 
 A **local** decision. Every bare ADR number below means the local one. It amends ADR 0038 §4 and
 ADR 0041 §1, as [Amends](#amends) names them; the rest of both records stands. Autonomy levels per
@@ -140,13 +145,19 @@ pull requests. It adds three duties:
     one with no transcript activity for 30 minutes reaches the person as a notification. Where
     one has, watching progress is the project manager's (§2).
   - **A session's resources are claimed at its start.** It creates the session's worktree and
-    tab and hands the session its worktree, so every container, volume and network and the
-    devcontainer the session starts — Aspire `--isolated` runs included — carries the label
-    `backlog.worktree=<path>`. It releases none of them: that is the repository's project
-    manager's (§2).
+    tab and hands the session its worktree, so every container the session starts — Aspire
+    `--isolated` runs and its devcontainer included — carries the label
+    `backlog.worktree=<path>`. Volumes and networks carry no label: §2 releases them with
+    their containers and by name. The orchestrator releases nothing: that is the repository's
+    project manager's (§2).
 - **Reporting.** It reports across projects: what started, what was held and why, what failed and
   what paused, read from Backlog. It warns early when the day's spend rate would reach the daily
   budget (§4) before the day ends.
+
+The room a start may take is worked out once, in the orchestrator's host adapter: `sessions`
+(§4) less the working sessions, the working fixers and the plans' working child sessions, none
+while Backlog answers no room. A dispatch, a red branch's fixer, a resume and a mend each read
+it themselves, and a mend starts at most two fixers a tick within it.
 
 It still never writes a brief, an entry or an answer to a session's question of its own making
 (ADR 0038 §1, ADR 0041 §3), and it stops no running session. It is the only agent that starts a session
@@ -183,13 +194,20 @@ person queues, by a click, and it starts no session. Each tick it:
    GitHub nothing.
 8. **Moves** its repository's entries whose pull request merged to Done.
 9. **Releases** what its repository's finished sessions used, once a session's pull request merged
-   or closed and its tab ended: the worktree, freeing its disk, the tab, the Docker containers,
-   volumes and networks labelled with that worktree — `docker compose down -v` where every
-   container of the compose project carries the label, removed one by one otherwise — and the
-   devcontainer. It skips a worktree with uncommitted changes and says so, releases nothing of
-   another repository's, and never runs `docker system prune`. Where no project manager has
-   checked in for a repository, nothing of it is released: the worktree, its disk, its tab and its
-   labelled resources stay until one runs.
+   or closed and its tab ended: the worktree, freeing its disk, and the tab. It also removes the
+   Docker containers labelled with that worktree and their anonymous volumes — `docker compose
+   down -v` where every container of the compose project carries the label, `docker rm -v` one
+   by one otherwise. Then it removes the labelled volumes and networks, the worktree's Aspire
+   network by name once no container uses it, and the devcontainer when it carries the label.
+   An unlabelled container whose compose or devcontainer folder lies inside the worktree is
+   warned about, never removed. It reads the kill switch and the limits by a check-in of its own
+   when it releases, and releases nothing while the switch is on or they cannot be read. It never
+   touches a resumed session until the orchestrator has recorded its new terminal. It keeps what
+   it released in its own state and only reads the orchestrator's. It skips a worktree with
+   uncommitted changes and says so, releases nothing of another repository's, and never runs
+   `docker system prune`. Where no project manager has checked in for a repository, nothing of
+   it is released: the worktree, its disk, its tab and its labelled resources stay until one
+   runs.
 10. **Records** each answer, steer and gate decision, with the line of the entry, plan or chapter
    that settled it, in a digest the person reads.
 
@@ -239,6 +257,23 @@ fixer's gate, every merge, a decision record, a protected path, and a change of 
 to the person whatever the checks say. Each approval runs in a fresh context that never saw the
 build, on a provider and model the person configures (ADR 0081 §5).
 
+Backlog holds the checks it can know itself. It refuses a project manager's `approve` through
+`decide_gate`, saying to pass the gate on, with one of these codes:
+
+| Code | When |
+| --- | --- |
+| `sequencer.checks_not_green` | At Personal Validation, the run's merge checks or its pull request's checks are not green |
+| `sequencer.protected_path` | At any gate, the change touches a protected path |
+| `sequencer.decision_record` | At any gate, the change touches a decision record or chapter under `.devbook/` |
+| `sequencer.limit_reached` | At any gate, the day's budget or the entry's cap is spent |
+| `sequencer.unread_fact` | At any gate, one of these facts cannot be read |
+
+If the pull request's checks are still running, or no pull request is open yet, the approval is
+refused with `sequencer.checks_pending`. The project manager tries again on its next tick, within
+its hold. Backlog refuses only an approval, never a revise or a decline. The scope, the evidence
+and the repository's own `protected` globs stay the project manager's to judge. `decide_gate`
+records the provider and model that judged the gate.
+
 ### 4. Backlog holds a daily token budget and a per-item cap, the orchestrator how many run
 
 ```meta
@@ -270,7 +305,8 @@ starting it:
 ```
 
 Backlog counts, per repository, the dispatched sessions that failed in a row: a session whose run
-finished `blocked`, or that ended without finishing its run. A session that lands its work, its
+finished `blocked`, or that ended without finishing its run, unless it stopped on a usage limit.
+§1 resumes such a session, and it counts neither way. A session that lands its work, its
 run `done` or `parked` at a gate, resets the count; one the person cancelled counts neither way. At three, the repository pauses: the orchestrator starts none of its
 requests until the person resumes it. No agent resumes a
 repository. The pause shows on the repository's requests in the queue.
@@ -432,6 +468,7 @@ Negative:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-17 | Partly built, and §1, §2 item 9, §3 and §5 now say how. §1: Docker labels go on containers only; the room left is worked out in the orchestrator's code, less the working fixers and the plans' child sessions, and a mend starts at most two fixers a tick; the orchestrator's Clean up step is gone. §2 item 9 is the `project-manager` skill's Release step: containers go with their anonymous volumes (`docker rm -v`), the worktree's Aspire network goes by name once unused, an unlabelled container in the worktree is warned about and never removed, nothing is released while the kill switch is on or the limits are unread, and a resumed session is never touched before its new terminal is recorded. §3: Backlog refuses a project manager's `approve` with `checks_not_green` at Personal Validation, and with `protected_path`, `decision_record`, `limit_reached` or `unread_fact` at any gate; `checks_pending` is retried on the next tick within the hold; `decide_gate` records the judge's provider and model. §5: a session stopped on a usage limit counts neither way. | Plan `orchestrator-pm-roles`'s final check found release still with the orchestrator, §3's checks left to the project manager alone, and usage-limit stops pausing repositories. |
 | 2026-12-16 | §1 and §2 amended: the orchestrator claims a session's worktree, tab and Docker label at its start and releases nothing; the repository's project manager releases a finished session's worktree and its disk, tab, labelled Docker containers, volumes and networks and devcontainer, skipping a worktree with uncommitted changes, never with `docker system prune` and never another repository's. With no project manager checked in, nothing of that repository is released. The orchestrator releasing them is rejected. Not yet built. | The plan's final check (`orchestrator-pm-roles`): the person wants the owner of the work, which closes merged entries, to release what it used; the orchestrator's Clean up step released it across every repository. |
 | 2026-12-15 | §3 closed in the app: a project manager's `decide_gate` once the gate's hold has ended — or when none was set — is refused with `sequencer.hold_ended`, and its `answer_question` on a question Backlog no longer holds for it, due or published to the person, with `relay.hold_ended`; each refusal says to pass it on, and the `project-manager` skill routes a question no longer held to the person. The queue approval is tied to the request the run was started from: the request whose started session is one of the run's sessions, or a plan request whose session the session inventory reads as not finished, queued no later than the run started. The entry-id match is gone. | Plan `orchestrator-pm-roles`, item `pm-first-routing-findings`: two review findings pull request #2550 left open — the first answer wins, so a late project manager raced the person; and an old request approved a later run of the same entry. |
 | 2026-12-15 | Proposed, §1–§6 amended: the project manager plans and queues nothing — only the person queues, by a click — and reads goals and arc42 chapters 1, 2 and 10 only to answer. It checks in under a loop kind of its own, watches its sessions (30 minutes without transcript activity is stalled, configurable) and steers a stuck one with `hc send` to its own repository's sessions only, never answering a gate, stopping a session or changing a brief; it follows a blocked session up with a retry, split or drop for the person, reviews its repository's pull requests with a verdict note and a merge order, moves merged entries to Done and keeps a digest of each answer, steer and gate decision. Its own grant, bound to its repository: the read tools, `list_needs_you`, `list_sessions`, `answer_question`, `decide_gate` and `transition`, no `start_session`. §3: questions and gates go to a checked-in project manager first for one tick; queueing a plan or entry approves it, and inside it the project manager approves a step's gate when every check passes, recorded as delegated, in a fresh context on a configurable provider and model, with no spot-check; everything else goes to the person. §1 and §4: a `plans` limit beside `sessions` (10 and 2 by default), a plan's child sessions counting toward `sessions`; the orchestrator puts a red default branch first, resumes a session stopped on a usage limit, flags an idle session where no project manager runs, warns early about the budget and cleans up what merged or closed work's worktree owns, never with `docker system prune`. §5 drops the project manager's queueing. The ADR 0038 §1 amendment is withdrawn; autonomy levels point at ADR 0081. The table now reads newest first. | Plan `orchestrator-pm-roles`, item `amend-adrs`: the person wants to decide what runs, have the project manager keep its sessions on track and pass a step's gate inside work they approved; nobody watched a session's progress, the open pull requests a merge left behind, or the worktrees and containers of merged work. |

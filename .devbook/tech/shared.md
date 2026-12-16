@@ -315,6 +315,11 @@ flowchart LR
   scripts: `reset-local-data` on `desktop-web-harness` returns the shared
   workspace to first-run state, and `forget-pairing` on `mobile-web-harness` makes
   the phone one that was never paired.
+- **Testing** — `Aspire.Hosting.Testing`, at the AppHost's version (17.0.1), is a test
+  dependency of `tests/Backlog.Aspire.EndToEndTests` alone. Its
+  `DistributedApplicationTestingBuilder` starts the app model for a closed-box test, behind
+  `BACKLOG_E2E=1`, and the test reads only what the app started, never the AppHost's types
+  (local ADR 0068). The browser suite still starts the AppHost through the Aspire CLI.
 
 ## OpenTelemetry
 
