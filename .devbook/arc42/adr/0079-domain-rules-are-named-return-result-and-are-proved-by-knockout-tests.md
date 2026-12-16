@@ -110,6 +110,14 @@ tools, the HTTP Problem Details of
 [guideline 0017](guidelines/0017-http-error-contract-and-problem-details.md) — translates it to
 the code that edge already publishes, so no client-visible code changes.
 
+The exception is a context whose edge never published a code a client relied on for that
+refusal: it may publish the rule id itself. Work's goal and impediment refusals do, by the
+person's choice in PR #2388, since those codes had no external consumer to keep: `GoalsErrors`
+answers on the MCP tools and in the UI with the rule id, as `work.goal.item-belongs-to-one-goal`,
+and `GoalsErrorCodeTests` ties each such code to its rule. A refusal no invariant names keeps its
+old code, as `work.goal_not_found`. Sync (`SyncPublishedCodes`) and Notifications
+(`NotificationsPublishedCodes`) translate.
+
 ### 4. A rule is proved by a knockout test
 
 `JSdotNet.Domain.Testing` proves rules; no mutation-testing tool does. A
@@ -300,6 +308,7 @@ aggregate.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-16 | §3 states the exception: an edge that never published a code a client relied on for a refusal may publish the rule id, as Work's goal and impediment refusals do. | Final check of plan `proven-domain-rules`: PR #2388 published Work's goal and impediment rule ids by the person's choice; decision 30's text had not said so. |
 | 2026-12-16 | §1 and §10 name `JSDOM008`, an immutable aggregate's equality by `Id`; §10 extends `JSDOM002` and `JSDOM003` to immutable aggregates and `JSDOM002` to a discarded new version. | Entry `immutability-analyzer-gaps` of plan `jsdotnet-domain-refactor-prep` closes what the analyzers left to documentation. |
 | 2026-12-16 | Built: SharedKernel's `IDomainEvent`, `IValueObject` and `IEntity` are gone and the C4 Code view reads §11's record convention and `ImmutableAggregateRoot`; Consequences keep the kernel's `IAggregateRoot` until the app-defaults move; Rejected no longer says no code reads a value object's shape. | Entry `retire-sharedkernel-markers` of plan `jsdotnet-domain-refactor-prep`. |
 | 2026-12-16 | Built: §8 completed, `Result` is `(Ok, Failure)` and CS8509 an error again; §1 and §10 name `JSDOM004`–`JSDOM007`; §4 adds the adapter proof a `[ProofFact]` with `Adapter` makes. | Entry `review-plan` of plan `jsdotnet-domain-refactor-prep` records what PRs #2571–#2592 built. |
