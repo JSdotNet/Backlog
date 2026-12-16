@@ -1,3 +1,9 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Autonomy;
+
 namespace Backlog.Modules.Factory.Sequencing;
 
 /// <summary>
@@ -6,8 +12,9 @@ namespace Backlog.Modules.Factory.Sequencing;
 /// level and the target branch — and where the run stands in its lane. Kept by the Factory in
 /// its own store, one file per run, and never read by another context.
 /// <para>
-/// The configuration's text is pinned with its number, so an edit on the Factory page, a revert
-/// or a pulled version never reaches a run in flight. The level is pinned too and can only fall:
+/// The configuration file's text is pinned with the commit it was read at, so an edit merged
+/// into the repository since never reaches a run in flight, nor does the policy it commits. The
+/// level is pinned too and can only fall:
 /// a lower level the person sets reaches the run at its next gate, a higher one never does.
 /// </para>
 /// </summary>
@@ -28,10 +35,17 @@ public sealed class SequencerRun
     /// <summary>The Backlog entry the run works, or null for a run started from none.</summary>
     public Guid? EntryId { get; init; }
 
-    /// <summary>The configuration version the run follows.</summary>
-    public required int Version { get; init; }
+    /// <summary>The version the run follows: the commit <c>start_run</c> pinned the
+    /// configuration file at. A run pinned while Backlog versioned the configuration itself kept
+    /// a number, which reads here as <c>v&lt;n&gt;</c> (<see cref="IsLegacy"/>).</summary>
+    [JsonConverter(typeof(PinnedVersionConverter))]
+    public required string Version { get; init; }
 
-    /// <summary>That version's configuration, as JSON text.</summary>
+    /// <summary>Where the pinned configuration lives in the repository: the path
+    /// <c>get_configuration</c> answered as <c>configuration</c>.</summary>
+    public string ConfigurationPath { get; init; } = FactoryConfigurationFile.Path;
+
+    /// <summary>The configuration file's text at <see cref="Version"/>, as the run follows it.</summary>
     public required string Configuration { get; init; }
 
     /// <summary>The effective autonomy level the run started with: the lower of the
@@ -48,6 +62,11 @@ public sealed class SequencerRun
     /// <summary>The repository's default branch, or null while unknown.</summary>
     public string? DefaultBranch { get; set; }
 
+    /// <summary>The flow the run follows — <c>flow-code</c> or <c>flow-spec</c> — which with the
+    /// kind picks the lane, or null when <c>start_run</c> named none: the kind alone picks it
+    /// then, the two flows' kinds never overlapping.</summary>
+    public string? Flow { get; set; }
+
     /// <summary>The kind Scope derived, or null before Scope.</summary>
     public string? Kind { get; set; }
 
@@ -58,19 +77,34 @@ public sealed class SequencerRun
     /// <see cref="Lane"/>. Empty once the run is done.</summary>
     public string Current { get; set; } = SequencerSteps.UpdateBase;
 
+    /// <summary>The pair the run stands at — a step set <c>together</c> or <c>sliced</c> with
+    /// the one before it — or null when it stands at one step. While a pair is open,
+    /// <see cref="Current"/> names the step of the pair the run entered it by.</summary>
+    public SequencerPair? At { get; set; }
+
     /// <summary>Whether the run passed its last step.</summary>
     public bool Done { get; set; }
 
-    /// <summary>How often the run passed each step within the current unit of work — Review's
-    /// rounds in the current slice, the ready check's returns.</summary>
+    /// <summary>Why the run ended other than at its last edge — <c>escalate</c> when Scope
+    /// escalated — or null.</summary>
+    public string? Reason { get; set; }
+
+    /// <summary>How often the run passed each step since it last entered its lane: the map's
+    /// figures, never a budget.</summary>
     public Dictionary<string, int> Passes { get; init; } = new(StringComparer.Ordinal);
+
+    /// <summary>What each budgeted step has spent, by step id: one per hand-back (or the ready
+    /// check's <c>missing</c>) that led to a step before it. An unpaired step's count closes with
+    /// its unit of work, on any other outcome; a paired step's counts for the whole run.</summary>
+    public Dictionary<string, int> Spent { get; init; } = new(StringComparer.Ordinal);
 
     /// <summary>The last outcome each block reported, by its phase (or <c>ready</c>): what the
     /// stand-in reads as the run's own merge checks.</summary>
     public Dictionary<string, string> PhaseOutcomes { get; init; } = new(StringComparer.Ordinal);
 
-    /// <summary>Every gate the run passed over because its condition did not match.</summary>
-    public List<SkippedGate> Skipped { get; init; } = [];
+    /// <summary>Every step the run passed over: a step whose <c>when</c> skips the run's kind,
+    /// and a gate whose condition did not match.</summary>
+    public List<SkippedStep> Skipped { get; init; } = [];
 
     /// <summary>Every <c>inform</c> notification gate the run passed, which holds nothing.</summary>
     public List<string> Informed { get; init; } = [];
@@ -125,17 +159,89 @@ public sealed class SequencerRun
 
     /// <summary>When the run ended — passed its last step, or stopped blocked — or null while it
     /// runs. A run kept before these times were recorded never reads as ended.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
+    [JsonIgnore]
     public DateTimeOffset? EndedAt => Done ? DoneAt : BlockedAt;
+
+    /// <summary>Whether the run was pinned on a configuration version Backlog numbered itself,
+    /// before the configuration moved into the repository: its text commits no policy.</summary>
+    [JsonIgnore]
+    public bool IsLegacy => Version.StartsWith('v');
+
+    /// <summary>
+    /// <paramref name="record"/> with the policy the run follows: the limits, switches, reviewer
+    /// and auto-merge its pinned file commits under <c>autonomy</c> — an edit merged since never
+    /// reaches it. The level and the protected paths stay the record's, each person's own. A
+    /// legacy run's text commits no policy, so it keeps the record's.
+    /// </summary>
+    public AutonomyRecord WithPinnedPolicy(AutonomyRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+
+        if (IsLegacy) return record;
+
+        JsonObject? pinned;
+        try
+        {
+            pinned = JsonNode.Parse(Configuration) as JsonObject;
+        }
+        catch (JsonException)
+        {
+            pinned = null;
+        }
+
+        return AutonomyPolicy.From(pinned).ApplyTo(record);
+    }
 }
 
-/// <summary>A gate the run passed over because its condition did not match the run (local ADR
-/// 0081 §5). It is never an approval: the run's <c>approval</c> stays <c>pending</c>.</summary>
-/// <param name="Step">The gate's step id.</param>
-/// <param name="Gate">The gate's kind, such as <c>personal-validation</c>.</param>
-/// <param name="Condition">The condition as the configuration wrote it.</param>
-/// <param name="Reason">Why it did not match, in a sentence.</param>
-public sealed record SkippedGate(string Step, string Gate, string Condition, string Reason);
+/// <summary>Reads a run's pinned version: the commit as a string, or a number a run kept before
+/// the configuration moved into the repository, as <c>v&lt;n&gt;</c>.</summary>
+internal sealed class PinnedVersionConverter : JsonConverter<string>
+{
+    /// <inheritdoc />
+    public override string Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => reader.TokenType switch
+    {
+        JsonTokenType.String => reader.GetString() ?? string.Empty,
+        JsonTokenType.Number => $"v{reader.GetInt64()}",
+        _ => throw new JsonException($"A run's version is a commit or a number, not {reader.TokenType}."),
+    };
+
+    /// <inheritdoc />
+    public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options) => writer.WriteStringValue(value);
+}
+
+/// <summary>
+/// A step the run passed over (local ADR 0081 §5): a step whose <c>when</c> skips the run's kind,
+/// or a gate whose condition did not match the run, which is never an approval — the run's
+/// <c>approval</c> stays <c>pending</c>. On the wire it is <c>{ step, when }</c> or
+/// <c>{ step, gate, condition }</c>, as devbook's sequencer gives it; <see cref="Reason"/> stays
+/// on the run for the map.
+/// </summary>
+/// <param name="Step">The step id.</param>
+/// <param name="When">The step's <c>when</c>, for a step its kind skips; otherwise null.</param>
+/// <param name="Gate">The gate's kind, such as <c>personal-validation</c>, for a gate; otherwise
+/// null.</param>
+/// <param name="Condition">The gate's <c>appliesWhen</c> as the configuration wrote it, for a
+/// gate; otherwise null.</param>
+/// <param name="Reason">Why the run passed it, in a sentence.</param>
+public sealed record SkippedStep(string Step, JsonObject? When, string? Gate, JsonNode? Condition, string Reason)
+{
+    /// <summary>The entry as <c>complete_step</c>'s <c>skipped</c> lists it.</summary>
+    public JsonObject ToAnswer() => When is not null
+        ? new JsonObject { ["step"] = Step, ["when"] = When.DeepClone() }
+        : new JsonObject { ["step"] = Step, ["gate"] = Gate, ["condition"] = Condition?.DeepClone() };
+}
+
+/// <summary>A pair the run stands at: <paramref name="Step"/> set <c>together</c> or
+/// <c>sliced</c> with <paramref name="Previous"/>, the one phase step before it that leads
+/// straight to it.</summary>
+/// <param name="Previous">The previous step's id.</param>
+/// <param name="Step">The paired step's id.</param>
+/// <param name="Mode"><c>together</c> or <c>sliced</c>.</param>
+public sealed record SequencerPair(string Previous, string Step, string Mode)
+{
+    /// <summary>Whether <paramref name="stepId"/> is one of the pair's two steps.</summary>
+    public bool Holds(string? stepId) => stepId == Previous || stepId == Step;
+}
 
 /// <summary>
 /// The answer a gate holds (local ADR 0081 §5), in the engine's terms.
@@ -212,4 +318,11 @@ public static class SequencerSteps
 
     /// <summary>The outcome any block may end with, which stops the run and is never an edge.</summary>
     public const string Blocked = "blocked";
+
+    /// <summary>The gate a run under way stands at while its repository is paused (local ADR
+    /// 0081 §7); <c>decide_gate</c> with <see cref="Approve"/> on it is the person's Resume.</summary>
+    public const string Pause = "pause";
+
+    /// <summary>The pause gate's answer while the pause stays in force.</summary>
+    public const string Held = "held";
 }

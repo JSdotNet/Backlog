@@ -7,7 +7,13 @@ namespace Backlog.Modules.Sync.Abstractions.Services;
 /// hands other devices' records to (local ADR 0081 §1), as <see cref="IDevbookSubjectReplication"/>
 /// is for a devbook subject's state. The Factory answers it in its adapters: the wire shape is
 /// mapped there, and whether an arriving record can be filed, and whether it replaces the one
-/// this device holds, is the Factory's rule. A draft never leaves the device.
+/// this device holds, is the Factory's rule.
+/// <para>
+/// It carries the autonomy record alone. A repository's lanes live in its own
+/// <c>.devbook/factory.json</c> and change only through a pull request (local ADR 0081 as
+/// amended), so a record of the retired <see cref="FactoryRecordKinds.Configuration"/> kind is
+/// never listed and is skipped when offered. The name stays the exchange's.
+/// </para>
 /// </summary>
 public interface IFactoryConfigurationReplication
 {

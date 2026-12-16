@@ -19,6 +19,12 @@ public sealed record PushFactoryConfigurationsCommand(OwnerScope Scope, IReadOnl
 /// <c>PushDevbookSubjectsCommandHandler</c>'s terms: no per-change outcome, no look inside a
 /// payload, and a count short of the batch by every change the replica already held a later
 /// version of (<see cref="FactoryConfigurationChangePrecedence"/>).
+/// <para>
+/// A change of the retired <see cref="FactoryRecordKinds.Configuration"/> kind is refused here,
+/// never written and never counted: a repository's lanes live in its own
+/// <c>.devbook/factory.json</c> now. The rest of the batch is still written, so a desktop that
+/// predates the move keeps replicating its autonomy record.
+/// </para>
 /// </summary>
 public sealed class PushFactoryConfigurationsCommandHandler(IFactoryConfigurationReplica replica)
     : ICommandHandler<PushFactoryConfigurationsCommand, Result<PushFactoryConfigurationsResponse>>
@@ -34,7 +40,8 @@ public sealed class PushFactoryConfigurationsCommandHandler(IFactoryConfiguratio
         activity?.SetTag(SyncTelemetry.DeviceIdTag, command.Scope.DeviceId.ToString());
         activity?.SetTag(SyncTelemetry.BatchSizeTag, command.Changes.Count);
 
-        var accepted = await replica.Upsert(command.Scope, command.Changes, cancellationToken);
+        var replicated = command.Changes.Where(FactoryRecordKinds.Replicates).ToList();
+        var accepted = replicated.Count == 0 ? 0 : await replica.Upsert(command.Scope, replicated, cancellationToken);
 
         return new PushFactoryConfigurationsResponse(accepted);
     }

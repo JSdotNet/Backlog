@@ -46,6 +46,12 @@ public static class RepositoriesAdaptersRegistration
             new GitHubPullRequestReverts(
                 repository => sp.GetRequiredService<GitHubSettingsStore>().Current.Find(repository),
                 sp.GetRequiredService<IGitHubMergeQueueClient>())));
+        // One file proposed as a pull request from its own branch: how the Factory changes a
+        // repository's .devbook/factory.json (local ADR 0081 as amended).
+        services.Replace(ServiceDescriptor.Singleton<IPullRequestProposals>(sp =>
+            new GitHubPullRequestProposals(
+                repository => sp.GetRequiredService<GitHubSettingsStore>().Current.Find(repository),
+                sp.GetRequiredService<IGitHubPullRequestProposalClient>())));
         // The registry's named environments, on this device beside github.json and
         // following its renames (local ADR 0073 §3).
         services.Replace(ServiceDescriptor.Singleton<IEnvironmentStore>(sp =>

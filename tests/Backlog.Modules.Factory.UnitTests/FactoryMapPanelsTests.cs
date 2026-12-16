@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Factory.Autonomy;
 using Backlog.Modules.Factory.Services;
@@ -27,8 +28,10 @@ public sealed class FactoryMapPanelsTests : IDisposable
     private static readonly AutonomyRepositoryFacts AllMet = new(AutonomyLevel.Dark, RequiredPullRequestChecks: true, BranchProtection: true);
 
     private readonly BunitContext _context = new();
+    private readonly InMemoryFactoryLocalStore _store = new();
     private readonly FactoryConfigurations _configurations;
     private readonly InMemoryAutonomyStore _autonomyStore = new();
+    private readonly FakeProposals _proposals = new();
     private readonly FakeFacts _facts = new();
     private readonly FakeConsent _consent = new();
     private readonly FactoryAutonomy _autonomy;
@@ -37,8 +40,8 @@ public sealed class FactoryMapPanelsTests : IDisposable
     public FactoryMapPanelsTests()
     {
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero));
-        _configurations = new FactoryConfigurations(new InMemoryFactoryConfigurationStore(), time);
-        _autonomy = new FactoryAutonomy(_autonomyStore, _facts, _consent, time);
+        _configurations = new FactoryConfigurations(_store, new FakeConfigurationFiles(), time, _proposals);
+        _autonomy = new FactoryAutonomy(_autonomyStore, _facts, _consent, time, _store, _configurations);
         _context.JSInterop.Mode = JSRuntimeMode.Loose;
         _context.Services.AddSingleton<IFactoryConfigurations>(_configurations);
         _context.Services.AddSingleton<IFactoryAutonomy>(_autonomy);
@@ -71,8 +74,11 @@ public sealed class FactoryMapPanelsTests : IDisposable
     private static string Who(IRenderedComponent<FactorySurface> cut, string laneAndStep) =>
         cut.WaitForElement($"[data-testid='factory-who-{laneAndStep}']").TextContent.Trim();
 
-    private void ReadyForFactory() =>
-        _autonomy.SaveSettings(Repository, new AutonomyLimits(DailyBudget: "2M tokens"), new AutonomySwitches(), new AutonomyReviewer(), false, ["infra/**"], "Tester");
+    private void ReadyForFactory()
+    {
+        _autonomyStore.Update(Repository, held => (held ?? AutonomyRecord.Default(Repository)) with { Limits = new AutonomyLimits(DailyBudget: "2M tokens") });
+        _autonomy.SaveProtectedPaths(Repository, ["infra/**"], "Tester");
+    }
 
     [Fact]
     public void The_autonomy_button_names_the_level_and_opens_its_panel()
@@ -295,36 +301,66 @@ public sealed class FactoryMapPanelsTests : IDisposable
         limit.Input("2");
         limit.TriggerEvent("onfocusout", new FocusEventArgs());
 
-        cut.WaitForAssertion(() => Assert.Equal(2, FactoryMap.TryParse(_configurations.Open(Repository, "Tester").Live.Configuration)!.ShipBudget("checks")));
+        // It passes, so it is proposed: the pull request carries it, and no draft is kept.
+        cut.WaitForAssertion(() => Assert.Equal(2, FactoryMap.TryParse(_store.Read(Repository)!.Pending!.Configuration!)!.ShipBudget("checks")));
+        Assert.Null(_store.Read(Repository)!.Draft);
     }
 
+    /// <summary>The policy is the repository's (local ADR 0081 as amended): a switch is proposed
+    /// as a pull request to <c>.devbook/factory.json</c>, a limit after it is committed onto that
+    /// pull request, the record is never written, and the panel shows what was proposed.</summary>
     [Fact]
-    public void A_switch_and_a_limit_save_into_the_autonomy_record()
+    public void A_switch_and_a_limit_are_proposed_in_the_file_and_never_saved_in_the_record()
     {
         var cut = OpenAutonomy(RenderTab());
         PickLevel(cut, "factory");
 
         cut.WaitForElement("[data-testid='factory-switch-spec'] input").Change(false);
-        cut.WaitForAssertion(() => Assert.False(_autonomy.Get(Repository).Switches.SpecApproval));
+        cut.WaitForAssertion(() => Assert.Single(_proposals.Opened));
+        Assert.False(JsonNode.Parse(_proposals.Opened[0].Configuration)!["autonomy"]!["switches"]!["specApproval"]!.GetValue<bool>());
+        cut.WaitForAssertion(() => Assert.Contains("Proposed in pull request #41", cut.WaitForElement("[data-testid='factory-policy-note']").TextContent, StringComparison.Ordinal));
+        Assert.Contains("#41", cut.WaitForElement("[data-testid='factory-pending']").TextContent, StringComparison.Ordinal);
+        Assert.False(cut.Find("[data-testid='factory-switch-spec'] input").HasAttribute("checked"));
 
         var budget = cut.WaitForElement("[data-testid='factory-limit-daily-budget'] input");
         budget.Input("2M tokens");
         budget.TriggerEvent("onfocusout", new FocusEventArgs());
-        cut.WaitForAssertion(() => Assert.Equal("2M tokens", _autonomy.Get(Repository).Limits.DailyBudget));
+        cut.WaitForAssertion(() => Assert.Single(_proposals.Commits));
+        var committed = JsonNode.Parse(_proposals.Commits[0].Configuration)!["autonomy"]!;
+        Assert.Equal("2M tokens", committed["limits"]!["dailyBudget"]!.GetValue<string>());
+        Assert.False(committed["switches"]!["specApproval"]!.GetValue<bool>());
+        Assert.Null(committed["level"]);
+        cut.WaitForAssertion(() => Assert.Contains("Committed onto pull request #41", cut.WaitForElement("[data-testid='factory-policy-note']").TextContent, StringComparison.Ordinal));
+
+        Assert.Null(_autonomyStore.Read(Repository));
+        Assert.Null(_autonomy.Get(Repository).Limits.DailyBudget);
 
         var agents = cut.WaitForElement("[data-testid='factory-limit-agents'] input");
         agents.Input("none");
         agents.TriggerEvent("onfocusout", new FocusEventArgs());
         cut.WaitForAssertion(() => Assert.Contains("from 1 to 1000",cut.Find("[data-testid='factory-limit-agents']").TextContent, StringComparison.Ordinal));
-        Assert.Equal(AutonomyLimits.DefaultAgentsAtOnce, _autonomy.Get(Repository).Limits.AgentsAtOnce);
+        Assert.Single(_proposals.Commits);
     }
 
     [Fact]
-    public void Show_for_target_marks_a_default_branch_gate_skipped_on_a_sub_branch()
+    public void Protected_paths_save_in_the_record_and_never_reach_the_file()
     {
-        var seeded = _configurations.Open(Repository, "Tester");
-        var map = FactoryMap.TryParse(seeded.Live.Configuration)!;
-        _configurations.Save(Repository, map.SetAppliesWhen("feature", "personal-validation", FactoryMap.DefaultBranch, null), "Tester");
+        var cut = OpenAutonomy(RenderTab());
+
+        var paths = cut.WaitForElement("[data-testid='factory-protected-paths'] input");
+        paths.Input("infra/**, src/payments/**");
+        paths.TriggerEvent("onfocusout", new FocusEventArgs());
+
+        cut.WaitForAssertion(() => Assert.Equal(["infra/**", "src/payments/**"], _autonomyStore.Read(Repository)?.ProtectedPaths ?? []));
+        Assert.Empty(_proposals.Opened);
+        Assert.Empty(_proposals.Commits);
+    }
+
+    [Fact]
+    public async Task Show_for_target_marks_a_default_branch_gate_skipped_on_a_sub_branch()
+    {
+        var map = FactoryMap.TryParse(FactoryContractDefaults())!;
+        await _configurations.SaveAsync(Repository, map.SetAppliesWhen("feature", "personal-validation", FactoryMap.DefaultBranch, null), "Tester", TestContext.Current.CancellationToken);
         var cut = RenderTab();
         Assert.Equal("You", Who(cut, "feature-personal-validation"));
 
@@ -400,7 +436,7 @@ public sealed class FactoryMapPanelsTests : IDisposable
         Assert.DoesNotContain("\"ship\"", cleared.ToJson(), StringComparison.Ordinal);
     }
 
-    private string FactoryContractDefaults() => _configurations.Open(Repository, "Tester").Live.Configuration;
+    private static string FactoryContractDefaults() => Backlog.Modules.Factory.Checking.FactoryContractResources.DefaultLanes;
 
     private sealed class InMemoryAutonomyStore : IFactoryAutonomyStore
     {

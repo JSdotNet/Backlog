@@ -16,6 +16,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The proposer's double, compiled here beside the contract it answers; the Factory's
+         tests link it too. -->
+    <Compile Include="..\Shared\TestDoubles\InMemoryPullRequestProposals.cs" Link="Shared\TestDoubles\InMemoryPullRequestProposals.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The cache's minute is measured on a clock the tests move. -->
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <!-- AddRepositoriesModule() is resolved through a real container once. -->

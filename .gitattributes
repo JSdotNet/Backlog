@@ -12,3 +12,7 @@ tests/**/Fixtures/** binary
 # ours, so it diffs and normalises like any other text file.
 src/Core/Backlog.UI.Components/wwwroot/lib/** -text -diff linguist-vendored
 src/Core/Backlog.UI.Components/wwwroot/lib/**/README.md text diff -linguist-vendored
+
+# devbook's factory contract files, embedded byte for byte as delivery ships them: the
+# Factory module's hash test holds them to the release, so autocrlf must leave them alone.
+src/Modules/Factory/Backlog.Modules.Factory/Contract/*.json -text

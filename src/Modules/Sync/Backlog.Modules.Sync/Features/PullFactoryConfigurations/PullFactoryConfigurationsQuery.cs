@@ -18,6 +18,11 @@ public sealed record PullFactoryConfigurationsQuery(OwnerScope Scope, string? Si
 /// Verifies the cursor, reads one page, and mints the next cursor — in that order, for the
 /// reason <c>PullTasksQueryHandler</c> gives: the cursor is checked against the caller's own
 /// owner before the replica is touched.
+/// <para>
+/// A record of the retired <see cref="FactoryRecordKinds.Configuration"/> kind is left out of
+/// the page, whatever the replica handed back: a document stored before the lanes moved to
+/// <c>.devbook/factory.json</c> stays in place, unread. The cursor still moves past it.
+/// </para>
 /// </summary>
 public sealed class PullFactoryConfigurationsQueryHandler(IFactoryConfigurationReplica replica, ISyncCursorCodec cursors)
     : IQueryHandler<PullFactoryConfigurationsQuery, Result<PullFactoryConfigurationsResponse>>
@@ -48,7 +53,7 @@ public sealed class PullFactoryConfigurationsQueryHandler(IFactoryConfigurationR
             activity?.SetTag(SyncTelemetry.BatchSizeTag, page.Changes.Count);
 
             return new PullFactoryConfigurationsResponse(
-                page.Changes,
+                [.. page.Changes.Where(record => FactoryRecordKinds.Replicates(record.Change))],
                 cursors.Mint(query.Scope.OwnerId, page.Cursor.Continuation),
                 page.HasMore);
         }

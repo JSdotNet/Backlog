@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Backlog.Modules.Factory.Adapters.FileSystem;
 using Backlog.Modules.Factory.Adapters.Git;
 using Backlog.Modules.Factory.Sequencing;
@@ -18,6 +19,86 @@ public sealed class SequencerAdapterTests : IDisposable
     public void Dispose() => _temp.Dispose();
 
     [Fact]
+    public void A_run_kept_before_pairs_and_spent_budgets_still_loads()
+    {
+        // A run file written before delivery 1.45.0: a skipped gate's condition as a sentence,
+        // no spent, no at, no flow.
+        var store = new SequencerRunStore(() => _temp.Path);
+        store.Save(new SequencerRun
+        {
+            RunId = "run-legacy",
+            Worktree = @"D:\Repos\Example",
+            Repository = "JSdotNet/Example",
+            RepositoryAlias = "example",
+            Version = "v1",
+            Configuration = "{}",
+            Level = "assisted",
+            Ceiling = "assisted",
+            Lane = "feature",
+            Kind = "feature",
+            Current = "implement",
+        });
+        var path = Directory.GetFiles(Path.Combine(_temp.Path, SequencerRunStore.FolderName), "*.json").Single();
+        var file = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+        file.Remove("spent");
+        file.Remove("at");
+        file.Remove("flow");
+        file.Remove("reason");
+        file["skipped"] = JsonNode.Parse("""[{"step":"spec-approval","gate":"approval","condition":"target: default-branch","reason":"Not the default branch."}]""");
+        File.WriteAllText(path, file.ToJsonString());
+
+        var read = new SequencerRunStore(() => _temp.Path).Find("run-legacy")!;
+
+        Assert.Equal("implement", read.Current);
+        Assert.Null(read.At);
+        Assert.Null(read.Flow);
+        Assert.Empty(read.Spent);
+        var skipped = Assert.Single(read.Skipped);
+        Assert.Equal("approval", skipped.Gate);
+        Assert.Equal("target: default-branch", skipped.Condition!.GetValue<string>());
+    }
+
+    /// <summary>A run pinned while Backlog numbered the configuration itself kept its version as
+    /// a number: it still loads, as <c>v&lt;n&gt;</c>, and keeps the record's policy — its text
+    /// commits none — and its old <c>withReview</c> text still walks in turns.</summary>
+    [Fact]
+    public void A_run_pinned_on_a_numbered_version_still_loads_as_legacy()
+    {
+        var store = new SequencerRunStore(() => _temp.Path);
+        store.Save(new SequencerRun
+        {
+            RunId = "run-numbered",
+            Worktree = @"D:\Repos\Example",
+            Repository = "JSdotNet/Example",
+            RepositoryAlias = "example",
+            Version = "placeholder",
+            Configuration = """{"start":["update-base","scope"],"lanes":{}}""",
+            Level = "factory",
+            Ceiling = "dark",
+        });
+        var path = Directory.GetFiles(Path.Combine(_temp.Path, SequencerRunStore.FolderName), "*.json").Single();
+        var file = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+        file["version"] = 7;
+        file.Remove("configurationPath");
+        File.WriteAllText(path, file.ToJsonString());
+
+        var read = new SequencerRunStore(() => _temp.Path).Find("run-numbered")!;
+        var record = Backlog.Modules.Factory.Abstractions.AutonomyRecord.Default("example") with
+        {
+            AutoMerge = true,
+            Limits = new Backlog.Modules.Factory.Abstractions.AutonomyLimits(MergesPerDay: 9),
+        };
+
+        Assert.Equal("v7", read.Version);
+        Assert.True(read.IsLegacy);
+        Assert.Equal(".devbook/factory.json", read.ConfigurationPath);
+        Assert.Equal(record, read.WithPinnedPolicy(record));
+
+        store.Save(read);
+        Assert.Equal("v7", JsonNode.Parse(File.ReadAllText(path))!["version"]!.GetValue<string>());
+    }
+
+    [Fact]
     public void A_run_survives_a_new_store_over_the_same_folder()
     {
         var run = new SequencerRun
@@ -27,7 +108,7 @@ public sealed class SequencerAdapterTests : IDisposable
             Repository = "JSdotNet/Example",
             RepositoryAlias = "example",
             EntryId = Guid.NewGuid(),
-            Version = 2,
+            Version = "0123456789abcdef0123456789abcdef01234567",
             Configuration = """{"start":["update-base","scope"]}""",
             Level = "factory",
             Ceiling = "dark",
@@ -40,7 +121,11 @@ public sealed class SequencerAdapterTests : IDisposable
         };
         run.Passes["review"] = 2;
         run.PhaseOutcomes["phase-review"] = "clean";
-        run.Skipped.Add(new SkippedGate("spec-approval", "approval", "target: default-branch", "Not the default branch."));
+        run.Skipped.Add(new SkippedStep("spec-approval", null, "approval", new JsonObject { ["target"] = "default-branch" }, "Not the default branch."));
+        run.Skipped.Add(new SkippedStep("plan", new JsonObject { ["kinds"] = new JsonArray("create") }, null, null, "Its when does not hold."));
+        run.Spent["review"] = 1;
+        run.At = new SequencerPair("implement", "review", "sliced");
+        run.Flow = "flow-code";
         run.Informed.Add("pr-ready");
         run.Decisions["personal-validation"] = new GateDecision("approve", "Ok", "approve", null, "stand-in", "openai", "gpt-6", run.GateReachedAt.Value);
 
@@ -48,10 +133,17 @@ public sealed class SequencerAdapterTests : IDisposable
         var read = new SequencerRunStore(() => _temp.Path).Find(run.RunId)!;
 
         Assert.Equal(run.EntryId, read.EntryId);
+        Assert.Equal(run.Version, read.Version);
+        Assert.False(read.IsLegacy);
         Assert.Equal("personal-validation", read.Current);
         Assert.Equal(2, read.Passes["review"]);
         Assert.Equal("clean", read.PhaseOutcomes["phase-review"]);
-        Assert.Equal(run.Skipped, read.Skipped);
+        Assert.Equal(
+            run.Skipped.Select(passed => (passed.ToAnswer().ToJsonString(), passed.Reason)),
+            read.Skipped.Select(passed => (passed.ToAnswer().ToJsonString(), passed.Reason)));
+        Assert.Equal(1, read.Spent["review"]);
+        Assert.Equal(run.At, read.At);
+        Assert.Equal("flow-code", read.Flow);
         Assert.Equal(["pr-ready"], read.Informed);
         Assert.Equal(run.Decisions["personal-validation"], read.Decisions["personal-validation"]);
         Assert.Equal(run.GateReachedAt, read.GateReachedAt);
@@ -117,6 +209,61 @@ public sealed class SequencerAdapterTests : IDisposable
         Assert.Equal(["README.md"], await local.ReadChangedPathsAsync(_temp.Path, "main", Cancellation));
         Assert.Null(await broken.ReadChangedPathsAsync(_temp.Path, "main", Cancellation));
         Assert.Null(await local.ReadChangedPathsAsync(_temp.Path, null, Cancellation));
+    }
+
+    [Fact]
+    public async Task A_file_at_a_commit_is_gits_show_and_null_when_absent_or_unreadable()
+    {
+        const string Sha = "0123456789abcdef0123456789abcdef01234567";
+        var workspace = new GitRunWorkspace(Git(new()
+        {
+            [$"show {Sha}:.devbook/factory.json"] = new(0, "{ \"start\": [] }"),
+        }));
+
+        Assert.Equal("{ \"start\": [] }", await workspace.ReadFileAtCommitAsync(_temp.Path, Sha, ".devbook/factory.json", Cancellation));
+        Assert.Null(await workspace.ReadFileAtCommitAsync(_temp.Path, "fedcba9876543210fedcba9876543210fedcba98", ".devbook/factory.json", Cancellation));
+        Assert.Null(await workspace.ReadFileAtCommitAsync(_temp.Combine("missing"), Sha, ".devbook/factory.json", Cancellation));
+    }
+
+    /// <summary>Only an object id reaches git: a ref, an option or a range is never asked.</summary>
+    [Theory]
+    [InlineData("HEAD")]
+    [InlineData("--output=x")]
+    [InlineData("main..HEAD")]
+    [InlineData("abc")]
+    public async Task A_commit_that_is_no_object_id_is_never_passed_to_git(string commit)
+    {
+        var asked = 0;
+        var workspace = new GitRunWorkspace((_, _) =>
+        {
+            asked++;
+            return Task.FromResult(new GitOutput(0, "{}"));
+        });
+
+        Assert.Null(await workspace.ReadFileAtCommitAsync(_temp.Path, commit, ".devbook/factory.json", Cancellation));
+        Assert.Equal(0, asked);
+    }
+
+    [Theory]
+    [InlineData("https://github.com/JSdotNet/Backlog.git\n", "JSdotNet/Backlog")]
+    [InlineData("https://github.com/JSdotNet/Backlog", "JSdotNet/Backlog")]
+    [InlineData("git@github.com:JSdotNet/Backlog.git", "JSdotNet/Backlog")]
+    [InlineData("ssh://git@github.com/JSdotNet/Backlog.git", "JSdotNet/Backlog")]
+    [InlineData("git@github.com:Backlog.git", null)]
+    public async Task The_origin_remote_reads_as_owner_and_name(string url, string? expected)
+    {
+        var workspace = new GitRunWorkspace(Git(new() { ["remote get-url origin"] = new(0, url) }));
+
+        Assert.Equal(expected, await workspace.ReadOriginRepositoryAsync(_temp.Path, Cancellation));
+    }
+
+    [Fact]
+    public async Task No_origin_or_no_worktree_reads_null()
+    {
+        var workspace = new GitRunWorkspace(Git(new()));
+
+        Assert.Null(await workspace.ReadOriginRepositoryAsync(_temp.Path, Cancellation));
+        Assert.Null(await new GitRunWorkspace(Git(new() { ["remote get-url origin"] = new(0, "https://github.com/a/b") })).ReadOriginRepositoryAsync(_temp.Combine("missing"), Cancellation));
     }
 
     [Fact]

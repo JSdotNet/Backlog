@@ -2,15 +2,18 @@
 
   <!--
     The Factory's adapters (local ADR 0081 §1):
-      FileSystem/  FactoryConfigurationStore, one JSON file per repository in
-                   factory-configurations/ under the storage folder — outside git and outside
-                   every other context's store
+      FileSystem/  FactoryConfigurationStore, what this device keeps beside a repository's
+                   .devbook/factory.json — draft, pending pull request, export, last read — one
+                   JSON file per repository in factory-configurations/state/, and the earlier
+                   versioned store beside it, read-only
       FileSystem/  FactoryAutonomyStore, one JSON file per repository in factory-autonomy/
+      Git/         ClonedFactoryConfigurationFiles: .devbook/factory.json at the clone's HEAD
       GitHub/      GitHubAutonomyRepositoryFacts: the committed ceiling, required checks and
-                   branch protection read from the default branch, what a raise depends on
+                   branch protection read from the default branch, what a raise depends on;
+                   GitHubFactoryConfigurationFiles: the clone first, else the default branch's
+                   .devbook/factory.json in the same read
       Sync/        FactoryConfigurationReplication, the Factory's answer to the factory
-                   configuration exchange's port: valid versions go out, a later record from
-                   another device comes in, a draft never leaves
+                   configuration exchange's port: the autonomy record alone
       FileSystem/  SequencerRunStore, one JSON file per sequenced run in factory-runs/
       Git/         GitRunWorkspace: a run's target and default branch, its changed paths and the
                    committed ceiling, read from the worktree it works in

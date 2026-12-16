@@ -24,6 +24,11 @@ namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.FactoryConfigurations;
 /// drained, and a read-compare-write against the read's etag so an echo never
 /// replaces a later version. Nothing here reads a configuration.
 /// </para>
+/// <para>
+/// Only the autonomy record still replicates. A document of the retired configuration kind,
+/// stored before a repository's lanes moved to <c>.devbook/factory.json</c>, is left in place
+/// and out of every page (<see cref="FactoryConfigurationDocumentFactory.ToPulled"/>).
+/// </para>
 /// </summary>
 internal sealed partial class CosmosFactoryConfigurationReplica : IFactoryConfigurationReplica
 {
@@ -245,7 +250,7 @@ internal sealed partial class CosmosFactoryConfigurationReplica : IFactoryConfig
     {
         List<FactoryConfigurationChangeRecord> changes =
         [
-            .. documents.Select(FactoryConfigurationDocumentFactory.ToRecord).OfType<FactoryConfigurationChangeRecord>(),
+            .. documents.Select(FactoryConfigurationDocumentFactory.ToPulled).OfType<FactoryConfigurationChangeRecord>(),
         ];
 
         return new FactoryConfigurationReplicaPage(
