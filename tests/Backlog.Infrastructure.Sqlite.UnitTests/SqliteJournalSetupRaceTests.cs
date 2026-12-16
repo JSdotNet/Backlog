@@ -6,10 +6,9 @@ namespace Backlog.Infrastructure.Sqlite.UnitTests;
 
 /// <summary>
 /// A journalled table's triggers are set up by whichever connection first opens an
-/// unstamped file, outside any transaction, so several connections opening a fresh
-/// <c>backlog.db</c> at once all run the same <c>DROP</c> and <c>CREATE TRIGGER</c>
-/// batch (local ADR 0071 §2). None of them may fail because another created the
-/// trigger first.
+/// unstamped file, so several connections opening a fresh <c>backlog.db</c> at once all
+/// set up the same owners (local ADR 0071 §2). None of them may fail because another
+/// set an owner up first.
 /// </summary>
 [Collection(SqlitePoolClearingCollection.Name)]
 public sealed class SqliteJournalSetupRaceTests

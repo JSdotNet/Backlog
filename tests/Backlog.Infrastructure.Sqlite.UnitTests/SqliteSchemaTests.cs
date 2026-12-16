@@ -151,6 +151,60 @@ public sealed class SqliteSchemaTests : IDisposable
         Assert.Equal(0, await ScalarAsync<long>(connection, "SELECT count(*) FROM schema_stamps WHERE owner = 'broken';"));
     }
 
+    /// <summary>One transaction, so a setup that fails part-way takes back what it
+    /// did as well as leaving no stamp.</summary>
+    [Fact]
+    public async Task A_failing_setup_leaves_none_of_its_tables_behind()
+    {
+        var failing = new SqliteSchemaDefinition(
+            "broken",
+            "CREATE TABLE IF NOT EXISTS broken_runs (n INTEGER);",
+            afterColumns: ["INSERT INTO nowhere (n) VALUES (1);"]);
+
+        await Assert.ThrowsAsync<SqliteException>(() => SqliteSchema.OpenAsync(DatabasePath, failing, TestContext.Current.CancellationToken));
+
+        await using var connection = await SqliteSchema.OpenAsync(DatabasePath, NoSchema, TestContext.Current.CancellationToken);
+        Assert.Equal(0L, await ScalarAsync<long>(connection, "SELECT count(*) FROM sqlite_master WHERE name = 'broken_runs';"));
+    }
+
+    /// <summary>
+    /// A whole setup — its tables, the columns it adds, the statements after them and the
+    /// stamp — commits once.
+    /// <para>
+    /// Every repository opening a fresh <c>backlog.db</c> sets its own tables up, and so does
+    /// the bootstrap, all at once. With one commit per statement, a setup held the file's one
+    /// write lock across a stream of commits — each a sync on a slow disk — and every other
+    /// opener, polling for that lock, timed out with "database is locked" before the stream
+    /// ended.
+    /// </para>
+    /// </summary>
+    [Fact]
+    public async Task A_setup_commits_once_however_many_statements_it_runs()
+    {
+        var schema = new SqliteSchemaDefinition(
+            "several",
+            """
+            CREATE TABLE IF NOT EXISTS several_a (id TEXT PRIMARY KEY);
+            CREATE TABLE IF NOT EXISTS several_b (id TEXT PRIMARY KEY);
+            CREATE INDEX IF NOT EXISTS ix_several_b ON several_b (id);
+            """,
+            columns: [new("several_a", "added", "TEXT NULL"), new("several_b", "added", "TEXT NULL")],
+            afterColumns: ["UPDATE several_a SET added = 'x' WHERE added IS NULL;"]);
+
+        await using var connection = new SqliteConnection(SqliteSchema.ConnectionString(DatabasePath));
+        Directory.CreateDirectory(_dir);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await SqliteSchema.EnsureAsync(connection, "PRAGMA journal_mode = WAL;", TestContext.Current.CancellationToken);
+
+        var commits = 0;
+        SQLitePCL.raw.sqlite3_commit_hook(connection.Handle, _ => { commits++; return 0; }, null);
+
+        await SqliteSchema.EnsureSetUpAsync(connection, schema, TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, commits);
+        Assert.Equal(schema.Fingerprint, await ScalarAsync<string>(connection, "SELECT fingerprint FROM schema_stamps WHERE owner = 'several';"));
+    }
+
     [Fact]
     public void The_fingerprint_does_not_depend_on_the_source_file_s_line_endings()
     {

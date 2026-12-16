@@ -63,7 +63,16 @@ public static class SqliteSchema
     /// <summary>Brings a second owner's <paramref name="schema"/> up to date on a
     /// connection another owner opened — a shared table, such as the change journal's,
     /// that the opener writes beside its own. One indexed read when the stamp is
-    /// current. Call it outside any transaction: the setup's statements carry none.</summary>
+    /// current. Call it outside any transaction: the setup runs in one of its own.
+    /// <para>
+    /// One write transaction for the whole setup, not one commit per statement. Every
+    /// store opening a fresh <c>backlog.db</c> sets itself up at once, and the bootstrap
+    /// with them; a setup that committed each statement held the file's one write lock
+    /// across a stream of commits — each a sync on a slow disk — and the other openers,
+    /// which poll for that lock, ran out their busy timeout with "database is locked"
+    /// before it ended. The stamp is read again once the lock is held, so an opener that
+    /// waited while another set the same owner up finds it done and writes nothing.
+    /// </para></summary>
     public static async Task EnsureSetUpAsync(
         SqliteConnection connection,
         SqliteSchemaDefinition schema,
@@ -71,14 +80,27 @@ public static class SqliteSchema
     {
         ArgumentNullException.ThrowIfNull(schema);
 
-        if (!string.Equals(
-                await ReadStampAsync(connection, schema.Owner, cancellationToken).ConfigureAwait(false),
-                schema.Fingerprint,
-                StringComparison.Ordinal))
-        {
-            await SetUpAsync(connection, schema, cancellationToken).ConfigureAwait(false);
-        }
+        if (await IsStampedAsync(connection, null, schema, cancellationToken).ConfigureAwait(false)) return;
+
+        // Not deferred: BEGIN IMMEDIATE takes the write lock before the stamp is read
+        // again, so no other setup of this owner can land between that read and the setup.
+        await using var transaction = connection.BeginTransaction(deferred: false);
+
+        if (await IsStampedAsync(connection, transaction, schema, cancellationToken).ConfigureAwait(false)) return;
+
+        await SetUpAsync(connection, transaction, schema, cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
+
+    private static async Task<bool> IsStampedAsync(
+        SqliteConnection connection,
+        SqliteTransaction? transaction,
+        SqliteSchemaDefinition schema,
+        CancellationToken cancellationToken) =>
+        string.Equals(
+            await ReadStampAsync(connection, transaction, schema.Owner, cancellationToken).ConfigureAwait(false),
+            schema.Fingerprint,
+            StringComparison.Ordinal);
 
     /// <summary>The connection string every repository opens
     /// <paramref name="databasePath"/> with. Microsoft.Data.Sqlite keys its
@@ -92,57 +114,61 @@ public static class SqliteSchema
         }.ToString();
 
     /// <summary>Runs one batch of idempotent DDL against an open connection.</summary>
-    public static async Task EnsureAsync(SqliteConnection connection, string ddl, CancellationToken cancellationToken)
+    public static Task EnsureAsync(SqliteConnection connection, string ddl, CancellationToken cancellationToken) =>
+        EnsureAsync(connection, null, ddl, cancellationToken);
+
+    private static async Task EnsureAsync(
+        SqliteConnection connection,
+        SqliteTransaction? transaction,
+        string ddl,
+        CancellationToken cancellationToken)
     {
         await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = ddl;
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The whole of an owner's setup, every statement idempotent (local
     /// ADR 0006): the DDL, then each missing column, then the statements that need
-    /// those columns — and the stamp last, so a setup that fails halfway leaves
-    /// none and runs again on the next open.</summary>
+    /// those columns — and the stamp last, all in <paramref name="transaction"/>, so a
+    /// setup that fails halfway leaves nothing and runs again on the next open.</summary>
     private static async Task SetUpAsync(
         SqliteConnection connection,
+        SqliteTransaction transaction,
         SqliteSchemaDefinition schema,
         CancellationToken cancellationToken)
     {
-        await EnsureAsync(connection, schema.Ddl, cancellationToken).ConfigureAwait(false);
+        await EnsureAsync(connection, transaction, schema.Ddl, cancellationToken).ConfigureAwait(false);
 
         foreach (var renamed in schema.RenamedTables)
         {
-            await CopyRenamedAsync(connection, renamed, cancellationToken).ConfigureAwait(false);
+            await CopyRenamedAsync(connection, transaction, renamed, cancellationToken).ConfigureAwait(false);
         }
 
         foreach (var table in schema.Columns.GroupBy(column => column.Table, StringComparer.OrdinalIgnoreCase))
         {
-            var present = await ColumnsOfAsync(connection, table.Key, cancellationToken).ConfigureAwait(false);
+            // Read under the write lock, so no other setup adds a column between this
+            // read and the ALTER below.
+            var present = await ColumnsOfAsync(connection, transaction, table.Key, cancellationToken).ConfigureAwait(false);
 
             foreach (var column in table.Where(column => !present.Contains(column.Name)))
             {
-                try
-                {
-                    await EnsureAsync(
-                        connection,
-                        $"ALTER TABLE {column.Table} ADD COLUMN {column.Name} {column.Definition};",
-                        cancellationToken).ConfigureAwait(false);
-                }
-                catch (SqliteException ex) when (ex.Message.Contains("duplicate column name", StringComparison.OrdinalIgnoreCase))
-                {
-                    // Another connection setting up the same unstamped file added
-                    // it between the read above and this ALTER: the column is
-                    // there, which is all this step is for.
-                }
+                await EnsureAsync(
+                    connection,
+                    transaction,
+                    $"ALTER TABLE {column.Table} ADD COLUMN {column.Name} {column.Definition};",
+                    cancellationToken).ConfigureAwait(false);
             }
         }
 
         foreach (var statement in schema.AfterColumns)
         {
-            await EnsureAsync(connection, statement, cancellationToken).ConfigureAwait(false);
+            await EnsureAsync(connection, transaction, statement, cancellationToken).ConfigureAwait(false);
         }
 
         await using var stamp = connection.CreateCommand();
+        stamp.Transaction = transaction;
         stamp.CommandText = $"""
             CREATE TABLE IF NOT EXISTS {StampTable} (
                 owner       TEXT PRIMARY KEY NOT NULL,
@@ -165,11 +191,13 @@ public static class SqliteSchema
     /// stays in the file, unread: local ADR 0006 adds and never drops.</summary>
     private static async Task CopyRenamedAsync(
         SqliteConnection connection,
+        SqliteTransaction transaction,
         SqliteRenamedTable renamed,
         CancellationToken cancellationToken)
     {
         await using (var probe = connection.CreateCommand())
         {
+            probe.Transaction = transaction;
             probe.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = $name;";
             probe.Parameters.AddWithValue("$name", renamed.From);
             if (await probe.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is null) return;
@@ -178,6 +206,7 @@ public static class SqliteSchema
         var columns = string.Join(", ", renamed.Columns);
         await EnsureAsync(
             connection,
+            transaction,
             $"INSERT OR IGNORE INTO {renamed.To} ({columns}) SELECT {columns} FROM {renamed.From};",
             cancellationToken).ConfigureAwait(false);
     }
@@ -188,10 +217,12 @@ public static class SqliteSchema
     /// and every file created since this process last looked.</summary>
     private static async Task<string?> ReadStampAsync(
         SqliteConnection connection,
+        SqliteTransaction? transaction,
         string owner,
         CancellationToken cancellationToken)
     {
         await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = $"SELECT fingerprint FROM {StampTable} WHERE owner = $owner;";
         command.Parameters.AddWithValue("$owner", owner);
 
@@ -214,12 +245,14 @@ public static class SqliteSchema
     /// against it.</summary>
     private static async Task<HashSet<string>> ColumnsOfAsync(
         SqliteConnection connection,
+        SqliteTransaction transaction,
         string table,
         CancellationToken cancellationToken)
     {
         var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         await using var probe = connection.CreateCommand();
+        probe.Transaction = transaction;
         probe.CommandText = $"PRAGMA table_info({table});";
         await using var reader = await probe.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         var nameOrdinal = reader.GetOrdinal("name");
