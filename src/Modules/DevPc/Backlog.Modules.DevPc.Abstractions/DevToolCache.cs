@@ -6,21 +6,10 @@ using System.Linq;
 namespace Backlog.Modules.DevPc.Abstractions;
 
 /// <summary>
-/// One version of a plugin sitting in Claude's plugin cache.
-///
-/// <para>Claude installs a marketplace plugin by cloning it into
-/// <c>~/.claude/plugins/cache/&lt;marketplace&gt;/&lt;plugin&gt;/&lt;version&gt;/</c>
-/// and pointing the install at that folder. An update writes the next version
-/// beside the last one and moves the pointer; nothing ever removes the folder it
-/// moved off. So the cache grows one folder per version ever installed, and a
-/// project-scoped install made months ago still points at the folder it was made
-/// against — which is how a machine that says 1.0.1 everywhere keeps running 1.0.0
-/// in one repository.</para>
-///
-/// <para><see cref="Installs"/> is how many installs, at any scope, point at this
-/// folder. Zero is a folder nothing loads any more and the one this pane offers to
-/// delete; anything else is a folder deleting would break an install, and the fix
-/// for an old version that is still in use is an update, not a delete.</para>
+/// One version of a plugin sitting in Claude's plugin cache,
+/// <c>~/.claude/plugins/cache/&lt;marketplace&gt;/&lt;plugin&gt;/&lt;version&gt;/</c>, which an
+/// update never removes. <see cref="Installs"/> is how many installs, at any scope, point at it;
+/// zero is stale (.devbook/domain/dev-pc-management/requirements.md#requirement-the-stale-cache-figure-counts-what-nothing-loads).
 /// </summary>
 public sealed record DevToolCachedVersion(string Version, string Path, int Installs)
 {

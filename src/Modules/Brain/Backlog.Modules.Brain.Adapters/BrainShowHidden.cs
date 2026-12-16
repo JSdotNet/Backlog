@@ -3,22 +3,10 @@ using Backlog.Modules.Brain.Abstractions;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>
-/// Answers the Brain's <see cref="IBrainShowHidden"/> from the device's
-/// <see cref="ShellNavigationStore"/>, under its <c>brainHiddenShown</c> key: per
-/// device and never synced, never in the Brain folder (local ADR 0026 §2), on the
-/// footing of show archived (<see cref="ShowArchivedRepositories"/>).
-/// <para>
-/// Read from the store on every access rather than held, so a pane the Router
-/// built afresh reads the choice as it was left. <see cref="Changed"/> fires only
-/// when the choice moves, not on every write of the store, which also saves the
-/// scope and the view on every press.
-/// </para>
-/// <para>
-/// A host that composed no such store still resolves the port: the choice is then
-/// held for the life of this instance and forgotten on restart.
-/// </para>
-/// </summary>
+/// <summary>Answers <see cref="IBrainShowHidden"/> from the device's <see cref="ShellNavigationStore"/>, key <c>brainHiddenShown</c>, as show archived does
+/// (<see cref="ShowArchivedRepositories"/>; local ADR 0026 §2). <see cref="Changed"/> fires only when the choice moves, not on every write of the store.</summary>
+/// <remarks>Read from the store on every access, so a pane the Router built afresh reads the choice as it was left.
+/// A host that composed no store still resolves the port: the choice is then held for the life of this instance.</remarks>
 public sealed class BrainShowHidden : IBrainShowHidden, IDisposable
 {
     private readonly ShellNavigationStore? _store;

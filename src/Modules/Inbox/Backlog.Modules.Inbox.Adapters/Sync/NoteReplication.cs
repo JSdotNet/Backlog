@@ -7,17 +7,10 @@ using Backlog.Modules.Sync.Abstractions.Services;
 namespace Backlog.Modules.Inbox.Adapters.Sync;
 
 /// <summary>
-/// The Inbox's answer to <see cref="INoteReplication"/> (local ADR 0078): a capture or a note
-/// document mapped to the Inbox's own shapes and handed to its intake, note and outbox ports,
-/// whose rules decide what is taken. Each of the three is optional, as it was to the exchange
-/// before: a head that keeps no inbox store composes none, and its documents are answered
-/// <see cref="NoteIntakeOutcome.NotKept"/> and stay on the replica.
-/// <para>
-/// A document the Inbox refuses — its aggregate throws <see cref="FormatException"/> or
-/// <see cref="ArgumentException"/> on a value it does not take — is answered
-/// <see cref="NoteIntakeOutcome.Unreadable"/> with the refusal, never thrown on, so the
-/// exchange skips it and applies the rest of the page.
-/// </para>
+/// The Inbox's answer to <see cref="INoteReplication"/> (local ADR 0078): a capture or note document mapped to the
+/// Inbox's shapes and handed to its intake, note and outbox ports. Each port is optional; without one a document is
+/// answered <see cref="NoteIntakeOutcome.NotKept"/>. A document the aggregate refuses (<see cref="FormatException"/>,
+/// <see cref="ArgumentException"/>) is answered <see cref="NoteIntakeOutcome.Unreadable"/>, so the page goes on.
 /// </summary>
 public sealed class NoteReplication(
     IInboxIntake? intake = null,
@@ -102,19 +95,11 @@ public sealed class NoteReplication(
         InboxIntakeOutcome.Ignored => new(NoteIntakeOutcome.Ignored),
     };
 
-    /// <summary>The capture as the Inbox wants it: the document's id, title,
-    /// source, stamps, body, tags, person and the files it names, and nothing
-    /// else of the task shape around them. The files travel as metadata; the
-    /// intake fetches their bytes itself and records a fetch that fails on the
-    /// item rather than throwing, so a file can never be why a page stalls. The tombstone stamp travels as <c>WithdrawnAt</c>; a source
-    /// the service did not record is filed as unknown rather than dropped.
-    /// <para>
-    /// The service writes the capture's person among the document's tags as
-    /// <c>@name</c> — the task shape has no field for one — and refuses any other
-    /// tag carrying the sigil, so the first such tag is the person and the rest
-    /// are tags. A second one cannot come from the service, and is dropped
-    /// here rather than stored as a tag.
-    /// </para></summary>
+    /// <summary>The capture as the Inbox wants it: the document's id, title, source, stamps, body, tags, person and
+    /// the files it names (metadata only; the intake fetches them). The tombstone stamp travels as <c>WithdrawnAt</c>;
+    /// a source the service did not record is filed as unknown. The service writes the person among the tags as
+    /// <c>@name</c> and refuses any other such tag, so the first is the person and any further one is dropped
+    /// (.devbook/domain/inbox/domain.invariants.md#invariant-the-captures-person-travels-as-its-one-name-tag).</summary>
     private static InboxCaptureDto ToCapture(TaskChange change)
     {
         var tags = change.Task.Tags ?? [];

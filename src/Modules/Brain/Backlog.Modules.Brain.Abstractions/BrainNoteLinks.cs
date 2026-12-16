@@ -21,38 +21,11 @@ public enum BrainLinkField
 /// refused.</summary>
 public sealed record BrainLinkEdit(BrainLinkOutcome Outcome, string? Text, string? Error);
 
-/// <summary>
-/// The one edit the app makes to a note already in the Brain: one value appended
-/// to the <c>tasks</c> list of its top <c>meta</c> block
-/// (<c>.devbook/domain/brain/domain.invariants.md#cross-linking</c>, local ADR
-/// 0052). It is where the three Cross-Linking invariants are kept:
-/// <list type="bullet">
-/// <item><b>Only the tasks list changes.</b> The text is cut into lines with their own
-/// line endings, and only the list's line — or one new line, an item after the
-/// last item of a block list, or the field as the last line of the block — is
-/// changed; every other line, ending and byte is put back as it was read. A flow
-/// list (<c>[a, b]</c>) stays one and a block list (<c>- a</c>) stays one; a bare
-/// <c>tasks:</c> with no items has no style yet and becomes a flow list. The
-/// Brain's index reads both styles back (<c>BlockListFields</c> on
-/// <c>BrainCorpusProfile</c>, <c>readBlockLists</c> in
-/// <c>tools/devbook/brain.mjs</c>).</item>
-/// <item><b>A present value is not added again.</b> A value the list holds — a task
-/// id in any case — answers
-/// <see cref="BrainLinkOutcome.AlreadyPresent"/> and the text unchanged.</item>
-/// <item><b>An unparsable block is not written.</b> No title heading, no <c>meta</c>
-/// block under it, a block never closed, a line that is neither a field, a list
-/// item nor a comment, the field named twice, a value that is not a list, or a
-/// flow list not closed on its line is refused with the reason, and no text is
-/// made. This is stricter than the devbook parse, which skips a line it cannot
-/// read: an edit into a block the app cannot read whole could land anywhere, so
-/// the person repairs the block first (local ADR 0052 §4).</item>
-/// </list>
-/// <para>The top block is found the way the devbook parse finds a file's block
-/// (<c>DevbookMarkdown.Parse</c> in <c>Backlog.Modules.Devbook</c>): the
-/// block after the first level-1 heading outside a fence, past blank lines, with
-/// JavaScript's whitespace. This project references nothing, so the rules are
-/// spelt out here, as <see cref="BrainNoteText"/> spells its own.</para>
-/// </summary>
+/// <summary>The one edit the app makes to a note already in the Brain: one value appended to the <c>tasks</c> list of its top <c>meta</c> block,
+/// in the list's own flow or block style (a bare <c>tasks:</c> becomes a flow list), or a refusal with its reason.</summary>
+/// <remarks>Keeps .devbook/domain/brain/domain.invariants.md#cross-linking (local ADR 0052). Stricter than the devbook parse, which skips a line it cannot read:
+/// an edit into a block the app cannot read whole could land anywhere. The top block is found as <c>DevbookMarkdown.Parse</c> finds one;
+/// this project references nothing, so those rules are spelt out here.</remarks>
 public static partial class BrainNoteLinks
 {
     /// <summary>

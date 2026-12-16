@@ -3,21 +3,10 @@ using Backlog.SharedKernel.Handlers;
 namespace Backlog.Modules.Inbox.Features.RenameRepository;
 
 /// <summary>
-/// Re-points every item assigned to a repository by its old <c>owner/name</c> at
-/// the new one, after the repository was renamed on GitHub and the registry
-/// followed. Registry ids, as <c>AssignRepositories</c> takes them; nothing here
-/// resolves a name.
-/// <para>
-/// Only the assignment moves. An item's routing record is where it <em>went</em>,
-/// written once and never edited — the domain says so — and a repository being
-/// called something else now does not change where the item went then.
-/// </para>
-/// <para>
-/// Idempotent: after one run no item names the old id, so a second run is a pure
-/// read. Items of every status are covered, archived included, for the same
-/// reason the tag picker reads them all — an archived item is still one a
-/// reader can open, and its chip should read the current name.
-/// </para>
+/// Re-points every item assigned to a repository by its former <c>owner/name</c> at the new one, after a rename
+/// on GitHub the registry followed. Registry ids, as <c>AssignRepositories</c> takes them. Only the assignment
+/// moves; the routing record is never edited (.devbook/domain/inbox/domain.invariants.md#invariant-one-routing-target).
+/// Idempotent, and items of every status are covered, archived included, so every chip reads the current name.
 /// </summary>
 public sealed record RenameRepositoryCommand(string OldId, string NewId)
 {

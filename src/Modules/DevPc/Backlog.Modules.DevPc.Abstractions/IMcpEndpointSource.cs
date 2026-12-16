@@ -1,37 +1,13 @@
 namespace Backlog.Modules.DevPc.Abstractions;
 
 /// <summary>
-/// This machine's own MCP server, as far as a catalog row and the Settings
-/// screen's MCP server page need to know it.
-///
-/// <para>A port rather than a reference to the worker, for the reason every other
-/// port in this project is one: the worker lives in the desktop head, which no
-/// test project references and no other host has. What a row needs is two facts
-/// and a way to be told they changed — which port the server is configured on,
-/// and why nothing is listening when nothing is — plus the escape hatch's token,
-/// where one is switched on. Whether there is a server at all is not a question: it is always
-/// on while the desktop app runs. None of those needs a
-/// <c>Microsoft.Extensions.Hosting</c> reference to say, so this project takes no
-/// new dependency for it.</para>
-///
-/// <para><see cref="Port"/> is the configured port and not a bound one, which is
-/// the distinction that matters: it is what a registration is written from, and
-/// it is answerable whether or not the server ever bound it. Writing a
-/// registration only from a bound port would make registering the server require
-/// it to already be running.</para>
-///
-/// <para>The Settings page is what the rest is for: <see cref="IsListening"/> and
-/// <see cref="Endpoint"/> say whether the listener holds its port and where — the
-/// question a person asks when a client reports the connection refused — and
-/// <see cref="SetPort"/> and <see cref="Retry"/> are the two things that page can
-/// do about it. A catalog row reads none of them: it registers from
-/// <see cref="Port"/>, and its note is <see cref="Unavailable"/>. An earlier
-/// <c>Endpoint</c> and <c>IsListening</c> were taken out because nothing read
-/// them; they are back because the page does. The address is never built here or
-/// in the page from scratch — the worker builds <see cref="Endpoint"/> with the
-/// same helper a registration is written with, so the two cannot move
-/// apart.</para>
+/// This machine's own MCP server (local ADR 0012 §1), as far as a catalog row and the Settings
+/// screen's MCP server page need to know it. A catalog row registers from <see cref="Port"/> and
+/// notes <see cref="Unavailable"/>; the rest is the Settings page's.
 /// </summary>
+/// <remarks>A port because the worker lives in the desktop head, which no test project references.
+/// The worker builds <see cref="Endpoint"/> with the helper a registration is written with, so the
+/// two cannot move apart.</remarks>
 public interface IMcpEndpointSource
 {
     /// <summary>The configured port, which is not the same thing as a bound one.

@@ -4,67 +4,10 @@ using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Brain.Abstractions;
 
-/// <summary>
-/// The Brain's own convention: which areas it has (local ADR 0026 §2). Each area
-/// is one top folder of the Brain and one tab of the pane, and the areas come in
-/// two groups.
-///
-/// <list type="number">
-/// <item><b>Declared areas first</b>, in the order the <c>CONVENTIONS.md</c> at
-/// the Brain's root writes them under a heading named <c>Areas</c>, at any level —
-/// or the PARA set (<see cref="Para"/>) when it declares none or there is no file.
-/// A declared area stays an area while its folder is empty or missing, so a
-/// capture always has a target.</item>
-/// <item><b>Discovered areas after them</b>: every other top folder that is one
-/// plain segment (<see cref="IsAreaFolder"/>) and holds a <c>.md</c> note at any
-/// depth outside its dot sub-folders, ordered by folder name, ordinal and
-/// case-insensitive, named after the folder (<see cref="NameFor"/>), with no
-/// <c>Holds</c>.</item>
-/// </list>
-///
-/// <para>A folder the same file lists under a heading named <c>Ignore</c> is never
-/// an area, even when <c>Areas</c> declares it; nor is a dot-folder. Markdown at
-/// the Brain's root belongs to no area. Both sections take a table whose columns
-/// include <c>Folder</c> — <c>Areas</c> also reads <c>Area</c> or <c>Name</c>,
-/// <c>Holds</c> and <c>Order</c>, the shape the template <b>Create conventions</b>
-/// writes (<c>BrainConventionTemplate</c>) — or a list:</para>
-///
-/// <code>
-/// ## Areas
-///
-/// | Area     | Folder   |
-/// |----------|----------|
-/// | Inbox    | _inbox   |
-/// | Projects | projects |
-///
-/// - Inbox — `_inbox`
-/// - `projects`
-/// - people
-///
-/// ## Ignore
-///
-/// - `_templates`
-/// </code>
-///
-/// <para>A list item names its folder in backticks, or is the folder when it has
-/// no backticks; the text before the backticks, without its dash, is the area's
-/// name. An area with no name is named after its folder. The order is the order
-/// written, unless a table's <c>Order</c> column numbers the rows. A folder that
-/// is not one plain segment — a path, <c>..</c>, a dot-folder — is skipped, and
-/// so is a folder listed twice, whatever its case.</para>
-///
-/// <para>Finding the discovered areas lists folders and file names and never
-/// opens a file, so a OneDrive placeholder counts by its name and is not
-/// downloaded. <see cref="Hidden(string?)"/> answers the folders <b>Show hidden</b>
-/// brings back as tabs — the ignored ones and the dot-folders — which stay out of
-/// every area, search and the database.</para>
-///
-/// <para>This is the one reader of the file in the app: the database builder, the
-/// Brain folder source and <b>Create conventions</b> all ask it.
-/// <c>tools/devbook/brain.mjs</c> reads the same file and the same folders the
-/// same way for the Node writer, and <c>DevbookBuilderParityTests</c> holds the
-/// two together on a Brain fixture.</para>
-/// </summary>
+/// <summary>The Brain's own convention: its areas, declared in <c>CONVENTIONS.md</c> then discovered, its ignored and hidden folders, and its tabs.</summary>
+/// <remarks>Syntax: .devbook/domain/brain/domain.md#para-category; rules: .devbook/domain/brain/domain.invariants.md#knowledge-note; local ADR 0026 §2.
+/// Discovery lists folder and file names and never opens a file, so a OneDrive placeholder is not downloaded. The one reader of the file in the app:
+/// <c>tools/devbook/brain.mjs</c> reads it the same way for the Node writer, and <c>DevbookBuilderParityTests</c> holds the two together.</remarks>
 public static partial class BrainConventions
 {
     /// <summary>
@@ -188,21 +131,10 @@ public static partial class BrainConventions
         return Resolve(Declared(markdown), IgnoredOrDefault(markdown), TopFolders(brainRoot), folder => HoldsNote(System.IO.Path.Combine(brainRoot, folder)));
     }
 
-    /// <summary>
-    /// The areas, from what <see cref="Read"/> finds on disk: <paramref name="declared"/>
-    /// (or the PARA set when it is empty) in their order, then every folder of
-    /// <paramref name="topFolders"/> that can be an area, is neither declared nor
-    /// ignored, and <paramref name="holdsNote"/> — by folder name, ordinal and
-    /// case-insensitive, named after the folder. A folder in
-    /// <paramref name="ignored"/> is never an area, declared or not, so ignoring
-    /// every declared area leaves none rather than bringing the PARA set back.
-    /// Folders compare case-insensitively throughout, and only a discovered
-    /// candidate is ever probed. A declared area whose folder is missing takes a
-    /// top folder that reads the same — case aside, and the <c>_</c> or <c>-</c> at
-    /// either end (<see cref="SameArea"/>) — so <c>_archive</c> on disk is the
-    /// PARA Archive, not a second Archive tab. Orders run from 1. Nothing declared,
-    /// ignored or discovered answers <see cref="Para"/> itself.
-    /// </summary>
+    /// <summary>The areas, from what <see cref="Read"/> finds on disk: <paramref name="declared"/> (or the PARA set when it is empty) in their order,
+    /// then each folder of <paramref name="topFolders"/> that can be an area, is neither declared nor in <paramref name="ignored"/>, and <paramref name="holdsNote"/>.
+    /// Ignoring every declared area leaves none rather than the PARA set. Orders run from 1; nothing declared, ignored or discovered answers <see cref="Para"/> itself.</summary>
+    /// <remarks>Rules: .devbook/domain/brain/domain.invariants.md#knowledge-note (<see cref="SameArea"/> keeps one area folder one tab). Only a discovered candidate is ever probed.</remarks>
     public static IReadOnlyList<BrainArea> Resolve(
         IReadOnlyList<BrainArea> declared,
         IReadOnlyCollection<string> ignored,
@@ -528,23 +460,11 @@ public static partial class BrainConventions
         };
     }
 
-    /// <summary>
-    /// The tabs over <paramref name="areas"/> (local ADR 0076 §2 and §3):
-    /// <list type="bullet">
-    /// <item>a lens folder is no tab. Each of its first-level folders that names
-    /// an area's folder (<see cref="SameArea"/>) merges into that area's tab —
-    /// <c>Work/projects</c> into Projects — and the rest of it lists under the
-    /// Areas tab, as a group named after the lens folder. A Brain with no Areas
-    /// tab keeps the lens folder as a tab of its own, so no note goes
-    /// unlisted.</item>
-    /// <item>an area whose folder names a collection — <c>people</c> for People,
-    /// <c>journal</c> for Journal — is that collection's folder rather than a tab
-    /// of its own, so one kind is one tab.</item>
-    /// </list>
-    /// Collections follow the areas, in their declared order. Orders run from 1.
-    /// </summary>
-    /// <param name="subfolders">The first-level folders of a top folder, by its
-    /// name.</param>
+    /// <summary>The tabs over <paramref name="areas"/>: a lens folder is no tab, and an area whose folder names a collection is that collection's folder.
+    /// Collections follow the areas, in their declared order. Orders run from 1.</summary>
+    /// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-a-lens-folder-is-no-tab, local ADR 0076 §2 and §3.
+    /// A Brain with no Areas tab keeps a lens folder as a tab of its own, so no note goes unlisted.</remarks>
+    /// <param name="subfolders">The first-level folders of a top folder, by its name.</param>
     public static BrainLayout Arrange(
         IReadOnlyList<BrainArea> areas,
         IReadOnlyList<BrainLensFolder> lens,

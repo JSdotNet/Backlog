@@ -1,20 +1,10 @@
 namespace Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 
 /// <summary>
-/// An inbox item as anything outside the module sees it: what was captured and
-/// what has been decided about it, not what it can do.
-/// <para>
-/// <paramref name="KindSlug"/> rides beside <paramref name="Kind"/> for the one
-/// case where the two disagree: a slug this build has no member for parses to
-/// <see cref="ContentKind.Text"/> and the pane shows the slug's own word instead
-/// of "Text", so a capture from a newer client is labelled rather than mislabelled.
-/// </para>
-/// <para>
-/// The two sync bookkeeping fields on the aggregate — whether the id is a replica
-/// capture's and whether an acknowledgement is waiting to be pushed — are
-/// deliberately absent. Neither is a fact about the capture; both are the outbox's
-/// business, and the outbox has its own port.
-/// </para>
+/// An inbox item as anything outside the module sees it: what was captured and what has been decided about it.
+/// <paramref name="KindSlug"/> rides beside <paramref name="Kind"/> so a slug this build has no member for, parsed to
+/// <see cref="ContentKind.Text"/>, is still labelled by its own word. The aggregate's sync bookkeeping is
+/// deliberately absent: it is the outbox's business, behind its own port.
 /// </summary>
 public sealed record InboxItemDto(
     Guid Id,

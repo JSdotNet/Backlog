@@ -1,17 +1,11 @@
 namespace Backlog.Modules.DevPc.Abstractions;
 
 /// <summary>
-/// How this machine last had the system tools pane drawn: the tab it was on and the
-/// host filter. Choices about the view, not the catalog, so they are kept per device
-/// and never synced — the same footing as the roadmap's Hours switch (local ADR 0019,
-/// §4), answered by the host over its per-device settings file.
-/// <para>
-/// A port on this module's own surface because a module may not reference
-/// infrastructure (<c>ModuleBoundaryTests.A_module_never_references_infrastructure</c>).
-/// The pane resolves it optionally: a host that composes none holds both choices for
-/// the life of the pane and opens on the defaults next time.
-/// </para>
+/// How this machine last had the system tools pane drawn: the tab it was on and the host filter
+/// (.devbook/domain/dev-pc-management/requirements.md#requirement-the-tab-and-the-host-filter-are-remembered-on-this-machine),
+/// kept per device and never synced, as the roadmap's Hours switch is (local ADR 0019 §4).
 /// </summary>
+/// <remarks>Optional: a host that composes none holds both choices for the life of the pane.</remarks>
 public interface IToolsViewPreferences
 {
     /// <summary>The tab the pane was last on, by its id — <c>overview</c>, <c>plugins</c>,

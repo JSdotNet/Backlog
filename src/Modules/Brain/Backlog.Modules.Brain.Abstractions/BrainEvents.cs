@@ -3,15 +3,10 @@ using System.Text.RegularExpressions;
 
 namespace Backlog.Modules.Brain.Abstractions;
 
-/// <summary>
-/// A conference note as the Events view reads it
-/// (<c>.devbook/domain/brain/domain.md#conference-note</c>): the picker's and the
-/// header's source, never a slot itself.
-/// </summary>
+/// <summary>A conference note as the Events view reads it (<c>.devbook/domain/brain/domain.md#conference-note</c>): the picker's and the header's source, never a slot itself.</summary>
 /// <param name="Path">Its path from the Brain's root, with <c>/</c>.</param>
 /// <param name="Title">Its title, as the clarify queue titles a row.</param>
-/// <param name="Slug">Its <c>event</c>, else its file name without <c>.md</c>, as
-/// <see cref="BrainEvents.SlugOf"/> reads it.</param>
+/// <param name="Slug">Its <c>event</c>, else its file name without <c>.md</c>, as <see cref="BrainEvents.SlugOf"/> reads it.</param>
 /// <param name="Start">Its <c>start</c> as <c>YYYY-MM-DD</c>; null for none that reads.</param>
 /// <param name="End">Its <c>end</c> as <c>YYYY-MM-DD</c>; null for none that reads.</param>
 /// <param name="Location">Its <c>location</c>, on one line; null for none.</param>
@@ -50,11 +45,7 @@ public enum BrainSessionChip
     WatchLater,
 }
 
-/// <summary>
-/// A conference session as the Events view shows it
-/// (<c>.devbook/domain/brain/domain.md#conference-session</c>). Everything here is
-/// read from the note; nothing is kept anywhere else.
-/// </summary>
+/// <summary>A conference session as the Events view shows it (<c>.devbook/domain/brain/domain.md#conference-session</c>), read from the note alone.</summary>
 /// <param name="Path">Its path from the Brain's root, with <c>/</c>.</param>
 /// <param name="Title">Its title, as the clarify queue titles a row.</param>
 /// <param name="Event">The slug its <c>event</c> names (<see cref="BrainEvents.SlugOf"/>); null for none.</param>
@@ -65,13 +56,10 @@ public enum BrainSessionChip
 /// <param name="WatchLater">Whether its <c>status</c> is <c>watch-later</c>.</param>
 /// <param name="Life">Its life; null for none.</param>
 /// <param name="Hidden">Whether it sits under a deeper ignored folder.</param>
-/// <param name="Notes">Its <c>## Notes</c> section as written, without the blank
-/// lines around it; empty for none.</param>
+/// <param name="Notes">Its <c>## Notes</c> section as written, without the blank lines around it; empty for none.</param>
 /// <param name="Photos">The images of its <c>## Slide photos</c> section, in order.</param>
-/// <param name="Recording">The first link of its <c>## Slides and links</c> section
-/// whose text starts with <i>Recording</i>, when it is an http(s) URL; else null.</param>
-/// <param name="SessionPage">The link there named <i>Session page</i>, when it is an
-/// http(s) URL; else null.</param>
+/// <param name="Recording">The first link of its <c>## Slides and links</c> section whose text starts with <i>Recording</i>, when it is an http(s) URL; else null.</param>
+/// <param name="SessionPage">The link there named <i>Session page</i>, when it is an http(s) URL; else null.</param>
 public sealed record BrainConferenceSession(
     string Path,
     string Title,

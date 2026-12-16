@@ -7,18 +7,10 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Brain.UI;
 
-/// <summary>
-/// The Brain as a mode of the Devbook pane (local ADR 0040 §2): the Brain conforms
-/// to the extension point Devbook publishes, and Devbook draws the pane around it.
-/// The note panel, Capture, Show hidden, the status bodies, the From your Brain box
-/// and the Brain's atlas are drawn here, with the markup and test ids they had on
-/// the pane.
-/// <para>
-/// The optional Brain ports are resolved on every ask rather than injected, as the
-/// pane resolved them: a host that composes no writer offers no Capture, one with
-/// no Show hidden draws no switch. Every one of them is a singleton.
-/// </para>
-/// </summary>
+/// <summary>The Brain as a mode of the Devbook pane (local ADR 0040 §2): Devbook draws the pane, and this draws the note panel, Capture, Show hidden,
+/// the status bodies, the From your Brain box and the Brain's atlas.</summary>
+/// <remarks>The optional Brain ports, all singletons, are resolved on every ask rather than injected: a host that composes no writer offers no Capture,
+/// one with no Show hidden draws no switch.</remarks>
 internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalSource source) : IDevbookPaneMode
 {
     public IDevbookPersonalSource Source { get; } = source ?? throw new ArgumentNullException(nameof(source));
@@ -196,20 +188,10 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
 
     private IBrainJournal? Journal => services.GetService<IBrainJournal>();
 
-    /// <summary>
-    /// Six tabs are drawn whole, with no chapter tree beside them: the Books
-    /// collection as the shelf (local ADR 0076 §6), the Meetings collection as the
-    /// Meetings view (<c>.devbook/domain/brain/features.md#meetings</c>), the People
-    /// collection as the People view (<c>.devbook/domain/brain/features.md#people</c>), the
-    /// Events collection as the Events view (<c>.devbook/domain/brain/features.md#events</c>), the Journal collection as the
-    /// journal with its days list (local ADR 0076 §7), and the inbox area as a
-    /// clarify queue (local ADR 0054, ADR 0076 §5) — the area tab that reads as
-    /// the inbox the way <see cref="BrainNoteText.InboxArea"/> picks it: named
-    /// Inbox, whatever folder <c>CONVENTIONS.md</c> declares it under, or in an
-    /// <c>_inbox</c> or <c>inbox</c> folder. Each only where the host composed its
-    /// port; every other tab is the chapter tree and the note. Asked on every
-    /// render: a name compare, no disk walk.
-    /// </summary>
+    /// <summary>Whether <paramref name="tab"/> is drawn whole, with no chapter tree: the Books shelf (local ADR 0076 §6), the Meetings, People and Events views
+    /// (<c>.devbook/domain/brain/features.md#collections</c>), the journal (local ADR 0076 §7), and the inbox area as a clarify queue (local ADR 0076 §5),
+    /// that area picked as <see cref="BrainNoteText.InboxArea"/> picks it. Each only where the host composed its port.</summary>
+    /// <remarks>Asked on every render: a name compare, no disk walk.</remarks>
     public bool DrawsWholeTab(DevbookTab tab) => IsShelf(tab) || IsMeetings(tab) || IsPeople(tab) || IsEvents(tab) || IsJournal(tab) || IsInboxQueue(tab);
 
     private bool IsEvents(DevbookTab? tab) =>

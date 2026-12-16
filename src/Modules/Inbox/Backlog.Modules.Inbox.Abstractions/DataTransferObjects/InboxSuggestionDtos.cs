@@ -16,21 +16,11 @@ public enum InboxSuggestionKind
 }
 
 /// <summary>
-/// One thing Classification proposes for an item, which nothing applies until
-/// the reader accepts it.
-/// <para>
-/// <see cref="Key"/> is what the reader turns down when they reject it —
-/// <c>tag:sync</c>, <c>repository:owner/name</c>, <c>destination:tasks</c> — and
-/// what keeps it from being offered for the same item again.
-/// <see cref="Reason"/> says, in a sentence, why it was proposed, so a chip is
-/// never a guess the reader has to take on trust.
-/// </para>
-/// <para>
-/// <see cref="UnavailableReason"/> is set on a suggestion that can be read and
-/// rejected but not accepted, because the act it would take is not built: a
-/// suggestion to keep the item as knowledge, today. It is still offered, because
-/// unavailability never hides a decision; it says why it cannot be taken.
-/// </para>
+/// One thing Classification proposes for an item, which nothing applies until the reader accepts it
+/// (.devbook/domain/inbox/domain.md#classification). <see cref="Key"/> is what a rejection records —
+/// <c>tag:sync</c>, <c>repository:owner/name</c>, <c>destination:tasks</c> — and <see cref="Reason"/> says why it was
+/// proposed. <see cref="UnavailableReason"/> is set on one that can be read and rejected but not accepted
+/// (.devbook/domain/inbox/requirements.md#requirement-a-suggestion-that-cannot-be-taken-says-why).
 /// </summary>
 public sealed record InboxSuggestionDto(
     string Key,

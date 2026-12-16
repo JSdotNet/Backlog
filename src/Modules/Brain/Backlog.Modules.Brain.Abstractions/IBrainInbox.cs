@@ -1,20 +1,8 @@
 namespace Backlog.Modules.Brain.Abstractions;
 
-/// <summary>
-/// The Brain's inbox area as a clarify queue
-/// (<c>.devbook/domain/brain/features.md#clarify-queue</c>, local ADR 0054, ADR 0076
-/// §5): the notes waiting in it, and the three moves a clarify decision makes with
-/// one — filed at a home, added to today's journal, or set aside as processed. Each
-/// move ends the same way tend-brain ends one: the original is stamped
-/// <c>filed: YYYY-MM-DD</c> and moved, words unchanged, to
-/// <see cref="BrainInboxNotes.ProcessedFolder"/>.
-/// <para>
-/// A Brain that is not set up, a note that is not in the inbox area, a home that is
-/// not one of the Brain's areas or a folder below one, or a file that cannot be
-/// written is answered as a refusal in words, never thrown. A host that composes
-/// none keeps the inbox tab a folder of notes like any other.
-/// </para>
-/// </summary>
+/// <summary>The Brain's inbox area as a clarify queue: the notes waiting in it, and the three moves a clarify decision makes with one, each ending
+/// with the original stamped <c>filed: YYYY-MM-DD</c> and moved to <see cref="BrainInboxNotes.ProcessedFolder"/>. A refusal is answered in words, never thrown.</summary>
+/// <remarks>Rule: .devbook/domain/brain/features.md#clarify-queue, local ADR 0054, local ADR 0076 §5. A host that composes none keeps the inbox tab a folder of notes.</remarks>
 public interface IBrainInbox
 {
     /// <summary>The notes in the inbox area, its subfolders included, dot-folders

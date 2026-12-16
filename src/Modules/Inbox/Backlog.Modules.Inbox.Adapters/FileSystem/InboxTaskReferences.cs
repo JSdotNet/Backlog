@@ -9,29 +9,11 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 namespace Backlog.Modules.Inbox.Adapters.FileSystem;
 
 /// <summary>
-/// Answers the Inbox's <see cref="IInboxTaskReferences"/> port over Work's
-/// published <see cref="ITaskItems"/>: each task by what an inbox item's text
-/// could name it with, and where it came from — the join the Inbox's relations
-/// and its batch proposal both read, kept here so no Inbox source names Tasks.
-/// <para>
-/// Here beside <see cref="InboxBacklogTagSource"/> and for its reason: the Inbox
-/// may not see Tasks, and this adapter may see both. The translation it makes
-/// is from projections to links. A projection is <c>(repository, external id,
-/// target type)</c> — Tasks keeps it as data so the module need not know what
-/// GitHub is — and for an <c>issue</c> or a <c>pull-request</c> on an
-/// <c>owner/name</c> repository the external id is the number, so the link is
-/// the one GitHub gives it. The source link is the <c>Source:</c> line
-/// <see cref="InboxBacklogTarget.Compose"/> writes under a routed item's notes.
-/// A session projection is not a link anyone writes, and is left out.
-/// </para>
-/// <para>
-/// Two reads, one translation. <see cref="OpenTasksAsync"/> leaves out done and
-/// archived work, which nothing waits on; <see cref="AllTasksAsync"/> leaves out
-/// only archived work, which the backlog has put away, and says of the rest
-/// whether it is still open. The source item's id is Work's own string; one that
-/// is not a guid — the sync service writes <c>desktop</c> on its acknowledgement
-/// entries — names no Inbox item and is left out.
-/// </para>
+/// Answers the Inbox's <see cref="IInboxTaskReferences"/> port over Work's published <see cref="ITaskItems"/>: each task
+/// by what an item's text could name it with, and where it came from. An <c>issue</c> or <c>pull-request</c> projection
+/// on an <c>owner/name</c> repository becomes its GitHub link; a session projection is left out. The source link is the
+/// <c>Source:</c> line <see cref="InboxBacklogTarget.Compose"/> writes; a source id that is no guid (the sync service's
+/// <c>desktop</c>) names no item. The two reads differ as the port says.
 /// </summary>
 internal sealed partial class InboxTaskReferences(ITaskItems tasks) : IInboxTaskReferences
 {

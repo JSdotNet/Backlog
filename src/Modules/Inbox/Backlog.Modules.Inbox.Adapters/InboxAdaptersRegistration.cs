@@ -10,21 +10,12 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Inbox.Adapters;
 
 /// <summary>
-/// Wires the adapters that answer the Inbox's ports (local ADR 0074 §2): under
-/// <c>FileSystem/</c> the joins that route an item to the backlog or an event over Work's
-/// and Events' published surfaces, the To Brain stand-in, and where an item's files and
-/// transcriptions are kept.
+/// Wires the adapters that answer the Inbox's ports (local ADR 0074 §2): under <c>FileSystem/</c> the joins to Work's
+/// and Events' published surfaces, the To Brain stand-in, and where an item's files and transcriptions are kept.
 /// </summary>
 /// <remarks>
-/// <para>
-/// A host composes <c>WorkspaceSettingsStore</c>, which the file stores read the inbox
-/// folder from. A host that wants a stand-in for one of them replaces its registration
-/// after this call.
-/// </para>
-/// <para>
-/// No <see cref="IInboxRecordingTranscriber"/> is bound: Backlog calls no hosted model
-/// (local ADR 0083 §2), so a recording stays on its note untranscribed.
-/// </para>
+/// A host composes <c>WorkspaceSettingsStore</c>, which the file stores read the inbox folder from, and replaces a
+/// registration after this call to stand one in. No <see cref="IInboxRecordingTranscriber"/> is bound (local ADR 0083 §2).
 /// </remarks>
 public static class InboxAdaptersRegistration
 {

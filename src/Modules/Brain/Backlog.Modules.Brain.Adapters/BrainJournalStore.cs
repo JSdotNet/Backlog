@@ -5,28 +5,12 @@ using Backlog.Modules.Brain.Abstractions;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>
-/// Answers <see cref="IBrainJournal"/> over the Brain folder (local ADR 0076 §7):
-/// one file a day, <c>journal/YYYY/MM/YYYY-MM-DD.md</c>, appended a line at a time
-/// and rewritten only to mark a task line sent.
-/// <para>
-/// The Brain folder is resolved through <see cref="BrainFolderSource"/> on every
-/// call, so a setting changed a moment ago is the one written to; a Brain unset or
-/// missing is refused in that source's words and nothing is created. A day's first
-/// entry creates its file from the Brain's own <c>_templates/journal.md</c> when it
-/// has one, else from the shipped template. Writes are serialised in this process,
-/// so the box, Ctrl+J and the end-of-day send never interleave on one file.
-/// </para>
-/// <para>
-/// The send hands each open task line to <paramref name="capture"/> — the Inbox's
-/// manual capture, composed by the host — and only once that succeeds marks it
-/// sent, file by file, so a capture that fails leaves its line open for the next
-/// send.
-/// </para>
-/// </summary>
-/// <param name="brain">The Brain folder.</param>
-/// <param name="capture">Makes one Inbox capture from a title and its notes, and
-/// answers why it could not, or null on success. Null in a host without an
+/// <summary>Answers <see cref="IBrainJournal"/> over the Brain folder: one file a day, appended a line at a time and rewritten only to mark a task line sent
+/// (.devbook/domain/brain/domain.md#journal-day, local ADR 0076 §7). A Brain unset or missing is refused in <see cref="BrainFolderSource"/>'s words.</summary>
+/// <remarks>Writes are serialised in this process, so the box, Ctrl+J and the end-of-day send never interleave on one file.
+/// A task line is marked sent only once its capture succeeds, so a failed capture leaves it open for the next send.</remarks>
+/// <param name="brain">The Brain folder, resolved on every call.</param>
+/// <param name="capture">Makes one Inbox capture from a title and its notes, and answers why it could not, or null on success. Null in a host without an
 /// Inbox, where the send refuses.</param>
 public sealed class BrainJournalStore(BrainFolderSource brain, Func<string, string, CancellationToken, Task<string?>>? capture = null) : IBrainJournal
 {

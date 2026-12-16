@@ -4,15 +4,8 @@ using JSdotNet.Domain.Entities;
 namespace Backlog.Modules.Inbox.DomainModels;
 
 /// <summary>
-/// A list an item can be filed in — the organiser's leaf. Its own small root
-/// rather than a child of the item: a list exists before anything is in it and
-/// after everything has left, and deleting one is a handler write across every
-/// item it held rather than a cascade the store could run on its own.
-/// <para>
-/// Local-only, and hard-deleted. Tombstoning exists for documents that travel
-/// (local ADR 0005) and nothing replicates a list, so a deleted one leaves no
-/// row behind.
-/// </para>
+/// A list an item can be filed in — the organiser's leaf (.devbook/domain/inbox/domain.md#inbox-list).
+/// Local-only and hard-deleted: nothing replicates a list, so a deleted one leaves no row behind.
 /// </summary>
 public sealed class InboxList : AggregateRoot<Guid>
 {

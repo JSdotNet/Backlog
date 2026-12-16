@@ -5,29 +5,12 @@ using JSdotNet.Domain.Entities;
 namespace Backlog.Modules.Inbox.DomainModels;
 
 /// <summary>
-/// Aggregate root of the Inbox bounded context: one captured thought and every
-/// decision taken about it since. All mutation of the tags, the repositories,
-/// the filing and the lifecycle goes through this root.
-/// <para>
-/// Two things never change once the item exists: <see cref="CapturedAt"/> and
-/// <see cref="SourceUrl"/>. They are what the capture <em>was</em>, and an
-/// invariant of the domain (<c>.devbook/domain/inbox/domain.md</c>) rather than a
-/// convenience — so they have no setter at all instead of a guarded one.
-/// </para>
-/// <para>
-/// Two things here are not about the capture. <see cref="ReplicaBacked"/> says
-/// the id is a replica capture's, and <see cref="ReplicaAckPending"/> says the
-/// replica has not yet been told this desktop dealt with it. Both are sync
-/// bookkeeping that happens to be cheapest to keep on the item, because the
-/// events that set the flag — archive, route — are the item's own; nothing
-/// outside the outbox reads either. <see cref="RestoredAt"/> is the third: when
-/// the reader took such a decision back, which only the intake reads.
-/// </para>
-/// <para>
-/// Every rule it holds is a named <see cref="InboxItemRules"/> rule (local ADR 0079): a step
-/// the rules refuse comes back as an <see cref="Error"/> coded by the rule's id, never as a
-/// throw, and the handlers answer it as <c>inbox.item.invalid_transition</c>.
-/// </para>
+/// Aggregate root of the Inbox bounded context: one captured thought and every decision taken about it since
+/// (.devbook/domain/inbox/domain.md#inbox-item). <see cref="CapturedAt"/> and <see cref="SourceUrl"/> have no setter
+/// (.devbook/domain/inbox/domain.invariants.md#invariant-source-link-and-capture-instant-never-change).
+/// <see cref="ReplicaBacked"/>, <see cref="ReplicaAckPending"/> and <see cref="RestoredAt"/> are sync bookkeeping kept here
+/// because the events that set them are the item's own. A step the <see cref="InboxItemRules"/> refuse comes back as an
+/// <see cref="Error"/> coded by the rule's id (local ADR 0079), answered as <c>inbox.item.invalid_transition</c>.
 /// </summary>
 public sealed class InboxItem : AggregateRoot<Guid>
 {
@@ -74,17 +57,9 @@ public sealed class InboxItem : AggregateRoot<Guid>
         new(captureId, title, bodyMd ?? string.Empty, sourceUrl, capturedAt, receivedAt, kind, source, replicaBacked);
 
     /// <summary>Full constructor, also used by storage to rehydrate a persisted
-    /// item. Born unprocessed and unstamped beyond <paramref name="receivedAt"/>;
-    /// storage restores the rest through the load-only paths
-    /// (<see cref="LoadTags"/>, then <see cref="LoadState"/> last) and the
-    /// setters whose rules a stored row cannot fail.
-    /// <para>
-    /// The title is stored as one line: every run of whitespace, line breaks
-    /// included, becomes a single space. A capture typed on a phone can carry
-    /// a newline, and a title is drawn on one row here and written on one line
-    /// when it becomes entry text — where line two is the metadata line, so a
-    /// break in the title would put the tokens in the body.
-    /// </para></summary>
+    /// item; storage restores the rest through <see cref="LoadTags"/>, then <see cref="LoadState"/> last.
+    /// The title is stored as one line, every run of whitespace a single space: line two of the
+    /// entry text it becomes is the metadata line.</summary>
     public InboxItem(
         Guid id,
         string title,
@@ -187,15 +162,10 @@ public sealed class InboxItem : AggregateRoot<Guid>
     public bool ReplicaAckPending { get; private set; }
 
     /// <summary>
-    /// When the reader last took a decision back — <see cref="Restore"/> or
-    /// <see cref="ReturnFromBacklog"/> — on the handler's clock, or null for an
-    /// item never reopened. Sync bookkeeping, as <see cref="ReplicaAckPending"/>
-    /// is: an acknowledgement already sent cannot be called back, and the
-    /// replica keeps that tombstone, so a later pull may deliver it here again.
-    /// <see cref="IsRestoredSince"/> is how the intake tells that echo from a
-    /// dismissal made since. Kept apart from <see cref="UpdatedAt"/>, which
-    /// tagging or filing restamps, and which would then hide a phone dismissal
-    /// made in between.
+    /// When the reader last took a decision back — <see cref="Restore"/> or <see cref="ReturnFromBacklog"/> —
+    /// on the handler's clock, or null for an item never reopened
+    /// (.devbook/domain/inbox/domain.invariants.md#invariant-reopening-an-item-records-when).
+    /// Kept apart from <see cref="UpdatedAt"/>, which tagging or filing restamps; <see cref="IsRestoredSince"/> reads it.
     /// </summary>
     public DateTimeOffset? RestoredAt { get; private set; }
 
@@ -217,18 +187,10 @@ public sealed class InboxItem : AggregateRoot<Guid>
     public bool DuplicateOfTask { get; private set; }
 
     /// <summary>
-    /// When the item's title or body last changed, as the replica orders versions —
-    /// the stamp a phone's copy is compared against. For a note it is the note's own
-    /// last-write-wins stamp, moved by an edit, a file change, an archive or a
-    /// delete: the <c>updated_at</c> a note document carries on the task feed
-    /// (<c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>). For a replica
-    /// capture it is the stamp of the copy last taken, on the service's clock, which
-    /// <see cref="ApplyCaptureEdit"/> compares a phone's rewording against.
-    /// Kept apart from <see cref="UpdatedAt"/>, which every mutator restamps
-    /// (filing, tagging, a file arriving): a stamp moved by such a change would hide
-    /// a phone edit made before it, or push a note over the phone's later text. So
-    /// no mutator but those named here may move it. Kept on every item; a note's
-    /// and a replica capture's are read.
+    /// When the item's title or body last changed, as the replica orders versions — the stamp a phone's copy is
+    /// compared against (<c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>). Kept apart from
+    /// <see cref="UpdatedAt"/>, which every mutator restamps and which would hide a phone edit made before it,
+    /// so only the edit, file, archive and delete paths move it. Read for a note and a replica capture.
     /// </summary>
     public DateTimeOffset EditedAt { get; private set; }
 
@@ -342,16 +304,10 @@ public sealed class InboxItem : AggregateRoot<Guid>
     }
 
     /// <summary>
-    /// Follows a repository that was renamed on GitHub: an assignment to
-    /// <paramref name="oldId"/> becomes one to <paramref name="newId"/>. Answers
-    /// whether anything moved, so a caller can count and skip the write when
-    /// nothing did.
-    /// <para>
-    /// The assignment only. <see cref="Routing"/> is the record of where the
-    /// item went and is never edited — see <see cref="RoutingTarget"/>. Ids match
-    /// the way the registry matches them, without regard to case, and the list is
-    /// de-duplicated afterwards as <see cref="SetRepoIds"/> would.
-    /// </para>
+    /// Follows a repository renamed on GitHub: an assignment to <paramref name="oldId"/> becomes one to
+    /// <paramref name="newId"/>. Answers whether anything moved, so a caller can skip the write. The assignment
+    /// only — <see cref="Routing"/> is never edited (see <see cref="RoutingTarget"/>). Ids match without regard to
+    /// case, and the list is de-duplicated as <see cref="SetRepoIds"/> would.
     /// </summary>
     public bool RenameRepository(string oldId, string newId)
     {
@@ -418,16 +374,9 @@ public sealed class InboxItem : AggregateRoot<Guid>
     // --- Attachments --------------------------------------------------------
 
     /// <summary>
-    /// Records the files a capture names, and answers how many were new.
-    /// <para>
-    /// By id, and only ever added. A file already on the item is left exactly as
-    /// it is — what the capture said about it, and whether this machine has it —
-    /// so a replayed page, or the same capture offered twice, records nothing
-    /// twice and cannot reset a file that was downloaded back to waiting. The
-    /// capture's metadata is what it <em>was</em>, like <see cref="CapturedAt"/>,
-    /// and nothing edits it afterwards. Allowed in every state: a file belongs to
-    /// the thought however it has since been decided.
-    /// </para>
+    /// Records the files a capture names, by id and only ever added, and answers how many were new; a file
+    /// already on the item is left exactly as it is, in every state
+    /// (.devbook/domain/inbox/domain.invariants.md#invariant-recording-a-file-again-changes-nothing-about-it).
     /// </summary>
     public int RecordAttachments(IEnumerable<InboxAttachment> named)
     {
@@ -549,7 +498,7 @@ public sealed class InboxItem : AggregateRoot<Guid>
     // --- Lifecycle ----------------------------------------------------------
 
     /// <summary>Puts the item aside until <paramref name="until"/>, or until a
-    /// person brings it back when there is no date. From unprocessed,
+    /// person brings it back if there is no date. From unprocessed,
     /// triaged-but-not-routed, or deferred — deferring a deferred item is how its
     /// review date changes. A routed item has left, and an archived one is closed.</summary>
     public Result Defer(DateOnly? until, DateTimeOffset now)
@@ -599,23 +548,11 @@ public sealed class InboxItem : AggregateRoot<Guid>
     }
 
     /// <summary>
-    /// Dismisses the item. From any state but the two terminal ones — routed and
-    /// archived. Marks the replica acknowledgement pending when the item came
-    /// from one, because the phone is still offering it.
-    /// <para>
-    /// With <paramref name="duplicateOf"/> it is dismissed as the same capture as
-    /// that item, and remembers which (<see cref="DuplicateOf"/>). Two rules on
-    /// top of archiving's: an item is never a duplicate of itself, and only an
-    /// open item — unprocessed or deferred — is archived as one, because that is
-    /// a triage decision and an item already triaged has had its decision. The
-    /// item named may be in any state; whether it still exists is the handler's
-    /// to check, since the aggregate cannot see another item.
-    /// </para>
-    /// <para>
-    /// With <paramref name="task"/> the id is a backlog task's — the item was
-    /// merged into a task it repeats — under the same two rules. The aggregate
-    /// cannot see a task either, so whether it exists is the handler's too.
-    /// </para>
+    /// Dismisses the item, from any state but routed and archived; marks the replica acknowledgement pending
+    /// when the item came from one. With <paramref name="duplicateOf"/> it is archived as the same capture as that
+    /// item, or with <paramref name="task"/> as a backlog task's duplicate
+    /// (.devbook/domain/inbox/domain.invariants.md#invariant-an-archived-duplicate-names-what-it-duplicates);
+    /// whether the item or task named exists is the handler's to check, since the aggregate cannot see it.
     /// </summary>
     public Result Archive(DateTimeOffset now, Guid? duplicateOf = null, bool task = false)
     {
@@ -646,7 +583,7 @@ public sealed class InboxItem : AggregateRoot<Guid>
         if (IsNote)
         {
             // The tombstone replaces whatever live copy went out; the archived
-            // note is no longer pushed live.
+            // note is not pushed live.
             EditedAt = NextEdit(now);
             NotePushPending = false;
         }
@@ -707,17 +644,10 @@ public sealed class InboxItem : AggregateRoot<Guid>
     }
 
     /// <summary>
-    /// Records that the item became a note in the person's Brain — To Brain
-    /// (<c>.devbook/domain/inbox/features.md#route-to-brain</c>). The same terminal
-    /// step <see cref="RouteToBacklog"/> is, exactly once and only from an item
-    /// not archived, with <see cref="RoutingDomain.Devbook"/> as its domain and no
-    /// repository or task: the note is a file in the person's own folder, and the
-    /// aggregate keeps no reference into it.
-    /// <para>
-    /// A note stays on the phone as the Inbox note it was, as a note routed to
-    /// Tasks does (ADR 0026 §6): the Brain note it became never rides the task
-    /// feed. Any other replica-backed capture is acknowledged away.
-    /// </para>
+    /// Records that the item became a note in the person's Brain
+    /// (<c>.devbook/domain/inbox/features.md#route-to-brain</c>): the same terminal step as
+    /// <see cref="RouteToBacklog"/>, with <see cref="RoutingDomain.Devbook"/> and no repository or task.
+    /// A note stays on the phone as the Inbox note it was (local ADR 0026 §6); any other replica capture is acknowledged away.
     /// </summary>
     public Result RouteToBrain(DateTimeOffset now) =>
         Route(new RoutingTarget(RoutingDomain.Devbook, [], [], now), now);
@@ -737,16 +667,9 @@ public sealed class InboxItem : AggregateRoot<Guid>
     }
 
     /// <summary>
-    /// Records that the item is already a task the backlog has — "Link to
-    /// task…" — rather than making it one. The same routing a route records,
-    /// naming that one task, so the item leaves the queue as decided and says
-    /// where it went; nothing is created, and the task is not touched, because
-    /// its source is fixed when it is made.
-    /// <para>
-    /// Only from an open item, as archiving as a duplicate is: linking is a
-    /// triage decision. <paramref name="repoIds"/> are the task's repositories,
-    /// which is where the work the item became actually lives.
-    /// </para>
+    /// Records that the item is already a task the backlog has — "Link to task…" — rather than making it one:
+    /// the same routing a route records, naming that task; nothing is created and the task is not touched.
+    /// Only from an open item, as linking is a triage decision. <paramref name="repoIds"/> are the task's repositories.
     /// </summary>
     public Result LinkToTask(Guid taskId, IReadOnlyList<string> repoIds, DateTimeOffset now)
     {
@@ -773,18 +696,9 @@ public sealed class InboxItem : AggregateRoot<Guid>
     // never changed by one.
 
     /// <summary>
-    /// Undoes an archive — plain, as a duplicate, or (on an item archived before
-    /// Merge into a task was retired) as a task's duplicate: the item is
-    /// unprocessed again and no longer a duplicate of anything.
-    /// <para>
-    /// An acknowledgement still waiting in the outbox is withdrawn: the capture
-    /// is open again and the replica may keep it. One already sent cannot be
-    /// called back: the replica keeps the tombstone, and a pull — the next one,
-    /// or a full replay of the feed long after — delivers it here again. So the
-    /// reopening is stamped (<see cref="RestoredAt"/>), and the intake leaves the
-    /// item open for a tombstone stamped at or before it; see
-    /// <see cref="IsRestoredSince"/>.
-    /// </para>
+    /// Undoes an archive — plain, as a duplicate, or as a task's duplicate: the item is unprocessed again and
+    /// a duplicate of nothing. A waiting outbox acknowledgement is withdrawn; one already sent comes back on a
+    /// later pull, so the reopening is stamped (<see cref="RestoredAt"/>, <see cref="IsRestoredSince"/>).
     /// </summary>
     public Result Restore(DateTimeOffset now)
     {
@@ -810,12 +724,9 @@ public sealed class InboxItem : AggregateRoot<Guid>
     }
 
     /// <summary>
-    /// Undoes a route or a link: the item no longer names where it went and is
-    /// unprocessed again. Whether the entries the route made are deleted is the
-    /// handler's to settle with the backlog first — the aggregate cannot see
-    /// them. The outbox acknowledgement is withdrawn as <see cref="Restore"/>
-    /// withdraws it, and the reopening is stamped for the same reason: the
-    /// routed tombstone, once sent, comes back on a later pull.
+    /// Undoes a route or a link: the item names no target and is unprocessed again. Whether the entries the
+    /// route made are deleted is the handler's to settle with the backlog first — the aggregate cannot see
+    /// them. The outbox acknowledgement is withdrawn and the reopening stamped, as <see cref="Restore"/> does.
     /// </summary>
     public Result ReturnFromBacklog(DateTimeOffset now)
     {
@@ -832,19 +743,10 @@ public sealed class InboxItem : AggregateRoot<Guid>
     }
 
     /// <summary>
-    /// Whether the reader reopened the item at or after
-    /// <paramref name="withdrawnAt"/> — a tombstone stamped then is the decision
-    /// the reader took back, not news, and must not close the item again. A
-    /// tombstone stamped after the reopening is a dismissal made since, by the
-    /// phone or another desktop, and this answers false for it, as it does for
-    /// an item never reopened.
-    /// <para>
-    /// The two stamps come from different clocks when the tombstone is not this
-    /// desktop's own: a phone's dismissal carries the stamp it was pushed with.
-    /// One stamped at or before the reopening, though made after it, is ignored
-    /// here — which only clock skew wider than the gap between the two acts can
-    /// produce, and which is accepted rather than an undo that does not hold.
-    /// </para>
+    /// Whether the reader reopened the item at or after <paramref name="withdrawnAt"/>, so a tombstone stamped
+    /// then is the decision taken back and must not close the item again; false for an item never reopened
+    /// (.devbook/domain/inbox/domain.invariants.md#invariant-a-reopened-item-outlasts-its-own-tombstone).
+    /// The stamps may come from different clocks; skew wider than the gap between the two acts is accepted.
     /// </summary>
     public bool IsRestoredSince(DateTimeOffset withdrawnAt) =>
         !InboxItemRules.ReopenedItemOutlastsItsTombstone.Check((RestoredAt, withdrawnAt));
@@ -880,16 +782,10 @@ public sealed class InboxItem : AggregateRoot<Guid>
         InboxErrors.InvalidTransition($"An item that is {Status.ToString().ToLowerInvariant()} cannot be {attempted}.");
 
     /// <summary>
-    /// Writes a meeting recording's transcript onto the note and takes the recording off it,
-    /// in one change (local ADR 0049 §5, §6): <paramref name="sectionsMd"/> is appended to
-    /// the end of the body unless the body already holds it, and the file is removed from
-    /// the note's files when it is still there. Never replaces the body. Answers whether
-    /// anything changed; a change is stamped after the copy it replaces and pushed, so the
-    /// replica releases the file's blob and the phone drops it.
-    /// <para>
-    /// The same call repairs a phone edit that dropped the sections or named the file again:
-    /// whatever is already as it should be is left alone, so a second call changes nothing.
-    /// </para>
+    /// Writes a meeting recording's transcript onto the note and takes the recording off it, in one change
+    /// (local ADR 0049 §5, §6): <paramref name="sectionsMd"/> is appended unless the body already holds it, and the
+    /// file is removed when still there. Never replaces the body. Answers whether anything changed; a second call
+    /// changes nothing, so the same call repairs a phone edit that dropped the sections or named the file again.
     /// </summary>
     public Result<bool> AppendTranscript(Guid attachmentId, string sectionsMd, DateTimeOffset now)
     {
@@ -940,25 +836,11 @@ public sealed class InboxItem : AggregateRoot<Guid>
     }
 
     /// <summary>
-    /// Takes the phone's rewording of a capture it still offers, pulled from the
-    /// replica, when it is the later copy: its stamp after <see cref="EditedAt"/>.
-    /// Answers whether it changed anything: a later copy with the same words —
-    /// the service restamped it without a rewording, a retried push, a file added —
-    /// changes nothing and answers false, so no edit is reported that the person
-    /// never made.
-    /// <para>
-    /// Only the title and body move. What the capture was —
-    /// <see cref="CapturedAt"/>, <see cref="SourceUrl"/> — never changes, and what
-    /// this desktop set on the item — kind, tags, list — is the desktop's, so the
-    /// phone's copy does not reach it. Only while the item is open and replica
-    /// backed: a decided item has had its decision, and its tombstone settles the
-    /// phone's copy on the replica; an item with no replica behind it has no phone
-    /// that could have edited it. The stamp is the service's, and this desktop
-    /// pushes nothing back, so nothing is owed.
-    /// </para>
-    /// <para>
+    /// Takes the phone's rewording of a capture it still offers when its stamp is after <see cref="EditedAt"/>;
+    /// answers whether the title or body changed, so a restamp with the same words reports no edit.
+    /// Only the title and body move, only while the item is open and replica backed
+    /// (.devbook/domain/inbox/domain.invariants.md#invariant-only-an-open-replica-capture-takes-the-phones-later-wording).
     /// A note or a meeting is refused: each syncs both ways through <see cref="ApplyNote"/>.
-    /// </para>
     /// </summary>
     public Result<bool> ApplyCaptureEdit(string title, string? bodyMd, DateTimeOffset editedAt)
     {
@@ -1025,15 +907,9 @@ public sealed class InboxItem : AggregateRoot<Guid>
     }
 
     /// <summary>
-    /// Removes the item for good, from any state. Not Archive: nothing is kept,
-    /// so there is no terminal state to protect, and a routed item's entries
-    /// live in Tasks whatever happens to the item that produced them.
-    /// <para>
-    /// An item that came from the replica still owes it an acknowledgement
-    /// when the phone may be offering it — while it was open, or when an
-    /// earlier decision's tombstone has not left yet. The store keeps that
-    /// acknowledgement, and nothing else of the item, until the outbox drains it.
-    /// </para>
+    /// Removes the item for good, from any state; nothing is kept, so there is no terminal state to protect.
+    /// An item that may still be offered by the phone keeps only its owed acknowledgement
+    /// (.devbook/domain/inbox/domain.invariants.md#invariant-a-deleted-item-still-owes-the-phone-what-it-owed).
     /// </summary>
     public Result Delete(DateTimeOffset now)
     {

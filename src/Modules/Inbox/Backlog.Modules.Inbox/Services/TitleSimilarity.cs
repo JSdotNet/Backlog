@@ -3,15 +3,9 @@ using System.Text;
 namespace Backlog.Modules.Inbox.Services;
 
 /// <summary>
-/// Whether two titles are the same thought captured twice: equal once case,
-/// punctuation and spacing are set aside, or within one edit in ten of it.
-/// <para>
-/// Deterministic, so the reason on screen is the whole reason — no model, no
-/// weighting, nothing learned. The minimum length is what keeps it honest:
-/// "Fix bug" and "Fix bugs" are a tenth apart by edits but are two short labels,
-/// not one capture, and below <see cref="MinLength"/> characters two titles say
-/// too little to be told apart from ordinary words.
-/// </para>
+/// Whether two titles are the same thought captured twice: equal once case, punctuation and spacing are set
+/// aside, or within one edit in ten of it. Deterministic, so the reason on screen is the whole reason; below
+/// <see cref="MinLength"/> characters two titles say too little ("Fix bug", "Fix bugs") to be told apart.
 /// </summary>
 internal static class TitleSimilarity
 {

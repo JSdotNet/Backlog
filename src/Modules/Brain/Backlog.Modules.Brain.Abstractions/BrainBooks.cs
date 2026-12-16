@@ -13,11 +13,7 @@ public enum BrainBookStatus
     Read,
 }
 
-/// <summary>
-/// A <c>book</c> note as the Books shelf shows it (local ADR 0076 §6): its title
-/// heading, its five fields and its body. Everything here is read from the note;
-/// nothing is kept anywhere else.
-/// </summary>
+/// <summary>A <c>book</c> note as the Books shelf shows it (local ADR 0076 §6), read from the note alone.</summary>
 /// <param name="Path">The note's path from the Brain's root, with <c>/</c>.</param>
 /// <param name="Title">Its title heading, or its file name without one.</param>
 /// <param name="Author">Its <c>author</c>; null when empty.</param>
@@ -27,9 +23,8 @@ public enum BrainBookStatus
 /// <param name="ReadMonths">Its <c>read</c> months, a scalar or a list, as written.</param>
 /// <param name="Rating">Its <c>rating</c>, 1 to 5; null when empty or out of range.</param>
 /// <param name="Note">Its body: the person's own note on the book.</param>
-/// <param name="Cover">Its <c>cover</c> as written when it is an http(s) URL or a
-/// path relative to the note; null when empty or anything else. Whether a relative
-/// path stays inside the Brain is the shelf's to check when it reads the image.</param>
+/// <param name="Cover">Its <c>cover</c> as written when it is an http(s) URL or a path relative to the note; null when empty or anything else.
+/// Whether a relative path stays inside the Brain is the shelf's to check when it reads the image.</param>
 public sealed record BrainBook(
     string Path,
     string Title,

@@ -9,16 +9,10 @@ namespace Backlog.Modules.Inbox.Features.DeleteItem;
 public sealed record DeleteItemCommand(Guid Id);
 
 /// <summary>
-/// When the item came from the replica and the phone may still be offering it,
-/// the store keeps its acknowledgement for the outbox, so the phone drops the
-/// capture exactly as it does for an archived one. Any other item leaves its
-/// id behind, so a feed or an import offering it again does not bring it back.
-/// <para>
-/// The item's file folder goes with it, unless the item was routed: routing
-/// handed that folder to the task as its attachment, and the task still points
-/// there. The folder is removed after the row, so a run that dies half way
-/// leaves stray files rather than an item whose files are gone.
-/// </para>
+/// Deletes an item (.devbook/domain/inbox/features.md#delete): a replica item the phone may still offer keeps
+/// its acknowledgement for the outbox, any other leaves its id behind so a feed or import does not bring it back.
+/// The file folder goes too unless the item was routed (the task still points there); it is removed after
+/// the row, so a run that dies half way leaves stray files rather than an item whose files are gone.
 /// </summary>
 public sealed class DeleteItemCommandHandler(
     IInboxItemRepository items,

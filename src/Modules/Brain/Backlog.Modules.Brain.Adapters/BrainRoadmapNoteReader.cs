@@ -7,19 +7,10 @@ using Microsoft.Data.Sqlite;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>
-/// Work's <see cref="IRoadmapBrainNotes"/> over the Brain's own database in the
-/// app's storage (local ADR 0053 §3 and §5): every note and every heading of a note,
-/// with the title, the <c>effort</c> and the <c>roadmap</c> list its <c>meta</c> block
-/// registered, as the builder already stored them.
-/// <para>
-/// Opened per question, as <see cref="BrainTaskLinkReader"/> is, so a rebuild landing
-/// underneath is never blocked, and read-only. No Brain set, no database yet, or one
-/// that will not answer all read as null — no Brain on this device: the reader is then
-/// not the Brain's owner as far as a roadmap can tell, and the item's <c>#brain:</c>
-/// refs read as unresolved for want of a Brain.
-/// </para>
-/// </summary>
+/// <summary>Work's <see cref="IRoadmapBrainNotes"/> over the Brain's own database (local ADR 0053 §3 and §5): every note and heading with its title,
+/// <c>effort</c> and <c>roadmap</c> list. No Brain, no database, or one that will not answer reads as null: no Brain on this device, so the item's
+/// <c>#brain:</c> refs read as unresolved.</summary>
+/// <remarks>Opened per question and read-only, as <see cref="BrainTaskLinkReader"/> is, so a rebuild landing underneath is never blocked.</remarks>
 public sealed class BrainRoadmapNoteReader : IRoadmapBrainNotes
 {
     /// <summary>The list-valued <c>meta</c> field a note names its Roadmap Tags in.</summary>

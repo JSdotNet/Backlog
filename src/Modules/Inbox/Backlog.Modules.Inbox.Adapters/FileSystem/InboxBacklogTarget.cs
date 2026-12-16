@@ -15,17 +15,9 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 namespace Backlog.Modules.Inbox.Adapters.FileSystem;
 
 /// <summary>
-/// Answers the Inbox's <see cref="IInboxBacklogTarget"/> port over Work's
-/// published <see cref="ITaskItems"/>: saves, imports and undoes what an inbox item
-/// routed to the backlog becomes.
-/// <para>
-/// The Inbox's own join (local ADR 0074 §2): it references Work's published surface
-/// only, and Tasks does not know the Inbox exists. What the entry text says is the
-/// Inbox module's <see cref="InboxEntryText"/> (local ADR 0074 §3); this adapter only
-/// hands it to Tasks. The <c>repo:</c> token it writes carries the registry id
-/// verbatim, and the ordinary save path resolves it without registering, exactly as
-/// a typed token is treated.
-/// </para>
+/// Answers the Inbox's <see cref="IInboxBacklogTarget"/> port over Work's published <see cref="ITaskItems"/>
+/// (local ADR 0074 §2): saves, imports and undoes what a routed item becomes. The entry text is <see cref="InboxEntryText"/>'s
+/// (local ADR 0074 §3); the <c>repo:</c> token is resolved by the ordinary save path without registering.
 /// </summary>
 internal sealed partial class InboxBacklogTarget(
     ITaskItems tasks,
@@ -82,34 +74,13 @@ internal sealed partial class InboxBacklogTarget(
     }
 
     /// <summary>
-    /// The batch as one import document: each item's entries exactly as
-    /// <see cref="CreateTasksAsync"/> would write them, plus the batch's plan tag
-    /// and an <c>id:</c> naming the item — <c>{item}/{repo}</c> when the item has
-    /// several repositories, so every id stays one entry's inside the document.
-    /// The ids are what the import's answer is matched back by, and what the
-    /// per-entry source map is keyed on, so each entry is stamped with its own
-    /// item and born Draft by the same rule as a single route.
-    /// <para>
-    /// Each item is decided on its own before anything is written, and one that
-    /// cannot go is left out — named, with its reason — rather than taking the
-    /// batch down with it. Two reasons. Notes that would not stay one entry
-    /// inside a document: a top-level heading splits there, an unclosed fence
-    /// hides the next item's heading. And a repository the workspace does not
-    /// know: Work's import registers a <c>repo:</c> it has never seen, where the
-    /// single route's save only resolves one, so a batch asks the registry the
-    /// same read-only question the save does and never lets the import register.
-    /// </para>
-    /// <para>
-    /// The dependencies the person confirmed become <c>after:</c> tokens, which
-    /// is why the document is written only once every item has been decided.
-    /// One on another item of the batch names every <c>id:</c> that item went
-    /// into the document under — all of its repositories' entries, since the
-    /// work waits on all of them — and one on an item left out names nothing and
-    /// is dropped, because an <c>after:</c> naming no entry would block the task
-    /// for good. One on a task already in the backlog is written as given: its
-    /// imported <c>id:</c> or its own id, both of which Work's import resolves
-    /// against the stored entries (ADR 0007).
-    /// </para>
+    /// The batch as one import document: each item's entries as <see cref="CreateTasksAsync"/> would write them, plus the
+    /// plan tag and an <c>id:</c> naming the item — <c>{item}/{repo}</c> for several repositories — by which the answer
+    /// and the source map are matched. Each item is decided first and left out by name when its notes would not stay
+    /// one entry or its repository is unknown, since the import would register it
+    /// (.devbook/domain/inbox/requirements.md#route-a-batch-to-tasks). Confirmed dependencies become <c>after:</c> tokens:
+    /// on a batch item, every <c>id:</c> it went in under; on an item left out, dropped, as it would block for good;
+    /// on a task, written as given (local ADR 0007).
     /// </summary>
     public async Task<InboxBatchTargetResultDto> CreateBatchTasksAsync(
         InboxBatchRouteRequestDto request,
@@ -263,14 +234,10 @@ internal sealed partial class InboxBacklogTarget(
         && entry.Split('\n').Count(line => line.TrimStart().StartsWith("```", StringComparison.Ordinal)) % 2 == 0;
 
     /// <summary>
-    /// Undoing a route: every entry it made, deleted through Work's own delete —
-    /// after all of them have been checked, so a started entry leaves every one in
-    /// place. A delete refused as stale midway stops the undo with the entries
-    /// before it gone; a retry finishes it, since an id the backlog no longer lists
-    /// counts as deleted. Started means no longer <see cref="EntryStatus.Draft"/> or
-    /// <see cref="EntryStatus.Ready"/>: in progress, done or archived — the
-    /// backlog has moved on with it, and the undo is not the place to discard
-    /// that. An id the backlog no longer lists is already deleted.
+    /// Undoing a route: every entry it made, deleted through Work's own delete after all have been checked, so a
+    /// started entry — past <see cref="EntryStatus.Draft"/> or <see cref="EntryStatus.Ready"/> — leaves every one in place
+    /// (.devbook/domain/inbox/requirements.md#requirement-undoing-a-move-to-the-backlog-deletes-only-unstarted-tasks).
+    /// A delete refused as stale midway stops the undo; a retry finishes it, as an id the backlog does not list counts as deleted.
     /// </summary>
     public Task<Result> DeleteRoutedTasksAsync(IReadOnlyList<Guid> taskIds, CancellationToken cancellationToken = default) =>
         DeleteRoutedTasksAsync(taskIds, madeDone: false, cancellationToken);

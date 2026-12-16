@@ -1,20 +1,8 @@
 namespace Backlog.Modules.Brain.Abstractions;
 
-/// <summary>
-/// Finds the OneDrive conflict copies in a Brain (local ADR 0026 §5): when two
-/// machines edit one note before either has synced, OneDrive keeps both, the
-/// second as <c>&lt;name&gt;-&lt;MACHINE&gt;.md</c> beside <c>&lt;name&gt;.md</c>.
-/// The app shows such a pair and never merges or removes either file, so this
-/// only reads names.
-///
-/// <para>A note is a copy when, in the same folder, a note named by the part
-/// before one of its hyphens exists, and the part after it is 1–15 characters of
-/// letters, digits and hyphens with at least one letter and no lowercase letter —
-/// the computer name, which OneDrive writes in capitals and which may itself hold
-/// a hyphen (<c>plan-DESKTOP-AB12.md</c>). That keeps <c>plan-2.md</c>,
-/// <c>plan-draft.md</c> and <c>my-plan.md</c> ordinary notes. Names compare
-/// exactly; only the <c>.md</c> extension compares in any case.</para>
-/// </summary>
+/// <summary>Finds the OneDrive conflict copies in a Brain, <c>&lt;name&gt;-&lt;MACHINE&gt;.md</c> beside <c>&lt;name&gt;.md</c>, by their names alone.
+/// Names compare exactly; only the <c>.md</c> extension compares in any case.</summary>
+/// <remarks>Rule: .devbook/domain/brain/context.md#brain-folder (Conflict copies), local ADR 0026 §5.</remarks>
 public static class BrainConflictCopies
 {
     private const string Extension = ".md";

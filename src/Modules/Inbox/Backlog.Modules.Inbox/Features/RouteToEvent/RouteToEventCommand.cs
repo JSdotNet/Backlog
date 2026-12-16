@@ -14,15 +14,10 @@ namespace Backlog.Modules.Inbox.Features.RouteToEvent;
 public sealed record RouteToEventCommand(Guid Id);
 
 /// <summary>
-/// The order of To Brain, for its reason: Events is asked first and the item is
-/// marked routed only once the event exists, so a failure on Events' side leaves
-/// the item open and unrouted. The aggregate's refusals are checked before Events
-/// is asked, so a second routing makes no second event.
-/// <para>
-/// The target is optional: a host composed without Events answers
-/// <see cref="InboxErrors.EventsUnavailableCode"/>, as it does while the Events
-/// area is off.
-/// </para>
+/// Events is asked first and the item marked routed only once the event exists
+/// (.devbook/domain/inbox/requirements.md#requirement-to-event-routes-once-after-the-event-exists);
+/// the aggregate's refusals are checked before, so a second routing makes no second event. The target is
+/// optional: without Events it answers <see cref="InboxErrors.EventsUnavailableCode"/>, as while the area is off.
 /// </summary>
 public sealed class RouteToEventCommandHandler(
     IInboxItemRepository items,

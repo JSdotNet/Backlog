@@ -1,20 +1,8 @@
 namespace Backlog.Modules.Brain.Abstractions;
 
-/// <summary>
-/// Writes a link into a note already in the Brain, and moves a finished project
-/// note into the archive area (local ADR 0052): the port
-/// <c>.devbook/domain/brain/domain.md#cross-linking</c> writes through, beside
-/// <see cref="IBrainNoteWriter"/>, which only ever creates notes.
-/// <para>
-/// A link is an append of a task id to the <c>tasks</c> list in the note's top
-/// <c>meta</c> block, and the text edit
-/// itself is <see cref="BrainNoteLinks.Append"/>'s, which keeps every other byte
-/// of the file. A note is named by its path relative to the Brain's root, with
-/// <c>/</c> between segments, as <see cref="BrainNoteWrite.RelativePath"/> names
-/// one. A Brain that is not set up, a note that is not there, or a block that does
-/// not parse is answered as a refusal in words, never thrown.
-/// </para>
-/// </summary>
+/// <summary>Writes a link into a note already in the Brain, and moves a finished project note into the archive area; <see cref="IBrainNoteWriter"/> only creates notes.
+/// A note is named by its path relative to the Brain's root, as <see cref="BrainNoteWrite.RelativePath"/> names one. A refusal is answered in words, never thrown.</summary>
+/// <remarks>Rule: .devbook/domain/brain/domain.md#cross-linking, local ADR 0052; the text edit is <see cref="BrainNoteLinks.Append"/>'s.</remarks>
 public interface IBrainNoteLinkWriter
 {
     /// <summary>Appends <paramref name="taskId"/> to the note's <c>tasks</c> list.</summary>

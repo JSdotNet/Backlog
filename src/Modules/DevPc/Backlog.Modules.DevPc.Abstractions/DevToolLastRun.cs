@@ -60,15 +60,8 @@ public sealed record DevToolRunStep(
 }
 
 /// <summary>
-/// The most recent finished run of the System tools pane — an Update all, one
-/// row's Update or Install, or a Clear stale cache — with every tool it touched
-/// and the whole transcript it left.
-///
-/// <para>Kept per machine, beside the per-PC tool choices, so the pane's Last
-/// run card still has something to say after the app restarts. Only the last
-/// one: each finished run overwrites the record before it, and a run still in
-/// progress is never written. No history and no trend across runs is kept —
-/// that was decided against.</para>
+/// The most recent finished run of the System tools pane, with every tool it touched and the
+/// whole transcript it left (.devbook/domain/dev-pc-management/domain.md#last-tool-run).
 /// </summary>
 public sealed record DevToolLastRun(
     DevToolRunKind Kind,

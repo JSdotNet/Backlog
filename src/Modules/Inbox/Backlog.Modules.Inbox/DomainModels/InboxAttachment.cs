@@ -4,21 +4,10 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Inbox.DomainModels;
 
 /// <summary>
-/// One file an inbox item arrived with, and whether this machine has it.
-/// <para>
-/// Two halves with two lifetimes. The first five members are what the capture
-/// said — the id the phone minted, the name, the type, the size and the digest
-/// (local ADR 0014 §The capture document) — and they never change once the item
-/// has recorded them. The last three are this desktop's own bookkeeping about
-/// the local copy, and change on every fetch: a file is downloaded, or it is not
-/// and the last attempt's reason is kept.
-/// </para>
-/// <para>
-/// A value object, so a change is a new instance the aggregate swaps in; the
-/// aggregate is the only thing that does, through
-/// <see cref="InboxItem.MarkAttachmentDownloaded"/> and
-/// <see cref="InboxItem.MarkAttachmentFailed"/>.
-/// </para>
+/// One file an inbox item arrived with, and whether this machine has it
+/// (.devbook/domain/inbox/domain.md#attachment). The first five members are what the capture
+/// said and never change; the last three are this desktop's bookkeeping about the local copy.
+/// Only <see cref="InboxItem.MarkAttachmentDownloaded"/> and <see cref="InboxItem.MarkAttachmentFailed"/> swap one in.
 /// </summary>
 public sealed record InboxAttachment
 {

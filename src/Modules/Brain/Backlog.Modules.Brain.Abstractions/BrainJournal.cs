@@ -3,18 +3,9 @@ using System.Text.RegularExpressions;
 
 namespace Backlog.Modules.Brain.Abstractions;
 
-/// <summary>
-/// A journal day's file and its lines (local ADR 0076 §7,
-/// <c>.devbook/domain/brain/features.md#journal</c>): one file a day,
-/// <c>journal/YYYY/MM/YYYY-MM-DD.md</c>, of lines <c>- HH:MM &lt;text&gt;</c>. A
-/// line may end with <c>#work</c> or <c>#personal</c>, which is its life, and
-/// <c>#phone</c> when the phone wrote it; it starts with <c>[ ]</c> after its time
-/// when it is a task, and with <c>[&gt;]</c> once that task was sent to the Inbox.
-/// A line the phone sent a photo with ends with a Markdown image link, after its
-/// tags, to the photo's copy in the month's <c>att/</c> folder:
-/// <c>- 12:30 Lunch walk #work #phone ![](att/2026-11-30-1230.jpg)</c>.
-/// Every other line of the file is the person's and is read past.
-/// </summary>
+/// <summary>A journal day's file and its lines: one file a day, <c>journal/YYYY/MM/YYYY-MM-DD.md</c>, of lines <c>- HH:MM &lt;text&gt;</c>;
+/// every other line of the file is the person's and is read past.</summary>
+/// <remarks>Term: .devbook/domain/brain/domain.md#journal-day; local ADR 0076 §7.</remarks>
 public static partial class BrainJournalText
 {
     /// <summary>The top folder every journal day sits under, from the Brain's root.</summary>
@@ -149,7 +140,7 @@ public static partial class BrainJournalText
     /// <summary>
     /// <paramref name="markdown"/> with the task on line <paramref name="lineNumber"/>
     /// marked sent — its <c>[ ]</c> turned to <c>[&gt;]</c> and every other character
-    /// of the file as it was — or null when that line is no longer the open task
+    /// of the file as it was — or null when that line is not the open task
     /// <paramref name="expected"/> read, because the file changed since.
     /// </summary>
     public static string? MarkSent(string markdown, int lineNumber, string expected)
