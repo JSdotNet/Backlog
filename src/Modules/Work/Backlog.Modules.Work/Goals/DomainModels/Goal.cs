@@ -1,6 +1,5 @@
 using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Work.Goals.DomainModels.Rules;
-using Backlog.SharedKernel.Domain;
 using JSdotNet.Domain.Entities;
 using JSdotNet.Domain.Rules;
 
@@ -200,7 +199,7 @@ public sealed class Goal : AggregateRoot<Guid>
 /// it was made, which equality ignores.
 /// </para>
 /// </summary>
-public sealed class GoalAttachment : IEquatable<GoalAttachment>, IValueObject
+public sealed class GoalAttachment : IEquatable<GoalAttachment>
 {
     private GoalAttachment(GoalAttachmentKind kind, string? plan, Guid? task, string? repository, int? number, DateOnly attachedOn)
     {

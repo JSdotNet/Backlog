@@ -1,7 +1,6 @@
 using System.Runtime.CompilerServices;
 
-using Backlog.SharedKernel.Domain;
-
+using JSdotNet.Domain.Entities;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Abstractions;
@@ -178,7 +177,7 @@ public sealed record WaitingQuestion(
     DateTimeOffset EscalateAt,
     AnswerDeliveryState? Delivery,
     WaitingQuestionCloseReason? CloseReason,
-    DateTimeOffset? EndedAt) : IEntity
+    DateTimeOffset? EndedAt) : IEntity<Guid>
 {
     /// <summary>The dispatcher that last claimed its delivery — the holder while Claimed,
     /// the sender once Delivered; null while none has, and after a release.</summary>

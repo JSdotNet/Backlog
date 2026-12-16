@@ -84,3 +84,12 @@ public sealed class GuestIsNotBlockedAttribute() : RuleValidationAttribute("samp
     protected override Error? Check(object? value, ValidationContext validationContext) =>
         value is "blocked" ? Error.Validation("some.other.code", "That guest is blocked.") : null;
 }
+
+/// <summary>A command holding stays: one nested, the rest in a collection, each validated in turn.</summary>
+[ValidatableType]
+public sealed record BookTrip
+{
+    public BookStay? FirstStay { get; init; }
+
+    public IReadOnlyList<BookStay> LaterStays { get; init; } = [];
+}

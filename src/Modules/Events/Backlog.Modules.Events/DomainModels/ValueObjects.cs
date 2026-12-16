@@ -1,5 +1,4 @@
 using Backlog.Modules.Events.Abstractions;
-using Backlog.SharedKernel.Domain;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Events.DomainModels;
@@ -10,7 +9,7 @@ namespace Backlog.Modules.Events.DomainModels;
 /// has dates only; a meetup from 16:30 in Nieuwegein has a time and the offset <c>+01:00</c>.
 /// Equality is by value.
 /// </summary>
-public sealed record EventDate : IValueObject
+public sealed record EventDate
 {
     private EventDate(DateOnly date, TimeOnly? time, TimeSpan? utcOffset)
     {
@@ -50,7 +49,7 @@ public sealed record EventDate : IValueObject
 /// address holds its <see cref="AddressLookup"/>, and its <see cref="MapPoint"/> when that lookup
 /// placed it. Equality is by value.
 /// </summary>
-public sealed record Place : IValueObject
+public sealed record Place
 {
     private Place(string? venue, bool isOnline, Address? address, AddressLookup? lookup, MapPoint? point)
     {
@@ -152,7 +151,7 @@ public sealed record Place : IValueObject
 /// country — each kept trimmed (<c>.devbook/domain/events/domain.md#address</c>). Equality is by
 /// value, part by part.
 /// </summary>
-public sealed record Address : IValueObject
+public sealed record Address
 {
     private Address(string? street, string? postcode, string? town, string? country)
     {
@@ -193,7 +192,7 @@ public sealed record Address : IValueObject
 /// (<c>.devbook/domain/events/domain.md#map-point</c>). Only a lookup that placed the address sets
 /// it. Equality is by value.
 /// </summary>
-public sealed record MapPoint : IValueObject
+public sealed record MapPoint
 {
     private MapPoint(double latitude, double longitude)
     {
@@ -229,7 +228,7 @@ public sealed record MapPoint : IValueObject
 /// call for speakers closes (<c>.devbook/domain/events/domain.md#key-date</c>). A date only, with
 /// no time. Equality is by value.
 /// </summary>
-public sealed record KeyDate : IValueObject
+public sealed record KeyDate
 {
     private KeyDate(DateOnly date, string label)
     {
@@ -262,7 +261,7 @@ public sealed record KeyDate : IValueObject
 /// (<c>.devbook/domain/events/domain.md#cost</c>). Nothing totals or reports it. Equality is by
 /// value.
 /// </summary>
-public sealed record Cost : IValueObject
+public sealed record Cost
 {
     private Cost(decimal amount, string currency)
     {
@@ -299,7 +298,7 @@ public sealed record Cost : IValueObject
 /// (<c>.devbook/domain/events/domain.md#skip-reason</c>). Plain text, never empty. Equality is by
 /// value. Only the aggregate makes one, from <see cref="KnowledgeEvent.Skip"/> or a restore.
 /// </summary>
-public sealed record SkipReason : IValueObject
+public sealed record SkipReason
 {
     internal SkipReason(string text) => Text = text;
 
@@ -311,7 +310,7 @@ public sealed record SkipReason : IValueObject
 /// (<c>.devbook/domain/events/domain.md#verdict</c>). Equality is by value. Only the aggregate
 /// makes one, from <see cref="KnowledgeEvent.SetVerdict"/> or a restore.
 /// </summary>
-public sealed record Verdict : IValueObject
+public sealed record Verdict
 {
     internal Verdict(string text) => Text = text;
 
@@ -324,7 +323,7 @@ public sealed record Verdict : IValueObject
 /// as it read when linked. Two links are equal when they name the same note — the same kind and
 /// reference — whatever their titles.
 /// </summary>
-public sealed record NoteLink : IValueObject
+public sealed record NoteLink
 {
     private NoteLink(NoteLinkKind kind, string reference, string title)
     {
@@ -379,7 +378,7 @@ public sealed record NoteLink : IValueObject
 /// (<c>.devbook/domain/events/domain.md#event-task-link</c>). The task never names the event
 /// back. Two links are equal when they name the same task, whatever their purposes.
 /// </summary>
-public sealed record EventTaskLink : IValueObject
+public sealed record EventTaskLink
 {
     private EventTaskLink(string taskId, TaskPurpose purpose)
     {

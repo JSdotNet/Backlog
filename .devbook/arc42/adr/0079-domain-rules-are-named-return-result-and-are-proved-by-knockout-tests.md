@@ -195,6 +195,9 @@ such as `TaskItem`.
 
 A value object carries no marker interface: it is a `record` with a `static Result<T> Create(...)`
 factory that refuses an invalid value. `Backlog.SharedKernel.Domain.IValueObject` gives way.
+The C4 Code view reads a value object off that shape: a `record` or `record struct` whose static
+`Create` returns `Result` of itself. It reads `ImmutableAggregateRoot` as a root, beside the
+marker names it reads in any repository.
 
 A command validator runs `Microsoft.Extensions.Validation` over the command, the same
 `[Rule<T>]` attributes §5 puts on a form, and returns a `Result` whose `Failure` holds every error
@@ -233,7 +236,12 @@ aggregate.
   `ImmutableAggregateRoot` subtypes, reported as errors; `JSDOM002` and `JSDOM003` cover both
   bases.
 - Every caller of `ClearDomainEvents()` moves to `DequeueEvents()`, and SharedKernel's
-  `IDomainEvent` and `IValueObject` markers go.
+  `IDomainEvent`, `IValueObject` and `IEntity` markers are gone; an entity implements the
+  package's `IEntity<TId>`.
+- `Backlog.SharedKernel.Domain.IAggregateRoot` stays until `JSdotNet.Domain` moves to
+  app-defaults (proposal R10). Its eight aggregates, six in Sync and two in Devbook, hold no
+  `Version` and raise no events, so the package's `IAggregateRoot` would invent both; they move
+  onto the package's types with that move, and the folder goes then.
 - **Open: an `Effect` knockout counts no evaluations.** A guard's knockout counts them; an
   effect's seam is a flag, so an effect proof is never reported MISWIRED. Whether a proof should
   count an effect's evaluations is decision entry 32 of plan `proven-domain-rules`, undecided.
@@ -256,7 +264,7 @@ aggregate.
 - **Switching every `Result` to `Failure` in one change.** It touches every switch in every
   module at once; the steps of §8 let each area land and be reviewed on its own.
 - **A marker interface for value objects.** It enforces nothing a `record` and its `Create`
-  factory do not, and no code reads it.
+  factory do not, and the C4 Code view reads that factory instead.
 - **FluentValidation for commands.** A second validation library beside the
   `Microsoft.Extensions.Validation` and `[Rule<T>]` forms already use, with a second copy of
   each rule.
@@ -273,6 +281,7 @@ aggregate.
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-12-16 | §1 and §10 name `JSDOM008`, an immutable aggregate's equality by `Id`; §10 extends `JSDOM002` and `JSDOM003` to immutable aggregates and `JSDOM002` to a discarded new version. | Entry `immutability-analyzer-gaps` of plan `jsdotnet-domain-refactor-prep` closes what the analyzers left to documentation. |
+| 2026-12-16 | Built: SharedKernel's `IDomainEvent`, `IValueObject` and `IEntity` are gone and the C4 Code view reads §11's record convention and `ImmutableAggregateRoot`; Consequences keep the kernel's `IAggregateRoot` until the app-defaults move; Rejected no longer says no code reads a value object's shape. | Entry `retire-sharedkernel-markers` of plan `jsdotnet-domain-refactor-prep`. |
 | 2026-12-16 | Built: §8 completed, `Result` is `(Ok, Failure)` and CS8509 an error again; §1 and §10 name `JSDOM004`–`JSDOM007`; §4 adds the adapter proof a `[ProofFact]` with `Adapter` makes. | Entry `review-plan` of plan `jsdotnet-domain-refactor-prep` records what PRs #2571–#2592 built. |
 | 2026-12-15 | Amended: `Result` gains a `Failure` case carrying every error, reached in the steps of §8 with CS8509 suppressed for that window only; typed domain events with `DequeueEvents()` (§9); `ImmutableAggregateRoot<TSelf, TId>` (§10); value objects without a marker and a command validator returning every error (§11). | Entry `record-decisions` of plan `jsdotnet-domain-refactor-prep` records what the refactor proposals settled, before the code moves. |
 | 2026-12-08 | Built; §1's table says the analyzers and the `RuleCatalog` generator ship inside the `JSdotNet.Domain` package rather than as packages of their own; Consequences name the coverage gate, the `.editorconfig` severities, the CI rule-proofs report and the open `Effect` limit. | The final check of plan `proven-domain-rules`: PR #2300 built them that way. |

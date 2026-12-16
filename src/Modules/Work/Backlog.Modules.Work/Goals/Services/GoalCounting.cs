@@ -2,7 +2,6 @@ using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.Goals.DomainModels;
-using Backlog.SharedKernel.Domain;
 
 namespace Backlog.Modules.Work.Goals.Services;
 
@@ -11,7 +10,7 @@ namespace Backlog.Modules.Work.Goals.Services;
 /// (<c>.devbook/domain/work/domain.goal.md#goal-progress</c>). Equality by value.
 /// </summary>
 /// <param name="DoneInWindow">Items done inside the window the reading asked about.</param>
-public sealed record GoalProgress(int Done, int Total, int Doing, int Blocked, int ToDo, int DoneInWindow) : IValueObject
+public sealed record GoalProgress(int Done, int Total, int Doing, int Blocked, int ToDo, int DoneInWindow)
 {
     public static readonly GoalProgress Nothing = new(0, 0, 0, 0, 0, 0);
 }

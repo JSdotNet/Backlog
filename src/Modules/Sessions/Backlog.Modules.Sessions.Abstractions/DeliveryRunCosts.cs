@@ -1,5 +1,3 @@
-using Backlog.SharedKernel.Domain;
-
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Abstractions;
@@ -99,7 +97,7 @@ public sealed record ModelPrice(
 /// cost for. Empty until somebody fills it in: this product ships no price list, because
 /// one it shipped would be out of date the day a price changed.
 /// </summary>
-public sealed record ModelPriceTable(IReadOnlyList<ModelPrice> Prices) : IValueObject
+public sealed record ModelPriceTable(IReadOnlyList<ModelPrice> Prices)
 {
     /// <summary>
     /// An estimate is absent, never zero, when any kind of token it spent has no price

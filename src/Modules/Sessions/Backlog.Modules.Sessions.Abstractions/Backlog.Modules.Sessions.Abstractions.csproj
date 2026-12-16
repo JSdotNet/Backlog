@@ -39,8 +39,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The kernel's domain markers (Backlog.SharedKernel.Domain), which this context's
-         aggregates, entities and value objects carry. -->
+    <!-- The kernel, which carries JSdotNet.Domain: this context's entities implement its
+         IEntity<TId> (local ADR 0079). -->
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
   </ItemGroup>
 

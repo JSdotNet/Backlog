@@ -1,5 +1,3 @@
-using Backlog.SharedKernel.Domain;
-
 namespace Backlog.Modules.Sync.DomainModels;
 
 /// <summary>
@@ -15,4 +13,4 @@ public readonly record struct ReplicaVersion(
     DateTimeOffset InboundStamp,
     bool InboundIsTombstone,
     DateTimeOffset StoredStamp,
-    bool StoredIsTombstone) : IValueObject;
+    bool StoredIsTombstone);

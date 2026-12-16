@@ -12,7 +12,7 @@ namespace Backlog.Modules.Devbook.Abstractions;
 /// when come from the host's own session, never from the caller.
 /// </para>
 /// </summary>
-public sealed record DevbookSubjectDecision(string By, DateTimeOffset At, string Fingerprint) : IValueObject;
+public sealed record DevbookSubjectDecision(string By, DateTimeOffset At, string Fingerprint);
 
 /// <summary>
 /// The workflow state Backlog keeps for one subject in one repository — the
