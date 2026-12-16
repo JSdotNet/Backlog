@@ -6,16 +6,13 @@ using Backlog.Modules.Work.Abstractions.Goals.Services;
 namespace Backlog.Modules.Work.Adapters.Sync;
 
 /// <summary>
-/// How the iteration settings are written on the task feed (local ADR 0036, §1): one
-/// whole document — the length and the two-week start together — under one constant id,
-/// with the kind token <c>iteration-settings</c>. Work's mapping half (local ADR 0078) — the exchange routes it by its token; what the
-/// document says, and which copy wins, is the store's, behind
+/// How the iteration settings are written on the task feed (local ADR 0036 §1): one whole
+/// document, the length and the two-week start together, under one constant id, with the kind
+/// token <c>iteration-settings</c>. Work's mapping half (local ADR 0078): the exchange routes it
+/// by its token; what the document says, and which copy wins, is the store's, behind
 /// <see cref="IIterationSettingsReplication"/>.
-/// <para>
-/// The kind token is <see cref="TaskFeedKinds"/>'; the phone's <c>TaskFold</c> keeps the same
-/// token off its task rows.
-/// </para>
 /// </summary>
+/// <remarks>The kind token is a literal the phone's <c>TaskFold</c> duplicates; persisted, so never renamed.</remarks>
 public static class IterationReplicaDocuments
 {
     /// <summary>The kind token the settings document carries. Persisted on every

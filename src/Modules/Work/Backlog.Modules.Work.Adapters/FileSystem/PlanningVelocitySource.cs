@@ -9,16 +9,8 @@ namespace Backlog.Modules.Work.Adapters.FileSystem;
 /// Answers Work's <see cref="IPlanningVelocitySettings"/> from the per-device
 /// settings file.
 /// <para>
-/// A pass-through, and it exists for the boundary rather than for the logic: the
-/// module may not reference infrastructure, so it asks its own port and this —
-/// which may see both — reads <see cref="PlanningVelocitySettingsStore"/>. The same
-/// arrangement <see cref="RoadmapPlanTagSource"/> uses for the tag picker.
-/// </para>
-/// <para>
-/// Read per call rather than pinned at construction, so a pace changed on the
-/// roadmap is what the next placement divides by — including the redraw the roadmap
-/// runs straight after the change, which reads every window still sized by effort at
-/// it (ADR 0013, ruling 5 as amended; local ADR 0018).
+/// Read per call rather than pinned at construction, so a pace changed on the roadmap
+/// is what the next placement divides by (local ADR 0018).
 /// </para>
 /// </summary>
 public sealed class PlanningVelocitySource : IPlanningVelocitySettings

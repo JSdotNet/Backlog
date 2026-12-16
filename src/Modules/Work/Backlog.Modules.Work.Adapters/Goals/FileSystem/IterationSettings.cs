@@ -5,23 +5,13 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Work.Adapters.Goals.FileSystem;
 
 /// <summary>
-/// Answers Work's <see cref="IIterationSettings"/> from the person's
-/// <see cref="IterationSettingsStore"/> — the file that travels between their desktops
-/// (local ADR 0036) — with the length as the setting's own values —
-/// <c>day</c>, <c>week</c>, <c>two-weeks</c> and <c>month</c>
-/// (<c>.devbook/domain/work/context.md#iteration-length</c>) — and the two-week start as
-/// an ISO date. A value it does not know reads as Week, and a start that is no date as none.
-/// <para>
-/// Both choices are held as one snapshot, replaced whole on every change, so a reader on
-/// another thread never sees a length from one change beside a start from another.
-/// A host that composed no store still resolves the port: the choices are then held for the
-/// life of this instance and forgotten on restart.
-/// </para>
-/// <para>
-/// A copy the store took from another desktop replaces the snapshot and raises
-/// <see cref="Changed"/>, so the Goals view and the stand-up redraw under a pull.
-/// </para>
+/// Answers Work's <see cref="IIterationSettings"/> from <see cref="IterationSettingsStore"/>
+/// (local ADR 0036): the length as <c>day</c>, <c>week</c>, <c>two-weeks</c> or <c>month</c>
+/// (.devbook/domain/work/context.md#iteration-length), else Week, and the two-week start
+/// as an ISO date, else none. Without a store the choices live for this instance's life.
 /// </summary>
+/// <remarks>One snapshot, replaced whole, so another thread never sees a length beside the
+/// wrong start.</remarks>
 public sealed class IterationSettings : IIterationSettings
 {
     private readonly IterationSettingsStore? _store;

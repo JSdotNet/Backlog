@@ -7,16 +7,12 @@ using Backlog.Modules.Work.Abstractions.Goals.Services;
 namespace Backlog.Modules.Work.Adapters.Sync;
 
 /// <summary>
-/// How the stand-up context is written on the task feed: one whole document under one
-/// constant id with the kind token <c>stand-up-context</c>, on the terms the My Day
-/// preferences travel on (<see cref="MyDayReplicaDocuments"/>). A desktop writes it for the
-/// phone, which reads pull request statuses, the pace and the working week from it
-/// (local ADR 0035 §8); a desktop takes nothing from it.
-/// <para>
-/// The kind token and the id are <see cref="TaskFeedKinds"/>'; the phone's <c>TaskFold</c>
-/// skips the same token. Both are persisted on every replica, so neither is ever changed.
-/// </para>
+/// How the stand-up context is written on the task feed: one whole document under one constant
+/// id with the kind token <c>stand-up-context</c>, on the terms <see cref="MyDayReplicaDocuments"/>
+/// travel on. A desktop writes it for the phone, which reads pull request statuses, the pace and
+/// the working week from it (local ADR 0035 §8); a desktop takes nothing from it.
 /// </summary>
+/// <remarks>The kind token and the id are persisted on every replica, so neither is ever changed.</remarks>
 public static class StandUpContextReplicaDocuments
 {
     /// <summary>The kind token the stand-up context carries.</summary>
@@ -45,16 +41,13 @@ public static class StandUpContextReplicaDocuments
 }
 
 /// <summary>
-/// How an impediment edit the phone asks for is written on the task feed: one document per
-/// edit, under an id of its own, with the kind token <c>impediment-edit</c> and the
-/// <see cref="ImpedimentEditDto"/> as its text (local ADR 0035 §8). A command, not the
-/// impediment: a desktop applies it through Work's impediment features and then retires
-/// it with a tombstone, so no device that pulls the feed later applies it again.
-/// <para>
-/// The kind token is a literal the phone duplicates, for the reason
-/// <see cref="StandUpContextReplicaDocuments"/> gives; persisted, so never renamed.
-/// </para>
+/// How an impediment edit the phone asks for is written on the task feed: one document per edit,
+/// under an id of its own, with the kind token <c>impediment-edit</c> and the
+/// <see cref="ImpedimentEditDto"/> as its text (local ADR 0035 §8). A command, not the impediment:
+/// a desktop applies it through Work's impediment features and retires it with a tombstone, so no
+/// device that pulls the feed later applies it again.
 /// </summary>
+/// <remarks>The kind token is a literal the phone duplicates; persisted, so never renamed.</remarks>
 public static class ImpedimentEditReplicaDocuments
 {
     /// <summary>The kind token an impediment edit carries.</summary>

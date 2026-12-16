@@ -11,29 +11,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Work.Adapters.SpecManager.Questions;
 
 /// <summary>
-/// The <see cref="INotificationAnswerHandler"/> for the <c>spec-manager</c> source: the
-/// answer a person gave in Backlog — on the desktop or the phone — sent to spec-manager
-/// with <c>PUT …/backlog-questions/{id}/answer</c>: the chosen option by its position, or
-/// the "Other" text, and the note.
-/// <para>
-/// <b>Idempotent on the notification id</b>, as the contract asks: the product and the
-/// question are read from the answer's source key, and the same answer sent again by the
-/// same person is one spec-manager takes as the same answer. So a replay after a restart
-/// changes nothing there.
-/// </para>
-/// <para>
-/// <b>When spec-manager refuses</b>, the answer is done with — sending it again would be
-/// refused again — and an alert says why: the product does not allow answering from a
-/// connected app (with the link to the product's settings), someone else answered first
-/// (with who, and what), or the question is gone. Which refusal is which is read off
-/// spec-manager's own sentence, since it answers both "switched off" and "keeps agents out"
-/// with a 403 and gives no code beside it. <b>When nobody is signed in</b> the answer is
-/// kept: the handler throws, the owner keeps it waiting, the sign-in line says
-/// "Sign in to spec-manager to send answers", and it is handed over again once the person
-/// signs in (<see cref="SpecManagerQuestionSource"/>). An installation that cannot be
-/// reached keeps it the same way, until the next start.
-/// </para>
+/// The <see cref="INotificationAnswerHandler"/> for the <c>spec-manager</c> source: sends the
+/// answer given in Backlog with <c>PUT …/backlog-questions/{id}/answer</c>. Idempotent on the
+/// notification id. A refusal ends the answer with an alert saying why; signed out or
+/// unreachable, it throws so the answer waits.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/notifications/context.md#inbound-dependents-known.
+/// Which refusal is which is read off spec-manager's sentence: both "switched off" and
+/// "keeps agents out" are a bare 403.</remarks>
 internal sealed partial class SpecManagerAnswers :INotificationAnswerHandler
 {
     /// <summary>The words spec-manager's refusal uses when a product does not allow answers

@@ -8,27 +8,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Work.Adapters.SpecManager.Questions;
 
 /// <summary>
-/// One pull of the person's other spec-manager notifications — mentions, replies, change
-/// proposals, input, review work, administration — and what it does to the alerts that say
-/// them here. <see cref="SpecManagerQuestionSource"/> runs it after every question pull, on
-/// the same stream events and loop.
-/// <list type="bullet">
-/// <item><b>Publish</b> the unread ones created since this desktop first signed in to the
-/// installation (<see cref="SpecManagerNotificationMapper.Admits"/>). Each is named by an id
-/// derived from it, so publishing it again — on the next pull, or from a second desktop —
-/// is the same alert.</item>
-/// <item><b>Mark read</b> in spec-manager the ones still unread there whose alert is
-/// acknowledged here: the acknowledgement <see cref="SpecManagerNotificationReads"/> could
-/// not send — given while signed out or out of reach, or before a restart.</item>
-/// <item><b>Close</b> the alerts held open whose notification is no longer unread — read in
-/// spec-manager — but only from a complete list: one cut at <see cref="Count"/> says
-/// nothing of the ones it leaves out.</item>
-/// </list>
-/// <para>
-/// The unread list has no <c>changedSince</c>, so every pull reads it whole. Never logs a
-/// notification's subject or text: only its id and what went wrong.
-/// </para>
+/// One pull of the person's other spec-manager notifications, run after every question
+/// pull: publishes under a derived id (<see cref="SpecManagerNotificationMapper.Admits"/>),
+/// marks read what <see cref="SpecManagerNotificationReads"/> could not send, and closes
+/// alerts read there, but only from a list not cut at <see cref="Count"/>. Never logs a
+/// notification's subject or text.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-a-spec-manager-notification-arrives-as-an-alert-and-is-read-in-both-places</remarks>
 internal sealed partial class SpecManagerNotificationSync :IDisposable
 {
     /// <summary>How many unread notifications a pull asks for: the most spec-manager

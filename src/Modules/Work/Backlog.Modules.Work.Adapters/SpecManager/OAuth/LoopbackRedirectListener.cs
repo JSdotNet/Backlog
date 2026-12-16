@@ -7,23 +7,13 @@ using System.Web;
 namespace Backlog.Modules.Work.Adapters.SpecManager.OAuth;
 
 /// <summary>
-/// The other end of the browser's redirect (RFC 8252 §7.3): a socket on
-/// <c>127.0.0.1</c>, on whatever port the OS hands out, that answers the one
-/// <c>GET /callback</c> carrying this sign-in's <c>state</c> and then stops.
-/// <para>
-/// A <see cref="TcpListener"/> rather than an <see cref="HttpListener"/>: the latter
-/// goes through http.sys, which refuses a prefix the user holds no URL reservation
-/// for, and asking for one is an administrator's prompt for a sign-in. Reading one
-/// request line is all the HTTP this needs.
-/// </para>
-/// <para>
-/// <b>One bad connection never ends the wait.</b> Connections are taken one at a
-/// time, each with <see cref="DefaultConnectionTimeout"/> to say what it wants: a
-/// browser's speculative pre-connect that never writes, a connection reset halfway,
-/// a request line longer than <see cref="MaxLineLength"/> — each is dropped and the
-/// next one accepted. Only the caller's token ends the wait without an answer.
-/// </para>
+/// The other end of the browser's redirect (RFC 8252 §7.3): a socket on <c>127.0.0.1</c>,
+/// on an OS-assigned port, that answers the one <c>GET /callback</c> carrying this
+/// sign-in's <c>state</c> and then stops. One bad connection never ends the wait: each is
+/// dropped after <see cref="DefaultConnectionTimeout"/> or past <see cref="MaxLineLength"/>.
 /// </summary>
+/// <remarks>A <see cref="TcpListener"/>, not an <see cref="HttpListener"/>: http.sys refuses a
+/// prefix without a URL reservation, and asking for one is an administrator's prompt.</remarks>
 internal sealed class LoopbackRedirectListener : IDisposable
 {
     public const string CallbackPath = "/callback";
@@ -70,11 +60,8 @@ internal sealed class LoopbackRedirectListener : IDisposable
     /// <paramref name="expectedState"/>, answers it with a page that says whether to
     /// go back to the app, and returns what it carried.
     /// <para>
-    /// Anything else is answered and waited past: another path (a favicon) with a
-    /// 404, and a callback with another <c>state</c> with an error page. The latter
-    /// belongs to some other request — exchanging its code is exactly the attack
-    /// <c>state</c> is there to stop — and ending the sign-in on it would let
-    /// whoever sent it cancel this one.
+    /// Anything else is answered and waited past: another path with a 404, another
+    /// <c>state</c> with an error page, so whoever sent it cannot cancel this sign-in.
     /// </para>
     /// </summary>
     public async Task<LoopbackCallback> WaitForCallbackAsync(string expectedState, CancellationToken cancellationToken)
@@ -102,8 +89,8 @@ internal sealed class LoopbackRedirectListener : IDisposable
 
     public void Dispose() => _listener.Stop();
 
-    /// <summary>Reads one request and answers it: the callback when it is this
-    /// sign-in's, null when the wait goes on.</summary>
+    /// <summary>Reads one request and answers it: this sign-in's callback, or null
+    /// while the wait goes on.</summary>
     private static async Task<LoopbackCallback?> AnswerAsync(TcpClient client, string expectedState, CancellationToken cancellationToken)
     {
         var stream = client.GetStream();

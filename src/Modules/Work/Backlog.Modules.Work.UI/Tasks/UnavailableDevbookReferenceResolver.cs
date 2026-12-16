@@ -6,14 +6,9 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// The Devbook a host that has wired none stands in with: nobody can look, so every
 /// reference is <see cref="DevbookReferenceState.Unverified"/> and the picker offers
 /// nothing but what is typed.
-/// <para>
-/// A null object, for the reason <see cref="EmptyRoadmapTagSource"/> is one. The
-/// desktop heads compose the real adapter beside the Devbook they already read; a
-/// host that composes no Devbook — the storybook's state-free pages, a test about
-/// something else — still draws an entry's references, as the stored text, rather
-/// than refusing to build the list.
-/// </para>
 /// </summary>
+/// <remarks>A null object so a host with no Devbook (storybook, tests) still draws an
+/// entry's references as stored text rather than refusing to build the list.</remarks>
 internal sealed class UnavailableDevbookReferenceResolver : IDevbookReferenceResolver
 {
     public static UnavailableDevbookReferenceResolver Instance { get; } = new();

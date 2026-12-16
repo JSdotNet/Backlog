@@ -63,7 +63,7 @@
     protected override void OnParametersSet()
     {
         // The blocks or the row's refusal moved without this field — a save elsewhere, the
-        // row read again — so what the form last said is about a figure no longer on
+        // row read again — so what the form last said is about a figure off the
         // screen. Compared by content: the pane hands over a new list on every render.
         var moved = !Blocks.SequenceEqual(_shownBlocks) || !string.Equals(RowError, _shownRowError, StringComparison.Ordinal);
         _shownBlocks = Blocks;

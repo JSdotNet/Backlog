@@ -10,19 +10,9 @@ namespace Backlog.Modules.Work.Adapters.FileSystem;
 /// (<see cref="IEntrySessionRequests"/>, <see cref="IPlanSessionRequests"/>), answered
 /// out of the Sessions context's request queue (local ADR 0038).
 /// <para>
-/// A cross-context join, here for the reason <see cref="LinkedSessionStates"/> is: the
-/// backlog's pane and the roadmap may not reference Sessions' published surface, so an
-/// adapter that may see all three answers their ports. It is a mapping and nothing
-/// else — every state is read through <see cref="SessionRequest.StateAt"/>, so a lapsed
-/// claim reads as Requested, and the duplicate rule is the store's.
-/// </para>
-/// <para>
-/// One class for both ports because they are the same queue asked about its two kinds
-/// of request; each port sees only its own kind.
-/// </para>
-/// <para>
-/// Dispatcher contact is read from <paramref name="contact"/>, the record the wait route
-/// keeps; without one the port has nothing to say and warns of nothing.
+/// A mapping and nothing else: every state is read through <see cref="SessionRequest.StateAt"/>,
+/// and the duplicate rule is the store's. Each port sees only its own kind of request.
+/// Without a <paramref name="contact"/> record the port warns of nothing.
 /// </para>
 /// </summary>
 public sealed class SessionRequestActions(

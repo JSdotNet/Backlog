@@ -8,38 +8,14 @@ using ModelContextProtocol.Server;
 namespace Backlog.Modules.Work.Adapters.Mcp;
 
 /// <summary>
-/// The work a session asks about: the backlog, and the items one import plan
-/// produced. Both read-only.
-/// <para>
-/// One class for the two because they are one read — the entries, narrowed two
-/// ways. The roadmap used to ride here and now has its own class, because it has
-/// its own context's feature key and its own port — see
-/// <see cref="RoadmapTools"/>.
-/// </para>
-/// <para>
-/// "Both read-only" is a statement about these two methods and no longer about
-/// the assembly around them. <see cref="TrackerTools"/> writes, and it sits in a
-/// second group (<c>WorkMcpTools.Tracker</c>) behind the same feature
-/// key as this one — so this class is a group and an area's group is now two
-/// classes. What a session may do to the backlog is described there; what it may
-/// ask about it is described here.
-/// </para>
-/// <para>
-/// <b>An instance per call, and that is the point.</b> <c>ITaskItems</c> is
-/// registered <c>AddScoped</c>, so nothing may hold one on a singleton. The SDK's
-/// <c>WithTools&lt;T&gt;()</c> constructs the tool class with
-/// <c>ActivatorUtilities.CreateInstance(request.Services, …)</c> for every
-/// invocation, and <c>request.Services</c> is the request's own scope — which
-/// makes ordinary constructor injection the correct shape here and a captured
-/// singleton the incorrect one. The host has to leave
-/// <c>McpServerOptions.ScopeRequests</c> alone for that to hold.
-/// </para>
-/// <para>
-/// Every narrowing below happens in memory, because <see cref="ITaskItems"/> has
-/// exactly one read — everything in rank order — and no filter by repository,
-/// status or plan. That is the same thing the Tasks pane does with the same list.
-/// </para>
+/// The work a session asks about: the backlog, and the items one import plan produced. Both
+/// read-only; the writes are <see cref="TrackerTools"/>'s.
 /// </summary>
+/// <remarks>
+/// An instance per call: <c>ITaskItems</c> is registered scoped and the SDK constructs this class
+/// out of the request's own scope, so the host leaves <c>McpServerOptions.ScopeRequests</c> alone.
+/// Every narrowing happens in memory: <see cref="ITaskItems"/> has one read, in rank order.
+/// </remarks>
 [McpServerToolType]
 public sealed class WorkTools(ITaskItems entries, IRepositoryDirectory repositories)
 {

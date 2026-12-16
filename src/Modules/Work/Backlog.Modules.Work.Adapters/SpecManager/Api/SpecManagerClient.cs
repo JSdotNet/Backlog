@@ -8,17 +8,12 @@ using Backlog.Modules.Work.Adapters.SpecManager.OAuth;
 namespace Backlog.Modules.Work.Adapters.SpecManager.Api;
 
 /// <summary>
-/// The REST calls the connector and the question source make, and nothing else: the
-/// reads — the products, a product's backlog, its statuses, its labels, its members and
-/// its questions, and the person's unread notifications — the writes — an item's status,
-/// a question's answer and a notification marked read — and the notification stream that
-/// says when to read the questions and notifications again.
-/// Thin on purpose — what an answer means is the connector's business.
+/// The REST calls the connector and the question source make, and nothing else. Thin on
+/// purpose: what an answer means is the connector's business.
 /// <para>
 /// Every call carries the bearer <see cref="SpecManagerSignIn"/> hands out. A 401 is
-/// answered once by refreshing and sending again; a second 401 is the call's
-/// failure. Nobody signed in is <see cref="SpecManagerSignInRequiredException"/>,
-/// before anything is sent.
+/// answered once by refreshing and sending again; a second 401 is the call's failure.
+/// Nobody signed in is <see cref="SpecManagerSignInRequiredException"/>, before anything is sent.
 /// </para>
 /// </summary>
 internal sealed class SpecManagerClient
@@ -81,17 +76,11 @@ internal sealed class SpecManagerClient
 
     /// <summary>
     /// Answers <paramref name="questionId"/>: one option by its position, or "Other"
-    /// with its own text, and a note; answers the question as it then stands. A refusal
-    /// — what spec-manager says no to and would say no to again — throws
-    /// <see cref="SpecManagerRefusedException"/> with the server's own reason: a 403 while
-    /// the product does not allow answering from a connected app (or keeps agents out), a
-    /// 400 when someone else answered first, a 404 when the question is gone, a 409 when
-    /// it changed under the answer. A token refused again after the refresh is
-    /// <see cref="SpecManagerSignInRequiredException"/>, and any other failure — a server
-    /// error, a throttle the pipeline gave up on — an <see cref="HttpRequestException"/>:
-    /// neither is an answer about the question, so the caller keeps the answer to send
-    /// again. The same answer sent again by the same person is a correction to the same
-    /// thing, which spec-manager accepts.
+    /// with its own text, and a note; answers the question as it then stands. A 400, 403,
+    /// 404 or 409 throws <see cref="SpecManagerRefusedException"/> with the server's reason.
+    /// A token refused after the refresh is <see cref="SpecManagerSignInRequiredException"/>,
+    /// any other failure an <see cref="HttpRequestException"/>; neither is an answer about
+    /// the question, so the caller keeps the answer to send again.
     /// </summary>
     public async Task<BacklogQuestionDto?> AnswerQuestionAsync(
         string product,
@@ -173,7 +162,7 @@ internal sealed class SpecManagerClient
     /// <summary>
     /// Marks <paramref name="notificationId"/> read in the person's notification centre —
     /// <c>POST /api/notifications/{id}/read</c>. A 204 is done, and so is a 404: spec-manager
-    /// answers it for an id it no longer has, or that is not the person's, and sending it
+    /// answers it for an id it has removed, or that is not the person's, and sending it
     /// again would only be answered the same. A token refused again after the refresh is
     /// <see cref="SpecManagerSignInRequiredException"/>; any other failure an
     /// <see cref="HttpRequestException"/> with its status, and the read is sent again later.

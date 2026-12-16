@@ -9,14 +9,8 @@ namespace Backlog.Modules.Work.Adapters.SpecManager;
 /// The "spec-manager" <see cref="HttpClient"/> and the pipeline on it (ADR 0015 in
 /// <c>.devbook/arc42/adr/guidelines/</c>).
 /// <para>
-/// The host's <c>AddServiceDefaults()</c> puts the service-to-service pipeline on
-/// every client, retrying every method. This client sends two posts that must not
-/// go twice: a client registration — a second one is a second client at the
-/// installation — and a token request, where a retried refresh presents a refresh
-/// token the first attempt may already have rotated, which signs the person out.
-/// So that pipeline comes off and this one goes on: retries for reads only, the
-/// same shape <c>GitHubHttpRegistration</c> gives GitHub's client, with budgets
-/// sized for a backlog that is one unpaged answer.
+/// The default pipeline retries every method, but a client registration and a token
+/// refresh must not go twice, so it is replaced by one that retries reads only.
 /// </para>
 /// </summary>
 internal static class SpecManagerHttpRegistration

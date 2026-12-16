@@ -14,34 +14,14 @@ namespace Backlog.Modules.Work.Adapters.Goals.FileSystem;
 public sealed record IterationChoice(string Length, DateOnly? TwoWeekStart);
 
 /// <summary>
-/// The person's iteration settings — the length and the two-week start, together — as a
-/// small JSON file beside <c>my-day-preferences.json</c> (local ADR 0036, §3), in
-/// <see cref="Work.Adapters.FileSystem.MyDayPreferencesStore"/>'s shape:
-/// <code>{ "updatedAt": "2026-10-20T08:00:00.0000000+00:00", "length": "two-weeks", "twoWeekStart": "2026-10-19" }</code>
-/// <para>
-/// A file that is not there, or cannot be read, is no choice, which
-/// <see cref="IterationSettings"/> reads as Week; a person who never chose has nothing
-/// written and nothing to send.
-/// </para>
-/// <para>
-/// <b>The file is also the document that travels</b> between a person's desktops, under
-/// the kind token <c>iteration-settings</c> (ADR 0036, §1), on the terms
-/// <see cref="StampedJsonFile"/> keeps: every change stamped past the one held, a copy
-/// from another device written whole at its own stamp; an echo, an older copy and a copy
-/// that does not read as the settings leave it alone.
-/// </para>
-/// <para>
-/// An earlier build seeded the file once at <see cref="FloorStamp"/> from the choice it
-/// kept per device (ADR 0036, §5). Replicas still hold such copies, so two of them
-/// converge because, at the floor alone, an equal stamp carrying another choice is taken.
-/// </para>
-/// <para>
-/// Two events, for the reason <see cref="Work.Adapters.FileSystem.MyDayPreferencesStore"/> keeps two: the sync
-/// hears a person's change through the port's <c>Changed</c>, and
-/// <see cref="IterationSettings"/> hears a taken copy through <see cref="Replaced"/> — so
-/// the Goals view redraws under a pull, and a pull never starts a push.
-/// </para>
+/// The person's iteration settings, length and two-week start together, as a small JSON
+/// file beside <c>my-day-preferences.json</c> (local ADR 0036 §3); a missing or unreadable
+/// file is no choice. Also the <c>iteration-settings</c> document that travels (local ADR
+/// 0036 §1) on <see cref="StampedJsonFile"/>'s terms; at <see cref="FloorStamp"/> alone an
+/// equal stamp with another choice is taken (local ADR 0036 §5).
 /// </summary>
+/// <remarks>The sync hears a person's change through <c>Changed</c>, <see cref="IterationSettings"/>
+/// a taken copy through <see cref="Replaced"/>, so a pull never starts a push.</remarks>
 public sealed class IterationSettingsStore : IIterationSettingsReplication
 {
     /// <summary>The file's name. Persisted, so never to be renamed (ADR 0036).</summary>

@@ -8,29 +8,13 @@ using Backlog.Infrastructure.FileSystem;
 namespace Backlog.Modules.Work.Adapters.FileSystem;
 
 /// <summary>
-/// The person's My Day preferences — today one switch, Clear My Day overnight — as a
-/// small JSON file beside <c>planning-velocity.json</c> (local ADR 0032, §2), in
-/// <see cref="PlanningVelocitySettingsStore"/>'s shape:
-/// <code>{ "updatedAt": "2026-10-15T08:00:00.0000000+00:00", "clearsOvernight": false }</code>
-/// <para>
-/// A file that is not there, or cannot be read, reads as clearing overnight — the rule
-/// from before the switch existed — so an install that predates it needs no migration,
-/// and a person who never touched the switch has nothing written and nothing to send.
-/// </para>
-/// <para>
-/// <b>The file is also the document that travels</b> between a person's desktops, under
-/// the kind token <c>my-day-preferences</c> (ADR 0032, §1), on the terms
-/// <see cref="StampedJsonFile"/> keeps: every change stamped past the one held, a copy
-/// from another device written whole at its own stamp; an echo, an older copy and a copy
-/// that does not read as the preferences leave it alone.
-/// </para>
-/// <para>
-/// One store behind both ports, so the switch on screen and the document the sync sends
-/// are one value. Their two <c>Changed</c> events differ on purpose: the screen hears a
-/// taken copy so My Day redraws under it, and the sync does not, so a pull never starts a
-/// push.
-/// </para>
+/// The person's My Day preferences as a small JSON file beside <c>planning-velocity.json</c>
+/// (local ADR 0032 §2), e.g. <c>{ "updatedAt": "…", "clearsOvernight": false }</c>. A missing
+/// or unreadable file reads as clearing overnight. Also the <c>my-day-preferences</c>
+/// document that travels (local ADR 0032 §1), on <see cref="StampedJsonFile"/>'s terms.
 /// </summary>
+/// <remarks>The two <c>Changed</c> events differ on purpose: the screen hears a taken copy
+/// so My Day redraws, and the sync does not, so a pull never starts a push.</remarks>
 public sealed class MyDayPreferencesStore : IMyDayPreferences, IMyDayPreferencesReplication
 {
     /// <summary>The file's name. Persisted, so never to be renamed (ADR 0032).</summary>

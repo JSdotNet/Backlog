@@ -10,19 +10,11 @@ namespace Backlog.Modules.Work.Adapters.SpecManager;
 /// <summary>
 /// The token store on Windows: every installation's entry in one file, serialized
 /// as UTF-8 JSON, sealed by <see cref="UserDpapi"/> under
-/// <see cref="DataProtectionScope.CurrentUser"/>, and the envelope written as base64
-/// text — the seal <c>DpapiDeviceCredentialStore</c> uses for the sync
-/// credential, for the same reason: another account on the machine, or the file
-/// copied to another machine, opens nothing.
+/// <see cref="DataProtectionScope.CurrentUser"/>, written as base64 text (local ADR 0030).
 /// <para>
-/// Written through a temporary file and a move, so a crash mid-write leaves the
-/// previous envelope rather than half of a new one — which matters more here than
-/// for the device credential, because a refresh rotates the token: a lost write is
-/// a sign-in the installation has already invalidated.
-/// </para>
-/// <para>
-/// An envelope this user cannot open reads as nothing kept, and the recovery is the
-/// one the settings screen already offers: sign in again.
+/// Written through a temporary file and a move: a refresh rotates the token, so a torn
+/// write would lose a sign-in the installation has already invalidated. An envelope this
+/// user cannot open reads as nothing kept.
 /// </para>
 /// </summary>
 [SupportedOSPlatform("windows")]

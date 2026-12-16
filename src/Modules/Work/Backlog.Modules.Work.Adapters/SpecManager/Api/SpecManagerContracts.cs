@@ -155,18 +155,14 @@ internal sealed record SetStatusRequest(string StatusId);
 internal sealed record ProblemResponse(string? Message, string? Title, string? Detail);
 
 /// <summary>
-/// One question of <c>GET /api/products/{slug}/backlog-questions</c>, which answers a
-/// JSON array of them, newest first (spec-manager's <c>BacklogQuestionDto</c>). A
-/// question on an OpenSpec change alone has no item, and then the three item fields
-/// are null. Ids are kept as the strings they arrive as, as the backlog's are.
+/// One question of <c>GET /api/products/{slug}/backlog-questions</c>, newest first. One on
+/// an OpenSpec change alone has null item fields. Ids are kept as the strings they arrive as.
 /// </summary>
-/// <param name="Source"><c>agent-session</c> when an agent session parked it through
-/// MCP, <c>spec-manager</c> when a person typed it in.</param>
-/// <param name="UpdatedAt">When it last changed — asked, answered, reassigned or
-/// edited: what <c>changedSince</c> compares with.</param>
-/// <param name="CanAnswer">Whether the person behind the token may answer it now. A
-/// connected app also needs the product's "Answer questions from a connected app",
-/// which this does not say.</param>
+/// <param name="Source"><c>agent-session</c> when an agent parked it through MCP,
+/// <c>spec-manager</c> when a person typed it in.</param>
+/// <param name="UpdatedAt">When it last changed: what <c>changedSince</c> compares with.</param>
+/// <param name="CanAnswer">Whether the person behind the token may answer it now; a
+/// connected app also needs the product's own setting.</param>
 internal sealed record BacklogQuestionDto(
     string Id,
     string? ItemId,

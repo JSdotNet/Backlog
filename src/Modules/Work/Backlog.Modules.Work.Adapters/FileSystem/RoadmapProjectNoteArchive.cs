@@ -5,24 +5,13 @@ using Backlog.Modules.Work.Abstractions.Plans.Services;
 namespace Backlog.Modules.Work.Adapters.FileSystem;
 
 /// <summary>
-/// Answers Work's <see cref="IRoadmapProjectNoteArchive"/> (local ADR 0052 §5): the
-/// plan and its rollup are read through Work's own ports, the projects and archive
-/// areas through <see cref="IRoadmapProjectNotes"/>, which the Brain's adapter answers.
-/// <para>
-/// The move comes first and the plan second: a refused move leaves the plan's Knowledge
-/// Refs as they were, and a moved note whose plan no longer names it — an edit made
-/// meanwhile — is still moved, with nothing to repoint. The ref is rewritten through
-/// <see cref="IRoadmapPlanning.UpdateItemAsync"/>, every other field sent back as it
-/// was just read, so the item's window and its import placement are kept. The read and
-/// the write are two calls, not one under the plan's gate: an edit to the same item
-/// that lands between them is overwritten by the fields read before it.
-/// </para>
-/// <para>
-/// Which plans were offered the move is kept per device in the shell's
-/// <see cref="ShellNavigationStore"/>, beside the roadmap's other per-device choices;
-/// a host that composed no such store holds it for the life of this instance.
-/// </para>
+/// Answers Work's <see cref="IRoadmapProjectNoteArchive"/> (local ADR 0052 §5) through
+/// Work's own ports and <see cref="IRoadmapProjectNotes"/>. Which plans were offered the
+/// move is kept in <see cref="ShellNavigationStore"/>, or for this instance's life.
 /// </summary>
+/// <remarks>The move comes first, so a refused move leaves the refs as they were. The ref
+/// is rewritten with every other field as just read; an edit landing between the two
+/// calls is overwritten.</remarks>
 public sealed class RoadmapProjectNoteArchive : IRoadmapProjectNoteArchive
 {
     private readonly IRoadmapPlanning _planning;

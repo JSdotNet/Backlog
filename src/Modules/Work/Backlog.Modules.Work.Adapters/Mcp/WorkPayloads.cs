@@ -17,16 +17,12 @@ namespace Backlog.Modules.Work.Adapters.Mcp;
 */
 
 /// <summary>One backlog entry, as a session reads it.</summary>
-/// <param name="Repositories">The <c>owner/name</c> ids the entry is filed
-/// against — <c>repo_ids</c>, not aliases.</param>
-/// <param name="PlanId">The import plan tag the entry was born under, sigil and
-/// all (<c>+backlog-mcp-server</c>), or null for an entry typed by hand.</param>
-/// <param name="StartedOn">The day work first moved to in progress, or null
-/// when it never has.</param>
-/// <param name="BlockedSince">The day a person marked the entry blocked by hand,
-/// or null when it is not marked. Not a status and not the derived "blocked" of an
-/// unfinished <c>after:</c> chain, which is never stored: a marked entry keeps its
-/// status and still counts as ready to the entries waiting on it.</param>
+/// <param name="Repositories">The <c>owner/name</c> ids the entry is filed against, not aliases.</param>
+/// <param name="PlanId">The import plan tag the entry was born under, sigil and all
+/// (<c>+backlog-mcp-server</c>), or null for an entry typed by hand.</param>
+/// <param name="StartedOn">The day work first moved to in progress, or null when it never has.</param>
+/// <param name="BlockedSince">The day the entry was marked blocked by hand, or null when it is not
+/// marked; not a status, nor the derived readiness (.devbook/domain/work/domain.task.md#readiness).</param>
 public sealed record EntryPayload(
     Guid Id,
     string Title,
@@ -67,29 +63,17 @@ public sealed record EntryListPayload(string Repository, string RepositoryAlias,
 public sealed record PlanItemsPayload(string PlanId, int Count, IReadOnlyList<EntryPayload> Entries);
 
 /// <summary>
-/// One entry named: its id and where it stands.
-/// <para>
-/// What every tracker operation that is not a read of the text answers with, so
-/// a session that found, moved or created an entry has the two facts it needs to
-/// do the next thing — the id it will pass back, and the status it is now
-/// reasoning from. The whole <see cref="EntryPayload"/> would be a page of
-/// scheduling fields to say "it is in progress"; <c>read_item</c> is the tool
-/// for a session that wants the entry itself.
-/// </para>
+/// One entry named: its id and where it stands. What every tracker operation that is not a read
+/// of the text answers with; <c>read_item</c> answers with the entry itself.
 /// </summary>
 public sealed record EntryRefPayload(Guid Id, string Title, string Status);
 
-/// <summary>
-/// One entry as the text it is, which in this product is the entry itself.
-/// </summary>
-/// <param name="Markdown">Exactly what <c>EntryTextParser.ToRawText</c> composes,
-/// metadata line and all — byte for byte what the pane would save. A session
-/// reading anything less would be editing against a shape it could not write
-/// back.</param>
-/// <param name="DevbookReferences">The Devbook pages and chapters the entry
-/// points at, as stored (<c>path</c> or <c>path#anchor</c>). Beside the text
-/// rather than in it, because they are never part of it: saving the markdown
-/// leaves them alone, and <c>set_devbook_references</c> is how they change.</param>
+/// <summary>One entry as its text, which in this product is the entry itself.</summary>
+/// <param name="Markdown">Exactly what <c>EntryTextParser.ToRawText</c> composes, metadata line
+/// and all: byte for byte what the pane would save.</param>
+/// <param name="DevbookReferences">The Devbook pages and chapters the entry points at, as stored
+/// (<c>path</c> or <c>path#anchor</c>). Never part of the text: saving the markdown leaves them
+/// alone, and <c>set_devbook_references</c> changes them.</param>
 public sealed record EntryTextPayload(Guid Id, string Title, string Status, string Markdown, IReadOnlyList<string> DevbookReferences)
 {
     /// <summary>Who the entry waits on, or null — the <c>waiting:</c> token the
@@ -133,16 +117,14 @@ public sealed record DevbookReferencesPayload(Guid Id, string Repository, IReadO
 /// <param name="Summary">"2 of 3 passing".</param>
 public sealed record AcceptancePayload(int Passing, int Total, bool Proved, string Summary);
 
-/// <summary>One scenario part a reference stands for, with the state of its last
-/// run.</summary>
+/// <summary>One scenario part a reference stands for, with the state of its last run.</summary>
 /// <param name="Reference">The part as <c>&lt;scenarios file&gt;#&lt;anchor&gt;</c>.</param>
 /// <param name="Page">The scenarios file the part's journey is in, repository-relative.</param>
 /// <param name="PageTitle">The journey's heading.</param>
 /// <param name="Stem">The journey's anchor: its run folder's name.</param>
 /// <param name="Part">The part's anchor.</param>
 /// <param name="Title">The part's heading.</param>
-/// <param name="State"><c>passed</c>, <c>failed</c>, <c>stale</c> — the journey
-/// changed since its last run — or <c>never-run</c>.</param>
+/// <param name="State"><c>passed</c>, <c>failed</c>, <c>stale</c> (changed since its last run) or <c>never-run</c>.</param>
 /// <param name="LastRun">When the journey last ran, or null.</param>
 public sealed record ScenarioPartPayload(
     string Reference,
@@ -164,13 +146,11 @@ public sealed record ScenarioPartPayload(
 /// <param name="Reference">As the entry stores it.</param>
 /// <param name="Path">The page, repository-relative.</param>
 /// <param name="Anchor">The heading slug, or null for a whole page.</param>
-/// <param name="State"><c>chapter</c> or <c>page</c> when found;
-/// <c>unknown-heading</c>, <c>unknown-page</c> or <c>outside-devbook</c> when
-/// broken; <c>unverified</c> when the devbook could not be read.</param>
+/// <param name="State"><c>chapter</c> or <c>page</c> when found; <c>unknown-heading</c>,
+/// <c>unknown-page</c> or <c>outside-devbook</c> when broken; <c>unverified</c> when unreadable.</param>
 /// <param name="Title">The heading or page title, else the reference.</param>
 /// <param name="Status">The chapter's <c>meta</c> status, or null.</param>
-/// <param name="Folder">The devbook folder (<c>domain</c>, <c>arc42</c>, …), or
-/// null outside every one.</param>
+/// <param name="Folder">The devbook folder (<c>domain</c>, <c>arc42</c>, …), or null outside every one.</param>
 public sealed record DevbookReferencePayload(
     string Reference,
     string Path,
@@ -195,23 +175,14 @@ public sealed record DevbookReferencePayload(
     public string? Scope { get; init; }
 }
 
-/// <summary>
-/// What a requested status change did, or did not do.
-/// </summary>
-/// <param name="Status">Where the entry stands <em>now</em>. On a refusal this is
-/// the status it kept, not the one that was asked for — a refusal that echoed
-/// the target back would read as a success to anything skimming the field.</param>
-/// <param name="Changed">Whether the entry moved. False both for a refused move
-/// and for one that asked for the status the entry already had, which are
-/// different events and the <paramref name="Refusal"/> field is what tells them
-/// apart.</param>
-/// <param name="Refusal">Why the move was refused, in words, or null when there
-/// was nothing to refuse.</param>
-/// <param name="NextStatuses">Where the entry may go from
-/// <paramref name="Status"/>, off the module's own graph. Present on every
-/// answer rather than only on a refusal: a session that has just started work
-/// wants to know that <c>done</c> is the next step as much as one that was
-/// stopped wants to know why.</param>
+/// <summary>What a requested status change did, or did not do.</summary>
+/// <param name="Status">Where the entry stands now: on a refusal, the status it kept, never the
+/// one asked for.</param>
+/// <param name="Changed">Whether the entry moved; false for a refused move and for a move to the
+/// status it already had, which <paramref name="Refusal"/> tells apart.</param>
+/// <param name="Refusal">Why the move was refused, in words, or null when nothing was refused.</param>
+/// <param name="NextStatuses">Where the entry may go from <paramref name="Status"/>, off the
+/// module's own graph; on every answer, not only a refusal.</param>
 public sealed record TransitionPayload(
     Guid Id,
     string Status,
@@ -220,17 +191,13 @@ public sealed record TransitionPayload(
     IReadOnlyList<string> NextStatuses);
 
 /// <summary>
-/// Whether an entry is marked blocked after a <c>set_blocked</c> call, and
-/// whether the call changed anything.
+/// Whether an entry is marked blocked after a <c>set_blocked</c> call, and whether the call
+/// changed anything.
 /// </summary>
-/// <param name="Status">The lifecycle status, unchanged by the call and reported
-/// so a session can see that it was: marking an entry blocked is not a status
-/// move.</param>
-/// <param name="BlockedSince">The day the entry was marked blocked, or null when
-/// it is not marked. An entry that was already marked keeps its original
-/// day.</param>
-/// <param name="Changed">False when the entry was already where the call asked —
-/// the call was then a read, and nothing was saved.</param>
+/// <param name="Status">The lifecycle status, which marking an entry blocked never moves.</param>
+/// <param name="BlockedSince">The day the entry was marked blocked, or null when it is not marked;
+/// an entry already marked keeps its original day.</param>
+/// <param name="Changed">False when the entry was already where the call asked; nothing was saved.</param>
 public sealed record BlockedPayload(
     Guid Id,
     string Title,

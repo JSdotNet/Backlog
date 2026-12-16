@@ -1,10 +1,7 @@
 @*
     The roadmap: the planning view, taking the whole screen below the header as a
-    surface of its own. It used to be a band capped at three tenths of the screen
-    above the task panes, and a plan read across time in a strip that short was a
-    plan paged through a few rows at a time; the panes beside it were never what the
-    reader was planning with. So the shell shows it instead of the panes, the way it
-    shows Tools and Insights.
+    surface of its own, shown by the shell instead of the panes, the way it shows
+    Tools and Insights.
 
     It draws the stored plan (.devbook/domain/work) through the shared timeline
     control: a band per configured repository, the person's own lanes inside each,
@@ -305,14 +302,8 @@
         : "roadmap-band__body";
 
     /// <summary>
-    /// The band's heading, in one place because it is rendered in two.
-    /// <para>
-    /// The years the plan covers used to be the chart's title, on the reasoning that
-    /// the band already said "Roadmap" and a second copy of the word would read as a
-    /// different thing. Both headings are now one heading, so the year has nowhere to
-    /// go that is worth a line — the quarters are ruled across the axis with their
-    /// years on them, which is where a reader looks for a date anyway.
-    /// </para>
+    /// The band's heading, in one place because it is rendered in two. It carries no year:
+    /// the quarters ruled across the axis carry theirs.
     /// </summary>
     private RenderFragment BandHeading => @<text>
         <div class="roadmap-band__title-lines">
@@ -370,19 +361,10 @@
     </text>;
 
     /// <summary>
-    /// The pace a band's plans are placed at, under the band's name in the chart's
-    /// sidebar and above its named lanes — where the reader is looking at them.
-    /// <para>
-    /// Drawn only for a band that asked for room (<see cref="RoadmapPlanView"/> gives
-    /// every configured repository's band and the no-repository band
-    /// <see cref="RoadmapPlanView.PaceRows"/>). A repository's band carries that
-    /// repository's pace. The no-repository band carries the default pace — the one its
-    /// plans are placed at — measured over all finished work. A band with nothing
-    /// measured places by the reader's own pace in the heading. The milestones band
-    /// places nothing and has none. A change redraws every plan still sized by its
-    /// effort, each at its own pace, and writes nothing to the plan.
-    /// </para>
+    /// The pace a band's plans are placed at, under the band's name in the chart's sidebar;
+    /// drawn only for a band given <see cref="RoadmapPlanView.PaceRows"/>.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/context.md#story-points-a-week</remarks>
     private RenderFragment<RoadmapGroup> BandPace => group =>
         @<RoadmapPaceControl Repository="@(group.Id == RoadmapPlanView.NoRepositoryGroupId ? null : group.Id)" />;
 
@@ -911,21 +893,11 @@
     internal static string TitleOf(string tag) => RoadmapShelf.TitleOf(tag);
 
     /// <summary>
-    /// Moves colours chosen before the choice lived in Settings onto the repositories
-    /// they were chosen for.
-    /// <para>
-    /// A plan written by an older version stores a hue per alias. That choice was a real
-    /// decision somebody made and losing it would be the upgrade quietly recolouring
-    /// their chart, so it is carried over the first time the roadmap is opened. Only
-    /// onto a repository that has no colour of its own — a choice made in Settings since
-    /// is the newer answer and is never overwritten by the file.
-    /// </para>
-    /// <para>
-    /// Here rather than at startup because this is the only screen that reads a plan,
-    /// and a startup path that loaded one just to look for colours would make every
-    /// launch pay for a migration that concerns one screen.
-    /// </para>
+    /// Copies the hue a plan stores per alias onto each repository that has no colour of its
+    /// own in Settings; a Settings colour is never overwritten.
     /// </summary>
+    /// <remarks>Here rather than at startup because this is the only screen that reads a plan,
+    /// so no launch pays for loading one just to look for colours.</remarks>
     private void CarryOverPlanColours()
     {
         if (_plan.Bands.Count == 0) return;
@@ -938,23 +910,12 @@
         }
     }
 
-    /// <summary>The configured repositories, in the order Settings lists them. The
-    /// band asks per load rather than caching: a repository added while the app is
-    /// open should show up when the plan is next read, not after a restart.</summary>
     /// <summary>
-    /// The configured repositories as the band needs them, each carrying the identity
-    /// hue Settings resolved for it. The roadmap is told which hue rather than choosing
-    /// one, so the same project is the same colour here, on the repository filter and
-    /// on an entry row.
-    /// <para>
-    /// The visible hues rather than the chosen ones, so a workspace with the
-    /// visualization off draws its bands the way this chart has always drawn a group
-    /// nobody gave a hue to: no colour at all. Note that
-    /// <see cref="CarryOverPlanColours"/> above deliberately reads the raw choice — a
-    /// migration that only ran while the hues happened to be on screen would lose
-    /// somebody's old plan colours for good.
-    /// </para>
+    /// The configured repositories, in the order Settings lists them, each carrying its
+    /// visible identity hue — none while the visualization is off. Read per load, so a
+    /// repository added while the app is open shows on the next read.
     /// </summary>
+    /// <remarks>Feature: .devbook/domain/work/features.plan.md#telling-one-project-from-another-at-a-glance</remarks>
     private List<PlannedRepository> Configured()
     {
         var colours = Repositories.Current.VisibleColours();
@@ -1459,17 +1420,12 @@
     }
 
     /// <summary>
-    /// The item's own window, from where one of its bars was put.
-    /// <para>
-    /// A bar may be one repository's part of an item, and then its dates are part of the
-    /// item's window rather than the window itself. So what is carried over is how far
-    /// each edge moved: dragging a part a week moves the whole item a week, and pulling a
-    /// part's end out lengthens the item by as much. Measured from the window the item is
-    /// drawn over, not the one stored, which a layout from today may already have moved
-    /// (<see cref="RoadmapPlanView.ItemWindowFor"/>). For a bar that is the whole item,
-    /// the two readings are the same.
-    /// </para>
+    /// The item's own window, from where one of its bars was put: each edge moves as far as
+    /// the bar's edge moved, so a part dragged a week moves the whole item a week. Measured
+    /// from the window the item is drawn over (<see cref="RoadmapPlanView.ItemWindowFor"/>),
+    /// not the stored one.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/work/domain.md#part</remarks>
     private (DateOnly Start, DateOnly End) ItemWindowFor(RoadmapChange change, Guid itemId)
     {
         var bar = _view.Bars.FirstOrDefault(candidate => candidate.Id == change.BarId);
@@ -1550,23 +1506,15 @@
     private void OnWorkChanged() => ReloadForOutsideChange(keepUp: true);
 
     /// <summary>
-    /// A typed pace or a choice changed — in this band's own pace controls, in another
-    /// window, or pulled from another PC by the sync — so every bar still sized by its
-    /// effort is drawn again at the pace now in use, from what each item gathers now
-    /// (ADR 0013, ruling 5 as amended).
-    /// <para>
-    /// The one redraw a pace change gets: the controls' own OnPaceChanged is not
-    /// listened to as well, because it reports the same save and a second load would
-    /// read the backlog again for nothing — the stall after letting go of a slider.
-    /// </para>
-    /// <para>
-    /// A read, never a plan write. Those windows are drawn through the keep-up rule
-    /// (<see cref="RoadmapProjection"/>) and stored only on the next open or task change,
-    /// so the pace document is the only thing a pace change writes — a plan saved here
-    /// would carry a newer stamp to the other PCs and overwrite an edit made there in the
-    /// same interval (local ADR 0018).
-    /// </para>
+    /// A typed pace or a choice changed, here, in another window or by sync, so every bar still
+    /// sized by its effort is drawn again at the pace now in use (local ADR 0013 §5). A read,
+    /// never a plan write.
     /// </summary>
+    /// <remarks>
+    /// Rule: .devbook/domain/work/requirements.plan.md#requirement-the-pace-syncs-apart-from-the-plan (local ADR 0018)
+    /// The one redraw a pace change gets: the controls' OnPaceChanged reports the same save,
+    /// and a second load would read the backlog again for nothing.
+    /// </remarks>
     private void OnPaceSettingsChanged()
     {
         // Read the actual hours again after the redraw too. A pace change is most often
@@ -1587,16 +1535,13 @@
 
     /// <summary>
     /// An existing item is open in the editor, so the keep-up projection waits for the
-    /// dialog to close.
-    /// <para>
-    /// The editor's fields hold the window the item had when it opened. A keep-up stored
-    /// meanwhile would leave them behind the plan, and a Save of only the title would
-    /// send the old window back: a window that differs from the stored one is a hand
-    /// move, so the item would stop being effort-placed and never be kept up again. Held,
-    /// the Save compares against the window the fields were read from, and the keep-up
-    /// runs over what it stored (<see cref="KeepUpHeldForTheEditor"/>).
-    /// </para>
+    /// dialog to close (<see cref="KeepUpHeldForTheEditor"/>).
     /// </summary>
+    /// <remarks>
+    /// A keep-up stored meanwhile would leave the fields behind the plan, and a Save of only the
+    /// title would send their stale window back as a hand move.
+    /// Rule: .devbook/domain/work/domain.plan.invariants.md#invariant-a-hand-move-hands-the-window-to-the-person
+    /// </remarks>
     private bool EditorHoldsAnItem => _editing && _edited is not null;
 
     /// <summary>The item dialog closed — saved, deleted, handed back to the forecast or
@@ -1607,18 +1552,11 @@
     }
 
     /// <summary>
-    /// Reads the band again after a change made outside it.
-    /// <para>
-    /// Coalesced, because an import writes every entry it brings in one after another
-    /// and each write is heard: the changes that land during a reload are answered
-    /// by one more reload after it, not by one each.
-    /// </para>
-    /// <para>
-    /// With <paramref name="keepUp"/> — a task changed — the keep-up projection stores what
-    /// it moved before the plan is read. Its own save is heard as a plan change, which
-    /// only reads again, so nothing loops.
-    /// </para>
+    /// Reads the band again after a change made outside it; changes landing during a reload
+    /// are answered by one more reload after it, since an import's every write is heard.
     /// </summary>
+    /// <param name="keepUp">A task changed: the keep-up projection stores what it moved before
+    /// the plan is read. Its own save is heard as a plan change, which only reads, so nothing loops.</param>
     private void ReloadForOutsideChange(bool keepUp = false)
     {
         // Heard on the writer's flow: a task saved inside a person's change set raises

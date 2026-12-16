@@ -3,22 +3,13 @@ using Backlog.Modules.Work.Abstractions.Tasks;
 
 namespace Backlog.Modules.Work.UI.Tasks;
 
-/// <summary>
-/// Whether the pressed plan filter offers its queue icon, and where the session would
-/// start (local ADR 0038 §2; <c>.devbook/domain/sessions/features.md#start-a-session-from-an-entry</c>).
-/// The roadmap item dialog's plan icon on the same terms — the filter bar asks its own
-/// port for the item's repositories rather than the roadmap view's offer.
-/// <para>
-/// One session runs the whole plan by its tag, so there is nothing to choose: it starts
-/// in the plan's first repository — in the order its roadmap item names them — that has
-/// a clone folder on this machine, and the plan's sub-agents work each entry in its own
-/// repository. Without a clone folder, or with no repository, the icon is offered
-/// disabled with the reason.
-/// </para>
-/// </summary>
+/// <summary>Whether the pressed plan filter, or the roadmap item dialog's plan icon, offers
+/// its queue icon, and where the session would start (local ADR 0038 §2;
+/// <c>.devbook/domain/sessions/features.md#start-a-session-from-an-entry</c>).</summary>
+/// <remarks>The session starts in the plan's first repository, in its roadmap item's order,
+/// that has a clone folder here; with none the icon is offered disabled with the reason.</remarks>
 /// <param name="Tag">The plan's tag, without its sigil.</param>
-/// <param name="Repository">The repository the session starts in, as <c>owner/name</c>,
-/// or null when none has a clone folder.</param>
+/// <param name="Repository">The repository the session starts in, <c>owner/name</c>; null when none has a clone folder.</param>
 /// <param name="CloneFolder">That repository's clone folder.</param>
 /// <param name="DisabledReason">Why the action cannot be taken, or null when it can.</param>
 public sealed record PlanQueueOffer(string Tag, string? Repository, string? CloneFolder, string? DisabledReason)
@@ -42,7 +33,7 @@ public sealed record PlanQueueOffer(string Tag, string? Repository, string? Clon
     /// <paramref name="repositories"/>, or null when the tag names no plan.</summary>
     /// <param name="tag">The plan tag, with or without its sigil.</param>
     /// <param name="repositories">The configured repositories its roadmap item names,
-    /// in order; one no longer configured is null. An archived one is left out.</param>
+    /// in order; one that is not configured is null. An archived one is left out.</param>
     public static PlanQueueOffer? For(string? tag, IEnumerable<GitHubRepositoryRef?> repositories)
     {
         ArgumentNullException.ThrowIfNull(repositories);

@@ -4,16 +4,9 @@ namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>
 /// How a backlog entry reads as a task brief for the GitHub Copilot CLI.
-/// <para>
-/// What the two contexts share is the launcher —
-/// <see cref="ICopilotCliLauncher"/>, in <c>Backlog.Infrastructure.Copilot</c>,
-/// which takes a prompt and a working directory and starts a process. What they
-/// do not share is the prompt: an entry's brief is its markdown, and a knowledge
-/// item's is its metadata and summary. So each context writes its own, and
-/// <c>Devbook/DevbookCopilotCli</c> is this class's opposite number rather
-/// than a caller of it.
-/// </para>
 /// </summary>
+/// <remarks>Feature: .devbook/domain/work/features.task.md#hand-off-to-copilot-cli.
+/// Only the launcher is shared with Devbook; each context writes its own prompt.</remarks>
 public sealed class TasksCopilotCli(ICopilotCliLauncher launcher)
 {
     public const string UsageAction = "copilot-cli";

@@ -7,10 +7,7 @@ namespace Backlog.Modules.Work.Adapters.SpecManager;
 /// base URL: the client registration and, while someone is signed in, the token
 /// pair.
 /// <para>
-/// A port of its own rather than a line in a settings file because a refresh token
-/// is a long-lived secret: the desktop keeps it in a DPAPI envelope
-/// (<see cref="DpapiSpecManagerTokenStore"/>), and nothing else in the app writes it
-/// anywhere.
+/// A port of its own because a refresh token is a long-lived secret (local ADR 0030).
 /// </para>
 /// </summary>
 public interface ISpecManagerTokenStore
@@ -29,32 +26,20 @@ public interface ISpecManagerTokenStore
 }
 
 /// <summary>
-/// What one spec-manager installation gave this machine.
-/// <para>
-/// The client registration outlives a sign-out — the installation registered this
-/// app once, and registering again on every sign-in would leave a client behind
-/// each time — so a signed-out entry keeps <see cref="ClientId"/> and drops the
-/// tokens.
-/// </para>
-/// <para>
-/// <see cref="ToString"/> names no token, so a credential that reaches a log or an
-/// exception message by accident does not carry one there.
-/// </para>
+/// What one spec-manager installation gave this machine. A signed-out entry keeps
+/// <see cref="ClientId"/>, so a sign-in does not register a new client each time.
+/// <see cref="ToString"/> names no token.
 /// </summary>
 /// <param name="ClientId">The id dynamic client registration answered with.</param>
-/// <param name="RedirectUri">The redirect URI the client was registered with; the
-/// sign-in adds the loopback port it listens on.</param>
+/// <param name="RedirectUri">The registered redirect URI, before the loopback port.</param>
 /// <param name="AccessToken">The bearer for the REST calls, or null.</param>
-/// <param name="AccessTokenExpiresAt">When <paramref name="AccessToken"/> stops being
-/// honoured.</param>
-/// <param name="RefreshToken">What a new pair is asked for with. Rotated on every
-/// refresh, so the one kept is always the last one given.</param>
+/// <param name="AccessTokenExpiresAt">When <paramref name="AccessToken"/> expires.</param>
+/// <param name="RefreshToken">What a new pair is asked for with; rotated on every refresh.</param>
 /// <param name="AccountName">Who is signed in, as the installation names them.</param>
 /// <param name="SignedInAt">When the sign-in happened.</param>
-/// <param name="FirstSignedInAt">When this machine first signed in to the installation, kept
-/// through every sign-out and sign-in after it: only spec-manager notifications created at or
-/// after it come in as alerts. Null on an entry kept before it was recorded; its
-/// <paramref name="SignedInAt"/> stands in then. Not a secret.</param>
+/// <param name="FirstSignedInAt">When this machine first signed in, kept through every
+/// sign-out; null where not recorded (<paramref name="SignedInAt"/> stands in). It bounds
+/// which notifications arrive: .devbook/domain/notifications/requirements.md#requirement-a-spec-manager-notification-arrives-as-an-alert-and-is-read-in-both-places</param>
 public sealed record SpecManagerCredential(
     string ClientId,
     string RedirectUri,

@@ -15,25 +15,12 @@ using Polly;
 namespace Backlog.Modules.Work.Adapters.SpecManager.OAuth;
 
 /// <summary>
-/// Signing in to a spec-manager installation and keeping the sign-in alive: OAuth
-/// 2.1's authorization code flow with PKCE, the browser sent back to a loopback
-/// listener (RFC 8252), and the refresh that rotates the refresh token.
-/// <para>
-/// The client is registered dynamically (RFC 7591) once per base URL and the
-/// registration kept with the tokens, so a sign-out and a sign-in do not leave a
-/// client behind at the installation each time.
-/// </para>
-/// <para>
-/// <b>Refreshes are serialized.</b> The installation rotates the refresh token on
-/// every use and honours only the newest, so two callers refreshing at once would
-/// each present the same token and the loser would sign the person out. One
-/// <see cref="SemaphoreSlim"/> lets one refresh run; whoever waited reads what it
-/// stored. The rotated token is stored before it is used for anything.
-/// </para>
-/// <para>
-/// No token is logged, and none is put in an exception message.
-/// </para>
+/// Signing in to a spec-manager installation and keeping it alive: OAuth 2.1 code flow
+/// with PKCE, a loopback redirect (RFC 8252), dynamic registration once per base URL
+/// (RFC 7591), and the rotating refresh. No token is logged or put in an exception.
 /// </summary>
+/// <remarks>Refreshes are serialized and the rotated token stored first: the installation
+/// honours only the newest refresh token, so a concurrent refresh would sign the person out.</remarks>
 internal sealed partial class SpecManagerSignIn : IDisposable
 {
     /// <summary>The name an account is shown with until the installation says
@@ -187,7 +174,7 @@ internal sealed partial class SpecManagerSignIn : IDisposable
     /// <summary>
     /// An access token to call with, refreshed first when it expires within
     /// <see cref="RefreshMargin"/>; null when nobody is signed in, or the
-    /// installation no longer honours the sign-in. A refresh that fails for any
+    /// installation has stopped honouring the sign-in. A refresh that fails for any
     /// other reason throws, and the sign-in is kept.
     /// </summary>
     public async Task<string?> GetAccessTokenAsync(CancellationToken cancellationToken)
@@ -392,7 +379,7 @@ internal sealed partial class SpecManagerSignIn : IDisposable
             }
             catch (Exception ex) when (IsNotKept(ex))
             {
-                // The old token is dead whether or not this one is written, so it is
+                // The spent token is dead whether or not this one is written, so it is
                 // used from memory; the next sign-in after a restart is the cost.
                 _unkept = next;
                 RefreshedSignInNotKept(_log, ex);

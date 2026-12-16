@@ -6,34 +6,11 @@ namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>
 /// The use cases <see cref="TasksDesktopState"/> writes through, marking every
-/// write it makes as its own.
-/// <para>
-/// The list hears every task write on the machine through
-/// <see cref="ITaskChangeSignal"/>, its own included, and has to tell the two
-/// apart: a write made somewhere else is a reason to reload, and its own is not —
-/// it already holds the row it just saved. The signal carries nothing that could
-/// say who wrote, deliberately, and <see cref="ITaskChangeSignal.Suppress"/> is
-/// not the answer either, because it would also silence the sync worker, which
-/// has to hear the list's writes to push them within seconds.
-/// </para>
-/// <para>
-/// So the mark is asynchronous-local, the same device the signal's suppression
-/// uses: each write sets <see cref="_writingHere"/> inside its own asynchronous
-/// method, the repository raises the signal inside that same flow, and the
-/// list's handler finds the mark set. A value set in an async method does not
-/// flow back out to its caller, so the mark ends with the write; and the MCP
-/// server writing through the same singleton on a request thread at the same
-/// moment runs in a flow that never had it set.
-/// </para>
-/// <para>
-/// Each write is also the person's change set of the change journal (local ADR
-/// 0071 §2), on the same asynchronous flow, unless the gesture that made it opened
-/// one already — a group of undo steps, a typing session — which it then joins.
-/// <see cref="RecordUsageAsync"/> opens none: noting that an entry was used changes
-/// nothing a person would take back, and <see cref="ReconcileRepositoryIdsAsync"/>
-/// is housekeeping rather than a gesture.
-/// </para>
+/// write it makes as its own, so the list skips reloading on its own writes.
 /// </summary>
+/// <remarks>The mark is an <see cref="AsyncLocal{T}"/> set inside each write, not
+/// <see cref="ITaskChangeSignal.Suppress"/>, which would also silence the sync worker.
+/// Each write opens the person's change set unless one is open (local ADR 0071 §2).</remarks>
 internal sealed class SelfAttributedTaskItems(ITaskItems inner, AsyncLocal<bool> writingHere) : ITaskItems
 {
     private readonly AsyncLocal<bool> _writingHere = writingHere;
