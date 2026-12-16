@@ -379,7 +379,7 @@ public sealed class C4DevbookLinksTests : IDisposable
         var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog");
         Assert.Empty(errors);
         var repository = Assert.Single(repositories) with { CloneDirectory = clone };
-        Assert.Null(gitHub.SetRepositories([repository]));
+        Assert.IsType<Ok>(gitHub.SetRepositories([repository]).Value);
 
         var folders = new DevbookFolderSource(gitHub, new WorkspaceSettingsStore(Path.Combine(scratch, "store")));
         return (new C4DevbookStore(folders), repository.Alias);

@@ -59,7 +59,7 @@ public sealed class RepositoryFactoryProposals(
                 ok.Value.RepositoryFullName,
                 ok.Value.Number,
                 $"https://github.com/{ok.Value.RepositoryFullName}/pull/{ok.Value.Number.ToString(CultureInfo.InvariantCulture)}")),
-            Error error => Result.Failure<FactoryProposal>(error),
+            Failure failure => failure,
         };
     }
 

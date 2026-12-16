@@ -74,9 +74,9 @@ public sealed class NotificationCentreTests
     {
         var id = Assert.IsType<Ok<Guid>>((await _owner.PublishAsync(Question(), Ct)).Value).Value;
 
-        var answer = Assert.IsType<Error>((await _centre.AnswerAsync(id, ["maybe"], null, cancellationToken: Ct)).Value);
+        var answer = Assert.IsType<Failure>((await _centre.AnswerAsync(id, ["maybe"], null, cancellationToken: Ct)).Value).Error;
 
-        Assert.Equal("reply.invalid", answer.Code);
+        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", answer);
         Assert.True(Assert.Single(await _centre.ListAsync(Ct)).IsOpenQuestion);
     }
 

@@ -91,7 +91,7 @@ public sealed class PullRequestCommandTests
 
         var result = await module.MergeAsync(Ref(4), TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(PullRequestErrors.RefusedCode, error.Code);
         Assert.Equal("Pull request #4 is not mergeable: the base branch requires a review.", error.Message);
         Assert.Contains($"list {BacklogRepository}", _github.Calls);
@@ -119,7 +119,7 @@ public sealed class PullRequestCommandTests
 
         var result = await module.MergeAsync(Ref(99), TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(PullRequestErrors.NotFoundCode, error.Code);
         Assert.Equal([$"read {BacklogRepository} 99"], _github.Calls);
     }
@@ -306,7 +306,7 @@ public sealed class PullRequestCommandTests
 
         var result = await module.MergeAsync(Ref(4), TestContext.Current.CancellationToken);
 
-        Assert.Equal(PullRequestErrors.NotConfiguredCode, Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal(PullRequestErrors.NotConfiguredCode, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(_github.Calls);
     }
 

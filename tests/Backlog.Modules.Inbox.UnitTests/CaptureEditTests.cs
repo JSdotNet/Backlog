@@ -116,7 +116,7 @@ public sealed class CaptureEditTests
             Guid.CreateVersion7(), "Standup", new InboxSource("mobile", Person: null), sourceUrl: null,
             kind, Items.Noon, Items.Noon);
 
-        Assert.Equal("inbox.item.invalid_transition", Assert.IsType<Error>(note.ApplyCaptureEdit("Reworded", null, Edited).Value).Code);
+        Assert.Equal("inbox.item.invalid_transition", Assert.IsType<Failure>(note.ApplyCaptureEdit("Reworded", null, Edited).Value).Error.Code);
         Assert.Equal("Standup", note.Title);
     }
 }

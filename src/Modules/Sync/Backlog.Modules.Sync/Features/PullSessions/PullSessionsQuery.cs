@@ -55,7 +55,7 @@ public sealed class PullSessionsQueryHandler(ISessionReplica replica, ISyncCurso
         return verified switch
         {
             Ok<SyncCursor>(var since) => await PageAsync(new SessionReplicaCursor(since)),
-            Error error => Rejected(error),
+            Failure { Error: var error } => Rejected(error),
         };
 
         async Task<Result<PullSessionsResponse>> PageAsync(SessionReplicaCursor? cursor)

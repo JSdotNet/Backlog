@@ -22,7 +22,7 @@ internal sealed class FailableMcpGrantStore(IMcpGrantStore inner) : IMcpGrantSto
 
     public McpGrant? Find(string id) => Answer(() => inner.Find(id));
 
-    public McpGrant Create(string name, IReadOnlyList<string> scopes, string createdBy) => Answer(() => inner.Create(name, scopes, createdBy));
+    public McpGrant Create(string name, IReadOnlyList<string> scopes, string createdBy, string? repository = null) => Answer(() => inner.Create(name, scopes, createdBy, repository));
 
     public McpGrant? SetScopes(string id, IReadOnlyList<string> scopes) => Answer(() => inner.SetScopes(id, scopes));
 

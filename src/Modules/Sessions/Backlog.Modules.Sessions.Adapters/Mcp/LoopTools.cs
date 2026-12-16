@@ -3,6 +3,7 @@ using System.ComponentModel;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Sessions.Abstractions;
 
+using JSdotNet.Domain.Rules;
 using ModelContextProtocol.Server;
 
 namespace Backlog.Modules.Sessions.Adapters.Mcp;
@@ -50,8 +51,8 @@ public sealed class LoopTools(
 
     [McpServerTool(Name = CheckIn, Title = "Check in a loop session", ReadOnly = false, Idempotent = true, Destructive = false, OpenWorld = false)]
     [Description(
-        "Call at the start of every tick of a /loop session - dispatch-sessions as kind 'dispatcher', tend-brain as "
-        + "'brain-tender' - with this session's id, what it is doing, how often it checks in, what it holds and its "
+        "Call at the start of every tick of a /loop session - dispatch-sessions and the orchestrator as kind "
+        + "'dispatcher', tend-brain as 'brain-tender', a project-manager as 'project-manager' with its repository - with this session's id, what it is doing, how often it checks in, what it holds and its "
         + "limits (maxSessions, maxUsagePercent, maxCpuPercent, minFreeMemoryGb; each one left out is Backlog's default: "
         + "3 sessions, 80% usage, 80% CPU, 4 GB free). Records the check-in, so Backlog reads the loop as Listening, "
         + "Holding, Stalled or Not running. The answer carries command: 'pause' (do no work, keep checking in at the "
@@ -62,10 +63,12 @@ public sealed class LoopTools(
         + "null where this host measures none. A dispatcher's answer also carries limits: Backlog's daily token budget "
         + "beside today's spend (budget.reached: start nothing), the per-item cap with entriesAtCap among the waiting "
         + "requests (start none of them), pausedRepositories (start none of their requests) and killSwitch - while it "
-        + "is on the command is 'stop'. A request the limits hold is not counted as waiting. Repeating a check-in "
-        + "records the same thing again.")]
+        + "is on the command is 'stop'. A request the limits hold is not counted as waiting. A project manager's answer "
+        + "carries the same limits - the kill switch, the budget, and pausedRepositories holding only its own "
+        + "repository while that is paused - and no queue, capacity or entries at cap: it starts nothing. Repeating a "
+        + "check-in records the same thing again.")]
     public async Task<LoopCheckInPayload> CheckInAsync(
-        [Description("'dispatcher' for dispatch-sessions, 'brain-tender' for tend-brain.")]
+        [Description("'dispatcher' for dispatch-sessions and the orchestrator, 'brain-tender' for tend-brain, 'project-manager' for a repository's project manager.")]
         string kind,
         [Description("This session's own id, the one its transcript is named after.")]
         string sessionId,
@@ -89,6 +92,8 @@ public sealed class LoopTools(
         double? maxCpuPercent = null,
         [Description("Optional. The free memory, in GB, the machine keeps; it starts no more sessions below it; 0 or more; 4 when left out.")]
         double? minFreeMemoryGb = null,
+        [Description("A project manager's repository, in owner/name form, e.g. JSdotNet/Backlog; required for 'project-manager', refused for the other kinds.")]
+        string? repository = null,
         CancellationToken cancellationToken = default)
     {
         var now = _clock.GetUtcNow();
@@ -99,6 +104,11 @@ public sealed class LoopTools(
         if (LoopSessions.Refusal(sessionId, heartbeatMinutes, held) is { } refusal)
         {
             throw McpFailure.From(Error.Validation("loop.check_in", refusal));
+        }
+
+        if (LoopSessions.RepositoryRefusal(loopKind, repository) is { } repositoryRefusal)
+        {
+            throw McpFailure.From(Error.Validation("loop.repository", repositoryRefusal));
         }
 
         var limits = CapacityLimits.OrDefault(maxSessions, maxUsagePercent, maxCpuPercent, minFreeMemoryGb);
@@ -129,12 +139,22 @@ public sealed class LoopTools(
                 await PendingDeliveriesAsync(now, cancellationToken).ConfigureAwait(false) ?? 0);
             reading = await ReadingAsync(limits, cancellationToken).ConfigureAwait(false);
         }
+        else if (loopKind == LoopKind.ProjectManager)
+        {
+            // A project manager starts nothing, so it has no queue to count and no room to
+            // measure; it obeys the kill switch and its own repository's pause (local ADR
+            // 0080 §2, §5, §6), and reads the budget it approves a gate within (§3).
+            var limitsReading = await LimitsAsync(cancellationToken).ConfigureAwait(false);
+
+            heldBack = limitsReading is null ? null : AgentLimitsPayload.ForRepository(limitsReading, repository!.Trim());
+        }
 
         var checkIn = LoopSessions.CheckIn(sessionId, loopKind, activity, heartbeatMinutes, held, now) with
         {
             Limits = limits,
             Reading = reading,
-            WorkWaiting = workWaiting
+            WorkWaiting = workWaiting,
+            Repository = loopKind == LoopKind.ProjectManager ? repository!.Trim() : null
         };
         var loop = await register.CheckInAsync(checkIn, cancellationToken).ConfigureAwait(false);
 
@@ -224,9 +244,10 @@ public sealed class LoopTools(
         {
             "dispatcher" => LoopKind.Dispatcher,
             "brain-tender" => LoopKind.BrainTender,
+            "project-manager" => LoopKind.ProjectManager,
             _ => throw McpFailure.From(Error.Validation(
                 "loop.kind",
-                $"kind must be 'dispatcher' or 'brain-tender', not '{kind}'."))
+                $"kind must be 'dispatcher', 'brain-tender' or 'project-manager', not '{kind}'."))
         };
 
     private static LoopActivity ActivityOf(string? state) =>
@@ -243,7 +264,7 @@ public sealed class LoopTools(
 
 /// <summary>What <c>check_in</c> answered.</summary>
 /// <param name="SessionId">The loop session, as it checked in.</param>
-/// <param name="Kind"><c>dispatcher</c> or <c>brain-tender</c>.</param>
+/// <param name="Kind"><c>dispatcher</c>, <c>brain-tender</c> or <c>project-manager</c>.</param>
 /// <param name="Command"><c>pause</c>, <c>resume</c> or <c>stop</c> — what the person last
 /// set on this loop — or null when they set none.</param>
 /// <param name="CommandSetAt">When they set it, or null.</param>
@@ -254,6 +275,10 @@ public sealed class LoopTools(
 /// has no queue.</param>
 /// <param name="Capacity">The room the app measured for a dispatcher against its limits
 /// (local ADR 0051 §4); null for the Brain tender and where the host measures none.</param>
+/// <param name="Limits">Backlog's limits on the orchestrating agents (local ADR 0080 §4–§6), for
+/// a dispatcher and a project manager — a project manager's paused repositories holding its own
+/// alone; null for the Brain tender and where the host reads none.</param>
+/// <param name="Repository">The repository a project manager checked in for; null for the other kinds.</param>
 public sealed record LoopCheckInPayload(
     string SessionId,
     string Kind,
@@ -263,10 +288,21 @@ public sealed record LoopCheckInPayload(
     DateTimeOffset StalledAfter,
     LoopWaitingPayload? Waiting,
     LoopCapacityPayload? Capacity = null,
-    AgentLimitsPayload? Limits = null)
+    AgentLimitsPayload? Limits = null,
+    string? Repository = null)
 {
     /// <summary>The command the kill switch answers: the orchestrating agent stops.</summary>
     public const string KillSwitchCommand = "stop";
+
+    /// <summary>
+    /// While the kill switch is on, a dispatcher's check-in is answered with the command
+    /// <see cref="KillSwitchCommand"/> and when the switch was set, whatever the person set on
+    /// the loop itself (<c>.devbook/domain/sessions/domain.invariants.md#agent-limits</c>, local
+    /// ADR 0079). The effect is the answer turning to stop, in <see cref="From"/>; only a
+    /// dispatcher's check-in carries the limits it reads.
+    /// </summary>
+    public static readonly Effect TheKillSwitchAnswersStop =
+        Rule.Effect("sessions.agent-limits.the-kill-switch-answers-stop");
 
     /// <summary>The answer for <paramref name="loop"/> as it now stands: its capacity is the
     /// reading kept with its latest check-in. While <paramref name="limits"/> has the kill
@@ -276,7 +312,7 @@ public sealed record LoopCheckInPayload(
     {
         ArgumentNullException.ThrowIfNull(loop);
 
-        var stopped = limits is { KillSwitch: true };
+        var stopped = TheKillSwitchAnswersStop.Apply(false, limits, static (_, read) => read is { KillSwitch: true });
 
         return new LoopCheckInPayload(
             loop.SessionId,
@@ -287,7 +323,8 @@ public sealed record LoopCheckInPayload(
             LoopSessions.StalledAfter(loop.CheckIn),
             waiting,
             loop.CheckIn.Reading is { } reading ? LoopCapacityPayload.From(reading) : null,
-            limits);
+            limits,
+            loop.CheckIn.Repository);
     }
 
     /// <summary>A loop kind as the wire spells it.</summary>
@@ -295,6 +332,7 @@ public sealed record LoopCheckInPayload(
     {
         LoopKind.Dispatcher => "dispatcher",
         LoopKind.BrainTender => "brain-tender",
+        LoopKind.ProjectManager => "project-manager",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "A loop kind with no wire name.")
     };
 }

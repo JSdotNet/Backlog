@@ -341,12 +341,7 @@ public sealed record Arc42DevbookCatalog(string RootDirectory, bool Exists, IRea
 
     /// <summary>Whether the path is an ADR, in either layout. The index beside the
     /// records is not one.</summary>
-    public static bool IsArchitectureDecision(string path)
-    {
-        var within = Within(path);
-        return within.StartsWith(".arc42/adr/", StringComparison.OrdinalIgnoreCase)
-            && !within.EndsWith("/README.md", StringComparison.OrdinalIgnoreCase);
-    }
+    public static bool IsArchitectureDecision(string path) => DevbookDocument.IsArchitectureDecisionPath(path);
 
     /// <summary>Whether the path is a guideline ADR, adopted from elsewhere into
     /// <c>adr/guidelines/</c>. Guidelines number from 0001 as the local records do, so

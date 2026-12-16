@@ -51,7 +51,7 @@ public sealed class HomeInboxWiringTests
             // the Inbox says it routed.
             var order = harness.Entries.ListAsync().GetAwaiter().GetResult().Count;
             var saved = harness.Entries.SaveFromTextAsync(null, $"# {routed.Title}\n`task` `!draft`\n", order).GetAwaiter().GetResult();
-            Assert.IsNotType<Error>(saved.Value);
+            Assert.IsNotType<Failure>(saved.Value);
         };
 
         var component = Render(harness);
@@ -94,7 +94,7 @@ public sealed class HomeInboxWiringTests
         {
             var order = harness.Entries.ListAsync().GetAwaiter().GetResult().Count;
             var saved = harness.Entries.SaveFromTextAsync(null, $"# {routed.Title}\n`task` `!draft`\n", order).GetAwaiter().GetResult();
-            Assert.IsNotType<Error>(saved.Value);
+            Assert.IsNotType<Failure>(saved.Value);
         };
 
         var component = Render(harness);
@@ -123,7 +123,7 @@ public sealed class HomeInboxWiringTests
         using var harness = CreateHarness(inboxOpenOnStart: false, startOnRoadmap: true);
         var added = await harness.Context.Services.GetRequiredService<IRoadmapPlanning>().AddItemAsync(
             "Ship sync", new DateOnly(2026, 10, 5), new DateOnly(2026, 10, 9), cancellationToken: TestContext.Current.CancellationToken);
-        Assert.IsNotType<Error>(added.Value);
+        Assert.IsNotType<Failure>(added.Value);
         var component = Render(harness);
         component.WaitForElement("[data-testid='roadmap-view'] .roadmap-timeline__body");
 
@@ -177,7 +177,7 @@ public sealed class HomeInboxWiringTests
         {
             var order = harness.Entries.ListAsync().GetAwaiter().GetResult().Count;
             var saved = harness.Entries.SaveFromTextAsync(null, $"# {routed.Title}\n`task` `!draft`\n", order).GetAwaiter().GetResult();
-            Assert.IsNotType<Error>(saved.Value);
+            Assert.IsNotType<Failure>(saved.Value);
         };
 
         var component = Render(harness);
@@ -316,7 +316,7 @@ public sealed class HomeInboxWiringTests
         // Off the renderer's thread, as a request to the MCP endpoint is.
         var moved = await Task.Run(() => harness.Entries.SaveFromTextAsync(
             saved.Entry.Id, "# Moved along by an agent\n`task` `!done`\n", 0));
-        Assert.IsNotType<Error>(moved.Value);
+        Assert.IsNotType<Failure>(moved.Value);
 
         component.WaitForAssertion(
             () => Assert.Contains(

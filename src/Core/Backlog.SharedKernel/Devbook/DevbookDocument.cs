@@ -18,6 +18,12 @@ public sealed record DevbookDocument(
     /// reports those as a warning, and there is no column to read a date from.</summary>
     public IReadOnlyList<DevbookHistoryRow> History { get; init; } = [];
 
+    /// <summary>A decision record's parts — its choice, Why, Rejected, Consequences and
+    /// an open proposal — read once with the rest of the file; null for every path that
+    /// is no decision record. Not <see cref="StandingChoice"/>, which is the newest
+    /// history row.</summary>
+    public DevbookDecisionParts? Decision { get; init; }
+
     /// <summary>The concern's standing choice: the newest history row.</summary>
     public DevbookHistoryRow? StandingChoice => History.Count > 0 ? History[0] : null;
 
@@ -48,14 +54,21 @@ public sealed record DevbookDocument(
 
     /// <summary>Whether the path is a technical debt record, <c>arc42/tdr/&lt;slug&gt;.md</c>,
     /// in either devbook layout; the folder's index is not one.</summary>
-    public static bool IsDebtRecordPath(string path)
+    public static bool IsDebtRecordPath(string path) => IsRecordIn(path, ".arc42/tdr/");
+
+    /// <summary>Whether the path is a decision record, <c>arc42/adr/…</c> at any depth —
+    /// a local record, a guideline or a review folder's — in either devbook layout; the
+    /// index beside the records is not one.</summary>
+    public static bool IsArchitectureDecisionPath(string path) => IsRecordIn(path, ".arc42/adr/");
+
+    private static bool IsRecordIn(string path, string folder)
     {
         var normalized = path.Replace('\\', '/');
         var devbook = DevbookPaths.DevbookRoot + "/";
         var within = normalized.StartsWith(devbook, StringComparison.OrdinalIgnoreCase)
             ? "." + normalized[devbook.Length..]
             : normalized;
-        return within.StartsWith(".arc42/tdr/", StringComparison.OrdinalIgnoreCase)
+        return within.StartsWith(folder, StringComparison.OrdinalIgnoreCase)
             && !within.EndsWith("/README.md", StringComparison.OrdinalIgnoreCase);
     }
 }

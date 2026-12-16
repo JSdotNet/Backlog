@@ -120,7 +120,7 @@ public sealed class DevbookPaneScenarioLegendTests : IDisposable
             other = GitHubSettings.ParseText("JSdotNet/Other").Repositories[0] with { CloneDirectory = otherRoot, DevbookFolders = folders };
         }
 
-        Assert.Null(gitHub.SetRepositories(other is null ? [repository] : [repository, other]));
+        Assert.IsType<Ok>(gitHub.SetRepositories(other is null ? [repository] : [repository, other]).Value);
 
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;

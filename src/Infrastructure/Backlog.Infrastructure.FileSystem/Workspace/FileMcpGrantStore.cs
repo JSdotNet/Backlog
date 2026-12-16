@@ -90,7 +90,7 @@ public sealed class FileMcpGrantStore : IMcpGrantStore
 
     /// <inheritdoc />
     /// <exception cref="UnreadableMcpGrantFileException">The file exists and does not parse.</exception>
-    public McpGrant Create(string name, IReadOnlyList<string> scopes, string createdBy)
+    public McpGrant Create(string name, IReadOnlyList<string> scopes, string createdBy, string? repository = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(scopes);
@@ -119,6 +119,7 @@ public sealed class FileMcpGrantStore : IMcpGrantStore
                 CreatedBy = createdBy,
                 CreatedAt = _clock.GetUtcNow(),
                 Revoked = false,
+                Repository = string.IsNullOrWhiteSpace(repository) ? null : repository.Trim(),
                 Secret = SecretEnvelope.Seal(NewSecret())
             };
 
@@ -331,7 +332,8 @@ public sealed class FileMcpGrantStore : IMcpGrantStore
         record.CreatedAt,
         record.Revoked,
         string.IsNullOrWhiteSpace(record.GrantedBy) ? null : record.GrantedBy,
-        record.ExpiresAt);
+        record.ExpiresAt,
+        string.IsNullOrWhiteSpace(record.Repository) ? null : record.Repository);
 
     private static string NewId() =>
         McpGrantClaims.IdPrefix + new string(RandomNumberGenerator.GetItems<char>(IdAlphabet, IdLength));
@@ -389,6 +391,10 @@ public sealed class FileMcpGrantStore : IMcpGrantStore
         /// <summary>When a delegated grant stops minting; absent for the person's.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public DateTimeOffset? ExpiresAt { get; set; }
+
+        /// <summary>The one repository a project manager's grant is bound to; absent for any other.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Repository { get; set; }
 
         public string? Secret { get; set; }
 

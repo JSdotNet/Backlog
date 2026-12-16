@@ -72,7 +72,7 @@ internal static class AgentImages
             return CheckFile(remaining[images.Count], images.Count + 1, checkouts) switch
             {
                 Ok<NotificationImage>(var image) => Files(remaining, checkouts, [.. images, image]),
-                Error error => error,
+                Failure failure => failure,
             };
         }
 

@@ -64,6 +64,7 @@ public class McpToolCreationTests
         SessionRequestTools.ListDeliveries,
         NeedsYouTools.ListNeedsYou,
         AgentLimitTools.GetAgentLimits,
+        DigestTools.ListDigest,
         RepositoryTools.ListRepositoriesName
     ];
 
@@ -186,6 +187,7 @@ public class McpToolCreationTests
                 WindowTools.OpenWindow,
                 ChangeTools.ProposeRestore,
                 ImpedimentTools.RaiseImpediment,
+                DigestTools.RecordDigest,
                 SurfaceTools.RecordPrompt,
                 ScheduleTools.ReportScheduleRun,
                 AccessTools.RequestAccess,

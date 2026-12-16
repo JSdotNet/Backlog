@@ -154,7 +154,7 @@ public sealed class GitHubPullRequestSourceTests : IDisposable
 
         var result = await source.MergeAsync(GitHubPullRequestStatuses.Map(Open(9)), TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(PullRequestErrors.RefusedCode, error.Code);
         Assert.Contains("#9", error.Message, StringComparison.Ordinal);
     }
@@ -195,7 +195,7 @@ public sealed class GitHubPullRequestSourceTests : IDisposable
 
         var result = await source.RerunFailedAsync(pull, TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Contains("1 of the 2 workflow runs did start again", error.Message, StringComparison.Ordinal);
         Assert.Equal([$"rerun {Repository} run 101", $"rerun {Repository} run 102"], _client.Acts);
     }
@@ -206,7 +206,7 @@ public sealed class GitHubPullRequestSourceTests : IDisposable
         var settings = Settings();
         var registry = new GitHubRegisteredRepositories(settings);
 
-        Assert.Null(settings.SetRepositoryArchived("almanac", archived: true));
+        Assert.IsType<Ok>(settings.SetRepositoryArchived("almanac", archived: true).Value);
 
         Assert.True(registry.IsConfigured);
         Assert.Equal([Repository], registry.Active);
@@ -218,7 +218,7 @@ public sealed class GitHubPullRequestSourceTests : IDisposable
     private GitHubSettingsStore Settings()
     {
         var settings = new GitHubSettingsStore(_temp.Combine(Guid.NewGuid().ToString("n"), "github.json"));
-        Assert.Null(settings.SetRepositories([new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog"), new GitHubRepositoryRef("almanac", "JSdotNet", "Almanac")]));
+        Assert.IsType<Ok>(settings.SetRepositories([new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog"), new GitHubRepositoryRef("almanac", "JSdotNet", "Almanac")]).Value);
         return settings;
     }
 

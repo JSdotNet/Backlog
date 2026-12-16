@@ -107,7 +107,7 @@ public sealed class OrganizerTests
         var create = await new CreateListCommandHandler(store, Clock)
             .Handle(new CreateListCommand(" resources "), TestContext.Current.CancellationToken);
 
-        Assert.Equal("inbox.list.duplicate_name", Assert.IsType<Error>(create.Value).Code);
+        Assert.Equal("inbox.list.duplicate_name", Assert.IsType<Failure>(create.Value).Error.Code);
         Assert.Single(store.Lists);
 
         // The same name inside a group is a different place, and allowed.
@@ -135,7 +135,7 @@ public sealed class OrganizerTests
 
         Assert.IsType<Ok>(trimmed.Value);
         Assert.Equal("Reading", list.Name);
-        Assert.Equal("inbox.list.needs_name", Assert.IsType<Error>(blank.Value).Code);
+        Assert.Equal("inbox.list.needs_name", Assert.IsType<Failure>(blank.Value).Error.Code);
         Assert.Equal("Reading", list.Name);
     }
 
@@ -156,8 +156,8 @@ public sealed class OrganizerTests
 
         Assert.IsType<Ok<InboxGroupDto>>(first.Value);
         Assert.Equal(1, secondOk.Value.Order);
-        Assert.Equal("inbox.group.duplicate_name", Assert.IsType<Error>(duplicate.Value).Code);
-        Assert.Equal("inbox.group.duplicate_name", Assert.IsType<Error>(collide.Value).Code);
+        Assert.Equal("inbox.group.duplicate_name", Assert.IsType<Failure>(duplicate.Value).Error.Code);
+        Assert.Equal("inbox.group.duplicate_name", Assert.IsType<Failure>(collide.Value).Error.Code);
     }
 
     [Fact]
@@ -188,7 +188,7 @@ public sealed class OrganizerTests
         var result = await new MoveToListCommandHandler(store, store)
             .Handle(new MoveToListCommand(item.Id, Guid.CreateVersion7()), TestContext.Current.CancellationToken);
 
-        Assert.Equal("inbox.list.not_found", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("inbox.list.not_found", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Null(item.ListId);
     }
 }

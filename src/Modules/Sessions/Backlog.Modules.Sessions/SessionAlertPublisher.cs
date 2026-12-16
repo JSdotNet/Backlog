@@ -237,7 +237,7 @@ public sealed partial class SessionAlertPublisher(
             closed += result switch
             {
                 Ok<int>(var count) => count,
-                Error error => NotClosed(error),
+                Failure { Error: var error } => NotClosed(error),
             };
 
             int NotClosed(Error error)
@@ -262,7 +262,7 @@ public sealed partial class SessionAlertPublisher(
 
             var result = await port.PublishAsync(Draft(alert, sessionIdOf) with { Id = id.Value }, cancellationToken).ConfigureAwait(false);
 
-            if (result is Error error) AlertNotRaised(_logger, alert.Key, error.Message);
+            if (result is Failure { Error: var firstError }) AlertNotRaised(_logger, alert.Key, firstError.Message);
             else published++;
         }
 

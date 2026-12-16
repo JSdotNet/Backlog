@@ -152,7 +152,7 @@ public sealed class C4DevbookCodeTests : IDisposable
         var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog");
         Assert.Empty(errors);
         var repository = Assert.Single(repositories) with { CloneDirectory = clone };
-        Assert.Null(gitHub.SetRepositories([repository]));
+        Assert.IsType<Ok>(gitHub.SetRepositories([repository]).Value);
 
         var workspace = new WorkspaceSettingsStore(Path.Combine(scratch, "store"));
         return (features, gitHub, new DevbookFolderSource(gitHub, workspace), workspace, repository.Alias);
@@ -490,7 +490,10 @@ public sealed class C4DevbookCodeTests : IDisposable
     [InlineData(C4CodeRole.Root, "AggregateRoot<OrderId>")]
     [InlineData(C4CodeRole.Root, "global::Shop.Kernel.AggregateRoot<Guid>")]
     [InlineData(C4CodeRole.Root, "Entity<OrderId>", "IAggregateRoot")]
+    [InlineData(C4CodeRole.Root, "ImmutableAggregateRoot<Goal, GoalId>")]
+    [InlineData(C4CodeRole.Root, "JSdotNet.Domain.Entities.ImmutableAggregateRoot<Goal, Guid>")]
     [InlineData(C4CodeRole.Entity, "IEntity")]
+    [InlineData(C4CodeRole.Entity, "IEntity<string>")]
     [InlineData(C4CodeRole.Entity, "Shop.Kernel.Entity<Guid>")]
     [InlineData(C4CodeRole.ValueObject, "IValueObject")]
     [InlineData(C4CodeRole.ValueObject, "ValueObject")]
@@ -499,6 +502,41 @@ public sealed class C4DevbookCodeTests : IDisposable
     [InlineData(C4CodeRole.None)]
     public void The_role_is_read_off_the_base_list(C4CodeRole expected, params string[] baseList) =>
         Assert.Equal(expected, C4DevbookCode.RoleOf(baseList));
+
+    /// <summary>A value object carries no marker (local ADR 0079 §11): a record or record
+    /// struct with a static <c>Create</c> that returns <c>Result&lt;T&gt;</c> of itself is read as one,
+    /// and a marker in the base list still wins over the convention.</summary>
+    [Theory]
+    [InlineData(C4CodeRole.ValueObject, CodeTypeKind.Record, "Create(string text) : Result<EventDate>")]
+    [InlineData(C4CodeRole.ValueObject, CodeTypeKind.RecordStruct, "Create(DateOnly value) : JSdotNet.Domain.Results.Result<Shop.EventDate>")]
+    [InlineData(C4CodeRole.None, CodeTypeKind.Record, "Create(string text) : Result<Order>")]
+    [InlineData(C4CodeRole.None, CodeTypeKind.Class, "Create(string text) : Result<EventDate>")]
+    [InlineData(C4CodeRole.None, CodeTypeKind.Record, "Create(string text) : EventDate")]
+    [InlineData(C4CodeRole.None, CodeTypeKind.Record, "Create(string text) : Result")]
+    [InlineData(C4CodeRole.None, CodeTypeKind.Record, "Parse(string text) : Result<EventDate>")]
+    [InlineData(C4CodeRole.None, CodeTypeKind.Record)]
+    public void A_record_with_a_Result_factory_is_a_value_object(C4CodeRole expected, CodeTypeKind kind, string? factory = null)
+    {
+        CodeMember[] members = factory is null
+            ? []
+            : [new CodeMember(factory[..factory.IndexOf('(', StringComparison.Ordinal)], CodeMemberKind.Method, CodeAccessibility.Public, ["public", "static"], factory, "a.cs")];
+        var type = new CodeType("Shop.EventDate", "EventDate", "Shop", null, kind, CodeAccessibility.Public, ["public", "sealed"], [], ["a.cs"], members);
+
+        Assert.Equal(expected, C4DevbookCode.RoleOf(type));
+    }
+
+    /// <summary>An instance <c>Create</c> is no factory, and a marker beats the convention.</summary>
+    [Fact]
+    public void Only_a_static_factory_makes_a_value_object_and_a_marker_wins()
+    {
+        var factory = new CodeMember("Create", CodeMemberKind.Method, CodeAccessibility.Public, ["public", "static"], "Create(string text) : Result<Goal>", "a.cs");
+        var root = new CodeType("Shop.Goal", "Goal", "Shop", null, CodeTypeKind.Record, CodeAccessibility.Public, ["public", "sealed"], ["ImmutableAggregateRoot<Goal, GoalId>"], ["a.cs"], [factory]);
+        Assert.Equal(C4CodeRole.Root, C4DevbookCode.RoleOf(root));
+        Assert.Equal(C4CodeRole.Root, C4DevbookCode.Map(root).Role);
+
+        var instance = root with { BaseList = [], Members = [factory with { Modifiers = ["public"] }] };
+        Assert.Equal(C4CodeRole.None, C4DevbookCode.RoleOf(instance));
+    }
 
     /// <summary>The reader's three kinds of use reach the picture as they are.</summary>
     [Fact]

@@ -105,7 +105,7 @@ public sealed partial class SessionValidationAnswers(
         return filed switch
         {
             Ok<Guid>(var followUpId) => followUpId,
-            Error error => NotFiled(error),
+            Failure { Error: var error } => NotFiled(error),
         };
 
         Guid? NotFiled(Error error)

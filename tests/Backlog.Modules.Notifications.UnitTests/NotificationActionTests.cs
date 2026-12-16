@@ -38,17 +38,17 @@ public sealed class NotificationActionTests
     [Fact]
     public void A_question_with_actions_is_refused()
     {
-        var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Actions = [OpenRun] }, Now).Value);
+        var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Actions = [OpenRun] }, Now).Value).Error;
 
-        Assert.Equal("notification.action_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.OnlyAnAlertCarriesActions, "notification.action_invalid", result);
     }
 
     [Fact]
     public void More_than_three_actions_are_refused()
     {
-        var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Alert() with { Actions = [OpenRun, OpenRun, OpenRun, OpenRun] }, Now).Value);
+        var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Alert() with { Actions = [OpenRun, OpenRun, OpenRun, OpenRun] }, Now).Value).Error;
 
-        Assert.Equal("notification.action_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.OnlyAnAlertCarriesActions, "notification.action_invalid", result);
     }
 
     [Theory]
@@ -58,9 +58,9 @@ public sealed class NotificationActionTests
     [InlineData("/window/sessions")]
     public void A_link_that_is_no_backlog_window_link_is_refused(string link)
     {
-        var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Alert() with { Actions = [OpenRun with { Link = link }] }, Now).Value);
+        var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Alert() with { Actions = [OpenRun with { Link = link }] }, Now).Value).Error;
 
-        Assert.Equal("notification.action_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.OnlyAnAlertCarriesActions, "notification.action_invalid", result);
     }
 
     [Fact]
@@ -68,9 +68,9 @@ public sealed class NotificationActionTests
     {
         var link = "backlog://window/sessions?session=" + new string('x', NotificationAction.MaxLinkLength);
 
-        var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Alert() with { Actions = [OpenRun with { Link = link }] }, Now).Value);
+        var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Alert() with { Actions = [OpenRun with { Link = link }] }, Now).Value).Error;
 
-        Assert.Equal("notification.action_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.OnlyAnAlertCarriesActions, "notification.action_invalid", result);
     }
 
     [Theory]
@@ -78,17 +78,17 @@ public sealed class NotificationActionTests
     [InlineData("Open\nrun")]
     public void A_blank_or_multi_line_label_is_refused(string label)
     {
-        var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Alert() with { Actions = [OpenRun with { Label = label }] }, Now).Value);
+        var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Alert() with { Actions = [OpenRun with { Label = label }] }, Now).Value).Error;
 
-        Assert.Equal("notification.action_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.OnlyAnAlertCarriesActions, "notification.action_invalid", result);
     }
 
     [Fact]
     public void A_label_past_forty_characters_is_refused()
     {
-        var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Alert() with { Actions = [OpenRun with { Label = new string('x', 41) }] }, Now).Value);
+        var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Alert() with { Actions = [OpenRun with { Label = new string('x', 41) }] }, Now).Value).Error;
 
-        Assert.Equal("notification.content_too_long", result.Code);
+        Refusal.Is(NotificationRuleIds.OnlyAnAlertCarriesActions, "notification.content_too_long", result);
     }
 
     [Fact]

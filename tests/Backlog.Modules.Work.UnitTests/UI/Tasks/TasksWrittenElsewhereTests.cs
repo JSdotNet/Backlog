@@ -39,7 +39,7 @@ public sealed class TasksWrittenElsewhereTests : IDisposable
         // endpoint is.
         var moved = await Task.Run(() => entries.SaveFromTextAsync(
             row.Id, "# Moved along by an agent\n`task` `!done`\n", 0));
-        Assert.IsNotType<Error>(moved.Value);
+        Assert.IsNotType<Failure>(moved.Value);
 
         Assert.Equal(1, Volatile.Read(ref announced));
 
@@ -91,7 +91,7 @@ public sealed class TasksWrittenElsewhereTests : IDisposable
         state.Dispose();
 
         var saved = await entries.SaveFromTextAsync(null, "# Written after the list closed\n`task`\n", 0, cancellationToken: TestContext.Current.CancellationToken);
-        Assert.IsNotType<Error>(saved.Value);
+        Assert.IsNotType<Failure>(saved.Value);
 
         Assert.Equal(0, announced);
     }

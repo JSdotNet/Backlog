@@ -45,7 +45,7 @@ public sealed class DevbookUpdateServiceTests : IDisposable
     public async Task An_archived_repositorys_clone_is_not_offered_an_update_until_it_is_unarchived()
     {
         var harness = CreateHarness(alongside: "JSdotNet/Other");
-        Assert.Null(harness.Settings.SetRepositoryArchived(harness.Alias, archived: true));
+        Assert.IsType<Ok>(harness.Settings.SetRepositoryArchived(harness.Alias, archived: true).Value);
 
         Assert.False(harness.Service.CanCheck(harness.Alias));
 
@@ -61,7 +61,7 @@ public sealed class DevbookUpdateServiceTests : IDisposable
         // affordance asks for it, and a clone stays a clone while archived.
         Assert.NotNull(harness.Service.Repository(harness.Alias));
 
-        Assert.Null(harness.Settings.SetRepositoryArchived(harness.Alias, archived: false));
+        Assert.IsType<Ok>(harness.Settings.SetRepositoryArchived(harness.Alias, archived: false).Value);
         Assert.True(harness.Service.CanCheck(harness.Alias));
     }
 
@@ -397,7 +397,7 @@ public sealed class DevbookUpdateServiceTests : IDisposable
             CloneDirectory = resolvedClone,
             DevbookFolders = DevbookFolderSetting.Defaults()
         };
-        Assert.Null(gitHubSettings.SetRepositories([repository, .. repositories.Skip(1)]));
+        Assert.IsType<Ok>(gitHubSettings.SetRepositories([repository, .. repositories.Skip(1)]).Value);
 
         var git = new ScriptedGitRepositoryService();
         var folders = new AnnouncementCountingFolderSource();

@@ -175,7 +175,7 @@ public sealed class NoteSyncTests
 
         var pushed = await fixture.Session.PushAsync(Cancellation);
 
-        Assert.IsType<Error>(pushed.Value);
+        Assert.IsType<Failure>(pushed.Value);
         Assert.Empty(notes.MarkedPushed);
         Assert.Single(notes.Pending);
     }

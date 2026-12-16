@@ -9,9 +9,16 @@ public interface IAggregateRoot
     /// <summary>The concurrency token: the version the aggregate was read at.</summary>
     uint Version { get; }
 
-    /// <summary>The domain events raised since they were last cleared, oldest first.</summary>
-    IReadOnlyList<object> DomainEvents { get; }
+    /// <summary>The domain events raised since they were last dequeued, oldest first.</summary>
+    IReadOnlyList<IDomainEvent> DomainEvents { get; }
 
-    /// <summary>Forgets the raised events, once they have been dispatched.</summary>
-    void ClearDomainEvents();
+    /// <summary>
+    /// Hands the raised events to the saving caller, oldest first, together with the aggregate
+    /// that no longer holds them.
+    /// </summary>
+    /// <returns>
+    /// The events raised since the last dequeue, and the aggregate cleared of them: the same
+    /// instance for a mutable aggregate.
+    /// </returns>
+    (IReadOnlyList<IDomainEvent> Events, IAggregateRoot Cleared) DequeueEvents();
 }

@@ -51,7 +51,7 @@ internal sealed class NotificationLedger : INotifications, INotificationSnapshot
         lock (_gate)
         {
             if (!_entries.TryGetValue(notificationId, out var entry)) return Task.FromResult(Result.Failure(NotificationsErrors.NotFound(notificationId)));
-            if (entry.State != NotificationState.Open) return Task.FromResult(Result.Failure(NotificationsErrors.AlreadySettled(entry.State)));
+            if (entry.State != NotificationState.Open) return Task.FromResult(Result.Failure(NotificationsErrors.AlreadySettled(entry.State, NotificationRuleIds.StateMovesOnceFromOpen)));
 
             _entries[notificationId] = entry with { State = NotificationState.Closed, Reason = reason };
             return Task.FromResult(Result.Success());

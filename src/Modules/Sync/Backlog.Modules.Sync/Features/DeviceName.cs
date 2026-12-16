@@ -17,9 +17,9 @@ internal static class DeviceName
 
     /// <summary>
     /// A device has a name (local ADR 0079; <c>.devbook/domain/sync/domain.invariants.md</c>): one
-    /// that is not blank. <see cref="Validate"/> answers a violation with
-    /// <see cref="SyncErrorCodes.DeviceNameRequired"/>, the code the clients already read, and
-    /// trims what it keeps to <see cref="MaxLength"/>.
+    /// that is not blank. <see cref="Validate"/> answers a violation with this rule's error, coded
+    /// by its id, which the sync edge publishes as <see cref="SyncErrorCodes.DeviceNameRequired"/>,
+    /// the code the clients already read, and trims what it keeps to <see cref="MaxLength"/>.
     /// </summary>
     internal static readonly Guard<string?> DeviceHasAName = Rule.Guard<string?>(
         "sync.device.has-a-name",
@@ -28,11 +28,9 @@ internal static class DeviceName
 
     internal static Result<string> Validate(string? name)
     {
-        if (!DeviceHasAName.Check(name))
+        if (DeviceHasAName.Enforce(name) is Failure { Error: var refused })
         {
-            return Error.Validation(
-                SyncErrorCodes.DeviceNameRequired,
-                "A device needs a name so it can be told apart from the others.");
+            return refused;
         }
 
         var trimmed = (name ?? string.Empty).Trim();

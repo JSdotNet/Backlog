@@ -5,6 +5,9 @@
 //       one entry session, a child of this terminal, in its own worktree ("-": the branch exists)
 //   node children-call.mjs children
 //       this terminal's children, each with the entry its worktree names
+//   node children-call.mjs manager [owner/name]
+//       whether a project manager is checked in for the repository (this checkout's origin when
+//       none is named), from the heartbeats its pm-call.mjs writes: { repository, checkedIn, at }
 //
 // Run from the plan session's own herdr terminal, in the repository's checkout. Waiting, reading
 // and steering are hc's own: `hc wait --children any`, `hc read`, `hc send`. Exits 0, or prints
@@ -17,7 +20,8 @@ import os from "node:os";
 import path from "node:path";
 
 import { launchFrom, repositoryOfOrigin } from "./agent-settings.mjs";
-import { launcherMarks, planChildren } from "./plan-children.mjs";
+import { readHeartbeats } from "./manager-heartbeats.mjs";
+import { launcherMarks, managerOf, planChildren } from "./plan-children.mjs";
 
 const LAUNCHER = path.join(os.homedir(), ".config", "herdr-app", "bin", "start-claude.ps1").replace(/\\/g, "/");
 const ROOT = process.env.BACKLOG_HERDR_WORKTREES ?? "D:/worktrees/herdr";
@@ -74,8 +78,13 @@ async function main([command, ...rest]) {
         }
         case "children":
             return plan.children();
+        case "manager": {
+            const repository = rest[0] ?? repositoryOf(cwd);
+            if (!repository) throw new Error("usage: manager <owner/name>, or run it in a checkout with an origin");
+            return managerOf(readHeartbeats(), repository);
+        }
         default:
-            throw new Error("usage: children-call.mjs start|children");
+            throw new Error("usage: children-call.mjs start|children|manager");
     }
 }
 

@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Abstractions;
@@ -129,8 +127,7 @@ public static class DeliveryRunMerging
 
                 // At most one partner per other dashboard: one in the primary's own
                 // folder before one in another, then the one whose start is nearest.
-                var found = new StrongBox<List<DeliveryRun>>([]);
-                TwoSurfacesReportsOfOneRunAreOneRun.Apply(found, (primary, group, taken), static (paired, among) => paired.Value = among.group
+                var partners = TwoSurfacesReportsOfOneRunAreOneRun.Apply(new List<DeliveryRun>(), (primary, group, taken), static (_, among) => among.group
                     .Where(candidate => !among.taken.Contains(candidate) && Pairs(among.primary, candidate))
                     .GroupBy(candidate => candidate.Dashboard, StringComparer.OrdinalIgnoreCase)
                     .Select(dashboard => dashboard
@@ -140,7 +137,6 @@ public static class DeliveryRunMerging
                     .OrderBy(candidate => Rank(candidate.Dashboard))
                     .ThenBy(candidate => candidate.Dashboard, StringComparer.OrdinalIgnoreCase)
                     .ToList());
-                var partners = found.Value!;
 
                 foreach (var partner in partners) taken.Add(partner);
 
@@ -172,14 +168,11 @@ public static class DeliveryRunMerging
 
     private static int Rank(string dashboard)
     {
-        var rank = new StrongBox<int>();
-        ThePreferredSurfacesFileIsAMergedRunsRecord.Apply(rank, dashboard, static (ranked, name) =>
+        return ThePreferredSurfacesFileIsAMergedRunsRecord.Apply(0, dashboard, static (_, name) =>
         {
             var index = Array.FindIndex(Preference, preferred => string.Equals(preferred, name, StringComparison.OrdinalIgnoreCase));
-            ranked.Value = index < 0 ? Preference.Length : index;
+            return index < 0 ? Preference.Length : index;
         });
-
-        return rank.Value;
     }
 
     private static DeliveryRun Fold(DeliveryRun primary, IReadOnlyList<DeliveryRun> others)
@@ -187,10 +180,8 @@ public static class DeliveryRunMerging
         // The folder the caller named, where the pair disagree about it: the backlog
         // surface is handed the worktree by the flow, the dashboard server keys by its
         // own working directory, which is the main checkout whichever worktree ran.
-        var named = new StrongBox<DeliveryRun>(primary);
-        AMergedRunStaysInTheWorktreeTheFlowNamed.Apply(named, others.Prepend(primary), static (kept, reports) =>
-            kept.Value = reports.FirstOrDefault(run => string.Equals(run.Dashboard, NamedFolder, StringComparison.OrdinalIgnoreCase)) ?? kept.Value!);
-        var folder = named.Value!;
+        var folder = AMergedRunStaysInTheWorktreeTheFlowNamed.Apply(primary, others.Prepend(primary), static (kept, reports) =>
+            reports.FirstOrDefault(run => string.Equals(run.Dashboard, NamedFolder, StringComparison.OrdinalIgnoreCase)) ?? kept);
 
         return primary with
         {

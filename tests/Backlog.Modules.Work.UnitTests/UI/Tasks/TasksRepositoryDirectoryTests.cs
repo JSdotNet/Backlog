@@ -40,7 +40,7 @@ public sealed class TasksRepositoryDirectoryTests : IDisposable
     public void An_archived_repository_is_still_offered_and_resolved_marked_archived()
     {
         var store = StoreWith("JSdotNet/Backlog\nJSdotNet/Almanac");
-        Assert.Null(store.SetRepositoryArchived("almanac", archived: true));
+        Assert.IsType<Ok>(store.SetRepositoryArchived("almanac", archived: true).Value);
         var directory = new SettingsRepositoryDirectory(store);
 
         Assert.Equal([false, true], directory.Repositories.Select(r => r.IsArchived));
@@ -232,7 +232,7 @@ public sealed class TasksRepositoryDirectoryTests : IDisposable
         var settings = StoreWith("JSdotNet/Backlog\nfinance-finance = finance/finance");
         var directory = new SettingsRepositoryDirectory(settings);
 
-        Assert.Null(settings.RemoveRepository("finance-finance"));
+        Assert.IsType<Ok>(settings.RemoveRepository("finance-finance").Value);
         Assert.True(directory.WasRemoved("finance/finance"));
 
         directory.Register("finance/finance");
@@ -254,7 +254,7 @@ public sealed class TasksRepositoryDirectoryTests : IDisposable
 
         var registered = directory.Register("Newcomer");
 
-        Assert.Equal("Changed, but the choice couldn't be saved for next time.", Assert.IsType<Error>(registered.Value).Message);
+        Assert.Equal("Changed, but the choice couldn't be saved for next time.", Assert.IsType<Failure>(registered.Value).Error.Message);
     }
 
     /// <summary>
@@ -274,8 +274,8 @@ public sealed class TasksRepositoryDirectoryTests : IDisposable
         var first = directory.Register("Newcomer");
         var retry = directory.Register("Newcomer");
 
-        Assert.IsType<Error>(first.Value);
-        Assert.Equal("Changed, but the choice couldn't be saved for next time.", Assert.IsType<Error>(retry.Value).Message);
+        Assert.IsType<Failure>(first.Value);
+        Assert.Equal("Changed, but the choice couldn't be saved for next time.", Assert.IsType<Failure>(retry.Value).Error.Message);
         Assert.Null(directory.Resolve("newcomer"));
         Assert.Equal(["JSdotNet/Backlog"], settings.Current.Repositories.Select(r => r.FullName));
 
@@ -303,7 +303,7 @@ public sealed class TasksRepositoryDirectoryTests : IDisposable
 
         var registered = directory.Register("Newcomer");
 
-        Assert.Equal(settings.RegistryError, Assert.IsType<Error>(registered.Value).Message);
+        Assert.Equal(settings.RegistryError, Assert.IsType<Failure>(registered.Value).Error.Message);
         Assert.Empty(settings.Current.Repositories);
         Assert.Null(directory.Resolve("newcomer"));
     }
@@ -337,7 +337,7 @@ public sealed class TasksRepositoryDirectoryTests : IDisposable
         var (repositories, errors) = GitHubSettings.ParseText(configuredLines);
 
         Assert.Empty(errors);
-        Assert.Null(store.SetRepositories(repositories));
+        Assert.IsType<Ok>(store.SetRepositories(repositories).Value);
 
         return store;
     }

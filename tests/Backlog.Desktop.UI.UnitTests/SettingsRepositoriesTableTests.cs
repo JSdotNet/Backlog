@@ -116,7 +116,7 @@ public sealed class SettingsRepositoriesTableTests
     public void Each_row_says_alias_folder_devbook_and_account_with_the_band_colour()
     {
         using var settings = SettingsRepositoryColourTests.RenderSettings();
-        Assert.Null(settings.GitHub.SetRepositoryColour("backlog", 3));
+        Assert.IsType<Ok>(settings.GitHub.SetRepositoryColour("backlog", 3).Value);
         SettingsMenu.Open(settings.Component, "Repositories");
 
         Assert.Equal(

@@ -173,10 +173,10 @@ public sealed class DevbookPaneBranchReviewTests
             component.Find("[data-testid='devbook-review-compare'] .md-compare__meta").TextContent.Trim(),
             StringComparison.Ordinal));
 
-        Assert.Null(harness.Settings.SetDevbookSource(harness.RepositoryAlias, "other", false));
+        Assert.IsType<Ok>(harness.Settings.SetDevbookSource(harness.RepositoryAlias, "other", false).Value);
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='devbook-review-loading']")));
 
-        Assert.Null(harness.Settings.SetDevbookSource(harness.RepositoryAlias, "feature", false));
+        Assert.IsType<Ok>(harness.Settings.SetDevbookSource(harness.RepositoryAlias, "feature", false).Value);
         component.WaitForAssertion(() => Assert.StartsWith(
             "main → feature",
             component.Find("[data-testid='devbook-review-compare'] .md-compare__meta").TextContent.Trim(),
@@ -234,7 +234,7 @@ public sealed class DevbookPaneBranchReviewTests
         OpenReview(component);
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='devbook-review-picker']")));
 
-        Assert.Null(harness.Settings.SetDevbookSource(harness.RepositoryAlias, "gone", false));
+        Assert.IsType<Ok>(harness.Settings.SetDevbookSource(harness.RepositoryAlias, "gone", false).Value);
 
         component.WaitForAssertion(() => Assert.Equal(
             "The branch gone is not on GitHub any more.",
@@ -283,8 +283,8 @@ public sealed class DevbookPaneBranchReviewTests
             CloneDirectory = local || withClone ? clone : null,
             DevbookFolders = DevbookFolderSetting.Defaults()
         };
-        Assert.Null(gitHubSettings.SetRepositories([repository]));
-        Assert.Null(gitHubSettings.SetDevbookSource(repository.Alias, "feature", local));
+        Assert.IsType<Ok>(gitHubSettings.SetRepositories([repository]).Value);
+        Assert.IsType<Ok>(gitHubSettings.SetDevbookSource(repository.Alias, "feature", local).Value);
 
         var catalog = new StubBranchCatalog
         {

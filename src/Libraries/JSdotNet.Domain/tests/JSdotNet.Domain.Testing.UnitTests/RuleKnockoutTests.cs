@@ -47,17 +47,43 @@ public class RuleKnockoutTests
     }
 
     [Fact]
-    public void Should_StopTheChange_When_AnEffectIsKnockedOut()
+    public void Should_StopTheChangeAndCountTheCalls_When_AnEffectIsKnockedOut()
     {
         var counter = Counter.Create("Main");
 
         using (var knockout = RuleKnockout.Disable(CounterRules.FirstIncrementStampsStart))
         {
             counter.Increment(1, Today);
-            Assert.Null(knockout.Evaluations);
+            counter.Increment(1, Today);
+            Assert.Equal(2, knockout.Evaluations);
         }
 
         Assert.Null(counter.StartedOn);
+    }
+
+    [Fact]
+    public void Should_KeepTheValueAndCountTheCall_When_AValueEffectIsKnockedOut()
+    {
+        var counter = Counter.Create("Main");
+
+        using (var knockout = RuleKnockout.Disable(CounterRules.NoteIsTrimmed))
+        {
+            counter.SetNote("  draft ");
+            Assert.Equal(1, knockout.Evaluations);
+        }
+
+        Assert.Equal("  draft ", counter.Note);
+    }
+
+    [Fact]
+    public void Should_CountNothing_When_TheKnockedOutEffectIsNeverReached()
+    {
+        var counter = Counter.Create("Main");
+
+        using var knockout = RuleKnockout.Disable(CounterRules.FirstIncrementStampsStart);
+        counter.Reset();
+
+        Assert.Equal(0, knockout.Evaluations);
     }
 
     [Fact]

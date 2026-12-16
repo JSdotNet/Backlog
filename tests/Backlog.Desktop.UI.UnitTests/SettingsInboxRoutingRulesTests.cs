@@ -208,7 +208,7 @@ public sealed class SettingsInboxRoutingRulesTests
         var githubSettings = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"), () => Path.Combine(root, "workspace"));
         var (repositories, errors) = GitHubSettings.ParseText("backlog = JSdotNet/Backlog\ndesign = JSdotNet/Design");
         Assert.Empty(errors);
-        Assert.Null(githubSettings.SetRepositories(repositories));
+        Assert.IsType<Ok>(githubSettings.SetRepositories(repositories).Value);
 
         var rules = new InboxRoutingRulesStore(Path.Combine(root, "inbox", "inbox-routing-rules.json"));
 

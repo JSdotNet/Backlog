@@ -380,7 +380,7 @@ public sealed class RouteBatchToBacklogTests
 
         var result = await Route(store, target, [item.Id], Guid.CreateVersion7());
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(InboxErrors.ListNotFound, error);
         Assert.Empty(target.BatchRequests);
         Assert.False(item.IsRouted);
@@ -432,7 +432,7 @@ public sealed class RouteBatchToBacklogTests
 
         var result = await Route(store, target, [item.Id], choices: new InboxBatchRouteChoicesDto(PlanTag: tag));
 
-        Assert.Equal("inbox.batch.plan_tag_invalid", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("inbox.batch.plan_tag_invalid", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(target.BatchRequests);
         Assert.False(item.IsRouted);
     }
@@ -529,7 +529,7 @@ public sealed class RouteBatchToBacklogTests
 
         var result = await Route(store, target, [notes.Id, ship.Id], choices: choices);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("inbox.batch.dependency_loop", error.Code);
         Assert.Contains("Write the release notes → Ship the release → Write the release notes", error.Message, StringComparison.Ordinal);
         Assert.Contains("nothing was routed", error.Message, StringComparison.Ordinal);
@@ -559,7 +559,7 @@ public sealed class RouteBatchToBacklogTests
 
         var result = await Route(store, target, [item.Id], choices: choices);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("inbox.batch.dependency_invalid", error.Code);
         Assert.Contains("A task", error.Message, StringComparison.Ordinal);
         Assert.Empty(target.BatchRequests);

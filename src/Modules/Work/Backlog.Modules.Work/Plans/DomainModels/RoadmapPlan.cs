@@ -196,7 +196,7 @@ public sealed class RoadmapPlan : AggregateRoot<string>
         return window switch
         {
             Ok<PlannedWindow>(var pinned) => Pinned(item, pinned),
-            Error error => error,
+            Failure failure => failure,
         };
 
         static Result<RoadmapItem> Pinned(RoadmapItem item, PlannedWindow pinned)
@@ -253,7 +253,7 @@ public sealed class RoadmapPlan : AggregateRoot<string>
         return added switch
         {
             Ok<RoadmapItem>(var created) => PutOn([created]),
-            Error error => error,
+            Failure failure => failure,
         };
 
         Result<IReadOnlyList<RoadmapItem>> PutOn(IReadOnlyList<RoadmapItem> items)
@@ -547,7 +547,8 @@ public sealed class RoadmapPlan : AggregateRoot<string>
                 $"There is nothing in this plan with id {dependsOnId}, so nothing can depend on it."));
         }
 
-        if (RoadmapPlanRules.NothingWaitsForItself.Enforce((nodeId, dependsOnId)) is Error itself) return itself;
+        var waitsForItself = RoadmapPlanRules.NothingWaitsForItself.Enforce((nodeId, dependsOnId));
+        if (waitsForItself is Failure failure) return failure;
         if (!RoadmapPlanRules.ADependencyDeclaredTwiceIsOne.Check((dependencies, dependsOnId))) return Result.Success();
 
         // A cycle is a conflict with the plan's current state rather than bad input: the

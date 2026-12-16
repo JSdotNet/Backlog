@@ -82,9 +82,9 @@ public class RepositoryColourTests : IDisposable
     public void AColourIsPersistedAsSoonAsItIsChosen()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog")]).Value);
 
-        Assert.Null(store.SetRepositoryColour("backlog", 3));
+        Assert.IsType<Ok>(store.SetRepositoryColour("backlog", 3).Value);
 
         // Read back through a second store over the same file: the house rule is no
         // save button, so the choice has to be on disk already.
@@ -95,10 +95,10 @@ public class RepositoryColourTests : IDisposable
     public void AColourCanBeGivenBack()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog")]));
-        Assert.Null(store.SetRepositoryColour("backlog", 3));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog")]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryColour("backlog", 3).Value);
 
-        Assert.Null(store.SetRepositoryColour("backlog", null));
+        Assert.IsType<Ok>(store.SetRepositoryColour("backlog", null).Value);
 
         Assert.Null(Store().Current.Find("backlog")!.Colour);
 
@@ -114,9 +114,9 @@ public class RepositoryColourTests : IDisposable
     public void AColourOutsideTheSanctionedSetIsRefused(int colour)
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog")]).Value);
 
-        Assert.NotNull(store.SetRepositoryColour("backlog", colour));
+        Assert.IsType<Failure>(store.SetRepositoryColour("backlog", colour).Value);
         Assert.Null(store.Current.Find("backlog")!.Colour);
     }
 
@@ -126,7 +126,7 @@ public class RepositoryColourTests : IDisposable
         var store = Store();
 
         // Straight into the file the way a hand edit would put it there.
-        Assert.Null(store.SetRepositories([Repository("backlog") with { Colour = 9 }]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog") with { Colour = 9 }]).Value);
 
         // Clamping would hand somebody a hue they never chose and make it look like a
         // choice they had made.
@@ -137,23 +137,23 @@ public class RepositoryColourTests : IDisposable
     public void ColouringARepositoryThatIsNoLongerConfiguredIsRefused()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog")]).Value);
 
-        Assert.NotNull(store.SetRepositoryColour("gone", 2));
+        Assert.IsType<Failure>(store.SetRepositoryColour("gone", 2).Value);
     }
 
     [Fact]
     public void RetypingTheRepositoryListKeepsTheColours()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog")]));
-        Assert.Null(store.SetRepositoryColour("backlog", 5));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog")]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryColour("backlog", 5).Value);
 
         // What Settings does when somebody edits the text box: the whole list is
         // committed again, and everything configured per repository has to survive it.
         var (repositories, errors) = GitHubSettings.ParseText("backlog = JSdotNet/Backlog\ndocs = JSdotNet/Docs");
         Assert.Empty(errors);
-        Assert.Null(store.SetRepositories(repositories));
+        Assert.IsType<Ok>(store.SetRepositories(repositories).Value);
 
         Assert.Equal(5, store.Current.Find("backlog")!.Colour);
     }
@@ -162,7 +162,7 @@ public class RepositoryColourTests : IDisposable
     public void AnAliasThatNamesNothingConfiguredHasNoColour()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog")]).Value);
 
         Assert.Null(store.Current.ColourFor("nowhere"));
     }
@@ -178,7 +178,7 @@ public class RepositoryColourTests : IDisposable
     public void TheVisualizationIsOffUntilSomebodyTurnsItOn()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog"), Repository("docs")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog"), Repository("docs")]).Value);
 
         // Off is the first-run answer rather than a migration step: the identity hue is
         // an opt-in layer over a workspace that reads perfectly well without it.
@@ -211,8 +211,8 @@ public class RepositoryColourTests : IDisposable
     public void WithTheVisualizationOnTheSurfacesSeeExactlyTheResolvedColours()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog", 4), Repository("docs")]));
-        Assert.Null(store.SetShowRepositoryColours(true));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", 4), Repository("docs")]).Value);
+        Assert.IsType<Ok>(store.SetShowRepositoryColours(true).Value);
 
         // The gate decides whether the answer is handed over, never what the answer is.
         Assert.Equal(store.Current.Colours(), store.Current.VisibleColours());
@@ -224,9 +224,9 @@ public class RepositoryColourTests : IDisposable
     public void TurningTheVisualizationOnLastsPastARestart()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog")]).Value);
 
-        Assert.Null(store.SetShowRepositoryColours(true));
+        Assert.IsType<Ok>(store.SetShowRepositoryColours(true).Value);
 
         // A second store over the same file is what the next launch does, and the house
         // rule is no save button: it has to be on disk already.
@@ -237,10 +237,10 @@ public class RepositoryColourTests : IDisposable
     public void TurningTheVisualizationOffAgainLastsToo()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog")]));
-        Assert.Null(store.SetShowRepositoryColours(true));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog")]).Value);
+        Assert.IsType<Ok>(store.SetShowRepositoryColours(true).Value);
 
-        Assert.Null(store.SetShowRepositoryColours(false));
+        Assert.IsType<Ok>(store.SetShowRepositoryColours(false).Value);
 
         Assert.False(Store().Current.ShowRepositoryColours);
     }
@@ -249,12 +249,12 @@ public class RepositoryColourTests : IDisposable
     public void ChangingTheVisualizationAnnouncesItself()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog")]).Value);
 
         var announced = 0;
         store.Changed += () => announced++;
 
-        Assert.Null(store.SetShowRepositoryColours(true));
+        Assert.IsType<Ok>(store.SetShowRepositoryColours(true).Value);
 
         // Every surface reading the gated answer is already on screen when it flips, and
         // the ones that read per load rather than per render — the roadmap band — only
@@ -266,12 +266,12 @@ public class RepositoryColourTests : IDisposable
     public void RetypingTheRepositoryListKeepsTheVisualizationOn()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog")]));
-        Assert.Null(store.SetShowRepositoryColours(true));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog")]).Value);
+        Assert.IsType<Ok>(store.SetShowRepositoryColours(true).Value);
 
         var (repositories, errors) = GitHubSettings.ParseText("backlog = JSdotNet/Backlog\ndocs = JSdotNet/Docs");
         Assert.Empty(errors);
-        Assert.Null(store.SetRepositories(repositories));
+        Assert.IsType<Ok>(store.SetRepositories(repositories).Value);
 
         // A save path that wrote the settings without carrying this forward would turn
         // somebody's visualization off behind their back the next time they edited the
@@ -284,10 +284,10 @@ public class RepositoryColourTests : IDisposable
     public void ChoosingAColourKeepsTheVisualizationOn()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog")]));
-        Assert.Null(store.SetShowRepositoryColours(true));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog")]).Value);
+        Assert.IsType<Ok>(store.SetShowRepositoryColours(true).Value);
 
-        Assert.Null(store.SetRepositoryColour("backlog", 3));
+        Assert.IsType<Ok>(store.SetRepositoryColour("backlog", 3).Value);
 
         Assert.True(Store().Current.ShowRepositoryColours);
     }
@@ -296,13 +296,13 @@ public class RepositoryColourTests : IDisposable
     public void EveryOtherSavePathKeepsTheVisualizationOn()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog"), Repository("docs")]));
-        Assert.Null(store.SetShowRepositoryColours(true));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog"), Repository("docs")]).Value);
+        Assert.IsType<Ok>(store.SetShowRepositoryColours(true).Value);
 
-        Assert.Null(store.SetRepositoryToken("backlog", "ghp_token"));
-        Assert.Null(store.SetCloneDirectory("backlog", _temp.Combine("clone")));
-        Assert.Null(store.SetApiEndpoint("https://github.example/api/v3"));
-        Assert.Null(store.RemoveRepository("docs"));
+        Assert.IsType<Ok>(store.SetRepositoryToken("backlog", "ghp_token").Value);
+        Assert.IsType<Ok>(store.SetCloneDirectory("backlog", _temp.Combine("clone")).Value);
+        Assert.IsType<Ok>(store.SetApiEndpoint("https://github.example/api/v3").Value);
+        Assert.IsType<Ok>(store.RemoveRepository("docs").Value);
 
         Assert.True(Store().Current.ShowRepositoryColours);
     }
@@ -324,8 +324,8 @@ public class RepositoryColourTests : IDisposable
     public void A_colour_chosen_here_is_the_colour_on_another_install()
     {
         var here = Store();
-        Assert.Null(here.SetRepositories([Repository("backlog"), Repository("docs")]));
-        Assert.Null(here.SetRepositoryColour("docs", 4));
+        Assert.IsType<Ok>(here.SetRepositories([Repository("backlog"), Repository("docs")]).Value);
+        Assert.IsType<Ok>(here.SetRepositoryColour("docs", 4).Value);
 
         // A second install: its own per-user file, the same workspace folder.
         var there = new GitHubSettingsStore(_temp.Combine("another-install", "github.json"), () => _temp.Path);
@@ -341,8 +341,8 @@ public class RepositoryColourTests : IDisposable
     public void TheChoiceItselfIsStillReadableWhileTheVisualizationIsOff()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog")]));
-        Assert.Null(store.SetRepositoryColour("backlog", 2));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog")]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryColour("backlog", 2).Value);
 
         // Settings' own swatches are the one control whose subject *is* the colour, so
         // they read the ungated answer and keep showing the choice with the

@@ -24,9 +24,9 @@ public sealed class ConnectorRefreshRaceTests
         store.BeforeAdd = token => store.Inner.RevokeFamily(token.FamilyId, Cancellation);
 
         var first = Assert.IsType<Ok<ConnectorTokenResponse>>((await connector.Exchanged(secret)).Value).Value;
-        var refresh = Assert.IsType<Error>((await connector.Refresh.Handle(Refreshing(secret, first.RefreshToken), Cancellation)).Value);
+        var refresh = Assert.IsType<Failure>((await connector.Refresh.Handle(Refreshing(secret, first.RefreshToken), Cancellation)).Value).Error;
 
-        Assert.Equal(OAuthErrors.InvalidGrant, refresh.Code);
+        Assert.Equal(ConnectorRefreshToken.SpentTokenRevokesFamily.Id, refresh.Code);
     }
 
     [Fact]
@@ -38,9 +38,9 @@ public sealed class ConnectorRefreshRaceTests
         var first = Assert.IsType<Ok<ConnectorTokenResponse>>((await connector.Exchanged(secret)).Value).Value;
         store.BeforeRotate = replacement => store.Inner.RevokeFamily(replacement.FamilyId, Cancellation);
 
-        var refresh = Assert.IsType<Error>((await connector.Refresh.Handle(Refreshing(secret, first.RefreshToken), Cancellation)).Value);
+        var refresh = Assert.IsType<Failure>((await connector.Refresh.Handle(Refreshing(secret, first.RefreshToken), Cancellation)).Value).Error;
 
-        Assert.Equal(OAuthErrors.InvalidGrant, refresh.Code);
+        Assert.Equal(ConnectorRefreshToken.SpentTokenRevokesFamily.Id, refresh.Code);
         Assert.Single(connector.Tokens.Issued);
     }
 
@@ -72,10 +72,10 @@ public sealed class ConnectorRefreshRaceTests
         connector.Clock.Advance(TimeSpan.FromMinutes(5));
         store.LoseRotation = true;
 
-        var refresh = Assert.IsType<Error>((await connector.Refresh.Handle(Refreshing(secret, first.RefreshToken), Cancellation)).Value);
+        var refresh = Assert.IsType<Failure>((await connector.Refresh.Handle(Refreshing(secret, first.RefreshToken), Cancellation)).Value).Error;
         var client = await connector.Clients.Find(ConnectorSettings.DefaultClientId, Cancellation);
 
-        Assert.Equal(OAuthErrors.InvalidGrant, refresh.Code);
+        Assert.Equal(ConnectorRefreshToken.SpentTokenRevokesFamily.Id, refresh.Code);
         Assert.Single(connector.Tokens.Issued);
         Assert.Equal(stampedAt, client!.LastUsedAt);
     }
@@ -88,7 +88,7 @@ public sealed class ConnectorRefreshRaceTests
         var first = Assert.IsType<Ok<ConnectorTokenResponse>>((await connector.Exchanged(secret)).Value).Value;
         var otherOwner = connector.RefreshUnder(new OwnerEnrolment(ConnectorFixture.OwnerGitHubId + 1), connector.Settings);
 
-        var refresh = Assert.IsType<Error>((await otherOwner.Handle(Refreshing(secret, first.RefreshToken), Cancellation)).Value);
+        var refresh = Assert.IsType<Failure>((await otherOwner.Handle(Refreshing(secret, first.RefreshToken), Cancellation)).Value).Error;
 
         Assert.Equal(OAuthErrors.InvalidGrant, refresh.Code);
         Assert.Single(connector.Tokens.Issued);
@@ -102,7 +102,7 @@ public sealed class ConnectorRefreshRaceTests
         var first = Assert.IsType<Ok<ConnectorTokenResponse>>((await connector.Exchanged(secret)).Value).Value;
         var movedResource = connector.RefreshUnder(connector.Owner, connector.Settings with { Resource = "https://moved.test/mcp" });
 
-        var refresh = Assert.IsType<Error>((await movedResource.Handle(Refreshing(secret, first.RefreshToken), Cancellation)).Value);
+        var refresh = Assert.IsType<Failure>((await movedResource.Handle(Refreshing(secret, first.RefreshToken), Cancellation)).Value).Error;
 
         Assert.Equal(OAuthErrors.InvalidGrant, refresh.Code);
         Assert.Single(connector.Tokens.Issued);

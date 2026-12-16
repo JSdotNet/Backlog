@@ -162,7 +162,7 @@ public sealed class FactoryConfigurations : IFactoryConfigurations, IDisposable
         if (state?.Pending is { } pending)
         {
             var committed = await _proposals.CommitAsync(pending, configuration, message, cancellationToken).ConfigureAwait(false);
-            if (committed is Error refused) return Kept(repositoryAlias, file, configuration, by, refused.Message);
+            if (committed is Failure { Error: var refused }) return Kept(repositoryAlias, file, configuration, by, refused.Message);
 
             var onto = _store.Update(repositoryAlias, current =>
                 (current ?? Empty(repositoryAlias)) with { Draft = null, Pending = (current?.Pending ?? pending) with { Configuration = configuration } });
@@ -176,7 +176,7 @@ public sealed class FactoryConfigurations : IFactoryConfigurations, IDisposable
         var opened = await _proposals.OpenAsync(repositoryAlias, branch, configuration, message, ProposalTitle, Body(by), cancellationToken).ConfigureAwait(false);
         if (opened is not Ok<FactoryProposal> ok)
         {
-            return Kept(repositoryAlias, file, configuration, by, opened is Error error ? error.Message : NoProposalProblem);
+            return Kept(repositoryAlias, file, configuration, by, opened is Failure { Error: var error } ? error.Message : NoProposalProblem);
         }
 
         var proposal = ok.Value;
@@ -298,7 +298,7 @@ public sealed class FactoryConfigurations : IFactoryConfigurations, IDisposable
             .ConfigureAwait(false);
         if (opened is not Ok<FactoryProposal> ok)
         {
-            return new FactoryExportResult(FactoryExportOutcome.Unavailable, Compose(repositoryAlias, file, state), [], opened is Error error ? error.Message : NoProposalProblem);
+            return new FactoryExportResult(FactoryExportOutcome.Unavailable, Compose(repositoryAlias, file, state), [], opened is Failure { Error: var error } ? error.Message : NoProposalProblem);
         }
 
         // The export's pull request is also the repository's pending one (Q4): later map edits are

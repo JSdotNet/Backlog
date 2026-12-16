@@ -8,7 +8,9 @@ namespace JSdotNet.Domain.Analyzers;
 /// <summary>
 /// JSDOM003: code of an entity or aggregate throws nothing but <see cref="ArgumentException"/>
 /// and its subtypes. A rethrow (<c>throw;</c>) passes on what it caught and is not reported;
-/// neither is a throw helper's call, such as <c>ArgumentNullException.ThrowIfNull</c>.
+/// neither is a throw helper's call, such as <c>ArgumentNullException.ThrowIfNull</c>. An
+/// <c>Entity&lt;TId&gt;</c>, <c>AggregateRoot&lt;TId&gt;</c> or <c>ImmutableAggregateRoot&lt;TSelf, TId&gt;</c>
+/// subtype is held to it, and so is every type nested in one.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ThrowAnalyzer : DiagnosticAnalyzer
@@ -41,7 +43,7 @@ public sealed class ThrowAnalyzer : DiagnosticAnalyzer
 
         // The entity itself, or the entity a nested type sits in.
         var type = context.ContainingSymbol.ContainingType;
-        while (type is not null && !domain.IsDomainEntity(type))
+        while (type is not null && !domain.IsDomainEntity(type) && !domain.IsImmutableAggregate(type))
         {
             type = type.ContainingType;
         }

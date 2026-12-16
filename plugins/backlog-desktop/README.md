@@ -113,8 +113,8 @@ copies of `backlog-tools`' own, held so by `tests/shared-copies.test.mjs`.
   on the next tick or re-armed Monitor. With the queue empty and room left it **mends** (local
   ADR 0038 §6): for each `mend` clone folder — this session's checkout by default, `off` for none —
   `assets/red-bot-prs.mjs` lists the open pull requests a bot opened on a branch of the repository
-  itself — never a fork's — whose checks all settled with one or more failed, skipping one an open session is bound to, one a fixer titled
-  `CI fix <owner/name>#<number>` still holds, and one that had two fixers; the Manager starts a
+  itself — never a fork's — whose checks all settled with one or more failed, skipping one a fixer still open holds — titled
+  `CI fix <owner/name>#<number>`, or an update fixer `Update <owner/name>#<number>` — one an open session is bound to, and one that had two fixers; the Manager starts a
   fixer for each with the fixed brief the script prints, built from the repository, number and
   head commit alone, so no pull request text reaches it. The fixer fixes on the pull request's own
   branch through the gate, binds it with Auto-fix on, pushes and stops at Personal Validation, and

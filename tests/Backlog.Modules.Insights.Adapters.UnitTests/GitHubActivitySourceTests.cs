@@ -24,11 +24,11 @@ public sealed class GitHubActivitySourceTests : IDisposable
     public async Task A_repository_github_refuses_is_left_out_and_the_report_says_it_is_incomplete()
     {
         var settings = new GitHubSettingsStore(_temp.Combine("github.json"));
-        Assert.Null(settings.SetRepositories(
+        Assert.IsType<Ok>(settings.SetRepositories(
         [
             new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog"),
             new GitHubRepositoryRef("renamed", "JSdotNet", "Renamed")
-        ]));
+        ]).Value);
 
         var client = new ScriptedActivityClient
         {
@@ -54,7 +54,7 @@ public sealed class GitHubActivitySourceTests : IDisposable
     public async Task Every_repository_answering_in_full_is_a_complete_report()
     {
         var settings = new GitHubSettingsStore(_temp.Combine("github.json"));
-        Assert.Null(settings.SetRepositories([new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog")]));
+        Assert.IsType<Ok>(settings.SetRepositories([new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog")]).Value);
 
         var client = new ScriptedActivityClient
         {
@@ -84,13 +84,13 @@ public sealed class GitHubActivitySourceTests : IDisposable
     public async Task A_repository_bound_to_a_second_account_is_filtered_to_that_accounts_login()
     {
         var settings = new GitHubSettingsStore(_temp.Combine("github.json"));
-        Assert.Null(settings.SetRepositories(
+        Assert.IsType<Ok>(settings.SetRepositories(
         [
             new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog"),
             new GitHubRepositoryRef("fincent", "innovadis-dev", "Fincent")
-        ]));
-        Assert.Null(settings.SetAccounts([new GitHubAccount("jsdotnet"), new GitHubAccount("j-schepers_innobv")]));
-        Assert.Null(settings.SetRepositoryAccount("fincent", "j-schepers_innobv"));
+        ]).Value);
+        Assert.IsType<Ok>(settings.SetAccounts([new GitHubAccount("jsdotnet"), new GitHubAccount("j-schepers_innobv")]).Value);
+        Assert.IsType<Ok>(settings.SetRepositoryAccount("fincent", "j-schepers_innobv").Value);
 
         var client = new ScriptedActivityClient
         {
@@ -118,12 +118,12 @@ public sealed class GitHubActivitySourceTests : IDisposable
     public async Task An_archived_repository_is_not_read_and_the_report_stays_complete()
     {
         var settings = new GitHubSettingsStore(_temp.Combine("github.json"));
-        Assert.Null(settings.SetRepositories(
+        Assert.IsType<Ok>(settings.SetRepositories(
         [
             new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog"),
             new GitHubRepositoryRef("budget", "innovadis-dev", "Budgetbeheer")
-        ]));
-        Assert.Null(settings.SetRepositoryArchived("budget", archived: true));
+        ]).Value);
+        Assert.IsType<Ok>(settings.SetRepositoryArchived("budget", archived: true).Value);
 
         var client = new ScriptedActivityClient
         {

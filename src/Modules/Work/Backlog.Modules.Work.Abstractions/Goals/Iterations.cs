@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using Backlog.Modules.Work.Abstractions.Goals.Rules;
 using Backlog.SharedKernel;
 using JSdotNet.Domain.Results;
@@ -65,13 +64,12 @@ public static class Iterations
     private static IterationWindow WeekOf(DateOnly today)
     {
         var monday = CalendarWeek.MondayOf(today);
-        var window = new StrongBox<IterationWindow>(new IterationWindow(IterationLength.Week, monday, monday.AddDays(6)));
-        IterationRules.WeekRunsMondayToFriday.Apply(window, today, static (held, day) =>
+        var window = new IterationWindow(IterationLength.Week, monday, monday.AddDays(6));
+        return IterationRules.WeekRunsMondayToFriday.Apply(window, today, static (held, day) =>
         {
-            var first = day > held.Value.First.AddDays(4) ? held.Value.First.AddDays(7) : held.Value.First;
-            held.Value = held.Value with { First = first, Last = first.AddDays(4) };
+            var first = day > held.First.AddDays(4) ? held.First.AddDays(7) : held.First;
+            return held with { First = first, Last = first.AddDays(4) };
         });
-        return window.Value;
     }
 
     /// <summary>The fourteen days from the Monday of today's week, moved onto the two-week
@@ -80,36 +78,35 @@ public static class Iterations
     private static IterationWindow TwoWeeksOf(DateOnly today, DateOnly? twoWeekStart)
     {
         var monday = CalendarWeek.MondayOf(today);
-        var window = new StrongBox<IterationWindow>(new IterationWindow(IterationLength.TwoWeeks, monday, monday.AddDays(13)));
-        IterationRules.TwoWeeksKeepToTheirStart.Apply(window, (Today: today, Start: twoWeekStart ?? monday), static (held, from) =>
+        var window = new IterationWindow(IterationLength.TwoWeeks, monday, monday.AddDays(13));
+        return IterationRules.TwoWeeksKeepToTheirStart.Apply(window, (Today: today, Start: twoWeekStart ?? monday), static (held, from) =>
         {
             var offset = from.Today.DayNumber - from.Start.DayNumber;
             var first = from.Start.AddDays((int)Math.Floor(offset / 14d) * 14);
-            held.Value = held.Value with { First = first, Last = first.AddDays(13) };
+            return held with { First = first, Last = first.AddDays(13) };
         });
-        return window.Value;
     }
 
     /// <summary>The month from <paramref name="today"/>, laid on the calendar month holding it
     /// by <see cref="IterationRules.MonthIsACalendarMonth"/>.</summary>
     private static IterationWindow MonthOf(DateOnly today)
     {
-        var window = new StrongBox<IterationWindow>(new IterationWindow(IterationLength.Month, today, today.AddMonths(1).AddDays(-1)));
-        IterationRules.MonthIsACalendarMonth.Apply(window, today, static (held, day) =>
+        var window = new IterationWindow(IterationLength.Month, today, today.AddMonths(1).AddDays(-1));
+        return IterationRules.MonthIsACalendarMonth.Apply(window, today, static (held, day) =>
         {
             var first = new DateOnly(day.Year, day.Month, 1);
-            held.Value = held.Value with { First = first, Last = first.AddMonths(1).AddDays(-1) };
+            return held with { First = first, Last = first.AddMonths(1).AddDays(-1) };
         });
-        return window.Value;
     }
 
     /// <summary>Refuses a length that is none of the four (<see cref="IterationRules.OneOfFourLengths"/>):
     /// an undefined enum value is a caller's bug, so it is an argument exception, not a result.</summary>
     private static void OneOfFourLengths(IterationLength length)
     {
-        if (IterationRules.OneOfFourLengths.Enforce(length) is Error error)
+        var verdict = IterationRules.OneOfFourLengths.Enforce(length);
+        if (verdict is Failure { Error: var firstError })
         {
-            throw new ArgumentOutOfRangeException(nameof(length), length, error.ToString());
+            throw new ArgumentOutOfRangeException(nameof(length), length, firstError.ToString());
         }
     }
 
@@ -170,10 +167,8 @@ public static class Iterations
         ArgumentNullException.ThrowIfNull(week);
         OneOfFourLengths(window.Length);
 
-        var stepped = new StrongBox<IterationWindow>(window);
-        IterationRules.LastComesJustBeforeNext.Apply(stepped, (Week: week, Forward: forward), static (held, step) =>
-            held.Value = Adjacent(held.Value, step.Week, step.Forward));
-        return stepped.Value;
+        return IterationRules.LastComesJustBeforeNext.Apply(window, (Week: week, Forward: forward), static (held, step) =>
+            Adjacent(held, step.Week, step.Forward));
     }
 
     /// <summary>The window of the same length directly after <paramref name="window"/>, or

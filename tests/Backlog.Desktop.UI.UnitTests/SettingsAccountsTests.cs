@@ -147,8 +147,8 @@ public sealed class SettingsAccountsTests
     {
         using var settings = RenderSettings(seed: store =>
         {
-            Assert.Null(store.SetAccounts([new GitHubAccount("JSdotNet")]));
-            Assert.Null(store.SetRepositoryAccount("backlog", "JSdotNet"));
+            Assert.IsType<Ok>(store.SetAccounts([new GitHubAccount("JSdotNet")]).Value);
+            Assert.IsType<Ok>(store.SetRepositoryAccount("backlog", "JSdotNet").Value);
         });
 
         OpenAccountsTab(settings.Component);
@@ -167,7 +167,7 @@ public sealed class SettingsAccountsTests
     public void Choosing_an_account_on_the_repository_card_binds_it_straight_away()
     {
         using var settings = RenderSettings(seed: store =>
-            Assert.Null(store.SetAccounts([new GitHubAccount("JSdotNet")])));
+            Assert.IsType<Ok>(store.SetAccounts([new GitHubAccount("JSdotNet")]).Value));
 
         OpenRepositoryCard(settings.Component);
         settings.Component.Find("[data-testid='repo-account-select'] select").Change("JSdotNet");
@@ -184,8 +184,8 @@ public sealed class SettingsAccountsTests
     {
         using var settings = RenderSettings(seed: store =>
         {
-            Assert.Null(store.SetAccounts([new GitHubAccount("JSdotNet")]));
-            Assert.Null(store.SetRepositoryAccount("backlog", "JSdotNet"));
+            Assert.IsType<Ok>(store.SetAccounts([new GitHubAccount("JSdotNet")]).Value);
+            Assert.IsType<Ok>(store.SetRepositoryAccount("backlog", "JSdotNet").Value);
         });
 
         OpenRepositoryCard(settings.Component);
@@ -201,12 +201,12 @@ public sealed class SettingsAccountsTests
     {
         using var settings = RenderSettings(seed: store =>
         {
-            Assert.Null(store.SetAccounts([new GitHubAccount("j-schepers_innobv")]));
-            Assert.Null(store.SetRepositoryAccount("spec", "j-schepers_innobv"));
+            Assert.IsType<Ok>(store.SetAccounts([new GitHubAccount("j-schepers_innobv")]).Value);
+            Assert.IsType<Ok>(store.SetRepositoryAccount("spec", "j-schepers_innobv").Value);
 
             // The day-one shape of a second install: the workspace names a login
             // this machine holds no credential for.
-            Assert.Null(store.RemoveAccount("j-schepers_innobv"));
+            Assert.IsType<Ok>(store.RemoveAccount("j-schepers_innobv").Value);
         });
 
         OpenAccountsTab(settings.Component);
@@ -247,7 +247,7 @@ public sealed class SettingsAccountsTests
     public void The_accounts_note_says_identities_sync_and_credentials_stay_on_this_machine()
     {
         using var settings = RenderSettings(seed: store =>
-            Assert.Null(store.SetAccounts([new GitHubAccount("JSdotNet")])));
+            Assert.IsType<Ok>(store.SetAccounts([new GitHubAccount("JSdotNet")]).Value));
 
         OpenAccountsTab(settings.Component);
         ExpandAccount(settings.Component, "JSdotNet");
@@ -273,9 +273,9 @@ public sealed class SettingsAccountsTests
         var other = new GitHubSettingsStore(
             Path.Combine(settings.Root, "other-device", "github.json"),
             () => Path.Combine(settings.Root, "other-device", "workspace"));
-        Assert.Null(other.SetAccounts([new GitHubAccount("j-schepers_innobv")]));
-        Assert.Null(other.SetRepositories(GitHubSettings.ParseText("spec = innovadis-dev/spec-manager").Repositories));
-        Assert.Null(other.SetRepositoryAccount("spec", "j-schepers_innobv"));
+        Assert.IsType<Ok>(other.SetAccounts([new GitHubAccount("j-schepers_innobv")]).Value);
+        Assert.IsType<Ok>(other.SetRepositories(GitHubSettings.ParseText("spec = innovadis-dev/spec-manager").Repositories).Value);
+        Assert.IsType<Ok>(other.SetRepositoryAccount("spec", "j-schepers_innobv").Value);
         var registry = other.ReadReplica(GitHubSharedDocument.Registry);
 
         var outcome = settings.GitHub.ApplyReplica(
@@ -295,7 +295,7 @@ public sealed class SettingsAccountsTests
     public void An_account_with_no_usable_credential_says_so()
     {
         using var settings = RenderSettings(seed: store =>
-            Assert.Null(store.SetAccounts([new GitHubAccount("JSdotNet")])));
+            Assert.IsType<Ok>(store.SetAccounts([new GitHubAccount("JSdotNet")]).Value));
 
         OpenAccountsTab(settings.Component);
         ExpandAccount(settings.Component, "JSdotNet");
@@ -312,10 +312,10 @@ public sealed class SettingsAccountsTests
     [Fact]
     public void A_pasted_token_is_stored_against_the_account_it_was_pasted_on()
     {
-        using var settings = RenderSettings(seed: store => Assert.Null(store.SetAccounts(
+        using var settings = RenderSettings(seed: store => Assert.IsType<Ok>(store.SetAccounts(
         [
             new GitHubAccount("JSdotNet") { Credential = GitHubCredentialKind.PersonalAccessToken }
-        ])));
+        ]).Value));
 
         OpenAccountsTab(settings.Component);
         ExpandAccount(settings.Component, "JSdotNet");
@@ -334,11 +334,11 @@ public sealed class SettingsAccountsTests
     [Fact]
     public void An_endpoint_typed_on_an_account_card_is_stored_against_that_account()
     {
-        using var settings = RenderSettings(seed: store => Assert.Null(store.SetAccounts(
+        using var settings = RenderSettings(seed: store => Assert.IsType<Ok>(store.SetAccounts(
         [
             new GitHubAccount("JSdotNet"),
             new GitHubAccount("octocat")
-        ])));
+        ]).Value));
 
         OpenAccountsTab(settings.Component);
         ExpandAccount(settings.Component, "octocat");
@@ -378,14 +378,14 @@ public sealed class SettingsAccountsTests
     {
         using var settings = RenderSettings(seed: store =>
         {
-            Assert.Null(store.SetAccounts(
+            Assert.IsType<Ok>(store.SetAccounts(
             [
                 new GitHubAccount("JSdotNet"),
                 new GitHubAccount("j-schepers_innobv")
-            ]));
+            ]).Value);
 
-            Assert.Null(store.SetRepositoryAccount("backlog", "JSdotNet"));
-            Assert.Null(store.SetRepositoryAccount("spec", "j-schepers_innobv"));
+            Assert.IsType<Ok>(store.SetRepositoryAccount("backlog", "JSdotNet").Value);
+            Assert.IsType<Ok>(store.SetRepositoryAccount("spec", "j-schepers_innobv").Value);
         });
 
         OpenRepositoryCard(settings.Component);
@@ -417,11 +417,11 @@ public sealed class SettingsAccountsTests
     [Fact]
     public void Forgetting_an_open_account_closes_its_card_and_keeps_the_other_row()
     {
-        using var settings = RenderSettings(seed: store => Assert.Null(store.SetAccounts(
+        using var settings = RenderSettings(seed: store => Assert.IsType<Ok>(store.SetAccounts(
         [
             new GitHubAccount("JSdotNet"),
             new GitHubAccount("octocat")
-        ])));
+        ]).Value));
         OpenAccountsTab(settings.Component);
         ExpandAccount(settings.Component, "JSdotNet");
 
@@ -458,9 +458,9 @@ public sealed class SettingsAccountsTests
             cliAccounts: [Signed("JSdotNet", active: true), Signed("octocat", active: false)],
             seed: store =>
             {
-                Assert.Null(store.SetAccounts([new GitHubAccount("JSdotNet"), new GitHubAccount("octocat")]));
-                Assert.Null(store.SetRepositoryAccount("backlog", "JSdotNet"));
-                Assert.Null(store.SetRepositoryAccount("spec", "JSdotNet"));
+                Assert.IsType<Ok>(store.SetAccounts([new GitHubAccount("JSdotNet"), new GitHubAccount("octocat")]).Value);
+                Assert.IsType<Ok>(store.SetRepositoryAccount("backlog", "JSdotNet").Value);
+                Assert.IsType<Ok>(store.SetRepositoryAccount("spec", "JSdotNet").Value);
             });
         OpenAccountsTab(settings.Component);
 
@@ -482,8 +482,8 @@ public sealed class SettingsAccountsTests
     {
         using var settings = RenderSettings(seed: store =>
         {
-            Assert.Null(store.SetAccounts([new GitHubAccount("JSdotNet")]));
-            Assert.Null(store.SetRepositoryAccount("backlog", "JSdotNet"));
+            Assert.IsType<Ok>(store.SetAccounts([new GitHubAccount("JSdotNet")]).Value);
+            Assert.IsType<Ok>(store.SetRepositoryAccount("backlog", "JSdotNet").Value);
         });
         OpenAccountsTab(settings.Component);
 
@@ -502,7 +502,7 @@ public sealed class SettingsAccountsTests
     {
         using var settings = RenderSettings(
             cliAccounts: [Signed("JSdotNet", active: true)],
-            seed: store => Assert.Null(store.SetAccounts([new GitHubAccount("JSdotNet")])));
+            seed: store => Assert.IsType<Ok>(store.SetAccounts([new GitHubAccount("JSdotNet")]).Value));
         OpenAccountsTab(settings.Component);
 
         settings.Component.Find("[data-testid='add-account-login-input']").Input("qa-settings-check");
@@ -526,11 +526,11 @@ public sealed class SettingsAccountsTests
     [Fact]
     public void A_token_account_is_signed_in_only_once_a_token_is_stored()
     {
-        using var settings = RenderSettings(seed: store => Assert.Null(store.SetAccounts(
+        using var settings = RenderSettings(seed: store => Assert.IsType<Ok>(store.SetAccounts(
         [
             new GitHubAccount("JSdotNet") { Credential = GitHubCredentialKind.PersonalAccessToken, Token = "ghp_example" },
             new GitHubAccount("octocat") { Credential = GitHubCredentialKind.PersonalAccessToken }
-        ])));
+        ]).Value));
         OpenAccountsTab(settings.Component);
 
         Assert.Equal("1 GitHub account signed in.", Headline(settings.Component));
@@ -545,7 +545,7 @@ public sealed class SettingsAccountsTests
     {
         using var settings = RenderSettings(
             cliAccounts: [Signed("JSdotNet", active: true)],
-            seed: store => Assert.Null(store.SetAccounts([new GitHubAccount("octocat")])));
+            seed: store => Assert.IsType<Ok>(store.SetAccounts([new GitHubAccount("octocat")]).Value));
         OpenAccountsTab(settings.Component);
 
         settings.Component.WaitForAssertion(() =>
@@ -563,8 +563,8 @@ public sealed class SettingsAccountsTests
     {
         using var settings = RenderSettings(
             cliAccounts: [Signed("JSdotNet", active: true)],
-            seed: store => Assert.Null(store.SetAccounts(
-                [new GitHubAccount("JSdotNet") { Credential = GitHubCredentialKind.PersonalAccessToken }])));
+            seed: store => Assert.IsType<Ok>(store.SetAccounts(
+                [new GitHubAccount("JSdotNet") { Credential = GitHubCredentialKind.PersonalAccessToken }]).Value));
         OpenAccountsTab(settings.Component);
 
         settings.Component.WaitForAssertion(() =>
@@ -587,11 +587,11 @@ public sealed class SettingsAccountsTests
     [Fact]
     public void The_accounts_card_lists_one_row_per_account()
     {
-        using var settings = RenderSettings(seed: store => Assert.Null(store.SetAccounts(
+        using var settings = RenderSettings(seed: store => Assert.IsType<Ok>(store.SetAccounts(
         [
             new GitHubAccount("JSdotNet"),
             new GitHubAccount("octocat")
-        ])));
+        ]).Value));
         OpenAccountsTab(settings.Component);
 
         var card = settings.Component.Find("[data-testid='github-accounts-card']");
@@ -615,11 +615,11 @@ public sealed class SettingsAccountsTests
     [Fact]
     public void Choosing_a_row_opens_its_card_under_it_and_closes_the_other()
     {
-        using var settings = RenderSettings(seed: store => Assert.Null(store.SetAccounts(
+        using var settings = RenderSettings(seed: store => Assert.IsType<Ok>(store.SetAccounts(
         [
             new GitHubAccount("JSdotNet"),
             new GitHubAccount("octocat")
-        ])));
+        ]).Value));
         OpenAccountsTab(settings.Component);
 
         ExpandAccount(settings.Component, "JSdotNet");
@@ -711,7 +711,7 @@ public sealed class SettingsAccountsTests
     {
         var probe = new RecordingAccountProbe(new GitHubAccountCheck(true, "GitHub recognises the token as JSdotNet at https://api.github.com."));
         using var settings = RenderSettings(
-            seed: store => Assert.Null(store.SetAccounts([new GitHubAccount("JSdotNet") { Credential = GitHubCredentialKind.PersonalAccessToken, Token = "ghp_example" }])),
+            seed: store => Assert.IsType<Ok>(store.SetAccounts([new GitHubAccount("JSdotNet") { Credential = GitHubCredentialKind.PersonalAccessToken, Token = "ghp_example" }]).Value),
             accountProbe: probe);
 
         OpenAccountsTab(settings.Component);
@@ -735,7 +735,7 @@ public sealed class SettingsAccountsTests
     {
         var probe = new RecordingAccountProbe(new GitHubAccountCheck(false, "The credential for JSdotNet authenticates as hubot, not JSdotNet. Calls for JSdotNet would leave as the wrong person."));
         using var settings = RenderSettings(
-            seed: store => Assert.Null(store.SetAccounts([new GitHubAccount("JSdotNet") { Credential = GitHubCredentialKind.PersonalAccessToken, Token = "ghp_example" }])),
+            seed: store => Assert.IsType<Ok>(store.SetAccounts([new GitHubAccount("JSdotNet") { Credential = GitHubCredentialKind.PersonalAccessToken, Token = "ghp_example" }]).Value),
             accountProbe: probe);
 
         OpenAccountsTab(settings.Component);
@@ -757,7 +757,7 @@ public sealed class SettingsAccountsTests
     public void The_setup_checklist_ticks_as_the_card_is_filled_in()
     {
         using var settings = RenderSettings(seed: store =>
-            Assert.Null(store.SetAccounts([new GitHubAccount("JSdotNet") { Credential = GitHubCredentialKind.PersonalAccessToken }])));
+            Assert.IsType<Ok>(store.SetAccounts([new GitHubAccount("JSdotNet") { Credential = GitHubCredentialKind.PersonalAccessToken }]).Value));
 
         OpenAccountsTab(settings.Component);
         ExpandAccount(settings.Component, "JSdotNet");
@@ -806,7 +806,7 @@ public sealed class SettingsAccountsTests
         var (repositories, errors) = GitHubSettings.ParseText(
             "backlog = JSdotNet/Backlog\nspec = innovadis-dev/spec-manager");
         Assert.Empty(errors);
-        Assert.Null(githubSettings.SetRepositories(repositories));
+        Assert.IsType<Ok>(githubSettings.SetRepositories(repositories).Value);
         seed?.Invoke(githubSettings);
 
         var context = new BunitContext();

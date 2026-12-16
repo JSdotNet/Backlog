@@ -39,7 +39,7 @@ public sealed class PullDevbookSubjectsQueryHandler(IDevbookSubjectReplica repli
         return verified switch
         {
             Ok<SyncCursor>(var since) => await PageAsync(new DevbookSubjectReplicaCursor(since)),
-            Error error => Rejected(error),
+            Failure { Error: var error } => Rejected(error),
         };
 
         async Task<Result<PullDevbookSubjectsResponse>> PageAsync(DevbookSubjectReplicaCursor? cursor)

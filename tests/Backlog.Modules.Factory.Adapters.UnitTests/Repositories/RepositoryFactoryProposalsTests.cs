@@ -50,7 +50,7 @@ public sealed class RepositoryFactoryProposalsTests
     {
         var opened = await Proposals().OpenAsync("unknown", "factory/unknown", "{ }", "m", "t", "b", Cancellation);
 
-        Assert.Equal(RepositoryFactoryProposals.UnregisteredCode, Assert.IsType<Error>(opened.Value).Code);
+        Assert.Equal(RepositoryFactoryProposals.UnregisteredCode, Assert.IsType<Failure>(opened.Value).Error.Code);
         Assert.Empty(_proposals.Opened);
     }
 
@@ -62,8 +62,8 @@ public sealed class RepositoryFactoryProposalsTests
         var opened = await Proposals().OpenAsync(Alias, "factory/backlog", "{ }", "m", "t", "b", Cancellation);
         var committed = await Proposals().CommitAsync(Pending(), "{ }", "m", Cancellation);
 
-        Assert.Contains("already exists", Assert.IsType<Error>(opened.Value).Message, StringComparison.Ordinal);
-        Assert.IsType<Error>(committed.Value);
+        Assert.Contains("already exists", Assert.IsType<Failure>(opened.Value).Error.Message, StringComparison.Ordinal);
+        Assert.IsType<Failure>(committed.Value);
     }
 
     [Fact]

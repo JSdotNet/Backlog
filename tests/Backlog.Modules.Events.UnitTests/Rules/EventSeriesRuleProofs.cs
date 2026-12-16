@@ -17,7 +17,7 @@ public sealed class EventSeriesRuleProofs
 
         var result = techorama.Rename("  ");
 
-        Assert.True(result is Error { Code: "events.event-series.has-a-name" });
+        Assert.True(result is Failure { Error: { Code: "events.event-series.has-a-name" } });
         Assert.Equal("Techorama", techorama.Name);
     }
 }

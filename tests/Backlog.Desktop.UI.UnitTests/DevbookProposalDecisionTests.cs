@@ -305,11 +305,11 @@ public sealed class DevbookProposalDecisionTests : IDisposable
         // archived.
         var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog\nJSdotNet/Other");
         Assert.Empty(errors);
-        Assert.Null(gitHub.SetRepositories(
+        Assert.IsType<Ok>(gitHub.SetRepositories(
         [
             repositories[0] with { CloneDirectory = clone, DevbookFolders = DevbookFolderSetting.Defaults(), Archived = archived },
             repositories[1]
-        ]));
+        ]).Value);
 
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;

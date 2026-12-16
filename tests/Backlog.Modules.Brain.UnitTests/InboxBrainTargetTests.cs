@@ -91,7 +91,7 @@ public sealed class InboxBrainTargetTests : IDisposable
     {
         var written = await Target().WriteNoteAsync(new InboxBrainNoteRequestDto(Guid.CreateVersion7(), "Lost", "", null), Cancellation);
 
-        var error = Assert.IsType<Error>(written.Value);
+        var error = Assert.IsType<Failure>(written.Value).Error;
         Assert.Equal(InboxErrors.BrainUnavailableCode, error.Code);
         Assert.Equal(BrainFolderSource.NoBrainFolder, error.Message);
     }

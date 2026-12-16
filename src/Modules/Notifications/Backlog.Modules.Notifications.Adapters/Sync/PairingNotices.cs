@@ -31,7 +31,7 @@ public sealed class PairingNotices(INotifications? notifications = null) : IPair
         if (notifications is null) return PairingNoticeResult.NotKept;
 
         var closed = await notifications.CloseForSubjectAsync(PairingQuestion.Subject(pairingId), SyncNotificationSubjects.EndedReason, cancellationToken).ConfigureAwait(false);
-        return closed is Error error ? new PairingNoticeResult(PairingNoticeOutcome.Refused, error.Message) : PairingNoticeResult.Done;
+        return closed switch { Failure { Error: var error } => new PairingNoticeResult(PairingNoticeOutcome.Refused, error.Message), _ => PairingNoticeResult.Done };
     }
 
     private async Task<PairingNoticeResult> PublishedAsync(NotificationDraft draft, CancellationToken cancellationToken)
@@ -39,6 +39,6 @@ public sealed class PairingNotices(INotifications? notifications = null) : IPair
         if (notifications is null) return PairingNoticeResult.NotKept;
 
         var published = await notifications.PublishAsync(draft, cancellationToken).ConfigureAwait(false);
-        return published is Error error ? new PairingNoticeResult(PairingNoticeOutcome.Refused, error.Message) : PairingNoticeResult.Done;
+        return published switch { Failure { Error: var error } => new PairingNoticeResult(PairingNoticeOutcome.Refused, error.Message), _ => PairingNoticeResult.Done };
     }
 }

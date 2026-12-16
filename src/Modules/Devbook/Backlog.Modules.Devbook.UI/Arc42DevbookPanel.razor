@@ -183,6 +183,19 @@
                    makes that transient a read-only render and not a wedged, exit-less
                    blank editor; when the read succeeds again the reader is back where
                    they were writing. *@
+                @* A decision record reads as its parts by default; the raw file, with its
+                   remarks, proofs and C4 inserts, is one press away and stays chosen for
+                   the rest of this panel's session rather than per record. Offered only
+                   where the parts view would show: a readable record, not being edited. *@
+                @if (DecisionPartsShown)
+                {
+                    <div class="arc42-decision-mode">
+                        <ToggleButton Pressed="@_decisionRaw"
+                                      PressedChanged="@(raw => _decisionRaw = raw)"
+                                      Title="Show the record's Markdown instead of its parts"
+                                      TestId="arc42-decision-raw-toggle">Markdown</ToggleButton>
+                    </div>
+                }
                 <CascadingValue Value="@_syncScope" IsFixed="false">
                 <FileView @ref="_chapterView"
                           Name="@_selected.Title"
@@ -205,7 +218,7 @@
                           DevbookSubject="@SubjectState(_selected)"
                           OnDevbookSubjectStateChanged="ChangeSubjectState"
                           OnDevbookNavigate="NavigateDevbookReferenceAsync"
-                          Comments="@_chapterComments"
+                          Comments="@(DecisionBodyShown ? NoComments : _chapterComments)"
                           OnAddComment="@Remarks.Add"
                           OnResolveComment="@Remarks.Resolve"
                           OnEditComment="@Remarks.Edit"
@@ -215,7 +228,7 @@
                           Editing="@(EditOffered && _editing && _chapter.Chapter is { CanEdit: true })"
                           EditingChanged="OnEditingChangedAsync"
                           EditBodyContent="@ChapterEditor()"
-                          BodyContent="@(_chapter.Chapter is null ? ParsedChapter(_selected) : null)" />
+                          BodyContent="@(_chapter.Chapter is null ? ParsedChapter(_selected) : DecisionBody())" />
                 </CascadingValue>
 
             </article>
@@ -783,6 +796,89 @@
                                                                        OnSaved="OnChapterSavedAsync"
                                                                        OnSaveFailed="OnChapterSaveFailed" />;
 
+    /// <summary>Whether the raw Markdown shows in place of a decision record's parts.
+    /// Kept for the panel's session, across records, and never stored.</summary>
+    private bool _decisionRaw;
+
+    private DevbookDecisionParts? _decisionParts;
+    private DevbookDocument? _decisionDocument;
+    private IReadOnlyList<MdBlock> _decisionFileBlocks = [];
+    private (string? Text, string? Path) _decisionPartsFor;
+
+    /// <summary>The open record's parts, read from the text the panel already holds
+    /// under the path the surface classifies by — so a folder pointed somewhere other
+    /// than <c>.arc42</c> reads as a record too, and an edit shows on the next render
+    /// without waiting for the folder to reload. Null for anything but a readable
+    /// decision record.</summary>
+    private DevbookDocument? DecisionDocument
+    {
+        get
+        {
+            if (_selected is null || _chapter.Chapter is null || _chapter.Text is not { } text) return null;
+
+            var path = SurfacePath(_selected.Path);
+            if (!DevbookDocument.IsArchitectureDecisionPath(path)) return null;
+
+            if (!ReferenceEquals(_decisionPartsFor.Text, text) || !string.Equals(_decisionPartsFor.Path, path, StringComparison.Ordinal))
+            {
+                _decisionPartsFor = (text, path);
+                _decisionDocument = DevbookMarkdownParser.Parse(path, text);
+                _decisionParts = _decisionDocument.Decision;
+                // The list a remark's block index counts in: the whole file, parsed
+                // as the file view parses its body.
+                _decisionFileBlocks = _decisionParts is null ? [] : MarkdownPreview.ParseDocument(text);
+            }
+
+            return _decisionParts is null ? null : _decisionDocument;
+        }
+    }
+
+    /// <summary>Whether the parts view is on offer: a readable record, not being
+    /// edited (the editor wins over a supplied body anyway, and the toggle would
+    /// switch nothing a reader can see).</summary>
+    private bool DecisionPartsShown =>
+        DecisionDocument is not null && !(EditOffered && _editing && _chapter.Chapter is { CanEdit: true });
+
+    /// <summary>What the file view is handed while the parts view is its body: the
+    /// parts view draws the remarks itself, and a file view holding any lays its body
+    /// out as text beside a column of notes the parts view does not have.</summary>
+    private static readonly IReadOnlyList<MarkdownComment> NoComments = [];
+
+    /// <summary>Whether the parts view is the body the file view draws right now:
+    /// the file view then holds no blocks of its own.</summary>
+    private bool DecisionBodyShown => !_decisionRaw && DecisionPartsShown;
+
+    /// <summary>The parts view as the file view's body, or null for the file view's
+    /// own Markdown — any other chapter, or a reader who chose the raw text.</summary>
+    private RenderFragment? DecisionBody()
+    {
+        if (_decisionRaw || _selected is null || DecisionDocument is not { Decision: { } parts } document) return null;
+
+        var selected = _selected;
+        var remarks = Remarks;
+        return @<DecisionRecordView @key="document.Path"
+                                    Parts="@parts"
+                                    History="@document.History"
+                                    DebtBadge="@DebtBadgeFor"
+                                    InlineTarget="@DevbookInlineTargets.For(DocumentPath(selected), null, EventCallback.Factory.Create<DevbookReference>(this, NavigateDevbookReferenceAsync))"
+                                    OnDevbookNavigate="NavigateDevbookReferenceAsync"
+                                    ShowStatus="@StatusShown"
+                                    FileBlocks="@_decisionFileBlocks"
+                                    Comments="@_chapterComments"
+                                    OnAddComment="@remarks.Add"
+                                    OnResolveComment="@remarks.Resolve"
+                                    OnEditComment="@remarks.Edit"
+                                    OnDeleteComment="@remarks.Delete"
+                                    OnRemoveResolvedComments="@remarks.RemoveResolved" />;
+    }
+
+    /// <summary>A Consequence's debt badge, read from the folder with the stored
+    /// states already laid over it and spelled as the surface spells it — the same
+    /// reading the navigation draws a record's state from — so no state is applied
+    /// twice and a folder pointed elsewhere still finds its debt.</summary>
+    private DecisionDebtBadge? DebtBadgeFor(string debtPath) =>
+        DecisionDebtBadge.For(debtPath, StatedCatalog, C4RecordStates.None, StatusShown);
+
     /// <summary>The chapter could not be placed on disk, or could not be read once
     /// it was. Either way there is no text to hand an editor, so what the catalog
     /// already parsed is shown instead — the way in is what is lost, not the
@@ -1026,13 +1122,16 @@
         var blockIndex = start.BlockIndex;
 
         // Asked of the view rather than worked out here: it owns the block list
-        // the index came from, and this panel holds the file's whole text.
+        // the index came from, and this panel holds the file's whole text. While a
+        // decision record's parts are the body the file view parses nothing, and the
+        // remark came from the parts view's Remarks, whose index is already mapped
+        // onto the whole file's blocks the panel parsed with the parts.
         _annotations.Add(
             RepositoryAlias,
             document.Path,
             blockIndex,
             DevbookAnnotationComments.LocalAuthor,
-            _chapterView?.BlockDigestAt(blockIndex),
+            DecisionBodyShown ? MdBlockDigest.Of(_decisionFileBlocks, blockIndex) : _chapterView?.BlockDigestAt(blockIndex),
             branch: RemarkBranch,
             quote: start.Quote);
 

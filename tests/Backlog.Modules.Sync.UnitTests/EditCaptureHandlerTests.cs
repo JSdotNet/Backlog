@@ -93,9 +93,14 @@ public sealed class EditCaptureHandlerTests
         var result = await new EditCaptureCommandHandler(_replica, _clock)
             .Handle(new EditCaptureCommand(scope, id, "Reworded", null), Cancellation);
 
-        Assert.True(result is Error, what);
-        Assert.Equal(SyncErrorCodes.InboxItemNotFound, Assert.IsType<Error>(result.Value).Code);
-        Assert.Equal(ErrorType.NotFound, Assert.IsType<Error>(result.Value).Type);
+        // Nothing held under this owner is not found outright; a held document that is not a
+        // waiting capture is the rule's refusal, which the edge publishes under the same code.
+        Assert.True(result is Failure, what);
+        Assert.Equal(
+            what is "acknowledged" or "a task" ? EditCaptureCommandHandler.EditChangesOnlyAWaitingCapture.Id : SyncErrorCodes.InboxItemNotFound,
+            Assert.IsType<Failure>(result.Value).Error.Code);
+        Assert.Equal("No capture with that id is waiting for this owner.", Assert.IsType<Failure>(result.Value).Error.Message);
+        Assert.Equal(ErrorType.NotFound, Assert.IsType<Failure>(result.Value).Error.Type);
         Assert.Equal(before, await _replica.Find(Phone.OwnerId, id, Cancellation));
     }
 
@@ -108,8 +113,8 @@ public sealed class EditCaptureHandlerTests
         var id = await Captured("Call the dentist", null);
         var racing = new TombstoneBeforeUpsert(_replica, Stored.AddSeconds(1));
 
-        var result = Assert.IsType<Error>((await new EditCaptureCommandHandler(racing, _clock)
-            .Handle(new EditCaptureCommand(Phone, id, "Reworded", null), Cancellation)).Value);
+        var result = Assert.IsType<Failure>((await new EditCaptureCommandHandler(racing, _clock)
+            .Handle(new EditCaptureCommand(Phone, id, "Reworded", null), Cancellation)).Value).Error;
 
         Assert.Equal(SyncErrorCodes.InboxItemNotFound, result.Code);
         var document = (await _replica.Find(Phone.OwnerId, id, Cancellation))!.Change;

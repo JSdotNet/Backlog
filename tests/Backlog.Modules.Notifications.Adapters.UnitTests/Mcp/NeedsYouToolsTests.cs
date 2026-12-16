@@ -1,5 +1,8 @@
+using System.Security.Claims;
+
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Mcp;
 using JSdotNet.Domain.Results;
 
 using ModelContextProtocol;
@@ -34,7 +37,7 @@ public sealed class NeedsYouToolsTests
         var alert = Question("FYI", Noon) with { Kind = NotificationKind.Alert, AnswerSpec = null };
         var centre = new FakeCentre(older, answered, newer, alert);
 
-        var payload = await new NeedsYouTools(centre).ListNeedsYouAsync(Cancellation);
+        var payload = await new NeedsYouTools(centre).ListNeedsYouAsync(cancellationToken: Cancellation);
 
         Assert.Equal([newer.Id, older.Id], payload.Questions.Select(question => question.Id));
 
@@ -53,6 +56,111 @@ public sealed class NeedsYouToolsTests
         Assert.False(first.Answer.AllowMultiple);
     }
 
+    /// <summary>Narrowed to one repository (local ADR 0080 §2), the list holds only the questions
+    /// the host places in it, matched without regard to case; with no reader composed it holds none.</summary>
+    [Fact]
+    public async Task A_list_narrowed_to_a_repository_holds_only_its_questions()
+    {
+        var mine = Question("Mine?", Noon);
+        var theirs = Question("Theirs?", Noon.AddMinutes(-1));
+        var nowhere = Question("Nowhere?", Noon.AddMinutes(-2));
+        var centre = new FakeCentre(mine, theirs, nowhere);
+        var reader = new PlacedQuestions(new Dictionary<Guid, string> { [mine.Id] = "JSdotNet/Backlog", [theirs.Id] = "JSdotNet/Fincent" });
+
+        var narrowed = await new NeedsYouTools(centre, reader).ListNeedsYouAsync("jsdotnet/backlog", Cancellation);
+        var all = await new NeedsYouTools(centre, reader).ListNeedsYouAsync(cancellationToken: Cancellation);
+        var unread = await new NeedsYouTools(centre).ListNeedsYouAsync("JSdotNet/Backlog", Cancellation);
+
+        Assert.Equal([mine.Id], narrowed.Questions.Select(question => question.Id));
+        Assert.Equal(3, all.Questions.Count);
+        Assert.Empty(unread.Questions);
+    }
+
+    /// <summary>A question Backlog still holds for the repository's project manager (local ADR
+    /// 0080 §3) is listed first in that repository's list, marked held until it is published,
+    /// and never in another repository's or the unnarrowed list.</summary>
+    [Fact]
+    public async Task A_list_narrowed_to_a_repository_holds_its_sessions_held_questions_marked_held()
+    {
+        var published = Question("Published?", Noon);
+        var mine = Held("sess-mine");
+        var theirs = Held("sess-theirs");
+        var reader = new PlacedQuestions(new Dictionary<Guid, string> { [published.Id] = "JSdotNet/Backlog" })
+        {
+            Sessions = { ["sess-mine"] = "JSdotNet/Backlog", ["sess-theirs"] = "JSdotNet/Fincent" },
+        };
+        var tools = new NeedsYouTools(new FakeCentre(published), reader, new FakeHeld(mine, theirs));
+
+        var narrowed = await tools.ListForAsync("JSdotNet/Backlog", Manager, Cancellation);
+        var all = await tools.ListForAsync(null, Manager, Cancellation);
+        var anyoneElse = await tools.ListNeedsYouAsync("JSdotNet/Backlog", Cancellation);
+
+        Assert.Equal([published.Id], anyoneElse.Questions.Select(question => question.Id));
+        Assert.Equal([mine.Id, published.Id], narrowed.Questions.Select(question => question.Id));
+        Assert.True(narrowed.Questions[0].Held);
+        Assert.Equal(mine.HeldUntil, narrowed.Questions[0].HeldUntil);
+        Assert.False(narrowed.Questions[1].Held);
+        Assert.Equal([published.Id], all.Questions.Select(question => question.Id));
+    }
+
+    [Fact]
+    public async Task A_held_question_is_answered_where_it_is_held_and_the_centre_is_not_asked()
+    {
+        var held = Held("sess-mine");
+        var centre = new FakeCentre();
+        var holding = new FakeHeld(held);
+
+        var payload = await new NeedsYouTools(centre, held: holding).AnswerForAsync(held.Id, ["option-1"], null, "The plan says so.", Manager, Cancellation);
+
+        Assert.Equal(held.Id, payload.Id);
+        Assert.Equal(["option-1"], payload.Choices);
+        Assert.Equal([(held.Id, "The plan says so.")], holding.Answered);
+        Assert.Empty(centre.Answers);
+    }
+
+    /// <summary>Only a project manager's grant answers a held question: any other caller answers
+    /// through the centre as before, which holds no such question.</summary>
+    [Fact]
+    public async Task A_caller_that_is_no_project_manager_never_answers_a_held_question()
+    {
+        var held = Held("sess-mine");
+        var holding = new FakeHeld(held);
+        var centre = new FakeCentre();
+
+        await new NeedsYouTools(centre, held: holding).AnswerQuestionAsync(held.Id, ["option-1"], cancellationToken: Cancellation);
+
+        Assert.Empty(holding.Answered);
+        Assert.Single(centre.Answers);
+    }
+
+    /// <summary>A project manager is asked first for one tick (local ADR 0080 §3): a question
+    /// Backlog no longer holds for it — published to the person, its hold ended — is refused,
+    /// saying to pass it on, and the centre is never asked.</summary>
+    [Fact]
+    public async Task A_project_manager_never_answers_a_question_that_has_gone_to_the_person()
+    {
+        var question = Question("Merge it?", Noon);
+        var centre = new FakeCentre(question);
+
+        var failure = await Assert.ThrowsAsync<McpException>(() =>
+            new NeedsYouTools(centre, held: new FakeHeld()).AnswerForAsync(question.Id, ["a"], null, null, Manager, Cancellation));
+
+        Assert.Contains("relay.hold_ended", failure.Message, StringComparison.Ordinal);
+        Assert.Contains("pass it on to the person", failure.Message, StringComparison.Ordinal);
+        Assert.Empty(centre.Answers);
+    }
+
+    [Fact]
+    public async Task A_question_not_held_is_answered_through_the_centre()
+    {
+        var question = Question("Merge it?", Noon);
+        var centre = new FakeCentre(question);
+
+        await new NeedsYouTools(centre, held: new FakeHeld()).AnswerQuestionAsync(question.Id, ["a"], cancellationToken: Cancellation);
+
+        Assert.Single(centre.Answers);
+    }
+
     [Fact]
     public async Task A_question_carries_its_evidence_severity_and_origin_for_the_answer_card()
     {
@@ -64,7 +172,7 @@ public sealed class NeedsYouToolsTests
         };
         var plain = Question("Which name?", Noon.AddHours(-1));
 
-        var payload = await new NeedsYouTools(new FakeCentre(question, plain)).ListNeedsYouAsync(Cancellation);
+        var payload = await new NeedsYouTools(new FakeCentre(question, plain)).ListNeedsYouAsync(cancellationToken: Cancellation);
 
         var first = payload.Questions[0];
         Assert.Equal("## Evidence\n\nThe build is green.", first.BodyMarkdown);
@@ -113,7 +221,8 @@ public sealed class NeedsYouToolsTests
         var failure = await Assert.ThrowsAsync<McpException>(() =>
             new NeedsYouTools(centre).AnswerQuestionAsync(question.Id, ["a"], cancellationToken: Cancellation));
 
-        Assert.Contains("notification.already_answered", failure.Message, StringComparison.Ordinal);
+        // Coded by its rule inside the context, published under the code the tool always answered with.
+        Assert.Equal("notification.already_answered: The question is already answered.", failure.Message);
     }
 
     [Fact]
@@ -121,7 +230,7 @@ public sealed class NeedsYouToolsTests
     {
         var tools = new NeedsYouTools();
 
-        var list = await Assert.ThrowsAsync<McpException>(() => tools.ListNeedsYouAsync(Cancellation));
+        var list = await Assert.ThrowsAsync<McpException>(() => tools.ListNeedsYouAsync(cancellationToken: Cancellation));
         var answer = await Assert.ThrowsAsync<McpException>(() => tools.AnswerQuestionAsync(Guid.NewGuid(), ["a"], cancellationToken: Cancellation));
 
         Assert.Contains("notifications.not_available", list.Message, StringComparison.Ordinal);
@@ -150,6 +259,46 @@ public sealed class NeedsYouToolsTests
 
     /// <summary>The owner's centre: lists what it was given, records every answer, and accepts
     /// each unless told to refuse.</summary>
+    private sealed class PlacedQuestions(IReadOnlyDictionary<Guid, string> placed) : IQuestionRepositoryReader
+    {
+        public Dictionary<string, string> Sessions { get; } = new(StringComparer.Ordinal);
+
+        public Task<string?> RepositoryOfAsync(NotificationView question, CancellationToken cancellationToken = default) =>
+            Task.FromResult(placed.GetValueOrDefault(question.Id));
+
+        public Task<string?> RepositoryOfSessionAsync(string? sessionId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(sessionId is null ? null : Sessions.GetValueOrDefault(sessionId));
+    }
+
+    /// <summary>A project manager's grant, bound to its repository.</summary>
+    private static readonly ClaimsPrincipal Manager =
+        new(new ClaimsIdentity([new Claim(McpGrantClaims.Repository, "JSdotNet/Backlog")], "grant"));
+
+    private static HeldQuestion Held(string session) => new(
+        Guid.NewGuid(), session, "A session asks", "Which database?", "Which database?", Noon.AddMinutes(-1), Noon.AddMinutes(4),
+        new AnswerSpec([new AnswerChoice("option-1", "SQLite")]),
+        new NotificationSource("sessions", Guid.NewGuid().ToString("D")),
+        new NotificationSubject("sessions", "session", session),
+        new NotificationOrigin("Claude Code", Via: "Agent session"));
+
+    /// <summary>Questions held for a project manager: lists what it was given and takes an
+    /// answer to any of them.</summary>
+    private sealed class FakeHeld(params HeldQuestion[] held) : IHeldQuestions
+    {
+        public List<(Guid Id, string? Note)> Answered { get; } = [];
+
+        public Task<IReadOnlyList<HeldQuestion>> ListAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<HeldQuestion>>(held);
+
+        public Task<Result<HeldAnswer>?> AnswerAsync(Guid id, IReadOnlyList<string> choiceIds, string? text, string? note = null, CancellationToken cancellationToken = default)
+        {
+            if (held.All(question => question.Id != id)) return Task.FromResult<Result<HeldAnswer>?>(null);
+
+            Answered.Add((id, note));
+            return Task.FromResult<Result<HeldAnswer>?>(new HeldAnswer(id, choiceIds, text, note, Noon));
+        }
+    }
+
     private sealed class FakeCentre(params NotificationView[] views) : INotificationCentre
     {
         public event EventHandler<NotificationChanged>? Changed { add { } remove { } }

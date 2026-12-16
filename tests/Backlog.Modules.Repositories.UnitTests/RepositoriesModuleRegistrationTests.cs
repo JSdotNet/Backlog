@@ -32,7 +32,7 @@ public sealed class RepositoriesModuleRegistrationTests
         Assert.Empty(listing.PullRequests);
         Assert.Empty(listing.Failures);
         Assert.Empty(read.PullRequests);
-        Assert.Equal(PullRequestErrors.NotConfiguredCode, Assert.IsType<Error>(merged.Value).Code);
+        Assert.Equal(PullRequestErrors.NotConfiguredCode, Assert.IsType<Failure>(merged.Value).Error.Code);
         Assert.Same(pullRequests, provider.GetRequiredService<IPullRequests>());
     }
 
@@ -49,8 +49,8 @@ public sealed class RepositoriesModuleRegistrationTests
             TestContext.Current.CancellationToken);
         var committed = await proposals.CommitAsync("JSdotNet/Backlog", "factory/backlog", ".devbook/factory.json", "{}", "Edit", TestContext.Current.CancellationToken);
 
-        Assert.Equal(PullRequestErrors.RefusedCode, Assert.IsType<Error>(opened.Value).Code);
-        Assert.Equal(PullRequestErrors.RefusedCode, Assert.IsType<Error>(committed.Value).Code);
+        Assert.Equal(PullRequestErrors.RefusedCode, Assert.IsType<Failure>(opened.Value).Error.Code);
+        Assert.Equal(PullRequestErrors.RefusedCode, Assert.IsType<Failure>(committed.Value).Error.Code);
     }
 
     [Fact]

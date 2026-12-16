@@ -54,7 +54,7 @@ public sealed class SetTaskDueTests
 
         var result = await Handle(store, Guid.NewGuid(), Monday);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(ErrorType.NotFound, error.Type);
         Assert.Equal(0, store.Writes);
     }
@@ -88,7 +88,7 @@ public sealed class SetTaskDueTests
 
         var result = await port.SetDueAsync(Guid.NewGuid(), Monday, TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("entry.due_unavailable", error.Code);
     }
 

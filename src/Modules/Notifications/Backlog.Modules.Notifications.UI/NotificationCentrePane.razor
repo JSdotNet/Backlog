@@ -711,7 +711,7 @@
         try
         {
             var answered = await Centre.AnswerAsync(id, reply.ChoiceIds, reply.Text, reply.Note);
-            if (answered is Error error) ShowError(id, error.Message);
+            if (answered is Failure { Error: var firstError }) ShowError(id, firstError.Message);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -743,7 +743,7 @@
         try
         {
             var acknowledged = await Centre.AcknowledgeAsync(id);
-            if (acknowledged is Error error) ShowError(id, error.Message);
+            if (acknowledged is Failure { Error: var firstError }) ShowError(id, firstError.Message);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

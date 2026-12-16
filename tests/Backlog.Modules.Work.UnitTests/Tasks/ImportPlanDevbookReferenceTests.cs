@@ -143,7 +143,7 @@ public sealed class ImportPlanDevbookReferenceTests
             new ImportPlanCommand("# First prompt\n`prompt` `+myplan` `devbook:task`\n\n# Second prompt\n`prompt` `+myplan`\n"),
             TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(ErrorType.Validation, error.Type);
         Assert.Contains("devbook:task", error.Message, StringComparison.Ordinal);
         Assert.Equal(0, store.Writes);

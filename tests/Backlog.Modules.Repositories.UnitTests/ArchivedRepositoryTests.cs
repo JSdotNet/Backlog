@@ -78,7 +78,7 @@ public sealed class ArchivedRepositoryTests
 
         Assert.All(results, result =>
         {
-            var error = Assert.IsType<Error>(result.Value);
+            var error = Assert.IsType<Failure>(result.Value).Error;
             Assert.Equal(PullRequestErrors.ArchivedCode, error.Code);
             Assert.Equal(ErrorType.Conflict, error.Type);
         });

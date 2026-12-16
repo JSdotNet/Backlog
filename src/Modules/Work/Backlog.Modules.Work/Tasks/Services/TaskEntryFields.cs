@@ -180,7 +180,7 @@ internal static class TaskEntryFields
         _ = entry.SetEffort(parsed.Effort) switch
         {
             Ok => true,
-            Error refused => throw new InvalidOperationException($"The parser handed up an effort the task refuses: {refused}"),
+            Failure { Error: var refused } => throw new InvalidOperationException($"The parser handed up an effort the task refuses: {refused}"),
         };
 
         // `repo:` and `id:` round-trip the same way every other named token

@@ -72,7 +72,7 @@ public sealed class CreateTaskIfAbsentTests
         // A heading marker with nothing typed after it: the editor's half-typed state.
         var result = await Handle(store, "# \n`task`\n");
 
-        Assert.Equal("entry.needs_title", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("entry.needs_title", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(store.Entries);
     }
 
@@ -83,7 +83,7 @@ public sealed class CreateTaskIfAbsentTests
 
         var result = await Handle(store, "# Imported plans on the roadmap\n`plan` `+roadmap-imported-plans`\n");
 
-        Assert.Equal(TaskEntryErrorCodes.PlanBelongsToImport, Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal(TaskEntryErrorCodes.PlanBelongsToImport, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(store.Entries);
     }
 

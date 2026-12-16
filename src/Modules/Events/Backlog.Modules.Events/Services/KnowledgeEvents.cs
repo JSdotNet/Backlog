@@ -26,17 +26,21 @@ internal sealed class KnowledgeEvents(
         return created switch
         {
             Ok<KnowledgeEvent>(var knowledgeEvent) => await SpottedAsync(knowledgeEvent).ConfigureAwait(false),
-            Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<SpottedKnowledgeEventDto>> SpottedAsync(KnowledgeEvent knowledgeEvent)
         {
-            if (knowledgeEvent.SetLink(request.Link) is Error linkRefused) return linkRefused;
-            if (SetFoundDates(knowledgeEvent, request.Start, request.End) is Error datesRefused) return datesRefused;
-            if (knowledgeEvent.SetPlace(PlaceOf(request.Place)) is Error placeRefused) return placeRefused;
+            var linkRefusedVerdict = knowledgeEvent.SetLink(request.Link);
+            if (linkRefusedVerdict is Failure linkRefusedFailure) return linkRefusedFailure;
+            var datesRefusedVerdict = SetFoundDates(knowledgeEvent, request.Start, request.End);
+            if (datesRefusedVerdict is Failure datesRefusedFailure) return datesRefusedFailure;
+            var placeRefusedVerdict = knowledgeEvent.SetPlace(PlaceOf(request.Place));
+            if (placeRefusedVerdict is Failure placeRefusedFailure) return placeRefusedFailure;
 
             var (seriesId, started) = await SeriesForAsync(request, cancellationToken).ConfigureAwait(false);
-            if (knowledgeEvent.SetSeries(seriesId) is Error seriesRefused) return seriesRefused;
+            var seriesRefusedVerdict = knowledgeEvent.SetSeries(seriesId);
+            if (seriesRefusedVerdict is Failure seriesRefusedFailure) return seriesRefusedFailure;
 
             await events.SaveAsync(knowledgeEvent, cancellationToken).ConfigureAwait(false);
             saved?.Raise();
@@ -48,7 +52,7 @@ internal sealed class KnowledgeEvents(
     /// <summary>The found dates, read from the event page. What a rule refuses is let go rather
     /// than the route: a start whose time has no offset keeps its day, and an end the start
     /// does not precede is dropped. A start alone with its source is never refused, so the
-    /// answer is an Error only if a rule changes.</summary>
+    /// answer is a Failure only if a rule changes.</summary>
     private static Result SetFoundDates(KnowledgeEvent knowledgeEvent, EventDateDto? start, EventDateDto? end)
     {
         if (DateOf(start) is not { } from) return Result.Success();
@@ -56,7 +60,7 @@ internal sealed class KnowledgeEvents(
         return knowledgeEvent.SetDates(from, DateOf(end), DateSource.EventPage) switch
         {
             Ok ok => ok,
-            Error => knowledgeEvent.SetDates(from, null, DateSource.EventPage),
+            Failure => knowledgeEvent.SetDates(from, null, DateSource.EventPage),
         };
     }
 
@@ -68,20 +72,20 @@ internal sealed class KnowledgeEvents(
         return exact switch
         {
             Ok<EventDate>(var value) => value,
-            Error => DayOf(date.Date),
+            Failure => DayOf(date.Date),
         };
     }
 
-    // A date with no time is never refused, so the Error arm is the no-date answer the
+    // A date with no time is never refused, so the Failure arm is the no-date answer the
     // caller already handles rather than a throw (app-defaults ADR 0005).
     private static EventDate? DayOf(DateOnly day) =>
         EventDate.Create(day, null, null) switch
         {
             Ok<EventDate>(var value) => value,
-            Error => null,
+            Failure => null,
         };
 
-    // A non-blank venue with no address is never refused, so the Error arm is the no-place
+    // A non-blank venue with no address is never refused, so the Failure arm is the no-place
     // answer the caller already handles rather than a throw (app-defaults ADR 0005).
     private static Place? PlaceOf(string? written)
     {
@@ -91,7 +95,7 @@ internal sealed class KnowledgeEvents(
         return Place.AtVenue(written) switch
         {
             Ok<Place>(var venue) => venue,
-            Error => null,
+            Failure => null,
         };
     }
 
@@ -107,12 +111,12 @@ internal sealed class KnowledgeEvents(
 
         var name = string.IsNullOrWhiteSpace(request.SeriesPageTitle) ? HostOf(page) : request.SeriesPageTitle;
 
-        // The name is the page's title or its host, never blank, so the Error arm is the
+        // The name is the page's title or its host, never blank, so the Failure arm is the
         // no-series answer above rather than a throw (app-defaults ADR 0005).
         return EventSeries.Create(Guid.CreateVersion7(), name, organiser: null, link: page) switch
         {
             Ok<EventSeries>(var started) => await SavedAsync(started).ConfigureAwait(false),
-            Error => (null, false),
+            Failure => (null, false),
         };
 
         async Task<(Guid? Id, bool Started)> SavedAsync(EventSeries started)

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Features;
 using Backlog.Modules.Sync.Features.IssueDeviceToken;
 using Backlog.Modules.Sync.Features.IssuePairingCode;
 using Backlog.Modules.Sync.Features.RedeemPairingCode;
@@ -46,9 +47,9 @@ public sealed class DeviceKeyTests : IDisposable
     {
         var enrolled = await _sync.Enrolled("Study desktop");
 
-        var refused = Assert.IsType<Error>((await _sync.Register.Handle(enrolled with { PublicKey = "not-a-key" }, Cancellation)).Value);
+        var refused = Assert.IsType<Failure>((await _sync.Register.Handle(enrolled with { PublicKey = "not-a-key" }, Cancellation)).Value).Error;
 
-        Assert.Equal(SyncErrorCodes.DevicePublicKeyInvalid, refused.Code);
+        Assert.Equal(DevicePublicKey.KeyIsP256.Id, refused.Code);
         Assert.Equal(ErrorType.Validation, refused.Type);
 
         var retried = await _sync.Register.Handle(enrolled with { PublicKey = _key.PublicKey }, Cancellation);
@@ -60,10 +61,10 @@ public sealed class DeviceKeyTests : IDisposable
     {
         using var p384 = new DeviceSigningKey(ECCurve.NamedCurves.nistP384);
 
-        var refused = Assert.IsType<Error>((await _sync.Register.Handle(
-            await _sync.Enrolled("Study desktop") with { PublicKey = p384.PublicKey }, Cancellation)).Value);
+        var refused = Assert.IsType<Failure>((await _sync.Register.Handle(
+            await _sync.Enrolled("Study desktop") with { PublicKey = p384.PublicKey }, Cancellation)).Value).Error;
 
-        Assert.Equal(SyncErrorCodes.DevicePublicKeyInvalid, refused.Code);
+        Assert.Equal(DevicePublicKey.KeyIsP256.Id, refused.Code);
     }
 
     [Fact]
@@ -89,10 +90,10 @@ public sealed class DeviceKeyTests : IDisposable
         var (scope, _) = await _sync.RegisterFirstDevice();
         var code = Assert.IsType<Ok<PairingCodeResponse>>((await _sync.IssueCode.Handle(new IssuePairingCodeCommand(scope), Cancellation)).Value).Value;
 
-        var refused = Assert.IsType<Error>((await _sync.Redeem.Handle(
-            new RedeemPairingCodeCommand(code.Code, "Phone", "AAAA"), Cancellation)).Value);
+        var refused = Assert.IsType<Failure>((await _sync.Redeem.Handle(
+            new RedeemPairingCodeCommand(code.Code, "Phone", "AAAA"), Cancellation)).Value).Error;
 
-        Assert.Equal(SyncErrorCodes.DevicePublicKeyInvalid, refused.Code);
+        Assert.Equal(DevicePublicKey.KeyIsP256.Id, refused.Code);
         Assert.IsType<Ok<DeviceRegistrationResponse>>((await _sync.Redeem.Handle(
             new RedeemPairingCodeCommand(code.Code, "Phone", _key.PublicKey), Cancellation)).Value);
     }
@@ -116,7 +117,7 @@ public sealed class DeviceKeyTests : IDisposable
 
         Assert.IsType<Ok<DeviceTokenResponse>>((await _sync.IssueToken.Handle(Signed(device, assertion), Cancellation)).Value);
 
-        AssertInvalid(await _sync.IssueToken.Handle(Signed(device, assertion), Cancellation));
+        AssertInvalid(await _sync.IssueToken.Handle(Signed(device, assertion), Cancellation), IssueDeviceTokenCommandHandler.AssertionTakenOnce.Id);
     }
 
     [Fact]
@@ -178,7 +179,7 @@ public sealed class DeviceKeyTests : IDisposable
         Assert.IsType<Ok<DeviceTokenResponse>>((await _sync.IssueToken.Handle(Signed(device, assertion), Cancellation)).Value);
         _sync.Clock.Advance(TimeSpan.FromMinutes(1) + TimeSpan.FromSeconds(110));
 
-        AssertInvalid(await _sync.IssueToken.Handle(Signed(device, assertion), Cancellation));
+        AssertInvalid(await _sync.IssueToken.Handle(Signed(device, assertion), Cancellation), IssueDeviceTokenCommandHandler.AssertionTakenOnce.Id);
     }
 
     [Fact]
@@ -324,7 +325,7 @@ public sealed class DeviceKeyTests : IDisposable
         var (scope, _) = await _sync.RegisterFirstDevice();
 
         AssertInvalid(await _sync.IssueToken.Handle(
-            Signed(scope.DeviceId, _key.Assertion(scope.DeviceId.Value, _sync.Clock.GetUtcNow())), Cancellation));
+            Signed(scope.DeviceId, _key.Assertion(scope.DeviceId.Value, _sync.Clock.GetUtcNow())), Cancellation), IssueDeviceTokenCommandHandler.KeyOrCredentialNeverBoth.Id);
     }
 
     [Fact]
@@ -338,7 +339,8 @@ public sealed class DeviceKeyTests : IDisposable
                 credential,
                 SyncAssertion.ClientAssertionType,
                 _key.Assertion(scope.DeviceId.Value, _sync.Clock.GetUtcNow())),
-            Cancellation));
+            Cancellation),
+            IssueDeviceTokenCommandHandler.KeyOrCredentialNeverBoth.Id);
     }
 
     [Fact]
@@ -420,7 +422,7 @@ public sealed class DeviceKeyTests : IDisposable
 
         Assert.IsType<Ok<DeviceTokenResponse>>((await _sync.IssueToken.Handle(migration, Cancellation)).Value);
 
-        AssertInvalid(await _sync.IssueToken.Handle(Signed(scope.DeviceId, migration.ClientAssertion!), Cancellation));
+        AssertInvalid(await _sync.IssueToken.Handle(Signed(scope.DeviceId, migration.ClientAssertion!), Cancellation), IssueDeviceTokenCommandHandler.AssertionTakenOnce.Id);
     }
 
     [Fact]
@@ -428,10 +430,10 @@ public sealed class DeviceKeyTests : IDisposable
     {
         var (scope, credential) = await _sync.RegisterFirstDevice();
 
-        var refused = Assert.IsType<Error>((await _sync.IssueToken.Handle(
-            Migration(scope.DeviceId, credential, _key) with { PublicKey = "not-a-key" }, Cancellation)).Value);
+        var refused = Assert.IsType<Failure>((await _sync.IssueToken.Handle(
+            Migration(scope.DeviceId, credential, _key) with { PublicKey = "not-a-key" }, Cancellation)).Value).Error;
 
-        Assert.Equal(SyncErrorCodes.DevicePublicKeyInvalid, refused.Code);
+        Assert.Equal(DevicePublicKey.KeyIsP256.Id, refused.Code);
         await AssertCredentialStillWorks(scope.DeviceId, credential);
     }
 
@@ -460,7 +462,7 @@ public sealed class DeviceKeyTests : IDisposable
             _sync.Replays,
             NullLogger<IssueDeviceTokenCommandHandler>.Instance);
 
-        AssertInvalid(await handler.Handle(Migration(scope.DeviceId, credential, _key), Cancellation));
+        AssertInvalid(await handler.Handle(Migration(scope.DeviceId, credential, _key), Cancellation), IssueDeviceTokenCommandHandler.KeyOrCredentialNeverBoth.Id);
         Assert.Empty(_sync.Tokens.Issued);
     }
 
@@ -507,10 +509,15 @@ public sealed class DeviceKeyTests : IDisposable
     private static IssueDeviceTokenCommand Signed(DeviceId device, string assertion) =>
         new(device.Value, ClientAssertionType: SyncAssertion.ClientAssertionType, ClientAssertion: assertion);
 
-    private static void AssertInvalid<T>(Result<T> result)
+    /// <summary>The credential refusal, under <paramref name="code"/>: the published code where
+    /// no rule refused, the rule's id where one did (local ADR 0079 §3), with the same words and
+    /// type either way, so the caller learns nothing about which check failed.</summary>
+    private static void AssertInvalid<T>(Result<T> result, string code = SyncErrorCodes.DeviceCredentialInvalid)
     {
-        Assert.IsType<Error>(result.Value);
-        Assert.Equal(SyncErrorCodes.DeviceCredentialInvalid, Assert.IsType<Error>(result.Value).Code);
+        var refused = Assert.IsType<Failure>(result.Value).Error;
+        Assert.Equal(code, refused.Code);
+        Assert.Equal("That device id and credential do not match a registered device.", refused.Message);
+        Assert.Equal(ErrorType.Failure, refused.Type);
     }
 
     /// <summary>A replay store whose backing store is not reachable.</summary>

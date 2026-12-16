@@ -148,9 +148,10 @@ public sealed partial class DevbookSubjectSyncSession
 
             foreach (var change in batch)
             {
-                if (RefusedStateStaysOnDevice.Enforce(change) is Error refusal)
+                var verdict = RefusedStateStaysOnDevice.Enforce(change);
+                if (verdict is Failure { Error: var firstRefusal })
                 {
-                    LogSubjectLeftOutOfPush(_log, change.Id, CanonicalKey(change.Subject), refusal.Message);
+                    LogSubjectLeftOutOfPush(_log, change.Id, CanonicalKey(change.Subject), firstRefusal.Message);
 
                     skipped++;
                     continue;
@@ -165,7 +166,7 @@ public sealed partial class DevbookSubjectSyncSession
                 Error? failure = response switch
                 {
                     Ok<PushDevbookSubjectsResponse>(var answer) => Counted(answer),
-                    Error error => error,
+                    Failure { Error: var error } => error,
                 };
                 if (failure is { } failed) return failed;
             }
@@ -212,7 +213,7 @@ public sealed partial class DevbookSubjectSyncSession
             Error? failure = page switch
             {
                 Ok<PullDevbookSubjectsResponse>(var feed) => Applied(feed),
-                Error error => StartedOverOr(error),
+                Failure { Error: var error } => StartedOverOr(error),
             };
             if (failure is { } failed) return failed;
         }
@@ -263,7 +264,7 @@ public sealed partial class DevbookSubjectSyncSession
         return push switch
         {
             Ok<DevbookSubjectSyncSummary>(var pushSummary) => await PullAfterAsync(pushSummary).ConfigureAwait(false),
-            Error error => NotYetOr(error),
+            Failure { Error: var error } => NotYetOr(error),
         };
 
         async Task<Result<DevbookSubjectSyncSummary>> PullAfterAsync(DevbookSubjectSyncSummary pushSummary)
@@ -280,7 +281,7 @@ public sealed partial class DevbookSubjectSyncSession
                     Refused = pushSummary.Refused,
                     Skipped = pushSummary.Skipped,
                 }),
-                Error error => NotYetOr(error),
+                Failure { Error: var error } => NotYetOr(error),
             };
         }
     }

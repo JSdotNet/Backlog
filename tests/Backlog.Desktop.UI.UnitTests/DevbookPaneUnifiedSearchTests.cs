@@ -213,7 +213,7 @@ public sealed class DevbookPaneUnifiedSearchTests
         {
             Directory.CreateDirectory(Path.Combine(clone, "defaults"));
             File.WriteAllText(Path.Combine(clone, "defaults", "data.md"), reviewFolderNote);
-            Assert.Null(harness.Context.Services.GetRequiredService<GitHubSettingsStore>().AddReviewFolder(harness.RepositoryAlias, "defaults"));
+            Assert.IsType<Ok>(harness.Context.Services.GetRequiredService<GitHubSettingsStore>().AddReviewFolder(harness.RepositoryAlias, "defaults").Value);
         }
 
         var ct = TestContext.Current.CancellationToken;

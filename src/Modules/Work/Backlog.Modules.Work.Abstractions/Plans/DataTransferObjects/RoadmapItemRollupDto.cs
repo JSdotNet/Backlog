@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
@@ -244,13 +243,13 @@ public sealed record RoadmapItemRollupDto(
     {
         get
         {
-            var total = new StrongBox<int>(0);
+            var total = 0;
             foreach (var link in All.Where(link => NoEstimateIsInvented.Check(link.Effort)))
             {
-                RegisteredEffortIsSummed.Apply(total, link.Effort ?? 0, static (sum, effort) => sum.Value += effort);
+                total = RegisteredEffortIsSummed.Apply(total, link.Effort ?? 0, static (sum, effort) => sum + effort);
             }
 
-            return total.Value;
+            return total;
         }
     }
 
@@ -517,16 +516,16 @@ public static class RoadmapRollup
     private static int Earliest(bool[] emitted, Func<int, bool> qualifies, Effect earliestWins)
     {
         var earliest = -1;
-        var picked = new StrongBox<int>(-1);
+        var picked = -1;
         for (var index = 0; index < emitted.Length; index++)
         {
             if (emitted[index] || !qualifies(index)) continue;
             if (earliest < 0) earliest = index;
-            picked.Value = index;
+            picked = index;
         }
 
-        if (earliest >= 0) earliestWins.Apply(picked, earliest, static (pick, first) => pick.Value = first);
-        return picked.Value;
+        if (earliest >= 0) picked = earliestWins.Apply(picked, earliest, static (_, first) => first);
+        return picked;
     }
 
     private static RollupOrigin Combine(RollupOrigin first, RollupOrigin second) =>

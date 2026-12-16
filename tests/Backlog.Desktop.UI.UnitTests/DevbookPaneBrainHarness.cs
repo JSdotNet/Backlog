@@ -106,7 +106,7 @@ internal sealed class DevbookPaneBrainHarness : IAsyncDisposable
             CloneDirectory = clone,
             DevbookFolders = DevbookFolderSetting.Defaults()
         };
-        Assert.Null(gitHubSettings.SetRepositories([repository]));
+        Assert.IsType<Ok>(gitHubSettings.SetRepositories([repository]).Value);
 
         var settings = new TestBrainSettings(ReferenceEquals(brainFolder, DefaultFolder) ? brainRoot : brainFolder);
         var brain = new BrainFolderSource(() => settings.BrainFolder);

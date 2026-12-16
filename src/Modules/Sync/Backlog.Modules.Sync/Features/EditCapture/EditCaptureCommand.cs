@@ -47,9 +47,10 @@ public sealed class EditCaptureCommandHandler(ITaskReplica replica, TimeProvider
     /// An edit changes only a waiting capture: the held document has to be a live capture
     /// (local ADR 0079; <c>.devbook/domain/capture/domain.invariants.md</c>). The replica looks it
     /// up under the caller's owner, so another owner's document never reaches the rule. The
-    /// handler answers a violation with <see cref="SyncErrorCodes.InboxItemNotFound"/>, the code
-    /// the clients already read; that the edit replaces the title and body alone is the
-    /// <c>with</c> below.
+    /// handler answers a violation with a refusal coded by this rule's id, which the sync edges
+    /// publish as <see cref="SyncErrorCodes.InboxItemNotFound"/>, the code the clients already
+    /// read; nothing held, and a write the replica refused, keep that code themselves. That the
+    /// edit replaces the title and body alone is the <c>with</c> below.
     /// </summary>
     public static readonly Guard<TaskChange> EditChangesOnlyAWaitingCapture = Rule.Guard<TaskChange>(
         "capture.capture.edit-changes-only-a-waiting-capture",
@@ -65,9 +66,14 @@ public sealed class EditCaptureCommandHandler(ITaskReplica replica, TimeProvider
 
         var found = await replica.Find(command.Scope.OwnerId, command.Id, cancellationToken);
 
-        if (found is null || !EditChangesOnlyAWaitingCapture.Check(found.Change))
+        if (found is null)
         {
             return NotWaiting();
+        }
+
+        if (!EditChangesOnlyAWaitingCapture.Check(found.Change))
+        {
+            return NotWaiting(EditChangesOnlyAWaitingCapture.Id);
         }
 
         var now = clock.GetUtcNow();
@@ -87,7 +93,6 @@ public sealed class EditCaptureCommandHandler(ITaskReplica replica, TimeProvider
         return ListInboxQueryHandler.Project(edited);
     }
 
-    private static Result<InboxItem> NotWaiting() => Result.Failure<InboxItem>(Error.NotFound(
-        SyncErrorCodes.InboxItemNotFound,
-        "No capture with that id is waiting for this owner."));
+    private static Result<InboxItem> NotWaiting(string code = SyncErrorCodes.InboxItemNotFound) =>
+        Result.Failure<InboxItem>(Error.NotFound(code, "No capture with that id is waiting for this owner."));
 }

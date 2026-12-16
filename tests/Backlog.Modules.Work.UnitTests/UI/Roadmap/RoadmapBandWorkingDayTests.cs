@@ -731,7 +731,7 @@ public sealed class RoadmapBandWorkingDayTests : RoadmapBandHarness
         var imported = await Planning.ImportPlanItemsAsync(
             [new PlanImportEntryDto("Plan", tag, RepositoryAliases: ["backlog"])],
             cancellationToken: TestContext.Current.CancellationToken);
-        Assert.IsNotType<Error>(imported.Value);
+        Assert.IsNotType<Failure>(imported.Value);
 
         return Assert.Single(
             (await Planning.GetPlanAsync(TestContext.Current.CancellationToken)).Items,

@@ -48,7 +48,7 @@ public sealed class ArchiveItemCommandHandler(IInboxItemRepository items, TimePr
             var archived = item
                 .Archive(clock.GetUtcNow(), duplicateOf)
                 .AsInvalidTransition();
-            if (archived is Error refused) return refused;
+            if (archived is Failure) return archived;
         }
         catch (ArgumentException)
         {

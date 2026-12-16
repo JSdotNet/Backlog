@@ -313,6 +313,170 @@ While [Devbook status](context.md#devbook-status) is on, the system SHALL show a
 - **Then** no state is drawn beside its name
 - **And** the store still keeps `planned`
 
+### Requirement: A decision record opens as its parts
+
+```meta
+type: requirement
+related: [.devbook/domain/devbook/requirements.md#requirement-records-and-chapters-show-where-they-land-in-the-model, .devbook/domain/devbook/requirements.md#requirement-only-a-record-in-adr-or-tdr-carries-a-state]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_decision_record_opens_as_its_parts, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_chapter_that_is_no_decision_record_reads_as_before, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_debt_record_reads_as_before, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.A_record_in_the_new_shape_reads_as_its_parts, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.A_legacy_record_reads_its_decision_as_the_choice_and_its_context_as_why, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.Why_wins_over_context_and_the_context_stays_reachable, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.An_alternatives_section_fills_rejected_when_there_is_none, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.An_open_proposal_is_read_with_its_candidate, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.Every_other_section_stays_reachable_in_order, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.A_guideline_and_a_legacy_layout_record_read_as_parts]
+```
+
+The system SHALL open a decision record in an `adr/` folder as its parts: the standing choice as the headline, Why, Rejected folded, Consequences, History newest first, an open proposal as a banner, and every other section folded.
+
+#### Scenario: A decision record opens as its parts
+
+- **Given** a decision record with an open proposal and three History rows
+- **When** the reader opens it
+- **Then** its standing choice reads as the headline
+- **And** the proposal's candidate shows in a banner
+- **And** History lists the newest row first
+- **And** Rejected is folded
+
+#### Scenario: A legacy record reads its decision as the choice and its context as why
+
+- **Given** a decision record with only the legacy sections Status, Context, Decision
+- **When** the reader opens it
+- **Then** its Decision section reads as the headline
+- **And** its Context reads as Why
+- **And** its Status fills no part
+
+#### Scenario: Why wins over context and the context stays reachable
+
+- **Given** a decision record with both a Why and a Context section
+- **When** the reader opens it
+- **Then** Why holds the Why section
+- **And** the Context section is folded among the other sections
+
+#### Scenario: An alternatives section fills rejected when there is none
+
+- **Given** a decision record with an "Alternatives considered" section and no Rejected section
+- **When** the reader opens it
+- **Then** Rejected holds the alternatives
+
+#### Scenario: An open proposal is read with its candidate
+
+- **Given** a decision record with an open Proposed section
+- **When** the reader opens it
+- **Then** the banner names the proposal's candidate choice
+- **And** the standing choice stays the headline
+
+#### Scenario: Every other section stays reachable in order
+
+- **Given** a decision record with two sections no part claims
+- **When** the reader opens it
+- **Then** both show folded after the parts, in file order
+
+#### Scenario: A guideline and a legacy layout record read as parts
+
+- **Given** a record under `arc42/adr/guidelines/`
+- **When** the reader opens it
+- **Then** it opens as its parts
+
+#### Scenario: A chapter that is no decision record reads as before
+
+- **Given** the building block view chapter
+- **When** the reader opens it
+- **Then** it reads as its Markdown
+- **And** no Markdown toggle is offered
+
+#### Scenario: A debt record reads as before
+
+- **Given** a debt record under `arc42/tdr/`
+- **When** the reader opens it
+- **Then** it reads as before, not as parts
+- **And** no Markdown toggle is offered
+
+### Requirement: A consequence shows the debt it links
+
+```meta
+type: requirement
+related: [.devbook/domain/devbook/domain.md#subject-state, .devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/domain/devbook/requirements.md#requirement-a-records-state-is-shown-from-the-apps-store]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_decision_record_opens_as_its_parts, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionDebtBadgeTests.A_linked_debt_shows_its_severity_and_its_file_lifecycle, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionDebtBadgeTests.The_stored_state_wins_over_the_file, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionDebtBadgeTests.With_status_switched_off_no_state_is_drawn, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionDebtBadgeTests.A_link_that_resolves_to_no_debt_record_has_no_badge, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.A_consequence_resolves_its_debt_link_to_a_repository_path]
+```
+
+The system SHALL mark each consequence of a decision record that links a debt record with that debt's severity and, while [Devbook status](context.md#devbook-status) is on, its state from the app's store or else from the file.
+
+#### Scenario: A linked debt shows its severity and its file lifecycle
+
+- **Given** Devbook status is on
+- **And** a consequence links a debt record of `high` severity whose file says `identified`
+- **And** the store holds no state for that debt record
+- **When** the reader opens the decision record
+- **Then** the consequence shows *High* and *Identified*
+
+#### Scenario: The stored state wins over the file
+
+- **Given** Devbook status is on
+- **And** the store holds `in-progress` for a linked debt record whose file says `identified`
+- **When** the reader opens the decision record
+- **Then** the consequence shows *In progress*
+
+#### Scenario: With status switched off no state is drawn
+
+- **Given** Devbook status is off
+- **And** the store holds `resolved` for a linked debt record
+- **When** the reader opens the decision record
+- **Then** the consequence shows the debt's severity
+- **And** no state is drawn
+
+#### Scenario: A link that resolves to no debt record has no badge
+
+- **Given** a consequence links a debt record that does not exist
+- **When** the reader opens the decision record
+- **Then** the consequence shows its link with no severity and no state
+
+### Requirement: The Markdown toggle holds for the panel session
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.The_raw_toggle_shows_the_markdown_and_holds_across_records]
+```
+
+The system SHALL offer a decision record's Markdown behind a Markdown toggle, and keep the reader's choice for every decision record the panel opens until the panel closes.
+
+#### Scenario: The raw toggle shows the markdown and holds across records
+
+- **Given** a decision record open as its parts
+- **When** the reader presses Markdown
+- **And** opens another decision record
+- **Then** the second record reads as its Markdown, every section in file order
+- **And** pressing Markdown again opens it as its parts
+
+### Requirement: A decision record's remarks show in its parts
+
+```meta
+type: requirement
+related: [.devbook/domain/devbook/domain.md#remark, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_remark_on_a_decision_record_shows_in_its_parts, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_remark_added_from_the_parts_view_keeps_its_passages_digest, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordRemarksTests.A_remark_follows_its_passage_by_digest_after_an_edit_above_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordRemarksTests.A_remark_whose_passage_is_gone_stays_an_orphan]
+```
+
+The system SHALL show each remark on a decision record in a Remarks part of its parts, beside the passage it was left on, and store a remark added there against that passage of the file.
+
+#### Scenario: A remark on a decision record shows in its parts
+
+- **Given** a decision record with the remark "Is this still true?"
+- **When** the reader opens it
+- **Then** the remark shows in its Remarks part
+- **And** the reader can resolve it there
+
+#### Scenario: A remark added from the parts view keeps its passage's digest
+
+- **Given** a decision record with a remark on its first paragraph
+- **When** the reader adds a second remark on that passage in the Remarks part
+- **Then** the store keeps it against the same passage of the file, as the Markdown view would
+
+#### Scenario: A remark follows its passage by digest after an edit above it
+
+- **Given** a remark on a decision record's second paragraph
+- **When** a paragraph is added above it
+- **Then** the Remarks part shows the remark beside the same passage
+
+#### Scenario: A remark whose passage is gone stays an orphan
+
+- **Given** a remark whose passage was deleted from the decision record
+- **When** the reader opens the record
+- **Then** the Remarks part still shows the remark, as one whose passage changed
+
 ### Requirement: Another tool's state is carried as written
 
 ```meta
@@ -1494,8 +1658,8 @@ The system SHALL draw a component's Code level when opened, from the source in t
 
 #### Scenario: The lens it opens on
 
-- **Given** a component whose types derive from `IAggregateRoot`, `IEntity` or `IValueObject`
-- **And** another whose types derive from none
+- **Given** a component with an aggregate root, an entity or a value object
+- **And** another with none
 - **When** the reader opens each Code level
 - **Then** the first opens on the Domain lens at its first root's tab
 - **And** the second opens on Application
@@ -2395,7 +2559,7 @@ The system SHALL show each rule on Always true as its heading marked ✓ when te
 - **Then** the chapter bar offers *Shared Value Objects*
 - **And** it shows *Money*'s rules
 
-### Requirement: A demo is a button on its page
+### Requirement: A demo is an option of its page's view switch
 
 ```meta
 type: requirement
@@ -2410,6 +2574,67 @@ The system SHALL offer a `*.demo.html` file as a Demo option of the view switch 
 - **When** the reader opens Features
 - **Then** the page offers a Demo option
 - **And** the menu has no row for the demo
+
+### Requirement: A chosen demo takes the page's place
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewDemoTests.The_Features_page_shows_a_Demo_button_that_shows_its_demo_with_the_places_its_chapters_name, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewDemoTests.A_page_owning_several_demos_shows_a_button_for_each_named_by_its_file, seam:dotnet:Backlog.UI.Components.UnitTests.DemoViewTests.Fill_marks_the_view_to_take_its_containers_height_and_is_off_by_default]
+```
+
+The system SHALL show a chosen demo in place of the page body, filling the page's height, one demo at a time.
+
+#### Scenario: Choosing a page's demo
+
+- **Given** a context holding `features.md` and `features.demo.html`
+- **When** the reader chooses Demo on Features
+- **Then** the demo replaces the page body and fills the page's height
+- **And** Demo is the one pressed option of the view switch
+
+#### Scenario: A page with several demos
+
+- **Given** a page that two demos pair with
+- **And** the reader has chosen the first demo
+- **When** the reader chooses the second demo
+- **Then** only the second demo shows
+
+### Requirement: Another row falls back from a demo
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewDemoTests.Moving_to_another_row_while_a_demo_shows_falls_back_to_the_reading_under_it]
+```
+
+The system SHALL show the last view that was not a demo when the reader moves to another row while a demo shows.
+
+#### Scenario: Moving on from a demo chosen over Unit view
+
+- **Given** the reader chose Demo on Features from Unit view
+- **When** the reader opens Requirements
+- **Then** Requirements shows in Unit view and no demo shows
+
+#### Scenario: Moving on from a demo chosen over As written
+
+- **Given** the reader chose As written on Features
+- **And** then chose Demo
+- **When** the reader opens Requirements
+- **Then** Requirements shows as written and no demo shows
+
+### Requirement: A demo that cannot be read leaves the page
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewDemoTests.A_demo_read_that_throws_still_shows_the_page_without_a_demo_option]
+```
+
+The system SHALL show the page without a Demo option when its demo cannot be read.
+
+#### Scenario: A demo read fails
+
+- **Given** a context holding `features.md` and a `features.demo.html` that cannot be read
+- **When** the reader opens Features
+- **Then** the Features page shows
+- **And** the view switch offers no Demo option
 
 ### Requirement: Dependencies are the neighbours atop the context's page
 

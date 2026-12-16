@@ -47,7 +47,7 @@ public sealed class ProposeBatchQueryHandler(
         return minted switch
         {
             Ok<string>(var planTag) => await ProposedAsync(planTag).ConfigureAwait(false),
-            Error error => Result.Failure<InboxBatchProposalDto>(error),
+            Failure failure => failure,
         };
 
         async Task<Result<InboxBatchProposalDto>> ProposedAsync(string planTag)

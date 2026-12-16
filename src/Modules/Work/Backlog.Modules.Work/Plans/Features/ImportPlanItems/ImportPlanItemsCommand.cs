@@ -95,7 +95,7 @@ public sealed class ImportPlanItemsCommandHandler(
             Error? failure = matched switch
             {
                 Ok<Touched>(var current) => Matched(current, LocalIdOf(entry, tag)),
-                Error error => error,
+                Failure { Error: var error } => error,
             };
             if (failure is { } failed) return failed;
         }
@@ -119,7 +119,7 @@ public sealed class ImportPlanItemsCommandHandler(
                 // The aggregate's own invariant decides. A refusal ends the import
                 // before anything is saved: the whole batch, not the one edge.
                 var added = plan.AddDependency(current.Item.Id, dependsOn.Value);
-                if (added is Error refused) return refused;
+                if (added is Failure notAdded) return notAdded;
             }
         }
 
@@ -138,7 +138,7 @@ public sealed class ImportPlanItemsCommandHandler(
             var (window, placement) = Place(plan, item, current.Entry.Due, gathered, paces, today, current.Entry.Start);
 
             var placed = plan.PlaceByImport(item.Id, window, placement);
-            if (placed is Error unplaced) return unplaced;
+            if (placed is Failure notPlaced) return notPlaced;
 
             // A start a person chose makes the window theirs, as dragging a bar does: the
             // keep-up projection would otherwise slide it back to today the next time the
@@ -146,7 +146,7 @@ public sealed class ImportPlanItemsCommandHandler(
             if (current.Entry.Start is not null)
             {
                 var kept = plan.KeepAsPlaced(item.Id);
-                if (kept is Error unkept) return unkept;
+                if (kept is Failure notKept) return notKept;
             }
 
             if (current.Previous is null || current.Previous != item.Window)
@@ -244,7 +244,7 @@ public sealed class ImportPlanItemsCommandHandler(
             if (window == previous) continue;
 
             var placed = plan.PlaceByImport(item.Id, window, placement);
-            if (placed is Error) continue;
+            if (placed is Failure) continue;
 
             scheduled.Add(item.Scheduled(previous));
             relengthened.Add(item.ToDto());
@@ -357,7 +357,7 @@ public sealed class ImportPlanItemsCommandHandler(
             return added switch
             {
                 Ok<RoadmapItem>(var created) => Result.Success(new Touched(entry, created, Previous: null)),
-                Error error => Result.Failure<Touched>(error),
+                Failure failure => failure,
             };
         }
 
@@ -373,7 +373,7 @@ public sealed class ImportPlanItemsCommandHandler(
         return revised switch
         {
             Ok<RoadmapItem>(var item) => Result.Success(new Touched(entry, item, previous)),
-            Error error => Result.Failure<Touched>(error),
+            Failure failure => failure,
         };
     }
 

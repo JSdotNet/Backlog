@@ -29,7 +29,7 @@ public sealed class EvidenceSourceSettingsTests : IDisposable
     private GitHubSettingsStore Configured(string device = "a")
     {
         var store = Store(device);
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog"), Repository("almanac", "Almanac")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog"), Repository("almanac", "Almanac")]).Value);
         return store;
     }
 
@@ -52,7 +52,7 @@ public sealed class EvidenceSourceSettingsTests : IDisposable
     {
         var store = Configured();
 
-        Assert.Null(store.SetEvidenceSource("backlog", " evidence/release ", " /main/ "));
+        Assert.IsType<Ok>(store.SetEvidenceSource("backlog", " evidence/release ", " /main/ ").Value);
 
         var repository = store.Current.Find("backlog")!;
         Assert.Equal("evidence/release", repository.EvidenceRef);
@@ -65,7 +65,7 @@ public sealed class EvidenceSourceSettingsTests : IDisposable
     {
         var store = Configured();
 
-        Assert.Null(store.SetEvidenceSource("backlog", "  ", null));
+        Assert.IsType<Ok>(store.SetEvidenceSource("backlog", "  ", null).Value);
 
         Assert.Equal(string.Empty, store.Current.Find("backlog")!.EvidenceRef);
         Assert.Equal(string.Empty, (string?)Row(store, "JSdotNet/Backlog")["evidenceRef"]);
@@ -76,8 +76,8 @@ public sealed class EvidenceSourceSettingsTests : IDisposable
     public void A_null_ref_goes_back_to_the_default_and_leaves_the_registry_as_it_was()
     {
         var store = Configured();
-        Assert.Null(store.SetEvidenceSource("backlog", "evidence/release", "main"));
-        Assert.Null(store.SetEvidenceSource("backlog", null, ""));
+        Assert.IsType<Ok>(store.SetEvidenceSource("backlog", "evidence/release", "main").Value);
+        Assert.IsType<Ok>(store.SetEvidenceSource("backlog", null, "").Value);
 
         Assert.Null(store.Current.Find("backlog")!.EvidenceRef);
         Assert.Null(store.Current.Find("backlog")!.EvidencePrefix);
@@ -94,7 +94,7 @@ public sealed class EvidenceSourceSettingsTests : IDisposable
     {
         var store = Configured();
 
-        Assert.NotNull(store.SetEvidenceSource("backlog", evidenceRef, prefix));
+        Assert.IsType<Failure>(store.SetEvidenceSource("backlog", evidenceRef, prefix).Value);
 
         Assert.Null(store.Current.Find("backlog")!.EvidenceRef);
         Assert.Null(store.Current.Find("backlog")!.EvidencePrefix);
@@ -103,14 +103,14 @@ public sealed class EvidenceSourceSettingsTests : IDisposable
     [Fact]
     public void An_unknown_repository_is_refused()
     {
-        Assert.Equal("That repository is no longer configured.", Configured().SetEvidenceSource("nope", "evidence/main", null));
+        Assert.Equal("That repository is no longer configured.", Assert.IsType<Failure>(Configured().SetEvidenceSource("nope", "evidence/main", null).Value).Error.Message);
     }
 
     [Fact]
     public void The_source_lives_in_the_shared_registry_and_survives_a_restart()
     {
         var store = Configured();
-        Assert.Null(store.SetEvidenceSource("backlog", "evidence/release", "main"));
+        Assert.IsType<Ok>(store.SetEvidenceSource("backlog", "evidence/release", "main").Value);
 
         var row = Row(store, "JSdotNet/Backlog");
         Assert.Equal("evidence/release", (string?)row["evidenceRef"]);
@@ -126,14 +126,14 @@ public sealed class EvidenceSourceSettingsTests : IDisposable
     public void Every_other_mutator_keeps_the_source()
     {
         var store = Configured();
-        Assert.Null(store.SetEvidenceSource("backlog", "", "main"));
+        Assert.IsType<Ok>(store.SetEvidenceSource("backlog", "", "main").Value);
 
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog"), Repository("almanac", "Almanac")]));
-        Assert.Null(store.SetRepositoryColour("backlog", 2));
-        Assert.Null(store.SetCloneDirectory("backlog", _temp.Combine("clone")));
-        Assert.Null(store.SetDevbookSource("backlog", "main", useLocalFolder: false));
-        Assert.Null(store.SetPullRequestLabels("backlog", ["frontend"]));
-        Assert.Null(store.RenameRepository("backlog", "JSdotNet/Backlog2", out _));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog"), Repository("almanac", "Almanac")]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryColour("backlog", 2).Value);
+        Assert.IsType<Ok>(store.SetCloneDirectory("backlog", _temp.Combine("clone")).Value);
+        Assert.IsType<Ok>(store.SetDevbookSource("backlog", "main", useLocalFolder: false).Value);
+        Assert.IsType<Ok>(store.SetPullRequestLabels("backlog", ["frontend"]).Value);
+        Assert.IsType<Ok>(store.RenameRepository("backlog", "JSdotNet/Backlog2", out _).Value);
 
         foreach (var repository in new[] { store.Current.Find("backlog")!, Store().Current.Find("backlog")! })
         {
@@ -159,7 +159,7 @@ public sealed class EvidenceSourceSettingsTests : IDisposable
     {
         var a = Configured("a");
         var b = Store("b");
-        Assert.Null(a.SetEvidenceSource("backlog", "evidence/release", "main"));
+        Assert.IsType<Ok>(a.SetEvidenceSource("backlog", "evidence/release", "main").Value);
 
         var copy = a.ReadReplica(GitHubSharedDocument.Registry);
         Assert.NotNull(copy);

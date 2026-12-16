@@ -24,7 +24,7 @@ public class TasksPaneRepositoryColourTests
     public async Task ARowCarriesTheMarkOfTheRepositoryItTargets()
     {
         using var host = await TasksPaneHost.CreateAsync("backlog = JSdotNet/Backlog", "docs = JSdotNet/Docs");
-        Assert.Null(host.GitHub.Settings.SetShowRepositoryColours(true));
+        Assert.IsType<Ok>(host.GitHub.Settings.SetShowRepositoryColours(true).Value);
         var first = await host.WriteEntryAsync("# Provision the box\n`task` `repo:backlog`\n");
         var second = await host.WriteEntryAsync("# Write it up\n`task` `repo:docs`\n");
 
@@ -40,8 +40,8 @@ public class TasksPaneRepositoryColourTests
     {
         using var host = await TasksPaneHost.CreateAsync("backlog = JSdotNet/Backlog");
         var row = await host.WriteEntryAsync("# Provision the box\n`task` `repo:backlog`\n");
-        Assert.Null(host.GitHub.Settings.SetShowRepositoryColours(true));
-        Assert.Null(host.GitHub.Settings.SetRepositoryColour("backlog", 4));
+        Assert.IsType<Ok>(host.GitHub.Settings.SetShowRepositoryColours(true).Value);
+        Assert.IsType<Ok>(host.GitHub.Settings.SetRepositoryColour("backlog", 4).Value);
 
         var pane = host.Render();
 
@@ -54,7 +54,7 @@ public class TasksPaneRepositoryColourTests
     public async Task ARowTargetingNothingConfiguredWearsNoMark()
     {
         using var host = await TasksPaneHost.CreateAsync("backlog = JSdotNet/Backlog");
-        Assert.Null(host.GitHub.Settings.SetShowRepositoryColours(true));
+        Assert.IsType<Ok>(host.GitHub.Settings.SetShowRepositoryColours(true).Value);
         var unfiled = await host.WriteEntryAsync("# Provision the box\n`task`\n");
         var elsewhere = await host.WriteEntryAsync("# Buy milk\n`task` `@backlog`\n");
 
@@ -73,7 +73,7 @@ public class TasksPaneRepositoryColourTests
     {
         using var host = await TasksPaneHost.CreateAsync("backlog = JSdotNet/Backlog");
         var row = await host.WriteEntryAsync("# Provision the box\n`task` `repo:backlog`\n");
-        Assert.Null(host.GitHub.Settings.SetRepositoryColour("backlog", 4));
+        Assert.IsType<Ok>(host.GitHub.Settings.SetRepositoryColour("backlog", 4).Value);
 
         var pane = host.Render();
 
@@ -89,10 +89,10 @@ public class TasksPaneRepositoryColourTests
     {
         using var host = await TasksPaneHost.CreateAsync("backlog = JSdotNet/Backlog");
         var row = await host.WriteEntryAsync("# Provision the box\n`task` `repo:backlog`\n");
-        Assert.Null(host.GitHub.Settings.SetRepositoryColour("backlog", 4));
+        Assert.IsType<Ok>(host.GitHub.Settings.SetRepositoryColour("backlog", 4).Value);
 
         var pane = host.Render();
-        Assert.Null(host.GitHub.Settings.SetShowRepositoryColours(true));
+        Assert.IsType<Ok>(host.GitHub.Settings.SetShowRepositoryColours(true).Value);
 
         // Exactly the hue it drew before, not a re-derived one: the gate is over the
         // answer, not part of working it out.

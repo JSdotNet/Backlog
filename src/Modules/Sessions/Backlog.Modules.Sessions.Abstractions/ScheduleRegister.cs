@@ -1,4 +1,4 @@
-using Backlog.SharedKernel.Domain;
+using JSdotNet.Domain.Entities;
 
 namespace Backlog.Modules.Sessions.Abstractions;
 
@@ -97,8 +97,11 @@ public sealed record ScheduledRun(
     IReadOnlyList<string> NeedsYou,
     bool Failed,
     bool Skipped,
-    string? HeldBy) : IEntity
+    string? HeldBy) : IEntity<string>
 {
+    /// <summary>The run's identity: its session id.</summary>
+    string IEntity<string>.Id => SessionId;
+
     /// <summary>Structural equality over <see cref="NeedsYou"/>, so a run read back from a store equals the one written.</summary>
     public bool Equals(ScheduledRun? other) =>
         other is not null

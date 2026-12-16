@@ -130,7 +130,7 @@ public class TasksRenameRepositoryTests
 
         var result = await new RenameRepositoryCommandHandler(store).Handle(new RenameRepositoryCommand(OldId, " "), TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(RenameRepositoryCommand.BlankId, error);
         Assert.Equal(0, store.Writes);
     }

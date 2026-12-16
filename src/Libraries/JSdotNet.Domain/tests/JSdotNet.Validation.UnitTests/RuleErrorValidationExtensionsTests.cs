@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using JSdotNet.Domain.Results;
 
 namespace JSdotNet.Validation.UnitTests;
@@ -35,6 +36,18 @@ public sealed class RuleErrorValidationExtensionsTests
 
         Assert.Equal(["A stay of 0 nights is no stay."], result.ToValidationProblem("nights")["nights"]);
         Assert.Equal(["A stay of 0 nights is no stay."], result.ToValidationProblem()["sample.booking.stay-is-a-night-or-more"]);
+    }
+
+    [Fact]
+    public void A_failure_with_several_errors_keeps_every_message()
+    {
+        var tooLong = Error.Validation("sample.booking.stay-is-at-most-a-month", "A stay of 40 nights is too long.");
+        Result result = ImmutableArray.Create(Refused, tooLong);
+
+        Assert.Equal(["A stay of 0 nights is no stay.", "A stay of 40 nights is too long."], result.ToValidationProblem("nights")["nights"]);
+        var byRule = result.ToValidationProblem();
+        Assert.Equal(["A stay of 0 nights is no stay."], byRule["sample.booking.stay-is-a-night-or-more"]);
+        Assert.Equal(["A stay of 40 nights is too long."], byRule["sample.booking.stay-is-at-most-a-month"]);
     }
 
     [Fact]

@@ -71,9 +71,9 @@ public sealed class RoadmapBandChangeSetTests : RoadmapBandHarness
     {
         Configure("JSdotNet/Backlog");
         var entries = TasksTestHost.EntriesFor(Settings);
-        Assert.IsNotType<Error>((await entries.ImportPlanAsync(
+        Assert.IsNotType<Failure>((await entries.ImportPlanAsync(
             "# One\n`task` `+plan-a` `effort:7`\n\n# Two\n`task` `+plan-a` `effort:7`\n", cancellationToken: Ct)).Value);
-        Assert.IsNotType<Error>((await Planning.ImportPlanItemsAsync(
+        Assert.IsNotType<Failure>((await Planning.ImportPlanItemsAsync(
             [new PlanImportEntryDto("Plan A", "plan-a", RepositoryAliases: ["backlog"])], cancellationToken: Ct)).Value);
 
         var item = Assert.Single((await Planning.GetPlanAsync(Ct)).Items);
@@ -87,7 +87,7 @@ public sealed class RoadmapBandChangeSetTests : RoadmapBandHarness
         using (ChangeContext.Enter(person))
         {
             var one = Assert.Single(await entries.ListAsync(Ct), task => task.Title == "One");
-            Assert.IsNotType<Error>((await entries.SaveFromTextAsync(
+            Assert.IsNotType<Failure>((await entries.SaveFromTextAsync(
                 one.Id, "# One\n`task` `+plan-a` `effort:7` `!done` `completed:2026-10-12`\n", one.Order, cancellationToken: Ct)).Value);
             WorkChanges.Raise();
         }

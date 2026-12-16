@@ -163,7 +163,7 @@ public sealed partial class DevicePairingClient : IDeviceRoster
         return started switch
         {
             Ok<EnrolmentStartResponse>(var enrolment) => await SignedInAsync(enrolment).ConfigureAwait(false),
-            Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<DeviceCredential>> SignedInAsync(EnrolmentStartResponse enrolment)
@@ -172,7 +172,7 @@ public sealed partial class DevicePairingClient : IDeviceRoster
             return answer switch
             {
                 Ok<Uri>(var redirect) => await RegisteredAsync(redirect).ConfigureAwait(false),
-                Error error => error,
+                Failure failure => failure,
             };
         }
 
@@ -188,7 +188,7 @@ public sealed partial class DevicePairingClient : IDeviceRoster
                         cancellationToken),
                     registration => new DeviceCredential(registration.OwnerId, registration.DeviceId, name, registration.Credential),
                     cancellationToken).ConfigureAwait(false),
-                Error error => error,
+                Failure failure => failure,
             };
         }
     }
@@ -267,7 +267,7 @@ public sealed partial class DevicePairingClient : IDeviceRoster
                 "No pairing code was made",
                 cancellationToken).ConfigureAwait(false);
 
-            if (confirmed is Error notConfirmed) return notConfirmed;
+            if (confirmed is Failure failure) return failure;
         }
 
         var issued = await SyncHttp.SendAsync<PairingCodeResponse>(
@@ -343,7 +343,7 @@ public sealed partial class DevicePairingClient : IDeviceRoster
                 "The device was not revoked",
                 cancellationToken).ConfigureAwait(false);
 
-            if (confirmed is Error notConfirmed) return notConfirmed;
+            if (confirmed is Failure failure) return failure;
         }
 
         return await DeleteDeviceAsync(deviceId, cancellationToken).ConfigureAwait(false);
@@ -360,7 +360,7 @@ public sealed partial class DevicePairingClient : IDeviceRoster
                 RefuseConfirmationWindow,
                 cancellationToken).ConfigureAwait(false);
 
-            if (confirmed is Error) return confirmed;
+            if (confirmed is Failure) return confirmed;
         }
 
         return await DeleteDeviceAsync(deviceId, cancellationToken).ConfigureAwait(false);
@@ -376,7 +376,7 @@ public sealed partial class DevicePairingClient : IDeviceRoster
         return revoked switch
         {
             Ok<bool> => Result.Success(),
-            Error error => error,
+            Failure failure => failure,
         };
     }
 
@@ -415,7 +415,7 @@ public sealed partial class DevicePairingClient : IDeviceRoster
         return response switch
         {
             Ok<DeviceRegistrationResponse>(var registered) => await SavedAsync(toCredential(registered)).ConfigureAwait(false),
-            Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<DeviceCredential>> SavedAsync(DeviceCredential credential)

@@ -63,13 +63,13 @@ public sealed class EnvironmentsFileStoreTests : IDisposable
     public void A_renamed_repository_keeps_its_environments()
     {
         var registry = Registry();
-        Assert.Null(registry.SetRepositories([new GitHubRepositoryRef("almanac", "JSdotNet", "Almanac")]));
+        Assert.IsType<Ok>(registry.SetRepositories([new GitHubRepositoryRef("almanac", "JSdotNet", "Almanac")]).Value);
         var store = new EnvironmentsFileStore(registry);
         store.Save([Stored(EnvironmentHome.Repository("JSdotNet/Almanac"), "Staging", new LaunchLink(LaunchLinkKind.Url, "https://staging.example.com"))]);
         var announced = 0;
         store.Changed += () => announced++;
 
-        Assert.Null(registry.RenameRepository("almanac", "JSdotNet/Almanac2", out _));
+        Assert.IsType<Ok>(registry.RenameRepository("almanac", "JSdotNet/Almanac2", out _).Value);
 
         Assert.True(announced > 0);
         Assert.Equal("JSdotNet/Almanac2", Assert.Single(store.Load()!).Home.RepositoryId);

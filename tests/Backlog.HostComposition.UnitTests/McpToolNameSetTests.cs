@@ -51,6 +51,7 @@ public class McpToolNameSetTests
         "set_dispatch_paused",
         "get_agent_limits", "set_kill_switch", "resume_repository",
         "check_in",
+        "record_digest", "list_digest",
 
         // Goals: impediments and goals.
         "raise_impediment", "set_impediment_state", "link_to_impediment", "unlink_from_impediment",
@@ -58,7 +59,7 @@ public class McpToolNameSetTests
         "delete_goal",
 
         // Factory: the sequencer, behind the factory flag (start_run is the surface's).
-        "get_configuration", "next_step", "complete_step", "wait_gate", "decide_gate",
+        "get_configuration", "next_step", "complete_step", "wait_gate", "decide_gate", "list_held_gates",
 
         // Repositories: Backlog's repositories, for the herdr New session view.
         "list_repositories",

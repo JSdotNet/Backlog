@@ -607,7 +607,7 @@ internal sealed class FakeGoals : IGoals
         Task.FromResult(Lookup(goalId) switch
         {
             Ok<GoalDto>(var goal) => Remove(goal),
-            Error error => Result.Failure(error),
+            Failure failure => failure,
         });
 
     private Result Remove(GoalDto goal)

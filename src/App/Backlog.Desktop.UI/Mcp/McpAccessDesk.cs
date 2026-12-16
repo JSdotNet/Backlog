@@ -514,7 +514,7 @@ public sealed partial class McpAccessDesk : IAgentAccessRequests
         try
         {
             var published = await _notifications.PublishAsync(draft, cancellationToken).ConfigureAwait(false);
-            if (published is Error error) LogRequestNotificationNotPublished(_log, request.Id, error.Code);
+            if (published is Failure { Error: var firstError }) LogRequestNotificationNotPublished(_log, request.Id, firstError.Code);
         }
 #pragma warning disable CA1031 // A request stands without its alert; the page and the window still show it.
         catch (Exception ex)

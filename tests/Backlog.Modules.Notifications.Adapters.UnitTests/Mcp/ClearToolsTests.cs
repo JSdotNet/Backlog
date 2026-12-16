@@ -355,7 +355,11 @@ public sealed class ClearToolsTests
         private Result Settle(Guid id, NotificationState to, Action record)
         {
             if (!_store.TryGetValue(id, out var held)) return Result.Failure(NotificationsErrors.NotFound(id));
-            if (held.State != NotificationState.Open) return Result.Failure(NotificationsErrors.AlreadySettled(held.State));
+            if (held.State != NotificationState.Open) return Result.Failure(NotificationsErrors.AlreadySettled(
+                held.State,
+                to == NotificationState.Acknowledged
+                    ? NotificationRuleIds.AcknowledgementSettlesOnlyAnOpenAlert
+                    : NotificationRuleIds.StateMovesOnceFromOpen));
 
             record();
             _store[id] = held with { State = to };

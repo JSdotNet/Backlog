@@ -63,8 +63,8 @@ public sealed class GitHubPullRequestProposalsTests
         var opened = await proposals.OpenAsync(Proposal, Cancellation);
         var committed = await proposals.CommitAsync("JSdotNet/Backlog", "factory/backlog", ".devbook/factory.json", "{}", "Edit", Cancellation);
 
-        Assert.Equal("A pull request already exists for JSdotNet:factory/backlog.", Assert.IsType<Error>(opened.Value).Message);
-        Assert.Equal(PullRequestErrors.RefusedCode, Assert.IsType<Error>(committed.Value).Code);
+        Assert.Equal("A pull request already exists for JSdotNet:factory/backlog.", Assert.IsType<Failure>(opened.Value).Error.Message);
+        Assert.Equal(PullRequestErrors.RefusedCode, Assert.IsType<Failure>(committed.Value).Error.Code);
     }
 
     [Fact]
@@ -76,8 +76,8 @@ public sealed class GitHubPullRequestProposalsTests
         var archived = await new GitHubPullRequestProposals(_ => Backlog with { Archived = true }, client)
             .CommitAsync("JSdotNet/Backlog", "factory/backlog", ".devbook/factory.json", "{}", "Edit", Cancellation);
 
-        Assert.Contains("not a registered repository", Assert.IsType<Error>(unregistered.Value).Message);
-        Assert.Contains("archived", Assert.IsType<Error>(archived.Value).Message);
+        Assert.Contains("not a registered repository", Assert.IsType<Failure>(unregistered.Value).Error.Message);
+        Assert.Contains("archived", Assert.IsType<Failure>(archived.Value).Error.Message);
         Assert.Empty(client.Opened);
         Assert.Equal(0, client.Commits);
     }

@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Work.Goals.DomainModels.Rules;
 using JSdotNet.Domain.Entities;
@@ -95,7 +94,7 @@ public sealed class Impediment : AggregateRoot<Guid>
         return CleanTitle(title) switch
         {
             Ok<string>(var clean) => New(clean),
-            Error error => error,
+            Failure failure => failure,
         };
 
         Impediment New(string clean)
@@ -144,7 +143,7 @@ public sealed class Impediment : AggregateRoot<Guid>
         return cleaned switch
         {
             Ok<string>(var clean) => Renamed(clean),
-            Error error => Result.Failure(error),
+            Failure failure => failure,
         };
 
         Result Renamed(string clean)
@@ -166,9 +165,8 @@ public sealed class Impediment : AggregateRoot<Guid>
     {
         if (!ImpedimentRules.ResolvedStaysResolved.Check(State)) return Result.Failure(GoalsErrors.ImpedimentResolved());
 
-        var resolving = new StrongBox<bool>(false);
-        ImpedimentRules.AnyOpenMayBeResolved.Apply(resolving, state, static (skip, target) => skip.Value = target == ImpedimentState.Resolved);
-        if (!resolving.Value && !ImpedimentRules.MovesForward.Check((State, state)))
+        var resolving = ImpedimentRules.AnyOpenMayBeResolved.Apply(false, state, static (_, target) => target == ImpedimentState.Resolved);
+        if (!resolving && !ImpedimentRules.MovesForward.Check((State, state)))
             return Result.Failure(GoalsErrors.ImpedimentMoveNotAllowed(State, state));
 
         var last = _history[^1].On;
@@ -223,7 +221,8 @@ public sealed class Impediment : AggregateRoot<Guid>
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        if (ImpedimentRules.ReleaseOfNothingChangesNothing.Enforce(Holds(item)) is Error nothing) return nothing;
+        var held = ImpedimentRules.ReleaseOfNothingChangesNothing.Enforce(Holds(item));
+        if (held is Failure failure) return failure;
 
         _holdsBack.Remove(item);
         return Result.Success();

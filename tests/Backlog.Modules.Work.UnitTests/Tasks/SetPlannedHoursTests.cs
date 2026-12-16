@@ -90,11 +90,11 @@ public sealed class SetPlannedHoursTests
 
         var result = await Handle(store, entry.Id, [new(Monday.AddDays(1), 2m), new(Monday.AddDays(2), (decimal)hours)]);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(ErrorType.Validation, error.Type);
         Assert.Equal(SetPlannedHoursCommandHandler.InvalidHoursCode, error.Code);
         // One rule, one sentence: the save words its refusal as the editor's form does.
-        Assert.Equal(Assert.IsType<Error>(PlannedHoursRules.WithinADay.Enforce((decimal)hours).Value).Message, error.Message);
+        Assert.Equal(Assert.IsType<Failure>(PlannedHoursRules.WithinADay.Enforce((decimal)hours).Value).Error.Message, error.Message);
         Assert.Equal(0, store.Writes);
         Assert.Equal([PlannedHoursBlock.Create(Monday, 3m)], store.Entries[entry.Id].PlannedHours);
     }
@@ -104,7 +104,7 @@ public sealed class SetPlannedHoursTests
     {
         var result = await Handle(new InMemoryTaskRepository(), Guid.NewGuid(), [new(Monday, 3m)]);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(ErrorType.NotFound, error.Type);
     }
 

@@ -124,7 +124,7 @@ public sealed class RoadmapCalendarPlans : ICalendarPlans, IDisposable
         var result = await _planning.ImportPlanItemsAsync([entry], [imported.Effort], cancellationToken: cancellationToken)
             .ConfigureAwait(false);
 
-        return result is Error error ? error.Message : null;
+        return result switch { Failure { Error: var error } => error.Message, _ => null };
     }
 
     private void OnPlanChanged() => Changed?.Invoke();

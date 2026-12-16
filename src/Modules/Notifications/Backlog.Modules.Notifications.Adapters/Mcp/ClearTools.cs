@@ -96,8 +96,6 @@ public sealed class ClearTools(
     /// <summary>The subject type of a Factory gate's question; see <see cref="FactoryGateContext"/>.</summary>
     public const string FactoryGateSubjectType = "run-gate";
 
-    private const string AlreadySettledCode = "notification.already_settled";
-
     [McpServerTool(Name = ClearNotifications, Title = "Clear older notifications", ReadOnly = false, Idempotent = true, Destructive = true, OpenWorld = false)]
     [Description(
         "Clears the open Backlog notifications older than olderThanDays (default 7, at least 1), on the person's "
@@ -160,7 +158,7 @@ public sealed class ClearTools(
         if (notification.Kind == NotificationKind.Alert)
         {
             var acknowledged = await centre!.AcknowledgeAsync(notification.Id, cancellationToken).ConfigureAwait(false);
-            return acknowledged is Error refused ? Settlement.Skipped(SkipOf(refused)) : Settlement.Settled(AcknowledgedOutcome);
+            return acknowledged switch { Failure { Error: var refused } => Settlement.Skipped(SkipOf(refused)), _ => Settlement.Settled(AcknowledgedOutcome) };
         }
 
         if (!includeQuestions) return Settlement.Skipped(QuestionNotIncluded);
@@ -170,7 +168,7 @@ public sealed class ClearTools(
         if (await IsWaitingInSessionAsync(notification, cancellationToken).ConfigureAwait(false)) return Settlement.Skipped(WaitingInSession);
 
         var closed = await notifications.CloseAsync(notification.Id, closeReason, cancellationToken).ConfigureAwait(false);
-        return closed is Error error ? Settlement.Skipped(SkipOf(error)) : Settlement.Settled(ClosedOutcome);
+        return closed switch { Failure { Error: var error } => Settlement.Skipped(SkipOf(error)), _ => Settlement.Settled(ClosedOutcome) };
     }
 
     /// <summary>Whether <paramref name="notification"/> is a question a run's gate waits on: a
@@ -197,8 +195,11 @@ public sealed class ClearTools(
         return waiting is { IsOpen: true };
     }
 
-    private static string SkipOf(Error error) =>
-        string.Equals(error.Code, AlreadySettledCode, StringComparison.Ordinal) ? AlreadySettled : error.Code;
+    private static string SkipOf(Error error) => NotificationsPublishedCodes.For(error) switch
+    {
+        NotificationsPublishedCodes.AlreadySettled => AlreadySettled,
+        var published => published,
+    };
 
     private static string KindOf(NotificationSnapshot notification) => notification.Kind == NotificationKind.Alert ? "alert" : "question";
 

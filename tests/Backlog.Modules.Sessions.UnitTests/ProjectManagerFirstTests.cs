@@ -1,0 +1,311 @@
+using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Sessions.Adapters;
+using Backlog.Tests;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Backlog.Modules.Sessions.UnitTests;
+
+/// <summary>
+/// A question goes to the project manager first (local ADR 0080 §3): while one is checked in for
+/// the session's repository, the relay holds the question from the person for one of its ticks,
+/// the project manager reads and answers it as a held question, and unanswered it routes by
+/// presence once the tick ends (ADR 0041 §1). With no project manager nothing changes.
+/// </summary>
+public sealed class ProjectManagerFirstTests
+{
+    private static readonly DateTimeOffset Noon = new(2026, 12, 15, 12, 0, 0, TimeSpan.Zero);
+    private static readonly TimeSpan NotifyAfter = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan Tick = TimeSpan.FromMinutes(5);
+    private const string Repository = "JSdotNet/Backlog";
+
+    private static readonly RelayQuestion Pick = new(
+        "Which database should the cache use?",
+        "Database",
+        [new RelayOption("SQLite", "A local file"), new RelayOption("Postgres", "A server")]);
+
+    private readonly FakeTimeProvider _clock = new(Noon);
+    private readonly RecordingNotifications _notifications = new();
+    private readonly HeldWaitingQuestions _store = new();
+    private readonly AwayPresence _presence = new() { IsAway = true };
+    private readonly InMemoryLoopRegister _loops;
+    private readonly QuestionRelay _relay;
+
+    public ProjectManagerFirstTests()
+    {
+        _loops = new InMemoryLoopRegister(_clock);
+        var sessions = new StubSessionSource(
+            new AgentSession("session-1", AgentSessionKind.Claude, "machine", "PC", "session-1", @"D:\work", null, null, Noon, Noon, AgentSessionState.Running, null, AgentSessionOrigin.Local)
+            {
+                ResolvedRepository = Repository,
+            });
+        var managers = new LoopRegisterProjectManagerPresence(_loops, _clock);
+
+        _relay = new QuestionRelay(_store, _presence, () => NotifyAfter, () => _notifications, _clock, sessions: () => sessions, projectManagers: () => managers);
+    }
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public void A_tick_holds_a_question_asked_while_away_for_that_tick()
+    {
+        var asked = WaitingQuestions.Ask("session-1", "toolu_1", [Pick], isAway: true, NotifyAfter, Noon, projectManagerTick: Tick);
+
+        Assert.Equal(WaitingQuestionRoute.Backlog, asked.Route);
+        Assert.Equal(Noon + Tick, asked.EscalateAt);
+    }
+
+    [Fact]
+    public void A_tick_shorter_than_the_notify_delay_leaves_the_keyboard_route_as_it_was()
+    {
+        var asked = WaitingQuestions.Ask("session-1", "toolu_1", [Pick], isAway: false, NotifyAfter, Noon, projectManagerTick: Tick);
+
+        Assert.Equal(Noon + NotifyAfter, asked.EscalateAt);
+    }
+
+    [Fact]
+    public async Task With_a_project_manager_checked_in_the_question_is_held_from_the_person_for_its_tick()
+    {
+        await CheckInAsync(Repository);
+
+        var asked = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", "toolu_1", [Pick], Ct)).Value).Value;
+
+        Assert.Equal(WaitingQuestionState.InSession, asked.State);
+        Assert.Empty(_notifications.Published);
+
+        var held = Assert.Single(await ((IHeldQuestions)_relay).ListAsync(Ct));
+        Assert.Equal(asked.Id, held.Id);
+        Assert.Equal("session-1", held.SessionId);
+        Assert.Equal(Noon + Tick, held.HeldUntil);
+
+        _clock.Advance(Tick - TimeSpan.FromSeconds(1));
+        Assert.Equal(0, await _relay.EscalateDueAsync(Ct));
+        Assert.Empty(_notifications.Published);
+    }
+
+    [Fact]
+    public async Task Unanswered_after_the_tick_it_routes_by_presence_and_reaches_the_person()
+    {
+        await CheckInAsync(Repository);
+        var asked = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", "toolu_1", [Pick], Ct)).Value).Value;
+
+        _clock.Advance(Tick);
+
+        Assert.Equal(1, await _relay.EscalateDueAsync(Ct));
+        Assert.Single(_notifications.Published);
+        Assert.Equal(WaitingQuestionState.Notified, (await _relay.GetAsync(asked.Id, Ct))!.State);
+        Assert.Empty(await ((IHeldQuestions)_relay).ListAsync(Ct));
+    }
+
+    [Fact]
+    public async Task With_no_project_manager_checked_in_nothing_changes()
+    {
+        var asked = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", "toolu_1", [Pick], Ct)).Value).Value;
+
+        Assert.Equal(WaitingQuestionState.Notified, asked.State);
+        Assert.Single(_notifications.Published);
+    }
+
+    [Fact]
+    public async Task A_project_manager_of_another_repository_holds_nothing()
+    {
+        await CheckInAsync("JSdotNet/Other");
+
+        var asked = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", "toolu_1", [Pick], Ct)).Value).Value;
+
+        Assert.Equal(WaitingQuestionState.Notified, asked.State);
+    }
+
+    [Fact]
+    public async Task The_project_managers_answer_becomes_a_delivery_and_the_person_is_never_asked()
+    {
+        await CheckInAsync(Repository);
+        var asked = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", "toolu_1", [Pick], Ct)).Value).Value;
+
+        var answer = await ((IHeldQuestions)_relay).AnswerAsync(asked.Id, ["option-2"], null, "The plan names Postgres.", Ct);
+
+        var taken = Assert.IsType<Ok<HeldAnswer>>(answer!.Value.Value).Value;
+        Assert.Equal(["option-2"], taken.ChoiceIds);
+        var stored = (await _relay.GetAsync(asked.Id, Ct))!;
+        Assert.Equal(WaitingQuestionState.Answered, stored.State);
+        Assert.Equal(AnswerDeliveryState.Pending, stored.Delivery);
+        Assert.Equal("Postgres", stored.Answers[0]!.Choices[0]);
+
+        _clock.Advance(Tick);
+        Assert.Equal(0, await _relay.EscalateDueAsync(Ct));
+        Assert.Empty(_notifications.Published);
+    }
+
+    [Fact]
+    public async Task An_answer_that_does_not_fit_the_question_is_refused_and_it_stays_held()
+    {
+        await CheckInAsync(Repository);
+        var asked = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", "toolu_1", [Pick], Ct)).Value).Value;
+
+        var answer = await ((IHeldQuestions)_relay).AnswerAsync(asked.Id, ["option-7"], null, null, Ct);
+
+        Assert.Equal("relay.answers_invalid", Assert.IsType<Failure>(answer!.Value.Value).Error.Code);
+        Assert.Single(await ((IHeldQuestions)_relay).ListAsync(Ct));
+    }
+
+    /// <summary>A question published to the person is theirs: its notification is no held
+    /// question, and its own id is refused, saying to pass it on.</summary>
+    [Fact]
+    public async Task A_question_already_published_is_not_held()
+    {
+        var asked = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", "toolu_1", [Pick], Ct)).Value).Value;
+
+        Assert.Null(await ((IHeldQuestions)_relay).AnswerAsync(asked.NotificationIds[0], ["option-1"], null, null, Ct));
+        Assert.Equal("relay.hold_ended", Assert.IsType<Failure>((await ((IHeldQuestions)_relay).AnswerAsync(asked.Id, ["option-1"], null, null, Ct))!.Value.Value).Error.Code);
+    }
+
+    /// <summary>The project manager is asked first for one tick (local ADR 0080 §3): once it has
+    /// passed the question is the person's — due, or published — and a late answer is refused,
+    /// saying to pass it on, and changes nothing.</summary>
+    [Fact]
+    public async Task Once_its_hold_has_ended_the_project_managers_answer_is_refused_and_the_question_stays_the_persons()
+    {
+        await CheckInAsync(Repository);
+        var asked = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", "toolu_1", [Pick], Ct)).Value).Value;
+
+        _clock.Advance(Tick);
+        await CheckInAsync(Repository);
+
+        // Due to the person, not yet published: no longer held.
+        Assert.Empty(await ((IHeldQuestions)_relay).ListAsync(Ct));
+        var due = Assert.IsType<Failure>((await ((IHeldQuestions)_relay).AnswerAsync(asked.Id, ["option-2"], null, null, Ct))!.Value.Value).Error;
+        Assert.Equal("relay.hold_ended", due.Code);
+        Assert.Contains("pass it on to the person", due.Message, StringComparison.Ordinal);
+        Assert.Null((await _relay.GetAsync(asked.Id, Ct))!.Answers[0]);
+
+        // Published: still refused, and the person's notification stands.
+        Assert.Equal(1, await _relay.EscalateDueAsync(Ct));
+        var published = Assert.IsType<Failure>((await ((IHeldQuestions)_relay).AnswerAsync(asked.Id, ["option-2"], null, null, Ct))!.Value.Value).Error;
+        Assert.Equal("relay.hold_ended", published.Code);
+        Assert.Empty(_notifications.ClosedById);
+        Assert.Equal(WaitingQuestionState.Notified, (await _relay.GetAsync(asked.Id, Ct))!.State);
+    }
+
+    [Fact]
+    public async Task A_part_the_project_manager_answered_is_taken_back_from_the_person_once_published()
+    {
+        var size = new RelayQuestion("Which size?", "Size", [new RelayOption("Small"), new RelayOption("Large")]);
+        await CheckInAsync(Repository);
+        var asked = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", "toolu_1", [Pick, size], Ct)).Value).Value;
+        var parts = await ((IHeldQuestions)_relay).ListAsync(Ct);
+        Assert.Equal(2, parts.Count);
+
+        await ((IHeldQuestions)_relay).AnswerAsync(parts[0].Id, ["option-2"], null, null, Ct);
+        Assert.Single(await ((IHeldQuestions)_relay).ListAsync(Ct));
+
+        _clock.Advance(Tick);
+        Assert.Equal(1, await _relay.EscalateDueAsync(Ct));
+
+        var notified = (await _relay.GetAsync(asked.Id, Ct))!;
+        Assert.Equal(WaitingQuestionState.Notified, notified.State);
+        Assert.Equal([(notified.NotificationIds[0], (string?)QuestionRelay.AnsweredByProjectManager)], _notifications.ClosedById);
+        Assert.Equal("Postgres", notified.Answers[0]!.Choices[0]);
+    }
+
+    [Fact]
+    public async Task A_question_waiting_in_the_session_with_no_project_manager_is_not_held_for_one()
+    {
+        _presence.IsAway = false;
+        var asked = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", "toolu_1", [Pick], Ct)).Value).Value;
+
+        Assert.Equal(WaitingQuestionState.InSession, asked.State);
+        Assert.Empty(await ((IHeldQuestions)_relay).ListAsync(Ct));
+        Assert.Null(await ((IHeldQuestions)_relay).AnswerAsync(asked.Id, ["option-1"], null, null, Ct));
+
+        // A project manager that stops checking in no longer holds what it was given.
+        await CheckInAsync(Repository);
+        Assert.Single(await ((IHeldQuestions)_relay).ListAsync(Ct));
+        await _loops.SetCommandAsync("pm-1", LoopCommand.Stop, Ct);
+        Assert.Empty(await ((IHeldQuestions)_relay).ListAsync(Ct));
+    }
+
+    [Fact]
+    public async Task A_stopped_or_stalled_project_manager_holds_nothing()
+    {
+        await CheckInAsync(Repository);
+        await _loops.SetCommandAsync("pm-1", LoopCommand.Stop, Ct);
+
+        Assert.Null(await new LoopRegisterProjectManagerPresence(_loops, _clock).TickForAsync(Repository, Ct));
+
+        await _loops.SetCommandAsync("pm-1", LoopCommand.Resume, Ct);
+        Assert.Equal(Tick, await new LoopRegisterProjectManagerPresence(_loops, _clock).TickForAsync(Repository.ToUpperInvariant(), Ct));
+
+        _clock.Advance(TimeSpan.FromHours(2));
+        Assert.Null(await new LoopRegisterProjectManagerPresence(_loops, _clock).TickForAsync(Repository, Ct));
+    }
+
+    [Fact]
+    public void A_session_started_from_an_entry_or_plan_request_carries_the_queue_approval()
+    {
+        var entry = Guid.NewGuid();
+        var queued = SessionRequests.ForEntry(entry, Repository, @"D:\Repos\Backlog", Noon) with { SessionId = "session-1", State = SessionRequestState.Started };
+        var planQueued = SessionRequests.ForPlan("+orchestrator-pm-roles", Repository, @"D:\Repos\Backlog", Noon.AddMinutes(1));
+
+        var plan = planQueued with { SessionId = "plan-session", State = SessionRequestState.Started };
+
+        var bySession = ProjectManagers.QueueApprovalOf([queued], ["session-1"]);
+        var byPlan = ProjectManagers.QueueApprovalOf([plan], ["child-1"], ["#orchestrator-pm-roles"], Noon.AddMinutes(5), session => session == "plan-session");
+
+        Assert.Equal(queued.Id, bySession!.RequestId);
+        Assert.Equal(Noon, bySession.ApprovedAt);
+        Assert.Equal(SessionRequestKind.Plan, byPlan!.Kind);
+    }
+
+    [Fact]
+    public void A_fixer_a_ship_block_or_a_cancelled_request_carries_no_queue_approval()
+    {
+        var entry = Guid.NewGuid();
+        var cancelled = SessionRequests.ForEntry(entry, Repository, @"D:\Repos\Backlog", Noon) with { State = SessionRequestState.Cancelled };
+        var ship = SessionRequests.ForShip(entry, new ShipRequestTarget("pr-merge-ready", 12, "abc1234"), Repository, @"D:\Repos\Backlog", Noon) with { SessionId = "ship-1" };
+
+        Assert.Null(ProjectManagers.QueueApprovalOf([cancelled, ship], ["fixer-1"]));
+        Assert.Null(ProjectManagers.QueueApprovalOf([cancelled, ship], ["ship-1"]));
+    }
+
+    /// <summary>The approval is the click that started the run: an older request for the same
+    /// entry, whose session ran an earlier run, approves no later run of it.</summary>
+    [Fact]
+    public void An_old_request_for_the_same_entry_approves_no_later_run_of_it()
+    {
+        var entry = Guid.NewGuid();
+        var old = SessionRequests.ForEntry(entry, Repository, @"D:\Repos\Backlog", Noon.AddDays(-7)) with { SessionId = "session-old", State = SessionRequestState.Linked };
+        var unstarted = SessionRequests.ForEntry(entry, Repository, @"D:\Repos\Backlog", Noon);
+
+        Assert.Null(ProjectManagers.QueueApprovalOf([old, unstarted], ["session-later"], runStartedAt: Noon.AddHours(1), isRunning: _ => true));
+        Assert.Equal(old.Id, ProjectManagers.QueueApprovalOf([old, unstarted], ["session-old"])!.RequestId);
+    }
+
+    /// <summary>A plan request covers its entries' child runs only while its session still runs the
+    /// plan, and only runs started after the click.</summary>
+    [Fact]
+    public void A_plan_request_approves_only_the_runs_its_running_session_started_after_the_click()
+    {
+        var plan = SessionRequests.ForPlan("+orchestrator-pm-roles", Repository, @"D:\Repos\Backlog", Noon) with { SessionId = "plan-session", State = SessionRequestState.Linked };
+        string[] tags = ["+orchestrator-pm-roles"];
+
+        Assert.NotNull(ProjectManagers.QueueApprovalOf([plan], ["child-1"], tags, Noon.AddMinutes(10), session => session == "plan-session"));
+        Assert.Null(ProjectManagers.QueueApprovalOf([plan], ["child-1"], tags, Noon.AddMinutes(10), _ => false));
+        Assert.Null(ProjectManagers.QueueApprovalOf([plan], ["child-1"], tags, Noon.AddMinutes(-10), _ => true));
+        Assert.Null(ProjectManagers.QueueApprovalOf([plan], ["child-1"], tags, Noon.AddMinutes(10)));
+        Assert.Null(ProjectManagers.QueueApprovalOf([plan], ["child-1"], ["+another-plan"], Noon.AddMinutes(10), _ => true));
+    }
+
+    private Task CheckInAsync(string repository) =>
+        _loops.CheckInAsync(
+            new LoopCheckIn("pm-1", LoopKind.ProjectManager, LoopActivity.Listening, (int)Tick.TotalMinutes, LoopHeldWork.None, _clock.GetUtcNow()) { Repository = repository },
+            Ct);
+
+    // Differs from QuestionRelayTests' presence: settable at construction.
+    private sealed class AwayPresence : IPresence
+    {
+        public bool IsAway { get; set; }
+
+        public DateTimeOffset? LastInputAt => null;
+
+        public DateTimeOffset? LastPromptAt(string sessionId) => null;
+    }
+}

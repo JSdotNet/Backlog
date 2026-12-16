@@ -258,9 +258,9 @@ public sealed class NoteTests
         var gone = await handler.Handle(new EditNoteCommand(archived.Id, "Changed", null), Cancellation);
         var blank = await handler.Handle(new EditNoteCommand(archived.Id, " ", null), Cancellation);
 
-        Assert.Equal(InboxErrors.NotANote, Assert.IsType<Error>(notNote.Value));
-        Assert.Equal("inbox.item.invalid_transition", Assert.IsType<Error>(gone.Value).Code);
-        Assert.Equal(InboxErrors.ItemNeedsTitle, Assert.IsType<Error>(blank.Value));
+        Assert.Equal(InboxErrors.NotANote, Assert.IsType<Failure>(notNote.Value).Error);
+        Assert.Equal("inbox.item.invalid_transition", Assert.IsType<Failure>(gone.Value).Error.Code);
+        Assert.Equal(InboxErrors.ItemNeedsTitle, Assert.IsType<Failure>(blank.Value).Error);
         Assert.Equal("A plain thought", text.Title);
     }
 

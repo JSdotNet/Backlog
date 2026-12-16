@@ -154,7 +154,7 @@ public sealed class RouteToBrainTests
 
         var result = await Route(store, target, item.Id);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(InboxErrors.BrainUnavailableCode, error.Code);
         Assert.Equal("Pick a folder for your Brain in Settings › Storage.", error.Message);
         Assert.Equal(InboxStatus.Unprocessed, item.Status);
@@ -171,7 +171,7 @@ public sealed class RouteToBrainTests
         var result = await new RouteToBrainCommandHandler(store, new FakeTimeProvider(Decision), target: null)
             .Handle(new RouteToBrainCommand(item.Id), Cancellation);
 
-        Assert.Equal(InboxErrors.BrainUnavailableCode, Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal(InboxErrors.BrainUnavailableCode, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Null(item.Routing);
     }
 
@@ -186,7 +186,7 @@ public sealed class RouteToBrainTests
 
         var again = await Route(store, target, item.Id);
 
-        Assert.IsType<Error>(again.Value);
+        Assert.IsType<Failure>(again.Value);
         Assert.Single(target.Requests);
     }
 
@@ -201,7 +201,7 @@ public sealed class RouteToBrainTests
 
         var result = await Route(store, target, item.Id);
 
-        Assert.IsType<Error>(result.Value);
+        Assert.IsType<Failure>(result.Value);
         Assert.Empty(target.Requests);
     }
 
@@ -210,7 +210,7 @@ public sealed class RouteToBrainTests
     {
         var result = await Route(new InMemoryInboxStore(), new FakeBrainTarget(), Guid.CreateVersion7());
 
-        Assert.Equal(InboxErrors.ItemNotFound, Assert.IsType<Error>(result.Value));
+        Assert.Equal(InboxErrors.ItemNotFound, Assert.IsType<Failure>(result.Value).Error);
     }
 
     /// <summary>Undo puts the item back in the queue; the note it became is the

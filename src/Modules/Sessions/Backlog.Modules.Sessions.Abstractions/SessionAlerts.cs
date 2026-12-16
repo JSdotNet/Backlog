@@ -396,6 +396,21 @@ public static partial class SessionAlerts
         return alerts;
     }
 
+    /// <summary>What a loop's alert calls it: "Session dispatcher", "Brain tender", or a
+    /// project manager with the repository it checked in for.</summary>
+    internal static string LoopName(LoopCheckIn checkIn) => checkIn.Kind switch
+    {
+        LoopKind.Dispatcher => "Session dispatcher",
+        LoopKind.ProjectManager when !string.IsNullOrWhiteSpace(checkIn.Repository) => $"Project manager of {checkIn.Repository}",
+        LoopKind.ProjectManager => "Project manager",
+        _ => "Brain tender"
+    };
+
+    /// <summary><paramref name="name"/> with its first letter lower-cased, a repository in it kept
+    /// as written.</summary>
+    private static string LowerFirst(string name) =>
+        name.Length == 0 ? name : char.ToLowerInvariant(name[0]) + name[1..];
+
     /// <summary>The alert one loop holds now, or null when it holds none.</summary>
     public static SessionAlert? ForLoop(LoopSessionReading loop, LoopWaitingWork waiting, TimeZoneInfo zone)
     {
@@ -404,7 +419,7 @@ public static partial class SessionAlerts
         ArgumentNullException.ThrowIfNull(zone);
 
         var checkIn = loop.Loop.CheckIn;
-        var name = checkIn.Kind == LoopKind.Dispatcher ? "Session dispatcher" : "Brain tender";
+        var name = LoopName(checkIn);
         var last = Clock(checkIn.At, zone);
         var stamp = checkIn.At.UtcDateTime.ToString("O", CultureInfo.InvariantCulture);
         var actions = new[] { new SessionAlertAction("Open Sessions", SessionAlertTarget.Sessions, checkIn.SessionId) };
@@ -421,7 +436,7 @@ public static partial class SessionAlerts
                     $"{name} stalled",
                     Cut($"No check-in since {last}, past its {checkIn.HeartbeatMinutes}-minute heartbeat.", MaxSummary),
                     $"""
-                    The **{name.ToLowerInvariant()}** is still running, but it has not checked in since {last}: its heartbeat is {Count(checkIn.HeartbeatMinutes, "minute")}.
+                    The **{LowerFirst(name)}** is still running, but it has not checked in since {last}: its heartbeat is {Count(checkIn.HeartbeatMinutes, "minute")}.
                     Look at its session. The alert closes once it checks in again.
                     """,
                     actions);
@@ -436,7 +451,7 @@ public static partial class SessionAlerts
                     $"{name} stopped",
                     Cut($"{Capitalised(work)} {(waiting.SessionRequests + waiting.Deliveries == 1 ? "waits" : "wait")} for it. It last checked in at {last}.", MaxSummary),
                     $"""
-                    The **{name.ToLowerInvariant()}** is not running, and {work} {(waiting.SessionRequests + waiting.Deliveries == 1 ? "waits" : "wait")} for it.
+                    The **{LowerFirst(name)}** is not running, and {work} {(waiting.SessionRequests + waiting.Deliveries == 1 ? "waits" : "wait")} for it.
                     Start the loop again in a pinned session. The alert closes once a dispatcher checks in again.
                     """,
                     actions);

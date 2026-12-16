@@ -33,12 +33,12 @@ internal sealed class Counter : AggregateRoot<int>
 
     public Result Increment(int step, DateOnly today)
     {
-        if (CounterRules.StepIsPositive.Enforce(step) is Error refusedStep)
+        if (CounterRules.StepIsPositive.Enforce(step) is Failure refusedStep)
         {
             return refusedStep;
         }
 
-        if (CounterRules.StaysUnderLimit.Enforce(Count + step) is Error overLimit)
+        if (CounterRules.StaysUnderLimit.Enforce(Count + step) is Failure overLimit)
         {
             return overLimit;
         }
@@ -50,7 +50,7 @@ internal sealed class Counter : AggregateRoot<int>
 
     public Result Rename(string? name)
     {
-        if (CounterRules.NameIsSet.Enforce(name) is Error error)
+        if (CounterRules.NameIsSet.Enforce(name) is Failure error)
         {
             return error;
         }
@@ -61,12 +61,12 @@ internal sealed class Counter : AggregateRoot<int>
 
     public Result SetNote(string? note)
     {
-        if (CounterRules.NoteIsSet.Enforce(note) is Error error)
+        if (CounterRules.NoteIsSet.Enforce(note) is Failure error)
         {
             return error;
         }
 
-        Note = note;
+        Note = CounterRules.NoteIsTrimmed.Apply(note, 0, static (text, _) => text?.Trim());
         return Result.Success();
     }
 
@@ -96,6 +96,8 @@ internal static class CounterRules
         "sample.counter.step-is-positive",
         step => step > 0,
         step => $"A step of {step} does not count up.");
+
+    public static readonly Effect NoteIsTrimmed = Rule.Effect("sample.counter.note-is-trimmed");
 
     public static readonly Guard<string?> NoteIsSet = Rule.Guard<string?>(
         "sample.counter.note-is-set",

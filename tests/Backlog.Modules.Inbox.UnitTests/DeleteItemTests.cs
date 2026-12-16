@@ -39,7 +39,7 @@ public sealed class DeleteItemTests
     {
         var result = await Delete(new InMemoryInboxStore(), Guid.CreateVersion7());
 
-        Assert.Equal(InboxErrors.ItemNotFound, Assert.IsType<Error>(result.Value));
+        Assert.Equal(InboxErrors.ItemNotFound, Assert.IsType<Failure>(result.Value).Error);
     }
 
     /// <summary>The acknowledgement is part of the change: an open item from the

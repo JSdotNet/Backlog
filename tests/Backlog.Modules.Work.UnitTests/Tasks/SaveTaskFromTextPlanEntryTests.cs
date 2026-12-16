@@ -36,7 +36,7 @@ public class SaveTaskFromTextPlanEntryTests
     {
         var result = await Save(null, PlanEntry);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(SaveTaskFromTextCommandHandler.PlanBelongsToImport, error);
     }
 
@@ -48,9 +48,9 @@ public class SaveTaskFromTextPlanEntryTests
     {
         var result = await Save(null, PlanEntry);
 
-        Assert.Equal(ErrorType.Validation, Assert.IsType<Error>(result.Value).Type);
-        Assert.Contains("Import", Assert.IsType<Error>(result.Value).Message, StringComparison.Ordinal);
-        Assert.Contains("roadmap", Assert.IsType<Error>(result.Value).Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(ErrorType.Validation, Assert.IsType<Failure>(result.Value).Error.Type);
+        Assert.Contains("Import", Assert.IsType<Failure>(result.Value).Error.Message, StringComparison.Ordinal);
+        Assert.Contains("roadmap", Assert.IsType<Failure>(result.Value).Error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>An update is refused on the same terms as a create: retyping an
@@ -61,7 +61,7 @@ public class SaveTaskFromTextPlanEntryTests
     {
         var result = await Save(Guid.NewGuid(), PlanEntry);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(SaveTaskFromTextCommandHandler.PlanBelongsToImport, error);
     }
 
@@ -79,7 +79,7 @@ public class SaveTaskFromTextPlanEntryTests
             + "`after:capture-adapters` `repo:backlog` `due:2026-10-31`\n\n"
             + "What the plan is about.\n");
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(SaveTaskFromTextCommandHandler.PlanBelongsToImport, error);
     }
 

@@ -1,8 +1,11 @@
 using System.ComponentModel;
+using System.Security.Claims;
 using System.Text.Json.Nodes;
+using Backlog.SharedKernel.Mcp;
 using Backlog.Modules.Factory.Sequencing;
 using Backlog.Modules.Factory.Shipping;
 using ModelContextProtocol;
+using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 namespace Backlog.Modules.Factory.Adapters.Mcp;
@@ -41,9 +44,11 @@ public sealed class SequencerTools(FactorySequencing sequencing, SequencerReposi
     internal const string CompleteStep = "complete_step";
     internal const string WaitGate = "wait_gate";
     internal const string DecideGate = "decide_gate";
+    internal const string ListHeldGates = "list_held_gates";
 
-    /// <summary>The five names, as the catalog lists them.</summary>
-    internal static IReadOnlyList<string> All { get; } = [GetConfiguration, NextStep, CompleteStep, WaitGate, DecideGate];
+    /// <summary>The names, as the catalog lists them: the five operations, and the gates held for
+    /// a project manager (local ADR 0080 §3).</summary>
+    internal static IReadOnlyList<string> All { get; } = [GetConfiguration, NextStep, CompleteStep, WaitGate, DecideGate, ListHeldGates];
 
     /// <summary><c>get_configuration</c>.</summary>
     [McpServerTool(Name = GetConfiguration, Title = "Read a repository's factory configuration", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
@@ -149,8 +154,14 @@ public sealed class SequencerTools(FactorySequencing sequencing, SequencerReposi
         + "stands at, by: session, so the notification shows it decided; a fact gate takes no decision. The first "
         + "answer wins: a gate already answered keeps its answer, which this "
         + "returns. On the pause gate, approve is the person's Resume of a failures-in-a-row pause; a red target's pause "
-        + "answers { held: true, note } until the target is green. Never record a reviewer's or your own judgement here — "
-        + "only the person's words.")]
+        + "answers { held: true, note } until the target is green, and a project manager's decision on it is refused "
+        + "(sequencer.pause_is_the_persons). Never record a reviewer's or your own judgement here — only the person's "
+        + "words. Under a project "
+        + "manager's grant it records the project manager's decision instead, by: project-manager, delegated under "
+        + "the person's queue approval: accepted only for its own repository's run whose session came from an entry "
+        + "or plan the person queued, and refused (sequencer.not_queued_work) for a fixer's or any other run; "
+        + "and only while the gate is held for it — once that hold has ended the gate is the person's, and the "
+        + "decision is refused (sequencer.hold_ended): pass the gate on to the person instead.")]
     public Task<JsonObject> DecideGateAsync(
         [Description("The run id start_run answered with.")]
         string runId,
@@ -158,10 +169,29 @@ public sealed class SequencerTools(FactorySequencing sequencing, SequencerReposi
         string gate,
         [Description("approve, revise or decline.")]
         string decision,
-        [Description("Optional. The person's words.")]
+        [Description("Optional. The person's words; a project manager's, the line of the entry, plan or chapter that settled it.")]
         string? note = null,
+        RequestContext<CallToolRequestParams>? request = null,
         CancellationToken cancellationToken = default) =>
-        Guard(() => sequencing.DecideGateAsync(runId, gate, decision, note, cancellationToken));
+        Guard(() => sequencing.DecideGateAsync(runId, gate, decision, note, DeciderOf(request?.User), cancellationToken));
+
+    /// <summary><c>list_held_gates</c>.</summary>
+    [McpServerTool(Name = ListHeldGates, Title = "List the gates held for the project manager", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
+    [Description(
+        "The decision gates a repository's runs stand at that Backlog holds for its project manager first, for one "
+        + "of its ticks, before routing them to the person: { repository, gates: [{ runId, gate, kind, entryId, "
+        + "reachedAt, heldUntil, approval }] }. approval is the person's queue approval the run carries — what they "
+        + "queued and when — or null, where only the person decides the gate. Read-only.")]
+    public Task<JsonObject> ListHeldGatesAsync(
+        [Description("The repository, as owner/name.")]
+        string repository,
+        CancellationToken cancellationToken = default) =>
+        Guard(() => sequencing.ListHeldGatesAsync(repository, cancellationToken));
+
+    /// <summary>Who calls <c>decide_gate</c>: the project manager of the repository its grant is
+    /// bound to (local ADR 0080 §2), or the session recording the person's words.</summary>
+    internal static GateDecider DeciderOf(ClaimsPrincipal? user) =>
+        McpGrantClaims.BoundRepositoryOf(user) is { } repository ? GateDecider.ProjectManager(repository) : GateDecider.Session;
 
     /// <summary>A ship block's brief, when the call names all three of its parts; null when it
     /// names none, so the call is a run's. Part of one is refused.</summary>

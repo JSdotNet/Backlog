@@ -28,7 +28,6 @@ import {
     proofIssues,
     provedByCases,
     scenarioNameIssues,
-    DEFAULT_TESTING_LEVEL,
     RATING_FIELD,
     RULE_FIELD,
     SLO_FIELD,
@@ -38,7 +37,7 @@ import {
 } from "./metadata.mjs";
 import { changeFiles, checkDelta } from "./delta.mjs";
 import { demoProblems, linkedWalkthroughs, requirementScenarios } from "./demo.mjs";
-import { scenarioProblems } from "./scenario.mjs";
+import { scenarioProblems, testingLevelOf } from "./scenario.mjs";
 import { proseIssues, prosePolicyOf } from "./prose-budget.mjs";
 import { c4Graph } from "./c4-graph.mjs";
 
@@ -419,21 +418,6 @@ async function prosePolicyAt(repoRoot) {
     }
 }
 
-/**
- * The repository's `policy["testing.level"]`, read from the committed
- * `.devbook/config.json`. No overlay may set it, so the committed file is the
- * effective value. An absent file, key, or unreadable file is the default; the
- * value's shape is the stack config check's to refuse.
- */
-async function testingLevelOf(repoRoot) {
-    try {
-        const config = JSON.parse(await readFile(path.join(repoRoot, DEVBOOK_ROOT, "config.json"), "utf8"));
-        const level = config?.policy?.["testing.level"];
-        return Number.isInteger(level) ? level : DEFAULT_TESTING_LEVEL;
-    } catch {
-        return DEFAULT_TESTING_LEVEL;
-    }
-}
 
 /**
  * What a derived artifact stamps as `generatedBy`: a repo-relative path to the

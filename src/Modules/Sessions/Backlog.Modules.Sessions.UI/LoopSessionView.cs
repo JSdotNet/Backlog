@@ -69,7 +69,8 @@ public static class LoopSessionView
     /// The row's line of what the loop holds. A dispatcher: the requests waiting for it —
     /// or, while the queue is paused, "Queue paused" and how many it holds — the sessions it
     /// started that still work against its limit, and the answers it holds to deliver. The
-    /// Brain tender: the notes it has in hand. The loop's own Pause leads the line.
+    /// Brain tender: the notes it has in hand. A project manager: the repository it answers
+    /// for. The loop's own Pause leads the line.
     /// </summary>
     /// <param name="loop">The loop as its latest check-in left it.</param>
     /// <param name="waitingRequests">The session requests waiting in the queue; null where
@@ -98,6 +99,12 @@ public static class LoopSessionView
         {
             parts.Add(held.Notes == 0 ? "No notes in hand" : Count(held.Notes, "note", "notes") + " in hand");
         }
+        else if (loop.CheckIn.Kind == LoopKind.ProjectManager)
+        {
+            // It starts nothing, so it holds no request, slot or delivery: the line names the
+            // repository it answers for (local ADR 0080 §2).
+            parts.Add(RepositoryLine(loop.CheckIn));
+        }
         else
         {
             if (waitingRequests is { } waiting)
@@ -122,9 +129,21 @@ public static class LoopSessionView
 
         var heartbeat = Heartbeat(checkIn.HeartbeatMinutes);
 
-        return checkIn.Kind == LoopKind.BrainTender
-            ? $"Wakes on the {heartbeat} heartbeat to file the inbox."
-            : $"Wakes on a new request, a freed slot, an answer to deliver, or the {heartbeat} heartbeat.";
+        return checkIn.Kind switch
+        {
+            LoopKind.BrainTender => $"Wakes on the {heartbeat} heartbeat to file the inbox.",
+            LoopKind.ProjectManager => $"Wakes on the {heartbeat} heartbeat to answer, watch and steer its repository's sessions.",
+            _ => $"Wakes on a new request, a freed slot, an answer to deliver, or the {heartbeat} heartbeat."
+        };
+    }
+
+    /// <summary>The repository a project manager answers for: "Project manager of
+    /// JSdotNet/Backlog", or "Project manager" for a check-in that named none.</summary>
+    public static string RepositoryLine(LoopCheckIn checkIn)
+    {
+        ArgumentNullException.ThrowIfNull(checkIn);
+
+        return string.IsNullOrWhiteSpace(checkIn.Repository) ? "Project manager" : $"Project manager of {checkIn.Repository}";
     }
 
     /// <summary>"30-minute", "2-hour", "1-day": a heartbeat as an adjective.</summary>

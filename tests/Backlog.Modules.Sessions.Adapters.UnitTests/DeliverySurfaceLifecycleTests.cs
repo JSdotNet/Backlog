@@ -74,8 +74,8 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     {
         var surface = Surface();
 
-        var first = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, sessionId: "session-a", cancellationToken: TestContext.Current.CancellationToken);
-        var again = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, sessionId: "session-b", cancellationToken: TestContext.Current.CancellationToken);
+        var first = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, sessionId: "session-a", cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+        var again = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, sessionId: "session-b", cancellationToken: TestContext.Current.CancellationToken).OkAsync();
         await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, sessionId: "session-a", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(again.Resumed);
@@ -93,7 +93,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
         var now = new DateTimeOffset(2026, 3, 4, 5, 6, 7, 890, TimeSpan.Zero);
         var surface = new LocalDeliverySurfaceLifecycle(_home, MachineId, Machine, clock: new FakeTimeProvider(now));
 
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         Assert.Equal("2026-03-04T05:06:07.890Z", Document(started.RunId)["startedAt"]!.GetValue<string>());
         Assert.StartsWith($"run-{Base36(now.ToUnixTimeMilliseconds())}-", started.RunId);
@@ -104,7 +104,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     {
         var surface = Surface();
 
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Surface lifecycle tools", Stages, "new-functionality", cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Surface lifecycle tools", Stages, "new-functionality", cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         Assert.False(started.Resumed);
 
@@ -139,8 +139,8 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     {
         var surface = Surface();
 
-        var first = await surface.StartRunAsync(Worktree, "flow-code", "First", Stages, cancellationToken: TestContext.Current.CancellationToken);
-        var second = await surface.StartRunAsync(Worktree, "flow-code", "Second", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var first = await surface.StartRunAsync(Worktree, "flow-code", "First", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+        var second = await surface.StartRunAsync(Worktree, "flow-code", "Second", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         Assert.True(second.Resumed);
         Assert.Equal(first.RunId, second.RunId);
@@ -156,10 +156,10 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     {
         var surface = Surface();
 
-        var first = await surface.StartRunAsync(Worktree, "flow-code", "First", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var first = await surface.StartRunAsync(Worktree, "flow-code", "First", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
         await surface.FinishRunAsync(Worktree, first.RunId, "done", "Landed.", cancellationToken: TestContext.Current.CancellationToken);
 
-        var second = await surface.StartRunAsync(Worktree, "flow-code", "Second", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var second = await surface.StartRunAsync(Worktree, "flow-code", "Second", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         Assert.False(second.Resumed);
         Assert.NotEqual(first.RunId, second.RunId);
@@ -171,8 +171,8 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     {
         var surface = Surface();
 
-        var code = await surface.StartRunAsync(Worktree, "flow-code", "Code", Stages, cancellationToken: TestContext.Current.CancellationToken);
-        var spec = await surface.StartRunAsync(Worktree, "flow-spec", "Spec", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var code = await surface.StartRunAsync(Worktree, "flow-code", "Code", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+        var spec = await surface.StartRunAsync(Worktree, "flow-spec", "Spec", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         Assert.False(spec.Resumed);
         Assert.NotEqual(code.RunId, spec.RunId);
@@ -184,8 +184,8 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
         var surface = Surface();
         const string Elsewhere = @"D:\Repos\Backlog\.claude\worktrees\something-else-1a2b3c";
 
-        var here = await surface.StartRunAsync(Worktree, "flow-code", "Here", Stages, cancellationToken: TestContext.Current.CancellationToken);
-        var there = await surface.StartRunAsync(Elsewhere, "flow-code", "There", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var here = await surface.StartRunAsync(Worktree, "flow-code", "Here", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+        var there = await surface.StartRunAsync(Elsewhere, "flow-code", "There", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         Assert.False(there.Resumed);
 
@@ -200,11 +200,11 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     public async Task A_stage_is_addressed_by_index_and_counts_every_pass()
     {
         var surface = Surface();
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         await surface.UpdateStageAsync(Worktree, started.RunId, 2, "in_progress", cancellationToken: TestContext.Current.CancellationToken);
 
-        var first = await surface.UpdateStageAsync(Worktree, started.RunId, 2, "done", "Implemented.", cancellationToken: TestContext.Current.CancellationToken);
+        var first = await surface.UpdateStageAsync(Worktree, started.RunId, 2, "done", "Implemented.", cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         Assert.Equal(1, first.DoneCount);
 
@@ -213,7 +213,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
         // indistinguishably.
         await surface.UpdateStageAsync(Worktree, started.RunId, 2, "in_progress", cancellationToken: TestContext.Current.CancellationToken);
 
-        var second = await surface.UpdateStageAsync(Worktree, started.RunId, 2, "done", "Revised.", cancellationToken: TestContext.Current.CancellationToken);
+        var second = await surface.UpdateStageAsync(Worktree, started.RunId, 2, "done", "Revised.", cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         Assert.Equal(2, second.DoneCount);
 
@@ -232,25 +232,26 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     public async Task A_stage_index_outside_the_list_is_refused_rather_than_ignored()
     {
         var surface = Surface();
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         // A caller one stage off is reporting the wrong stage for the rest of the run.
         // Swallowing that leaves it doing so against a surface that merely looks
         // stalled, which is the failure this refusal exists to prevent.
-        var refused = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
-            () => surface.UpdateStageAsync(Worktree, started.RunId, 4, "done", cancellationToken: TestContext.Current.CancellationToken));
+        var refused = await surface.UpdateStageAsync(Worktree, started.RunId, 4, "done", cancellationToken: TestContext.Current.CancellationToken).RefusedAsync();
 
+        Assert.Equal(LocalDeliverySurfaceLifecycle.AStageOutsideTheListIsRefused.Id, refused.Code);
         Assert.Contains("4 stage(s)", refused.Message, StringComparison.Ordinal);
 
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
-            () => surface.UpdateStageAsync(Worktree, started.RunId, -1, "done", cancellationToken: TestContext.Current.CancellationToken));
+        var below = await surface.UpdateStageAsync(Worktree, started.RunId, -1, "done", cancellationToken: TestContext.Current.CancellationToken).RefusedAsync();
+
+        Assert.Equal(LocalDeliverySurfaceLifecycle.AStageOutsideTheListIsRefused.Id, below.Code);
     }
 
     [Fact]
     public async Task A_status_the_vocabulary_does_not_have_is_refused()
     {
         var surface = Surface();
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         // "completed" is the older dashboard generation's spelling of done. The reader
         // still accepts it because it reports what somebody else wrote; a writer has
@@ -258,19 +259,21 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
         await Assert.ThrowsAsync<ArgumentException>(
             () => surface.UpdateStageAsync(Worktree, started.RunId, 0, "completed", cancellationToken: TestContext.Current.CancellationToken));
 
-        await Assert.ThrowsAsync<ArgumentException>(
-            () => surface.FinishRunAsync(Worktree, started.RunId, "completed", cancellationToken: TestContext.Current.CancellationToken));
+        var completed = await surface.FinishRunAsync(Worktree, started.RunId, "completed", cancellationToken: TestContext.Current.CancellationToken).RefusedAsync();
+
+        Assert.Equal(LocalDeliverySurfaceLifecycle.ARecordedRunIsWrittenInOneStatusVocabulary.Id, completed.Code);
 
         // Nor may a run be finished into the status it is already in.
-        await Assert.ThrowsAsync<ArgumentException>(
-            () => surface.FinishRunAsync(Worktree, started.RunId, "in_progress", cancellationToken: TestContext.Current.CancellationToken));
+        var inProgress = await surface.FinishRunAsync(Worktree, started.RunId, "in_progress", cancellationToken: TestContext.Current.CancellationToken).RefusedAsync();
+
+        Assert.Equal(LocalDeliverySurfaceLifecycle.ARecordedRunIsWrittenInOneStatusVocabulary.Id, inProgress.Code);
     }
 
     [Fact]
     public async Task A_gate_stage_carries_its_links_scenarios_and_monitoring()
     {
         var surface = Surface();
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         await surface.UpdateStageAsync(
             Worktree,
@@ -310,7 +313,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     public async Task A_verify_stage_keeps_its_scenario_evidence_per_part()
     {
         var surface = Surface();
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         await surface.UpdateStageAsync(
             Worktree,
@@ -343,7 +346,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     public async Task The_first_prompt_recorded_is_what_links_a_run_back_to_its_plan_item()
     {
         var surface = Surface();
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         await surface.RecordPromptAsync(
             Worktree,
@@ -379,7 +382,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     public async Task Run_context_accumulates_rather_than_replacing_what_it_does_not_mention()
     {
         var surface = Surface();
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         await surface.SetRunContextAsync(Worktree, started.RunId, changeKind: "new-functionality", cancellationToken: TestContext.Current.CancellationToken);
         await surface.SetRunContextAsync(Worktree, started.RunId, approval: "approved", approvalNote: "Checked in the harness.", cancellationToken: TestContext.Current.CancellationToken);
@@ -418,7 +421,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     public async Task A_run_context_object_is_kept_at_the_root_verbatim()
     {
         var surface = Surface();
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         await surface.SetRunContextAsync(Worktree, started.RunId, runContext: RunContext(), cancellationToken: TestContext.Current.CancellationToken);
 
@@ -437,7 +440,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     public async Task A_later_run_context_replaces_the_keys_it_names_and_keeps_the_rest()
     {
         var surface = Surface();
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         await surface.SetRunContextAsync(Worktree, started.RunId, runContext: RunContext(), cancellationToken: TestContext.Current.CancellationToken);
 
@@ -464,7 +467,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     public async Task A_run_context_call_without_the_object_leaves_it_standing()
     {
         var surface = Surface();
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         await surface.SetRunContextAsync(Worktree, started.RunId, runContext: RunContext(), cancellationToken: TestContext.Current.CancellationToken);
         await surface.SetRunContextAsync(Worktree, started.RunId, approval: "approved", cancellationToken: TestContext.Current.CancellationToken);
@@ -483,7 +486,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     public async Task A_stage_execution_is_kept_on_that_stage_alone()
     {
         var surface = Surface();
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         await surface.UpdateStageAsync(Worktree, started.RunId, 2, "in_progress", execution: Execution("opus"), cancellationToken: TestContext.Current.CancellationToken);
 
@@ -501,7 +504,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     public async Task A_later_execution_replaces_the_earlier_and_a_call_without_one_keeps_it()
     {
         var surface = Surface();
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         await surface.UpdateStageAsync(Worktree, started.RunId, 2, "in_progress", execution: Execution("opus"), cancellationToken: TestContext.Current.CancellationToken);
 
@@ -525,7 +528,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     public async Task The_run_context_and_a_stage_execution_read_back_as_they_were_sent()
     {
         var surface = Surface();
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         await surface.SetRunContextAsync(Worktree, started.RunId, runContext: RunContext(), cancellationToken: TestContext.Current.CancellationToken);
         await surface.UpdateStageAsync(Worktree, started.RunId, 2, "in_progress", execution: Execution("opus"), cancellationToken: TestContext.Current.CancellationToken);
@@ -550,7 +553,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     public async Task A_stage_s_round_blockers_and_defects_reach_the_run_file_and_read_back()
     {
         var surface = Surface();
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
         var review = new JsonObject { ["mode"] = "delegate", ["agent"] = "csharp-coding:coding", ["round"] = 2, ["blockers"] = 1 };
         var verify = new JsonObject { ["mode"] = "inline", ["defectsFound"] = 0 };
 
@@ -577,7 +580,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     public async Task A_run_that_sent_neither_reads_back_with_neither()
     {
         var surface = Surface();
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         await surface.UpdateStageAsync(Worktree, started.RunId, 0, "done", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -626,7 +629,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     public async Task Finishing_a_run_records_the_status_and_the_summary()
     {
         var surface = Surface();
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         await surface.FinishRunAsync(Worktree, started.RunId, "parked", "Parked for Personal Validation; PR https://github.com/JSdotNet/Backlog/pull/572 is open.", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -654,7 +657,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
             trigger: "scheduled",
             schedule: "devbook-pull-sweep",
             repository: "JSdotNet/Backlog",
-            cancellationToken: TestContext.Current.CancellationToken);
+            cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         var run = await surface.GetRunAsync(Worktree, started.RunId, TestContext.Current.CancellationToken);
 
@@ -669,7 +672,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     public async Task A_run_that_says_nothing_about_its_start_reads_as_attended_and_writes_no_field()
     {
         var surface = Surface();
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         var run = await surface.GetRunAsync(Worktree, started.RunId, TestContext.Current.CancellationToken);
 
@@ -690,7 +693,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     {
         var surface = Surface();
 
-        var first = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, trigger: "scheduled", schedule: "devbook-push-sweep", cancellationToken: TestContext.Current.CancellationToken);
+        var first = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, trigger: "scheduled", schedule: "devbook-push-sweep", cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         // A person picks the scheduled run back up. It was still fired by its
         // schedule; the repository it did not name before is filled in.
@@ -709,8 +712,9 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     {
         var surface = Surface();
 
-        await Assert.ThrowsAsync<ArgumentException>(
-            () => surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, trigger: "cron", cancellationToken: TestContext.Current.CancellationToken));
+        var refused = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, trigger: "cron", cancellationToken: TestContext.Current.CancellationToken).RefusedAsync();
+
+        Assert.Equal(LocalDeliverySurfaceLifecycle.AnUnknownTriggerIsRefused.Id, refused.Code);
 
         Assert.Empty(await surface.ListRunsAsync(Worktree, TestContext.Current.CancellationToken));
     }
@@ -719,7 +723,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     public async Task A_run_closed_with_its_quality_facts_keeps_them_and_reads_them_back_over_the_run_context()
     {
         var surface = Surface();
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
         var ct = TestContext.Current.CancellationToken;
 
         // While under way, the flow-runner keeps the running count in the run context.
@@ -758,7 +762,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
             trigger: "scheduled",
             schedule: "devbook-pull-sweep",
             repository: "JSdotNet/Backlog",
-            cancellationToken: TestContext.Current.CancellationToken);
+            cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         await surface.FinishRunAsync(
             Worktree,
@@ -805,7 +809,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     {
         var verdicts = new DevbookSyncVerdictStore(_home);
         var surface = Surface(verdicts: verdicts);
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         await surface.FinishRunAsync(Worktree, started.RunId, "done", verdicts: [SessionsUnit("aligned", null)], cancellationToken: TestContext.Current.CancellationToken);
 
@@ -856,7 +860,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     public async Task A_run_the_dashboard_filed_under_the_main_checkout_is_still_this_worktrees_and_answers_to_its_own_id()
     {
         var surface = Surface();
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, sessionId: "session-a", cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, sessionId: "session-a", cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         var mainCheckout = DeliveryRunWorktrees.KeyOf(@"D:\Repos\Backlog")!;
         var folder = Directory.CreateDirectory(Path.Combine(_home, "delivery-surface-dashboard", mainCheckout, "runs"));
@@ -889,7 +893,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     public async Task A_run_is_written_where_the_reader_already_looks()
     {
         var surface = Surface();
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
 
         // The folder is the third dashboard, not a share of the surface dashboard's:
         // that one belongs to a server that resumes runs out of it on its own
@@ -946,7 +950,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     public async Task A_run_file_is_never_seen_half_written()
     {
         var surface = Surface();
-        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
         var path = Path.Combine(_home, "backlog", DeliveryRunWorktrees.KeyOf(Worktree)!, "runs", $"{started.RunId}.json");
 
         // Every intermediate state of the file is a whole document, because the write

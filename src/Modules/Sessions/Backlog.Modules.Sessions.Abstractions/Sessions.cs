@@ -1,7 +1,4 @@
-using System.Runtime.CompilerServices;
-
-using Backlog.SharedKernel.Domain;
-
+using JSdotNet.Domain.Entities;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Abstractions;
@@ -235,7 +232,7 @@ public sealed record AgentSession(
     DateTimeOffset LastActivityAt,
     AgentSessionState State,
     int? TurnCount,
-    AgentSessionOrigin Origin) : IEntity
+    AgentSessionOrigin Origin) : IEntity<string>
 {
     /// <summary>
     /// The repository this product places the session in — <c>owner/name</c>, from
@@ -488,16 +485,8 @@ public sealed record AgentSessionQuery
     /// <summary>The most sessions a reader lists for this reading, given the room the
     /// per-agent limit leaves it: that room for <see cref="Newest"/>, and none — null — for a
     /// reading since a horizon.</summary>
-    public int? CapOf(int room)
-    {
-        var cap = new StrongBox<int?>(room);
-        AReadingSinceAHorizonIsNeverCapped.Apply(cap, IsNewest, static (held, newest) =>
-        {
-            if (!newest) held.Value = null;
-        });
-
-        return cap.Value;
-    }
+    public int? CapOf(int room) =>
+        AReadingSinceAHorizonIsNeverCapped.Apply((int?)room, IsNewest, static (held, newest) => newest ? held : null);
 
     /// <summary>The most recent <see cref="AgentSessionLimits.PerAgent"/> sessions from
     /// each agent, and how many there were before the cap.</summary>
@@ -581,7 +570,7 @@ public enum AgentSessionDetail
 public sealed record AgentSessionCatalog(
     IReadOnlyList<AgentSession> Sessions,
     IReadOnlyList<string> Unreadable,
-    int Discovered) : IValueObject
+    int Discovered)
 {
     /// <summary>
     /// A reading that describes fewer sessions than exist says how many exist
@@ -597,15 +586,8 @@ public sealed record AgentSessionCatalog(
 
     /// <summary>Whether the cap took anything. Not a comparison a caller should have
     /// to remember the direction of.</summary>
-    public bool Capped
-    {
-        get
-        {
-            var capped = new StrongBox<bool>();
-            TheLogSaysHowCompleteItIs.Apply(capped, this, static (says, catalog) => says.Value = catalog.Discovered > catalog.Sessions.Count);
-            return capped.Value;
-        }
-    }
+    public bool Capped =>
+        TheLogSaysHowCompleteItIs.Apply(false, this, static (_, catalog) => catalog.Discovered > catalog.Sessions.Count);
 
     /// <summary>
     /// How many of <see cref="Sessions"/> are open in the Claude desktop app and older
@@ -1214,11 +1196,10 @@ public static class AgentSessionGroups
     /// <paramref name="zone"/>, by <see cref="ARowsDayIsReadAgainstTheMomentTheListWasRead"/>.</summary>
     private static DateOnly DayOf(DateTimeOffset at, TimeZoneInfo zone)
     {
-        var day = new StrongBox<DateTime>(at.UtcDateTime.Date);
-        ARowsDayIsReadAgainstTheMomentTheListWasRead.Apply(day, (at, zone), static (read, moment) =>
-            read.Value = TimeZoneInfo.ConvertTime(moment.at, moment.zone).Date);
+        var day = ARowsDayIsReadAgainstTheMomentTheListWasRead.Apply(at.UtcDateTime.Date, (at, zone), static (_, moment) =>
+            TimeZoneInfo.ConvertTime(moment.at, moment.zone).Date);
 
-        return DateOnly.FromDateTime(day.Value);
+        return DateOnly.FromDateTime(day);
     }
 
     private static IReadOnlyList<AgentSessionGroup> ByWhen(IReadOnlyList<SessionRow> ordered, DateTimeOffset now, TimeZoneInfo zone)
@@ -1231,11 +1212,10 @@ public static class AgentSessionGroups
         // until it is archived, and sits in Live now only while it runs.
         string Bucket(SessionRow row)
         {
-            var live = new StrongBox<bool>();
-            AStandingSessionLeavesStandingOnlyWhileItRuns.Apply(live, row.State, static (placed, state) =>
-                placed.Value = AgentSessionViews.IsLive(state));
+            var live = AStandingSessionLeavesStandingOnlyWhileItRuns.Apply(false, row.State, static (_, state) =>
+                AgentSessionViews.IsLive(state));
 
-            if (live.Value) return "live";
+            if (live) return "live";
             if (SessionTitles.IsStanding(SessionTitles.Of(row).Purpose)) return StandingKey;
 
             var day = DayOf(row.LastActivityAt, zone);

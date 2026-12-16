@@ -112,7 +112,7 @@ public sealed class InboxRenameRepositoryTests
 
         var result = await new RenameRepositoryCommandHandler(store).Handle(new RenameRepositoryCommand(" ", NewId), TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(RenameRepositoryCommand.BlankId, error);
     }
 
