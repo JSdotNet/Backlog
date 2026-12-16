@@ -8,8 +8,8 @@ namespace Backlog.ArchitectureTests;
 /// service until the deployment moves onto <c>aspire publish</c>, so for now the two name the
 /// same settings and these rules keep them from drifting apart.
 ///
-/// <para>Read as text, for the reason <see cref="AspireAppModelTests"/> gives: no test project
-/// can reference the AppHost. <c>aspire publish</c> is what proves the model generates; these
+/// <para>Read as text, for the reason <see cref="AspireAppModelTests"/> gives: no test asserts
+/// on the AppHost's own types. <c>aspire publish</c> is what proves the model generates; these
 /// stop the failures a green build misses.</para>
 /// </summary>
 public partial class AppHostDeploymentModelTests

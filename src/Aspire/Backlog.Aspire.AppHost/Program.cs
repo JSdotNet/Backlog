@@ -28,8 +28,8 @@ var cosmos = builder.AddAzureCosmosDB("cosmos")
         // Persistent, so the container survives between AppHost runs and only the
         // first one on a machine pays that cold start.
         .WithLifetime(ContainerLifetime.Persistent)
-        // Labelled with the orchestrator session's worktree, when it runs in one, so
-        // its Clean Up removes this container with the worktree (WorktreeOwnership).
+        // Labelled with the orchestrator session's worktree, when it runs in one, so the
+        // project manager's release removes this container with the worktree (WorktreeOwnership).
         .WithWorktreeLabel());
 
 var cosmosDatabase = cosmos.AddCosmosDatabase("backlog");

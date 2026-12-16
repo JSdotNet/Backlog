@@ -1,0 +1,29 @@
+<!-- Closed-box tests of the running app model: each starts the AppHost through
+     Aspire.Hosting.Testing's DistributedApplicationTestingBuilder
+     (https://aspire.dev/testing/overview/) and observes what it started from outside —
+     the Docker CLI, a resource's own endpoint — never the AppHost's types or annotations.
+
+     Not in Backlog.EndToEndTests: that suite's assembly fixture (E2EAppHost) starts the
+     whole AppHost through the Aspire CLI and waits on the browser harnesses before any
+     test in its assembly runs, so a test there cannot run without the whole browser suite.
+
+     Every test skips unless BACKLOG_E2E=1, as the browser suite does, so the solution-wide
+     `dotnet test` and CI build this project and start nothing. -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Reaches no JSdotNet.Domain, so it takes no global using of its Result namespace. -->
+  <PropertyGroup>
+    <UseJSdotNetDomainResults>false</UseJSdotNetDomainResults>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The AppHost names every MAUI head by path, never by ProjectReference
+         (AspireAppModelTests), so referencing it does not pull net11.0-android in here. -->
+    <ProjectReference Include="..\..\src\Aspire\Backlog.Aspire.AppHost\Backlog.Aspire.AppHost.csproj" />
+  </ItemGroup>
+
+</Project>
