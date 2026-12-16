@@ -155,6 +155,48 @@ public sealed class AgentLimitsTests
     }
 
     [Fact]
+    public void A_session_stopped_on_a_usage_limit_neither_fails_nor_resets_the_count()
+    {
+        var (before, beforeRuns) = Dispatched(DeliveryRunStatuses.Blocked, DeliveryRunStatuses.Blocked);
+        var stopped = Started("desktop-stopped", Noon.AddMinutes(2));
+        var (after, afterRuns) = Dispatched(3, DeliveryRunStatuses.Blocked);
+        // Its run never finished: the session was refused for a usage limit and waits for it to reset.
+        DeliveryRun[] runs = [.. beforeRuns, Run("refused", Noon.AddMinutes(2), status: DeliveryRunStatuses.InProgress, sessionId: "transcript-stopped"), .. afterRuns];
+        var sessions = new[] { StubSessionSource.Claude("transcript-stopped", "desktop-stopped", state: AgentSessionState.Finished) };
+        var activity = new[] { StoppedOnALimit("transcript-stopped", Noon.AddMinutes(2)) };
+
+        var paused = Assert.Single(AgentLimits.PausedRepositories([.. before, stopped, .. after], runs, sessions, Resumed(), activity));
+
+        // Counted as a failure it would make four; as a landing, none.
+        Assert.Equal(3, paused.FailuresInRow);
+        Assert.Equal(after[0].CreatedAt, paused.Since);
+    }
+
+    [Fact]
+    public void A_session_whose_last_activity_is_a_limit_refusal_stopped_on_it_and_one_that_ran_on_after_one_failed()
+    {
+        var stopped = Started("desktop-stopped", Noon);
+        var ranOn = Started("desktop-ran-on", Noon.AddMinutes(1));
+        var sessions = new[]
+        {
+            StubSessionSource.Claude("transcript-stopped", "desktop-stopped", state: AgentSessionState.Finished),
+            StubSessionSource.Claude("transcript-ran-on", "desktop-ran-on", state: AgentSessionState.Finished),
+        };
+        var activity = new[]
+        {
+            StoppedOnALimit("transcript-stopped", Noon.AddMinutes(10)),
+            // Refused, resumed once the limit reset, and then ended without finishing its run.
+            StoppedOnALimit("transcript-ran-on", Noon.AddMinutes(10)) with
+            {
+                Runs = [new AgentActivityRun(Noon.AddMinutes(1), Noon.AddMinutes(10)), new AgentActivityRun(Noon.AddHours(5), Noon.AddHours(6))]
+            },
+        };
+
+        Assert.Equal(DispatchedSessionOutcome.StoppedOnALimit, AgentLimits.OutcomeOf(stopped, [], sessions, activity));
+        Assert.Equal(DispatchedSessionOutcome.Failed, AgentLimits.OutcomeOf(ranOn, [], sessions, activity));
+    }
+
+    [Fact]
     public void Resume_counts_only_the_sessions_requested_after_it()
     {
         var (requests, runs) = Dispatched(DeliveryRunStatuses.Blocked, DeliveryRunStatuses.Blocked, DeliveryRunStatuses.Blocked);
@@ -202,7 +244,7 @@ public sealed class AgentLimitsTests
         var clock = new FakeTimeProvider(Noon);
         var store = new InMemoryAgentLimitStore(clock);
         var runs = new CountingRuns([Run("today", Noon.AddHours(-1), input: 3_000)]);
-        var reader = new AgentLimitsReader(store, runs, new InMemorySessionRequestStore(clock), new StubSessionSource(), clock);
+        var reader = new AgentLimitsReader(store, runs, new InMemorySessionRequestStore(clock), new StubSessionSource(), clock: clock);
 
         var first = await reader.ReadAsync(Ct);
         await store.SetKillSwitchAsync(true, Ct);
@@ -231,6 +273,28 @@ public sealed class AgentLimitsTests
         Assert.Null(reading.SpentTodayTokens);
         Assert.False(reading.BudgetReached);
         Assert.Empty(reading.Paused);
+    }
+
+    [Fact]
+    public async Task The_reader_reads_the_usage_limit_refusals_from_the_session_records()
+    {
+        var clock = new FakeTimeProvider(Noon.AddHours(1));
+        var requests = new InMemorySessionRequestStore(clock);
+        var sessions = new List<AgentSession>();
+        var records = new List<AgentSessionRecord>();
+
+        for (var i = 0; i < AgentLimits.FailuresToPause; i++)
+        {
+            requests.Add(Started($"desktop-{i}", Noon.AddMinutes(i)));
+            var session = StubSessionSource.Claude($"transcript-{i}", $"desktop-{i}", state: AgentSessionState.Finished);
+            sessions.Add(session);
+            records.Add(new AgentSessionRecord(session, StoppedOnALimit($"transcript-{i}", Noon.AddMinutes(i + 1)), Noon.AddMinutes(i + 1)));
+        }
+
+        var reader = new AgentLimitsReader(
+            new InMemoryAgentLimitStore(clock), null, requests, new StubSessionSource(sessions), new HeldRecords(records), clock);
+
+        Assert.Empty((await reader.ReadAsync(Ct)).Paused);
     }
 
     // --- Helpers -----------------------------------------------------------------------------
@@ -297,6 +361,22 @@ public sealed class AgentLimitsTests
         {
             SessionIds = sessionId is null ? [] : [sessionId]
         };
+    }
+
+    /// <summary>A session that ran from <paramref name="refusedAt"/> less a minute until it was
+    /// refused for the five-hour limit at <paramref name="refusedAt"/>, and did nothing after.</summary>
+    private static AgentSessionActivity StoppedOnALimit(string sessionId, DateTimeOffset refusedAt) =>
+        new(sessionId, AgentSessionKind.Claude, "env-1", "PC", [new AgentActivityRun(refusedAt.AddMinutes(-1), refusedAt)], [])
+        {
+            LimitHits = [new AgentLimitHit(refusedAt, AgentLimitKind.FiveHour, "five_hour")]
+        };
+
+    // Differs from SessionRecordsTests.MemoryStore: holds what it is given and saves nothing.
+    private sealed class HeldRecords(IReadOnlyList<AgentSessionRecord> held) : IAgentSessionRecordStore
+    {
+        public IReadOnlyList<AgentSessionRecord> All() => held;
+
+        public SessionRecordUpdate Save(IReadOnlyList<AgentSessionRecord> readings) => throw new NotSupportedException();
     }
 
     private sealed class CountingRuns(IReadOnlyList<DeliveryRun> runs) : IDeliveryRunSource

@@ -7,15 +7,18 @@ namespace Backlog.Modules.Sessions;
 /// <summary>
 /// Reads Backlog's limits (local ADR 0080 §4–§6) from this app's stores: the settings the
 /// person set, the delivery runs' recorded usage — the figures <c>list_run_usage</c> reports —
-/// and the dispatched session requests with their sessions, for the failure pause.
+/// and the dispatched session requests with their sessions and the session records' folded
+/// activity, for the failure pause — a session refused for a usage limit is told apart there.
 /// <para>
 /// The settings are read on every call, so a kill switch or a Resume holds at once. The runs,
-/// sessions and requests are kept for <see cref="InputsFor"/>: the wait route asks once a
-/// second while a request waits, and the run files are tens of megabytes.
+/// sessions, requests and session records are kept for <see cref="InputsFor"/>: the wait route
+/// asks once a second while a request waits, and the run files are tens of megabytes.
 /// </para>
 /// <para>
 /// Every store but the settings is optional, and one that fails leaves its part empty: no
 /// spend, no pause. A missing figure holds nothing back, the rule the capacity reading follows.
+/// The session records are the exception: without them no session reads as stopped on a usage
+/// limit, so such a stop counts as the failure it looks like.
 /// </para>
 /// </summary>
 internal sealed partial class AgentLimitsReader(
@@ -23,6 +26,7 @@ internal sealed partial class AgentLimitsReader(
     IDeliveryRunSource? runs,
     ISessionRequestStore? requests,
     IAgentSessionSource? sessions,
+    IAgentSessionRecordStore? records = null,
     TimeProvider? clock = null,
     ILogger? logger = null) : IAgentLimitsReader
 {
@@ -40,7 +44,7 @@ internal sealed partial class AgentLimitsReader(
         var now = _clock.GetUtcNow();
         var inputs = await InputsAsync(now, cancellationToken).ConfigureAwait(false);
 
-        return AgentLimits.Read(set, inputs.Runs, inputs.Requests, inputs.Sessions, now);
+        return AgentLimits.Read(set, inputs.Runs, inputs.Requests, inputs.Sessions, now, inputs.Activity);
     }
 
     private async Task<Inputs> InputsAsync(DateTimeOffset now, CancellationToken cancellationToken)
@@ -51,11 +55,13 @@ internal sealed partial class AgentLimitsReader(
         {
             if (_inputs is { } kept && now - kept.ReadAt < InputsFor && now >= kept.ReadAt) return kept;
 
+            var dispatched = await RequestsAsync(cancellationToken).ConfigureAwait(false);
             var read = new Inputs(
                 now,
                 await RunsAsync(cancellationToken).ConfigureAwait(false),
-                await RequestsAsync(cancellationToken).ConfigureAwait(false),
-                await SessionsAsync(cancellationToken).ConfigureAwait(false));
+                dispatched,
+                await SessionsAsync(cancellationToken).ConfigureAwait(false),
+                await ActivityAsync(dispatched, cancellationToken).ConfigureAwait(false));
 
             _inputs = read;
 
@@ -112,11 +118,33 @@ internal sealed partial class AgentLimitsReader(
         }
     }
 
+    /// <summary>The folded activity of the sessions recorded since the oldest request: a
+    /// session's record is amended no earlier than its request was made.</summary>
+    private async Task<IReadOnlyList<AgentSessionActivity>> ActivityAsync(IReadOnlyList<SessionRequest> dispatched, CancellationToken cancellationToken)
+    {
+        if (records is null || dispatched.Count == 0) return [];
+
+        var since = dispatched.Min(request => request.CreatedAt);
+
+        try
+        {
+            var amended = await Task.Run(() => records.AmendedSince(since), cancellationToken).ConfigureAwait(false);
+
+            return [.. amended.Select(record => record.Activity).OfType<AgentSessionActivity>()];
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            RecordsUnreadable(_logger, exception);
+            return [];
+        }
+    }
+
     private sealed record Inputs(
         DateTimeOffset ReadAt,
         IReadOnlyList<DeliveryRun> Runs,
         IReadOnlyList<SessionRequest> Requests,
-        IReadOnlyList<AgentSession> Sessions);
+        IReadOnlyList<AgentSession> Sessions,
+        IReadOnlyList<AgentSessionActivity> Activity);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The delivery runs could not be read; today's spend reads unavailable and no repository pauses.")]
     private static partial void RunsUnreadable(ILogger logger, Exception exception);
@@ -126,6 +154,9 @@ internal sealed partial class AgentLimitsReader(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The sessions could not be read; a session that ended without finishing its run counts no failure.")]
     private static partial void SessionsUnreadable(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The session records could not be read; a session stopped on a usage limit counts as a failure.")]
+    private static partial void RecordsUnreadable(ILogger logger, Exception exception);
 }
 
 /// <summary>The limits of a host that keeps no settings for them: nothing set, nothing spent,

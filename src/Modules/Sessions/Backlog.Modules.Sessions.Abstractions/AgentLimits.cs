@@ -42,7 +42,12 @@ public enum DispatchedSessionOutcome
     Failed,
 
     /// <summary>Its run was cancelled: counts neither way.</summary>
-    Cancelled
+    Cancelled,
+
+    /// <summary>It stopped on a usage limit — the last thing its transcript records is a
+    /// refusal for one — and waits for the limit to reset to be resumed: counts neither way
+    /// and does not reset the count.</summary>
+    StoppedOnALimit
 }
 
 /// <summary>A repository the failure pause holds (local ADR 0080 §5).</summary>
@@ -243,14 +248,21 @@ public static class AgentLimits
     /// What came of the session a dispatcher reported for <paramref name="request"/>: the
     /// latest run that session drove decides — <c>done</c> or <c>parked</c> landed,
     /// <c>blocked</c> failed, <c>cancelled</c> neither — and with no finished run, a session
-    /// that is over failed (it ended without finishing its run) while a live one is undecided.
-    /// A session neither the runs nor the session list knows is undecided.
+    /// that is over failed (it ended without finishing its run) unless it stopped on a usage
+    /// limit, while a live one is undecided. A session neither the runs nor the session list
+    /// knows is undecided.
     /// </summary>
     /// <param name="request">A Started or Linked request with its session id.</param>
     /// <param name="runs">Every run.</param>
     /// <param name="sessions">Every session; a desktop session matches on its desktop id, the
     /// id its dispatcher reports, a herdr agent on its transcript id.</param>
-    public static DispatchedSessionOutcome OutcomeOf(SessionRequest request, IReadOnlyList<DeliveryRun> runs, IReadOnlyList<AgentSession> sessions)
+    /// <param name="activity">What the sessions' transcripts were folded into, matched on the
+    /// transcript id; where it is absent no session reads as stopped on a usage limit.</param>
+    public static DispatchedSessionOutcome OutcomeOf(
+        SessionRequest request,
+        IReadOnlyList<DeliveryRun> runs,
+        IReadOnlyList<AgentSession> sessions,
+        IReadOnlyList<AgentSessionActivity>? activity = null)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(runs);
@@ -281,22 +293,45 @@ public static class AgentLimits
                 return DispatchedSessionOutcome.Cancelled;
         }
 
-        return session?.State == AgentSessionState.Finished
-            ? DispatchedSessionOutcome.Failed
-            : DispatchedSessionOutcome.Undecided;
+        if (session?.State != AgentSessionState.Finished) return DispatchedSessionOutcome.Undecided;
+
+        // A session refused for a usage limit has not failed its work: ADR 0080 §1 resumes it
+        // once the limit resets, so it waits rather than ends.
+        return activity?.Any(folded => ids.Contains(folded.Id) && StoppedOnAUsageLimit(folded)) == true
+            ? DispatchedSessionOutcome.StoppedOnALimit
+            : DispatchedSessionOutcome.Failed;
+    }
+
+    /// <summary>
+    /// Whether the last thing <paramref name="activity"/> records is a refusal for a usage
+    /// limit: it holds one, and no run started and no human turn came after the latest. A
+    /// session resumed after its refusal and then ended is judged by what came after.
+    /// </summary>
+    public static bool StoppedOnAUsageLimit(AgentSessionActivity activity)
+    {
+        ArgumentNullException.ThrowIfNull(activity);
+
+        if (activity.LimitHits.Count == 0) return false;
+
+        var refusedAt = activity.LimitHits.Max(hit => hit.At);
+
+        return activity.Runs.All(run => run.StartedAt <= refusedAt)
+            && activity.HumanTurns.All(turn => turn <= refusedAt);
     }
 
     /// <summary>
     /// The repositories the failure pause holds (local ADR 0080 §5): per repository, the
     /// dispatched requests — Started or Linked, with a session — requested after the person
     /// last resumed it, oldest first; the failures since the last one that landed, an
-    /// undecided or cancelled one passed over; paused at <see cref="FailuresToPause"/>.
+    /// undecided, cancelled or usage-limit-stopped one passed over; paused at
+    /// <see cref="FailuresToPause"/>.
     /// </summary>
     public static IReadOnlyList<PausedRepository> PausedRepositories(
         IEnumerable<SessionRequest> requests,
         IReadOnlyList<DeliveryRun> runs,
         IReadOnlyList<AgentSession> sessions,
-        IReadOnlyDictionary<string, DateTimeOffset> resumedAt)
+        IReadOnlyDictionary<string, DateTimeOffset> resumedAt,
+        IReadOnlyList<AgentSessionActivity>? activity = null)
     {
         ArgumentNullException.ThrowIfNull(requests);
         ArgumentNullException.ThrowIfNull(resumedAt);
@@ -317,7 +352,7 @@ public static class AgentLimits
                 .OrderBy(request => request.CreatedAt)
                 .ThenBy(request => request.Id))
             {
-                switch (OutcomeOf(request, runs, sessions))
+                switch (OutcomeOf(request, runs, sessions, activity))
                 {
                     case DispatchedSessionOutcome.Landed:
                         failures = 0;
@@ -342,13 +377,15 @@ public static class AgentLimits
         return [.. paused.OrderBy(pause => pause.Repository, StringComparer.OrdinalIgnoreCase)];
     }
 
-    /// <summary>The reading over what the stores answered.</summary>
+    /// <summary>The reading over what the stores answered; <paramref name="activity"/> is what
+    /// the sessions' transcripts were folded into, for the usage-limit stops.</summary>
     public static AgentLimitsReading Read(
         AgentLimitSettings settings,
         IReadOnlyList<DeliveryRun> runs,
         IReadOnlyList<SessionRequest> requests,
         IReadOnlyList<AgentSession> sessions,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        IReadOnlyList<AgentSessionActivity>? activity = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(runs);
@@ -359,7 +396,7 @@ public static class AgentLimits
             settings,
             SpentOn(runs, day),
             SpentByEntry(runs),
-            PausedRepositories(requests, runs, sessions, settings.ResumedAt),
+            PausedRepositories(requests, runs, sessions, settings.ResumedAt, activity),
             day);
     }
 
