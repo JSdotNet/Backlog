@@ -33,7 +33,8 @@ followed by a dot — copies the TRX files to `tests/` and writes the items into
 `manifest.json`, one item per chapter, TRX file and outcome — a failure is never folded into a
 pass. A link to a `[Journey]` class — the `e2e` entry devbook derives from a
 `Proved by:` case — is not matched: the trace answers it with the journey's `journey` item, from
-`journey-run`, and the class skips wherever the AppHost cannot start. The links no result answered are printed, one per line; the level each claim is proved at
+`journey-run`; the class's TRX result is a skip where the AppHost cannot start and, from the
+Linux e2e job, the same walk the journey's `run.json` reports part by part. The links no result answered are printed, one per line; the level each claim is proved at
 is its link's, which the trace reads from the chapter.
 
 ## Return

@@ -106,8 +106,9 @@ export function selects(selector, name) {
  * Each chapter's `dotnet` selectors: `[{ claim, selector }]`. An entry in
  * `journeyEntries` is left out: it is the `e2e` entry devbook derives from a
  * journey's `[Journey]` class, which the trace answers with that journey's
- * `journey` item and never with a `test` item, so the class's TRX result —
- * skipped wherever the AppHost cannot start — is not this link's evidence.
+ * `journey` item and never with a `test` item, so the class's TRX result is not
+ * this link's evidence: on the Windows nightly it is a skip, and from the Linux e2e
+ * job it is the same walk the journey's run.json already reports part by part.
  */
 export function dotnetLinks(graph, journeyEntries = new Set()) {
   // A chapter appears in every scope that holds it; its links count once.
