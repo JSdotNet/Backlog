@@ -1261,11 +1261,26 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
     /// fact survive - a pull re-reads the state when it saves it - but the cycle
     /// that acts on it would not run until the next tick, so a person would watch
     /// the button do nothing for five minutes.
+    /// <para>
+    /// Waited for by the pulls rather than by counting cycles. The button's own request
+    /// goes through the thread pool, so on a loaded machine it can land after the
+    /// interrupted cycle has let go of the guard: it then runs a cycle of its own, either
+    /// the one that carries the reset or an ordinary one after it. Counting
+    /// <see cref="TaskSyncWorker.Changed"/> raises misses a cycle that starts between
+    /// another's end and its raise, and an exact count of pulls fails on the extra
+    /// ordinary one. What the reset promises is the order, and that it happens once.
+    /// </para>
     /// </summary>
     [Fact]
     public async Task A_rehydrate_asked_for_during_a_cycle_is_still_carried_out()
     {
+        // Appended on the worker's threads and read on the test's, so under its own lock.
         var cursors = new List<string?>();
+
+        string?[] Pulls()
+        {
+            lock (cursors) return [.. cursors];
+        }
 
         using var fixture = Fixture.Create(
             featureOn: true,
@@ -1280,14 +1295,12 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
                 }
 
                 var query = request.RequestUri!.Query;
-                cursors.Add(query.Contains("since=", StringComparison.Ordinal) ? query : null);
+                lock (cursors) cursors.Add(query.Contains("since=", StringComparison.Ordinal) ? query : null);
 
                 return StubHttpMessageHandler.Json(
                     HttpStatusCode.OK,
                     """{"tasks":[],"since":"cursor-1","hasMore":false}""");
             });
-
-        var cycles = fixture.NextCycles(2);
 
         fixture.Clock.Advance(TaskSyncWorker.FirstCycleDelay);
         await fixture.Gate.Entered.WaitAsync(Fixture.Patience, TestContext.Current.CancellationToken);
@@ -1295,13 +1308,24 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         fixture.Worker.RehydrateFromScratch();
 
         fixture.Gate.Release();
-        await cycles.WaitAsync(Fixture.Patience, TestContext.Current.CancellationToken);
 
-        // Two pulls: the interrupted one carrying the stored cursor, and the one
-        // the reset caused carrying none at all.
-        Assert.Equal(2, cursors.Count);
-        Assert.NotNull(cursors[0]);
-        Assert.Null(cursors[1]);
+        // The clock never reaches the next tick, so a second pull can only be a cycle
+        // the reset started.
+        await Polling.WaitUntilAsync(
+            () => Task.FromResult(Pulls().Length >= 2),
+            () => $"Expected the reset to cause a second pull; saw {Pulls().Length}.",
+            Fixture.Patience);
+
+        var pulls = Pulls();
+
+        // The interrupted pull carried the stored cursor, and the one the reset
+        // caused carried none at all.
+        Assert.NotNull(pulls[0]);
+        Assert.Null(pulls[1]);
+
+        // And it was carried out once: a pull after it, from the button's request
+        // landing late, reads on from where the reset's pull left off.
+        Assert.All(pulls.Skip(2), pull => Assert.NotNull(pull));
     }
 
     /// <summary>The changes a push actually put on the wire, read back through
