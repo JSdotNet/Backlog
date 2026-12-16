@@ -197,7 +197,7 @@ graph TB
       Brain["Backlog.Modules.Brain\n(pickup, To Brain routing)"]
       Sessions["Backlog.Modules.Sessions\n(validation questions, alerts, relay)"]
       DevPc["Backlog.Modules.DevPc\n(tool catalog, refresh policy)"]
-      Factory["Backlog.Modules.Factory\n(factory contract checker,\nversioned configurations, drafts,\nautonomy record, level change,\nsequencer: lanes, gates, stand-in,\nship flow, merge queue)"]
+      Factory["Backlog.Modules.Factory\n(configuration reader and checker,\nlocal drafts,\nautonomy record, level change,\nsequencer: lanes, gates, stand-in,\nship flow, merge queue)"]
     end
 
     subgraph "Background workers"
@@ -211,7 +211,7 @@ graph TB
       DevbookInfra["Modules.Devbook.Adapters\n(devbook database builder,\nfolder readers, Roslyn)"]
       DevbookDb["Modules.Devbook.Contracts.Database\n(devbook database reader)"]
       SyncClient["Modules.Sync.Adapters\n(Sync Client, optional)"]
-      FactoryInfra["Modules.Factory.Adapters\n(factory-configurations and\nfactory-autonomy, factory-runs,\nfactory-ship, factory-merge-queue\nfolders, configuration exchange,\nsequencer MCP tools, ship watch)"]
+      FactoryInfra["Modules.Factory.Adapters\n(factory-configurations (cache, drafts),\nfactory-autonomy, factory-runs,\nfactory-ship, factory-merge-queue\nfolders, autonomy exchange,\nsequencer MCP tools, ship watch)"]
       CaptureInfra["Modules.Capture.Adapters\n(YouTube, Website / Feeds, Import\n→ InboxCaptureDelivery)"]
     end
 
@@ -254,7 +254,7 @@ graph TB
   DevbookInfra -->|builds| DevbookDb
   FactoryInfra -->|implements store port| Factory
   FactoryInfra --> FileSystem
-  FactoryInfra -->|"ceiling, checks, protection\n(default branch)"| GitHubInfra
+  FactoryInfra -->|"factory.json read,\nedit pull requests,\nceiling, checks, protection\n(default branch)"| GitHubInfra
   FactoryInfra -->|"run record, approval\n(IDeliverySurfaceLifecycle),\nship requests (ISessionRequestStore)"| Sessions
   FactoryInfra -->|"ship flow, merge queue: IPullRequests,\nIPullRequestReviewActivity,\nIBranchChecks, IPullRequestReverts"| RepoMgmt
 
@@ -1127,7 +1127,7 @@ Among the service's projects, each Azure SDK is referenced by one: Cosmos by `Ba
   `sync-send` rule and keeps installations with `sync-manage`.
 
 The API head serves sessions, annotations, devbook subject state, knowledge
-events and factory records as one route each: `/api/sync/sessions`, `/api/sync/annotations`,
+events and autonomy records as one route each: `/api/sync/sessions`, `/api/sync/annotations`,
 `/api/sync/devbook-subjects`, `/api/sync/knowledge-events` and
 `/api/sync/factory-configurations`.
 A device pushes a batch with `POST` and pulls the owner's feed from a cursor with
@@ -1138,6 +1138,8 @@ A device pushes a batch with `POST` and pulls the owner's feed from a cursor wit
 It asks again on its next cycle (local ADR 0044 §7). A service whose factory route predates the
 autonomy record refuses that kind as invalid; the desktop holds its autonomy records back under
 their own watermark and sends them once the service is updated (local ADR 0081 §1).
+Since local ADR 0081 §1's 2026-12-16 amendment, `/api/sync/factory-configurations` carries the
+autonomy record alone, because the configuration is committed in the repository.
 
 Captures have no container of their own. A capture is a document kind in the
 `tasks` container, and the module writes it through `ITaskReplica` (local ADR
