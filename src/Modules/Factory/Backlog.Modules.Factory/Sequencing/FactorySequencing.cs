@@ -565,12 +565,14 @@ public sealed class FactorySequencing(
     /// "project manager, under your queue approval". It decides only while the gate is held for it:
     /// once the hold has ended the gate is the person's, and its decision is refused with
     /// <c>sequencer.hold_ended</c>, saying to pass the gate on. It approves only with every check
-    /// of §3 Backlog can know passing — the run's own checks and its pull request's green, no
-    /// protected path or decision record touched, the day's budget and the entry's cap not spent
-    /// — and an approval is refused, saying to pass the gate on, with
-    /// <c>sequencer.checks_not_green</c>, <c>sequencer.protected_path</c>,
+    /// of §3 Backlog can know passing — at Personal Validation the run's own checks and its pull
+    /// request's green; at every gate no protected path or decision record touched, the day's
+    /// budget and the entry's cap not spent — and an approval is refused, saying to pass the gate
+    /// on, with <c>sequencer.checks_not_green</c>, <c>sequencer.protected_path</c>,
     /// <c>sequencer.decision_record</c> or <c>sequencer.limit_reached</c>, or with
-    /// <c>sequencer.unread_fact</c> where one of them cannot be read. A revise or a decline is
+    /// <c>sequencer.unread_fact</c> where one of them cannot be read. Pull request checks still
+    /// running, or no pull request open yet, are <c>sequencer.checks_pending</c>, which the project
+    /// manager may try again within its hold. A revise or a decline is
     /// never held back by them. The provider and model that judged it are recorded with it.
     /// </summary>
     public async Task<JsonObject> DecideGateAsync(string runId, string gate, string decision, string? note, GateDecider decider, CancellationToken cancellationToken = default)
@@ -616,7 +618,13 @@ public sealed class FactorySequencing(
 
             // Read before the lock too — git, GitHub and the run files are slow — and thrown under
             // it, once the gate is known to be undecided and still held for the project manager.
-            if (decision == SequencerSteps.Approve) notPassed = await ApprovalRefusalAsync(asked, cancellationToken).ConfigureAwait(false);
+            if (decision == SequencerSteps.Approve)
+            {
+                // The merge checks are Personal Validation's: an approval or ask gate a lane places
+                // mid-lane stands before any build or pull request, so they would always refuse it.
+                var validation = LaneWalker.GateKind(RequireGate(asked, gate)) == SequencerSteps.PersonalValidation;
+                notPassed = await ApprovalRefusalAsync(asked, validation, cancellationToken).ConfigureAwait(false);
+            }
         }
 
         string? moot = null;
@@ -682,21 +690,35 @@ public sealed class FactorySequencing(
 
     /// <summary>
     /// Why a project manager may not approve <paramref name="run"/>'s gate, or null when every
-    /// check of local ADR 0080 §3 that Backlog can know passes: the run's own merge checks, its
-    /// pull request's checks (ADR 0042), no protected path or decision record in the change, and
+    /// check of local ADR 0080 §3 that Backlog can know passes: at Personal Validation
+    /// (<paramref name="personalValidation"/>) the run's own merge checks and its pull request's
+    /// checks (ADR 0042) — a mid-lane approval stands before either exists — and at every gate no
+    /// protected path or decision record in the change, and
     /// the day's budget and the entry's cap not spent (§4). A fact that cannot be read refuses:
     /// an approval is never given on a guess. The project manager's own protected globs stay its
     /// own to check.
     /// </summary>
-    private async Task<SequencerRefusal?> ApprovalRefusalAsync(SequencerRun run, CancellationToken cancellationToken)
+    private async Task<SequencerRefusal?> ApprovalRefusalAsync(SequencerRun run, bool personalValidation, CancellationToken cancellationToken)
     {
-        var failing = StandIn.FailingChecks(LaneWalker.Flow(LaneWalker.Parse(run.Configuration), run), run.PhaseOutcomes);
-        if (failing.Count > 0) return PassOn("sequencer.checks_not_green", "These checks of the run did not pass: " + string.Join("; ", failing) + ".");
+        if (personalValidation)
+        {
+            var failing = StandIn.FailingChecks(LaneWalker.Flow(LaneWalker.Parse(run.Configuration), run), run.PhaseOutcomes);
+            if (failing.Count > 0) return PassOn("sequencer.checks_not_green", "These checks of the run did not pass: " + string.Join("; ", failing) + ".");
 
-        var request = new FactGateRequest(FactGates.PrChecks, run.RunId, run.Repository, run.Worktree, run.EntryId, ApprovingReview: false);
-        var checks = await BestEffortAsync(() => _facts.ReadAsync(request, cancellationToken)).ConfigureAwait(false);
-        if (checks is null) return PassOn("sequencer.unread_fact", "The pull request's checks could not be read.");
-        if (!checks.Cleared) return PassOn("sequencer.checks_not_green", $"The pull request's checks are not green: {checks.Reason}");
+            var request = new FactGateRequest(FactGates.PrChecks, run.RunId, run.Repository, run.Worktree, run.EntryId, ApprovingReview: false);
+            var checks = await BestEffortAsync(() => _facts.ReadAsync(request, cancellationToken)).ConfigureAwait(false);
+            if (checks is null) return PassOn("sequencer.unread_fact", "The pull request's checks could not be read.");
+
+            if (checks is { Cleared: false, Pending: true })
+            {
+                return new SequencerRefusal(
+                    "sequencer.checks_pending",
+                    $"The pull request's checks have not answered yet — still running, or no pull request is open yet: {checks.Reason} "
+                    + "Try again within the hold; once it ends, pass it on to the person.");
+            }
+
+            if (!checks.Cleared) return PassOn("sequencer.checks_not_green", $"The pull request's checks are not green: {checks.Reason}");
+        }
 
         var changed = await BestEffortAsync(() => workspace.ReadChangedPathsAsync(run.Worktree, run.TargetBranch, cancellationToken)).ConfigureAwait(false);
         if (changed is null) return PassOn("sequencer.unread_fact", "The change set could not be read, so a protected path or a decision record cannot be ruled out.");

@@ -238,6 +238,49 @@ public sealed class ProjectManagerGatesTests
         await AssertPassedOnAsync("sequencer.checks_not_green", "Pull request #12 has a failing check.");
     }
 
+    /// <summary>Checks still running, or no pull request open yet, are not a red check: the refusal
+    /// says so, so the project manager can try again within its hold.</summary>
+    [Theory]
+    [InlineData("Pull request #12's checks are still running.")]
+    [InlineData("No open pull request has the head feature/x yet.")]
+    public async Task The_project_managers_approve_is_refused_as_pending_while_the_pull_requests_checks_have_not_answered(string reason)
+    {
+        await AtValidationWithApprovalAsync();
+        _facts.Facts.Readings[FactGates.PrChecks] = FactReading.Waiting(reason);
+
+        await AssertPassedOnAsync("sequencer.checks_pending", reason);
+        var refusal = await Assert.ThrowsAsync<SequencerRefusal>(() => ApproveAsync(GateDecider.ProjectManager(Repository)));
+        Assert.Contains("Try again within the hold", refusal.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>An approval gate a lane places mid-lane — after Plan, long before the ready check —
+    /// stands before any build or pull request: the merge checks are Personal Validation's, so
+    /// they never hold its approval back.</summary>
+    [Fact]
+    public async Task The_project_managers_approve_on_an_approval_gate_mid_lane_is_not_held_to_the_merge_checks()
+    {
+        await AtPlanApprovalWithApprovalAsync();
+
+        var answer = await _sequencing.DecideGateAsync("run-1", "plan-approval", "approve", "The plan holds.", GateDecider.ProjectManager(Repository), Cancellation);
+
+        Assert.Equal(("approve", "project-manager"), (answer["decision"]!.GetValue<string>(), answer["by"]!.GetValue<string>()));
+        Assert.Empty(_facts.Facts.Asked);
+    }
+
+    /// <summary>Mid-lane, a protected path in the change still sends the approval to the person.</summary>
+    [Fact]
+    public async Task The_project_managers_approve_on_an_approval_gate_mid_lane_is_refused_on_a_protected_path()
+    {
+        await AtPlanApprovalWithApprovalAsync();
+        _workspace.Changed = [".github/workflows/ci.yml"];
+
+        var refusal = await Assert.ThrowsAsync<SequencerRefusal>(() =>
+            _sequencing.DecideGateAsync("run-1", "plan-approval", "approve", null, GateDecider.ProjectManager(Repository), Cancellation));
+
+        Assert.Equal("sequencer.protected_path", refusal.Code);
+        Assert.False(_runs.Find("run-1")!.Decisions.ContainsKey("plan-approval"));
+    }
+
     [Fact]
     public async Task The_project_managers_approve_is_refused_when_the_pull_requests_checks_cannot_be_read()
     {
@@ -367,6 +410,33 @@ public sealed class ProjectManagerGatesTests
         {
             await _sequencing.CompleteStepAsync("run-1", step, outcome, null, null, Cancellation);
         }
+    }
+
+    /// <summary>Stands a create run, which plans, at an approval gate placed right after Plan, with
+    /// the run's own checks unreported and no pull request open, held for a project manager under
+    /// the person's queue approval.</summary>
+    private async Task AtPlanApprovalWithApprovalAsync()
+    {
+        var configuration = JsonNode.Parse(SequencerFixtures.DefaultLanes)!.AsObject();
+        var steps = configuration["lanes"]!["feature"]!["steps"]!.AsObject();
+        steps["plan"]!["next"]!["planned"] = "plan-approval";
+        steps["plan-approval"] = new JsonObject
+        {
+            ["gate"] = new JsonObject { ["kind"] = "approval", ["purpose"] = "approval" },
+            ["next"] = new JsonObject { ["approve"] = "implement", ["revise"] = "scope", ["decline"] = "summary" },
+        };
+        _configurations.Hold(Alias, configuration.ToJsonString());
+        _managers.Ticks[Repository] = Tick;
+        _managers.Approvals["run-1"] = new RunQueueApproval("entry", _time.GetUtcNow());
+        _facts.Facts.Readings[FactGates.PrChecks] = FactReading.Waiting("No open pull request has the head feature/x yet.");
+
+        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, "c1", Entry, Cancellation);
+        await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
+        await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "create", Cancellation);
+        var answer = await _sequencing.CompleteStepAsync("run-1", "plan", "planned", null, null, Cancellation);
+        Assert.Equal("plan-approval", answer["gate"]!["id"]!.GetValue<string>());
+        Assert.True((await WaitAsync("plan-approval"))["pending"]!.GetValue<bool>());
+        _facts.Facts.Asked.Clear();
     }
 
     /// <summary>Stands a feature run at its first gate, made an <c>ask</c>.</summary>

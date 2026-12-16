@@ -270,13 +270,8 @@ public static class AgentLimits
 
         if (string.IsNullOrWhiteSpace(request.SessionId)) return DispatchedSessionOutcome.Undecided;
 
-        var reported = request.SessionId.Trim();
-        var session = sessions.FirstOrDefault(candidate =>
-            string.Equals(candidate.Id, reported, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(candidate.DesktopSessionId, reported, StringComparison.OrdinalIgnoreCase));
-        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { reported };
-
-        if (session is not null) ids.Add(session.Id);
+        var session = SessionOf(request.SessionId.Trim(), sessions);
+        var ids = SessionIdsOf(request, sessions);
 
         var latest = runs
             .Where(run => run.SessionIds.Any(ids.Contains))
@@ -300,6 +295,48 @@ public static class AgentLimits
         return activity?.Any(folded => ids.Contains(folded.Id) && StoppedOnAUsageLimit(folded)) == true
             ? DispatchedSessionOutcome.StoppedOnALimit
             : DispatchedSessionOutcome.Failed;
+    }
+
+    /// <summary>
+    /// The ids <paramref name="request"/>'s session goes by: the id its dispatcher reported and,
+    /// where the session list knows it by its desktop id, its transcript id — the id its runs and
+    /// its folded activity are matched on. Empty for a request with no session.
+    /// </summary>
+    public static IReadOnlySet<string> SessionIdsOf(SessionRequest request, IReadOnlyList<AgentSession> sessions)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(sessions);
+
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (string.IsNullOrWhiteSpace(request.SessionId)) return ids;
+
+        var reported = request.SessionId.Trim();
+        ids.Add(reported);
+        if (SessionOf(reported, sessions) is { } session) ids.Add(session.Id);
+
+        return ids;
+    }
+
+    private static AgentSession? SessionOf(string reported, IReadOnlyList<AgentSession> sessions) =>
+        sessions.FirstOrDefault(candidate =>
+            string.Equals(candidate.Id, reported, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(candidate.DesktopSessionId, reported, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// The requests the failure pause counts (local ADR 0080 §5): dispatched — Started or
+    /// Linked, with a session — after the person last resumed their repository.
+    /// </summary>
+    public static IEnumerable<SessionRequest> CountedTowardThePause(
+        IEnumerable<SessionRequest> requests,
+        IReadOnlyDictionary<string, DateTimeOffset> resumedAt)
+    {
+        ArgumentNullException.ThrowIfNull(requests);
+        ArgumentNullException.ThrowIfNull(resumedAt);
+
+        return requests
+            .Where(request => request.State is SessionRequestState.Started or SessionRequestState.Linked)
+            .Where(request => !string.IsNullOrWhiteSpace(request.SessionId))
+            .Where(request => ResumedAtOf(resumedAt, request.Repository.Trim()) is not { } resumed || request.CreatedAt > resumed);
     }
 
     /// <summary>
@@ -338,17 +375,13 @@ public static class AgentLimits
 
         var paused = new List<PausedRepository>();
 
-        foreach (var repository in requests
-            .Where(request => request.State is SessionRequestState.Started or SessionRequestState.Linked)
-            .Where(request => !string.IsNullOrWhiteSpace(request.SessionId))
+        foreach (var repository in CountedTowardThePause(requests, resumedAt)
             .GroupBy(request => request.Repository.Trim(), StringComparer.OrdinalIgnoreCase))
         {
-            var resumed = ResumedAtOf(resumedAt, repository.Key);
             var failures = 0;
             DateTimeOffset? since = null;
 
             foreach (var request in repository
-                .Where(request => resumed is null || request.CreatedAt > resumed)
                 .OrderBy(request => request.CreatedAt)
                 .ThenBy(request => request.Id))
             {

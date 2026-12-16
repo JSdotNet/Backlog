@@ -297,6 +297,50 @@ public sealed class AgentLimitsTests
         Assert.Empty((await reader.ReadAsync(Ct)).Paused);
     }
 
+    /// <summary>A linked session was started before the request linked it, so its record may
+    /// have been last written before that request was made: its usage-limit stop still reads.</summary>
+    [Fact]
+    public async Task The_reader_reads_a_linked_sessions_usage_limit_stop_recorded_before_its_request()
+    {
+        var clock = new FakeTimeProvider(Noon.AddHours(1));
+        var requests = new InMemorySessionRequestStore(clock);
+        var sessions = new List<AgentSession>();
+        var records = new List<AgentSessionRecord>();
+
+        for (var i = 0; i < AgentLimits.FailuresToPause; i++)
+        {
+            requests.Add(Started($"transcript-{i}", Noon.AddMinutes(i)) with { State = SessionRequestState.Linked });
+            var session = StubSessionSource.Claude($"transcript-{i}", null, state: AgentSessionState.Finished);
+            sessions.Add(session);
+            records.Add(new AgentSessionRecord(session, StoppedOnALimit($"transcript-{i}", Noon.AddHours(-2)), Noon.AddHours(-2)));
+        }
+
+        var reader = new AgentLimitsReader(
+            new InMemoryAgentLimitStore(clock), null, requests, new StubSessionSource(sessions), new HeldRecords(records), clock);
+
+        Assert.Empty((await reader.ReadAsync(Ct)).Paused);
+    }
+
+    /// <summary>Only the sessions of requests dispatched after the person last resumed the
+    /// repository count toward its pause, so only their records are read.</summary>
+    [Fact]
+    public async Task The_reader_reads_the_records_of_only_the_sessions_dispatched_since_the_last_resume()
+    {
+        var clock = new FakeTimeProvider(Noon.AddHours(-1));
+        var store = new InMemoryAgentLimitStore(clock);
+        var requests = new InMemorySessionRequestStore(clock);
+        requests.Add(Started("before-resume", Noon.AddHours(-3)));
+        await store.ResumeRepositoryAsync(Repo, Ct);
+        clock.Advance(TimeSpan.FromHours(2));
+        requests.Add(Started("after-resume", Noon));
+        var held = new HeldRecords([]);
+        var reader = new AgentLimitsReader(store, null, requests, new StubSessionSource(), held, clock);
+
+        await reader.ReadAsync(Ct);
+
+        Assert.Equal(["after-resume"], held.AskedFor);
+    }
+
     // --- Helpers -----------------------------------------------------------------------------
 
     private static AgentLimitSettings Settings(long? budget = null, long? cap = null, bool killSwitch = false) =>
@@ -372,9 +416,21 @@ public sealed class AgentLimitsTests
         };
 
     // Differs from SessionRecordsTests.MemoryStore: holds what it is given and saves nothing.
+    // Skips by write time as the disk store does, and keeps the session ids it was asked for.
     private sealed class HeldRecords(IReadOnlyList<AgentSessionRecord> held) : IAgentSessionRecordStore
     {
+        public IReadOnlyList<string>? AskedFor { get; private set; }
+
         public IReadOnlyList<AgentSessionRecord> All() => held;
+
+        public IReadOnlyList<AgentSessionRecord> AmendedSince(DateTimeOffset from) => [.. held.Where(record => record.RecordedAt >= from)];
+
+        public IReadOnlyList<AgentSessionRecord> OfSessions(IReadOnlyCollection<string> sessionIds)
+        {
+            AskedFor = [.. sessionIds.Order(StringComparer.Ordinal)];
+
+            return [.. held.Where(record => sessionIds.Contains(record.Session.Id, StringComparer.OrdinalIgnoreCase))];
+        }
 
         public SessionRecordUpdate Save(IReadOnlyList<AgentSessionRecord> readings) => throw new NotSupportedException();
     }

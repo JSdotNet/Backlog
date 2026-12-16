@@ -35,10 +35,17 @@ public sealed record FactGateRequest(
     bool ApprovingReview);
 
 /// <summary>One reading of a fact: whether it cleared, and in words what holds it or why it cleared.</summary>
-public sealed record FactReading(bool Cleared, string Reason)
+/// <param name="Cleared">Whether the fact cleared.</param>
+/// <param name="Reason">What holds it, or why it cleared.</param>
+/// <param name="Pending">Whether what holds it has not answered yet — checks still running, or no
+/// pull request open yet — rather than answered no. A fact gate holds either way.</param>
+public sealed record FactReading(bool Cleared, string Reason, bool Pending = false)
 {
     /// <summary>The fact holds the run, for <paramref name="reason"/>.</summary>
     public static FactReading Holds(string reason) => new(false, reason);
+
+    /// <summary>The fact holds the run while it has not answered yet, for <paramref name="reason"/>.</summary>
+    public static FactReading Waiting(string reason) => new(false, reason, Pending: true);
 
     /// <summary>The fact cleared, for <paramref name="reason"/>.</summary>
     public static FactReading Clear(string reason) => new(true, reason);

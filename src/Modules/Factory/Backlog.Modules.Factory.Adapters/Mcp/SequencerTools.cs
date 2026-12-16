@@ -163,10 +163,13 @@ public sealed class SequencerTools(FactorySequencing sequencing, SequencerReposi
         + "and only while the gate is held for it — once that hold has ended the gate is the person's, and the "
         + "decision is refused (sequencer.hold_ended): pass the gate on to the person instead. A project manager "
         + "approves only with every check Backlog can know passing; otherwise approve is refused, saying to pass the "
-        + "gate on to the person: the run's own checks or its pull request's not green (sequencer.checks_not_green), "
+        + "gate on to the person: at Personal Validation, the run's own checks or its pull request's not green "
+        + "(sequencer.checks_not_green) — a mid-lane approval or ask is not held to them; at any gate, "
         + "a protected path touched (sequencer.protected_path), a decision record or devbook chapter touched "
         + "(sequencer.decision_record), the day's token budget or the entry's cap spent (sequencer.limit_reached), "
-        + "or one of these unreadable (sequencer.unread_fact). Revise and decline are never refused for them.")]
+        + "or one of these unreadable (sequencer.unread_fact). Pull request checks still running, or no pull "
+        + "request open yet, refuse it as sequencer.checks_pending: try again within the hold, and pass the gate on "
+        + "to the person once it ends. Revise and decline are never refused for them.")]
     public Task<JsonObject> DecideGateAsync(
         [Description("The run id start_run answered with.")]
         string runId,
