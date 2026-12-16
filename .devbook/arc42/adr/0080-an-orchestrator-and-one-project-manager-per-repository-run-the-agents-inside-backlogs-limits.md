@@ -7,10 +7,11 @@ related: [".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager
 
 Two kinds of long-running agent run the sessions on this machine, and only the person queues
 work, by a click. The **orchestrator** is the dispatcher of ADR 0038: it starts what was queued,
-routes what crosses repositories, tidies up after finished work and reports across them. Each
+claims what each session needs, routes what crosses repositories and reports across them. Each
 repository has one **project manager**: it answers its own sessions' questions first, watches and
 steers them, approves a step's gate inside work the person queued when every check passes, reviews
-the repository's pull requests and moves merged entries to Done. It plans and queues nothing.
+the repository's pull requests, moves merged entries to Done and releases what its finished
+sessions used. It plans and queues nothing.
 Backlog holds the limits every start is checked against: a daily token budget, a per-item cap, a
 repository paused after three failed sessions in a row, and one kill switch. Each agent and
 session runs under the Claude account the person set for it or its repository, never one picked
@@ -47,7 +48,9 @@ Amended 2026-12-15, proposed, by the flow-spec run `run-mxote9tz-xlg38h`, the `a
 of the `orchestrator-pm-roles` plan, run unattended ([History](#history)): the project manager
 plans and queues nothing; it checks in, watches, steers, follows up, reviews pull requests, closes
 merged entries, keeps a digest and approves a step's gate inside work the person queued (§2–§3);
-the orchestrator gains a `plans` limit and its housekeeping (§1, §4). None of the amendment is
+the orchestrator gains a `plans` limit and its housekeeping (§1, §4). Amended again the same day:
+releasing a finished session's resources moved from the orchestrator to the project manager (§1,
+§2), not yet built — the orchestrator's Clean up step still releases them. None of the amendment is
 built: the `project-manager` skill described above still queues and leaves every gate to the
 person, and the orchestrator has no `plans` limit, resume, cleanup or red-branch hold.
 
@@ -102,10 +105,10 @@ flowchart LR
   SB[Sessions in B]
   Person -- queue request --> Backlog
   Orch -- claim, check limits --> Backlog
-  Orch -- start, resume, clean up --> SA
-  Orch -- start, resume, clean up --> SB
-  PMA -- steer, answer, approve gate --> SA
-  PMB -- steer, answer, approve gate --> SB
+  Orch -- start, claim, resume --> SA
+  Orch -- start, claim, resume --> SB
+  PMA -- steer, answer, approve gate, release --> SA
+  PMB -- steer, answer, approve gate, release --> SB
   SA -- question, gate --> PMA
   SB -- question, gate --> PMB
   PMA -- verdict, merge order, digest --> Backlog
@@ -136,10 +139,11 @@ pull requests. It adds three duties:
   - **A long-idle session is flagged** where no project manager has checked in for its repository:
     one with no transcript activity for 30 minutes reaches the person as a notification. Where
     one has, watching progress is the project manager's (§2).
-  - **Finished work is cleaned up.** Once an entry's pull request merged or closed, it removes that
-    work's worktree and tab, the Docker containers, volumes and networks labelled with that
-    worktree or started under its compose project — Aspire `--isolated` runs included — and its
-    devcontainer. It removes only what that worktree owns, and never runs `docker system prune`.
+  - **A session's resources are claimed at its start.** It creates the session's worktree and
+    tab and hands the session its worktree, so every container, volume and network and the
+    devcontainer the session starts — Aspire `--isolated` runs included — carries the label
+    `backlog.worktree=<path>`. It releases none of them: that is the repository's project
+    manager's (§2).
 - **Reporting.** It reports across projects: what started, what was held and why, what failed and
   what paused, read from Backlog. It warns early when the day's spend rate would reach the daily
   budget (§4) before the day ends.
@@ -178,7 +182,15 @@ person queues, by a click, and it starts no session. Each tick it:
    proposes a merge order. A verdict only advises: it approves, marks ready, merges and posts to
    GitHub nothing.
 8. **Moves** its repository's entries whose pull request merged to Done.
-9. **Records** each answer, steer and gate decision, with the line of the entry, plan or chapter
+9. **Releases** what its repository's finished sessions used, once a session's pull request merged
+   or closed and its tab ended: the worktree, freeing its disk, the tab, the Docker containers,
+   volumes and networks labelled with that worktree — `docker compose down -v` where every
+   container of the compose project carries the label, removed one by one otherwise — and the
+   devcontainer. It skips a worktree with uncommitted changes and says so, releases nothing of
+   another repository's, and never runs `docker system prune`. Where no project manager has
+   checked in for a repository, nothing of it is released: the worktree, its disk, its tab and its
+   labelled resources stay until one runs.
+10. **Records** each answer, steer and gate decision, with the line of the entry, plan or chapter
    that settled it, in a digest the person reads.
 
 No spot-check samples its answers or approvals: the digest is their record.
@@ -186,7 +198,8 @@ No spot-check samples its answers or approvals: the digest is their record.
 It holds a grant of its own (ADR 0058 §3), bound to its repository: the read tools,
 `list_needs_you`, `list_sessions`, `answer_question`, `decide_gate` and `transition`, for its
 repository's entries, sessions and gates and nothing of another repository's. It holds no
-`start_session`.
+`start_session`. Releasing needs no grant: it runs on this machine through `git worktree remove`,
+herdr's tab close and the Docker CLI, for its own repository's worktrees alone.
 
 ### 3. A question or a gate goes to the project manager first
 
@@ -393,6 +406,9 @@ Negative:
 - **A spot-check of the project manager's approvals.** Each approval rests on checks the digest
   records with the line that settled it; a sampled re-check asks the person again for work their
   queueing approved.
+- **The orchestrator releases a finished session's resources.** It knows no repository's review,
+  so it cannot tell finished work from work set aside; the repository's project manager, which
+  closes merged entries, can, and one repository's release then never touches another's.
 - **The orchestrator watches progress.** It knows no repository's plan, so it cannot tell stuck
   from slow; it flags only an idle session where no project manager runs.
 - **`docker system prune` after merged work.** It removes every unused container, volume and
@@ -416,6 +432,7 @@ Negative:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-16 | §1 and §2 amended: the orchestrator claims a session's worktree, tab and Docker label at its start and releases nothing; the repository's project manager releases a finished session's worktree and its disk, tab, labelled Docker containers, volumes and networks and devcontainer, skipping a worktree with uncommitted changes, never with `docker system prune` and never another repository's. With no project manager checked in, nothing of that repository is released. The orchestrator releasing them is rejected. Not yet built. | The plan's final check (`orchestrator-pm-roles`): the person wants the owner of the work, which closes merged entries, to release what it used; the orchestrator's Clean up step released it across every repository. |
 | 2026-12-15 | §3 closed in the app: a project manager's `decide_gate` once the gate's hold has ended — or when none was set — is refused with `sequencer.hold_ended`, and its `answer_question` on a question Backlog no longer holds for it, due or published to the person, with `relay.hold_ended`; each refusal says to pass it on, and the `project-manager` skill routes a question no longer held to the person. The queue approval is tied to the request the run was started from: the request whose started session is one of the run's sessions, or a plan request whose session the session inventory reads as not finished, queued no later than the run started. The entry-id match is gone. | Plan `orchestrator-pm-roles`, item `pm-first-routing-findings`: two review findings pull request #2550 left open — the first answer wins, so a late project manager raced the person; and an old request approved a later run of the same entry. |
 | 2026-12-15 | Proposed, §1–§6 amended: the project manager plans and queues nothing — only the person queues, by a click — and reads goals and arc42 chapters 1, 2 and 10 only to answer. It checks in under a loop kind of its own, watches its sessions (30 minutes without transcript activity is stalled, configurable) and steers a stuck one with `hc send` to its own repository's sessions only, never answering a gate, stopping a session or changing a brief; it follows a blocked session up with a retry, split or drop for the person, reviews its repository's pull requests with a verdict note and a merge order, moves merged entries to Done and keeps a digest of each answer, steer and gate decision. Its own grant, bound to its repository: the read tools, `list_needs_you`, `list_sessions`, `answer_question`, `decide_gate` and `transition`, no `start_session`. §3: questions and gates go to a checked-in project manager first for one tick; queueing a plan or entry approves it, and inside it the project manager approves a step's gate when every check passes, recorded as delegated, in a fresh context on a configurable provider and model, with no spot-check; everything else goes to the person. §1 and §4: a `plans` limit beside `sessions` (10 and 2 by default), a plan's child sessions counting toward `sessions`; the orchestrator puts a red default branch first, resumes a session stopped on a usage limit, flags an idle session where no project manager runs, warns early about the budget and cleans up what merged or closed work's worktree owns, never with `docker system prune`. §5 drops the project manager's queueing. The ADR 0038 §1 amendment is withdrawn; autonomy levels point at ADR 0081. The table now reads newest first. | Plan `orchestrator-pm-roles`, item `amend-adrs`: the person wants to decide what runs, have the project manager keep its sessions on track and pass a step's gate inside work they approved; nobody watched a session's progress, the open pull requests a merge left behind, or the worktrees and containers of merged work. |
 | 2026-12-09 | §7 added and built in `backlog-herdr`: Claude accounts in `agent-settings.json`, one per long-running agent and per repository, falling back to the profile's and then Default; the orchestrator, project manager and `execute-plan` start under the repository's account, then the entry or plan session's; the New session Account chip; the launcher's `--config-dir` and `--default-account`. Choosing by remaining limits rejected. | herdr gained multiple Claude accounts (pull request #2420), and `devbook:verify-change` reported this record code-ahead. |
