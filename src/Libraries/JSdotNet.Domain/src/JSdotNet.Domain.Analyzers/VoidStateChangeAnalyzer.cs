@@ -21,6 +21,12 @@ namespace JSdotNet.Domain.Analyzers;
 /// method returning <c>Result&lt;TSelf&gt;</c> is the transition the rule expects; one returning
 /// <c>void</c> throws the new version away and is reported.
 /// </para>
+/// <para>
+/// Whatever a member returns, a new version it builds and discards — a <c>with</c> on the
+/// instance or a <c>Raise</c> left as a statement or assigned to <c>_</c> — is reported where it is
+/// built, since the aggregate stays as it was. A public <c>void</c> method the rule above already
+/// reports is not reported a second time.
+/// </para>
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class VoidStateChangeAnalyzer : DiagnosticAnalyzer
@@ -32,7 +38,7 @@ public sealed class VoidStateChangeAnalyzer : DiagnosticAnalyzer
         "TryDequeue", "Sort", "Reverse", "UnionWith", "ExceptWith", "IntersectWith", "SymmetricExceptWith");
 
     /// <inheritdoc />
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Descriptors.VoidStateChange];
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Descriptors.VoidStateChange, Descriptors.DiscardedVersion];
 
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
@@ -89,9 +95,15 @@ public sealed class VoidStateChangeAnalyzer : DiagnosticAnalyzer
 
         var changesState = false;
         var calls = new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
+        var discarded = new List<Location>();
         foreach (var operation in context.OperationBlocks.SelectMany(block => block.DescendantsAndSelf()))
         {
             changesState |= ChangesState(operation, known);
+            if (IsNewVersion(operation, known.ImmutableAggregateRoot) && IsDiscarded(operation))
+            {
+                discarded.Add(operation.Syntax.GetLocation());
+            }
+
             if (operation is IInvocationOperation { Instance: IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ContainingTypeInstance } } call)
             {
                 calls.Add(call.TargetMethod.OriginalDefinition);
@@ -100,13 +112,17 @@ public sealed class VoidStateChangeAnalyzer : DiagnosticAnalyzer
 
         methods.AddOrUpdate(
             method.OriginalDefinition,
-            _ => new MethodFacts(changesState, calls),
-            (_, earlier) => new MethodFacts(earlier.ChangesState || changesState, [.. earlier.Calls, .. calls]));
+            _ => new MethodFacts(changesState, calls, discarded),
+            (_, earlier) => new MethodFacts(
+                earlier.ChangesState || changesState,
+                [.. earlier.Calls, .. calls],
+                [.. earlier.Discarded, .. discarded]));
     }
 
     private static void Report(SymbolAnalysisContext context, ConcurrentDictionary<IMethodSymbol, MethodFacts> methods)
     {
         var type = (INamedTypeSymbol)context.Symbol;
+        var reported = new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
         foreach (var method in type.GetMembers().OfType<IMethodSymbol>())
         {
             if (method is { MethodKind: MethodKind.Ordinary, DeclaredAccessibility: Accessibility.Public, IsStatic: false, ReturnsVoid: true }
@@ -114,11 +130,31 @@ public sealed class VoidStateChangeAnalyzer : DiagnosticAnalyzer
                 && !ImplementsAnInterfaceMember(type, method)
                 && ChangesState(method, methods, new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default)))
             {
+                reported.Add(method.OriginalDefinition);
                 context.ReportDiagnostic(Diagnostic.Create(
                     Descriptors.VoidStateChange,
                     method.Locations.FirstOrDefault(),
                     method.Name,
                     type.Name));
+            }
+        }
+
+        // The blocks gathered under this type include the members of types nested in it; each of
+        // those answers for its own discards, or none when it is no aggregate.
+        foreach (var entry in methods)
+        {
+            if (reported.Contains(entry.Key) || !SymbolEqualityComparer.Default.Equals(entry.Key.ContainingType, type))
+            {
+                continue;
+            }
+
+            foreach (var location in entry.Value.Discarded)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(
+                    Descriptors.DiscardedVersion,
+                    location,
+                    entry.Key.AssociatedSymbol?.Name ?? entry.Key.Name,
+                    type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
             }
         }
     }
@@ -149,6 +185,38 @@ public sealed class VoidStateChangeAnalyzer : DiagnosticAnalyzer
             _ => false,
         };
 
+    // A new version of an immutable aggregate: a with on the instance, or Raise on the instance or
+    // on such a version, as (this with { ... }).Raise(e).
+    private static bool IsNewVersion(IOperation? operation, INamedTypeSymbol? immutableAggregateRoot) =>
+        operation switch
+        {
+            IWithOperation copy => IsTheInstance(copy.Operand),
+            IInvocationOperation invocation =>
+                IsRaise(invocation, immutableAggregateRoot)
+                && (IsTheInstance(invocation.Instance) || IsNewVersion(Unconverted(invocation.Instance), immutableAggregateRoot)),
+            _ => false,
+        };
+
+    // Left as a statement, or assigned to the discard: _ = this with { ... };
+    private static bool IsDiscarded(IOperation operation)
+    {
+        var child = operation;
+        var parent = operation.Parent;
+        while (parent is IConversionOperation { IsImplicit: true })
+        {
+            child = parent;
+            parent = parent.Parent;
+        }
+
+        return parent is IExpressionStatementOperation
+            || (parent is ISimpleAssignmentOperation { Target: IDiscardOperation } discard
+                && discard.Value == child
+                && discard.Parent is IExpressionStatementOperation);
+    }
+
+    private static IOperation? Unconverted(IOperation? operation) =>
+        operation is IConversionOperation { IsImplicit: true } conversion ? conversion.Operand : operation;
+
     private static bool AnyInstanceMember(IOperation target) =>
         target is ITupleOperation tuple ? tuple.Elements.Any(AnyInstanceMember) : IsInstanceMember(target);
 
@@ -159,14 +227,15 @@ public sealed class VoidStateChangeAnalyzer : DiagnosticAnalyzer
         && (IsTheInstance(instance) || IsInstanceMember(instance));
 
     private static bool IsTheInstance(IOperation? operation) =>
-        (operation is IConversionOperation { IsImplicit: true } conversion ? conversion.Operand : operation)
-            is IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ContainingTypeInstance };
+        Unconverted(operation) is IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ContainingTypeInstance };
 
     private static bool RaisesAnEvent(IInvocationOperation invocation, INamedTypeSymbol? aggregateRoot) =>
+        IsRaise(invocation, aggregateRoot) && IsTheInstance(invocation.Instance);
+
+    private static bool IsRaise(IInvocationOperation invocation, INamedTypeSymbol? aggregateRoot) =>
         aggregateRoot is not null
         && invocation.TargetMethod.Name == "Raise"
-        && SymbolEqualityComparer.Default.Equals(invocation.TargetMethod.ContainingType.OriginalDefinition, aggregateRoot)
-        && IsTheInstance(invocation.Instance);
+        && SymbolEqualityComparer.Default.Equals(invocation.TargetMethod.ContainingType.OriginalDefinition, aggregateRoot);
 
     // Effect.Apply(this, argument, static (entity, value) => entity.X = value): the change runs on
     // a lambda parameter, so it is the instance handed to Apply that marks the state change.
@@ -204,10 +273,13 @@ public sealed class VoidStateChangeAnalyzer : DiagnosticAnalyzer
         public ImmutableArray<INamedTypeSymbol> Collections { get; } = collections;
     }
 
-    private sealed class MethodFacts(bool changesState, IReadOnlyCollection<IMethodSymbol> calls)
+    private sealed class MethodFacts(bool changesState, IReadOnlyCollection<IMethodSymbol> calls, IReadOnlyCollection<Location> discarded)
     {
         public bool ChangesState { get; } = changesState;
 
         public IReadOnlyCollection<IMethodSymbol> Calls { get; } = calls;
+
+        /// <summary>Where the method builds a new version of an immutable aggregate and throws it away.</summary>
+        public IReadOnlyCollection<Location> Discarded { get; } = discarded;
     }
 }

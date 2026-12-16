@@ -12,3 +12,4 @@ JSDOM004 | Design | Error | ImmutabilityAnalyzer, an immutable aggregate has no 
 JSDOM005 | Design | Error | ImmutabilityAnalyzer, an immutable aggregate has no public or protected init accessor
 JSDOM006 | Design | Error | ImmutabilityAnalyzer, an immutable aggregate's fields are readonly
 JSDOM007 | Design | Error | ImmutabilityAnalyzer, an immutable aggregate holds no mutable collection
+JSDOM008 | Design | Error | IdentityEqualityAnalyzer, an immutable aggregate is equal by its Id

@@ -38,6 +38,16 @@ internal static class Descriptors
         isEnabledByDefault: true,
         description: "Every state change of an entity or aggregate is a method named for the business intent that checks its rules and returns a Result whose error is coded by the rule id.");
 
+    /// <summary>JSDOM002, on a new version of an immutable aggregate that is built and thrown away.</summary>
+    public static readonly DiagnosticDescriptor DiscardedVersion = new(
+        id: "JSDOM002",
+        title: "An entity's state change returns a Result",
+        messageFormat: "'{0}' builds a new version of '{1}' and throws it away; return it as Result<{1}>, or drop the change",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "An immutable aggregate's state change is the new version its behaviour returns. A 'with' copy or a Raise whose result is discarded leaves the aggregate as it was, whatever the method returns.");
+
     /// <summary>JSDOM003, on a throw in an entity or aggregate of anything but an argument guard.</summary>
     public static readonly DiagnosticDescriptor NonArgumentThrow = new(
         id: "JSDOM003",
@@ -87,4 +97,14 @@ internal static class Descriptors
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "A list, dictionary, set or array the aggregate holds can be changed through any reference to it, so every version sharing it changes together.");
+
+    /// <summary>JSDOM008, on an immutable aggregate with state of its own that leaves record equality field by field.</summary>
+    public static readonly DiagnosticDescriptor FieldWiseEquality = new(
+        id: "JSDOM008",
+        title: "An immutable aggregate is equal by its Id",
+        messageFormat: "'{0}' holds state of its own, so C# compares it field by field; declare {1}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "Two versions of one aggregate are the same aggregate. C# writes a field-by-field Equals and GetHashCode into every record that declares neither, on top of the base's comparison of type and Id, so a subtype with state of its own declares both, handing on to the base.");
 }
