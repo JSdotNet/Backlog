@@ -6,18 +6,22 @@ namespace Backlog.ArchitectureTests;
 /// <summary>
 /// What the Aspire app model registers, read as text.
 ///
-/// <para>No test project references <c>src/Aspire/Backlog.Aspire.AppHost</c> and
-/// none can: the AppHost is an executable whose whole behavior is a side effect of
-/// <c>builder.Build().Run()</c>, and referencing it would pull the Aspire hosting
-/// SDK into a plain test assembly. So the rules that matter about the app model —
+/// <para>No test tests the AppHost project itself: nothing asserts on its types or
+/// annotations, and below the black-box levels nothing references
+/// <c>src/Aspire/Backlog.Aspire.AppHost</c> (<c>.agents/rules/testing.md</c>). A
+/// closed-box test may start it — <c>tests/Backlog.Aspire.EndToEndTests</c> through
+/// <c>Aspire.Hosting.Testing</c>'s <c>DistributedApplicationTestingBuilder</c>,
+/// <c>tests/Backlog.EndToEndTests</c> through the Aspire CLI — and observe what the
+/// running app does. So the rules that matter about the app model as written —
 /// which resources exist, which of them may start by themselves, and what the
 /// documentation claims about the host — are asserted the way
 /// <see cref="ProcessLaunchTests"/> asserts its rule: by reading the source.</para>
 ///
-/// <para>A source scan cannot prove the app model <em>runs</em>; that still takes
-/// starting the AppHost. What it can do is stop the two failures a green build and
-/// a green suite both miss: a resource quietly gaining an automatic start it must
-/// not have, and prose that goes on describing the host the way it used to be.</para>
+/// <para>A source scan cannot prove the app model <em>runs</em>; that takes a
+/// closed-box test starting the AppHost. What it can do is stop the two failures a
+/// green build and a green suite both miss: a resource quietly gaining an automatic
+/// start it must not have, and prose that goes on describing the host the way it
+/// used to be.</para>
 /// </summary>
 public class AspireAppModelTests
 {

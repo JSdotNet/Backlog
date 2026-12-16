@@ -201,6 +201,7 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/Harness/Backlog.Mobile.WebHarness` | **Test harness, not shipped** — Blazor Server host of `Backlog.Mobile.UI` at phone width |
 | `src/Harness/Backlog.UI.Storybook` | **Test harness, not shipped** — the shared control library rendered on its own, with each page's governing `.devbook/design` rule beside it |
 | `tests/Backlog.SharedKernel.UnitTests` | Unit tests for the shared kernel — the shared paths, the JSON file store, the Markdown preview, the surface catalog and the wire tokens |
+| `tests/Backlog.Aspire.EndToEndTests` | Closed-box tests that start the AppHost through `Aspire.Hosting.Testing` and observe it from outside — the worktree label on its containers; skipped unless `BACKLOG_E2E=1` |
 | `tests/Backlog.Aspire.ServiceDefaults.UnitTests` | Unit tests for the service defaults — how a clone, a worktree and a detached head are told apart |
 | `tests/Backlog.HostComposition.UnitTests` | Unit tests for how the hosts compose — the MCP server, the MCP and telemetry endpoint gates, and the web harness host |
 | `tests/Backlog.Modules.Inbox.UnitTests` | Unit tests for the Inbox module — the item and organizer aggregates, capture and intake, attachments, triage, and routing to the backlog |
@@ -420,6 +421,10 @@ skip unless `BACKLOG_E2E=1`. With Docker running and this worktree's AppHost sto
 $env:BACKLOG_E2E = '1'
 dotnet test --project tests\Backlog.EndToEndTests
 ```
+
+`tests/Backlog.Aspire.EndToEndTests` starts the AppHost through `Aspire.Hosting.Testing` instead,
+behind the same `BACKLOG_E2E=1`, and reads what it started from outside — the Docker CLI — never
+the AppHost's own types; it removes the persistent containers it started.
 
 [`tests/Backlog.EndToEndTests/README.md`](tests/Backlog.EndToEndTests/README.md) covers:
 

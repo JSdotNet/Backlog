@@ -9,8 +9,8 @@ namespace Backlog.EndToEndTests;
 /// <summary>
 /// This worktree's AppHost, reached through the Aspire CLI.
 ///
-/// <para>No test project may reference the AppHost (see <c>AspireAppModelTests</c>),
-/// so the suite drives it from outside, as org ADR 0010 Testing
+/// <para>The suite drives the AppHost from outside and asserts nothing about its own
+/// types (<c>AspireAppModelTests</c>, <c>.agents/rules/testing.md</c>), as org ADR 0010 Testing
 /// (<c>JSdotNet/app-defaults</c>, <c>defaults/arc42/adr/0010-testing.md</c>) says an E2E suite does:
 /// <see cref="E2EAppHost"/> runs <c>aspire start --isolated</c> detached before the
 /// first test and <c>aspire stop</c> after the last. What the CLI gives a test is
