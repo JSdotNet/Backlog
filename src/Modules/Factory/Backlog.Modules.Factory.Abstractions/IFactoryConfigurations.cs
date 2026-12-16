@@ -41,4 +41,12 @@ public interface IFactoryConfigurations
     /// becomes the draft instead. The person merges the pull request.
     /// </summary>
     Task<FactoryExportResult> ExportAsync(string repositoryAlias, string by, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Discards the draft this device keeps for the repository, on the person's word, and reads
+    /// again: the map then draws the pending pull request's configuration, or the committed one.
+    /// The pending pull request and the export record are left as they are; a repository with no
+    /// draft changes nothing.
+    /// </summary>
+    Task<FactoryConfigurationRead> DiscardDraftAsync(string repositoryAlias, CancellationToken cancellationToken = default);
 }

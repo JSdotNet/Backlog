@@ -72,6 +72,11 @@
     padding-left: var(--spacing-lg);
 }
 
+/* Discard draft, under the problems it would throw away. */
+.factory-discard {
+    margin: 0 0 var(--spacing-sm);
+}
+
 .factory-pane__body {
     display: flex;
     flex-wrap: wrap;

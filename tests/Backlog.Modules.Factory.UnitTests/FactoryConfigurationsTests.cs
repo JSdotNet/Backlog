@@ -391,6 +391,52 @@ public sealed class FactoryConfigurationsTests
         Assert.NotEqual(first, second);
     }
 
+    // ------------------------------------------------ discarding the draft
+
+    [Fact]
+    public async Task Discarding_the_draft_draws_the_committed_configuration_again()
+    {
+        _files.Commit(Repository, Edited());
+        await _configurations.SaveAsync(Repository, Invalid(), "Pat", Cancellation);
+
+        var discarded = await _configurations.DiscardDraftAsync(Repository, Cancellation);
+
+        Assert.Null(discarded.Draft);
+        Assert.Equal(Edited(), discarded.Configuration);
+        Assert.Null((await _configurations.ReadAsync(Repository, Cancellation)).Draft);
+    }
+
+    [Fact]
+    public async Task Discarding_the_draft_keeps_the_pending_pull_request_and_the_export()
+    {
+        var (configurations, proposals, _) = Exporting();
+        await configurations.ExportAsync(Repository, "Pat", Cancellation);
+        await configurations.SaveAsync(Repository, Invalid(), "Pat", Cancellation);
+        var held = _store.Read(Repository)!;
+
+        var discarded = await configurations.DiscardDraftAsync(Repository, Cancellation);
+
+        Assert.Null(discarded.Draft);
+        Assert.Equal(held.Pending, discarded.Pending);
+        Assert.Equal(held.Export, discarded.Export);
+        Assert.Equal((held.Pending, held.Export), (_store.Read(Repository)!.Pending, _store.Read(Repository)!.Export));
+        Assert.Single(proposals.Opened);
+        Assert.Empty(proposals.Commits);
+    }
+
+    [Fact]
+    public async Task Discarding_with_no_draft_writes_nothing_and_answers_the_read()
+    {
+        _files.Commit(Repository, Edited(), "abc123");
+        var read = await _configurations.ReadAsync(Repository, Cancellation);
+        var writes = _store.Writes;
+
+        var discarded = await _configurations.DiscardDraftAsync(Repository, Cancellation);
+
+        Assert.Equal(writes, _store.Writes);
+        Assert.Equal((read.Source, read.Configuration, read.Commit, read.Draft), (discarded.Source, discarded.Configuration, discarded.Commit, discarded.Draft));
+    }
+
     // ------------------------------------------------ one-time export (Q6: a file already there opens nothing)
 
     private static readonly DateTimeOffset StoredAt = new(2026, 6, 1, 8, 0, 0, TimeSpan.Zero);
