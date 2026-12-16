@@ -7,12 +7,13 @@ c4: [backlog.desktop.factory]
 c4-touches: [backlog.desktop.mcp, backlog.desktop.sessions, backlog.desktop.repositories, backlog.desktop.sync, backlog.desktop.shell, backlog.cloud.syncService]
 ```
 
-Backlog answers devbook's `delivery.sequencer@1`: for each repository it keeps one versioned
-**factory configuration** — the lanes a delivery run follows over delivery's building blocks —
-and the repository's **autonomy record**, and it tells a running flow every next step and holds
-every gate the configuration names. The person sees and edits both on the **Factory** tab. Only
-the person's click in the desktop app, with Windows Hello, raises a level, and at Dark Backlog's
-merge queue merges, never an agent.
+Each repository commits its **factory configuration** at `.devbook/factory.json`: the lanes a
+delivery run follows over delivery's building blocks. Backlog reads and checks it, proposes every
+edit as a pull request, and keeps the repository's **autonomy record** with the person's level.
+It answers devbook's `delivery.sequencer@1` at the commit a run pinned and holds every gate the
+configuration names. The person sees both on the **Factory** tab. Only the person's click in the
+desktop app, with Windows Hello, raises a level, and at Dark Backlog's merge queue merges, never
+an agent.
 
 ## Status
 
@@ -28,10 +29,17 @@ configuration as kind `autonomy`. §4's tools and the sequencer behind them are 
 `approval` rows and the stand-in at Factory and Dark (item `sequencer-tools`). §2's Factory map is built behind the same flag (item `factory-map`): the map and Grid of the selected repository's lanes, the step, lane and gate panel, New lane and the validity chip, every edit auto-saved; and its Autonomy panel with the level previewed on the map, the Show for target preview, the ship flow band at Dark and the four figures (item `factory-map-panels`); the Needs you strip that item also built is dropped from §2, and removed from the code (PR #2321); and the settings panel collapses to a rail so the map takes the full width (PR #2336). §5's notification
 and fact gates and §6's resume request are built (item `run-gates`), §6's ship request
 (item `ship-sessions`), and §7's merge queue at Dark (item `merge-queue`) and at Factory with
-auto-merge on, inside the open pull requests and failures in a row limits. Not yet built: the reviewer on another provider that stands in at Factory and Dark — none is registered, so Personal Validation waits for the person there, as `reviewer.ifUnavailable: wait` says, and a head pushed in the ship flow waits until its seven days are spent — the work in the lanes, and the surface. It answers devbook's decision
-`JSdotNet/devbook:.devbook/arc42/adr/sequencer.md`, merged in JSdotNet/devbook#445, and the
-contract that decision ships, `plugins/delivery-backlog/resources/factory-contract.md`. It
-amends local ADR 0038 §1 and §2. A **local** decision; bare ADR numbers are local.
+auto-merge on, inside the open pull requests and failures in a row limits. Not yet built: the reviewer on another provider that stands in at Factory and Dark — none is registered, so Personal Validation waits for the person there, as `reviewer.ifUnavailable: wait` says, and a head pushed in the ship flow waits until its seven days are spent — the work in the lanes, and the surface.
+
+The 2026-12-16 amendment is decided and not built: §1's committed file, its pull-request edits and
+the one-time export, §2's map of the file, §3's split of the autonomy record, and §4's narrowed
+tools with §5's pause gate. The code still keeps the versioned store and replicates the
+configuration until a flow-code change moves it.
+
+It answers devbook's sequencer decision, `JSdotNet/devbook:.devbook/arc42/adr/0099-sequencer.md`,
+merged in JSdotNet/devbook#445 and amended in JSdotNet/devbook#489. It answers the contract
+`plugins/delivery/resources/factory-contract.md` that delivery 1.45.0 ships (JSdotNet/devbook#490).
+It amends local ADR 0038 §1 and §2. A **local** decision; bare ADR numbers are local.
 
 Amended 2026-12-15, proposed, by the `amend-adrs` item of plan `orchestrator-pm-roles`: §5's
 stand-in at Personal Validation for work the person queued is the repository's project manager
@@ -40,9 +48,8 @@ stand-in at Personal Validation for work the person queued is the repository's p
 Amended 2026-12-16, proposed, by the flow-spec run that records `backlog-herdr:sequencer`: §8 adds
 the herdr session's provider, which reaches Backlog's tools only while the repository's project
 manager is checked in, and the Context reads delivery 1.46.0's binding shapes. Not built until the
-skill lands. Devbook's decision now commits the configuration as `.devbook/factory.json`
-(`JSdotNet/devbook:.devbook/arc42/adr/0099-sequencer.md`), where §1 and §2 keep it in the
-Factory's own store; how the two relate is open for a later decision.
+skill lands. The same day's amendment of §1 and §2 moves the configuration into
+`.devbook/factory.json`, as devbook's decision now commits it.
 
 ## Context
 
@@ -51,8 +58,8 @@ Factory's own store; how the two relate is open for a later decision.
 
 **The engine now asks for its order.** Devbook's sequencer decision makes the order a run
 follows a capability, `delivery.sequencer@1`, of six operations: `get_configuration`,
-`start_run`, `next_step`, `complete_step`, `wait_gate` and `decide_gate`. A run with no provider,
-or a provider that holds no configuration for the repository, follows the engine's built-in
+`start_run`, `next_step`, `complete_step`, `wait_gate` and `decide_gate`. A run with no provider
+walks the repository's file itself, and a repository with no file follows the engine's built-in
 order. A repository binds its provider as `bindings["delivery.sequencer"]` in `.devbook/config.json`
 (`JSdotNet/devbook:plugins/delivery/resources/engine-contract.md`, "The Sequencer"):
 
@@ -67,12 +74,12 @@ A provider that answers `{ unavailable: true, reason }` sends the runner to walk
 `.devbook/factory.json` with its local sequencer. Delivery 1.46.0 names no provider. The same
 release binds the tracker as `bindings["delivery.tracker"]` `{ "provider": "mcp", "server": "backlog" }`
 in place of `backlog`, through devbook's migration `delivery/migrations/002-tracker-mcp-server`. The
-decision leaves to Backlog where the configuration lives, who may change it, and how its gates are
-answered.
+decision leaves to Backlog how the file is shown and edited, where each person's level lives, and
+how its gates are answered.
 
-**The configuration is the owner's, not the repository's.** Devbook keeps it out of the
-repository on purpose, so it is drawn and edited where the work is planned. It replicates
-between the owner's own devices, as ADR 0044 already does for a devbook subject's state.
+**The repository now commits the configuration.** Devbook's decision, amended in
+JSdotNet/devbook#489, keeps it in `.devbook/factory.json`, reviewed by pull request and versioned
+by git, so a team shares one order. It leaves the level to a provider, per person.
 
 **Autonomy takes a person out of a gate.** At Factory and Dark a reviewer on another provider
 plus every merge check answer Personal Validation, and at Dark the ship flow carries a change
@@ -90,7 +97,7 @@ waits for the person to start a session again.
 
 | § | Decides |
 | --- | --- |
-| 1 | Where the configuration and the autonomy record live, how they version and replicate, and what a run pins |
+| 1 | Where the configuration and the autonomy record live, how edits reach the repository, what replicates, and what a run pins |
 | 2 | The Factory tab and its flag |
 | 3 | Who raises and lowers a level, and the ceiling |
 | 4 | The scope the sequencer tools need |
@@ -99,46 +106,62 @@ waits for the person to start a session again.
 | 7 | The merge queue at Dark |
 | 8 | How a herdr session reaches the sequencer |
 
-### 1. One versioned configuration per repository, in the Factory's own store
+### 1. The repository commits its configuration, and Backlog keeps the autonomy record
 
 ```meta
 ```
 
-The **Factory** context keeps, per repository, one factory configuration in the shape of
-devbook's factory contract, and that repository's autonomy record: `level`, `limits`,
-`switches`, `reviewer` and `autoMerge`. Both live in a store of the Factory's own, outside git
-and outside every other context's store, as ADR 0044 §2 keeps a subject's state. No other
-context reads it except through the Factory's tools and ports.
+| What | Lives in | Changed by |
+| --- | --- | --- |
+| Lanes, ship flow, and the team's `limits`, `switches`, `reviewer` and `autoMerge` | `.devbook/factory.json`, in the repository | A merged pull request |
+| The person's `level` with `levelSetAt`, and the protected paths | The Factory's autonomy record, per repository | The person on the Factory tab (§3) |
+| An edit the checker refuses | A local draft in Backlog | The person, until it passes |
 
-**Auto-saved, and versioned only when valid.** Every edit saves at once. Backlog runs every
-refusal the contract lists, each by its code, on every save. A configuration that passes
-becomes the next version. One that trips a refusal stays a draft beside the last valid version,
-shows each refusal where it applies, and no run starts on it. Runs keep starting on the last
-valid version. A repository with no saved configuration is seeded from devbook's default lanes
-the first time the Factory page opens it. Until then `get_configuration` answers `none`, and a
-run follows the built-in order.
+**Backlog reads the file and checks it.** The Factory reads `.devbook/factory.json` from the
+selected repository's clone, or from its default branch on GitHub when this machine has none. It checks
+the file against devbook's `plugins/delivery/resources/factory.schema.json` and reports each refusal
+by its code, as delivery's checker `plugins/delivery/tools/factory/check.mjs` does at the version
+devbook ships. A repository without the file shows the built-in order, and Backlog seeds nothing.
 
-**Every run pins what it started with.** `start_run` records with the run the configuration
-version, the lane Scope chose, the target branch fixed at Update Base, and the autonomy level it
-applies (§3). A later edit, a retargeted entry or a raised level never reaches a run in flight.
-The one exception is a lower level, which a running run takes at its next gate, so a run never
-gains autonomy and loses it at once.
+**An edit is a pull request.** A map or Grid edit that passes the check is written to the file on a
+new branch, and Backlog opens a pull request through its GitHub adapters. The map shows that pull
+request until it merges or closes. An edit the checker refuses stays a local draft in Backlog,
+never committed or replicated. Backlog never writes the file to a branch a run uses.
 
-**It replicates as a devbook subject's state does.** The configuration, its versions and the
-autonomy record copy ADR 0044 §7: their own Cosmos container, `factoryConfigurations`,
-partitioned on `/ownerId`, a deterministic id from the repository alias and the record kind,
-strictly later `updatedAt` winning whole and a tie refused, and no deletion. The desktop
-exchanges it in its own loop behind the `sync` flag and a paired device. A draft does not
-replicate: only valid versions and the autonomy record do. The autonomy record travels as one
-version whose text is the record as JSON. A level a pull pulls in is applied only when it is
-lower than this desktop's and a person set it later than this desktop's level was set; a higher
-one is kept as the other device's and shown, never applied (§3), and a push carries this
-desktop's own level alone. So a device that never raised cannot lower one that did by saving a
-switch. The rest of the record — limits, switches, reviewer, `autoMerge` and protected paths,
-each saved by a plain edit — follows the record's `updatedAt`. The autonomy records go after
-the configurations, in batches of their own under their own push watermark: a sync service
-older than kind `autonomy` refuses them as invalid, and they wait without stopping the
-configurations or the pull. They replicate once the service runs a build that knows the kind.
+**The store is a cache and a draft holder.** The Factory's store keeps the file it last read and
+the person's drafts, and no longer holds a configuration of record. Git history replaces the
+version list and Revert.
+
+**The autonomy record keeps the level.** The file's autonomy is the team's policy, and the record
+keeps what is each person's. The record's limits, switches, reviewer and `autoMerge` leave it once
+the repository's file holds them, while the protected paths stay until a later change commits
+them. The checker refuses a committed `level` as `shape`.
+
+**Every run pins what it started with.** `start_run` records the commit and the file's text at it,
+the lane Scope chose, the target branch fixed at Update Base, and the level it applies (§3). A
+later merge, a retargeted entry or a raised level never reaches a run in flight. The one exception
+is a lower level, which a running run takes at its next gate, so a run never gains autonomy and
+loses it at once.
+
+**Only the autonomy record replicates.** Git carries the configuration. The record copies
+ADR 0044 §7 as kind `autonomy` in the `factoryConfigurations` container: partitioned on
+`/ownerId`, a deterministic id from the repository alias and the kind, strictly later `updatedAt`
+winning whole, a tie refused, and no deletion. The desktop exchanges it through
+`/api/sync/factory-configurations` behind the `sync` flag and a paired device, under its own push
+watermark, as one version whose text is the record as JSON. A sync service older than the kind
+refuses it as invalid, and it waits until the service knows the kind.
+
+A level a pull brings in applies only when it is lower than this desktop's and a person set it
+later than this desktop's level was set. A higher one is kept as the other device's and shown,
+never applied (§3), and a push carries this desktop's own level alone. So a device that never
+raised cannot lower one that did by saving a setting. The rest of the record follows its
+`updatedAt`.
+
+**A one-time export moves each stored configuration into its repository.** For each repository
+with a stored configuration, Backlog opens a pull request that adds `.devbook/factory.json` from the
+stored live version. The file takes the limits, switches, reviewer and `autoMerge`, and the level
+stays in the record. A stored `withReview` is rewritten as the contract's "Retired: `withReview`"
+says. The person merges it.
 
 ### 2. The Factory tab is one page per repository
 
@@ -148,10 +171,10 @@ configurations or the pull. They replicate once the service runs a build that kn
 The Factory registers one `ShellSurface` (ADR 0043 §1), id `factory`, a takeover, behind the
 feature flag `factory`, off by default
 ([Feature Enablement](../08-crosscutting-concepts.md#feature-enablement)). It shows the
-repository the shell has selected: the Factory map of its lanes with the work in them, the
-editor for lanes, steps, gates and autonomy, and the four figures against their limits. Like any
-surface it pops out (ADR 0043 §4). A repository with no clone on this machine can still be
-configured, because nothing is read from or written to its folder.
+repository the shell has selected: the Factory map of the lanes its file holds with the work in
+them, an edit's pending pull request, the editor for lanes, steps, gates and autonomy, and the four
+figures against their limits. Like any surface it pops out (ADR 0043 §4). A repository with no clone
+on this machine is read from its default branch on GitHub and edited through a pull request.
 
 The editor's settings panel collapses, so the map can take the full width: Hide settings panel
 folds it to a 2.75rem Show settings panel rail, and selecting a step, lane, gate, ship step or
@@ -160,7 +183,7 @@ repository does not. Each device remembers the choice in the shell's navigation 
 by default.
 
 The four figures are tokens moved today, runs under way, blocked runs in a row, and open pull
-requests against the record's limits. The map lists no open notifications: a missed scheduled
+requests against the file's limits. The map lists no open notifications: a missed scheduled
 run or a Personal Validation wait is about a running process, not the configuration the map
 edits, so it stays in the notification centre (ADR 0039), and the map keeps the first screen
 however many are open.
@@ -180,8 +203,12 @@ built-in order.
 - **Lowering needs no confirmation.** One click, and it takes effect at the next gate of every
   run in flight.
 - **Nothing else raises one.** No MCP tool, import, sync pull, phone answer or settings file
-  raises a level. `get_configuration` reads the autonomy record and no tool writes it.
-- **The ceiling wins.** A run applies the lower of the repository's level and its committed
+  raises a level. `get_configuration` merges the person's level into the file's autonomy, and no
+  tool writes the record.
+- **The level is never the file's.** It stays per person in the autonomy record. The limits,
+  switches, reviewer and `autoMerge` are the file's, and the Autonomy panel edits them as a pull
+  request.
+- **The ceiling wins.** A run applies the lower of the person's level and the repository's committed
   `policy["autonomy.ceiling"]` in `.devbook/config.json`, read at `start_run` from the clone
   the run works in. Absent means `assisted`. The page shows the ceiling and offers no level above
   it; raising the ceiling is a pull request in that repository.
@@ -193,8 +220,13 @@ built-in order.
 
 A new scope, `factory:sequence`, admits `get_configuration`, `next_step`, `complete_step`,
 `wait_gate` and `decide_gate`. The Backlog delivery grant holds it; the Manager grant does not.
-`start_run` keeps its `runs:write` scope and gains the optional `configuration` and `entryId`
-arguments. `get_configuration` declares no `entryId`: the configuration is per repository, and one
+`get_configuration` takes `repository` and `commit` and answers the file at that commit, with
+`configuration: ".devbook/factory.json"`, `version` the commit sha, and `autonomy.level` the
+person's level. A commit without the file answers `{ none: true }`, and the run follows the built-in
+order. `start_run` keeps its `runs:write` scope and takes `configuration` (the path), `version` (the
+commit sha) and `entryId`. `next_step` and `complete_step` keep their shapes, and Backlog's walk
+answers each of devbook's walk vectors, `plugins/delivery/resources/factory/walks/*.json`, exactly
+as delivery's `sequencer.mjs` does. `get_configuration` declares no `entryId`: the configuration is per repository, and one
 a caller sends is an argument the schema does not name, which the tools leave unbound. This adds one row to ADR 0058 §4's table and changes no other scope. `wait_gate`
 long-polls inside the MCP call, at most 50 seconds per call as the session-request wait route
 holds (ADR 0038 §4), and the runner calls it again until it answers.
@@ -211,6 +243,10 @@ holds (ADR 0038 §4), and the runner calls it again until it answers.
 | `notification` · `inform` | A notification that holds nothing (ADR 0039) | none: the run continues |
 | `pr-checks` | Pull-request state through Repository Management's contract (ADR 0042 §2) | `cleared`, or `parked` at its timeout |
 | `dependencies`, `no-impediment`, `in-iteration` | Work's dependencies, impediments and iterations | `cleared`, or `parked` at its timeout |
+| `pause` | The person's Pause and Resume on the Factory map | `cleared` once resumed; `decide_gate` with `approve` resumes |
+
+Backlog holds the `pause` gate itself, and the file never names it. While the person has paused a
+run, `next_step` answers `{ gate: { id: "pause", kind: "pause" } }`.
 
 The first answer wins, from chat through `decide_gate` (`by: session`) or from any paired
 device. The run records who answered — `person`, `session` or `stand-in` — and a fact never
@@ -252,7 +288,7 @@ dispatcher claims it with the Manager grant. A resumed session's `start_run` rea
 ```meta
 ```
 
-No agent merges, at any level. At Dark, and at Factory once the person switches auto-merge on,
+No agent merges, at any level. At Dark, and at Factory once the repository's file turns `autoMerge` on,
 Backlog's **merge queue** merges a pull request whose Personal Validation the stand-in passed,
 whose checks are green through ADR 0042's contract, and whose head `pr-merge-ready` scored
 `merge-ready` — the head the stand-in and every merge check cleared, read again just before the
@@ -276,7 +312,7 @@ nothing says why on the map.
 
 At Factory the ship flow's watch runs only so the queue has a cleared, scored head: a failing
 check, a branch behind or in conflict, a trusted comment or a push queues no session there — fixing
-them is Dark's — but stops the watch and comes to the person. Switching auto-merge off stops the
+them is Dark's — but stops the watch and comes to the person. A merged change that turns `autoMerge` off stops the
 next merge as lowering the level does.
 
 After each merge the queue watches the target branch's checks for two hours. When they turn red
@@ -323,16 +359,18 @@ flow already past it.
 
 Positive:
 
-- **A team sees and edits its order where it plans the work**, and the repository holds only
-  the ceiling.
+- **The team shares one configuration through git**, reviewed like code, and the map stays
+  where it is drawn.
 - **An unattended run waits on a fact instead of stopping**, and resumes when it clears.
 - **Every gate answer has one source.** The question, the waiting question and pull-request
   state the app already has answer the Factory's gates too.
 
 Negative:
 
-- **The configuration lives on the owner's devices only.** A teammate's Backlog holds their own
-  copy, and nothing merges two people's configurations.
+- **An edit reaches runs only once merged.** A map edit is a pull request, so every run started
+  before the merge follows the committed file.
+- **Backlog needs a call that opens a pull request.** Its GitHub adapters open none today, so the
+  edit path and the export wait on one.
 - **A raised level does not follow the owner to another device.** Each desktop raises its own,
   so a second desktop runs lower until the person raises it there; its Autonomy panel names the
   higher level the other device holds.
@@ -351,10 +389,14 @@ Neutral:
 ```meta
 ```
 
-- **The configuration in the repository's `.devbook/config.json`.** Devbook's decision rejects
-  it: nobody draws a JSON file, and the order is edited where the work is planned.
-- **The configuration inside Sessions' run store or Work's task store.** It has its own
-  lifecycle — drafts, versions, autonomy — and its own replica, so it is its own context's.
+- **The configuration as a key in `.devbook/config.json`.** It lives in its own file: a key would
+  mix the team's lanes into the stack configuration every flow reads, and into its overlays.
+- **The configuration kept per owner in Backlog's store and replicated.** Devbook's decision,
+  amended in JSdotNet/devbook#489, moved it into the repository, so a team shares one order,
+  reviewed and versioned by git.
+- **A committed level.** Whoever can merge the file would take the person out of the gate.
+- **The drafts and the autonomy record inside Sessions' run store or Work's task store.** They
+  have their own lifecycle and the record its own replica, so they are their own context's.
 - **A level raised by an MCP tool, an import or a sync pull.** Whoever can write an entry or
   reach a paired device could take the person out of the gate.
 - **A Needs you strip of the repository's open notifications on the map.** It repeated the
@@ -381,6 +423,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-16 | §1 rewritten and retitled: the repository commits `.devbook/factory.json`; Backlog reads it from the clone or the default branch on GitHub, checks it, and proposes edits as pull requests; a refused edit stays a local draft; the store is a cache and draft holder, and git history replaces versions and Revert. The configuration's replication retires and the autonomy record keeps its own. The file holds limits, switches, reviewer and `autoMerge`; the record keeps the level and the protected paths; a committed level is refused. A one-time export opens a pull request per stored configuration. §2 maps the file and its pending pull request, and with the flag off the runner walks the file. §3 splits the record. §4 narrows `get_configuration` and `start_run` to the commit, and §5 adds the `pause` gate. §7 reads `autoMerge` from the file. Consequences and Rejected follow. Decided, not built. | Devbook's sequencer decision, amended in JSdotNet/devbook#489, commits the configuration in the repository; its contract ships in JSdotNet/devbook#490 (delivery 1.45.0). |
 | 2026-12-16 | Proposed, §8 added: a herdr session binds `backlog-herdr:sequencer`, which forwards the six operations to Backlog's tools under the Backlog delivery grant while the repository's project manager has ticked within 40 minutes, with Backlog holding each gate for one tick (local ADR 0080 §3), and answers `{ unavailable: true, reason }` otherwise, so the runner walks `.devbook/factory.json`; it writes and decides nothing. The Context reads delivery 1.46.0's binding shapes in place of the retired `delivery-backlog` proxy, and the tracker's move to `{ "provider": "mcp", "server": "backlog" }`. Devbook's decision now commits the configuration as `.devbook/factory.json`, where §1 and §2 keep it in the Factory's store: left open for a later decision. | Delivery 1.46.0 names no sequencer provider, and herdr has no request-and-answer transport into a session, so a herdr run reaches its project manager through Backlog. |
 | 2026-12-15 | Proposed, §5 amended: for work the person queued, the stand-in at Personal Validation is the repository's project manager (local ADR 0080 §3). It answers `personal-validation` and `approval` only when every check of that section passes, in a fresh context on the provider and model the person configures, recorded `by: stand-in` as delegated under the queueing; anything else goes to the person. | Plan `orchestrator-pm-roles`, item `amend-adrs`: the stand-in had no reviewer, and a queued plan parked at every step's gate. |
 | 2026-12-08 | §1 and §7 hold in two more cases. A desktop that keeps a lower level a person set after the level of a later record whose settings it takes stamps the combined record past that record, so the service, already holding it, takes the lower rather than refusing a tie; a higher level kept is never stamped on. Lowering here clears the higher level shown as another device's. Only the person's Resume of a failures pause starts the failures in a row afresh; a red target's pause lifting on its own records no resume. | Review of the replication found a lower lost when another desktop's later setting reached the service first, and a red target's lift quietly resetting the failures count. Plan `factory-configuration`'s final gaps. |
