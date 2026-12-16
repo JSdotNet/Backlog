@@ -12,16 +12,11 @@ namespace Backlog.Desktop.UI.Devbook;
 public static class DevbookSyncReadingScopes
 {
     /// <summary>
-    /// The scope a pane cascades over the open document: the reading answers what
-    /// each record asks, and <paramref name="write"/> — null where no direction may
-    /// be set, an archived repository — is handed the item path of the block, the
-    /// bare document path for its own block and <c>path#slug</c> for a chapter, with
-    /// the direction or null to inherit. The pane turns the item path into the
-    /// direction map's address.
-    /// <para>A direction is set per file on screen: only the file's own block
-    /// offers a picker, and a chapter inherits it and draws nothing. A chapter the
-    /// map — or an earlier picker, the MCP server, an import — gave a direction of
-    /// its own still shows it, read-only, since the sweeps still follow it.</para>
+    /// The scope a pane cascades over the open document: the reading answers what each
+    /// record asks, and <paramref name="write"/>, null where no direction may be set, is
+    /// handed the block's item path (the document path, or <c>path#slug</c>) with the
+    /// direction or null to inherit. Only the file's own block offers a picker; a chapter's
+    /// own direction is shown read-only.
     /// </summary>
     public static DevbookSyncScope Scope(this DevbookSyncReading reading, string documentPath, Func<string, string?, Task>? write)
     {

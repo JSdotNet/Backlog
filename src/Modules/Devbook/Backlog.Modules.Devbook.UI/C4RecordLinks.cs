@@ -33,20 +33,16 @@ public enum C4RecordKind
     Domain
 }
 
-/// <summary>
-/// One chapter file that names the model, with what the overlays and the inspector
-/// show about it.
-/// </summary>
-/// <param name="Path">The file, spelled relative to the repository as the
-/// architecture surface classifies and links by it: <c>.arc42/…</c> for a folder the
-/// repository points elsewhere (<see cref="StoredAs"/>).</param>
+/// <summary>One chapter file that names the model, with what the overlays and the
+/// inspector show about it.</summary>
+/// <param name="Path">The file in the conventional <c>.arc42/…</c> spelling the surface
+/// links by; the on-disk path is <see cref="StoredAs"/>.</param>
 /// <param name="Title">The file's title heading.</param>
 /// <param name="Kind">What sort of record it is, read from where it sits.</param>
 /// <param name="Severity">A debt record's severity; null for every other kind.</param>
-/// <param name="Lifecycle">A debt record's rung on the debt ladder; null for every
-/// other kind.</param>
-/// <param name="History">A decision record's <c>## History</c> rows, newest first —
-/// the standing choice and the ones it superseded. Empty for every other kind.</param>
+/// <param name="Lifecycle">A debt record's rung on the debt ladder; null for every other kind.</param>
+/// <param name="History">A decision record's <c>## History</c> rows, newest first;
+/// empty for every other kind.</param>
 public sealed record C4LinkedRecord(
     string Path,
     string Title,
@@ -96,21 +92,9 @@ public sealed record C4ElementLink(string ElementId, C4LinkKind Kind, C4LinkedRe
 
 /// <summary>
 /// The chapters' <c>c4</c>, <c>c4-touches</c> and <c>code</c> fields, resolved against
-/// the workspace.
-/// <para>
-/// devbook 1.28.0 made these the only statement of which element a record is about,
-/// and of which folders a building block's code sits in: the model stores none of it,
-/// and an element's records and code are read back along the fields
-/// (<c>devbook-chapter-metadata.md</c>). This is that read. The fields are taken from
-/// the chapter files themselves rather than from the devbook database, because the
-/// database keeps the edges but not <c>severity</c> or <c>code</c>, and a branch
-/// snapshot has no database at all.
-/// </para>
-/// <para>
-/// Handed text, never a folder: the walk and the reads are
-/// <see cref="C4DevbookStore"/>'s, which already reads the workspace beside them, so
-/// this file stays the pure half a module's UI project may hold.
-/// </para>
+/// the workspace (local ADR 0046 §2). Read from the chapter text, not the devbook
+/// database, which keeps neither <c>severity</c> nor <c>code</c> and is absent on a
+/// branch snapshot. Handed text, never a folder: <see cref="C4DevbookStore"/> reads.
 /// </summary>
 internal static class C4RecordLinks
 {

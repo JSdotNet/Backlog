@@ -17,21 +17,9 @@ public sealed record InstructionPathNode(
 /// <summary>
 /// The repository as a pickable tree, for asking the comparison what an
 /// assistant would load while working on a given file.
-///
-/// <para>Source only. The same exclusions <see cref="InstructionSourceDiscovery"/>
-/// keeps apply here for the same reason: a tree that offered
-/// <c>bin/Debug/net11.0/…</c> would bury the files somebody actually edits under
-/// thousands they never will, and no instruction file scopes itself to build
-/// output.</para>
-///
-/// <para>Read in one pass rather than lazily. The repository this serves holds
-/// on the order of a thousand source files, which is a single enumeration and a
-/// tree small enough to hand to the view whole — and the alternative, expanding a
-/// folder on click, would put a disk read behind a keystroke.</para>
-///
-/// <para>Its rows are <see cref="InstructionPathNode"/>s rather than the tree
-/// control's own nodes: this is the adapter, which references no UI project, and
-/// the screen maps the rows onto its control.</para>
+/// <para>Source only, with the exclusions <see cref="InstructionSourceDiscovery"/> keeps. Read
+/// in one pass, so expanding a folder puts no disk read behind a click. Rows are
+/// <see cref="InstructionPathNode"/>s, which the screen maps onto its tree control.</para>
 /// </summary>
 public static class InstructionPathTree
 {

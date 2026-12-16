@@ -6,29 +6,10 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// The "where is this repository's knowledge read from?" control, as one answer
-/// two surfaces share.
-/// <para>
-/// The Devbook pane and the settings screen both offer the choice, and they
-/// have to offer the same one: the same options, in the same order, spelling the
-/// local folder the same way. Two copies of that would drift the first time a
-/// case was added to one of them — a branch that no longer exists, a repository
-/// with no clone — and the drift would be silent, because each surface would
-/// still look right on its own.
-/// </para>
-/// <para>
-/// It holds the settings store and the branch catalog directly, the way
-/// <see cref="DevbookUpdateService"/> holds the git adapter, and for the same
-/// reason: a screen legitimately talks to an adapter, and what it hands upward
-/// is options and a summary rather than either collaborator.
-/// </para>
-/// <para>
-/// With a <see cref="DevbookBranchOverview"/> composed, the branches come from it:
-/// the pane loads it once on opening a repository, and the list then holds only
-/// the branches that change the devbook, each row carrying what it changes
-/// (<see cref="Row"/>). Without one — a host that composed none — the list is
-/// fetched on request, as it always was.
-/// </para>
+/// The "where is this repository's knowledge read from?" control, as one answer the
+/// Devbook pane and the settings screen share, so their options cannot drift. With a
+/// <see cref="DevbookBranchOverview"/> composed the branches come from it, each row saying
+/// what it changes (<see cref="Row"/>); without one the list is fetched on request.
 /// </summary>
 public sealed class DevbookSourceSelection(
     GitHubSettingsStore repositories,
@@ -112,21 +93,12 @@ public sealed class DevbookSourceSelection(
     }
 
     /// <summary>
-    /// What the control offers: the default branch, the branches, the local clone
-    /// where there is one, and the entry that fetches the list.
-    /// <para>
-    /// The branches are those loaded, or — with an overview — those changing the
-    /// devbook, then any typed past it. The configured branch is listed even when
-    /// nothing has been fetched or it changes nothing, so a pane opened offline
-    /// shows the choice somebody made rather than quietly falling back to the
-    /// default entry and looking like it was never made.
-    /// </para>
-    /// <para>
-    /// The entry that fetches the list is "Load branches…" until the list is in.
-    /// With an overview it is "Refresh branches", which asks again, and it is left
-    /// out while a load is running.
-    /// </para>
+    /// What the control offers: the default branch, the branches (those loaded, or with an
+    /// overview those changing the devbook, then any typed), the local clone where there is
+    /// one, and the load entry, "Load branches…" or with an overview "Refresh branches",
+    /// left out while a load runs. The configured branch is always listed.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-failed-branch-load-leaves-the-known-sources-offered</remarks>
     public IReadOnlyList<SelectorOption> Options(string? repositoryAlias)
     {
         if (Repository(repositoryAlias) is not { } repository) return [];
@@ -209,16 +181,11 @@ public sealed class DevbookSourceSelection(
     }
 
     /// <summary>
-    /// What the pane's search field suggests: the entries of <see cref="Options"/>,
-    /// in the same order, each carrying its label as its value — the field writes a
-    /// picked value into its text, so it has to read as words.
-    /// <para>
-    /// A non-blank query keeps the entries whose label contains it, ignoring case.
-    /// The load entry stays whatever was typed until the list is in, because a
-    /// search over branches nobody has fetched has nothing else to offer; once it
-    /// is in, the refresh entry is filtered like the rest.
-    /// </para>
+    /// What the pane's search field suggests: the entries of <see cref="Options"/>, in
+    /// order, each valued by its label, kept where the label contains the query ignoring
+    /// case. The load entry stays, whatever was typed, until the list is in.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-typing-narrows-the-sources</remarks>
     public IReadOnlyList<SelectorOption> Suggestions(string? repositoryAlias, string? query)
     {
         var filter = string.IsNullOrWhiteSpace(query) ? null : query.Trim();
@@ -246,20 +213,12 @@ public sealed class DevbookSourceSelection(
     }
 
     /// <summary>
-    /// The source value that text typed or picked in the search field names, or
-    /// null when it names nothing this repository has.
-    /// <para>
-    /// Blank text names nothing — an emptied field is no answer, and the default
-    /// branch has its own words. <see cref="DefaultBranchLabel"/> is the default branch;
-    /// <see cref="LocalFolderLabel"/> is the clone where there is one;
-    /// <see cref="LoadBranchesLabel"/> — or, with an overview,
-    /// <see cref="RefreshBranchesLabel"/> — is the load request while it is offered.
-    /// Anything else is a branch: an exact match among the branches known and the
-    /// configured one, else the one branch it matches ignoring case, in that
-    /// branch's own spelling. Two branches differing only in case match neither.
-    /// Known means every branch the overview listed, not only those it suggests:
-    /// the filter decides what is suggested, not what can be typed.
-    /// </para>
+    /// The source value that text typed or picked in the search field names, or null when
+    /// it names nothing this repository has; blank names nothing. The four labels
+    /// (<see cref="DefaultBranchLabel"/>, <see cref="LocalFolderLabel"/>,
+    /// <see cref="LoadBranchesLabel"/>, <see cref="RefreshBranchesLabel"/>) name their entries;
+    /// anything else is an exact branch match among all known, else the one case-insensitive
+    /// match in its own spelling. Two branches differing only in case match neither.
     /// </summary>
     public string? ValueFor(string? repositoryAlias, string? text)
     {
@@ -398,21 +357,11 @@ public sealed class DevbookSourceSelection(
     }
 
     /// <summary>
-    /// Asks GitHub whether typed text names a branch the loaded list does not
-    /// hold, and returns the branch when it does.
-    /// <para>
-    /// The list is fetched once and stops at a ceiling, so a name missing from it
-    /// may be past the ceiling or newer than the fetch. Refusing it on the list's
-    /// word alone would turn "not in what I fetched" into "does not exist". So one
-    /// call settles it: a head means the branch is there, and it joins the list;
-    /// GitHub's not-found means there is no such branch.
-    /// </para>
-    /// <para>
-    /// Separate from <see cref="ValueFor"/>, which stays a pure lookup in what is
-    /// already known; this is the one step that contacts the network, and only on
-    /// an explicit commit.
-    /// </para>
+    /// Asks GitHub whether typed text names a branch the loaded list does not hold, and
+    /// returns the branch when it does: the list stops at a ceiling, so missing from it is
+    /// not proof of absence. The one network step, kept apart from the pure <see cref="ValueFor"/>.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-typed-branch-is-checked-before-it-is-refused</remarks>
     /// <returns>The branch's name, or null when GitHub has no such branch or
     /// could not be asked.</returns>
     public async Task<string?> ResolveTypedBranchAsync(string? repositoryAlias, string? text, CancellationToken cancellationToken = default)

@@ -9,23 +9,8 @@ namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
 /// The devbook folders as a map, read from the graph the metadata generator
-/// already derives.
-///
-/// <para>Nothing here parses Markdown. The generated devbook database
-/// holds the whole repository's graph in one table — nodes with a label, a
-/// folder, a status and a path, edges with a kind — and a scope is a filter over
-/// it rather than a file of its own, which is what local ADR 0004 changed. A
-/// repository that still has the committed <c>_meta/graph.json</c> and no database
-/// is read from that instead; the map is the same either way. Re-deriving the same
-/// graph by reading the documents would be a second answer to a question that
-/// already has one, and it would disagree the first time the generator changed.</para>
-///
-/// <para>That also decides what the atlas can honestly show: it is as fresh as
-/// the last generator run. A folder whose index has not been regenerated draws
-/// the graph as it was, which is why an absent index says so rather than falling
-/// back to something half-parsed. It is the one knowledge consumer that does not
-/// degrade to Markdown, and that is deliberate — a map of the references between
-/// chapters cannot be drawn from the handful of files on screen.</para>
+/// already derives — the database, else a committed <c>_meta/graph.json</c> — and
+/// never from the Markdown, so an absent index says so (local ADR 0004).
 /// </summary>
 // Not a settings store: it reads a repository's devbook files, so JsonFileStore<T> does not apply.
 public sealed class DevbookAtlasService(IDevbookFolderSource source)
@@ -162,15 +147,9 @@ public sealed class DevbookAtlasService(IDevbookFolderSource source)
     /// The atlas out of the generated database, or <see langword="null"/> when
     /// this repository has none — in which case the scoped <c>graph.json</c> beside
     /// the folders is tried next, and after that the reader says the index has not
-    /// been written.
-    ///
-    /// <para>The graph is stored once and unprojected, so the scope is applied
-    /// here: <see cref="DevbookScopeProjection"/> is the reading-side restatement
-    /// of the same rule that produced the scoped JSON files, boundary nodes
-    /// included. A scope with no rows — <c>instructions</c>, which is not a
-    /// devbook folder and never had a graph — answers null rather than an empty
-    /// map, so the message a reader sees is still about the index rather than about
-    /// the scope.</para>
+    /// been written. The scope is applied here through <see cref="DevbookScopeProjection"/>;
+    /// a scope with no rows (<c>instructions</c>) answers null rather than an empty map,
+    /// so the message a reader sees is about the index.
     /// </summary>
     private DevbookAtlasGraph? ReadFromDatabase(DevbookAtlasScope scope, string? repositoryAlias)
     {
@@ -203,19 +182,8 @@ public sealed class DevbookAtlasService(IDevbookFolderSource source)
     }
 
     /// <summary>
-    /// The database for this repository, found through the same port every other
-    /// knowledge read goes through: a devbook folder resolves to a path, and the
-    /// database sits at the repository root above it.
-    ///
-    /// <para>Every enabled folder is tried rather than one being nominated,
-    /// because <c>instructions</c> resolves into <c>.github</c> — a directory
-    /// deeper than the folders at the root — and going up from it lands somewhere
-    /// with no database in it. That is the same reason
-    /// <see cref="ResolveGraphPath"/> tries them all. The walk itself moved to
-    /// <see cref="DevbookDatabaseSource"/> when retrieval became a second
-    /// consumer of it: two copies of "which folder do I go up from" is exactly the
-    /// drift <see cref="DevbookDatabaseLocation"/> exists to prevent one level
-    /// down.</para>
+    /// The database for this repository, found through <see cref="DevbookDatabaseSource"/>,
+    /// the one walk from a devbook folder to it; <see langword="null"/> when there is none.
     /// </summary>
     private DevbookDatabase? OpenDatabase(string? repositoryAlias) =>
         DevbookDatabaseSource.TryOpen(source, repositoryAlias);
@@ -305,7 +273,7 @@ public sealed record DevbookAtlasScope(string Key, string Label, string? FolderK
     /// <summary>The scope for one knowledge area, named as that area is named in
     /// the section strip so the two cannot drift apart — or <see langword="null"/>
     /// for an area the atlas does not draw. Technology is one: its section has
-    /// views of its own, and the canvas atlas no longer draws the stack.</summary>
+    /// views of its own.</summary>
     public static DevbookAtlasScope? ForArea(DevbookArea area) =>
         DevbookAtlasFolders.KeyFor(area.Key) is { } folderKey
             ? new(area.Key, area.Label, folderKey)
@@ -405,20 +373,9 @@ public sealed record DevbookAtlasSourceEdge(string Type, string Source, string T
 public static class DevbookAtlasReader
 {
     /// <summary>
-    /// The edge kinds the atlas draws.
-    ///
-    /// <para><c>contains</c> is deliberately not among them. It is the hierarchy —
-    /// a file containing its chapters — and drawing it would put an edge between
-    /// every chapter and its own file, which is most of the graph and says nothing
-    /// a reader cannot already see from the clustering. It is used to work out
-    /// which file a chapter belongs to and then dropped.</para>
-    ///
-    /// <para><c>implements</c> is not among them either, any more. It was
-    /// <c>.backlog</c>'s way of saying what an item delivers, and <c>.backlog</c> is
-    /// retiring: devbook contract 16 no longer draws it as an edge, and a map that
-    /// did would show relationships the convention itself has stopped claiming. The
-    /// field still parses — an older checkout still says it — it is only no longer
-    /// drawn.</para>
+    /// The edge kinds the atlas draws. <c>contains</c> is the hierarchy the clustering
+    /// already shows, so it only places a chapter in its file; <c>implements</c> still
+    /// parses but the devbook convention draws no edge for it.
     /// </summary>
     private static readonly string[] DrawnEdgeKinds = ["related", "depends-on", RepoLinkEdgeKind];
 
@@ -453,14 +410,9 @@ public static class DevbookAtlasReader
 
     /// <summary>
     /// The atlas from graph rows, which is what the generated database hands back
-    /// once <c>DevbookScopeProjection</c> has applied the scope.
-    ///
-    /// <para>The two sources meet here rather than each drawing their own map. What
-    /// the map is — which edges are drawn, how nodes cluster, what a degree counts
-    /// — is one set of decisions, and they were only ever expressed against the
-    /// JSON because the JSON was the only source. <paramref name="rawEdges"/> arrives
-    /// unfiltered, including <c>contains</c>, because the hierarchy is what decides
-    /// a chapter's cluster before it is dropped.</para>
+    /// once <c>DevbookScopeProjection</c> has applied the scope; both sources meet
+    /// here so the map is drawn one way. <paramref name="rawEdges"/> arrives unfiltered,
+    /// <c>contains</c> included, because the hierarchy decides a chapter's cluster.
     /// </summary>
     public static DevbookAtlasGraph Read(
         DevbookAtlasScope scope,
@@ -648,18 +600,9 @@ public static class DevbookAtlasReader
     }
 
     /// <summary>
-    /// Which cluster each node sits in.
-    ///
-    /// <para>Whole-repository: the folder, so the five knowledge areas read as
-    /// five regions of one map.</para>
-    ///
-    /// <para>One folder: the directory under it when the file is in one — a
-    /// bounded context in <c>.domain</c>, the ADR shelf in <c>.arc42</c> — and the
-    /// document itself when it is not. That is uniform across folders shaped very
-    /// differently: <c>.domain</c> is thirteen contexts of six files each, and
-    /// <c>.design</c> is nine documents in a row, and both come out as a
-    /// comparable handful of clusters without a rule that has to know which is
-    /// which.</para>
+    /// Which cluster each node sits in. Whole-repository: the folder. One folder: the
+    /// directory under it when the file is in one (a bounded context, the ADR shelf),
+    /// else the document itself, so differently shaped folders cluster alike.
     /// </summary>
     private static Dictionary<string, string> AssignGroups(
         List<Entry> entries,

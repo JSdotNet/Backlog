@@ -2,14 +2,9 @@ namespace Backlog.Modules.Devbook.Abstractions;
 
 /// <summary>
 /// Who the person on this machine is, as the Devbook context names them when it
-/// records something they did: the machine's label.
-/// <para>
-/// One name for a remark and for a subject's state, so the two read alike. Here
-/// rather than beside the panels because a subject's state is set from places that
-/// see only this project — the MCP tools among them — and <c>devbook.decision@1</c>
-/// has the host, never the caller, say who decided. A panel reads it back as "You"
-/// when it is this machine's.
-/// </para>
+/// records something they did: the machine's label, one name for a remark and for a
+/// subject's state. Here because the MCP tools set state too, and
+/// <c>devbook.decision@1</c> has the host, never the caller, say who decided.
 /// </summary>
 public static class DevbookLocalAuthor
 {

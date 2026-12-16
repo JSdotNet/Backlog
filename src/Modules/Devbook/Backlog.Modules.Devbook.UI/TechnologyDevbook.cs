@@ -170,19 +170,10 @@ public sealed record TechnologyGraphData(IReadOnlyList<TechnologyGraphNode> Node
 }
 
 /// <summary>
-/// One technology as the Technology section's views read it.
-///
-/// <para>The first six fields are what the graph has always carried. The next
-/// three place a node in the reading order. The measures below them —
-/// <see cref="UsedBy"/>, <see cref="DependencyIds"/>, <see cref="RestsOn"/> and the
-/// rest — are <see cref="TechnologyGraphMeasures"/>'s, computed once from the
-/// de-duplicated, self-excluded <c>depends-on</c> edges, because every one is a
-/// property of the knowledge rather than of a view: a view that derived them
-/// would be a second reading of <c>.tech</c>, and the two would drift.</para>
-///
-/// <para>The placement fields carry defaults so the six-argument shape still
-/// compiles: a caller that only wants a node to name a technology should not have
-/// to know where it sits.</para>
+/// One technology as the Technology section's views read it. The measures
+/// (<see cref="UsedBy"/>, <see cref="DependencyIds"/>, <see cref="RestsOn"/> and the rest)
+/// are <see cref="TechnologyGraphMeasures"/>'s, computed once so no view reads
+/// <c>.tech</c> a second way. The placement fields default so a caller may omit them.
 /// </summary>
 /// <param name="LayerFileName">The layer file this node was read from, empty for a boundary node.</param>
 /// <param name="LayerIndex">Position in the folder's committed reading order; <c>-1</c> for a boundary node.</param>
@@ -333,17 +324,10 @@ internal static class TechnologyDevbookReader
     }
 
     /// <summary>
-    /// The layer files in reading order: every <c>.md</c> in the folder but the
-    /// root, in the order the folder convention derives from their names
-    /// (<see cref="DevbookReadingConvention"/>) — <c>shared.md</c> first,
-    /// <c>tooling.md</c> last, anything else by name between them.
-    /// <para>The root document, <c>technology-graph.md</c>, is the graph itself,
-    /// not a layer of it, so it is dropped. Every other file is a layer whether
-    /// or not the convention names it: a repository's own layer is placed among
-    /// the rest rather than left out, which is what the retired
-    /// <c>_reading-order.json</c> did to a layer it did not declare (local ADR
-    /// 0016). Names only — a pane that is already reading every layer still does
-    /// not read one to learn where it goes.</para>
+    /// The layer files in reading order: every <c>.md</c> in the folder but the root
+    /// <c>technology-graph.md</c>, in the order the folder convention derives from their
+    /// names (<see cref="DevbookReadingConvention"/>, local ADR 0016); a layer the
+    /// convention does not name is placed among the rest, never left out.
     /// </summary>
     private static IReadOnlyList<string> OrderedLayerFiles(string folderPath)
     {
@@ -521,16 +505,9 @@ internal static class TechnologyDevbookReader
             : cache.Documents.GetOrAdd(path, () => TechnologyMarkdownParser.Parse(path, File.ReadAllText(path)));
 
     /// <summary>
-    /// The same two answers out of the generated database, with the scope applied
-    /// on this side: the graph is stored once and
-    /// <see cref="DevbookScopeProjection"/> is the reading-side restatement of the
-    /// projection that used to produce <c>.tech/_meta/graph.json</c>.
-    /// <para>
-    /// The counts are computed rather than read, because the writer records rows and
-    /// not a summary. They come out of the same projected node and edge lists the
-    /// boundary does, which is what the "one file, opened once" note below was
-    /// protecting: two reads of one graph cannot disagree if there is only one read.
-    /// </para>
+    /// The same two answers out of the generated database, with the scope applied on this
+    /// side through <see cref="DevbookScopeProjection"/>. The counts are computed from the
+    /// same projected node and edge lists as the boundary, so the two cannot disagree.
     /// </summary>
     private static TechnologyDevbookIndex? ReadDatabaseIndex(string folderPath)
     {
@@ -660,25 +637,10 @@ internal static class TechnologyDevbookReader
     };
 
     /// <summary>
-    /// The heading anchor a <c>depends-on</c> reference names.
-    ///
-    /// <para>This is GitHub's anchor algorithm, and it has to be exactly that:
-    /// lowercase, drop punctuation, then turn each remaining whitespace character
-    /// into a hyphen — without collapsing runs. Every reference in <c>.tech</c> and
-    /// every id in the devbook database is derived by the generator in
-    /// <c>.devbook/_tools/devbook-meta</c>, which uses this rule, so a reader that
-    /// used any other rule would compute ids the repository does not use.</para>
-    ///
-    /// <para>It did. Mapping every non-alphanumeric to a hyphen and collapsing runs
-    /// turns <c>ASP.NET Core Minimal APIs</c> into <c>asp-net-core-minimal-apis</c>,
-    /// where the repository says <c>aspnet-core-minimal-apis</c> — so two
-    /// <c>depends-on</c> edges missed a chapter sitting in the same file, and the
-    /// graph invented an external placeholder for a technology it had already
-    /// parsed. Punctuation is dropped, not replaced.</para>
-    ///
-    /// <para>Not <see cref="HeadingAnchor.Of"/>: this drops <c>\p{Nl}</c> and
-    /// <c>\p{No}</c> and takes .NET's whitespace, so a chapter id would move for a
-    /// heading holding one.</para>
+    /// The heading anchor a <c>depends-on</c> reference names, by exactly the rule the
+    /// devbook generator uses: lowercase, drop punctuation (never replace it), then each
+    /// whitespace character to a hyphen without collapsing runs. Not
+    /// <see cref="HeadingAnchor.Of"/>, which differs on <c>\p{Nl}</c>, <c>\p{No}</c> and whitespace.
     /// </summary>
     private static string Slug(string heading)
     {

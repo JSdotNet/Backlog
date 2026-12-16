@@ -3,34 +3,13 @@ using Backlog.Infrastructure.GitHub;
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// Every branch of a repository, what each changes in the devbook against the
-/// default branch and how far ahead and behind it is, and whether the local clone
-/// is current — loaded once per repository per session, in the background.
-/// <para>
-/// The Devbook pane starts the load on opening a repository, so the source picker
-/// can list only the branches that change the devbook and say what each changes.
-/// Nothing else starts it: reopening the picker, switching tabs or source, or a
-/// second window asks for the same load and is handed what it answered, or the
-/// load still running. <see cref="RefreshAsync"/> is the one way to ask again.
-/// </para>
-/// <para>
-/// A repository with N branches costs a listing, the default branch's head, one
-/// comparison per other branch — <see cref="ParallelCompares"/> at a time, the way
-/// the review reads chapters — and one <c>git fetch</c> where there is a clone.
-/// The comparisons go through <see cref="DevbookBranchComparisons"/>, so the
-/// review of a branch compared here asks GitHub nothing more.
-/// </para>
-/// <para>
-/// The load runs on no caller's token, so a pane that closes stops only its own
-/// wait, and is bounded by <see cref="LoadTimeout"/>, which stops the comparisons
-/// still out as well as the wait for them. A failure is an answer, not an
-/// exception: a refused listing is a message, a refused comparison leaves that
-/// branch uncompared, and a clone that could not be checked has no answer. A
-/// failed load is kept like any other until the next session or a refresh, so an
-/// offline machine does not ask again on every open; a refused refresh keeps the
-/// branches the last good load listed, with the refusal beside them.
-/// </para>
+/// Every branch of a repository, what each changes in the devbook against the default
+/// branch and how far ahead and behind it is, and whether the clone is current: loaded
+/// once per session in the background, on no caller's token, bounded by <see cref="LoadTimeout"/>,
+/// <see cref="ParallelCompares"/> at a time through <see cref="DevbookBranchComparisons"/>.
+/// <see cref="RefreshAsync"/> asks again; a failure is an answer, never an exception.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-branches-load-once-per-session-in-the-background</remarks>
 public sealed class DevbookBranchOverview(
     GitHubSettingsStore repositories,
     IGitHubBranchCatalog branches,

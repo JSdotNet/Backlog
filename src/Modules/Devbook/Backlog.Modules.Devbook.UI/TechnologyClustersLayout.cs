@@ -99,16 +99,9 @@ public sealed record ClustersLayerLayout(
 
 /// <summary>
 /// The geometry of the Clusters view (<c>.devbook/domain/devbook/features.md#technology-view</c>),
-/// worked out here from the graph rather than measured in the browser, so the map
-/// needs no script: every position is in the stage's own units, and the view turns
-/// them into percentages of a stage that keeps the same aspect ratio, so a line
-/// keeps its angle at any width.
-///
-/// <para>Two maps. <see cref="Overview"/> is every layer as a cluster on a ring,
-/// sized by how many technologies it holds, with the cross-layer <c>depends-on</c>
-/// counts as weighted lines between them. <see cref="Layer"/> is one layer opened:
-/// its technologies as a grid of pills, the other layers as satellites on a ring
-/// around it, and the lines the selection draws.</para>
+/// in the stage's own units so the map needs no script and a line keeps its angle at
+/// any width. <see cref="Overview"/> rings every layer as a cluster; <see cref="Layer"/>
+/// opens one layer as a grid of pills with the others as satellites.
 /// </summary>
 public static class TechnologyClustersLayout
 {

@@ -3,16 +3,10 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.Modules.Devbook.Abstractions;
 
 /// <summary>
-/// The last thing a devbook sync sweep said about one chapter.
-/// <para>
-/// A sweep checks each sync unit's chapters against the code and closes its run with a
-/// verdict per chapter and per unit. This is one of those verdicts, filed against the
-/// chapter it is about, so a reader of the chapter sees it without knowing which run
-/// produced it. Every word is the sweep's, verbatim: the sweep owns the report's shape,
-/// and a reader mapping its verdicts onto fewer members would be deciding what it
-/// meant.
-/// </para>
+/// The last thing a devbook sync sweep said about one chapter, filed against that
+/// chapter. Every word is the sweep's, verbatim.
 /// </summary>
+/// <remarks>Term: .devbook/domain/devbook/domain.md#sync-verdict</remarks>
 /// <param name="Repository">The repository, as <c>owner/name</c>.</param>
 /// <param name="ChapterPath">The chapter's file as <see cref="DevbookChapterKey.Canonical"/>
 /// spells it.</param>
@@ -31,8 +25,8 @@ namespace Backlog.Modules.Devbook.Abstractions;
 /// <param name="RecordedAt">When the run that said it finished.</param>
 /// <param name="RunId">The run that said it.</param>
 /// <param name="Sync">The unit's effective sync direction as the sweep resolved it —
-/// <c>push</c>, <c>pull</c>, <c>sync</c>, <c>report</c> or <c>off</c> — or null for a
-/// verdict recorded before the direction was kept.</param>
+/// <c>push</c>, <c>pull</c>, <c>sync</c>, <c>report</c> or <c>off</c> — or null when the
+/// sweep stated none.</param>
 /// <param name="SyncFrom">The file the direction was inherited from, as the sweep
 /// wrote it, or null.</param>
 public sealed record DevbookSyncVerdict(
@@ -59,19 +53,11 @@ public sealed record DevbookSyncVerdict(
 }
 
 /// <summary>
-/// The latest devbook sync verdict of every chapter a sweep has spoken about.
-/// <para>
-/// The latest and only the latest: a sweep runs weekly and re-verifies the units it
-/// picks up, so the verdict worth showing beside a chapter is the most recent one, and
-/// a run replaces exactly the chapters it names — a pull sweep that verified the Tasks
-/// aggregate says nothing about the Inbox one, and leaves its verdict standing.
-/// </para>
-/// <para>
-/// A port of this context because the verdict is about a chapter: the run that carried
-/// it is the Sessions context's, but what a reader opening a chapter wants to know is
-/// whether the code still agrees with it, which is this context's question.
-/// </para>
+/// The latest devbook sync verdict of every chapter a sweep has spoken about; a run
+/// replaces exactly the chapters it names. A port of this context because the verdict
+/// is about a chapter, though the run that carried it is the Sessions context's.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-sweep-replaces-only-the-verdicts-of-the-chapters-it-checked</remarks>
 public interface IDevbookSyncVerdicts
 {
     /// <summary>Raised after a record changed what is stored.</summary>

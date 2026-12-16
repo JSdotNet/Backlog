@@ -12,14 +12,10 @@ namespace Backlog.Modules.Devbook.Adapters.Sync;
 /// the states changed here through <see cref="IDevbookSubjectStateStore"/> as wire documents,
 /// and a pulled document is read by <see cref="DevbookSubjectReplicaDocuments"/> and handed to
 /// <see cref="IDevbookSubjectStateStore.Apply"/>.
-/// <para>
-/// Against the local copy, an arriving version wins only when its <c>UpdatedAt</c> is later —
-/// the rule the replica applies to a push, here <see cref="DevbookSubjectRules.Supersedes"/> —
-/// and then it wins whole: state, who, when, approval and acceptance together. The store
-/// applies that rule in the same step as its write, so nothing set on this device while a page
-/// is merged can be overwritten.
-/// </para>
+/// The store applies <see cref="DevbookSubjectRules.Supersedes"/> in the same step as its
+/// write, so nothing set here while a page is merged is overwritten.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/domain.invariants.md#invariant-the-later-version-of-a-subjects-state-wins-whole</remarks>
 public sealed partial class DevbookSubjectReplication : IDevbookSubjectReplication
 {
     private readonly IDevbookSubjectStateStore _store;

@@ -7,17 +7,9 @@ namespace Backlog.Modules.Devbook.Adapters.FileSystem;
 
 /// <summary>
 /// Resolves a repository's configured devbook folders to local directories —
-/// its clone, or the cached snapshot of its branch.
-/// <para>
-/// A devbook belongs to a repository. The storage folder used to carry one of
-/// its own, read whenever no repository was scoped; it no longer does, so an
-/// unscoped question has one honest answer — no folders, and a location that
-/// says to pick a repository — except in the composition that asks for the
-/// first configured repository instead. This still lives in the adapter rather
-/// than in Devbook because resolving a branch needs the snapshot cache, whose
-/// root the workspace settings own, and the workspace root moving is still
-/// news the panels reload on.
-/// </para>
+/// its clone, or the cached snapshot of its branch. An unscoped question answers no
+/// folders and a location that says to pick a repository, except in the composition
+/// that asks for the first configured repository instead.
 /// </summary>
 public sealed class DevbookFolderSource : IDevbookFolderSource
 {
@@ -40,8 +32,7 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
     /// <summary>
     /// What keeps a branch snapshot present and current on its own. Present
     /// exactly when <see cref="_snapshots"/> is, because it is the network half
-    /// of the same thing: a cache nothing fills is a cache that reports "not
-    /// fetched" forever, which is what the Settings rows used to show.
+    /// of the same thing: a cache nothing fills reports "not fetched" forever.
     /// </summary>
     private readonly DevbookSnapshotAutoFetch? _autoFetch;
 
@@ -134,16 +125,10 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
     }
 
     /// <summary>
-    /// The evidence on disk, after making sure its ref is being looked after.
-    /// <para>
-    /// Never waits on the network, for the reason <see cref="ResolveBranch"/> gives:
-    /// the first ask of a ref nobody has fetched starts its index download and
-    /// answers none, so the chapter's own runs are read; when the download lands
-    /// with a commit, <see cref="Changed"/> is raised and the readers ask again. The
-    /// fetch is told a snapshot exists whatever the disk holds, so a ref that is not
-    /// there — the repository never published — announces nothing: its panels are not
-    /// reloaded once per interval to read what they already read.
-    /// </para>
+    /// The evidence on disk, after making sure its ref is being looked after. Never waits
+    /// on the network: a ref nobody fetched starts its download and answers none, and
+    /// <see cref="Changed"/> is raised when it lands. A ref the repository never published
+    /// announces nothing, so its panels are not reloaded each interval.
     /// </summary>
     public Task<DevbookEvidence?> PrepareEvidenceAsync(string? repositoryAlias, CancellationToken cancellationToken = default)
     {
@@ -326,21 +311,11 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
 
     /// <summary>
     /// The location, stamped with whether its repository is archived and with the
-    /// branch a remark on it is keyed by.
-    /// <para>
-    /// Stamped once here rather than at each of the answers below, so no answer
-    /// about an archived repository can leave the flag off: the flag is what turns
-    /// <see cref="DevbookFolderLocation.CanEdit"/> false for its clone and what the
-    /// panels refuse a new remark on (local ADR 0029 §4).
-    /// </para>
-    /// <para>
-    /// The branch is the repository's configured devbook branch when it reads
-    /// from a snapshot of a named branch, and null otherwise — a clone, or the
-    /// default branch's snapshot — whether or not this folder resolved. A
-    /// configured name is taken as given: whether it happens to be the default
-    /// branch is GitHub's to say, and this resolution never asks it.
-    /// </para>
+    /// branch a remark on it is keyed by: the configured devbook branch for a named branch's
+    /// snapshot, else null, the name taken as given. Stamped once here so no answer about an
+    /// archived repository leaves the flag off.
     /// </summary>
+    /// <remarks>Decision: local ADR 0029 §4</remarks>
     private static DevbookFolderLocation Stamped(DevbookFolderLocation location, GitHubRepositoryRef repository) =>
         location with
         {
@@ -448,27 +423,14 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
     }
 
     /// <summary>
-    /// Resolves against the cached copy of the repository's branch.
-    /// <para>
-    /// Never waits on the network. This runs during every panel load, and a
-    /// resolution that blocked on GitHub would put it in front of opening a tab.
-    /// What it does do is make sure the network has been <em>asked</em>: a branch
-    /// nobody has indexed starts its index download here, in the background,
-    /// and resolves to "fetching" until it lands; a branch with an index is
-    /// served from it and re-checked against its head on a cadence
-    /// <see cref="DevbookSnapshotAutoFetch"/> owns. A caller that would rather
-    /// wait than be told "fetching" — the menu — goes through
-    /// <see cref="PrepareListingAsync"/>, which joins that same download. Refresh
-    /// is still never a precondition, which is the rule ADR 0004 states for the
-    /// devbook database — it is just no longer something a person has to press
-    /// for.
-    /// </para>
-    /// <para>
-    /// Whether the folder exists is asked of the index, not the disk: a branch
-    /// whose <c>.arc42</c> has not been fetched yet still <em>has</em> one, and
-    /// the menu lists it from the index before a chapter is here.
-    /// </para>
+    /// Resolves against the cached copy of the repository's branch. Never waits on the
+    /// network, since this runs on every panel load: an unindexed branch starts its index
+    /// download in the background and resolves to "fetching"; an indexed one is served and
+    /// re-checked on <see cref="DevbookSnapshotAutoFetch"/>'s cadence. A caller that would
+    /// rather wait goes through <see cref="PrepareListingAsync"/>. Whether the folder exists
+    /// is asked of the index, not the disk.
     /// </summary>
+    /// <remarks>Refresh is never a precondition: local ADR 0004</remarks>
     private DevbookFolderLocation ResolveBranch(string key, DevbookFolderSetting folder, GitHubRepositoryRef repository)
     {
         var branch = repository.DevbookBranch;
@@ -651,8 +613,7 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
 
     /// <summary>The rendered diagram artifacts beside a chapter. Hundreds of
     /// kilobytes each and read only when a rendered diagram is shown, so an area
-    /// is fetched without them — they are the bulk of what the archive used to
-    /// carry, and the reason it was slow.</summary>
+    /// is fetched without them.</summary>
     private const string RenderedArtifactsFolder = DevbookSnapshotSelection.RenderedArtifactsFolder;
 
     /// <summary>The repository behind a branch location, or null when the

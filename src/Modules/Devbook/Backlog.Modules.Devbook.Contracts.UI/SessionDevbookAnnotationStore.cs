@@ -6,15 +6,8 @@ namespace Backlog.Desktop.UI.Devbook;
 /// <summary>
 /// The annotation store a panel falls back on when its host composed none —
 /// the storybook, and the unit tests that render a panel with the handful of
-/// services it asks for by name.
-/// <para>
-/// In memory, for the life of the object, which is exactly what the panels had
-/// before there was a port: a remark that lasts as long as the panel does. The
-/// panels keep one path through <see cref="IDevbookAnnotationStore"/> whether
-/// or not a host chose a real store, and a host that wants remarks to survive
-/// registers one rather than this. Stamps come from the clock it is given, so
-/// a test can fix them.
-/// </para>
+/// services it asks for by name. In memory, for the life of the object; stamps
+/// come from the clock it is given, so a test can fix them.
 /// </summary>
 public sealed class SessionDevbookAnnotationStore : IDevbookAnnotationStore
 {

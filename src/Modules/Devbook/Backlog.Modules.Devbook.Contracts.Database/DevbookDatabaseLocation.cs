@@ -7,39 +7,12 @@ namespace Backlog.Modules.Devbook.Contracts.Database;
 
 /// <summary>
 /// Where a repository's devbook database is: in the app's own storage, one per
-/// repository path, never inside a repository (local ADR 0015).
-///
-/// <code>
-/// &lt;devbook cache folder&gt;/_databases/&lt;name&gt;-&lt;hash&gt;/devbook.db
-/// </code>
-///
-/// <para>The devbook cache folder is the one the branch snapshots of local
-/// ADR 0008 use, handed over by the composition root through
-/// <see cref="Configure"/> so that moving it on the Storage settings tab moves
-/// the databases too. <c>_databases</c> cannot collide with a snapshot folder,
-/// which is <c>&lt;owner&gt;-&lt;name&gt;</c> and a GitHub owner cannot start
-/// with an underscore. The key is the repository folder's name, for a person
-/// browsing the folder, and a hash of its normalized absolute path, so two
-/// worktrees of one repository — two sets of files — get two databases.</para>
-///
-/// <para>Static because the callers are: a knowledge consumer is handed a
-/// <i>folder</i> path, often from inside a static reader with a static cache, and
-/// this is the one place a folder becomes a database. Until something configures
-/// it there is no storage and every answer is <see langword="null"/> — no
-/// database, so every reader takes the Markdown path, which is the ladder's floor
-/// and correct.</para>
-///
-/// <para>Asking for a repository's database is also the moment its database is
-/// wanted, so a configured observer hears about each ask (see
-/// <c>DevbookDatabaseRefresher</c>). The ask never waits for it.</para>
-///
-/// <para>A folder outside every repository — the Brain's, local ADR 0026 — gets
-/// its database the same way, keyed by its absolute path under the same
-/// <c>_databases</c> folder, and never in the folder itself, which is often
-/// synced. What differs is that such a folder is the root rather than a folder
-/// one step below it, and that it is read under its own corpus profile;
-/// <see cref="RegisterCorpus"/> records both, so a reader handed the folder and
-/// the refresher building it each know it for what it is.</para>
+/// repository path, never inside a repository (local ADR 0015) —
+/// <c>&lt;devbook cache folder&gt;/_databases/&lt;name&gt;-&lt;hash&gt;/devbook.db</c>, the cache
+/// folder the branch snapshots use, set through <see cref="Configure"/>. Static because the
+/// callers are; unconfigured, every answer is <see langword="null"/>. Each ask notifies a
+/// configured observer without waiting. A folder outside every repository (the Brain's,
+/// local ADR 0026) is keyed the same way — see <see cref="RegisterCorpus"/>.
 /// </summary>
 public static class DevbookDatabaseLocation
 {
@@ -88,14 +61,9 @@ public static class DevbookDatabaseLocation
     /// <summary>
     /// Points the resolver at the app's devbook cache folder, read on every ask so
     /// a changed setting takes effect at once, and names who to tell when a
-    /// repository's database is asked for, until the result is disposed. Then the
-    /// configuration that was current before it is current again, whichever order
-    /// attachments are disposed in.
-    ///
-    /// <para>Why it is handed back: the delegates belong to a host, and a host can
-    /// stop while the process goes on. A test process runs many hosts side by side;
-    /// a stopped host's delegate reads a disposed service provider, so leaving it
-    /// in place made the next host's read throw <see cref="ObjectDisposedException"/>.</para>
+    /// repository's database is asked for, until the result is disposed; then the
+    /// configuration current before it is current again, in any disposal order.
+    /// Handed back because a stopped host's delegate reads a disposed service provider.
     /// </summary>
     public static IDisposable Attach(Func<string?> devbookCacheDirectory, Action<string>? requested = null)
     {

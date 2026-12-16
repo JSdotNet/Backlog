@@ -4,19 +4,15 @@ using Backlog.UI.Components.Markdown;
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// A decision record's remarks as its parts view draws them: only the passages that
-/// carry a remark, each with its thread, in file order. A remark is anchored to a
-/// block of the whole file, and the parts view draws no such list. This keeps the
-/// remarked blocks, renumbers each remark onto its block's place among them, and maps
-/// a place back to the file's block, so a new remark on one of
-/// those passages lands where the raw view would put it.
+/// A decision record's remarks as its parts view draws them: only the remarked passages,
+/// each with its thread, in file order, each remark renumbered onto its block's place and
+/// mapped back, so a new remark lands where the raw view would put it.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-decision-records-remarks-show-in-its-parts</remarks>
 /// <param name="Blocks">The remarked blocks, in file order.</param>
-/// <param name="Comments">Every remark, its index renumbered onto
-/// <paramref name="Blocks"/>; one whose block is gone keeps an index past the end, so
-/// the read view shows it as orphaned rather than dropping it.</param>
-/// <param name="FileIndices">For each of <paramref name="Blocks"/>, its index in the
-/// file.</param>
+/// <param name="Comments">Every remark, its index renumbered onto <paramref name="Blocks"/>;
+/// one whose block is gone keeps an index past the end, so it shows as orphaned.</param>
+/// <param name="FileIndices">For each of <paramref name="Blocks"/>, its index in the file.</param>
 public sealed record DecisionRecordRemarks(
     IReadOnlyList<MdBlock> Blocks,
     IReadOnlyList<MarkdownComment> Comments,

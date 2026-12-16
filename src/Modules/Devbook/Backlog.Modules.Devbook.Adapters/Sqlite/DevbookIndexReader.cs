@@ -10,30 +10,11 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite;
 /// <summary>
 /// The ordered reading outline of a devbook folder — path, title, status,
 /// reading order, and the directories that group them — read without opening a
-/// single Markdown file.
+/// single Markdown file, from the database or else a committed
+/// <c>_meta/index.json</c>, in the same shape either way (local ADR 0004).
 /// <para>
-/// Only the document a reader actually looks at has to be parsed. <c>.domain</c>
-/// alone is over seventy files, and the behaviour before an index existed parsed
-/// every one of them before the panel could draw its first tab.
-/// </para>
-/// <para>
-/// Local ADR 0004 moved the outline into the generated devbook database,
-/// where it is one <c>WHERE scope = ?</c> rather than one file per folder, and
-/// this reads it from there. The committed <c>_meta/index.json</c> stays as a
-/// fallback rung, for a repository that has the old artifacts and no database yet
-/// — a clone that has never run the generator, or one whose devbook folders were
-/// configured somewhere with no repository root above them. What a caller gets
-/// back is the same shape either way, which is the point: the rest of Devbook
-/// does not know which rung answered.
-/// </para>
-/// <para>
-/// Either source is derived output and is refreshed deliberately, never
-/// automatically on every edit, so what it says can lag the Markdown beside it.
-/// Every consumer therefore pairs this reader with <see cref="IsStale"/>: an
-/// entry whose file has moved on is re-read from the Markdown and the rest are
-/// trusted. One <c>stat</c> per entry instead of a full parse — and from the
-/// database that check is exact rather than a timestamp guess, because the writer
-/// records each file's size, modification time and hash.
+/// Either can lag the Markdown, so every consumer pairs this reader with
+/// <see cref="IsStale"/> and re-reads only an entry whose file differs.
 /// </para>
 /// </summary>
 public sealed class DevbookIndexDocument
@@ -70,16 +51,9 @@ public sealed class DevbookIndexDocument
     public IEnumerable<DevbookIndexEntry> Directories => Entries.Where(entry => entry.IsDirectory);
 
     /// <summary>
-    /// Reads the index for a devbook folder, or returns <c>null</c> when the
-    /// folder has none — a repository that never adopted the generator, or a
-    /// checkout where it has not been run yet. Callers fall back to scanning the
-    /// directory, which is what they did before the index existed.
-    /// <para>
-    /// The database first, then the committed JSON. Both are ignored rather than
-    /// guessed at when they declare a version this reader does not know, which is
-    /// what lets either generator move ahead of an installed app without breaking
-    /// it.
-    /// </para>
+    /// Reads the index for a devbook folder — the database, then the committed JSON —
+    /// or returns <c>null</c> when the folder has none; callers then scan the directory.
+    /// A version this reader does not know is ignored, so a generator may move ahead.
     /// </summary>
     public static DevbookIndexDocument? TryRead(string folderPath)
     {
@@ -163,14 +137,8 @@ public sealed class DevbookIndexDocument
 
     /// <summary>
     /// The outline rows, which arrive flat and already ordered, rebuilt into the
-    /// nested shape <see cref="DevbookIndexEntry"/> has always had.
-    /// <para>
-    /// Nothing sorts here. The order is the convention's, derived by the writer
-    /// from the folder's names and each document's own <c>index</c> and
-    /// <c>number</c> fields (local ADR 0016) and recorded as an ordinal, and
-    /// re-sorting it on this side would be a second opinion the writer already
-    /// settled with information — the <c>meta</c> blocks — this side has not read.
-    /// </para>
+    /// nested shape <see cref="DevbookIndexEntry"/> has. Nothing sorts here: the order is
+    /// the writer's ordinal (local ADR 0016), settled from <c>meta</c> this side never reads.
     /// </summary>
     private static List<DevbookIndexEntry> BuildTree(IReadOnlyList<DevbookOutlineRow> rows)
     {
@@ -232,17 +200,10 @@ public sealed class DevbookIndexDocument
     }
 
     /// <summary>
-    /// Whether the Markdown behind an entry has moved on from what the index
-    /// records, in which case the entry's title and status are last refresh's
-    /// answer and the file has to be read for this one. A file the index lists but
-    /// that is no longer on disk is not stale, it is gone — see <see cref="Exists"/>.
-    ///
-    /// <para>Two questions, depending on which rung answered. The database records
-    /// each file's size, modification time and hash, so the check is exact: a file
-    /// a branch switch touched without changing keeps its row instead of being
-    /// re-parsed for nothing. The JSON records only when the index itself was
-    /// written, so there the question is the coarse one — anything newer on disk is
-    /// assumed to have changed, which over-reports and never under-reports.</para>
+    /// Whether the Markdown behind an entry differs from what the index records, so
+    /// the file has to be read. A listed file not on disk is gone, not stale
+    /// (<see cref="Exists"/>). From the database the check is exact (size, time, hash);
+    /// from the JSON anything newer than the index counts, over-reporting, never under.
     /// </summary>
     public bool IsStale(DevbookIndexEntry entry)
     {
@@ -264,15 +225,8 @@ public sealed class DevbookIndexDocument
 
     /// <summary>
     /// The same question as <see cref="IsStale"/>, answered without ever opening
-    /// the file.
-    ///
-    /// <para>ADR 0004's ladder lets a panel spend one file's parse to serve
-    /// current content, which is why <see cref="IsStale"/> hashes a file whose
-    /// modification time moved. The Devbook menu's rail cannot: it asks this of
-    /// every row it draws, so a branch switch would turn one tab click into a
-    /// hash of the whole corpus on the thread that is drawing. It therefore takes
-    /// the coarse answer — anything the <c>stat</c> cannot vouch for is stale —
-    /// and spends nothing.</para>
+    /// the file: anything the <c>stat</c> cannot vouch for is stale. For the menu's
+    /// rail, which asks it of every row, where hashing would stall a branch switch.
     /// </summary>
     public bool LooksStale(DevbookIndexEntry entry)
     {
@@ -320,25 +274,9 @@ public sealed class DevbookIndexDocument
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     /// <summary>
-    /// The envelope versions this reader understands. A file declaring anything
-    /// else is left to the directory scan.
-    /// <para>
-    /// Two are listed because the repository's installed generator emits
-    /// <c>1</c> while the current <c>devbook-base</c> plugin emits <c>4</c>,
-    /// and adopting that generator is gated on a separate Markdown migration
-    /// (the <c>order</c> field it removed). Both were checked: every field read
-    /// here — <c>type</c>, <c>name</c>, <c>path</c>, <c>title</c>,
-    /// <c>status</c>, <c>root</c>, <c>children</c> — is identical in the two,
-    /// and <c>4</c> only <em>adds</em> <c>kind</c>, <c>summary</c> and a
-    /// <c>diagrams</c> count. Listing it is therefore a verified shape, not a
-    /// guess, and it stops the upgrade from silently turning this optimisation
-    /// off and falling back to parsing every file.
-    /// </para>
-    /// <para>
-    /// Those two added fields are worth something later: a per-entry summary and
-    /// diagram count are exactly what <c>.arc42</c> and <c>.design</c> need in
-    /// order to defer their Markdown too, which they currently cannot.
-    /// </para>
+    /// The envelope versions this reader understands; a file declaring anything else
+    /// is left to the directory scan. Every field read here is identical in <c>1</c> and
+    /// <c>4</c>; <c>4</c> only adds <c>kind</c>, <c>summary</c> and <c>diagrams</c>.
     /// </summary>
     private static readonly int[] SupportedSchemaVersions = [1, 4];
 

@@ -16,14 +16,9 @@ namespace Backlog.Modules.Devbook.Adapters.Mcp;
 /// <summary>
 /// A subject as <c>devbook.decision@1</c> names one on the wire:
 /// <c>{ kind, name }</c> for a proposal, <c>{ kind, path }</c> for a debt record,
-/// <c>{ kind, path, pullRequest }</c> for a decision record.
-/// <para>
-/// One shape with every key optional but the kind, rather than one shape per
-/// kind, because that is how the contract writes it and how a caller composes
-/// it; which keys a kind takes is <see cref="DecisionTools"/>' to check, and a
-/// subject that does not fit is answered <c>bad-state</c> rather than failing in
-/// the SDK's binding, whose message names nothing.
-/// </para>
+/// <c>{ kind, path, pullRequest }</c> for a decision record. Every key but the kind
+/// is optional, as the contract writes it; <see cref="DecisionTools"/> checks which a
+/// kind takes and answers <c>bad-state</c> rather than failing in the SDK's binding.
 /// </summary>
 public sealed record DevbookSubjectArgument(
     [property: Description("proposal, decision or debt.")]
@@ -62,17 +57,10 @@ public sealed record DevbookDecisionPayload(string By, string At, string Fingerp
 
 /// <summary>
 /// What every one of the four state operations answers: the subject's state, as
-/// <c>devbook_get_state</c> answers it, or a refusal.
-/// <para>
-/// <b>Three shapes, one type.</b> The contract answers <c>{ state }</c> for a
-/// decision or debt record, <c>{ state, approval, acceptance }</c> for a proposal
-/// — both decisions present, each an object or <c>null</c> — and
-/// <c>{ refused, message }</c> for a refusal. Which keys appear is part of the
-/// answer, and a property that is null is not a property that is absent, so
-/// <see cref="DevbookStatePayloadConverter"/> writes the shape rather than the
-/// serializer's habits deciding it. The properties are here for the code and the
-/// tests that read an answer without parsing it.
-/// </para>
+/// <c>devbook_get_state</c> answers it, or a refusal: <c>{ state }</c> for a record,
+/// <c>{ state, approval, acceptance }</c> for a proposal (each decision an object or
+/// <c>null</c>), <c>{ refused, message }</c> for a refusal. Null is not absent, so
+/// <see cref="DevbookStatePayloadConverter"/> writes the shape.
 /// </summary>
 [JsonConverter(typeof(DevbookStatePayloadConverter))]
 public sealed record DevbookStatePayload
@@ -112,14 +100,9 @@ public sealed record DevbookStatePayload
 
     /// <summary>
     /// What an operation came to, as the caller reads it: the state it left, as
-    /// <c>devbook_get_state</c> answers it, or the contract's refusal.
-    /// <para>
-    /// An archived repository is no refusal of the contract's, so it is never
-    /// put in <c>{ refused }</c>: it is thrown as <c>repository.archived</c>, the
-    /// failure <see cref="DecisionTools"/> already answers before it reaches a store
-    /// and every other devbook tool answers too. Mapped here as well so a store or
-    /// a path that answers it as an outcome reads the same over MCP.
-    /// </para>
+    /// <c>devbook_get_state</c> answers it, or the contract's refusal. An archived
+    /// repository is no refusal of the contract's: it is thrown as
+    /// <c>repository.archived</c>, as <see cref="DecisionTools"/> and every devbook tool do.
     /// </summary>
     internal static DevbookStatePayload Of(DevbookSubject subject, DevbookSubjectOutcome outcome)
     {
@@ -214,13 +197,8 @@ public sealed record DevbookNoteReplyPayload(
 /// <summary>
 /// One note as <c>devbook.decision@1</c> answers it:
 /// <c>{ id, address, kind, status, body, by, at, replies }</c>, and <c>quote</c>
-/// when the note holds one.
-/// <para>
-/// The names are pinned with <see cref="JsonPropertyNameAttribute"/> rather than
-/// left to the options' naming policy, for the reason
-/// <see cref="DevbookStatePayloadConverter"/> gives: they are the contract's,
-/// matched by callers this repository does not ship.
-/// </para>
+/// when the note holds one. Names are pinned with <see cref="JsonPropertyNameAttribute"/>:
+/// they are the contract's, matched by callers this repository does not ship.
 /// </summary>
 /// <param name="Id">The remark's id.</param>
 /// <param name="Address">Where the note is: <c>&lt;path&gt;</c>, or
@@ -230,8 +208,7 @@ public sealed record DevbookNoteReplyPayload(
 /// <param name="Status"><c>open</c> or <c>resolved</c>.</param>
 /// <param name="At">When it was posted, ISO 8601 UTC.</param>
 /// <param name="Quote">The passage the reader had selected when they left the note.
-/// Backlog answers it ahead of the upstream contract, as an optional key omitted when
-/// there is none, so a caller reading the eight keys is unmoved.</param>
+/// An optional key beyond the contract's eight, omitted when there is none.</param>
 public sealed record DevbookNotePayload(
     [property: JsonPropertyName("id")] string Id,
     [property: JsonPropertyName("address")] string Address,

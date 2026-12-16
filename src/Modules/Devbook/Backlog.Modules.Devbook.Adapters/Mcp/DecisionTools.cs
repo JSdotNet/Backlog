@@ -13,62 +13,15 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.Modules.Devbook.Adapters.Mcp;
 
 /// <summary>
-/// Five of the seven operations of <c>devbook.decision@1</c>: two on state — read a
-/// subject's workflow state, set a proposal back to draft — answered over
-/// Backlog's own subject store, and the three on review notes — list them at an
-/// address, post one, resolve one — answered over its remark store. Beside them
-/// one of Backlog's own, named in the contract's style:
-/// <c>devbook_remove_resolved_notes</c>, which removes the resolved notes at an
-/// address at once, as the panels' "Remove resolved" does.
-/// <para>
-/// <b>The decisions are the person's (local ADR 0058 §7).</b> <c>devbook_approve</c>
-/// and <c>devbook_accept</c> are not served: an agent holding the MCP token could
-/// approve its own proposal, and the record named the person. The person approves
-/// and accepts in the devbook view, through <see cref="DevbookProposalDecision"/>.
-/// <c>devbook_set_state</c> takes <c>draft</c> alone, so no other state — decided,
-/// declined, planned — is set over MCP either.
-/// </para>
-/// <para>
-/// <b>Why the state is here and not in the chapter.</b> Under devbook's
-/// branch-true decision a branch states what is true of its code, and "approved",
-/// "planned" or "decided" is a fact about the work around a chapter rather than
-/// about the chapter, so the host that runs the workflow keeps it
-/// (<see cref="IDevbookSubjectStateStore"/>). A caller resolves this group from
-/// the live tool list by the <c>devbook_*</c> prefix; with two operations unlisted
-/// it finds Backlog's read and note half only.
-/// </para>
-/// <para>
-/// <b>A note is a remark.</b> The contract's note is Backlog's
-/// <see cref="DevbookAnnotation"/>, the same record the chapter view draws and
-/// <c>list_annotations</c> reads, kept on the default branch because the contract
-/// carries none. An open <c>question</c> under a change's folder makes the
-/// person's approve and accept refuse <c>open-question</c>
-/// (<see cref="DevbookSubjectRules.OpenQuestion"/>).
-/// </para>
-/// <para>
-/// <b>The names, arguments and answers are the contract's</b>, matched by callers
-/// this repository does not ship. Every call carries <c>repository</c> as
-/// <c>owner/name</c>, resolved through <see cref="RepositoryScope"/> to the alias
-/// the store keys by. The answer is <see cref="DevbookStatePayload"/>:
-/// <c>{ state }</c>, with <c>approval</c> and <c>acceptance</c> for a proposal, or
-/// <c>{ refused, message }</c>.
-/// </para>
-/// <para>
-/// <b>Two kinds of no.</b> What the contract refuses — a state other than draft,
-/// and a subject it could not name — is an answer, because
-/// the contract says it is one and a caller reports it rather than retrying. What
-/// is not the contract's question — no repository, one this host does not know,
-/// the Brain, an archived repository — is thrown, as every other tool here
-/// throws it, because a caller has nothing to report about a subject it never
-/// reached.
-/// </para>
-/// <para>
-/// <b>Who and when are the host's.</b> <c>by</c> is
-/// <see cref="DevbookLocalAuthor.AgentViaMcp"/> on every write here — the token is
-/// an agent's, so nothing written through it is recorded as the person's — and
-/// <c>at</c> the store's clock; neither is an argument.
-/// </para>
+/// Five of the seven operations of <c>devbook.decision@1</c> (state read, set to draft, list,
+/// post and resolve notes) plus <c>devbook_remove_resolved_notes</c>. Names, arguments and
+/// answers are the contract's; <c>repository</c> resolves through <see cref="RepositoryScope"/>.
+/// What the contract refuses is answered as <see cref="DevbookStatePayload"/>; what is not its
+/// question (no repository, an unknown one, the Brain, an archived one) is thrown. A note is
+/// a <see cref="DevbookAnnotation"/> on the default branch.
 /// </summary>
+/// <remarks>Rule: local ADR 0058 §7 (approve and accept are the person's; writes are
+/// stamped <see cref="DevbookLocalAuthor.AgentViaMcp"/>); local ADR 0044 §6.</remarks>
 [McpServerToolType]
 public sealed class DecisionTools(
     IDevbookSubjectStateStore subjects,
@@ -105,18 +58,8 @@ public sealed class DecisionTools(
 
     /// <summary>
     /// This class as a group, always listed as <see cref="DevbookMcpTools.Devbook"/>
-    /// is: the Devbook is not switchable.
-    /// <para>
-    /// A group of its own
-    /// rather than six more tools on <see cref="DevbookTools"/> because they are
-    /// another contract — that class reads chapters and a reader's notes, these
-    /// answer <c>devbook.decision@1</c>, whose names and shapes are devbook's.
-    /// </para>
-    /// <para>
-    /// Declared here rather than beside the other groups so that adding it to
-    /// <see cref="McpToolCatalog.Groups"/> is the one shared line this class
-    /// touches.
-    /// </para>
+    /// is: the Devbook is not switchable. Its own group, apart from
+    /// <see cref="DevbookTools"/>, because it answers another contract.
     /// </summary>
     internal static McpToolGroup Group { get; } = new(
         FeatureKey: null,
@@ -449,14 +392,9 @@ public sealed class DecisionTools(
 
     /// <summary>
     /// A chapter as the note tools address it: its path as the repository spells
-    /// it, and its headings when this machine holds the file.
-    /// <para>
-    /// A chapter in a devbook folder is found where the folder resolves — the
-    /// panels' spelling, whatever layout or case the caller sent — and one in no
-    /// folder, a change's proposal or delta, under the repository's root. Nothing
-    /// is fetched: a chapter not on disk has no headings, and a note on one of its
-    /// sections is anchored to the chapter as a whole.
-    /// </para>
+    /// it, and its headings when this machine holds the file. One in no devbook folder
+    /// (a change's proposal or delta) is found under the repository's root; nothing is
+    /// fetched, so a note on a chapter not on disk anchors to the chapter as a whole.
     /// </summary>
     private NoteChapter Chapter(string alias, string path)
     {
@@ -488,18 +426,9 @@ public sealed class DecisionTools(
     }
 
     /// <summary>
-    /// The repository a call names, or the failure that ends it: the Brain, no
-    /// repository, one this host does not know, and — for a write — one that is
-    /// archived.
-    /// <para>
-    /// The Brain first and by name, before the directory is asked, for the reason
-    /// <see cref="PersonalScope"/> gives: no registration may shadow it. It is
-    /// refused because it has no proposals, records or pull requests — its notes
-    /// are in force as written. Archived second, before the subject is read, as
-    /// <c>resolve_annotation</c> asks it: an archived repository's devbook is
-    /// read-only (local ADR 0029 §4), and the refusal is the same whichever
-    /// subject was sent.
-    /// </para>
+    /// The repository a call names, or the failure that ends it: the Brain (checked
+    /// first, as <see cref="PersonalScope"/> is), no repository, one this host does not
+    /// know, and — for a write — one that is archived (local ADR 0029 §4).
     /// </summary>
     private TasksRepositoryRef Scope(string repository, bool writes)
     {
@@ -526,26 +455,10 @@ public sealed class DecisionTools(
 
     /// <summary>
     /// The subject an argument names, or the <c>bad-state</c> answer saying why
-    /// it names none.
-    /// <para>
-    /// Checked before a <see cref="DevbookSubject"/> is built, because that
-    /// constructor throws on what it cannot key, and a thrown argument reaches the
-    /// caller as the SDK's "an error occurred". Stricter than the constructor in
-    /// three places, each to keep one subject from being filed under two names: a
-    /// kind takes only its own keys, a proposal's name is a folder name and not a
-    /// path, and a record's path has to be one the panels read as a record of that
-    /// kind (<see cref="DevbookSubjects.Classify"/>, through the repository's own
-    /// folder settings) — otherwise a state set here would sit where no panel
-    /// draws it.
-    /// </para>
-    /// <para>
-    /// The record's key is then not the path as sent but the path as the
-    /// repository spells it (<see cref="RecordPath"/>). The classification is
-    /// forgiving — any case, and the legacy <c>.arc42/…</c> layout in a repository
-    /// that moved to <c>.devbook/</c> — while the key is compared ordinally, so
-    /// keying the path as sent would file one record under as many names as it has
-    /// spellings, every one but the panel's out of sight.
-    /// </para>
+    /// it names none — checked before <see cref="DevbookSubject"/> throws on it. A kind
+    /// takes only its own keys, a proposal's name is a folder name, and a record's path
+    /// must classify as that kind (<see cref="DevbookSubjects.Classify"/>), keyed by
+    /// <see cref="RecordPath"/>, so one subject is never filed under two names.
     /// </summary>
     private bool TryName(
         TasksRepositoryRef scope,
@@ -658,20 +571,9 @@ public sealed class DecisionTools(
 
     /// <summary>
     /// A record's path as the repository spells it, which is what the arc42 panel
-    /// keys a record's state by (its document path): the architecture folder where
-    /// this repository actually has it, then <c>adr/</c> or <c>tdr/</c>, then the
-    /// file name as the folder holds it — whatever case and layout the caller
-    /// used.
-    /// <para>
-    /// The folder's spelling is the resolution's, measured from the repository
-    /// root as the panel's reader measures it, and only its last segment when the
-    /// folder is configured off the clone, where the reader spells it that way
-    /// too. The file name is the one on disk when the folder holds a file of that
-    /// name in any case; a record on no branch this machine has read keeps the
-    /// name it was sent with. A repository whose architecture folder this machine
-    /// cannot resolve at all is keyed by the path as sent: no panel here can draw
-    /// it either, and there is no spelling to correct it to.
-    /// </para>
+    /// keys a record's state by: the architecture folder as resolved (its last segment
+    /// when configured off the clone), then <c>adr/</c> or <c>tdr/</c>, then the file
+    /// name as on disk. Where nothing resolves, the path as sent.
     /// </summary>
     private string RecordPath(string alias, string sent, string canonical, DevbookSubjectKind kind)
     {

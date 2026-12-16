@@ -18,8 +18,8 @@ namespace Backlog.Desktop.UI.Devbook;
 public sealed class DevbookScope(GitHubSettingsStore repositories, IDevbookFolderSource folders, IAppFeatureSettings features)
 {
     /// <summary>The repository the alias names, or null when nothing is scoped.
-    /// An alias that no longer matches a configured repository is the same
-    /// answer as no alias at all.</summary>
+    /// An alias that matches no configured repository is the same answer as no
+    /// alias at all.</summary>
     public GitHubRepositoryRef? Repository(string? repositoryAlias) =>
         string.IsNullOrWhiteSpace(repositoryAlias) ? null : repositories.Current.Find(repositoryAlias);
 
@@ -51,16 +51,8 @@ public sealed class DevbookScope(GitHubSettingsStore repositories, IDevbookFolde
     }
 
     /// <summary>
-    /// Whether the pane offers to search this devbook.
-    /// <para>
-    /// Asked here rather than by the pane reading the feature settings itself, for
-    /// the reason this whole class exists: the pane's question is "is there
-    /// searching to offer", and whether that is answered by a flag, by a folder
-    /// setting, or by both is Devbook's business and not the strip's. It is
-    /// also only half of what the reader ends up seeing — a repository whose index
-    /// has never been generated has the surface and no index, which the surface
-    /// itself says in words.
-    /// </para>
+    /// Whether the pane offers to search this devbook. A repository whose index was
+    /// never generated still has the surface, which then says so in words.
     /// </summary>
     public bool SearchOffered => features.IsEnabled(DevbookFeatures.Search);
 
@@ -133,14 +125,10 @@ public sealed class DevbookScope(GitHubSettingsStore repositories, IDevbookFolde
 
     /// <summary>
     /// The viewer switches as one panel holds them: what they answer now, and a
-    /// subscription that tells the panel when either changes.
-    /// <para>
-    /// <paramref name="scope"/> may be null — a host that composed none — and the
-    /// answers are then <see cref="EditOfferedBy"/>'s. <paramref name="dispatch"/>
-    /// is the component's <c>InvokeAsync</c>: a switch is flipped on whichever
-    /// thread the settings screen runs, and <paramref name="onChanged"/> writes
-    /// state the render reads. Nothing is called once the watch is disposed.
-    /// </para>
+    /// subscription that tells the panel when either changes. A null
+    /// <paramref name="scope"/> answers as <see cref="EditOfferedBy"/>;
+    /// <paramref name="dispatch"/> is the component's <c>InvokeAsync</c>, since a switch
+    /// flips on the settings screen's thread. Nothing is called once disposed.
     /// </summary>
     public static DevbookViewerSwitches Watch(DevbookScope? scope, Func<Func<Task>, Task> dispatch, Func<Task> onChanged) =>
         new(scope, dispatch, onChanged);

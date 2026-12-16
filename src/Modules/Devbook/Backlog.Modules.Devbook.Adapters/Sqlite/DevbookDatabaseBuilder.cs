@@ -12,28 +12,12 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite;
 
 /// <summary>
 /// Builds a repository's devbook database — the app's own writer (local
-/// ADR 0015).
-///
-/// <para>It fills every table the schema in <c>tools/devbook/devbook-schema.sql</c>
-/// defines, with the rows <c>tools/devbook/build-database.mjs</c> writes for the
-/// same corpus: the reference graph, the resolved reading outline for every scope,
-/// each chapter's verbatim text, prose and hashes, the full-text index, and the
-/// click demos with what pairs each one with a page. No chapter is embedded:
-/// search is full-text alone (local ADR 0004, as amended by local ADR 0083). The
-/// two writers are held to each other, table by table, by
-/// <c>DevbookBuilderParityTests</c> on this repository's own corpus.</para>
-///
-/// <para>What it does not do is validate. <c>problem</c> holds what the build
-/// could not use — a demo that pairs with no page, a directory with no root
-/// document — and not the convention's metadata rules, which stay the devbook
-/// checker's to report where somebody can fix them.</para>
-///
-/// <para>The database is built whole into a temporary file beside the target and
-/// moved over it, so a reader never opens a half-built one. Readers hold a
-/// connection only for one question (<see cref="DevbookDatabase"/>), so the move
-/// normally lands at once; if a reader happens to hold the file it is retried
-/// briefly, and failing that the old database stays and the next check tries
-/// again.</para>
+/// ADR 0015) — with the rows <c>tools/devbook/build-database.mjs</c> writes for the
+/// same corpus, held to it by <c>DevbookBuilderParityTests</c>. No chapter is
+/// embedded: search is full-text alone (local ADR 0083).
+/// <para>It does not validate: <c>problem</c> holds only what the build could not use. It is
+/// built whole into a temporary file and moved over the target, retried briefly while a
+/// reader holds the file (<see cref="DevbookDatabase"/>); failing that, the current one stays.</para>
 /// </summary>
 public static class DevbookDatabaseBuilder
 {
@@ -140,8 +124,7 @@ public static class DevbookDatabaseBuilder
         Execute(connection, DevbookDatabaseSchema.Ddl);
 
         // Taken before anything is read, so a file that changes while the build
-        // runs leaves a fingerprint that no longer matches: the next check
-        // rebuilds rather than calling the half-old database current.
+        // runs leaves a fingerprint that does not match: the next check rebuilds.
         var inputs = InputsFingerprint(root, layout);
 
         using var transaction = connection.BeginTransaction();
@@ -370,18 +353,9 @@ public static class DevbookDatabaseBuilder
 
     /// <summary>
     /// A fingerprint of every input a build reads: each Markdown file and each
-    /// demo, by path, size and modification time — one directory walk and a
-    /// <c>stat</c> per file. The reading order is derived from those names
-    /// and files (local ADR 0016), so a rename or an added file is already here;
-    /// a stray <c>_reading-order.json</c> is not an input and touching one
-    /// rebuilds nothing.
-    /// <para>
-    /// A cloud-only file is marked as one, so the build that follows its
-    /// hydration — which may change neither its size nor its time — reads it. A
-    /// corpus profile adds its extra inputs after the walk and, when it has a
-    /// fingerprint tag, a line naming the folders it resolved to, since a changed
-    /// folder set changes what is read before any file under it does.
-    /// </para>
+    /// demo, by path, size and modification time, a cloud-only file marked as one so
+    /// its hydration rebuilds. A corpus profile adds its extra inputs and, with a
+    /// fingerprint tag, the folders it resolved to.
     /// </summary>
     internal static string InputsFingerprint(string root, DevbookBuildLayout layout) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(InputsText(root, layout))));

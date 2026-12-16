@@ -4,34 +4,13 @@ using System.Text.RegularExpressions;
 namespace Backlog.Modules.Devbook.Abstractions;
 
 /// <summary>
-/// The reading order of a devbook directory, as the folder convention derives it
-/// from names alone.
-///
-/// <para>A port of the name-only half of the devbook generator's
-/// <c>outline.mjs</c> (<c>DIRECTORY_CONVENTION</c>, <c>conventionFor</c>,
-/// <c>orderedSequence</c>, <c>splitBase</c>) and of <c>fileNumberFromPath</c> in
-/// its <c>metadata.mjs</c>. Nothing about the order is authored per repository:
-/// local ADR 0016 retired <c>_reading-order.json</c>, and one left in any
-/// repository is ignored. What a document can still say about its own place —
-/// <c>index: root</c>, <c>index: exclude</c>, a <c>number</c> field — lives in its
-/// <c>meta</c> block, and only the database builder reads that; it layers those
-/// rules on top of <see cref="Order(DevbookDirectoryConvention?, IEnumerable{string}, string?, Func{string, long?}?)"/>.
-/// A reader that will not open a Markdown file to learn an order — the panels, the
-/// rail — calls <see cref="Order(string?, int, IEnumerable{string})"/>, which takes
-/// the convention root and filename numbers for the whole answer.</para>
-///
-/// <para>Ordering, per directory: the root document first; then, when anything
-/// else carries a number, the numbered entries by number and the rest by name;
-/// otherwise the directory's convention — the root's split files, each
-/// <c>first</c> slot with its split files and its subpage, whatever the
-/// convention does not name, then the <c>last</c> slots. A directory the
-/// convention has no entry for — all of <c>arc42</c>, and anything below a
-/// bounded context — sorts by name after its root. "By name" is JavaScript's
-/// default sort, which is ordinal by UTF-16 code unit.</para>
-///
-/// <para>The table mirrors the structure block in each folder's own rules file,
-/// through the generator; change it only with the generator, since
-/// <c>DevbookBuilderParityTests</c> holds the database builder to it.</para>
+/// The reading order of a devbook directory from names alone (local ADR 0016): the root
+/// first; then numbered entries by number and the rest by name, or else the convention's
+/// slots; an unnamed directory by name, ordinal by UTF-16 code unit as JavaScript sorts.
+/// <para>A port of the generator's <c>outline.mjs</c> name-only half, held to it by
+/// <c>DevbookBuilderParityTests</c>: change the table only with the generator. A reader
+/// that opens no file calls <see cref="Order(string?, int, IEnumerable{string})"/>; the builder
+/// layers <c>meta</c> rules on <see cref="Order(DevbookDirectoryConvention?, IEnumerable{string}, string?, Func{string, long?}?)"/>.</para>
 /// </summary>
 public static partial class DevbookReadingConvention
 {

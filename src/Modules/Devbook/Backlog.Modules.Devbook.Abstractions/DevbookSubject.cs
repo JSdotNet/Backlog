@@ -25,33 +25,13 @@ public enum DevbookSubjectKind
 
 /// <summary>
 /// One subject whose workflow state Backlog keeps outside git, named the way
-/// <c>devbook.decision@1</c> names it.
-/// <para>
-/// Under devbook's branch-true decision the state of a proposal, a decision
-/// record or a debt record no longer lives in the chapter's <c>meta</c> block: a
-/// branch states what is true of its code, and "approved", "planned" or
-/// "decided" is a fact about the work around the chapter, not about the chapter.
-/// So the host that runs the workflow keeps it, keyed by what the contract says a
-/// subject is called — and this record is that name, nothing more.
-/// </para>
-/// <para>
-/// A record path is spelled one way here (forward slashes, no anchor, no leading
-/// <c>./</c> or <c>/</c>, trimmed) and is otherwise the path in the repository,
-/// not <see cref="DevbookChapterKey.Canonical"/>'s conventional-folder key. The
-/// contract's caller passes the repository path and is answered in it, and a
-/// record's path is the same on every clone; the per-machine folder relocation
-/// that key exists for is a reading concern, settled by whichever panel maps its
-/// document path to a subject.
-/// </para>
-/// <para>
-/// The constructor refuses a subject the contract could not name — a blank key,
-/// a decision record with no pull request, a pull request on anything else, a
-/// proposal name that is no folder name (<see cref="IsProposalName"/>) —
-/// because a store keyed by a malformed name would file state nobody can ever ask
-/// for again. Callers that take a name from outside (the MCP tools, the wire)
-/// check it before they build one.
-/// </para>
+/// <c>devbook.decision@1</c> names it. A record path is the repository path spelled one
+/// way (forward slashes, no anchor, no leading <c>./</c> or <c>/</c>, trimmed), not
+/// <see cref="DevbookChapterKey.Canonical"/>'s key. The constructor refuses a name the
+/// contract could not ask for again — a blank key, a pull request on anything but a
+/// decision record or none on one, a proposal name failing <see cref="IsProposalName"/>.
 /// </summary>
+/// <remarks>Term: .devbook/domain/devbook/domain.md#devbook-subject (local ADR 0044)</remarks>
 public sealed record DevbookSubject
 {
     private static readonly IReadOnlyList<string> ProposalStates = ["draft", "approved", "accepted"];
@@ -141,17 +121,11 @@ public sealed record DevbookSubject
     /// <summary>
     /// The id a subject's state document has in one repository, the same on every
     /// device: the first sixteen bytes of SHA-256 over the UTF-8 of
-    /// <c>&lt;alias&gt;\n&lt;canonical key&gt;</c>, the alias as
-    /// <see cref="AliasKey"/> folds it, with the version and variant
-    /// bits of a name-based UUID set.
-    /// <para>
-    /// Derived rather than drawn because two devices that each set a state on the
-    /// same subject before either has synced have to land on one replica document;
-    /// with a fresh Guid each, both would survive the merge and the subject would
-    /// have two states with nothing to say which is current. An unscoped subject —
-    /// no alias — is filed under the empty alias, as a remark is.
-    /// </para>
+    /// <c>&lt;alias&gt;\n&lt;canonical key&gt;</c>, the alias as <see cref="AliasKey"/>
+    /// folds it, with the version and variant bits of a name-based UUID set. An unscoped
+    /// subject is filed under the empty alias.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/devbook/domain.invariants.md#invariant-a-subject-has-one-id-on-every-device</remarks>
     public static Guid IdFor(string? repositoryAlias, DevbookSubject subject)
     {
         ArgumentNullException.ThrowIfNull(subject);
@@ -167,17 +141,9 @@ public sealed record DevbookSubject
 
     /// <summary>
     /// A repository alias as the subject state is keyed by it: trimmed and
-    /// lower-cased, and the empty alias for an unscoped subject.
-    /// <para>
-    /// The one place an alias is folded, and every store, the rules and
-    /// <see cref="IdFor"/> ask it. Case-insensitive because an alias already is
-    /// wherever a store looks one up — the file store's map always matched it that
-    /// way — and a digest that did not fold while the lookup did would file one
-    /// subject under two ids in one file: approved as <c>JSdotNet/Backlog</c>,
-    /// then refused <c>not-approved</c> when accepted as <c>jsdotnet/backlog</c>.
-    /// The folded spelling is also what a state records, so the record and its id
-    /// can never disagree about which repository they belong to.
-    /// </para>
+    /// lower-cased, and the empty alias for an unscoped subject. The one place an alias
+    /// is folded: a digest that did not fold while a store's lookup did would file one
+    /// subject under two ids.
     /// </summary>
     public static string AliasKey(string? repositoryAlias) =>
         string.IsNullOrWhiteSpace(repositoryAlias) ? string.Empty : repositoryAlias.Trim().ToLowerInvariant();
@@ -185,13 +151,8 @@ public sealed record DevbookSubject
     /// <summary>
     /// Whether a name can be a change's folder name under
     /// <c>openspec/changes/</c>: not blank, no separator or drive colon, not <c>.</c>, no <c>..</c>, and not
-    /// <c>archive</c>, the folder finished changes move into.
-    /// <para>
-    /// Refused here rather than left to whoever reads the folder, because the same
-    /// name keys the state and is read off disk to fingerprint the change: a name
-    /// that climbs out of <c>openspec/changes/</c> would key a subject the contract
-    /// cannot name and read a file that is not the change's.
-    /// </para>
+    /// <c>archive</c>, the folder finished changes move into. Refused here because the
+    /// name is also read off disk to fingerprint the change.
     /// </summary>
     public static bool IsProposalName(string? name) =>
         !string.IsNullOrWhiteSpace(name)

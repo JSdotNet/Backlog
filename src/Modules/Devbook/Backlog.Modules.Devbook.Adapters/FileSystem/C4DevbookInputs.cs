@@ -1,23 +1,10 @@
 namespace Backlog.Modules.Devbook.Adapters.FileSystem;
 
 /// <summary>
-/// The files a C4 catalog was read from, each by its size and write time — so a
-/// cached catalog can tell whether the disk still says what it was read from.
-/// <para>
-/// Needed because nothing tells the app about a file changed outside it: a
-/// <c>git pull</c> or an editor adds, changes or removes a building block, an ADR or
-/// the workspace without the folder source or the feature settings moving. The area
-/// stores already take this trade per file (<c>DevbookFileCache</c>): a stat each,
-/// on each load, and a touched file is read again whether or not a byte moved.
-/// </para>
-/// <para>
-/// Kept in two halves because a change to each costs differently. The
-/// <see cref="Model"/> — <c>workspace.dsl</c>, what it includes from <c>c4/</c>, and
-/// <c>_c4/references.json</c> — moving means the workspace is parsed again. Only the
-/// <see cref="Chapters"/> moving means the links are read again over the workspace
-/// already parsed, the way a chapter saved in the app is, so the explorers keep their
-/// layout.
-/// </para>
+/// The files a C4 catalog was read from, each by size and write time, so a cached
+/// catalog can tell whether the disk still says what it was read from. A
+/// <see cref="Model"/> file moving means the workspace is parsed again; only
+/// <see cref="Chapters"/> moving means the links are re-read over it, keeping the layout.
 /// </summary>
 /// <remarks>A class, not a record: a record's equality would compare the two lists by
 /// reference, and <see cref="Same"/> is the comparison meant.</remarks>

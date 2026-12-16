@@ -245,8 +245,8 @@
 
     private int WidestBlastRadiusMax => WidestBlastRadius.Count == 0 ? 0 : WidestBlastRadius[0].UsedBy;
 
-    /// <summary>The chain the graph measured, as nodes; an id the graph no longer
-    /// has is dropped rather than printed raw.</summary>
+    /// <summary>The chain the graph measured, as nodes; an id the graph does not
+    /// have is dropped rather than printed raw.</summary>
     private IReadOnlyList<TechnologyGraphNode> Chain => [.. View.Graph.LongestChain.Select(NodeById).OfType<TechnologyGraphNode>()];
 
     private string ChainTitle => Chain.Count > 1

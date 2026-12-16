@@ -4,17 +4,10 @@ using Backlog.Modules.Devbook.Adapters.FileSystem;
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// Each repository's trace table as its evidence source published it: the
-/// <c>trace.json</c> devbook's check writes beside a run's manifest, read off the
-/// evidence ref (<see cref="DevbookEvidence"/>) and kept, so every heading of every
-/// pane asks one table rather than the disk.
-/// <para>
-/// The heading adornment is drawn synchronously, so <see cref="Peek"/> answers from
-/// what is kept and starts a read when nothing is, raising <see cref="Changed"/> once
-/// a table arrives so the panes redraw with their marks. A repository with no evidence
-/// ref, or one whose evidence holds no table, keeps null: no mark, nothing else
-/// changed. Where the evidence holds more than one run's table the latest run wins.
-/// </para>
+/// Each repository's trace table, the <c>trace.json</c> on the evidence ref
+/// (<see cref="DevbookEvidence"/>), kept so every heading asks one table. <see cref="Peek"/>
+/// answers from what is kept and starts a read when nothing is, raising
+/// <see cref="Changed"/> on arrival; no table keeps null. The latest run's table wins.
 /// </summary>
 public sealed class DevbookTraceStore
 {

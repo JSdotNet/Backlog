@@ -26,17 +26,9 @@ public sealed record InstructionRepositoryView(
 public static class InstructionRepositoryDiscovery
 {
     /// <summary>
-    /// Reads each repository's instruction documents.
-    /// <para>
-    /// <paramref name="folders"/> is how a repository read from a branch finds
-    /// its root. Instructions are the one area whose folder <em>is</em> the
-    /// repository root — the setting carries an empty relative path — so the
-    /// devbook-folder port already answers exactly the question this needed to
-    /// ask, and asking it is what stops this from being a second, independent
-    /// clone-directory gate that branch loading silently walks past. Omitting it
-    /// falls back to the clone, which is what every caller did before branch
-    /// loading existed.
-    /// </para>
+    /// Reads each repository's instruction documents. <paramref name="folders"/> finds the
+    /// root of a repository read from a branch (the instructions area's folder is the root);
+    /// without it the clone is read.
     /// </summary>
     public static IReadOnlyList<InstructionRepositoryView> Discover(
         this InstructionSourceDiscovery discovery,

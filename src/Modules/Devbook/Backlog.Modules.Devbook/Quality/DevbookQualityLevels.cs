@@ -127,15 +127,11 @@ public static class DevbookQualityLevels
 
     /// <summary>
     /// The flags a claim raises from its chapter alone, with no trace to read: <c>no
-    /// test linked</c> when it is held to a level but has no link and no <c>Proved by:</c> journey, and
-    /// <c>wrong level</c> when its links reach none of the levels it is expected at — a
-    /// journey counting as <c>e2e</c>. Then the flags the viewer read elsewhere, such as
-    /// <c>no run</c> and <c>stale run</c> from the journeys' runs. Each takes the
-    /// severity the testing level gives it. As in devbook's trace, a claim held to no
-    /// level — <paramref name="expectedLevels"/> empty — raises neither. A journey stands
-    /// for the <c>e2e</c> link devbook derives from its spec; one whose spec is not written
-    /// yet is flagged by the trace and not here.
+    /// test linked</c> and <c>wrong level</c> (a journey counting as <c>e2e</c>), then the
+    /// flags the viewer read elsewhere, each at the testing level's severity. A claim
+    /// with <paramref name="expectedLevels"/> empty raises neither.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-without-a-trace-quality-keeps-the-claims-and-their-check-flags</remarks>
     /// <param name="expectedLevels">The levels the check holds it to: <see cref="CheckExpected"/>.</param>
     /// <param name="linkLevels">The level of each <c>tests</c> link, one per link; a
     /// malformed link's is empty and counts as a link at no level.</param>

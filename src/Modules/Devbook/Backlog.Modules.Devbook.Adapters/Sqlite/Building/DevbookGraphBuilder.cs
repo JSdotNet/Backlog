@@ -10,17 +10,11 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite.Building;
 
 /// <summary>
 /// The reference graph, as the devbook generator's <c>buildGraph</c> derives it
-/// from the <c>meta</c> blocks: one node per file, one per heading that carries a
-/// block, one per structural heading something cites, and one per reference that
-/// points outside the devbook folders; <c>contains</c> edges down the heading
-/// hierarchy, and one edge per <c>depends-on</c>, <c>feature-flag</c>,
-/// <c>setting</c>, <c>related</c> and labelled <c>feeds</c> entry.
-///
-/// <para>Only what the database stores is ported. The generator also lints every
-/// block and counts open review notes; neither reaches a column, and the lint is
-/// the checker's to report (local ADR 0015). A reference that resolves to nothing
-/// inside the devbook folders draws no edge, as there — reporting it is the
-/// checker's job too.</para>
+/// from the <c>meta</c> blocks: nodes per file, per heading with a block or cited, and
+/// per reference outside the devbook folders; <c>contains</c> edges down the headings,
+/// and one per <c>depends-on</c>, <c>feature-flag</c>, <c>setting</c>, <c>related</c>
+/// and labelled <c>feeds</c> entry. Only what the database stores is ported; lint and
+/// unresolved references are the checker's (local ADR 0015).
 /// </summary>
 internal static partial class DevbookGraphBuilder
 {

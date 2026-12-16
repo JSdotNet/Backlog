@@ -3,14 +3,7 @@ namespace Backlog.Modules.Devbook.Abstractions;
 /// <summary>
 /// A person's approval or acceptance of a change proposal: the open-question check,
 /// then the store's own rules (<see cref="DevbookSubjectRules.Approve"/>,
-/// <see cref="DevbookSubjectRules.Accept"/>).
-/// <para>
-/// One use case for every caller, so the devbook view's Approve and Accept buttons
-/// refuse exactly what the retired <c>devbook_approve</c> and <c>devbook_accept</c>
-/// tools refused. Local ADR 0058 §7 takes both decisions off MCP: an agent holding
-/// the token could otherwise approve its own proposal under the person's name. So
-/// nothing on the MCP path calls this.
-/// </para>
+/// <see cref="DevbookSubjectRules.Accept"/>). Nothing on the MCP path calls this (local ADR 0058 §7).
 /// </summary>
 public static class DevbookProposalDecision
 {

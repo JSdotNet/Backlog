@@ -4,24 +4,9 @@ using System.Security.Cryptography;
 namespace Backlog.Modules.Devbook.Contracts.Database;
 
 /// <summary>
-/// The file-level facts the writer recorded for one Markdown file, and the drift
-/// check they exist for.
-///
-/// <para>This is the second rung of ADR 0004's ladder. A generated database is
-/// allowed to lag the Markdown beside it — refresh is an optimisation, never a
-/// precondition — so before a panel serves a row it asks whether the file behind
-/// that row still looks the way it did when the row was written. It does not, the
-/// panel reads that one file's Markdown and serves that: correct content, one
-/// file's parse, no re-read of the corpus.</para>
-///
-/// <para>Cheapest question first. <see cref="Size"/> and <see cref="Mtime"/> come
-/// from one <c>stat</c>, and only when one of them disagrees is
-/// <see cref="SourceHash"/> earned by reading the file — hashing every file on
-/// every open would be exactly the corpus re-read this decision exists to avoid.
-/// The hash is what keeps the cheap answer honest: a file touched by a branch
-/// switch, or restored to its old content, changes its modification time without
-/// changing a word, and re-parsing it would be a correct answer paid for
-/// twice.</para>
+/// The file-level facts the writer recorded for one Markdown file, and the drift check
+/// they exist for (local ADR 0004): <see cref="Size"/> and <see cref="Mtime"/> from one
+/// <c>stat</c> first, <see cref="SourceHash"/> only when the time disagrees.
 /// </summary>
 /// <param name="Path">Repository-relative, <c>/</c>-separated, as the writer
 /// spells it.</param>
@@ -32,15 +17,8 @@ public sealed record DevbookFileState(string Path, long Size, long Mtime, string
 {
     /// <summary>
     /// Whether the file at <paramref name="fullPath"/> has moved on from what this
-    /// row records.
-    ///
-    /// <para>A file that is no longer on disk is not drifted, it is gone, and the
-    /// caller answers that question separately — reporting it as drift would send
-    /// a panel off to parse a Markdown file that is not there.</para>
-    ///
-    /// <para>Anything that goes wrong while asking counts as drift. An unreadable
-    /// file makes the database's row unverifiable, and serving an unverifiable row
-    /// is the one thing the ladder never does.</para>
+    /// row records. A file not on disk is gone, not drifted — the caller asks that
+    /// separately. Anything that goes wrong while asking counts as drift.
     /// </summary>
     public bool HasDrifted(string fullPath)
     {
@@ -62,15 +40,9 @@ public sealed record DevbookFileState(string Path, long Size, long Mtime, string
 
     /// <summary>
     /// Whether the file at <paramref name="fullPath"/> still looks the way this
-    /// row records it, asked from the <c>stat</c> alone.
-    ///
-    /// <para><see cref="HasDrifted"/> without the hash, for the one caller that
-    /// must not read a Markdown file to answer: the Devbook menu's rail. A file
-    /// whose modification time moved without its length changing is reported as
-    /// stale here, where <see cref="HasDrifted"/> would hash it and often find
-    /// nothing changed. So this over-reports drift and never under-reports it —
-    /// the same trade the JSON rung makes, and the caller pays for it in a
-    /// generated title it does not adopt rather than in a wrong one it does.</para>
+    /// row records it, asked from the <c>stat</c> alone — <see cref="HasDrifted"/> without
+    /// the hash, for the Devbook menu's rail, which must not read Markdown. Over-reports
+    /// drift, never under-reports it.
     /// </summary>
     public bool LooksStale(string fullPath)
     {
@@ -89,14 +61,8 @@ public sealed record DevbookFileState(string Path, long Size, long Mtime, string
 
     /// <summary>
     /// A file's modification time in the units the writer recorded, rounded the
-    /// same way it rounds.
-    /// <para>
-    /// Both sides read the same filesystem timestamp and both reduce it to whole
-    /// milliseconds, so the rounding has to match or every comparison disagrees by
-    /// a millisecond and every file gets hashed. Node's <c>Math.round</c> is
-    /// half-up, which for a positive epoch offset is
-    /// <see cref="MidpointRounding.AwayFromZero"/>.
-    /// </para>
+    /// same way it rounds — Node's half-up <c>Math.round</c>, which for a positive offset is
+    /// <see cref="MidpointRounding.AwayFromZero"/> — or every comparison misses by a millisecond.
     /// </summary>
     internal static long UnixMilliseconds(DateTime lastWriteUtc)
     {

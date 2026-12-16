@@ -3,27 +3,13 @@ using System.Text;
 namespace Backlog.Modules.Devbook.Adapters.Sqlite;
 
 /// <summary>
-/// What a reader typed, turned into something FTS5 will accept.
-///
-/// <para>FTS5's <c>MATCH</c> takes a query language, not a phrase: <c>AND</c>,
-/// <c>OR</c>, <c>NOT</c>, <c>NEAR</c>, column filters, parentheses, quoting and
-/// prefix stars all mean something in it. Handing a reader's typing to that
-/// parser is a syntax error waiting for the first apostrophe — "what's stale?"
-/// is an unterminated string, and "C# and F#" is a boolean expression with a
-/// column filter in it. So nothing a reader types is ever query syntax here.
-/// Every run of letters and digits becomes one quoted term and everything else
-/// is dropped.</para>
-///
-/// <para>The last term also gets a prefix star, because search runs while the
-/// reader is still typing: without it, every query is wrong until the moment the
-/// final word is finished, and the list flickers empty on the way to being
-/// right. Only the last one, because a prefix star on an earlier word widens the
-/// query for no reason — those words are complete.</para>
-///
-/// <para>Nothing here is a stemmer or a spell-checker, deliberately. This corpus
-/// is full of exact identifiers — <c>schemaVersion</c>, <c>bm25</c>,
-/// <c>open_annotations</c> — where a lexical index earns its keep precisely by
-/// being literal.</para>
+/// What a reader typed, turned into something FTS5 will accept: every run of
+/// letters and digits one quoted term, everything else dropped, so nothing typed is
+/// query syntax ("what's stale?" would be an unterminated string).
+/// <para>
+/// Only the last term gets a prefix star, as search runs while the reader types. No
+/// stemming or spelling: the corpus is full of exact identifiers.
+/// </para>
 /// </summary>
 internal static class DevbookSearchExpression
 {

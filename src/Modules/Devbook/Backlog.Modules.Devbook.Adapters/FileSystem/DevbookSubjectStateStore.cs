@@ -10,61 +10,15 @@ using Backlog.Infrastructure.FileSystem;
 namespace Backlog.Modules.Devbook.Adapters.FileSystem;
 
 /// <summary>
-/// Keeps the workflow state of devbook subjects — proposals, decision records,
-/// debt records — as one JSON file per repository, in <c>devbook-subjects</c>
-/// under the storage folder.
-/// <para>
-/// The same home and the same reasons as <see cref="DevbookAnnotationStore"/>:
-/// the state is the person's workspace data, so it lives under the storage folder,
-/// moves with it (the folder is one of
-/// <see cref="WorkspaceSettingsStore.OwnedRootFolders"/>) and replicates to their
-/// other devices. It is not a table in <c>backlog.db</c>, which is Work's, and it
-/// is never the devbook database, which local ADRs 0004 and 0015 make a build
-/// output rebuilt whole from the Markdown — state kept there would be lost on the
-/// next build, and state is exactly what devbook's branch-true decision took out
-/// of the Markdown.
-/// </para>
-/// <para>
-/// One file per repository, named by the alias made safe for a path with a digest
-/// beside it, camelCase and indented so a person can read it. Everything is held
-/// in memory once read, under one lock, and every write rewrites the one file it
-/// touched. A file that cannot be read counts as empty rather than fatal, as every
-/// store here does: a corrupt state file must never stop a chapter from opening.
-/// </para>
-/// <para>
-/// The rules are <see cref="DevbookSubjectRules"/>'; this class only keeps their
-/// answer. A refusal comes back with no state, so nothing is written, nothing is
-/// raised, and the file is byte-for-byte what it was.
-/// </para>
-/// <para>
-/// The same file keeps the repository's direction map
-/// (<see cref="IDevbookSyncDirectionStore"/>) — <c>directions</c> and
-/// <c>directionsImportedAt</c> beside <c>subjects</c> — because a direction left
-/// the chapter for the same reason a state did, and one file per repository is
-/// one place to look. A write of either kind rewrites the file with both; each
-/// port has its own <c>Changed</c>, raised only by its own writes. The map is not
-/// replicated:
-/// <see cref="ListChangedSince"/> and <see cref="Apply"/> are about subjects only,
-/// and the sweeps that read the map run on this machine.
-/// </para>
-/// <para>
-/// With a folder source composed, the first read of a repository's map copies in
-/// what its <c>domain/</c>, <c>arc42/</c> and <c>design/</c> Markdown still states
-/// (<see cref="DevbookSyncMarkdownImport"/>), once, from a clone's working copy
-/// only — a repository none of whose folders resolves, or that this machine reads
-/// from a branch snapshot, is left unmarked, so it imports when a clone does.
-/// </para>
-/// <para>
-/// A relabelled repository takes its states along (local ADR 0060 §3;
-/// <see cref="IRepositoryAliasKeyedStore"/>, replicated). A state's id is derived from
-/// its alias, so a moved state is a new document under the id the new alias gives it,
-/// stamped now on the editing device so the next push carries it. The old document is
-/// dropped from this device and never pushed: the subject wire has no tombstone, and
-/// every other device's backstop maps its own copy onto the same new id. The direction
-/// map travels nowhere, so it moves separately, on every device, through
-/// <see cref="DevbookSyncDirectionAliases"/>.
-/// </para>
+/// Keeps the workflow state of devbook subjects — proposals, decision records, debt
+/// records — and the sync direction map, as one JSON file per repository in
+/// <c>devbook-subjects</c> under the storage folder. Held in memory under one lock; each
+/// write rewrites the file it touched, and an unreadable file reads as empty. The rules are
+/// <see cref="DevbookSubjectRules"/>'; a refusal writes and raises nothing. Each port raises
+/// its own <c>Changed</c>; only subjects replicate.
 /// </summary>
+/// <remarks>Decision: local ADR 0044 §2 and §7. Term: .devbook/domain/devbook/domain.md#sync-unit
+/// A relabelled repository's states follow it: local ADR 0060 §3</remarks>
 // Not on JsonFileStore<T>: one file per repository under a root that can move, not one document at one path.
 public sealed class DevbookSubjectStateStore : IDevbookSubjectStateStore, IDevbookSyncDirectionStore, IRepositoryAliasKeyedStore, IJournalledDocumentStore
 {
@@ -414,17 +368,12 @@ public sealed class DevbookSubjectStateStore : IDevbookSubjectStateStore, IDevbo
 
     /// <summary>
     /// Moves each named repository's states to its new alias, the whole mapping at
-    /// once: every source's states are taken out before any is placed, so a swap never
-    /// runs one move into the other. A moved state is filed under
-    /// <see cref="DevbookSubject.IdFor"/> of its new alias.
-    /// <para>
-    /// An <see cref="AliasMoveOrigin.Edit"/> stamps it now and leaves a state the
-    /// target already holds for the subject in place (the kept repository's, ADR 0060
-    /// §1). A <see cref="AliasMoveOrigin.Backstop"/> keeps its stamp and keeps the
-    /// later of the two — a write here the editing device never saw is not lost to
-    /// its re-keyed copy.
-    /// </para>
+    /// once, so a swap never runs one move into the other. A moved state is filed under
+    /// <see cref="DevbookSubject.IdFor"/> of its new alias. An <see cref="AliasMoveOrigin.Edit"/>
+    /// stamps it now and leaves a state the target already holds in place; a
+    /// <see cref="AliasMoveOrigin.Backstop"/> keeps its stamp and keeps the later of the two.
     /// </summary>
+    /// <remarks>Decision: local ADR 0060 §1 and §3</remarks>
     Task<bool> IRepositoryAliasKeyedStore.MoveAliasesAsync(
         IReadOnlyDictionary<string, string> oldToNew,
         AliasMoveOrigin origin,
@@ -614,15 +563,10 @@ public sealed class DevbookSubjectStateStore : IDevbookSubjectStateStore, IDevbo
     /// What the repository's folders state, or null — the repository then stays
     /// unmarked and is asked again on the next read — when none of them resolves
     /// to a folder on disk, one could not be read, or the answer would be partial.
-    /// <para>
-    /// Only a clone's working copy is imported. A branch snapshot holds the files
-    /// somebody has opened, not the folder, so a scan of it would mark the
-    /// repository done with values missing — and one still being fetched holds
-    /// less. All three folders are resolved before any is scanned: if one is
-    /// pending or is a snapshot, nothing is read. A repository this machine reads
-    /// only from a branch is therefore not imported; its map holds what is set.
-    /// </para>
+    /// Only a clone's working copy is read (a snapshot holds only the files opened): if any
+    /// of the three folders is pending or a snapshot, nothing is.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/devbook/domain.md#sync-unit</remarks>
     private List<(string Address, string Direction)>? ReadMarkdown(string? repositoryAlias)
     {
         var locations = ImportedFolders

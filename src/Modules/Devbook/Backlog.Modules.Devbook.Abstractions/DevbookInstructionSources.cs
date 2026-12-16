@@ -6,26 +6,9 @@ namespace Backlog.Modules.Devbook.Abstractions;
 /// Which files of a repository are instruction documents, and which directories
 /// nothing looks in — the one place that says so.
 /// <para>
-/// The Instructions folder is the one knowledge area whose root <em>is</em> the
-/// repository (<see cref="DevbookFolderSetting.DefaultRelativePath"/> is empty
-/// for it), so "inside the area" is no answer at all there: every file of the
-/// clone is inside it, <c>.git/config</c> and a <c>.env</c> among them. What
-/// makes a file an instruction document is that the product recognises it as one,
-/// and the product already has a list — the sources
-/// <c>InstructionSourceDiscovery</c> reads.
-/// </para>
-/// <para>
-/// This is that list, as a predicate, so the two readers of it cannot disagree:
-/// the panel discovers exactly what this accepts, and the MCP tool serves exactly
-/// what this accepts. The same reasoning <c>InstructionFileWalk</c> gives for
-/// owning the excluded directories once — "the two cannot disagree about what a
-/// repository is if only one of them says" — one level up, and the excluded
-/// directories move here with it so a walker and a reader share those too.
-/// </para>
-/// <para>
-/// Nothing here touches a disk. It is a rule about a path, asked before a file is
-/// opened and asked of a path a client sent, which is why it lives in the
-/// published surface rather than beside either reader.
+/// The Instructions area's root is the repository, so every file of the clone is
+/// "inside" it; this predicate is what the panel discovers and the MCP tool serves, so the
+/// two cannot disagree. Pure: asked of a path before a file is opened.
 /// </para>
 /// </summary>
 public static class DevbookInstructionSources
@@ -66,17 +49,11 @@ public static class DevbookInstructionSources
     }
 
     /// <summary>
-    /// Whether a repository-relative path names an instruction document.
-    /// <para>
-    /// The list, exactly as <c>InstructionSourceDiscovery</c> reads it:
-    /// <c>CLAUDE.md</c> and <c>AGENTS.md</c> at any depth; anything under
-    /// <c>.claude/</c> that is Markdown; <c>.github/copilot-instructions.md</c>;
-    /// <c>*.instructions.md</c> under <c>.github/instructions/</c>; and
-    /// <c>SKILL.md</c> under <c>.github/skills/</c> or <c>.agents/skills/</c>.
-    /// Nothing else, and never a file that is not Markdown — which is the whole
-    /// of what keeps <c>.git/config</c>, a <c>.env</c> and a build output from
-    /// being served as a chapter.
-    /// </para>
+    /// Whether a repository-relative path names an instruction document, by the list
+    /// <c>InstructionSourceDiscovery</c> reads: <c>CLAUDE.md</c> and <c>AGENTS.md</c> at any
+    /// depth, Markdown under <c>.claude/</c>, <c>.github/copilot-instructions.md</c>,
+    /// <c>*.instructions.md</c> under <c>.github/instructions/</c>, and <c>SKILL.md</c> under
+    /// <c>.github/skills/</c> or <c>.agents/skills/</c>. Never a file that is not Markdown.
     /// </summary>
     public static bool IsInstructionSource(string? repositoryRelativePath)
     {

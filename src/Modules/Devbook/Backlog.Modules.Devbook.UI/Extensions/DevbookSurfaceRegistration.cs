@@ -6,21 +6,10 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Desktop.UI.Devbook.Extensions;
 
 /// <summary>
-/// Puts the Devbook in the shell as a <see cref="ShellSurface"/> (local ADR 0043 §1).
+/// Puts the Devbook in the shell as a <see cref="ShellSurface"/> (local ADR 0043 §1);
+/// the shell never names <see cref="DevbookSurface"/>. Safe to call twice: a second call
+/// adds nothing, so the catalog's duplicate-id refusal is not tripped.
 /// </summary>
-/// <remarks>
-/// <para>
-/// On the precedent of <c>AddInboxSettings</c>: whether a host's shell carries the
-/// Devbook is the host's decision, and the shell knows the surface only as the
-/// <see cref="ShellSurface"/> this adds — it never names
-/// <see cref="DevbookSurface"/>. Always offered: no flag gates it.
-/// </para>
-/// <para>
-/// Safe to call twice: a second call adds nothing, so a host that composes the
-/// Devbook itself beside the shared composition does not trip the catalog's
-/// duplicate-id refusal.
-/// </para>
-/// </remarks>
 public static class DevbookSurfaceRegistration
 {
     /// <summary>The Devbook's place among the takeovers. The Inbox, which leads the

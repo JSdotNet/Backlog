@@ -15,28 +15,10 @@ using DevbookMarkdown = Backlog.Modules.Devbook.Chapters.DevbookMarkdown;
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// The C4 model that sits beside the architecture chapters.
-/// <para>
-/// Everything the pure reader deliberately does not know is here: which repository
-/// clone the chapters came from, and where
-/// <c>workspace.dsl</c> sits inside it. The reader is handed text and answers with a
-/// workspace; this is where that becomes a question about files.
-/// </para>
-/// <para>
-/// Nothing here is written to the repository. The workspace is the one authored
-/// <c>workspace.dsl</c> beside the chapters, with any files it includes from
-/// <c>c4/</c>. Which chapter a view documents is read from the chapters themselves —
-/// every <c>![…](c4:&lt;view key&gt;)</c> embed — together with the older, authored
-/// <c>_c4/references.json</c> while that file still exists. The views are read out of
-/// the DSL on load and written as mermaid on the spot.
-/// </para>
-/// <para>
-/// A folder with no <c>workspace.dsl</c> is given a model anyway, derived in memory
-/// from the C4 mermaid fences its chapters already carry — one view per fence, each
-/// documenting the chapter it is in. That is the one thing here that is derived
-/// rather than read, and it is held only as long as the catalog is: an authored
-/// workspace, once there is one, replaces it entirely.
-/// </para>
+/// The C4 model beside the architecture chapters: the file side of the pure reader,
+/// finding the clone and its <c>workspace.dsl</c>. Nothing is written to the repository.
+/// Links to the model are read from the chapters (local ADR 0046 §2); a folder with no
+/// <c>workspace.dsl</c> gets a model derived in memory from its chapters' C4 fences.
 /// </summary>
 public sealed class C4DevbookStore : IDisposable
 {
@@ -53,27 +35,8 @@ public sealed class C4DevbookStore : IDisposable
     public const string ReferenceDirectory = DevbookC4Paths.ReferenceDirectory;
 
     /// <summary>
-    /// The authored map from view key to the chapters that view documents, from before
-    /// a chapter could embed a view.
-    /// <para>
-    /// Still read, and merged with the embeds, until every entry in it is carried by an
-    /// embed and the file is retired. A view a chapter embeds needs no entry here.
-    /// </para>
-    /// <para>
-    /// <c>references.json</c> rather than <c>index.json</c> because an
-    /// <c>index.json</c> reads as generated. This one is authored and reviewed like
-    /// the <c>.dsl</c> is.
-    /// </para>
-    /// <para>
-    /// A file at all because the two better homes are both closed. A chapter's own
-    /// <c>related:</c> list is refused by the devbook-meta checker, which resolves
-    /// references against <c>.md</c> nodes only and treats anything under
-    /// <c>.devbook/arc42/</c> as an error rather than a warning — and that checker is an
-    /// installed copy of plugin tooling this repository must not edit. A
-    /// <c>properties</c> block in the workspace or on a view keeps the link with the
-    /// model and is deleted by c4hero, whose parser skips both and never writes them
-    /// back, so the reference would vanish on the first save in the editor.
-    /// </para>
+    /// The authored map from view key to the chapters that view documents, merged with the
+    /// embeds while it exists (local ADR 0046 §2). A view a chapter embeds needs no entry here.
     /// </summary>
     public const string ReferenceFile = "references.json";
 
@@ -209,21 +172,11 @@ public sealed class C4DevbookStore : IDisposable
     }
 
     /// <summary>
-    /// The cached catalog for <paramref name="key"/>, while the files it was read from
-    /// are as they were — or null, to be read.
-    /// <para>
-    /// Nothing tells the app about a file changed outside it, so each load stats the
-    /// inputs (<see cref="C4DevbookInputs"/>): a building block, an ADR or the
-    /// workspace a <c>git pull</c> or an editor added, changed or removed is read on the
-    /// next load rather than when a feature switch next moves. A change to the chapters
-    /// alone is taken as a chapter save is (<see cref="ChapterSaved"/>): the links are
-    /// read again over the workspace already parsed. A change to the workspace, what it
-    /// includes or the reference map drops the catalog whole.
-    /// </para>
-    /// <para>
-    /// The stat walk runs on the pool: it lists every chapter in the folder, and the
-    /// caller is the UI thread in the desktop host, which every panel render reaches.
-    /// </para>
+    /// The cached catalog for <paramref name="key"/> while the files it was read from are
+    /// unchanged, or null, to be read. Each load stats the inputs
+    /// (<see cref="C4DevbookInputs"/>) on the pool, since nothing reports an outside edit:
+    /// a chapters-only change is taken as <see cref="ChapterSaved"/>; a change to the
+    /// workspace, its includes or the reference map drops the catalog whole.
     /// </summary>
     private async Task<C4Catalog?> CachedForAsync(string key)
     {
@@ -407,18 +360,9 @@ public sealed class C4DevbookStore : IDisposable
         && File.Exists(Path.Combine(location.FullPath, WorkspaceFile));
 
     /// <summary>
-    /// The model drawn from the chapters' own C4 fences, for a folder with no
-    /// workspace.
-    /// <para>
-    /// Every view documents the chapter its fence is in, which is the one reference
-    /// map nobody has to write: the fence is in the chapter, so the chapter is what
-    /// it documents. That map is handed over as though it had been read from
-    /// <c>references.json</c>, and both directions of the link then work with no
-    /// code of their own.
-    /// </para>
-    /// <para>
-    /// The chapters are the ones <see cref="Chapters"/> walks, spelled as it spells them.
-    /// </para>
+    /// The model drawn from the chapters' own C4 fences, for a folder with no workspace.
+    /// Every view documents the chapter its fence is in, handed over as a reference map;
+    /// the chapters are the ones <see cref="Chapters"/> walks, spelled as it spells them.
     /// </summary>
     private static C4Catalog Derive(DevbookFolderLocation location, string directory)
     {
@@ -545,16 +489,9 @@ public sealed class C4DevbookStore : IDisposable
 
     /// <summary>
     /// Every <c>![…](c4:&lt;view key&gt;)</c> embed in the architecture chapters, as view key
-    /// to the sections that embed it.
-    /// <para>
-    /// Read by <see cref="DevbookC4Graph.Embeds"/>, the port of devbook's own
-    /// <c>c4Embeds</c> the database builder draws its <c>embeds</c> edges with, so an
-    /// embed in a code span, a fence or an HTML comment is an example here as it is
-    /// there. An embed documents the section it sits under, chosen as the builder chooses
-    /// the source of its edge: the innermost heading below the chapter title that carries
-    /// a <c>meta</c> block — a chapter node — spelled <c>chapter#slug</c> as
-    /// <c>references.json</c> spells one, or the file when no such heading holds it.
-    /// </para>
+    /// to the sections that embed it, read by <see cref="DevbookC4Graph.Embeds"/> so it
+    /// matches the database builder's <c>embeds</c> edges: an embed documents the innermost
+    /// chapter-node heading it sits under (<c>chapter#slug</c>), else the file.
     /// </summary>
     private static Dictionary<string, List<string>> ReadEmbeds(DevbookFolderLocation location, List<C4WorkspaceProblem> problems)
     {
@@ -640,20 +577,13 @@ public sealed class C4DevbookStore : IDisposable
     }
 
     /// <summary>
-    /// A file of the architecture folder in the conventional spelling,
-    /// <c>.arc42/…</c>: the path as the repository spells it when that already sits in
-    /// <c>.arc42/</c> or <c>.devbook/arc42/</c>, and otherwise — a folder the
-    /// repository points at <c>defaults/arc42</c> or <c>docs/arch</c> — the file's
-    /// place inside the folder under <c>.arc42/</c>.
+    /// A file of the architecture folder in the conventional spelling, <c>.arc42/…</c>:
+    /// the repository's path when it already sits in <c>.arc42/</c> or
+    /// <c>.devbook/arc42/</c>, else the file's place inside the folder under <c>.arc42/</c>.
     /// <para>
-    /// The surface classifies a record and matches a link in that spelling
-    /// (<see cref="Arc42DevbookCatalog.ConventionalPath"/>), and
-    /// <see cref="C4ViewEntry.FileOf"/> folds only the two conventional layouts, so a
-    /// record spelled <c>defaults/arc42/adr/…</c> here would name no element there. The
-    /// folder this store reads is the architecture folder, so its own path answers
-    /// what the configured folders answer for the surface, without the store learning
-    /// the settings. The on-disk path is kept beside it wherever a file or a stored
-    /// state is looked up by it (<see cref="C4LinkedRecord.StoredAs"/>).
+    /// The surface matches records in that spelling
+    /// (<see cref="Arc42DevbookCatalog.ConventionalPath"/>, <see cref="C4ViewEntry.FileOf"/>);
+    /// the on-disk path is kept beside it for lookups (<see cref="C4LinkedRecord.StoredAs"/>).
     /// </para>
     /// </summary>
     internal static string ConventionalSpelling(string onDisk, string folder, string file) =>
@@ -707,19 +637,12 @@ public sealed class C4DevbookStore : IDisposable
     }
 
     /// <summary>
-    /// A chapter was saved in the app, so a model drawn from the chapters' fences, or
-    /// the embeds that tie an authored workspace to its chapters, may no longer be what
-    /// the chapters say.
+    /// A chapter was saved in the app, so the model drawn from the chapters' fences, or the
+    /// embeds and record links tied to an authored workspace, must be read again.
     /// <para>
-    /// The cached catalog is dropped quietly rather than through <see cref="Changed"/>:
-    /// the caller is the panel that saved, and it re-reads straight afterwards —
-    /// raising the event as well would re-read every chapter twice on each debounced
-    /// keystroke-save. A catalog read from an authored workspace keeps its parsed model,
-    /// because no chapter save changes a <c>.dsl</c>, but everything the chapters say
-    /// about it is read again on the next load: a save can add, move or remove an embed,
-    /// or change the <c>c4</c>, <c>c4-touches</c> or <c>code</c> fields that link a record
-    /// to it. A catalog with no workspace at all is dropped: the save may have added the
-    /// first C4 fence.
+    /// Dropped quietly rather than through <see cref="Changed"/>: the saving panel re-reads
+    /// straight afterwards, and the event would re-read every chapter twice per keystroke-save.
+    /// An authored workspace keeps its parsed model, since no chapter save changes a <c>.dsl</c>.
     /// </para>
     /// </summary>
     public void ChapterSaved()
@@ -767,10 +690,9 @@ public sealed class C4DevbookStore : IDisposable
 /// because there is no file: the <c>.dsl</c> is the only thing on disk and this is
 /// what it says.</param>
 /// <param name="Documents">The chapters this view documents: the sections that embed
-/// it as <c>![…](c4:&lt;key&gt;)</c>, plus what <c>references.json</c> states — or, for a
-/// view drawn from a chapter's fence, that chapter. The authored half of the reference; the other
-/// direction — which views document a chapter — is this list inverted, so there is
-/// no second place for the two to disagree.</param>
+/// it as <c>![…](c4:&lt;key&gt;)</c>, plus what <c>references.json</c> states, or, for a
+/// view drawn from a chapter's fence, that chapter. Which views document a chapter is
+/// this list inverted.</param>
 public sealed record C4ViewEntry(
     string Reference,
     string WorkspaceFile,
@@ -824,13 +746,9 @@ internal sealed record C4LinkSource(
 public sealed record C4WorkspaceProblem(string WorkspaceFile, C4Problem Problem);
 
 /// <summary>
-/// The workspace, parsed, with the reference map that applies to it.
-/// <para>
-/// Held beside the flattened <see cref="C4ViewEntry"/> list rather than instead of
-/// it, because the two answer different questions. A chapter reference resolves
-/// against a view entry — one reference, one picture — and the explorer works on the
-/// model, which a list of pictures is not.
-/// </para>
+/// The workspace, parsed, with the reference map that applies to it. Held beside the
+/// <see cref="C4ViewEntry"/> list: a reference resolves against a view entry, the
+/// explorer works on the model.
 /// </summary>
 /// <param name="Derived">Whether this model was drawn from the chapters' C4 fences
 /// rather than read from an authored <c>.dsl</c>. The panel says so, because a
@@ -921,16 +839,9 @@ public sealed record C4Catalog(
             : Workspaces.FirstOrDefault(entry => string.Equals(entry.File, view.WorkspaceFile, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// The view a reference names, or null.
-    /// <para>
-    /// A reference has to name a <c>.dsl</c> workspace before anything is matched.
-    /// Falling back to the anchor alone would be the obvious tolerance and it is
-    /// wrong: a chapter section anchor and a view key are both slugs, so
-    /// <c>05-building-block-view.md#container-view</c> would open the container view
-    /// instead of scrolling the chapter — a reference that silently goes somewhere
-    /// else. Once the path says <c>.dsl</c> there is no such ambiguity, and the
-    /// anchor is then matched loosely enough to tolerate a spelling of the key.
-    /// </para>
+    /// The view a reference names, or null. The path must name a <c>.dsl</c> workspace
+    /// before the anchor is matched (then loosely): a section anchor and a view key are both
+    /// slugs, so matching the anchor alone would open a view in place of a chapter section.
     /// </summary>
     public C4ViewEntry? Find(string? reference)
     {

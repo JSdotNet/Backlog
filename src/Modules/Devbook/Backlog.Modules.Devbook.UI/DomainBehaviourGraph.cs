@@ -8,25 +8,12 @@ namespace Backlog.Desktop.UI.Devbook;
 /// <summary>
 /// Builds the Behaviour view's one graph of a bounded context
 /// (<c>.devbook/domain/devbook/features.md#behaviour-view</c>) from its features,
-/// requirements and scenarios files, the trace table on the evidence ref and the
-/// journeys' runs. Pure: files and tables in, the library's neutral records out, so
-/// the view draws in the storybook what it draws here.
-/// <list type="bullet">
-/// <item>feature → requirement by the requirement group's or the requirement's
-/// <c>related</c> (<see cref="DomainRequirements.Of"/>); a requirement no feature
-/// names still belongs to the graph, under no feature;</item>
-/// <item>case → part by its <c>Proved by:</c> line, and the part's Proves list in
-/// reverse;</item>
-/// <item>journey → feature by the journey's <c>related</c>, and feature → journey
-/// derived from it.</item>
-/// </list>
-/// <para>
-/// A requirement's rung is its trace row's — ran without passing reads failed — and,
-/// with no row, linked or no test by its <c>tests</c>. One linked only at the unit
-/// level where the file expects a seam or above reads unit only. A stale journey drops
-/// the cases its parts prove, and their requirements, from proven to passed.
-/// </para>
+/// requirements and scenarios files, the trace table and the journeys' runs. Pure, so the
+/// storybook draws what the view draws. Feature → requirement by <c>related</c>
+/// (<see cref="DomainRequirements.Of"/>), case → part by <c>Proved by:</c>, journey →
+/// feature by the journey's <c>related</c>.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-rule-chapter-shows-how-far-its-proof-reached</remarks>
 public static class DomainBehaviourGraph
 {
     /// <summary>The levels a domain requirement is expected at when no trace row says

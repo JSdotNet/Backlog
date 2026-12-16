@@ -33,17 +33,9 @@ public sealed class DevbookMenuRemarks
 
     /// <summary>
     /// The key the read view keeps <paramref name="node"/>'s remarks under, or null for a
-    /// row that is no page: a message, a folder whose row opens no file of its own, and
-    /// every row of the Brain, which the menu does not mark.
-    /// <list type="bullet">
-    /// <item>A section row: the area's conventional folder in front of its path
-    /// (<c>.domain/orders/context.md</c>) — the store folds a relocated folder's spelling
-    /// to it.</item>
-    /// <item>A review-folder row: the review folder in front of its path, as
-    /// <c>ReviewFolderDevbookPanel</c> keys it (local ADR 0077 §3).</item>
-    /// <item>An instructions row: its path, already repository-relative.</item>
-    /// </list>
-    /// A domain unit row's anchor is dropped: the remarks are the file's.
+    /// row that is no page or a Brain row. A section row prefixes the area's conventional
+    /// folder (<c>.domain/orders/context.md</c>), a review-folder row its review folder
+    /// (local ADR 0077 §3), an instructions row is its path; a unit row's anchor is dropped.
     /// </summary>
     public static string? ChapterKey(DevbookMenuNode node)
     {

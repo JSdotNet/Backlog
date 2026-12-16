@@ -4,32 +4,11 @@ using Backlog.Modules.Devbook.Abstractions;
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// What the Devbook menu needs to know about a folder before it draws a row:
-/// the order its directories are meant to be read in, and the real title of the
-/// chapter behind each one.
-///
-/// <para>The order is the folder convention's (<see cref="DevbookReadingConvention"/>)
-/// — the same one the domain, design and technology panes beside the rail order
-/// themselves by, and the one the database's outline is derived from. Nothing is
-/// authored per repository: local ADR 0016 retired <c>_reading-order.json</c>, and
-/// one left in a folder is ignored. The titles are derived, in the devbook
-/// database that ADR 0004 introduced, which is where <c>dev-pc-management</c> is
-/// known to be "Dev PC Management" rather than the "Dev Pc Management" a filename
-/// can be title-cased into.</para>
-///
-/// <para>The titles are read once per area, not once per directory, because a
-/// tab click should cost one folder walk. Neither answer opens a Markdown file,
-/// which is the whole reason the rail can consult them at all: the convention
-/// asks names only, so a document's own <c>index: root</c> or <c>number</c> field
-/// is the database's to honour and not the rail's, and the alternative — parse
-/// every chapter for its H1 — is the corpus parse the index exists to avoid.</para>
-///
-/// <para>Both degrade to nothing, and they degrade together. A directory the
-/// convention has no entry for — all of <c>arc42</c>, anything below a bounded
-/// context — orders nothing and titles no row either, because a directory that
-/// keeps the rail's own sort keeps its labels with it. A checkout with no database
-/// titles no row at all. Either way the rail is exactly what it was before these
-/// artifacts existed.</para>
+/// What the Devbook menu needs about a folder before it draws a row: the convention's
+/// reading order for its directories (<see cref="DevbookReadingConvention"/>,
+/// local ADR 0016) and the chapters' titles from the devbook database, read once per area.
+/// Neither opens a Markdown file. A directory the convention does not order keeps the
+/// rail's sort and labels; with no database no row is titled.
 /// </summary>
 internal sealed class DevbookMenuOutline
 {
@@ -77,22 +56,11 @@ internal sealed class DevbookMenuOutline
             : DevbookReadingConvention.Order(_folderKind, Depth(relativeDirectory), names);
 
     /// <summary>
-    /// The root document of a directory the convention says nothing about —
-    /// <c>arc42/adr</c>, <c>arc42/tdr</c> — which the rail pins first while the
-    /// rest keeps its own sort. <see langword="null"/> where the convention
-    /// orders the directory (its <see cref="Order"/> already leads with the
-    /// root), for the instruction area, and where there is none.
-    ///
-    /// <para>The database outline answers first: the child it marked
-    /// <c>is_root</c>, which is where a document's own <c>index: root</c> lands,
-    /// read without opening a Markdown file. A directory the outline does not
-    /// know — no database, or one built before the directory existed — falls
-    /// back to a <c>README.md</c> by name. A directory the outline knows and
-    /// gives no root has none here either, so the rail and the outline agree.</para>
-    ///
-    /// <para>Deliberately separate from <see cref="Order"/>: an empty order is
-    /// the rung <see cref="TryTitle"/> stands on, and pinning a root does not
-    /// change that the directory keeps its own sort and its own labels.</para>
+    /// The root document of a directory the convention does not order (<c>arc42/adr</c>,
+    /// <c>arc42/tdr</c>), which the rail pins first; <see langword="null"/> where the
+    /// convention orders it, for the instruction area, and where there is none. The database
+    /// outline's <c>is_root</c> child answers first, else a <c>README.md</c> by name for a
+    /// directory the outline does not know.
     /// </summary>
     public string? RootDocument(string relativeDirectory, IEnumerable<string> names)
     {
@@ -127,22 +95,9 @@ internal sealed class DevbookMenuOutline
         string.IsNullOrEmpty(relativeDirectory) ? 0 : relativeDirectory.Split('/').Length;
 
     /// <summary>
-    /// The generated title of one entry, when adopting it would say more than the
-    /// filename does.
-    ///
-    /// <para>Five cases where it would not, all of them ordinary rather than
-    /// defensive. A file is labelled by its filename, because an H1 is written to
-    /// open a chapter and not to sit in a rail. A directory the convention says
-    /// nothing about is a directory the
-    /// rail draws exactly as it drew it before any of this existed, labels
-    /// included — see <see cref="Order"/>'s rung. A directory's root document is
-    /// titled after the directory, so <c>.devbook/design/README.md</c> is "Design
-    /// Devbook" and belongs to the row above it rather than to itself. Every
-    /// document inside a bounded context carries the context's H1, so
-    /// <c>.devbook/domain/inbox/features.md</c> is titled "Inbox" like its five siblings.
-    /// And a chapter edited since the last build has a title from the build before
-    /// it — the rung ADR 0004 answers by reading the Markdown, which the rail will
-    /// not do, so it keeps the filename.</para>
+    /// The generated title of one entry, when adopting it would say more than the filename.
+    /// Never for a file, a directory the convention does not order, a directory titled
+    /// after its parent's row, or a document in a bounded context, which all carry its H1.
     /// </summary>
     public bool TryTitle(string relativeDirectory, string name, out string title)
     {

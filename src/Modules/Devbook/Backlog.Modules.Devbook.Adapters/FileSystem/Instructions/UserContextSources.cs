@@ -31,38 +31,22 @@ public sealed record UserContextSource(
 }
 
 /// <summary>
-/// The context each host loads from the machine rather than from the clone.
-///
-/// <para>This is the half of the answer the repository cannot give. Everything
-/// the comparison beside it measures is checked in and the same for everybody;
-/// what is read out of a home directory is neither, and it is loaded into every
-/// session all the same. On the machine this was written for the per-project
-/// memory file was larger than <c>CLAUDE.md</c>, so about half of what Claude
-/// Code carried here was invisible to a reader looking only at the
-/// repository.</para>
-///
-/// <para>Probing only. Well-known locations are looked at and their size taken;
-/// nothing is read out of them and nothing is shown but a path and a size. The
-/// question is what a host loads and how much of it, never what any of it
-/// says.</para>
+/// The context each host loads from the machine rather than from the clone — loaded
+/// into every session, yet invisible from the repository. Probing only: well-known
+/// locations are looked at and sized, never read or shown beyond a path and a size.
 /// </summary>
+/// <remarks>Term: .devbook/domain/devbook/domain.md#context-load</remarks>
 public static class UserContextSources
 {
     private const string ClaudeCode = "Claude Code";
     private const string Copilot = "GitHub Copilot";
 
     /// <summary>
-    /// Every known user-level location, whether or not it exists.
-    ///
-    /// <para>Absent locations are returned rather than filtered out, because "your
-    /// user-level file is not there" is the finding a reader most often comes for,
-    /// and a list that quietly omitted it would read as though the question had
-    /// never been asked.</para>
+    /// Every known user-level location, whether or not it exists: an absent file is the
+    /// finding a reader most often comes for.
     /// </summary>
-    /// <param name="home">The home directory to probe. Left out it is this
-    /// machine's, which is the only answer the product wants; named, a test can
-    /// put a folder in front of it, because every location below is otherwise
-    /// whatever the machine running the suite happens to have.</param>
+    /// <param name="home">The home directory to probe; left out, this machine's. A test names
+    /// a folder so the locations are not whatever the machine running the suite has.</param>
     public static IReadOnlyList<UserContextSource> Read(string? repositoryRoot, string? home = null)
     {
         home ??= Home();
@@ -84,22 +68,10 @@ public static class UserContextSources
 
     /// <summary>
     /// Claude Code's own notes about this project, kept per project outside the
-    /// clone.
-    ///
-    /// <para>The folder is named after the project path with its separators
-    /// flattened, so the name is derived rather than looked up. Every ancestor of
-    /// the clone is tried and not the clone alone, because a worktree sits several
-    /// folders below the repository it belongs to while the memory stays filed
-    /// under the repository — checking only the clone would report "not found"
-    /// from inside every worktree, while that same memory was being loaded into
-    /// the session doing the checking.</para>
-    ///
-    /// <para><b>The index only, not the folder.</b> <c>MEMORY.md</c> is what a
-    /// session reads every time; the notes beside it are recalled when something
-    /// makes them relevant and are not carried otherwise. Measuring the folder
-    /// counted sixty files and 124 KB here against an index of 11 KB, and put a
-    /// number on screen that overstated what Claude Code actually carries by more
-    /// than tenfold. A figure that confident has to be about something real.</para>
+    /// clone, in a folder named after the project path with its separators flattened.
+    /// <para>Every ancestor of the clone is tried, because a worktree sits below the
+    /// repository its memory is filed under. Only the <c>MEMORY.md</c> index is measured:
+    /// it is what every session reads, while the notes beside it are recalled on demand.</para>
     /// </summary>
     private static UserContextSource ReadMemory(string home, string? repositoryRoot)
     {

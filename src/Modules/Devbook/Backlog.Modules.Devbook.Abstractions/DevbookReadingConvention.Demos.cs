@@ -4,20 +4,12 @@ namespace Backlog.Modules.Devbook.Abstractions;
 /// The demos half of the convention: which <c>*.demo.html</c> a page owns by its
 /// name, and what a chapter's <c>demo</c> field points at.
 ///
-/// <para>A demo is the one HTML file a bounded context holds — the agreed,
-/// clickable picture of what a person sees (devbook's <c>devbook-domain.md</c>).
-/// It is not a chapter: it has no <c>meta</c> block and no reading position, so
-/// nothing here touches <see cref="Order(string?, int, IEnumerable{string})"/>. It
-/// pairs two ways. By name, the way an invariants subpage pairs: <c>demo.html</c>
-/// is the context's own and counts with <c>context.md</c>, and
-/// <c>&lt;page&gt;.demo.html</c> is <c>&lt;page&gt;.md</c>'s, beside it. And by
-/// field: any chapter in any folder names the places in a demo that show it, as
-/// <c>demo: [&lt;path&gt;#&lt;id&gt;, …]</c> (<c>devbook-chapter-metadata.md</c>).</para>
-///
-/// <para><c>tools/devbook/build-database.mjs</c> states the same two rules for the
-/// Node writer — it may run an older generator that knows nothing of demos — and
-/// <c>DevbookBuilderParityTests</c> holds the two to each other.</para>
+/// <para>A demo is no chapter and has no reading position. By name, <c>demo.html</c>
+/// counts with <c>context.md</c> and <c>&lt;page&gt;.demo.html</c> with <c>&lt;page&gt;.md</c>;
+/// by field, any chapter names places in a demo as <c>demo: [&lt;path&gt;#&lt;id&gt;, …]</c>.
+/// <c>DevbookBuilderParityTests</c> holds this to <c>tools/devbook/build-database.mjs</c>.</para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-click-demo-shows-with-its-page</remarks>
 public static partial class DevbookReadingConvention
 {
     /// <summary>The suffix every demo carries.</summary>
