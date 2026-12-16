@@ -36,7 +36,7 @@ public sealed class BrainBookShelfPaneTests
     {
         var component = harness.RenderBrain();
         component.WaitForAssertion(() => Assert.Contains("Books", DevbookPaneBrainHarness.Tabs(component)));
-        component.FindAll(".devbook-stack__nav-item").Single(tab => tab.TextContent.Trim() == "Books").Click();
+        DevbookPaneBrainHarness.PressTab(component, "Books");
         component.WaitForAssertion(() =>
         {
             Assert.Equal("true", component.Find("[data-testid='brain-books-list-up-next']").GetAttribute("aria-checked"));
@@ -51,10 +51,19 @@ public sealed class BrainBookShelfPaneTests
     private static IRenderedComponent<DevbookPane> OpenBooks(DevbookPaneBrainHarness harness, int read = 5)
     {
         var component = OpenShelf(harness);
-        component.Find("[data-testid='brain-books-list-read']").Click();
-        component.WaitForAssertion(() => component.Find("[data-testid='brain-books-layout-table']").Click());
+        ShowReadAsTableAsync(component).GetAwaiter().GetResult();
         component.WaitForAssertion(() => Assert.Equal(read, Titles(component).Count));
         return component;
+    }
+
+    /// <summary>Read, then its table layout. Each control is found and pressed in one
+    /// turn of the renderer: the shelf is still landing its reads, and a render
+    /// between a find and a separate press would leave the click on a stale handler.</summary>
+    private static async Task ShowReadAsTableAsync(IRenderedComponent<DevbookPane> component)
+    {
+        await component.ClickAsync("[data-testid='brain-books-list-read']");
+        component.WaitForElement("[data-testid='brain-books-layout-table']");
+        await component.ClickAsync("[data-testid='brain-books-layout-table']");
     }
 
     private static IReadOnlyList<string> CoverTitles(IRenderedComponent<DevbookPane> component, string within = "brain-books-covers") =>
@@ -112,8 +121,7 @@ public sealed class BrainBookShelfPaneTests
         Assert.Equal(["Caliban's War"], CardTitles(component));
         Assert.Equal("Caliban's War", Text(component, "brain-books-detail-title"));
 
-        component.Find("[data-testid='brain-books-list-read']").Click();
-        component.WaitForAssertion(() => component.Find("[data-testid='brain-books-layout-table']").Click());
+        await ShowReadAsTableAsync(component);
         component.WaitForAssertion(() => Assert.Equal(5, Titles(component).Count));
 
         Assert.Equal("· 5", component.Find("[data-testid='brain-books-count-read']").TextContent.Trim());

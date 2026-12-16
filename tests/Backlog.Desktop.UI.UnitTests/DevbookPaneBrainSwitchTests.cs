@@ -87,7 +87,7 @@ public sealed class DevbookPaneBrainSwitchTests
         // the menu load lands, and a press on a tab from that render is a press on
         // a handler the next render has already replaced.
         component.WaitForAssertion(() => Assert.Equal("Standup", component.Find("[data-testid='brain-note-file'] .file-view__name").TextContent.Trim()));
-        component.FindAll(".devbook-stack__nav-item").Single(tab => tab.TextContent.Trim() == "Home life").Click();
+        DevbookPaneBrainHarness.PressTab(component, "Home life");
         component.WaitForAssertion(() => Assert.Contains("Tomatoes.", component.Markup, StringComparison.Ordinal));
 
         component.Render(parameters => parameters.Add(pane => pane.RepositoryAlias, harness.RepositoryAlias));

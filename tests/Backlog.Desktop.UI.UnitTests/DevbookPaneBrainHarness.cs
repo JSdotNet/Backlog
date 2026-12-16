@@ -4,6 +4,7 @@ using Backlog.Modules.Devbook.Adapters.FileSystem.Instructions;
 using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Infrastructure.GitHub;
 using Bunit;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Devbook.Adapters.FileSystem;
 using Backlog.SharedKernel.Devbook;
@@ -179,6 +180,17 @@ internal sealed class DevbookPaneBrainHarness : IAsyncDisposable
     /// <summary>The section tabs, by their labels, in strip order.</summary>
     public static IReadOnlyList<string> Tabs(IRenderedComponent<DevbookPane> component) =>
         [.. component.FindAll(".devbook-stack__nav-item").Select(tab => tab.TextContent.Trim())];
+
+    /// <summary>Presses the section tab labelled <paramref name="label"/>. The tab is
+    /// found and pressed in one turn of the renderer, and the press is awaited. The
+    /// pane is still landing its Brain reads, and a render between a find and a
+    /// separate press would leave the click on a stale handler, per
+    /// <c>tests/Shared/RaceSafeTestHelpers.cs</c>.</summary>
+    public static void PressTab(IRenderedComponent<DevbookPane> component, string label) =>
+        component.InvokeAsync(() => component.FindAll(".devbook-stack__nav-item")
+                .Single(tab => tab.TextContent.Trim() == label)
+                .ClickAsync(new MouseEventArgs()))
+            .GetAwaiter().GetResult();
 
     /// <summary>
     /// Deletes the Brain folder from under the pane — a drive unmounted, the

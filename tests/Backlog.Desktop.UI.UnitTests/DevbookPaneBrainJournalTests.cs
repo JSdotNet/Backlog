@@ -227,7 +227,7 @@ public sealed class DevbookPaneBrainJournalTests
     {
         var component = harness.RenderBrain();
         component.WaitForAssertion(() => Assert.Contains("Journal", DevbookPaneBrainHarness.Tabs(component)));
-        component.FindAll(".devbook-stack__nav-item").Single(tab => tab.TextContent.Trim() == "Journal").Click();
+        DevbookPaneBrainHarness.PressTab(component, "Journal");
         component.WaitForAssertion(() => component.Find("[data-testid='brain-journal']"));
         return component;
     }
