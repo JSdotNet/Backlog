@@ -8,19 +8,12 @@ namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
 /// The image source the architecture panel cascades to its chapters: an embed
-/// <c>![alt](c4:&lt;view key&gt;)</c> becomes that view of the workspace, drawn inline, and
-/// every other image goes to the source the pane cascaded above it — the scenario
-/// screenshots — unchanged.
+/// <c>![alt](c4:&lt;view key&gt;)</c> becomes that view drawn inline; every other image goes
+/// to the source cascaded above it, unchanged. A key matches case-insensitively, as
+/// devbook's checker does; an unknown key, or any key without a model, is declined.
 /// <para>
-/// One instance per panel, cascaded as fixed, with the catalog swapped inside it, for
-/// the reason <see cref="DevbookScenarioImages"/> gives: a cascade that is not fixed
-/// re-renders every chapter view under it on every render of the panel.
-/// </para>
-/// <para>
-/// A key is matched without regard to case, as devbook's checker matches it. A key
-/// that names no view — or any key when there is no model, when the catalog is
-/// <see cref="C4Catalog.Off"/> — is declined, so the chapter keeps its own rule and
-/// shows the alt text, which is what devbook's checker flags as an error anyway.
+/// One fixed cascade per panel with the catalog swapped inside it: a cascade that is not
+/// fixed re-renders every chapter view under it (<see cref="DevbookScenarioImages"/>).
 /// </para>
 /// </summary>
 public sealed class C4ViewImages : IDevbookImageSource

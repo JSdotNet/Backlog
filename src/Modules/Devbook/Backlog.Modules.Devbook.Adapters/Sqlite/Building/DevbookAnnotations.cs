@@ -6,24 +6,13 @@ using Backlog.Modules.Devbook.Chapters;
 namespace Backlog.Modules.Devbook.Adapters.Sqlite.Building;
 
 /// <summary>
-/// The open review notes of one document, by the chapter row that carries them —
-/// what <c>chapter.open_annotations</c> held until devbook contract 38 retired the
-/// <c>annotation</c> fence. Nothing in production calls it any more: the builder
-/// writes zero, as <c>tools/devbook/build-database.mjs</c> does with a generator
-/// that has no annotation index. It is kept only for its unit tests, until the
-/// <c>open_annotations</c> column is dropped and it goes with it.
-///
-/// <para>A port of as much of the devbook generator as that one number needs:
-/// <c>parseAnnotations</c>, <c>parseAnnotationBody</c> and <c>resolveAnnotation</c>
-/// in <c>metadata.mjs</c>, <c>openCountsByAddress</c> in
-/// <c>annotations-index.mjs</c>, and <c>openCountsForFile</c> in
-/// <c>tools/devbook/build-database.mjs</c>. A note is an <c>annotation</c> fence;
-/// it is open when its <c>status</c> resolves to <c>open</c>, which is the default
-/// when it states none. Its address is <c>&lt;path&gt;#&lt;slug&gt;</c> of the
-/// nearest heading above it — found with fences skipped, unlike the chapter
-/// parse — or the bare path above the first heading. An address counts on the row
-/// with that slug and the smallest line; a bare path on the file's first row; an
-/// address that names no row is counted nowhere.</para>
+/// The open review notes of one document, by the chapter row that carries them,
+/// for <c>chapter.open_annotations</c>. The builder writes zero, as
+/// <c>tools/devbook/build-database.mjs</c> does; only the unit tests call this.
+/// <para>A port of the generator's <c>parseAnnotations</c>, <c>resolveAnnotation</c>,
+/// <c>openCountsByAddress</c> and <c>openCountsForFile</c>: an <c>annotation</c> fence is
+/// open unless its <c>status</c> says otherwise, addressed by the nearest heading above it
+/// (fences skipped), counted on that slug's first row, a bare path on the file's first row.</para>
 /// </summary>
 internal static partial class DevbookAnnotations
 {

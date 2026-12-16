@@ -2,15 +2,8 @@ namespace Backlog.Modules.Devbook.Abstractions;
 
 /// <summary>
 /// How this reader last had the Devbook pane drawn, where a choice about the view has to
-/// outlive the pane. Per device and never synced, the same footing as the roadmap's
-/// view choices (local ADR 0019, §4), answered by the host over its per-device settings
-/// file.
-/// <para>
-/// A port on this context's own surface because a module may not reference
-/// infrastructure (<c>ModuleBoundaryTests.A_module_never_references_infrastructure</c>).
-/// The pane resolves it optionally: a host that composes none holds the choice for the
-/// life of the pane and asks again next time.
-/// </para>
+/// outlive the pane. Per device and never synced, as the roadmap's view choices are (local ADR 0019 §4). A host that composes
+/// none holds the choice for the life of the pane.
 /// </summary>
 public interface IDevbookViewPreferences
 {

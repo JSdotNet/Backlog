@@ -7,16 +7,10 @@ namespace Backlog.Modules.Devbook.Chapters;
 /// <summary>
 /// How a write into a knowledge file finds what it writes: the file an item path
 /// names inside a folder, the heading it is addressed to, that heading's
-/// <c>meta</c> fence, and the fields in it.
-///
-/// <para>Every writer that addresses a heading is built on them —
-/// <see cref="DevbookMarkdownRatingWriter"/> for a rating in <c>tech/</c> and
-/// <c>ai/</c> — <see cref="DevbookSyncReading"/> names a block's direction
-/// address with the same slug, and <see cref="DevbookChapterStatusText"/> asks
-/// them for the decision-record rule its merge applies. One set of helpers means
-/// every writer finds a heading the same way and names it with the same slug. None
-/// of them writes a chapter's workflow state or its <c>sync</c> direction: under
-/// devbook's branch-true decision both are the tool's, not the file's.</para>
+/// <c>meta</c> fence, and the fields in it — one set of helpers, so every writer
+/// (<see cref="DevbookMarkdownRatingWriter"/>, <see cref="DevbookSyncReading"/>,
+/// <see cref="DevbookChapterStatusText"/>) finds and slugs a heading the same way.
+/// <para>None writes a chapter's workflow state or <c>sync</c> direction (local ADR 0044).</para>
 /// </summary>
 internal static class DevbookHeadingDocument
 {
@@ -24,16 +18,10 @@ internal static class DevbookHeadingDocument
 
     /// <summary>
     /// The decision-record fields that cannot stand beside
-    /// <paramref name="status"/>: none under <c>accepted</c>, which stands on both
-    /// records; the three <c>accepted-*</c> under <c>approved</c>, since the
-    /// acceptance is gone and the approval it stood on is not; and all six under
-    /// anything else, absent included, because the chapter is off the rungs
-    /// altogether.
-    ///
-    /// <para>Asked by <see cref="DevbookChapterStatusText"/>, whose merge applies
-    /// a status the disk gained under an open editor by this rule, so the buffer
-    /// written back never restores a record the change had deleted.</para>
+    /// <paramref name="status"/>: none under <c>accepted</c>, the three <c>accepted-*</c>
+    /// under <c>approved</c>, and all six under anything else, absent included.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/devbook/domain.invariants.md#invariant-leaving-a-decision-step-withdraws-the-decisions-above-it</remarks>
     internal static IReadOnlyList<string> RecordFieldsThatNoLongerStand(string? status)
     {
         var value = status?.Trim();

@@ -45,8 +45,8 @@
     private IReadOnlyList<DeliveryPathLayer> _layers = [];
     private Dictionary<string, AiModelUsage> _byId = new(StringComparer.Ordinal);
 
-    /// <summary>The picked usage, held here so a re-read folder that no longer
-    /// carries it drops the pick rather than keeping it hidden.</summary>
+    /// <summary>The picked usage, held here so a re-read folder that does not
+    /// carry it drops the pick rather than keeping it hidden.</summary>
     private string? _selected;
 
     protected override void OnParametersSet()

@@ -3,21 +3,11 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.Modules.Devbook.Abstractions;
 
 /// <summary>
-/// The two places a repository can keep its devbook folders, and the one
-/// question every reader has to ask of a path because of it.
-/// <para>
-/// The devbook layout nests every folder under one parent without its dot —
-/// <c>.devbook/arc42</c>, <c>.devbook/domain</c> — and keeps the repository-wide
-/// rollup, the generated database included, in <c>.devbook/_meta/</c>. The layout
-/// before it put each folder at the root as <c>.arc42</c>, <c>.domain</c>, with
-/// the rollup in <c>_meta/</c>. A repository uses one or the other, and the
-/// generator writes its rows in the spelling of whichever it found, so a reader
-/// comparing a path against a folder has to accept both.
-/// </para>
-/// <para>
-/// Everything here is pure except <see cref="UsesDevbookLayout"/>, which asks the
-/// disk and never throws.
-/// </para>
+/// The two places a repository can keep its devbook folders — nested under
+/// <c>.devbook/</c> with the rollup in <c>.devbook/_meta/</c>, or at the root as
+/// <c>.arc42</c>, <c>.domain</c> with <c>_meta/</c> — so a reader comparing a path
+/// against a folder accepts both (local ADR 0016). Pure except
+/// <see cref="UsesDevbookLayout"/>, which asks the disk and never throws.
 /// </summary>
 public static class DevbookLayout
 {

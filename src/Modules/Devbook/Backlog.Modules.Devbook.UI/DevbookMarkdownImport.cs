@@ -13,30 +13,13 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// What a repository's default branch still writes into its Markdown that Backlog
-/// now keeps in its own stores, read once into a plan: the workflow state of each
-/// subject, from its <c>meta</c> block, and each open <c>annotation</c> fence, as a
-/// remark.
-/// <para>
-/// It writes nothing anywhere and asks no network and no store; the files come
-/// through <see cref="DevbookImportFiles"/>, the adapter that opens them, since a
-/// module screen opens none itself. The two things it cannot know are left to the
-/// caller, said so on each planned row: the pull request a decision record is keyed
-/// by (<see cref="DevbookImportedSubject.NeedsPullRequest"/>) and the commit time a
-/// row with no authored time is stamped with
-/// (<see cref="DevbookImportedSubject.NeedsCommitTime"/>,
-/// <see cref="DevbookImportedNote.NeedsCommitTime"/>). Anything it reads and will not
-/// import comes back in <see cref="DevbookImportPlan.Skipped"/> with the reason, as
-/// a result rather than an exception (guideline ADR 0004).
-/// </para>
-/// <para>
-/// It reads with the parsers the app already reads with — the file-level
-/// <c>meta</c> block through <see cref="MarkdownFileMetadata"/>, the fences through
-/// <see cref="DevbookAnnotationFence"/>, the blocks through
-/// <see cref="MarkdownPreview.ParseDocument"/> and their anchor through
-/// <see cref="MdBlockDigest"/> — so a remark lands on the block a read view draws
-/// at that index, and the digest re-anchors it once the fences are gone.
-/// </para>
+/// What a repository's default branch still writes into its Markdown that Backlog keeps
+/// in its own stores, read once into a plan: each subject's workflow state from its
+/// <c>meta</c> block, and each open <c>annotation</c> fence as a remark (local ADR 0044 §8).
+/// Pure, over files from <see cref="DevbookImportFiles"/>. What it cannot know is flagged
+/// per row (<see cref="DevbookImportedSubject.NeedsPullRequest"/>, the <c>NeedsCommitTime</c>
+/// flags); what it will not import is in <see cref="DevbookImportPlan.Skipped"/>. Blocks are
+/// read as a read view draws them, anchored by <see cref="MdBlockDigest"/>.
 /// </summary>
 public static class DevbookMarkdownImport
 {
@@ -315,17 +298,10 @@ public static class DevbookMarkdownImport
     }
 
     /// <summary>
-    /// The id an imported note has in one repository, the same on every device: the
-    /// first sixteen bytes of SHA-256 over the folded alias, the chapter's canonical
-    /// path, the note's ordinal among notes with the same own fields in the chapter
-    /// and those fields (<see cref="Identity"/>), with a name-based UUID's version
-    /// and variant bits set — the shape <see cref="DevbookSubject.IdFor"/> has.
-    /// <para>
-    /// Not the block index: a device importing from a later commit, where a
-    /// paragraph was added above the note, would otherwise file the same note a
-    /// second time. Nor the replies, for the same reason: a reply written into the
-    /// fence between two devices' imports is still the same note.
-    /// </para>
+    /// The id an imported note has in one repository, the same on every device: a
+    /// name-based UUID shaped as <see cref="DevbookSubject.IdFor"/> over the folded alias,
+    /// the chapter's canonical path, the note's ordinal and its own fields (<see cref="Identity"/>).
+    /// Neither the block index nor the replies, which change between two devices' imports.
     /// </summary>
     private static Guid NoteId(string? repositoryAlias, string chapter, int ordinal, string identity)
     {
@@ -424,13 +400,11 @@ public sealed record DevbookImportedSubject(
 /// <summary>
 /// One open <c>annotation</c> fence, as the remark it becomes.
 /// </summary>
-/// <param name="Id">The remark's id, derived so every device files the note
-/// alike.</param>
-/// <param name="ChapterPath">The chapter's canonical path, as remarks are
-/// keyed.</param>
+/// <param name="Id">The remark's id, derived so every device files the note alike.</param>
+/// <param name="ChapterPath">The chapter's canonical path, as remarks are keyed.</param>
 /// <param name="Path">The file the fence was read from.</param>
 /// <param name="BlockIndex">The block above the fence, counted the way a read view
-/// counts — the fences included.</param>
+/// counts, the fences included.</param>
 /// <param name="BlockHash">That block's <see cref="MdBlockDigest"/>.</param>
 /// <param name="Body">The note's own text, its replies left out.</param>
 /// <param name="AuthoredAt">The fence's <c>date</c>, or null when it has none the
@@ -454,14 +428,10 @@ public sealed record DevbookImportedNote(
     public bool NeedsCommitTime => AuthoredAt is null;
 
     /// <summary>
-    /// The remark the store imports: on the default branch, open, created and
-    /// updated when the note was made, its replies folded below its body.
-    /// <para>
-    /// Every reply is folded in the shape <see cref="DevbookNoteReplies.Split"/>
-    /// reads back, so a fence reply that names nobody or no readable date still
-    /// answers as a reply: by <see cref="DevbookMarkdownImport.UnknownReplyAuthor"/>,
-    /// and on the note's own date — the reply came no earlier.
-    /// </para>
+    /// The remark the store imports: on the default branch, open, created and updated when
+    /// the note was made, its replies folded in the shape <see cref="DevbookNoteReplies.Split"/>
+    /// reads back; a reply naming nobody or no date is by
+    /// <see cref="DevbookMarkdownImport.UnknownReplyAuthor"/>, on the note's own date.
     /// </summary>
     /// <exception cref="InvalidOperationException">A note that
     /// <see cref="NeedsCommitTime"/> with none given.</exception>

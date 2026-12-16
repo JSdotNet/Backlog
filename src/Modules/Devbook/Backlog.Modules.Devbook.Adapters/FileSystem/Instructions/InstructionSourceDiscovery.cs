@@ -5,16 +5,10 @@ namespace Backlog.Modules.Devbook.Adapters.FileSystem.Instructions;
 
 /// <summary>
 /// Reads a repository's instruction documents off the disk: the files each agent
-/// loads, found where each agent looks for them.
-/// <para>
-/// In the adapter rather than the Devbook screen project since issue #738: it walks
-/// the clone or the branch snapshot and opens every file it lists, and renders
-/// nothing. It knows a repository by what the reading needs — an alias for the
-/// folder port, a clone directory, the folder settings — and not by the GitHub
-/// settings' record, which this project does not reference; the screen maps its
-/// repositories in and the listing back.
-/// </para>
+/// loads, found where each agent looks for them. It knows a repository by what the
+/// reading needs — an alias for the folder port, a clone directory, the folder settings.
 /// </summary>
+/// <remarks>Term: .devbook/domain/devbook/domain.md#instruction-set</remarks>
 public sealed class InstructionSourceDiscovery
 {
     /// <summary>
@@ -49,17 +43,9 @@ public sealed class InstructionSourceDiscovery
     ];
 
     /// <summary>
-    /// Reads one repository's instruction documents.
-    /// <para>
-    /// <paramref name="folders"/> is how a repository read from a branch finds
-    /// its root. Instructions are the one area whose folder <em>is</em> the
-    /// repository root — the setting carries an empty relative path — so the
-    /// devbook-folder port already answers exactly the question this needed to
-    /// ask, and asking it is what stops this from being a second, independent
-    /// clone-directory gate that branch loading silently walks past. Omitting it
-    /// falls back to the clone, which is what every caller did before branch
-    /// loading existed.
-    /// </para>
+    /// Reads one repository's instruction documents. <paramref name="folders"/> is how a
+    /// repository read from a branch finds its root — instructions' folder is the repository
+    /// root — so branch loading goes through the folder port; omitted, the clone is read.
     /// </summary>
     public InstructionSourceListing Read(InstructionRepository repository, IDevbookFolderSource? folders = null)
     {
@@ -154,14 +140,9 @@ public sealed class InstructionSourceDiscovery
     /// <summary>
     /// One file under <paramref name="root"/> that discovery did not list, read
     /// because somebody picked it in the Devbook menu: the instructions panel shows
-    /// it rather than nothing.
-    /// <para>
-    /// Only from the agent folders — <c>.github</c>, <c>.claude</c>, <c>.agent</c>
-    /// and <c>.agents</c> — and only inside the root, so a picked path cannot reach
-    /// the rest of the clone or out of it. The menu spells the shared convention's
-    /// folder <c>.agent</c>; a clone that has only <c>.agents</c> is read from there.
-    /// Null for anything refused or not on disk.
-    /// </para>
+    /// it rather than nothing. Only from <c>.github</c>, <c>.claude</c>, <c>.agent</c> and
+    /// <c>.agents</c> (a menu's <c>.agent</c> reads <c>.agents</c> when only that exists),
+    /// and only inside the root. Null for anything refused or not on disk.
     /// </summary>
     public static InstructionDocument? ReadDocument(string? root, string selectedPath)
     {

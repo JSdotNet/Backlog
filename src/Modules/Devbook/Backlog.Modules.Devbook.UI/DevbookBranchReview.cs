@@ -9,34 +9,11 @@ namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
 /// Reviews the branch the Devbook pane reads: everything it changed against the
-/// repository's default branch, and each of its commits against the one before.
-/// <para>
-/// Only for a branch source. A local clone is the reader's own working copy, and
-/// what changed in it is a question for their own git, not for GitHub.
-/// </para>
-/// <para>
-/// Everything comes from GitHub's REST API and nothing touches the disk. What
-/// GitHub answered is kept in memory for the session, in caches with a fixed
-/// number of entries that drop the least recently used: comparisons per
-/// repository, branch and the two heads they were drawn between, so a branch
-/// that moves is compared again; commits, trees and blobs by id, which never
-/// change. A reader stepping back and forth through the commits pays for each
-/// file once.
-/// </para>
-/// <para>
-/// One instance serves every window, so what a load answers is handed back as a
-/// <see cref="DevbookReviewHandle"/> the window holds, never kept here against an
-/// alias another window could load over. And a cached read is started on no
-/// one's cancellation token: a reader arrowing past a commit cancels their own
-/// wait, never the read another scope or window shares.
-/// </para>
-/// <para>
-/// It hands the pane the compare components' own vocabulary —
-/// <see cref="ChangeScope"/>, <see cref="ChangeCommit"/>, <see cref="ChangedFile"/>
-/// and <see cref="ComparedSection"/> — and a refusal as a sentence, never an
-/// exception, the way <see cref="DevbookSourceSelection"/> does.
-/// </para>
+/// default branch, and each commit against the one before, from GitHub into bounded
+/// in-memory caches. One instance serves every window, so a load's answer is a
+/// <see cref="DevbookReviewHandle"/> the window holds, and a shared read runs on no one's token.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-only-a-branch-can-be-reviewed</remarks>
 public sealed class DevbookBranchReview(
     GitHubSettingsStore repositories,
     IGitHubBranchCatalog branches,

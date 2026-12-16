@@ -2,22 +2,10 @@ namespace Backlog.Modules.Devbook.Abstractions;
 
 /// <summary>
 /// The shape of a resolved devbook folder — which directories and files it
-/// holds — asked of whoever knows, rather than of the disk.
-/// <para>
-/// For a local folder that is the disk, and <see cref="DevbookDiskFileTree"/>
-/// simply forwards. For a branch it is the branch's listing, which the source
-/// holds before a single chapter has been fetched: the menu is built from the
-/// listing and the files arrive when somebody opens them. Only listing goes
-/// through here. Reading a file's text is still <c>File.ReadAllText</c> on the
-/// path this tree named, after <see cref="IDevbookFolderSource.PrepareContentAsync"/>
-/// has put it there — a tree that also served content would be a second file
-/// system, and every reader in the module would have to move onto it.
-/// </para>
-/// <para>
-/// Paths in and out are full paths, exactly as <see cref="Directory"/> would
-/// give and take them, so a caller that enumerated the disk yesterday
-/// enumerates this today with nothing else changed.
-/// </para>
+/// holds — asked of whoever knows: the disk (<see cref="DevbookDiskFileTree"/>) or a
+/// branch's listing, held before any chapter is fetched. Listing only: a file's text is
+/// read from the path this tree named, after <see cref="IDevbookFolderSource.PrepareContentAsync"/>.
+/// Paths in and out are full paths, as <see cref="Directory"/> gives and takes them.
 /// </summary>
 public interface IDevbookFileTree
 {

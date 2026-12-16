@@ -8,16 +8,10 @@ using Microsoft.AspNetCore.Components;
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// The Proof fold a Devbook pane hangs under each rule chapter of the document it
-/// shows (<see cref="DevbookProofFold"/>), as the callback <c>FileView.ChapterInsert</c>
-/// takes: a requirement, an invariant or a quality scenario, by its own <c>meta</c>
-/// block or by the trace table's row for it.
-/// <para>
-/// The file is split once, when the callback is built, and each heading asks by its
-/// position among the file's headings — the order <see cref="MarkdownChapters.Split"/>
-/// gives and the file view asks in. Null for a document with no rule chapter, so a
-/// pane passing it draws every other file exactly as before.
-/// </para>
+/// The Proof fold a Devbook pane hangs under each rule chapter of the document it shows
+/// (<see cref="DevbookProofFold"/>), as the callback <c>FileView.ChapterInsert</c> takes.
+/// Each heading asks by its position in <see cref="MarkdownChapters.Split"/> order. Null
+/// for a document with no rule chapter.
 /// </summary>
 internal static class DevbookProofInsert
 {

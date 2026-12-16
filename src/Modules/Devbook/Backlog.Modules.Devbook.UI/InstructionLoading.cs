@@ -39,18 +39,12 @@ public enum InstructionReach
 /// scope for <see cref="InstructionReach.OnMatch"/> and the reason for anything
 /// else that has one — never a restatement of the reach itself, which the row
 /// already shows.</summary>
-/// <param name="Scope">The globs behind an <see cref="InstructionReach.OnMatch"/>,
-/// kept as written so a path can be asked against them. <paramref name="Detail"/>
-/// is the same set for a reader; this is the same set for the matcher.</param>
-/// <param name="Loaded">Whether the host actually loads this file under the
-/// selected paths. Always is loaded whatever is selected; On match is loaded when
-/// a selected path falls in its scope; Linked and Not read never are. With
-/// nothing selected nothing matches, so this reads as the baseline without a
-/// nullable or a second code path.</param>
+/// <param name="Scope">The globs behind an <see cref="InstructionReach.OnMatch"/>, kept
+/// as written for the matcher.</param>
+/// <param name="Loaded">Whether the host loads this file under the selected paths:
+/// Always is, On match when a selected path is in scope, Linked and Not read never.</param>
 /// <param name="Imported">Reached through an <c>@</c> import rather than stated
-/// outright. The host reads both the same; they are told apart on screen
-/// because one is a decision somebody made about this repository and the other
-/// is a consequence of it.</param>
+/// outright; shown apart as a consequence rather than a decision.</param>
 public sealed record InstructionHostReach(
     InstructionReach Reach,
     string? Detail = null,
@@ -146,33 +140,19 @@ public sealed record InstructionLoadingRow(
     InstructionSize Size)
 {
     /// <summary>
-    /// The two hosts are more than one step apart on this file.
-    /// <para>
-    /// One step apart is ordinary and mostly uninteresting — a file scoped by
-    /// glob for one host and read every session by the other is still read by
-    /// both. Two or more is the case worth surfacing: a rule that governs the
-    /// repository for one assistant and does not exist for the other. That is a
-    /// drift nobody notices, because each host behaves correctly on its own
-    /// side of it.
-    /// </para>
+    /// The two hosts are more than one step apart on this file: a rule that governs the
+    /// repository for one assistant and does not exist for the other.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/devbook/domain.md#instruction-alignment</remarks>
     public bool IsOneSided => Math.Abs((int)Claude.Reach - (int)Copilot.Reach) > 1;
 }
 
 /// <summary>
-/// Reads a discovered instruction set the way each host would.
-///
-/// <para>Pure, and deliberately: it is handed what
-/// <see cref="InstructionSourceDiscovery"/> already read, so it opens nothing
-/// itself and a test states a repository as a list of records rather than as a
-/// folder on disk.</para>
-///
-/// <para><b>Every rule below is a claim about a product this repository does not
-/// ship</b>, checked against each host's own documentation when it was written
-/// and asserted in <c>InstructionLoadingTests</c>. When a host changes what it
-/// loads, this class is the one place that is wrong, and the tests are what say
-/// so.</para>
+/// Reads a discovered instruction set the way each host would. Pure over what
+/// <see cref="InstructionSourceDiscovery"/> read. Every rule here is a claim about a host
+/// this repository does not ship, asserted in <c>InstructionLoadingTests</c>.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/features.md#context-load-budget</remarks>
 public static class InstructionLoading
 {
     /// <summary>Claude Code expands <c>@</c> imports recursively and stops at
@@ -312,16 +292,9 @@ public static class InstructionLoading
     }
 
     /// <summary>
-    /// The files Copilot reads every session: its own root file, the
-    /// path-specific files whose scope is the whole repository, and the root
-    /// <c>AGENTS.md</c> — its "agent instructions", read on every surface that
-    /// runs an agent.
-    /// <para>Copilot's documentation offers "a single CLAUDE.md or GEMINI.md file
-    /// stored in the root of the repository" as the alternative to AGENTS.md.
-    /// Read here as an alternative: the root <c>CLAUDE.md</c> stands in when
-    /// there is no root <c>AGENTS.md</c>, and steps aside when there is one. That
-    /// is the narrower of the two readings, and the one that never counts the
-    /// same instructions twice.</para>
+    /// The files Copilot reads every session: its own root file, the path-specific files
+    /// scoped to the whole repository, and the root <c>AGENTS.md</c>, for which a root
+    /// <c>CLAUDE.md</c> stands in only when there is none, so nothing is counted twice.
     /// </summary>
     private static HashSet<string> CopilotSessionFiles(IReadOnlyList<InstructionDocument> documents)
     {

@@ -3,15 +3,10 @@ using Backlog.Infrastructure.GitHub;
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// The three-dot comparisons GitHub drew this session, shared by the branch
-/// overview and the branch review.
-/// <para>
-/// Keyed by repository and the two commits compared, never by branch name: a
-/// branch that moves is a new pair of commits and is compared again, and the
-/// overview's answer for a branch is the review's answer for it when the reader
-/// opens it next. Bounded and least recently used out, since a comparison holds
-/// up to three hundred files and as many commits.
-/// </para>
+/// The three-dot comparisons GitHub drew this session, shared by the branch overview
+/// and the branch review. Keyed by repository and the two commits, never the branch name,
+/// so a moved branch is compared again; least recently used out, as one holds up to
+/// three hundred files.
 /// </summary>
 public sealed class DevbookBranchComparisons(IGitHubBranchComparison comparisons)
 {

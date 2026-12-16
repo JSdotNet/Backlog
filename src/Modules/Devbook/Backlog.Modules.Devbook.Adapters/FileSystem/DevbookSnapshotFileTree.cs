@@ -5,15 +5,9 @@ using Backlog.Modules.Devbook.Abstractions;
 namespace Backlog.Modules.Devbook.Adapters.FileSystem;
 
 /// <summary>
-/// A branch's index, answering as if it were the disk.
-/// <para>
-/// This is what lets the menu be drawn before a chapter has been fetched: it
-/// enumerates the paths the commit contains, rooted at the snapshot's tree
-/// folder, so every full path it hands out is exactly where the file will be
-/// once <see cref="IDevbookSnapshotCache.EnsureAsync"/> has put it. The menu
-/// walks it with the same calls it walks a clone with, and does not know which
-/// it is walking.
-/// </para>
+/// A branch's index, answering as if it were the disk, so the menu is drawn before a
+/// chapter is fetched: every full path it hands out is where
+/// <see cref="IDevbookSnapshotCache.EnsureAsync"/> will put the file.
 /// </summary>
 public sealed class DevbookSnapshotFileTree : IDevbookFileTree
 {

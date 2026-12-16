@@ -2,15 +2,9 @@ namespace Backlog.Modules.Devbook.Abstractions;
 
 /// <summary>
 /// Removing the resolved remarks on a chapter at once — the panels'
-/// "Remove resolved" and <c>devbook_remove_resolved_notes</c> alike, so the two
-/// cannot disagree about which remarks go.
-/// <para>
-/// Composed from <see cref="IDevbookAnnotationStore.Delete"/> rather than a verb
-/// of its own on the port, so every store and decorator behind it already does
-/// the right thing: each removal is a tombstone that replicates, and raises
-/// <see cref="IDevbookAnnotationStore.Changed"/> once per remark — a chapter's
-/// handful.
-/// </para>
+/// "Remove resolved" and <c>devbook_remove_resolved_notes</c> alike. Composed from
+/// <see cref="IDevbookAnnotationStore.Delete"/>, so each removal is a replicating
+/// tombstone and raises <see cref="IDevbookAnnotationStore.Changed"/> once per remark.
 /// </summary>
 public static class DevbookResolvedRemarks
 {

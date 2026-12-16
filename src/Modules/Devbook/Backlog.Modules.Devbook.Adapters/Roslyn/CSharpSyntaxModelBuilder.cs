@@ -7,27 +7,13 @@ namespace Backlog.Modules.Devbook.Adapters.Roslyn;
 
 /// <summary>
 /// Turns a folder's C# files into a <see cref="CodeModel"/> from their syntax
-/// trees alone.
-/// <para>
-/// <b>Types.</b> Every class, struct, interface, record, record struct, enum and
-/// delegate declaration, nested ones as types of their own. Parts of a partial
-/// type are merged by their namespace, containing types and name — the identity
-/// the compiler would give them, read without asking it.
-/// </para>
-/// <para>
-/// <b>Uses.</b> A type uses another when a name in its declaration — outside the
-/// types nested in it, which use for themselves — is the name of a type in the
-/// folder, with the same number of type arguments. A name declared in more than
-/// one namespace is resolved the way C# looks it up as far as syntax can follow:
-/// a type nested in the user or its containers first, then the user's namespace
-/// and the ones enclosing it, then the namespaces the file imports with
-/// <c>using</c>, global usings included. A name still ambiguous after that is
-/// left out rather than guessed. A member that shares a type's name is counted
-/// as a use: telling them apart needs the semantic model this reader never builds.
-/// A use is read as inheritance when the name is a base type, as holding when it sits
-/// in a field's or a property's declared type or a record's positional parameters,
-/// and as a reference otherwise; a pair named more than one way keeps the first.
-/// </para>
+/// trees alone (local ADR 0046 §3). Every type declaration is a type, nested ones too;
+/// partial parts merge by namespace, containing types and name.
+/// <para><b>Uses.</b> A name in a type's declaration (not its nested types') naming a folder
+/// type of the same arity, resolved as C# looks it up as far as syntax follows (nested,
+/// enclosing namespaces, <c>using</c>s) or else left out; a member sharing a type's name
+/// counts. A base type is inheritance; a field's, property's or positional parameter's type
+/// is holding; anything else a reference; a pair named more ways keeps the first.</para>
 /// </summary>
 internal static partial class CSharpSyntaxModelBuilder
 {

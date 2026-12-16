@@ -5,24 +5,12 @@ using Backlog.SharedKernel.Markdown;
 namespace Backlog.Modules.Devbook.Adapters.Mcp;
 
 /// <summary>
-/// A chapter's own bytes, addressed by the line ranges the parse reports.
+/// A chapter's own bytes, addressed by the line ranges the parse reports. It only
+/// cuts and splices: <see cref="MarkdownPreview"/> is lossy on purpose, so a session
+/// proposing an edit against its model would reformat the file.
 /// <para>
-/// The whole of why this exists: a session that reads a chapter here goes on to
-/// propose an edit to it, and an edit proposed against reformatted prose is an
-/// edit that reformats the file. <see cref="MarkdownPreview"/> is a read-view
-/// parser and lossy on purpose — it re-pipes a table, re-indents a list, joins a
-/// wrapped paragraph onto one line, and renders raw HTML, a reference-style link
-/// and a setext heading as plain text — so writing its model back out would hand
-/// a session a document its author would not recognise. Nothing here writes
-/// markdown. It cuts and it splices, and every byte it does not cut out is the
-/// author's.
-/// </para>
-/// <para>
-/// The index a span names is a line of the body split on <c>\n</c> after
-/// <c>\r\n</c> is normalized, which is the split the parser makes. The segments
-/// below are the same split with each line's own terminator left on it — same
-/// count, same order, so a span indexes both — which is what makes
-/// <see cref="Text"/> of every segment the file again, <c>\r\n</c> and all.
+/// Segments are the parser's line split with each terminator kept, same count and
+/// order, so <see cref="Text"/> of every segment is the file again, <c>\r\n</c> and all.
 /// </para>
 /// </summary>
 internal static class ChapterSource

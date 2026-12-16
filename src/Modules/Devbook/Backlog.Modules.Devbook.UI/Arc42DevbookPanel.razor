@@ -129,60 +129,18 @@
         // the views it documents, the decisions citing it, the debt on its elements.
         var chapterLinks = recordPlacement is null && Arc42Surface.IsChapter(InSurfaceSpelling(_selected)) ? SurfaceChapterLinks() : null;
         <div class="arc42-devbook-layout @(recordPlacement is null && chapterLinks is null ? null : "arc42-devbook-layout--record")">
-            @* No longer a card. This article always holds a file view now, and the
-               file view draws its own edge, so a card here framed a framed
-               document — the nesting that was reported. It stays as an element
-               because it is what the Devbook stack scrolls and what holds the
-               chapter together; it simply draws nothing of its own. *@
+            @* Not a card: the file view draws its own edge. The element stays because
+               it is what the Devbook stack scrolls. *@
             <article class="devbook-document" data-testid="arc42-document" aria-label="@_selected.Title">
-                @* The panel's own header, its state select, its relation count and
-                   its chapter outline are all gone. Each was this panel reading the
-                   file a second time to draw around the outside what the file view
-                   now draws from the file itself: the state beside the heading it
-                   describes, the outline as the headings in the body, a copy button
-                   on each chapter. Drawing them here is what made the state appear
-                   twice — once as this panel's select and once as the raw `meta`
-                   fence in the body — and disagree the moment either was edited.
-
-                   What stays outside the file view is only what is genuinely not in
-                   the file: a write that failed. It is the panel's attempt to save
-                   that failed, not anything the file says, so it has no place in a
-                   body that is the file. *@
+                @* Only what is not in the file sits outside the file view: a save that
+                   failed. Header, state and outline are the file view's, drawn from the
+                   file, so they cannot disagree with it. *@
                 <Alert Message="@_chapterSaveError" TestId="arc42-chapter-save-error" Role="status" />
 
-                @* The same file view every other knowledge area shows a file
-                   through, given the same contract, so a chapter reads and edits
-                   the same way here as it does on the Domain page: its status where
-                   its heading is, its diagrams where their fences are, a copy button
-                   per chapter, and the way in and out of editing on the header that
-                   already names the file.
-
-                   Body is the file's own text, so the view parses and renders it
-                   rather than being handed a block list this panel pre-parsed — the
-                   status, the copies and the diagrams are all read from that one
-                   text, so there is no second reading to drift from it. It is passed
-                   only when there is real text: a chapter that could not be read off
-                   disk has none, and then the catalog's parsed content is supplied
-                   as the body instead, through BodyContent below. Copy is off for
-                   that fallback for the reason the file view names — there is no text
-                   to copy — and the view names the chapter either way, which is why
-                   the read-only fallback lives inside it and not beside it.
-
-                   Editing is held to the same condition CanEdit is, and not to
-                   _editing alone. The file view draws its edit body whenever it is
-                   editing and one was handed in, so an edit mode that outlived the
-                   chapter it can no longer read would win over the fallback here — the
-                   editor would blank its buffer against a chapter that is now None
-                   while the way out of edit mode is gone with CanEdit, and the parsed
-                   fallback this very state exists to show would never get its turn. A
-                   same-path reload can land there: the debounce after a keystroke-save
-                   and a background folder change both re-read the open chapter, and a
-                   read that comes back empty — locked, gone, or newly unreadable
-                   between the catalog read and this one — leaves _editing set with no
-                   chapter behind it. Gating the mode on the readable chapter is what
-                   makes that transient a read-only render and not a wedged, exit-less
-                   blank editor; when the read succeeds again the reader is back where
-                   they were writing. *@
+                @* Body is the file's own text, passed only when the chapter read off
+                   disk; otherwise the catalog's parsed content is the read-only body.
+                   Editing is gated on CanEdit, not _editing alone: a reload that reads
+                   nothing would otherwise leave a blank editor with no way out. *@
                 @* A decision record reads as its parts by default; the raw file, with its
                    remarks, proofs and C4 inserts, is one press away and stays chosen for
                    the rest of this panel's session rather than per record. Offered only
@@ -390,15 +348,9 @@
     public string? SelectedPath { get; set; }
 
     /// <summary>
-    /// Raised when a reader follows a reference to another chapter.
-    /// <para>
-    /// Which chapter is shown is <see cref="SelectedPath"/>, and that is the host's
-    /// — the pane holds one selection per section and this panel is one section's
-    /// screen. So following a reference is a request rather than a move: the panel
-    /// says which chapter was asked for and the host decides whether it exists. A
-    /// host that does not take the callback gets a reference that still reads
-    /// correctly and goes nowhere, which is what the standalone page has.
-    /// </para>
+    /// Raised when a reader follows a reference to another chapter: a request, since
+    /// <see cref="SelectedPath"/> is the host's and the host decides whether the chapter
+    /// exists. Without a callback the reference goes nowhere.
     /// </summary>
     [Parameter]
     public EventCallback<DevbookChapterLink> OnNavigateToChapter { get; set; }
@@ -508,7 +460,7 @@
     private bool StatusShown => _switches.StatusShown;
 
     /// <summary>A switch changed while the panel was open: leave edit mode
-    /// through the path that flushes the editor when Edit is no longer offered,
+    /// through the path that flushes the editor when Edit is not offered,
     /// so nothing typed is lost with the control, then redraw.</summary>
     private async Task OnSwitchesChangedAsync()
     {
@@ -561,19 +513,10 @@
         await LoadSelectedChapterAsync();
     }
 
-    /// <summary>A folder that moved or changed underneath the panel. A refresh
-    /// rather than a load for the same reason a save is: the scope did not change,
-    /// and an open editor is not something a background event gets to close.
-    /// <para>
-    /// Inside <c>InvokeAsync</c>, because a pull announces itself off the
-    /// dispatcher — <c>DevbookUpdateService</c> raises the event after awaited git
-    /// work — and the refresh writes fields the render path reads. Guarded,
-    /// because a folder moving mid-pull makes the catalog read throw, and reached
-    /// from the folder source there is no renderer pipeline underneath to catch
-    /// it: out of an <c>async void</c> it would end the process. The chapter that
-    /// last read stays on screen, as it does on the instructions panel, and the
-    /// next change asks again.
-    /// </para></summary>
+    /// <summary>A folder that moved or changed underneath the panel: a refresh, not a
+    /// load, so an open editor stays open. Inside <c>InvokeAsync</c> because a pull
+    /// raises it off the dispatcher; guarded because an <c>async void</c> that throws
+    /// ends the process, and the chapter that last read stays on screen.</summary>
     private async void OnDevbookChanged() =>
         await InvokeAsync(async () =>
         {
@@ -618,15 +561,8 @@
     }
 
     /// <summary>
-    /// The same read without the loading gate.
-    /// <para>
-    /// <c>_loading</c> takes the whole article off screen, and the editing surface
-    /// with it. A save-triggered reload that raised it would dispose the editor
-    /// mid-sentence: the textarea would vanish under the caret, and the "Saved" the
-    /// save was about to show would be set on a component that no longer renders.
-    /// A refresh is for the chrome around the chapter — the counts, the nav, the
-    /// state beside the title — and it has no business removing the chapter.
-    /// </para>
+    /// The same read without the loading gate: <c>_loading</c> takes the article and
+    /// its editor off screen, so a save-triggered reload must not raise it.
     /// </summary>
     private async Task RefreshAsync(string? selectedPath = null)
     {
@@ -647,7 +583,7 @@
         _c4Images.Catalog = c4;
         _loadedRepositoryAlias = alias;
 
-        // The folder read, so an earlier failure no longer describes it. Cleared
+        // The folder read, so an earlier failure does not describe it. Cleared
         // here rather than only by LoadAsync, because a folder change refreshes
         // without it and the failure alert is drawn before the catalog.
         _loadError = null;
@@ -683,30 +619,10 @@
     }
 
     /// <summary>
-    /// Reads the selected chapter off disk, once per selection.
-    /// <para>
-    /// The folder comes from the devbook-folder port and never from
-    /// <see cref="Arc42DevbookCatalog.RootDirectory"/>: the reader sets that to
-    /// the <em>repository</em> the folder sits in, so a chapter rooted there would
-    /// hand the writer a containment root covering the whole repository. The port
-    /// is asked for the same folder the catalog was built from, rather than
-    /// reconstructed by combining a literal <c>.arc42</c> back onto the root.
-    /// </para>
-    /// <para>
-    /// Guarded on reference identity, which is what makes the guard clear itself:
-    /// every reload rebuilds the catalog, so the same chapter comes back as a
-    /// different record and is read again, while a parameter set that changed
-    /// nothing hands back the very document already loaded and costs no read.
-    /// </para>
-    /// <para>
-    /// Only the latest read lands. Every parameter set starts one, so reads
-    /// overlap whenever the host re-renders while a file is still coming off disk,
-    /// and they can finish out of order: a read of the chapter that was open
-    /// finishing after the reader picked another one put the first chapter's text
-    /// under the second one's name, and an editor opened then held its buffer.
-    /// Everything after the read is about the chapter it read, so a dropped read
-    /// changes none of it.
-    /// </para>
+    /// Reads the selected chapter off disk, once per selection (guarded on reference
+    /// identity, so a reload that rebuilt the catalog reads again). The folder comes
+    /// from the devbook-folder port, never <see cref="Arc42DevbookCatalog.RootDirectory"/>,
+    /// which is the whole repository. Only the latest of overlapping reads lands.
     /// </summary>
     private async Task LoadSelectedChapterAsync()
     {
@@ -743,8 +659,7 @@
         RefreshChapterComments();
 
         // A different chapter is read fresh, so nothing the last one was doing
-        // carries over — including the editing mode, which is now the file view's
-        // and no longer the editor's own toggle.
+        // carries over, the editing mode included.
         if (!sameChapter) _editing = false;
 
         // Blazor assigns a component reference but never clears it, so an editor
@@ -891,24 +806,9 @@
                                 ShowStatus="@StatusShown" />;
 
     /// <summary>The chapter's path as the rest of the product spells one:
-    /// repository-relative, with the area folder on the front.
-    ///
-    /// <para>Which is what the catalog already spells, so there is nothing to add
-    /// here. It names its documents relative to the repository the folder was found
-    /// in, not relative to the folder — <c>.arc42/08-concepts.md</c>,
-    /// <c>.arc42/adr/0001-….md</c> — and <see cref="Arc42DevbookCatalog.IsDecisionRecord"/>
-    /// reading the <c>.arc42/adr/</c> prefix off the same string is the standing
-    /// proof of it.</para>
-    ///
-    /// <para>This used to prepend the folder again, on a comment claiming the
-    /// catalog spelled its paths folder-relative. It does not, so the base came out
-    /// as <c>.arc42/.arc42/adr/0001-….md</c> and a sibling link inside a chapter
-    /// resolved a folder deeper than anything on disk. Selection survived it
-    /// because <c>DevbookPath.Matches</c> matches on a suffix and a doubled prefix still
-    /// ends the right way; link resolution walks the base segment by segment and
-    /// had no such tolerance. Naming the folder here at all was the mistake — it is
-    /// also why a folder pointed somewhere other than <c>.arc42</c> got a base
-    /// naming two different folders at once.</para></summary>
+    /// repository-relative, with the area folder on the front
+    /// (<c>.arc42/adr/0001-….md</c>). The catalog already spells it so; prepending the
+    /// folder again would double it and break sibling links.</summary>
     private static string DocumentPath(DevbookDocument document) =>
         document.Path.Replace('\\', '/').TrimStart('/');
 
@@ -1633,17 +1533,11 @@
 
     /// <summary>
     /// The open record's state as the file view's header draws it, or null for an
-    /// ordinary chapter, or with the status display switched off.
-    /// <para>
-    /// A debt record's state is offered as a select keyed by its path. It is
-    /// offered on a branch snapshot too — setting it writes no file, so there is
-    /// nothing for the next fetch to discard — and taken away only on an archived
-    /// repository (local ADR 0029 §4). A decision record's state is shown and not
-    /// offered: its key carries the pull request it is decided in, which this panel
-    /// does not know, so it is set over MCP by a caller that does. What is shown is
-    /// the most recently set state for that path, whichever pull request it was.
-    /// </para>
+    /// ordinary chapter, or with the status display switched off. A debt record's
+    /// state is offered, a decision record's only shown; an archived repository
+    /// offers none (local ADR 0029 §4).
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-records-state-is-shown-from-the-apps-store</remarks>
     private MetadataSubjectState? SubjectState(DevbookDocument? document)
     {
         if (!StatusShown || document is null) return null;

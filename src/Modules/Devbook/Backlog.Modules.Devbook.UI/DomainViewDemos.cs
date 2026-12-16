@@ -3,16 +3,11 @@ using Backlog.Modules.Devbook.Abstractions;
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// The click demos a Domain view page owns (local ADR 0047), each a Demo reading
-/// in the page's Reading group beside Unit view and As written.
-/// Which demos a page owns, and what each holds, is DevbookDemos' answer — the one
-/// the old panel draws: the demo beside the file by name, and every demo its own
-/// or its chapters' <c>demo</c> field names, once each, with those places as the
-/// frame's chips. A folder row is the context, so its demo is context.md's
-/// demo.html. A Behaviour row stands for the features and requirements files it
-/// replaces, so it owns their demos, each once, and not the context's. The context
-/// map owns none.
+/// The click demos a Domain view page owns (local ADR 0047), each a Demo reading in the
+/// page's Reading group, as DevbookDemos answers it. A folder row owns context.md's demo,
+/// a Behaviour row the demos of the files it replaces, each once; the context map owns none.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-demo-is-an-option-of-its-pages-view-switch</remarks>
 internal static class DomainViewDemos
 {
     /// <summary>The demos the page a menu path opens owns, read off disk: none for

@@ -5,25 +5,11 @@ namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
 /// The workflow state a decision or debt record is in, as Backlog's subject store
-/// holds it, laid over the record as its file reads.
-/// <para>
-/// Local ADR 0044 moved a record's workflow state out of the chapter and into the
-/// subject store; the file header draws it from there (§5). The C4 surface says the
-/// same thing in more places — a debt record's rung in the left navigation, on the
-/// record panel's ladder, in the inspector and the cross-cutting tray, a decision's
-/// "proposed" mark on each of those — so it reads the same store, and the record's
-/// authored <c>status</c> only where the store holds nothing (local ADR 0046). From
-/// devbook's contract 38 a record states none, so that fallback is the resting read,
-/// no "proposed" mark and the <c>identified</c> rung; a repository on an older
-/// contract still states one.
-/// </para>
-/// <para>
-/// A debt record is keyed by its path. A decision record is keyed by its path and the
-/// pull request it is decided in, so the state shown is the one most recently set for
-/// that path under any pull request — what the header shows too. A path is matched as
-/// the store spells it, exactly, as the header matches it.
-/// </para>
+/// holds it (local ADR 0044 §5), laid over the record's authored <c>status</c>, which is
+/// read only where the store holds nothing (local ADR 0046). A path is matched exactly as
+/// the store spells it; a decision record shows its path's most recently set state.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-records-state-is-shown-from-the-apps-store</remarks>
 public sealed class C4RecordStates
 {
     private readonly IReadOnlyDictionary<string, string> _byPath;

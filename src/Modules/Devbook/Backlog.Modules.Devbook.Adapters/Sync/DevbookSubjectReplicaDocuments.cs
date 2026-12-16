@@ -7,14 +7,10 @@ namespace Backlog.Modules.Devbook.Adapters.Sync;
 /// <summary>
 /// Where the devbook subject exchange's wire shape and the subject state store's record meet,
 /// in both directions (local ADR 0074 §2).
-/// <para>
-/// A change this device could not file reads as null rather than throwing: one whose fields
-/// the wire's own rule refuses, one whose key names no subject, or one filed under any id but
-/// <see cref="DevbookSubject.IdFor"/> of its alias and subject. That last is what keeps two
-/// devices on one document per subject — a state under a stray id would be a second state
-/// nothing reads.
-/// </para>
+/// A change this device could not file reads as null rather than throwing: refused
+/// fields, a key naming no subject, or an id other than <see cref="DevbookSubject.IdFor"/>.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/domain.invariants.md#invariant-a-subject-has-one-id-on-every-device</remarks>
 public static class DevbookSubjectReplicaDocuments
 {
     /// <summary>The wire shape of one stored state.</summary>

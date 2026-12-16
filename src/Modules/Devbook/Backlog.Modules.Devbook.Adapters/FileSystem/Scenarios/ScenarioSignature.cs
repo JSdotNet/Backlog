@@ -6,19 +6,11 @@ namespace Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios;
 /// <summary>
 /// The journey signature: what a derived spec records in its header and a run in
 /// <c>run.json</c>, so a reader can tell a run that proves today's journey from one
-/// that proves an older text. A journey is one <c>##</c> in a scenarios file, and the
-/// text is built from that journey alone.
-/// <para>
-/// A port of devbook's <c>signature.mjs</c>. The canonical text, one line each, joined
-/// by <c>\n</c> with no trailing newline: <c>start</c>, <c>actor</c>, <c>data</c>
-/// (each <c>name@hash</c>) when set; <c>profile</c> always (absent reads as
-/// <c>default</c>); <c>flags</c>, <c>settings</c> when set; a <c>shot</c> line per
-/// screenshot point above the journey's first part; then per <c>###</c> part a
-/// <c>part</c> line and, in document order, a <c>step</c> line per step and a
-/// <c>shot</c> line per point. sha256 over that text in UTF-8, first 8 hex. Captions,
-/// the journey's heading and lead, and prose do not count. <c>scenario-page.vector.json</c> is the shared vector every implementation
-/// — devbook's, spec-manager's and this one — is tested against.
-/// </para>
+/// that proves another text; built from the one <c>##</c> journey alone. A port of
+/// devbook's <c>signature.mjs</c>: sha256, first 8 hex, of the journey's <c>start</c>,
+/// <c>actor</c>, <c>data</c>, <c>profile</c>, <c>flags</c>, <c>settings</c>, <c>part</c>,
+/// <c>step</c> and <c>shot</c> lines; captions and prose do not count.
+/// <c>scenario-page.vector.json</c> is the vector every implementation is tested against.
 /// </summary>
 public static class ScenarioSignature
 {

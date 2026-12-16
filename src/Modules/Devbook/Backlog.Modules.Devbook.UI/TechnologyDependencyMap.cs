@@ -26,15 +26,9 @@ public sealed record TechnologyLayerImpact(string Layer, int Count);
 
 /// <summary>
 /// One technology in context, as the Dependencies view reads it
-/// (<c>.devbook/domain/devbook/features.md#technology-view</c>): what it sits on
-/// and what uses it, hop by hop, how far a breaking change reaches by layer, and
-/// its paths down to a foundation.
-///
-/// <para>Every walk runs over the <see cref="TechnologyGraphNode.DependencyIds"/>
-/// and <see cref="TechnologyGraphNode.UserIds"/> the measures already resolved, so
-/// the view counts nothing the reader did not. Each walk is bounded — a hop count
-/// never exceeds the node count, a path never revisits a node — so a cycle the
-/// metadata permits ends every walk rather than looping it.</para>
+/// (<c>.devbook/domain/devbook/features.md#technology-view</c>): what it sits on and what
+/// uses it, hop by hop, how far a breaking change reaches by layer, and its paths to a
+/// foundation. Every walk is bounded, so a cycle the metadata permits ends it.
 /// </summary>
 public sealed class TechnologyDependencyMap
 {

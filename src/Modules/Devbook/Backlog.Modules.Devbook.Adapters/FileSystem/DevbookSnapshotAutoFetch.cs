@@ -5,26 +5,11 @@ namespace Backlog.Modules.Devbook.Adapters.FileSystem;
 
 /// <summary>
 /// Keeps a branch snapshot present and reasonably current without anybody
-/// pressing anything.
-/// <para>
-/// Resolution runs on every panel load and on every Settings render, so it may
-/// never <em>wait</em> on GitHub — but it may <em>ask</em>. This is where the
-/// asking is rationed: the first resolve of a branch nobody has fetched starts
-/// one download in the background and reports "fetching"; every resolve after
-/// that, on any thread, finds the download already in flight and reports the
-/// same. Once a snapshot is on disk it is served as-is, and the branch head is
-/// re-read at most once per <see cref="RecheckInterval"/> — one cheap call,
-/// followed by a download only when the commit moved. A failure is remembered
-/// for the same interval so a repository this machine cannot reach costs one
-/// request per interval rather than one per render.
-/// </para>
-/// <para>
-/// When a fetch lands, <c>contentChanged</c> is raised so open panels re-read the
-/// folder they were told was pending — the same announcement the pane's own
-/// update control makes after a pull. It is raised from the background thread;
-/// every subscriber already marshals, because <c>DevbookUpdateService.PullAsync</c>
-/// has been raising it from one all along.
-/// </para>
+/// pressing anything. Resolution may never wait on GitHub, only ask: the first resolve
+/// of an unfetched branch starts one background download and later resolves join it; a
+/// snapshot on disk is re-checked at most once per <see cref="RecheckInterval"/>, and a
+/// failure is remembered as long. When a fetch lands, <c>contentChanged</c> is raised
+/// from the background thread; subscribers marshal.
 /// </summary>
 public sealed class DevbookSnapshotAutoFetch
 {

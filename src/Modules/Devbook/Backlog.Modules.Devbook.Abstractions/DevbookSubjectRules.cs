@@ -5,18 +5,11 @@ namespace Backlog.Modules.Devbook.Abstractions;
 
 /// <summary>
 /// The rules of <c>devbook.decision@1</c>'s four state operations, as one pure
-/// copy every store applies — the file store, the session fallback, and anything
-/// that answers the contract later.
-/// <para>
-/// Pure so that a store is only a place to keep the answer: each operation takes
-/// the subject's current state (null when the store keeps none), who is acting and
-/// when, and hands back the state to write or the refusal. A refusal carries no
-/// state, so a store that writes only what comes back writes nothing on a refusal.
-/// <paramref name="by"/> and the time are the host's — its author and its clock —
-/// never a caller's, which is the contract's rule and the reason neither is an
-/// argument of the MCP tools.
-/// </para>
+/// copy every store applies. Each takes the subject's current state (null when none),
+/// who is acting and when — the host's author and clock, never a caller's — and hands
+/// back the state to write or the refusal, which carries no state.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/domain.invariants.md#invariant-a-refused-operation-writes-nothing (local ADR 0044 §6)</remarks>
 public static partial class DevbookSubjectRules
 {
     private const string Draft = "draft";
@@ -133,14 +126,10 @@ public static partial class DevbookSubjectRules
     /// <summary>
     /// Whether a copy that arrived from another device replaces the one this
     /// device holds: when it holds none, or the arriving one is stamped strictly
-    /// later. A tie is the same version, or a race nobody can order, and keeps
-    /// what is held — the rule the replica applies to a push.
-    /// <para>
-    /// Here, beside the operations, so every store applies it inside its own
-    /// write: the check and the write have to be one step, or a state set on this
-    /// device between them is overwritten by the older copy.
-    /// </para>
+    /// later; a tie keeps what is held. Beside the operations so a store applies it
+    /// inside its own write, as one step with it.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/devbook/domain.invariants.md#invariant-the-later-version-of-a-subjects-state-wins-whole</remarks>
     public static bool Supersedes(DevbookSubjectState arriving, DevbookSubjectState? held)
     {
         ArgumentNullException.ThrowIfNull(arriving);
@@ -149,22 +138,13 @@ public static partial class DevbookSubjectRules
     }
 
     /// <summary>
-    /// The <c>open-question</c> refusal approve and accept give a proposal while a
-    /// question on its change is open, or null when nothing blocks.
-    /// <para>
-    /// Open means a live remark of kind <see cref="DevbookAnnotationKind.Question"/>,
-    /// typed into and not resolved, in this repository, on the default branch —
-    /// the contract carries no branch — at any address under the change's folder,
-    /// <c>openspec/changes/&lt;name&gt;/</c>: its proposal or one of its deltas. A
-    /// comment, a suggestion or a flag never blocks. A record is never refused
-    /// here: approve and accept refuse it <c>bad-state</c> on their own.
-    /// </para>
-    /// <para>
-    /// Separate from <see cref="Approve"/> and <see cref="Accept"/> because the
-    /// remarks are another store's: the caller hands them over, and the rule
-    /// stays pure.
-    /// </para>
+    /// The <c>open-question</c> refusal approve and accept give a proposal while a live,
+    /// unresolved remark of kind <see cref="DevbookAnnotationKind.Question"/> is open on
+    /// the default branch under <c>openspec/changes/&lt;name&gt;/</c>, or null when nothing
+    /// blocks. Separate from <see cref="Approve"/> and <see cref="Accept"/> because the
+    /// remarks are another store's: the caller hands them over.
     /// </summary>
+    /// <remarks>Rule: local ADR 0044 §6</remarks>
     public static DevbookSubjectOutcome? OpenQuestion(
         string? repositoryAlias,
         DevbookSubject subject,

@@ -15,40 +15,12 @@ namespace Backlog.Modules.Devbook.Adapters.Mcp;
 /// <summary>
 /// The devbook a session reads: which devbook folders a repository has, one
 /// chapter out of one of them, and the private reading notes against it — and
-/// the same for the Brain, the person's own notes outside every repository.
-/// <para>
-/// One class because they are one switchable group
-/// (<see cref="DevbookMcpTools.Devbook"/>), and because the three are one
-/// sequence: find the areas, open a chapter, see what was said about it.
-/// </para>
-/// <para>
-/// <b>The Brain is a scope, not a second set of tools</b>
-/// (<c>.devbook/domain/brain/features.md#mcp-brain-scope</c>, local ADR 0027
-/// §5). Every tool that takes a <c>repository</c> also takes
-/// <see cref="PersonalScope.Value"/>, matched before the directory is asked, and
-/// answers for the Brain: its one folder from <see cref="IDevbookPersonalSource"/>,
-/// a note by its path from the Brain's root, and the remarks the store keeps
-/// under <see cref="BrainScope.Value"/>. The personal source is optional, so a
-/// host that composes no Brain still constructs this class and answers the
-/// Brain unavailable in words rather than failing every devbook tool.
-/// </para>
-/// <para>
-/// One write, and one only. <see cref="ResolveAnnotationFor"/> over
-/// <see cref="IDevbookAnnotationStore.SetResolved"/> is how a session says a note
-/// has been answered. <c>Add</c>, <c>Edit</c>, <c>Delete</c> and <c>Apply</c> are
-/// never called from this class — <see cref="DecisionTools"/>' note operations
-/// post and reply through <c>Add</c> and <c>Edit</c>, as <c>devbook.decision@1</c>
-/// asks — and no chapter file is opened for anything but reading — local ADR 0012
-/// §6: the MCP server never writes a fence. Nor does a session: devbook contract
-/// 38 retired the <c>annotation</c> fence, so a default-branch note is answered by
-/// a reply in this store (<c>devbook_post_note</c> with <c>replyTo</c>, local ADR
-/// 0044) and a note that tool refuses — a branch snapshot's, a Brain note's — in
-/// the session's own report; this marks the note resolved afterwards. Writing a
-/// new note into the Brain and listing its review dates are the Brain's own
-/// tools, shipped from the Brain's adapters (local ADR 0074 §2): the Devbook
-/// names no Brain concept (local ADR 0040).
-/// </para>
+/// the same for the Brain, the scope <see cref="PersonalScope.Value"/>. Without an
+/// <see cref="IDevbookPersonalSource"/> the Brain answers unavailable in words. Its one
+/// write is <see cref="ResolveAnnotationFor"/> over <see cref="IDevbookAnnotationStore.SetResolved"/>;
+/// no chapter file is opened but to read (local ADR 0012 §6).
 /// </summary>
+/// <remarks>Rule: .devbook/domain/brain/context.md#over-mcp</remarks>
 [McpServerToolType]
 public sealed class DevbookTools(
     IDevbookFolderSource folders,
@@ -370,17 +342,10 @@ public sealed class DevbookTools(
     }
 
     /// <summary>
-    /// One Brain note, read the way a chapter is.
-    /// <para>
-    /// Its own path through because the Brain's folder is its own root and its
-    /// conventional path is empty — which <see cref="ChapterPaths.Split"/> and
-    /// <see cref="ChapterPaths.IsReadableChapter"/> read as the Instructions
-    /// folder, admitting <c>CLAUDE.md</c> and refusing every note. So a note is
-    /// named by its path from the Brain's root, held to
-    /// <see cref="ChapterPaths.IsReadableBrainNote"/>, and contained by
-    /// <see cref="ChapterPaths.ResolveWithin"/> against that root. Resolved and
-    /// not prepared: the Brain is always a local folder, with nothing to fetch.
-    /// </para>
+    /// One Brain note, read the way a chapter is, by its path from the Brain's root:
+    /// held to <see cref="ChapterPaths.IsReadableBrainNote"/>, not
+    /// <see cref="ChapterPaths.IsReadableChapter"/>, which would read the Brain's empty
+    /// path as Instructions, and contained by <see cref="ChapterPaths.ResolveWithin"/>.
     /// </summary>
     private async Task<ChapterPayload> ReadBrainNoteAsync(string chapterPath, bool review, CancellationToken cancellationToken)
     {

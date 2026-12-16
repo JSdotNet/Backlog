@@ -9,16 +9,10 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite.Building;
 
 /// <summary>
 /// The arc42 folder's C4 model in the reference graph, as devbook's
-/// <c>c4-graph.mjs</c> puts it there (contract 33): every element of
-/// <c>.devbook/arc42/workspace.dsl</c> an <c>element</c> node and every view a
-/// <c>view</c> node; an element's parent <c>contains</c> it and a relationship is a
-/// <c>relationship</c> edge; a section embedding <c>![…](c4:&lt;key&gt;)</c> has an
-/// <c>embeds</c> edge to the view, and a block's <c>c4</c> and <c>c4-touches</c>
-/// entries an edge of that name to each element they name.
-///
-/// <para>The checks <c>c4-graph.mjs</c> runs beside this — a description per
-/// element, a view embedded once and in its own chapter, a <c>code</c> folder that
-/// exists — are the checker's, and draw nothing.</para>
+/// <c>c4-graph.mjs</c> puts it there: <c>element</c> and <c>view</c> nodes,
+/// <c>contains</c> and <c>relationship</c> edges, an <c>embeds</c> edge per
+/// <c>![…](c4:&lt;key&gt;)</c>, and a <c>c4</c> or <c>c4-touches</c> edge per entry.
+/// The checks <c>c4-graph.mjs</c> runs beside this are the checker's, and draw nothing.
 /// </summary>
 internal static partial class DevbookC4Graph
 {

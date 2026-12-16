@@ -6,49 +6,14 @@ using Microsoft.Data.Sqlite;
 namespace Backlog.Modules.Devbook.Contracts.Database;
 
 /// <summary>
-/// The read side of the generated devbook database local ADR 0004 puts the
-/// derived layer in, which local ADR 0015 keeps in the app's storage.
-///
-/// <para><b>This never writes.</b> <c>DevbookDatabaseBuilder</c> creates
-/// the file and fills it; the connection here is opened
-/// <see cref="SqliteOpenMode.ReadOnly"/> rather than the <c>ReadWriteCreate</c>
-/// its sibling <c>SqliteTaskRepository</c> uses, and the difference is not a
-/// precaution. <c>ReadWriteCreate</c> would create an empty database where none
-/// exists, turning "absent" — a rung of the degradation ladder with a defined
-/// answer — into "present and empty", which is the one state the ladder has no
-/// rung for and the one a panel cannot tell from a corpus that really is empty.</para>
-///
-/// <para><b>Open, ask, dispose.</b> Instances are short-lived on purpose. The
-/// builder writes a temporary file and moves it over this one, and on Windows a
-/// move over a file somebody holds open fails — so a reader that kept a
-/// connection alive for the life of a panel would break the writer rather than
-/// merely lag it. Holding one for the span of a single question costs an open and
-/// buys the property that a refresh can always land. For the same reason the
-/// connection is not pooled: a pooled connection outlives its disposal and keeps
-/// the file open.</para>
-///
-/// <para><b>Absence is ordinary.</b> A repository has no database until the app
-/// first builds one in the background, a folder configured off the clone has no
-/// repository root above it, and a rebuild in flight may hand back a file that
-/// will not open. All
-/// three answer <see langword="null"/> from <see cref="TryOpen"/>, and every
-/// consumer's response is the same: read the Markdown, which is what it did before
-/// an index existed. The one exception is retrieval — see
-/// <see cref="DevbookRetrievalTier"/>.</para>
-///
-/// <para><b>Unrecognised is the same as absent.</b> A <c>schemaVersion</c> this
-/// reader does not know means the file is not the shape it understands, and
-/// guessing at it would be worse than the scan it replaces. That is what makes the
-/// version a safe blunt instrument on the writing side: bumping it switches every
-/// older reader back to Markdown rather than breaking it.</para>
+/// The read side of the generated devbook database (local ADR 0004, local ADR 0015).
+/// It never writes: opened <see cref="SqliteOpenMode.ReadOnly"/>, since a create would
+/// turn "absent" into "present and empty". Open, ask, dispose, unpooled: the builder
+/// moves a file over this one, which Windows refuses while it is open. No database, no
+/// repository root, a rebuild in flight or an unknown <c>schemaVersion</c>: <see cref="TryOpen"/>
+/// answers <see langword="null"/> and the reader takes the Markdown (but see <see cref="DevbookRetrievalTier"/>).
 /// </summary>
-/// <remarks>
-/// Partial only so the retrieval read — full text — sits in
-/// <c>DevbookDatabase.Retrieval.cs</c> rather than lengthening this file. It is
-/// the same class deliberately: it answers from the same connection, on the
-/// same open-ask-dispose terms, and splitting them into a second type would have
-/// meant a second way to open the file.
-/// </remarks>
+/// <remarks>Partial only so the full-text read sits in <c>DevbookDatabase.Retrieval.cs</c>.</remarks>
 public sealed partial class DevbookDatabase : IDisposable
 {
     private readonly SqliteConnection _connection;
@@ -202,13 +167,7 @@ public sealed partial class DevbookDatabase : IDisposable
     /// <summary>
     /// Every file's headings in one query, keyed by path, each file's in the order
     /// they appear in it — <see cref="Chapters"/> for the whole repository at once,
-    /// without the chapters' text.
-    /// <para>
-    /// For a reader that walks every page, as the task picker's list of pages and
-    /// chapters does: asking <see cref="Chapters"/> once per file was one query per
-    /// page of the outline, and each one carried the chapter text nobody was going
-    /// to read.
-    /// </para>
+    /// without the chapters' text, for a reader that walks every page.
     /// </summary>
     public ILookup<string, DevbookChapterHeadingRow> ChapterHeadings() =>
         Query(
@@ -447,7 +406,7 @@ public sealed partial class DevbookDatabase : IDisposable
 
     /// <summary>What the generator could not resolve, for one scope or for all of
     /// them. Recorded rather than thrown, so a panel can report a broken reference
-    /// without the build having refused to produce anything.</summary>
+    /// while the build still produces the rest.</summary>
     public IReadOnlyList<DevbookProblemRow> Problems(string? scope = null) =>
         Query(
             scope is null

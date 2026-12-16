@@ -5,22 +5,11 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// Answers "is this knowledge the latest version?" and, when it is not, brings it
-/// up to date.
-/// <para>
-/// Devbook read out of a repository is read out of a clone, and a clone goes
-/// stale quietly: the folder is still there, the chapters still open, and the
-/// version somebody else wrote yesterday is not in them. This is the one place
-/// that asks, so no panel has to.
-/// </para>
-/// <para>
-/// It holds the repository store and the git adapter directly, the way
-/// <see cref="DevbookScope"/> does, because a screen legitimately talks to an
-/// adapter and because the question is about a clone — a thing only the adapter
-/// knows anything about. What it does <em>not</em> do is hand either of them
-/// upward: the pane sees <see cref="DevbookUpdateState"/> and nothing else.
-/// </para>
+/// Answers "is this knowledge the latest version?" and, when it is not, brings it up
+/// to date, so no panel has to ask. It holds the repository store and the git adapter
+/// and hands the pane <see cref="DevbookUpdateState"/> alone.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/features.md#a-devbook-that-stays-current</remarks>
 public sealed class DevbookUpdateService(
     GitHubSettingsStore repositories,
     ILocalGitRepositoryService git,
@@ -51,24 +40,9 @@ public sealed class DevbookUpdateService(
             : null;
 
     /// <summary>
-    /// Whether this scope has a latest version at all.
-    /// <para>
-    /// No scope is nobody's clone and nobody's branch — there is no remote to
-    /// be behind and nothing to fetch — so it is answered here rather than by a
-    /// check that would only fail, and the pane leaves the control out instead
-    /// of showing one that never works.
-    /// </para>
-    /// <para>
-    /// A repository with no clone used to be answered the same way. It is not
-    /// any more: reading a branch is exactly the case where "is this still the
-    /// latest?" is worth asking, because nothing about a snapshot tells you the
-    /// branch has moved.
-    /// </para>
-    /// <para>
-    /// An archived repository has none either (local ADR 0029 §4): its devbook is
-    /// read as it is, so there is no "bring the clone up to date" offer and no
-    /// check that would reach git or GitHub for it.
-    /// </para>
+    /// Whether this scope has a latest version at all: not for no scope, which has no
+    /// remote, nor for an archived repository (local ADR 0029 §4); a branch snapshot has
+    /// one. The pane leaves the control out where there is none.
     /// </summary>
     public bool CanCheck(string? repositoryAlias) => Updatable(repositoryAlias) is not null;
 
@@ -120,15 +94,9 @@ public sealed class DevbookUpdateService(
     }
 
     /// <summary>
-    /// Bring the knowledge up to the latest version — pulling the clone, or
-    /// refreshing the branch's index — then tell the folder source its content
-    /// was replaced so every open panel re-reads it.
-    /// <para>
-    /// For a branch, "pull" is the index: the listing of the new commit, with
-    /// every fetched file the commit changed dropped from disk. The chapters
-    /// themselves come back as the panels reload and prepare what they show, so
-    /// a refresh costs one listing plus whatever actually moved, not the tree.
-    /// </para>
+    /// Bring the knowledge up to the latest version, pulling the clone or, for a branch,
+    /// refreshing its index (the new commit's listing, dropping each fetched file it
+    /// changed), then tell the folder source so every open panel re-reads it.
     /// </summary>
     public async Task<DevbookUpdateState> PullAsync(string? repositoryAlias, CancellationToken cancellationToken = default)
     {

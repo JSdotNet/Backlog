@@ -6,16 +6,9 @@ namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
 /// One <see cref="DevbookScenarioImages"/> per repository, for a host that draws
-/// <c>scenario:&lt;scenarios file&gt;#&lt;label&gt;</c> images outside the Devbook pane — the
-/// shell, answering the Tasks pane, which may not reach the scenarios files itself.
-/// <para>
-/// <see cref="For"/> answers at once with the repository's source and fills its
-/// catalog from <see cref="DevbookScenarioStore"/> behind it, so a render never waits
-/// on the files. Each source is the same instance for as long as this lives, because
-/// a host cascades it fixed and a fixed cascade never hands a view a new value; what
-/// changes is the catalog inside it, and <see cref="Changed"/> says when, so the host
-/// draws again.
-/// </para>
+/// <c>scenario:&lt;scenarios file&gt;#&lt;label&gt;</c> images outside the Devbook pane.
+/// <see cref="For"/> answers at once and fills the catalog behind it; each source stays
+/// one instance, since a host cascades it fixed, and <see cref="Changed"/> says when to redraw.
 /// </summary>
 public sealed class DevbookScenarioImageSources : IDisposable
 {

@@ -11,31 +11,13 @@ using ModelContextProtocol.Server;
 namespace Backlog.Modules.Devbook.Adapters.Mcp;
 
 /// <summary>
-/// Which way each devbook sync unit is levelled, answered over Backlog's direction
-/// map (<see cref="IDevbookSyncDirectionStore"/>) — what the pull and push sweeps
-/// read where they used to run <c>units.mjs --direction</c>.
-/// <para>
-/// <b>Why the map and not the chapter.</b> Devbook's branch-true decision moved
-/// <c>sync</c> out of the Markdown: a branch states what is true of its code, and
-/// which way a sweep may level a unit is a choice about the work, so the host that
-/// runs the sweeps keeps it. A unit resolves nearest wins over the map's entries —
-/// unit, page, context, folder, then <c>report</c> — by
-/// <see cref="DevbookSync.ResolveUnit"/>, the mirror of <c>units.mjs</c>'s
-/// <c>syncSources</c>.
-/// </para>
-/// <para>
-/// <b>The answer is units.mjs's own field names</b> — <c>sync</c>, <c>syncFrom</c>,
-/// <c>syncLevel</c> — so a sweep reads a unit here as it read one there. The unit
-/// is echoed as sent, and <c>syncFrom</c> is written in the same path form: a
-/// <c>.devbook/…</c> unit gets a <c>.devbook/…</c> source, so a caller can match it
-/// against the ids it already holds. Not named <c>devbook_*</c>: that prefix is the
-/// <c>devbook.decision@1</c> group a caller binds by, and this is no part of it.
-/// </para>
-/// <para>
-/// Read-only. A direction is set in the devbook view, by a person; a sweep only
-/// reads which way it may go.
-/// </para>
+/// Which way each devbook sync unit is levelled, read-only, answered over
+/// Backlog's direction map (<see cref="IDevbookSyncDirectionStore"/>), resolved
+/// nearest-wins by <see cref="DevbookSync.ResolveUnit"/>. The answer uses <c>units.mjs</c>'s
+/// field names (<c>sync</c>, <c>syncFrom</c>, <c>syncLevel</c>), the unit echoed as sent.
+/// Not named <c>devbook_*</c>: that prefix is the <c>devbook.decision@1</c> group.
 /// </summary>
+/// <remarks>Term: .devbook/domain/devbook/domain.md#sync-unit</remarks>
 [McpServerToolType]
 public sealed class SyncDirectionTools(IDevbookSyncDirectionStore directions, IRepositoryDirectory repositories)
 {

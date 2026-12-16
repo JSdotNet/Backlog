@@ -7,58 +7,28 @@ namespace Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
 /// Turns "this area, this folder, that selection" into the one chapter file an
 /// editor may write — or into nothing at all.
 /// <para>
-/// Nothing at all is the answer worth designing for. A selection this cannot
-/// place makes the editing surface render with <c>CanEdit="false"</c>, so the
-/// reader is simply not offered a way in; the alternative is an Edit button that
-/// throws on the first keystroke. Every step that can fail therefore fails to
-/// null rather than to an exception, and the panels keep their existing habit of
-/// showing what they can read.
-/// </para>
-/// <para>
-/// The shape is <see cref="DevbookHeadingDocument.Open"/>'s: a folder root, an
-/// item path that may or may not carry its area prefix, and a containment check
-/// before the path is believed. What differs is the leniency — that one serves
-/// writers whose item paths are always prefixed, while a selection here can
-/// also come straight from the menu, which names a chapter relative to the area
-/// folder. <see cref="DevbookPath.Matches"/>, which the panels select by, already treats the two
-/// spellings as one selection; refusing either here would make an area editable
-/// from the document list and not from the menu beside it.
+/// Every failing step answers null rather than throwing, so the surface renders with
+/// <c>CanEdit="false"</c> instead of an Edit button that throws. A selection may carry
+/// its area prefix or not; <see cref="DevbookPath.Matches"/> treats both as one.
 /// </para>
 /// </summary>
 public static class DevbookChapterResolver
 {
     /// <summary>Resolves against a folder the devbook-folder port has already
-    /// located. An unavailable folder resolves to null rather than to a path that
-    /// happens to combine: the message explaining why it is unavailable belongs
-    /// to the panel, and an editing surface is not where it gets shown.
-    /// <para>
-    /// The location carries the setting the folder was resolved from, so the
-    /// configured path travels with the root rather than being guessed back from
-    /// the area. A repository that points <c>.arc42</c> at <c>docs/arch</c> spells
-    /// its selections that way, and forwarding only the root left that spelling
-    /// matching nothing — the chapter resolved to null and the pane offered no way
-    /// in without saying why. A location with no setting behind it falls back to
-    /// the area's conventional folder.
-    /// </para></summary>
+    /// located; an unavailable folder resolves to null, its reason being the panel's to show.
+    /// The location's configured path decides how selections are spelled; without one the
+    /// area's conventional folder is read.</summary>
     public static DevbookChapterRef? TryResolve(string areaKey, DevbookFolderLocation? location, string? selection) =>
         location is { Available: true }
             ? TryResolve(areaKey, location.FullPath, selection, location.Folder?.EffectivePath, location.CanEdit)
             : null;
 
     /// <summary>Resolves against a root a store already holds — the technology
-    /// view's location, the design model's folder, the arc42 folder. Same rules;
-    /// the five areas differ only in where their root came from.
-    /// <para>
-    /// <paramref name="folderPath"/> is the configured path of that root, for a
-    /// caller that holds it. Omitting it reads the area's conventional folder,
-    /// which is what the stores that stamp a dotted prefix onto their document
-    /// paths are naming whatever the folder was pointed at.
-    /// </para></summary>
-    /// <param name="canEdit">Whether the resolved chapter may be written to. A
-    /// chapter is still resolved when it may not be — the reader wants to read
-    /// it — and the surface it reaches renders read-only instead of refusing to
-    /// open. Resolving to null for an unwritable chapter would hide the content
-    /// as well as the edit.</param>
+    /// view's location, the design model's folder, the arc42 folder. Same rules.
+    /// <paramref name="folderPath"/> is that root's configured path; omitted, the area's
+    /// conventional folder is read.</summary>
+    /// <param name="canEdit">Whether the resolved chapter may be written to. An unwritable
+    /// chapter still resolves, so the surface opens read-only rather than hiding the content.</param>
     public static DevbookChapterRef? TryResolve(
         string areaKey,
         string? rootPath,
@@ -87,22 +57,10 @@ public static class DevbookChapterResolver
     /// <summary>
     /// The relative paths worth trying, best first.
     /// <para>
-    /// Order matters wherever a selection could be read two ways. One that
-    /// carries the dotted area folder (<c>.arc42/08-x.md</c>) means the chapter
-    /// under that folder, so the stripped form goes first. One that starts with
-    /// an undotted name (<c>arc42/08-x.md</c>, which is what the panels'
-    /// leading-dot trimming leaves behind, or <c>docs/arch/08-x.md</c> under a
-    /// folder somebody moved) is ambiguous with a real subfolder of that name, so
-    /// the literal reading goes first and the strip is the fallback. Existence
-    /// decides between them, which is why it is the last check rather than the
-    /// first — and it is what keeps a configured folder from resolving against
-    /// its own root twice.
-    /// </para>
-    /// <para>
-    /// Only the first prefix a selection carries is read, because
-    /// <see cref="FolderPrefixes"/> offers them most specific first: a selection
-    /// under <c>docs/arch</c> is that folder's, not a chapter of some
-    /// <c>arch</c> beneath it.
+    /// A dotted prefix (<c>.arc42/08-x.md</c>) tries the stripped form first; an undotted
+    /// one (<c>arc42/08-x.md</c>, <c>docs/arch/08-x.md</c>) could be a real subfolder, so the
+    /// literal reading goes first. Existence decides last. Only the first, most specific
+    /// prefix (<see cref="FolderPrefixes"/>) is read.
     /// </para>
     /// </summary>
     private static IEnumerable<string> Candidates(string areaKey, string? folderPath, string selection)
@@ -177,14 +135,8 @@ public static class DevbookChapterResolver
 
 /// <summary>
 /// The path rules the resolver and the writer share: how a selection is spelled,
-/// and what "inside the root" means.
-/// <para>
-/// Shared rather than repeated because the two make the same decision at two
-/// different moments — the resolver so a chapter can be offered at all, the
-/// writer so a ref built by anybody still cannot reach outside its root — and a
-/// containment check that drifted between them would be a containment check in
-/// name only.
-/// </para>
+/// and what "inside the root" means. Shared so the containment check cannot drift
+/// between the resolver's offer and the writer's refusal.
 /// </summary>
 internal static class DevbookChapterPaths
 {
