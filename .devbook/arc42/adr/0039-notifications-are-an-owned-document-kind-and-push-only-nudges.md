@@ -28,10 +28,11 @@ provisioned on 2026-11-04, but the hub has no FCM credential yet, so no push has
 reached a phone.
 
 §2 was amended in place on 2026-11-04 by flow-spec run `run-mw20z2wp-29i3zl`: a
-viewer acknowledges an alert through a reply the owner takes. That amendment is not
-yet built, and on 2026-12-14 its build was deferred: the two requirements it
-carried left the requirements chapter until a later entry builds them. The phone's
-swipe pager shows alerts without Dismiss until then.
+viewer acknowledges an alert through a reply the owner takes. Its build was
+deferred on 2026-12-14 and done on 2026-12-15 by flow-code run
+`run-mxp6xsik-hi5rmm`: the phone's pager and detail offer Dismiss, the owner takes
+the first acknowledgement and records the device it came from, and the two
+requirements the deferral withdrew are back with their tests.
 
 §6 was added in place on 2026-11-05 by flow-spec run `run-mw40wkee-3ldbu8`, accepted
 by the repository owner at its Personal Validation gate: the owner publishes the repository each
@@ -158,8 +159,9 @@ misses a nudge still finds every document on its next pull.
 
 - **Desktops** hold a WebSocket to an Azure Web PubSub hub on its Free tier. The
   sync service publishes to the hub when a notification or a reply lands. While a
-  question is open and the socket is down, the owner polls every two minutes as
-  the fallback.
+  notification is open and the socket is down, the owner polls every two minutes as
+  the fallback: an open alert waits for an acknowledgement as a question waits for
+  an answer.
 - **One group per owner.** A desktop asks the sync service's negotiate route,
   behind its device token, for a client access URL. The URL's token joins it to
   its owner's group and grants nothing else. The message is
@@ -225,7 +227,7 @@ out alone. The field holds one of two answers, and its absence is a third:
 
 - **The owner resolves it at push time,** by the same resolution its notification
   centre uses for the header scope (`NotificationRepositories` in the desktop
-  shell). Each push carries the answer as it stands then. An open question is
+  shell). Each push carries the answer as it stands then. An open notification is
   re-pushed and picks up a later answer. A settled notification keeps the answer
   of its last push.
 - **The value is the owner's alias,** the name its header scope and the phone
@@ -585,11 +587,18 @@ entered, so no test or device check has yet seen a push reach a phone.
   `PushRegistrationTests` when the phone registers, and
   `NotificationOpenRequestTests` the tap. The Android head itself has no unit
   test; its build and a device check prove it.
-- The 2026-11-04 amendment to §2 is not yet built, and its build is deferred. The
-  flow-code run that builds it names its tests on the
+- The 2026-11-04 amendment to §2 is built. The unit tests on the
   [acknowledgement invariant](../../domain/notifications/domain.invariants.md#invariant-an-acknowledgement-settles-only-an-open-alert)
-  and restores the two requirements the 2026-12-14 history row withdrew, each
-  naming its own.
+  prove the owner's rule: the first acknowledgement settles the alert with its
+  device, a second changes nothing, one after the alert closed is rejected as
+  closed, and one carrying anything is invalid.
+  `NotificationExchangeTests` prove it end to end against a real sync service, two
+  devices and a closed alert included, and that an alert's actions never travel.
+  The phone's `NotificationScreenTests` and `NotificationPagerScreenTests` prove
+  Dismiss, the outbox and each standing. The
+  [viewer's acknowledgement](../../domain/notifications/requirements.md#requirement-a-viewer-acknowledges-an-alert-through-its-owner)
+  and [an alert's actions](../../domain/notifications/requirements.md#requirement-an-alerts-actions-stay-on-its-owner)
+  requirements name each test.
 - The 2026-11-05 §6 is not yet built. The flow-code run that builds it names its
   tests: the payload round trip with an older document reading as unknown, a
   push carrying the resolved answer, a failing resolution that leaves the field
@@ -635,6 +644,7 @@ entered, so no test or device check has yet seen a push reach a phone.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-15 | The §2 amendment built. The phone's Dismiss sends a reply with nothing in it through the outbox and the replies route; the owner takes the first, records the device it came from, ignores a later one and rejects one after the alert closed. The owner lists the replies, and re-pushes for presence every ten minutes, while any notification is open, not only a question. Both withdrawn requirements are restored with their tests. | Flow-code run `run-mxp6xsik-hi5rmm`. An acknowledgement waits on the owner as an answer does, so the reply poll and the stamp a phone reads "delivers on wake" from had to cover an open alert. No desktop shows a notification another desktop owns, so Dismiss is the phone's alone. |
 | 2026-12-14 | The §2 amendment's build deferred. Its two requirements, "A viewer acknowledges an alert through its owner" and "An alert's actions stay on its owner", leave the notifications requirements chapter; the entry that builds the amendment restores them with their tests. | Neither is built, so neither could name a test at `testing.level` 2. Building the viewer's acknowledgement spans the domain, the owner exchange, the phone's outbox and pager, and another desktop's centre, larger than plan `three-level-spec` entry 28 allowed. The second requirement's one scenario is the phone's Dismiss, so it waits with the first. |
 | 2026-12-01 | §8 built. A stored image path is the file's final spelling, and every later read compares it with the real path of the handle it opened. | Flow-code run `run-mx3wgfus-z4ahro`: comparing with a path derived at read time let a swap inside the read pass. |
 | 2026-11-30 | §8 added: `notify` and `ask` take images by path, read only from registered checkouts, through no link, under `notify:ask` and `runs:write`; one refused file refuses the call. | Attachments on `notify` had no specification, and any MCP client could otherwise have arbitrary files uploaded. |

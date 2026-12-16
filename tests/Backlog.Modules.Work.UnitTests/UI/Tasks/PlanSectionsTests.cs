@@ -684,6 +684,156 @@ public sealed class PlanSectionsTests
         public Task<IReadOnlyDictionary<Guid, string>> ReadAsync(CancellationToken cancellationToken = default) => Task.FromResult(Answer);
     }
 
+    // --- Picking plan rows under Select (interaction-guidelines.md#focus-and-selection) ---
+
+    private static EntryRow RowTitled(TasksPaneHost host, string prefix) =>
+        host.State.Rows.Single(row => row.PreviewTitle.StartsWith(prefix, StringComparison.Ordinal));
+
+    /// <summary>The element under <paramref name="wrap"/> holding the row's own button.</summary>
+    private static AngleSharp.Dom.IElement? WrapOf(IRenderedComponent<TasksPane> pane, string wrap, EntryRow row) =>
+        pane.FindAll($"[data-testid='{wrap}']")
+            .FirstOrDefault(element => element.QuerySelector($"[data-task-id='{row.TaskId}']") is not null);
+
+    private static AngleSharp.Dom.IElement? RowBox(IRenderedComponent<TasksPane> pane, EntryRow row) =>
+        WrapOf(pane, "plan-section-row", row)?.QuerySelector("[data-testid='plan-section-row-select'] input");
+
+    private static AngleSharp.Dom.IElement? CardBox(IRenderedComponent<TasksPane> pane, EntryRow row) =>
+        WrapOf(pane, "plan-wave-card-wrap", row)?.QuerySelector("[data-testid='plan-wave-card-select'] input");
+
+    private static Task TickAsync(AngleSharp.Dom.IElement? box)
+    {
+        Assert.NotNull(box);
+        return box.ChangeAsync(new() { Value = box.GetAttribute("aria-checked") != "true" });
+    }
+
+    /// <summary>The plan selected and Select pressed: the boxes are the mode's.</summary>
+    private static async Task<IRenderedComponent<TasksPane>> SelectingAsync(TasksPaneHost host)
+    {
+        var pane = SelectZta(RenderPlans(host));
+        await pane.Find("[data-testid='flat-select-new-plan']").ClickAsync(new());
+        pane.WaitForAssertion(() => Assert.True(host.State.SelectionMode));
+
+        return pane;
+    }
+
+    [Fact]
+    public async Task With_Select_off_no_plan_row_or_wave_card_has_a_selection_box()
+    {
+        using var host = await HostAsync();
+        var pane = SelectZta(RenderPlans(host));
+
+        Assert.NotEmpty(pane.FindAll("[data-testid='plan-section-row']"));
+        Assert.Empty(pane.FindAll("[data-testid='plan-section-row-select']"));
+
+        pane.Find("[data-testid='plan-expanded-open']").Click();
+        pane.WaitForAssertion(() => Assert.NotEmpty(pane.FindAll("[data-testid='plan-wave-card']")));
+        Assert.Empty(pane.FindAll("[data-testid='plan-wave-card-select']"));
+    }
+
+    [Fact]
+    public async Task Picking_a_plan_row_adds_it_to_the_selection_and_picking_it_again_takes_it_out()
+    {
+        using var host = await HostAsync();
+        var revoke = RowTitled(host, "17 - ");
+        var pane = await SelectingAsync(host);
+
+        pane.WaitForAssertion(() => Assert.NotNull(RowBox(pane, revoke)));
+        var box = RowBox(pane, revoke)!;
+        Assert.Equal("false", box.GetAttribute("aria-checked"));
+        Assert.Equal("Select 17 - Revoke a device +zta", box.GetAttribute("aria-label"));
+
+        await TickAsync(box);
+
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Equal([revoke.TaskId], host.State.SelectedIds);
+            Assert.Equal("true", RowBox(pane, revoke)!.GetAttribute("aria-checked"));
+            Assert.Contains("plan-sections__row-wrap--picked", WrapOf(pane, "plan-section-row", revoke)!.ClassList);
+        });
+
+        await TickAsync(RowBox(pane, revoke));
+
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Empty(host.State.SelectedIds);
+            Assert.Equal("false", RowBox(pane, revoke)!.GetAttribute("aria-checked"));
+            Assert.DoesNotContain("plan-sections__row-wrap--picked", WrapOf(pane, "plan-section-row", revoke)!.ClassList);
+        });
+    }
+
+    [Fact]
+    public async Task Select_all_ticks_every_plan_row_in_view_and_unticking_clears_them()
+    {
+        using var host = await HostAsync();
+        var pane = await SelectingAsync(host);
+
+        await pane.Find("[data-testid='bulk-bar-select-all'] input").ChangeAsync(new() { Value = true });
+
+        pane.WaitForAssertion(() =>
+        {
+            var boxes = pane.FindAll("[data-testid='plan-section-row-select'] input");
+            Assert.NotEmpty(boxes);
+            Assert.All(boxes, box => Assert.Equal("true", box.GetAttribute("aria-checked")));
+        });
+
+        await pane.Find("[data-testid='bulk-bar-select-all'] input").ChangeAsync(new() { Value = false });
+
+        pane.WaitForAssertion(() => Assert.All(
+            pane.FindAll("[data-testid='plan-section-row-select'] input"),
+            box => Assert.Equal("false", box.GetAttribute("aria-checked"))));
+    }
+
+    /// <summary>Escape on a row's box leaves the mode, as on the list's row and the chip
+    /// (interaction-guidelines.md#focus-and-selection, <i>Leaving a multi-select</i>).</summary>
+    [Fact]
+    public async Task Escape_on_a_plan_rows_box_leaves_Select_and_lets_go_of_the_picked_rows()
+    {
+        using var host = await HostAsync();
+        var revoke = RowTitled(host, "17 - ");
+        var pane = await SelectingAsync(host);
+
+        pane.WaitForAssertion(() => Assert.NotNull(RowBox(pane, revoke)));
+        await TickAsync(RowBox(pane, revoke));
+        pane.WaitForAssertion(() => Assert.Equal([revoke.TaskId], host.State.SelectedIds));
+
+        await RowBox(pane, revoke)!.KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+
+        pane.WaitForAssertion(() =>
+        {
+            Assert.False(host.State.SelectionMode);
+            Assert.Empty(host.State.SelectedIds);
+            Assert.Empty(pane.FindAll("[data-testid='plan-section-row-select']"));
+        });
+    }
+
+    [Fact]
+    public async Task A_wave_cards_box_picks_its_entry_beside_the_card_button()
+    {
+        using var host = await HostAsync();
+        var revoke = RowTitled(host, "17 - ");
+        var pane = await SelectingAsync(host);
+
+        pane.Find("[data-testid='plan-expanded-open']").Click();
+        pane.WaitForAssertion(() => Assert.NotNull(CardBox(pane, revoke)));
+
+        // Never inside the card's button: a control nested in a button has no path of its own.
+        Assert.Empty(pane.FindAll("[data-testid='plan-wave-card'] [data-testid='plan-wave-card-select']"));
+        Assert.Equal("Select 17 - Revoke a device +zta", CardBox(pane, revoke)!.GetAttribute("aria-label"));
+
+        await TickAsync(CardBox(pane, revoke));
+
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Equal([revoke.TaskId], host.State.SelectedIds);
+            Assert.Equal("true", CardBox(pane, revoke)!.GetAttribute("aria-checked"));
+            Assert.Contains("plan-waves__card-wrap--picked", WrapOf(pane, "plan-wave-card-wrap", revoke)!.ClassList);
+        });
+
+        await TickAsync(CardBox(pane, revoke));
+
+        pane.WaitForAssertion(() => Assert.Empty(host.State.SelectedIds));
+    }
+
     [Theory]
     [InlineData("14 - Issue tokens", "#14")]
     [InlineData("Issue tokens", "Issue tokens")]

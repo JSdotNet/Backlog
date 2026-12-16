@@ -65,6 +65,16 @@ public interface INotificationReplies
     /// <summary>Acknowledges an open alert. Refused for a question
     /// (<c>notification.wrong_kind</c>) or one already settled.</summary>
     Task<Result> AcknowledgeAsync(Guid notificationId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Takes a viewer's acknowledgement of an alert — a reply with no choice, no text and no
+    /// note (local ADR 0039 §2): the first moves the open alert to Acknowledged and records the
+    /// device it came from, and one that reaches an alert already acknowledged changes nothing.
+    /// Rejected with <c>reply.closed</c> for an alert that closed first, <c>reply.invalid</c>
+    /// for one that carries anything, <c>reply.wrong_instance</c>, or
+    /// <c>notification.wrong_kind</c> for a question.
+    /// </summary>
+    Task<Result> AcknowledgeAsync(NotificationReply acknowledgement, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

@@ -12,8 +12,9 @@ namespace Backlog.Mobile.UI.Notifications;
 /// <summary>
 /// The phone's notifications (local ADR 0039, <c>.devbook/domain/notifications/context.md</c>):
 /// the owner's notification feed folded into <see cref="INotificationViewStore"/>, read back as
-/// <see cref="PhoneNotification"/>s, and the one thing the phone writes — a reply to a question,
-/// queued through the <see cref="DeviceOutbox"/> as a <see cref="ReplyOutboxKind"/> entry.
+/// <see cref="PhoneNotification"/>s, and the one thing the phone writes — a reply: an answer to a
+/// question, or an alert's acknowledgement, which is a reply with nothing in it (local ADR 0039
+/// §2) — queued through the <see cref="DeviceOutbox"/> as a <see cref="ReplyOutboxKind"/> entry.
 /// <para>
 /// A viewer, never an owner: the phone decides nothing about a notification. A reply changes
 /// nothing here but the phone's own record of it, until the owner desktop has accepted or
@@ -95,10 +96,10 @@ public sealed class NotificationViewProjection : IDisposable
             .Where(item => item.Payload.Notification.State == NotificationState.Open || item.Row.Change.UpdatedAt >= now - SettledRetention)
             .ToList();
 
-        // An owner's newest stamp on an open question: it pushes those again every few
+        // An owner's newest stamp on an open notification: it pushes those again every few
         // minutes while it runs, so a stale stamp is a desktop asleep.
         var seen = read
-            .Where(item => item.Payload.Notification is { State: NotificationState.Open, Kind: NotificationKind.Question })
+            .Where(item => item.Payload.Notification.State == NotificationState.Open)
             .GroupBy(item => item.Row.Change.OwnerInstanceId)
             .ToDictionary(group => group.Key, group => group.Max(item => item.Row.Change.UpdatedAt));
 
@@ -196,14 +197,38 @@ public sealed class NotificationViewProjection : IDisposable
         var trimmedNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         if (!NotificationStandings.Fits(notification.Notification.AnswerSpec, choiceIds, trimmed, trimmedNote)) return null;
 
+        return await SendAsync(notification, [.. choiceIds], trimmed, trimmedNote, cancellationToken);
+    }
+
+    /// <summary>
+    /// Acknowledges the alert (local ADR 0039 §2): a reply with no choice, no text and no note,
+    /// kept as this phone's and queued the way an answer is, so it waits in the outbox with no
+    /// signal and the owner takes the first acknowledgement of any device. Answers null when the
+    /// notification is not an open alert this phone may dismiss now — one already dismissed here
+    /// and on its way included.
+    /// </summary>
+    public async Task<NotificationReplyPost?> AcknowledgeAsync(Guid notificationId, CancellationToken cancellationToken = default)
+    {
+        if (Find(notificationId) is not { CanDismiss: true } notification) return null;
+
+        return await SendAsync(notification, [], text: null, note: null, cancellationToken);
+    }
+
+    private async Task<NotificationReplyPost> SendAsync(
+        PhoneNotification notification,
+        IReadOnlyList<string> choiceIds,
+        string? text,
+        string? note,
+        CancellationToken cancellationToken)
+    {
         var reply = new NotificationReplyPost(
             Guid.CreateVersion7(),
             notification.Id,
             notification.Notification.OwnerInstanceId,
-            [.. choiceIds],
-            trimmed,
+            choiceIds,
+            text,
             _clock.GetUtcNow(),
-            trimmedNote);
+            note);
 
         await _store.AddSentReplyAsync(reply, cancellationToken);
         lock (_rowsLock) _sent.Add(reply);
@@ -240,7 +265,7 @@ public sealed class NotificationViewProjection : IDisposable
 
         var notification = payload.Notification;
         var seenAt = seen.TryGetValue(row.Change.OwnerInstanceId, out var at) ? at : (DateTimeOffset?)null;
-        var presence = notification is { State: NotificationState.Open, Kind: NotificationKind.Question } && seenAt is { } stamp
+        var presence = notification.State == NotificationState.Open && seenAt is { } stamp
             ? now - stamp <= NotificationSyncSession.PresenceWindow ? OwnerPresence.Online : OwnerPresence.Offline
             : OwnerPresence.Unknown;
 

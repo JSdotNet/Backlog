@@ -50,7 +50,8 @@ public sealed class NotificationStackTests
     [InlineData(NotificationStanding.AwaitingOwner)]
     [InlineData(NotificationStanding.AnsweredHere)]
     [InlineData(NotificationStanding.AnsweredElsewhere)]
-    [InlineData(NotificationStanding.Acknowledged)]
+    [InlineData(NotificationStanding.AcknowledgedHere)]
+    [InlineData(NotificationStanding.AcknowledgedElsewhere)]
     [InlineData(NotificationStanding.Closed)]
     public void An_item_already_answered_or_settled_is_not_in_the_stack(NotificationStanding standing) =>
         Assert.False(NotificationStack.IsWaiting(Phone("Deploy?", 5, standing)));

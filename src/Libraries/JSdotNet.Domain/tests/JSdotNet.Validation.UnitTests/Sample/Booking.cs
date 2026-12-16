@@ -3,7 +3,7 @@ using JSdotNet.Domain.Results;
 using JSdotNet.Domain.Rules;
 using Microsoft.Extensions.Validation;
 
-namespace JSdotNet.Domain.Validation.UnitTests.Sample;
+namespace JSdotNet.Validation.UnitTests.Sample;
 
 /// <summary>The rules a sample booking holds: a stay of one night or more, and a name nobody has taken.</summary>
 public static class BookingRules
