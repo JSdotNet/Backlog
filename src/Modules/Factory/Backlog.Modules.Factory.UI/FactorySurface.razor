@@ -9,8 +9,9 @@
     either the panel for what is selected. The lanes are the repository's committed
     .devbook/factory.json, read through IFactoryConfigurations from its clone or its default
     branch — devbook's default lanes when it commits none — and the header says which and at
-    what commit. Every edit saves at once: a discrete one immediately, typing 750 ms after the
-    last key or on leaving the field. One the contract refuses stays a draft on this device, the
+    what commit. Every edit is checked as it lands: a discrete one immediately, typing 750 ms after
+    the last key or on leaving the field. One that passes is proposed as a pull request; one the
+    contract refuses stays a draft on this device, the
     validity chip counts its problems, and runs keep the committed file.
 *@
 <div class="factory-pane" data-testid="factory-pane">
@@ -76,7 +77,7 @@
                    CssClass="@(Problems.Count == 0 ? "factory-validity factory-validity--valid" : "factory-validity factory-validity--problems")"
                    TestId="factory-validity">@ValidityText</Badge>
             <span class="factory-pane__source" data-testid="factory-source">@SourceText</span>
-            <SaveIndicator State="@_saveState" TestId="factory-save" />
+            <SaveIndicator State="@_saveState" SavedText="@SavedText" TestId="factory-save" />
         </header>
 
         @if (Problems.Count > 0)
@@ -93,6 +94,25 @@
                 </ul>
             </div>
         }
+
+        @if (_read?.Draft is not null)
+        {
+            @* The draft is this device's alone (local ADR 0081 as amended): discarding it is the
+               only way back to what the pull request proposes or the file commits, so it is
+               offered for as long as one is kept, refused or not. *@
+            <AppButton CssClass="factory-discard" OnClick="@(() => _confirmingDiscard = true)" TestId="factory-discard-draft">Discard draft</AppButton>
+        }
+
+        <ConfirmDialog Open="@_confirmingDiscard"
+                       Title="Discard the draft?"
+                       Message="The edit kept on this device is thrown away, and the map shows what the pending pull request proposes or the repository commits again. This cannot be undone."
+                       ConfirmText="Discard draft"
+                       Destructive="true"
+                       OnConfirm="DiscardDraftAsync"
+                       OnCancel="() => _confirmingDiscard = false"
+                       TestId="factory-discard-draft-dialog"
+                       ConfirmTestId="factory-discard-draft-confirm"
+                       CancelTestId="factory-discard-draft-cancel" />
 
         @if (_failure is not null)
         {
@@ -263,6 +283,11 @@
         Rail,
         Collapse,
     }
+
+    // The map's step cards by lane and step, for the arrows to move the focus among, and the card
+    // that takes the focus once the render after a key is done: a removed gate's card is gone by then.
+    private readonly Dictionary<string, AppButton> _cards = new(StringComparer.Ordinal);
+    private string? _cardFocus;
     private string _gateChoice = FactoryGates.Approval;
     private string? _gridLane;
     private readonly Dictionary<string, string> _fieldErrors = new(StringComparer.Ordinal);
@@ -305,14 +330,23 @@
     /// <summary>What the last export did when it opened nothing, or null.</summary>
     private string? _exportNote;
     private bool _exporting;
+
+    /// <summary>Whether the question before discarding the draft is open.</summary>
+    private bool _confirmingDiscard;
     private readonly Dictionary<string, string> _autonomyDrafts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _autonomyErrors = new(StringComparer.Ordinal);
 
     // The Show for target preview: the branch typed, empty for the default one.
     private string _target = string.Empty;
 
-    // The four figures, read through the host.
+    // The four figures, read through the host, and read again on a timer of the tab's own while
+    // a repository is shown: neither the runs nor the pull requests raise a change event.
+    internal static readonly TimeSpan FiguresRefreshInterval = TimeSpan.FromSeconds(30);
     private FactoryFigures _figures = FactoryFigures.Unknown;
+    private TimeProvider _clock = TimeProvider.System;
+    private ITimer? _figuresTimer;
+    private Task? _figuresRead;
+    private bool _disposed;
 
     // The repository's pause (local ADR 0081 §7), and the person's Resume while it runs.
     private IFactoryPauses? Pauses;
@@ -332,6 +366,7 @@
         _wiring = Services.GetService<FactorySurfaceWiring>();
         _viewPreferences = Services.GetService<IFactoryViewPreferences>();
         _panelCollapsed = _viewPreferences?.PanelCollapsed ?? false;
+        _clock = Services.GetService<TimeProvider>() ?? TimeProvider.System;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -346,6 +381,10 @@
         };
         _panelFocus = PanelFocus.None;
         if (target is not null) await target.FocusAsync();
+
+        var card = _cardFocus is { } key ? _cards.GetValueOrDefault(key) : null;
+        _cardFocus = null;
+        if (card is not null) await card.FocusAsync();
     }
 
     protected override async Task OnParametersSetAsync()
@@ -354,6 +393,8 @@
         if (string.Equals(alias, _alias, StringComparison.OrdinalIgnoreCase) && _read is not null) return;
 
         await FlushAsync();
+        _figuresTimer?.Dispose();
+        _figuresTimer = null;
         _alias = string.IsNullOrWhiteSpace(alias) ? null : alias;
         _read = null;
         _map = null;
@@ -365,6 +406,8 @@
         _fieldErrors.Clear();
         _patternMode.Clear();
         _selection = new(SelectionKind.Route, null, null);
+        _cards.Clear();
+        _cardFocus = null;
         _autonomy = null;
         _preview = null;
         _checks = null;
@@ -372,6 +415,7 @@
         _autonomyProblems = [];
         _policyNote = null;
         _exportNote = null;
+        _confirmingDiscard = false;
         _autonomyDrafts.Clear();
         _autonomyErrors.Clear();
         _figures = FactoryFigures.Unknown;
@@ -393,6 +437,8 @@
         _pause = pause;
         _working = Edited(read);
         _refusals = read.Draft?.Refusals ?? read.Refusals;
+        // A draft kept from an earlier visit is said as one, not only after a save in this one.
+        _saveState = read.Draft is not null ? SaveState.Saved : SaveState.Idle;
         _map = _working is null ? null : FactoryMap.TryParse(_working);
         _gridLane = _map?.Lanes.FirstOrDefault()?.Id;
         if (_map?.Lanes.FirstOrDefault() is { } lane && FirstEditable(lane) is { } step)
@@ -400,7 +446,13 @@
             _selection = new(SelectionKind.Step, lane.Id, step.Id);
         }
 
-        _ = InvokeAsync(ReloadFiguresAsync);
+        _ = InvokeAsync(ReadFiguresAsync);
+        if (!_disposed && _wiring?.Figures is not null)
+        {
+            // A re-render during the read above ran its own pass to here: one timer only.
+            _figuresTimer?.Dispose();
+            _figuresTimer = _clock.CreateTimer(_ => OnFiguresTick(), null, FiguresRefreshInterval, FiguresRefreshInterval);
+        }
     }
 
     private string Author => _wiring?.Author?.Invoke() is { Length: > 0 } author ? author : Environment.UserName;
@@ -435,6 +487,11 @@
         FactorySaveOutcome.Unavailable => result.Problem,
         _ => null,
     };
+
+    /// <summary>What the save indicator says once an edit landed: an edit kept as this device's
+    /// draft — refused, or one no pull request could carry — never reads "Saved", which would say
+    /// it reached the repository.</summary>
+    private string SavedText => _read?.Draft is not null ? "Draft kept on this device" : "Saved";
 
     /// <summary>The committed file's commit, shortened as git shows it, or null.</summary>
     private string? ShortCommit => _read?.Commit is { Length: > 7 } commit ? commit[..7] : _read?.Commit;
@@ -621,8 +678,58 @@
         }
     }
 
+    /// <summary>The person's confirmed Discard draft: an edit still typed or waiting to be saved
+    /// would write a draft back, so it goes first, and a save already running is let finish
+    /// before the draft is dropped. The map then draws what the read answers.</summary>
+    private async Task DiscardDraftAsync()
+    {
+        if (_alias is not { } alias || Configurations is not { } configurations)
+        {
+            _confirmingDiscard = false;
+            return;
+        }
+
+        CancelTyping();
+        _pending = null;
+        _queued = null;
+        _limitDrafts.Clear();
+        if (_saving is { IsCompleted: false } running) await AwaitQuietly(running);
+
+        try
+        {
+            var read = await Task.Run(() => configurations.DiscardDraftAsync(alias));
+            if (alias != _alias) return;
+
+            _read = read;
+            _working = Edited(read);
+            _refusals = read.Refusals;
+            _map = _working is null ? null : FactoryMap.TryParse(_working);
+            _fieldErrors.Clear();
+            _failure = null;
+            _saveNote = null;
+            _exportNote = null;
+            _saveState = SaveState.Idle;
+
+            // A lane or step only the draft held has nothing left to show in the panel.
+            if (_selection.LaneId is { } laneId && _map?.Lane(laneId) is null) _selection = new(SelectionKind.Route, null, null);
+        }
+#pragma warning disable CA1031 // Any failure of the store is said beside the map, not thrown out of the dialog.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            _failure = $"Could not discard the draft: {exception.Message}";
+        }
+        finally
+        {
+            _confirmingDiscard = false;
+        }
+    }
+
     public void Dispose()
     {
+        _disposed = true;
+        _figuresTimer?.Dispose();
+        _figuresTimer = null;
         CancelTyping();
 
         // A pending edit is saved when the tab goes, as on leaving its field: after any save
@@ -696,6 +803,102 @@
         _selection.Kind == SelectionKind.Add && _selection.LaneId == laneId && _selection.StepId == stepId;
 
     private static string Key(string laneId, string stepId) => laneId + "/" + stepId;
+
+    // ------------------------------------------------------------ keyboard
+
+    /// <summary>The step cards' one tab stop: the selected card, else the map's first.</summary>
+    private string? CardStop =>
+        _selection is { Kind: SelectionKind.Step, LaneId: { } laneId, StepId: { } stepId } && _map?.Lane(laneId)?.Step(stepId) is not null
+            ? Key(laneId, stepId)
+            : _map?.Lanes.FirstOrDefault(lane => lane.Steps.Count > 0) is { } first ? Key(first.Id, first.Steps[0].Id) : null;
+
+    /// <summary>
+    /// The map's keys on a step card. The arrows move the focus, never the selection: along the
+    /// lane, or to the same position in the lane above or below, else that lane's last card.
+    /// Escape closes the panel, then clears the selection to the route. Delete removes a selected
+    /// gate as its Remove gate button does, which asks no confirmation. A key held with a
+    /// modifier is not the map's (accessibility.md#roving-button-groups), and a field in the
+    /// panel keeps its own keys, Escape included, because no card holds it. While Discard draft
+    /// asks its question, the dialog owns Escape and the map takes no key.
+    /// </summary>
+    private async Task OnCardKeyDownAsync(KeyboardEventArgs args, string laneId, string stepId)
+    {
+        if (_confirmingDiscard || args.AltKey || args.CtrlKey || args.MetaKey || args.ShiftKey) return;
+        if (_map is not { } map || map.Lane(laneId) is not { } lane || lane.Step(stepId) is not { } step) return;
+
+        switch (args.Key)
+        {
+            case "ArrowLeft" or "ArrowRight" or "ArrowUp" or "ArrowDown":
+                _cardFocus = CardBeside(map, lane, step, args.Key);
+                break;
+            case "Escape":
+                LeaveWithEscape();
+                break;
+            case "Delete" when IsSelected(lane.Id, step.Id) && DeleteRemoves(step):
+            {
+                // The removed card takes the focus with it, so the card before it takes it over.
+                var at = IndexOf(lane, step);
+                var neighbour = at > 0 ? lane.Steps[at - 1] : lane.Steps.ElementAtOrDefault(at + 1);
+                _cardFocus = neighbour is null ? null : Key(lane.Id, neighbour.Id);
+                await RemoveStepAsync(lane, step);
+                break;
+            }
+        }
+    }
+
+    private const string CardKeys = "ArrowLeft ArrowRight ArrowUp ArrowDown Escape";
+
+    private const string CardKeysHint = "Arrows: move between steps. Escape: close the panel, then clear the selection.";
+
+    private static bool DeleteRemoves(FactoryStep step) => step is { Removable: true, Kind: FactoryStepKind.Gate };
+
+    /// <summary>Whether Escape on a card has something to do: a panel to close or a selection to
+    /// clear. While Discard draft asks its question the map takes no key.</summary>
+    private bool MapTakesEscape => !_confirmingDiscard && (!_panelCollapsed || _selection.Kind != SelectionKind.Route);
+
+    private static string? CardBeside(FactoryMap map, FactoryLane lane, FactoryStep step, string key)
+    {
+        var at = IndexOf(lane, step);
+        if (key is "ArrowLeft" or "ArrowRight")
+        {
+            var next = at + (key == "ArrowLeft" ? -1 : 1);
+            return next >= 0 && next < lane.Steps.Count ? Key(lane.Id, lane.Steps[next].Id) : null;
+        }
+
+        var row = -1;
+        for (var l = 0; l < map.Lanes.Count; l++)
+        {
+            if (map.Lanes[l].Id == lane.Id) row = l;
+        }
+
+        row += key == "ArrowUp" ? -1 : 1;
+        if (row < 0 || row >= map.Lanes.Count || map.Lanes[row] is not { Steps.Count: > 0 } other) return null;
+        return Key(other.Id, other.Steps[Math.Min(at, other.Steps.Count - 1)].Id);
+    }
+
+    private static int IndexOf(FactoryLane lane, FactoryStep step)
+    {
+        for (var i = 0; i < lane.Steps.Count; i++)
+        {
+            if (lane.Steps[i].Id == step.Id) return i;
+        }
+
+        return -1;
+    }
+
+    /// <summary>Escape on the map: the open panel closes first, then the selection goes back to the
+    /// route — without opening the panel again. The focus stays on the card pressed.</summary>
+    private void LeaveWithEscape()
+    {
+        if (!_panelCollapsed)
+        {
+            _panelCollapsed = true;
+            _viewPreferences?.SetPanelCollapsed(true);
+            return;
+        }
+
+        _selection = new(SelectionKind.Route, null, null);
+    }
 
     // --------------------------------------------------------------- edits
 
@@ -913,11 +1116,25 @@
         var note = skipped
             ? step.Kind == FactoryStepKind.PersonalValidation ? "validated when this branch goes to the default branch" : "not for " + FactoryTargetPreview.BranchOf(_target)
             : standIn ? "stands in for you" : Note(lane, step);
-        <div class="@("factory-card" + tone + (selected ? " factory-card--selected" : string.Empty))" data-testid="@($"factory-step-{lane.Id}-{step.Id}")">
-            <AppButton BaseClass="factory-card__pick"
+        var key = Key(lane.Id, step.Id);
+        var deletes = selected && DeleteRemoves(step);
+        @* A key the map takes ends here, as Combobox and C4ZoomExplorer end theirs: the shell's
+           takeover closes on any Escape that reaches it (Home.razor, OnSurfaceKeyDown). Bound to
+           whether the map has an Escape to use, so with nothing left to close or clear, Escape
+           still reaches the shell and closes the tab. *@
+        <div class="@("factory-card" + tone + (selected ? " factory-card--selected" : string.Empty))" data-testid="@($"factory-step-{lane.Id}-{step.Id}")"
+             @onkeydown:stopPropagation="@MapTakesEscape">
+            @* The step cards are one tab stop, the arrows moving among them (OnCardKeyDownAsync).
+               The keys are named in the tooltip and aria-keyshortcuts (interaction-guidelines.md#map-keys). *@
+            <AppButton @ref="_cards[key]"
+                       BaseClass="factory-card__pick"
                        aria-pressed="@(selected ? "true" : "false")"
                        aria-label="@($"{step.Name}, {FactoryMap.LaneLabel(lane)}{(skipped ? ", skipped" : string.Empty)}")"
+                       aria-keyshortcuts="@(deletes ? CardKeys + " Delete" : CardKeys)"
+                       title="@(deletes ? CardKeysHint + " Delete: remove this gate." : CardKeysHint)"
+                       tabindex="@(key == CardStop ? "0" : "-1")"
                        OnClick="@(() => SelectStep(lane.Id, step.Id))"
+                       @onkeydown="@(args => OnCardKeyDownAsync(args, lane.Id, step.Id))"
                        TestId="@($"factory-pick-{lane.Id}-{step.Id}")">
                 <span class="factory-card__who" data-testid="@($"factory-who-{lane.Id}-{step.Id}")">@who</span>
                 <strong class="factory-card__name">@step.Name</strong>
@@ -1363,7 +1580,8 @@
 
             @if (step.Removable)
             {
-                <AppButton Variant="ButtonVariant.Danger" OnClick="@(() => RemoveStepAsync(lane, step))" TestId="factory-remove-step">
+                <AppButton Variant="ButtonVariant.Danger" OnClick="@(() => RemoveStepAsync(lane, step))" TestId="factory-remove-step"
+                           title="@(DeleteRemoves(step) ? "Or press Delete on the gate's card." : null)">
                     @(step.Kind == FactoryStepKind.Gate ? "Remove gate" : "Leave this block out")
                 </AppButton>
             }
@@ -1938,9 +2156,21 @@
 
     // ------------------------------------------------- figures
 
+    private void OnFiguresTick()
+    {
+        if (!_disposed) _ = InvokeAsync(RefreshFiguresAsync);
+    }
+
+    /// <summary>A tick's read: skipped while the last read is still running, so a slow host
+    /// never has two in flight.</summary>
+    private Task RefreshFiguresAsync() =>
+        _figuresRead is { IsCompleted: false } ? Task.CompletedTask : ReadFiguresAsync();
+
+    private Task ReadFiguresAsync() => _figuresRead = ReloadFiguresAsync();
+
     private async Task ReloadFiguresAsync()
     {
-        if (_alias is not { } alias || _wiring?.Figures is not { } read) return;
+        if (_disposed || _alias is not { } alias || _wiring?.Figures is not { } read) return;
 
         FactoryFigures figures;
         try
@@ -1954,7 +2184,7 @@
             return;
         }
 
-        if (alias != _alias) return;
+        if (_disposed || alias != _alias) return;
         _figures = figures;
         StateHasChanged();
     }

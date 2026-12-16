@@ -1,5 +1,5 @@
 {
-  "description": "The default Feature, Bug, and Spec lanes, as Backlog seeds them.",
+  "description": "The default Feature, Bug, and Spec lanes.",
   "valid": true,
   "configuration": {
     "start": [

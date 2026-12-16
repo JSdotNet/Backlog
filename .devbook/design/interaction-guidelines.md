@@ -94,6 +94,7 @@ vocabulary is **fixed and identical across all channels**.
 | State | Label | Icon | Surface / color | Meaning |
 |---|---|---|---|---|
 | Idle / saved | `Saved` | `check-circle` | `color-text-secondary` on base surface | All changes persisted locally (and synced if online). |
+| Kept as a draft | `Draft kept on this device` | as `Saved` | as `Saved` | The edit is kept on this device only, where nothing carries it on. |
 | Saving | `Saving…` | `loader-2` (spin; static under reduced motion) | `color-text-secondary` | A write/sync is in flight. |
 | Offline | `Offline — changes saved locally` | `cloud-off` | `color-info` surface | No connectivity; edits are safe locally and will sync on reconnect. |
 | Conflict | `Conflict resolved` / `Review conflict` | `alert-triangle` | `color-warning` surface | A concurrent edit was reconciled (see conflict handling). |
@@ -108,6 +109,11 @@ Rules:
 - State transitions use motion per `#motion-and-reduced-motion`.
 - Screen-reader announcements for save state are specified in
   `accessibility.md#screen-reader--announcements`.
+- `Draft kept on this device` replaces `Saved` wherever an edit that landed is
+  not on its way anywhere else: `Saved` would say it reached its destination.
+  The Factory map is the first surface to use it ([Factory Map](#factory-map)).
+  The shared `SaveIndicator` shows it as its `Saved` state with other words, so
+  it adds no state to the ones TDR 0005 counts.
 
 The shared `SaveIndicator` falls short of this vocabulary: see
 [TDR 0005](../arc42/tdr/0005-the-save-indicator-builds-three-of-five-states-under-other-words.md),
@@ -1552,9 +1558,94 @@ Factory map's settings panel is the first.
 |---|---|
 | A disclosure | The hide button and the rail MUST carry `aria-expanded` and `aria-controls` naming the panel; the collapsed panel is `hidden`, so the reference still resolves. |
 | A rail, not nothing | Collapsed, the panel leaves a rail at least 44px (2.75rem) wide whose label says what a press does: "Show settings panel". |
-| Focus follows the press | Collapsing moves the focus to the rail; reopening from the rail moves it to the hide button. |
+| Focus follows the press | Collapsing with the hide button moves the focus to the rail; reopening from the rail moves it to the hide button. A key from the picture: [Map Keys](#map-keys). |
 | A selection reopens it | Picking something the panel edits opens it again; the view's own first selection does not. |
 | Remembered per device | The choice is kept on the device, expanded by default. |
+
+## Factory Map
+
+```meta
+related: [".devbook/arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md#2-the-factory-tab-is-one-page-per-repository", ".devbook/design/interaction-guidelines.md#collapsible-side-panel", ".devbook/design/interaction-guidelines.md#save-state-indicator-vocabulary", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/accessibility.md#keyboard-navigation", ".devbook/design/accessibility.md#roving-button-groups"]
+```
+
+The Factory map edits a repository's `.devbook/factory.json` (ADR 0081 §2). An
+edit that passes is proposed as a pull request, and one the checker refuses stays
+a draft on this device. The blocks above the map say where the edits stand.
+
+### Pending Pull Request and Export
+
+```meta
+```
+
+- **Pending band:** shown while the repository's edits wait in a pull request.
+  Its heading names the pull request and its state, or "state not read" when
+  GitHub did not answer. It says the map shows what the pull request proposes and the next edit that
+  passes is committed onto its branch; with the state read, it adds that runs
+  follow the committed file until it merges. A link opens it on GitHub.
+- **Export callout:** offered while Backlog still keeps a configuration from
+  before the file moved into the repository. It is offered only when nothing was
+  exported, no pull request is pending, no draft is kept, and the repository
+  commits no file. Its button opens a pull request that adds the file, and the
+  person merges it. From then on the callout names that pull request and never
+  offers the export again.
+
+### Discard Draft
+
+```meta
+```
+
+While the map draws a draft, the save indicator reads `Draft kept on this device`
+([vocabulary](#save-state-indicator-vocabulary)), and a Discard draft button sits
+under the problems list. A draft is kept when the checker refuses an edit, or when
+no pull request could carry it.
+
+Discard draft asks first, in a destructive confirmation: "Discard the draft?".
+Confirming cancels an edit still being typed or waiting, throws the draft away,
+and draws what the pending pull request proposes or the repository commits. The
+problems, the button and the label go with it. Cancelling keeps all three.
+
+**Why:** the draft is on this device alone, so nothing restores it once discarded.
+
+### Map Keys
+
+```meta
+```
+
+| Key on a step card | Does |
+|---|---|
+| ArrowLeft / ArrowRight | Moves the focus to the previous or next card in the lane |
+| ArrowUp / ArrowDown | Moves the focus to the same position in the lane above or below, else that lane's last card |
+| Escape | Closes the open panel; with the panel closed, clears the selection to the route |
+| Delete | Removes the selected gate, as its Remove gate button does |
+
+- **Arrows:** they move the focus, never the selection, and stop at an edge
+  without wrapping. A pair's two cards count as two cards in lane order.
+- **One tab stop:** the selected card holds the map's one tab stop, else the
+  map's first card. The stop follows the selection, not the focus, so Tab
+  returns to the card the panel edits. This differs from
+  [roving button groups](accessibility.md#roving-button-groups), where the stop
+  moves with the focus.
+- **Escape:**
+  - Closing the panel leaves the focus on the card, which is still there; this is
+    the key case of *Focus follows the press* in
+    [Collapsible Side Panel](#collapsible-side-panel). The next Escape clears the
+    selection without opening the panel again.
+  - An Escape the map takes goes no further. With the panel closed and the route
+    selected the map takes none, so the shell closes the tab
+    ([Every way back works](#shell-header)).
+  - While Discard draft asks its question, the dialog owns Escape and the map
+    takes no key. A field in the panel keeps its own keys, Escape included.
+- **Delete:** acts only on a selected gate that can be removed. A phase, Personal
+  Validation, or a gate that is not selected ignores it. Like the button, it asks
+  no confirmation. The focus moves to the card before the removed gate, or after
+  it when the gate came first.
+- **Modifiers:** a key held with Alt, Ctrl, Meta or Shift is not the map's and
+  passes through.
+- **Discoverable:** each card names its keys in `aria-keyshortcuts` and in its
+  title. A selected gate that can be removed adds Delete to both, and the Remove
+  gate button's title reads "Or press Delete on the gate's card."
+- **Known gap:** the arrows do not refuse the browser's default, so an arrow can
+  also scroll a map that scrolls.
 
 ## Devbook Status Marks
 

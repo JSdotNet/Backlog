@@ -17,7 +17,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "onStart": { "description": "The Backlog entry status a run moves its entry to when it starts.", "enum": ["in-progress"] }
+        "onStart": { "description": "The status a run moves its tracker item to when it starts.", "enum": ["in-progress"] }
       }
     },
     "lanes": {
@@ -137,7 +137,7 @@
       }
     },
     "ship": {
-      "description": "The ship flow, which runs at Dark only, from ready for review to merged. Its blocks are delivery's pull-request skills; Backlog's merge queue merges.",
+      "description": "The ship flow, which runs at Dark only, from ready for review to merged. Its blocks are delivery's pull-request skills; the provider's merge queue merges.",
       "type": "object",
       "additionalProperties": false,
       "properties": {

@@ -472,6 +472,99 @@ public sealed class FactorySurfaceTests : IDisposable
         Assert.Empty(proposals.Opened);
     }
 
+    // ------------------------------------------------ the draft kept, and discarding it
+
+    [Fact]
+    public void A_refused_edit_reads_draft_kept_and_a_passing_one_reads_saved()
+    {
+        var proposals = new FakeProposals();
+        _context.Services.AddSingleton<IFactoryConfigurations>(new FactoryConfigurations(_store, _files, new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero)), proposals));
+        var cut = RenderTab();
+
+        cut.WaitForElement("[data-testid='factory-new-lane']").Click();
+
+        cut.WaitForAssertion(() => Assert.NotNull(Kept));
+        cut.WaitForAssertion(() => Assert.Equal("Draft kept on this device", cut.WaitForElement("[data-testid='factory-save']").TextContent.Trim()));
+
+        cut.WaitForElement("[data-testid='factory-kind-refactor'] input").Change(true);
+
+        cut.WaitForAssertion(() => Assert.Single(proposals.Opened));
+        cut.WaitForAssertion(() => Assert.Equal("Saved", cut.WaitForElement("[data-testid='factory-save']").TextContent.Trim()));
+    }
+
+    /// <summary>A draft this device keeps, refused for a lane with no kind, over a repository
+    /// with a stored configuration to export, so its callout shows once the draft is gone.</summary>
+    private void KeepRefusedDraft()
+    {
+        _ = Exporting();
+        var (drafted, _) = FactoryMap.TryParse(Checking.FactoryContractResources.DefaultLanes)!.AddLane();
+        _store.Update(Repository, _ => new FactoryLocalState(Repository,
+            new FactoryConfigurationDraft(drafted, Checking.FactoryChecker.Check(drafted), "Tester", DateTimeOffset.UnixEpoch),
+            null, null, null));
+    }
+
+    [Fact]
+    public void A_draft_kept_from_an_earlier_visit_reads_draft_kept_when_the_tab_opens()
+    {
+        KeepRefusedDraft();
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() => Assert.Equal("Draft kept on this device", cut.WaitForElement("[data-testid='factory-save']").TextContent.Trim()));
+    }
+
+    [Fact]
+    public void A_repository_with_no_draft_opens_with_no_save_label()
+    {
+        var cut = RenderTab();
+
+        Assert.NotNull(cut.WaitForElement("[data-testid='factory-validity']"));
+        Assert.Empty(cut.FindAll("[data-testid='factory-save']"));
+    }
+
+    [Fact]
+    public void Discard_draft_once_confirmed_removes_the_draft_its_problems_and_the_control()
+    {
+        KeepRefusedDraft();
+        var cut = RenderTab();
+        Assert.NotNull(cut.WaitForElement("[data-testid='factory-problems']"));
+        Assert.Empty(cut.FindAll("[data-testid='factory-discard-draft-dialog']"));
+
+        cut.WaitForElement("[data-testid='factory-discard-draft']").Click();
+        cut.WaitForElement("[data-testid='factory-discard-draft-confirm']").Click();
+
+        cut.WaitForAssertion(() => Assert.Null(Kept));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid='factory-problems']")));
+        Assert.Empty(cut.FindAll("[data-testid='factory-discard-draft']"));
+        Assert.Equal("Valid", cut.WaitForElement("[data-testid='factory-validity']").TextContent.Trim());
+        Assert.DoesNotContain("Draft on this device", cut.WaitForElement("[data-testid='factory-source']").TextContent, StringComparison.Ordinal);
+        // With the draft gone, the one-time export is offered again.
+        Assert.NotNull(cut.WaitForElement("[data-testid='factory-export-button']"));
+    }
+
+    [Fact]
+    public void Cancelling_discard_draft_keeps_the_draft_its_problems_and_the_control()
+    {
+        KeepRefusedDraft();
+        var cut = RenderTab();
+
+        cut.WaitForElement("[data-testid='factory-discard-draft']").Click();
+        cut.WaitForElement("[data-testid='factory-discard-draft-cancel']").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid='factory-discard-draft-dialog']")));
+        Assert.NotNull(Kept);
+        Assert.NotNull(cut.WaitForElement("[data-testid='factory-problems']"));
+        Assert.NotNull(cut.WaitForElement("[data-testid='factory-discard-draft']"));
+    }
+
+    [Fact]
+    public void A_repository_with_no_draft_offers_no_discard()
+    {
+        var cut = RenderTab();
+
+        Assert.Empty(cut.FindAll("[data-testid='factory-discard-draft']"));
+    }
+
     [Fact]
     public void An_edit_still_being_typed_is_never_flushed_into_a_pull_request_by_the_export()
     {
@@ -532,5 +625,8 @@ public sealed class FactorySurfaceTests : IDisposable
 
         public Task<FactoryExportResult> ExportAsync(string repositoryAlias, string by, CancellationToken cancellationToken = default) =>
             inner.ExportAsync(repositoryAlias, by, cancellationToken);
+
+        public Task<FactoryConfigurationRead> DiscardDraftAsync(string repositoryAlias, CancellationToken cancellationToken = default) =>
+            inner.DiscardDraftAsync(repositoryAlias, cancellationToken);
     }
 }

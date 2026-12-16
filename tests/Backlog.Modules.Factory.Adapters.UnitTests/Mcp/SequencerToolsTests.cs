@@ -14,7 +14,7 @@ namespace Backlog.Modules.Factory.Adapters.UnitTests.Mcp;
 public sealed class SequencerToolsTests
 {
     /// <summary>The configuration is per repository, so <c>get_configuration</c> declares no
-    /// <c>entryId</c>: one the delivery-backlog proxy forwards is an argument the schema does not
+    /// <c>entryId</c>: one a caller sends is an argument the schema does not
     /// name, which the argument check leaves to the binder and the binder ignores. The commit is
     /// optional: without it the tip is read.</summary>
     [Fact]

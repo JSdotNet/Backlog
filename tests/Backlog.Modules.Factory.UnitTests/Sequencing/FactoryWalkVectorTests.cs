@@ -8,7 +8,7 @@ namespace Backlog.Modules.Factory.UnitTests.Sequencing;
 
 /// <summary>
 /// The sequencer held to devbook's walk vectors
-/// (<c>JSdotNet/devbook:plugins/delivery/resources/factory/walks/*.json</c>, delivery 1.45.0),
+/// (<c>JSdotNet/devbook:plugins/delivery/resources/factory/walks/*.json</c>, delivery 1.46.0),
 /// copied byte for byte to <c>tests/Fixtures/factory-walks/</c>. Each vector is driven through
 /// <see cref="FactorySequencing"/> as the runner drives it: <c>start_run</c>, then per step
 /// <c>complete_step</c> — a gate answered through <c>decide_gate</c> first — and

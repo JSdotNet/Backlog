@@ -9,8 +9,8 @@ public static class FactoryFeatures
     /// <summary>
     /// The Factory: its tab, and the <c>delivery.sequencer@1</c> tools. Off by default. Off, the
     /// Factory tab is left out of the shell, the sequencer tools leave the MCP endpoint (ADR 0012
-    /// §7), the <c>delivery-backlog</c> proxy answers <c>none</c>, and every run follows the
-    /// engine's built-in order.
+    /// §7), and a run finds no sequencer in Backlog and walks its committed
+    /// <c>.devbook/factory.json</c> or the engine's built-in order.
     /// </summary>
     public const string Factory = "factory";
 }

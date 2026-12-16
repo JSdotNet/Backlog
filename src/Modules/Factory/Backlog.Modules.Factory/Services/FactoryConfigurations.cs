@@ -312,6 +312,18 @@ public sealed class FactoryConfigurations : IFactoryConfigurations, IDisposable
         return new FactoryExportResult(FactoryExportOutcome.Opened, Compose(repositoryAlias, file, recorded), []);
     }
 
+    /// <inheritdoc />
+    public async Task<FactoryConfigurationRead> DiscardDraftAsync(string repositoryAlias, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(repositoryAlias);
+
+        // Only the draft goes: the pending pull request and the export record are GitHub's and the
+        // repository's, not this device's to forget.
+        _store.Update(repositoryAlias, held => held?.Draft is null ? null : held with { Draft = null });
+
+        return await ReadAsync(repositoryAlias, cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>
     /// The file the export proposes: the stored text with the retired <c>withReview</c> rewritten,
     /// and <c>autonomy</c> the record's policy — no level, no protected paths — or none without a

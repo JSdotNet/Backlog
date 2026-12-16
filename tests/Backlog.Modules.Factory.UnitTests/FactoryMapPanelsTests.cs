@@ -36,10 +36,11 @@ public sealed class FactoryMapPanelsTests : IDisposable
     private readonly FakeConsent _consent = new();
     private readonly FactoryAutonomy _autonomy;
     private readonly FactorySurfaceWiring _wiring = new() { RepositoryAlias = () => Repository, Author = () => "Tester" };
+    private readonly RootedTimeProvider _time = new(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero));
 
     public FactoryMapPanelsTests()
     {
-        var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero));
+        var time = _time;
         _configurations = new FactoryConfigurations(_store, new FakeConfigurationFiles(), time, _proposals);
         _autonomy = new FactoryAutonomy(_autonomyStore, _facts, _consent, time, _store, _configurations);
         _context.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -47,6 +48,7 @@ public sealed class FactoryMapPanelsTests : IDisposable
         _context.Services.AddSingleton<IFactoryAutonomy>(_autonomy);
         _context.Services.AddSingleton<IAutonomyLevelChanges>(_autonomy);
         _context.Services.AddSingleton(_wiring);
+        _context.Services.AddSingleton<TimeProvider>(_time);
     }
 
     public void Dispose() => _context.Dispose();
@@ -398,6 +400,97 @@ public sealed class FactoryMapPanelsTests : IDisposable
         Assert.Contains("1 of 3", cut.Find("[data-testid='factory-figure-failures']").TextContent, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void The_figures_are_read_again_every_thirty_seconds_while_the_tab_is_open()
+    {
+        ReadyForFactory();
+        var agents = 4;
+        _wiring.Figures = (_, _) => Task.FromResult(new FactoryFigures(310_000, agents, null, 1));
+        var cut = RenderTab();
+        cut.WaitForAssertion(() => Assert.Contains("4 of 5", cut.Find("[data-testid='factory-figure-agents']").TextContent, StringComparison.Ordinal));
+
+        agents = 2;
+        _time.Advance(TimeSpan.FromSeconds(29));
+        Assert.Contains("4 of 5", cut.Find("[data-testid='factory-figure-agents']").TextContent, StringComparison.Ordinal);
+
+        _time.Advance(TimeSpan.FromSeconds(1));
+        cut.WaitForAssertion(() => Assert.Contains("2 of 5", cut.Find("[data-testid='factory-figure-agents']").TextContent, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_figures_read_still_running_is_not_started_again()
+    {
+        ReadyForFactory();
+        _wiring.Figures = (_, _) => Task.FromResult(new FactoryFigures(310_000, 4, null, 1));
+        var cut = RenderTab();
+        cut.WaitForAssertion(() => Assert.Contains("4 of 5", cut.Find("[data-testid='factory-figure-agents']").TextContent, StringComparison.Ordinal));
+
+        var started = 0;
+        var held = new TaskCompletionSource<FactoryFigures>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _wiring.Figures = (_, _) =>
+        {
+            Interlocked.Increment(ref started);
+            return held.Task;
+        };
+        _time.Advance(TimeSpan.FromSeconds(30));
+        cut.WaitForAssertion(() => Assert.Equal(1, Volatile.Read(ref started)));
+
+        _time.Advance(TimeSpan.FromSeconds(30));
+        _time.Advance(TimeSpan.FromSeconds(30));
+        held.SetResult(new FactoryFigures(310_000, 2, null, 1));
+
+        cut.WaitForAssertion(() => Assert.Contains("2 of 5", cut.Find("[data-testid='factory-figure-agents']").TextContent, StringComparison.Ordinal));
+        Assert.Equal(1, Volatile.Read(ref started));
+    }
+
+    [Fact]
+    public void A_re_render_during_the_first_read_still_reads_the_figures_once_per_interval()
+    {
+        ReadyForFactory();
+        var reads = 0;
+        _wiring.Figures = (_, _) =>
+        {
+            Interlocked.Increment(ref reads);
+            return Task.FromResult(new FactoryFigures(310_000, 4, null, 1));
+        };
+        var held = new HeldConfigurations(_configurations);
+        _context.Services.AddSingleton<IFactoryConfigurations>(held);
+
+        var cut = _context.Render<FactorySurface>();
+        cut.Render();
+        held.Release();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='factory-map']")));
+        // Each of the two passes reads the figures once on its way in.
+        cut.WaitForAssertion(() => Assert.Equal(2, Volatile.Read(ref reads)));
+        
+
+        _time.Advance(TimeSpan.FromSeconds(30));
+
+        cut.WaitForAssertion(() => Assert.Equal(3, Volatile.Read(ref reads)));
+        _time.Advance(TimeSpan.FromSeconds(30));
+        cut.WaitForAssertion(() => Assert.Equal(4, Volatile.Read(ref reads)));
+    }
+
+    [Fact]
+    public async Task No_figures_are_read_once_the_tab_is_closed()
+    {
+        ReadyForFactory();
+        _wiring.Figures = (_, _) => Task.FromResult(new FactoryFigures(310_000, 4, null, 1));
+        var cut = RenderTab();
+        cut.WaitForAssertion(() => Assert.Contains("4 of 5", cut.Find("[data-testid='factory-figure-agents']").TextContent, StringComparison.Ordinal));
+
+        var after = 0;
+        _wiring.Figures = (_, _) =>
+        {
+            Interlocked.Increment(ref after);
+            return Task.FromResult(FactoryFigures.Unknown);
+        };
+        await _context.DisposeComponentsAsync();
+        _time.Advance(TimeSpan.FromMinutes(5));
+
+        Assert.Equal(0, Volatile.Read(ref after));
+    }
+
     [Theory]
     [InlineData("2M tokens", 2_000_000L)]
     [InlineData("300k", 300_000L)]
@@ -437,6 +530,45 @@ public sealed class FactoryMapPanelsTests : IDisposable
     }
 
     private static string FactoryContractDefaults() => Backlog.Modules.Factory.Checking.FactoryContractResources.DefaultLanes;
+
+    /// <summary>A fake clock that keeps every timer it made reachable. A fake timer nobody holds
+    /// is collected within the test and stops firing, which would hide a timer the tab lost
+    /// without disposing; a real one keeps firing until it is collected.</summary>
+    private sealed class RootedTimeProvider(DateTimeOffset start) : FakeTimeProvider(start)
+    {
+        private readonly List<ITimer> _made = [];
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            var timer = base.CreateTimer(callback, state, dueTime, period);
+            lock (_made) _made.Add(timer);
+            return timer;
+        }
+    }
+
+    /// <summary>The real use case, with every configuration read held until <see cref="Release"/>,
+    /// so a test can re-render the tab while its first pass is still reading.</summary>
+    private sealed class HeldConfigurations(IFactoryConfigurations inner) : IFactoryConfigurations
+    {
+        private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Release() => _gate.SetResult();
+
+        public async Task<FactoryConfigurationRead> ReadAsync(string repositoryAlias, CancellationToken cancellationToken = default)
+        {
+            await _gate.Task;
+            return await inner.ReadAsync(repositoryAlias, cancellationToken);
+        }
+
+        public Task<FactorySaveResult> SaveAsync(string repositoryAlias, string configuration, string by, CancellationToken cancellationToken = default) =>
+            inner.SaveAsync(repositoryAlias, configuration, by, cancellationToken);
+
+        public Task<FactoryExportResult> ExportAsync(string repositoryAlias, string by, CancellationToken cancellationToken = default) =>
+            inner.ExportAsync(repositoryAlias, by, cancellationToken);
+
+        public Task<FactoryConfigurationRead> DiscardDraftAsync(string repositoryAlias, CancellationToken cancellationToken = default) =>
+            inner.DiscardDraftAsync(repositoryAlias, cancellationToken);
+    }
 
     private sealed class InMemoryAutonomyStore : IFactoryAutonomyStore
     {

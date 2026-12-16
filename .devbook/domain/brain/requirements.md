@@ -1964,7 +1964,7 @@ The system SHALL show on the Journal tab today's day and file, and a list of eve
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#journal]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.An_open_journal_on_today_turns_the_day_at_midnight, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.A_past_day_picked_by_hand_stays_past_midnight_and_the_list_names_the_new_today]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.An_open_journal_on_today_turns_the_day_at_midnight, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.The_day_turns_at_midnight_even_when_midnight_passes_while_the_first_read_still_runs, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.A_past_day_picked_by_hand_stays_past_midnight_and_the_list_names_the_new_today]
 ```
 
 The system SHALL, when the Journal tab is left open past midnight on today, show the new today with its entry box, and SHALL keep a past day the reader picked, naming the new today in the days list.

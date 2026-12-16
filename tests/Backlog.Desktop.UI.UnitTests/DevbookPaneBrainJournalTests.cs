@@ -57,6 +57,8 @@ public sealed class DevbookPaneBrainJournalTests
         harness.WriteNote("journal/2026/12/2026-12-01.md", "# 1\n\n- 00:05 Still up\n");
         var component = OpenJournal(harness);
         component.WaitForAssertion(() => Assert.Equal("Monday 30 November", component.Find("[data-testid='brain-journal-title']").TextContent.Trim()));
+        // The title draws before the first read ends; Tuesday's day in the list draws after it.
+        component.WaitForAssertion(() => component.Find("[data-testid='brain-journal-day-2026-12-01']"));
 
         clock.SetUtcNow(new DateTimeOffset(2026, 12, 1, 0, 6, 0, TimeSpan.Zero));
 
@@ -66,6 +68,25 @@ public sealed class DevbookPaneBrainJournalTests
             Assert.Equal("journal/2026/12/2026-12-01.md", component.Find("[data-testid='brain-journal-path']").TextContent.Trim());
             Assert.StartsWith("Still up", Assert.Single(component.FindAll(".brain-journal__text")).TextContent.Trim(), StringComparison.Ordinal);
             Assert.NotEmpty(component.FindAll("[data-testid='brain-journal-entry']"));
+        });
+    }
+
+    [Fact]
+    public async Task The_day_turns_at_midnight_even_when_midnight_passes_while_the_first_read_still_runs()
+    {
+        HeldJournal? journal = null;
+        await using var harness = Create(out _, out var clock, store => journal = new HeldJournal(store));
+        harness.WriteNote("journal/2026/12/2026-12-01.md", "# 1\n\n- 00:05 Still up\n");
+        var component = OpenJournal(harness);
+        component.WaitForAssertion(() => Assert.Equal("Monday 30 November", component.Find("[data-testid='brain-journal-title']").TextContent.Trim()));
+
+        clock.SetUtcNow(new DateTimeOffset(2026, 12, 1, 0, 6, 0, TimeSpan.Zero));
+        journal!.Release();
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal("Tuesday 1 December", component.Find("[data-testid='brain-journal-title']").TextContent.Trim());
+            Assert.Equal("journal/2026/12/2026-12-01.md", component.Find("[data-testid='brain-journal-path']").TextContent.Trim());
         });
     }
 
@@ -180,7 +201,7 @@ public sealed class DevbookPaneBrainJournalTests
 
     private static DevbookPaneBrainHarness Create(out List<string> captures) => Create(out captures, out _);
 
-    private static DevbookPaneBrainHarness Create(out List<string> captures, out FakeTimeProvider time)
+    private static DevbookPaneBrainHarness Create(out List<string> captures, out FakeTimeProvider time, Func<IBrainJournal, IBrainJournal>? wrap = null)
     {
         var harness = DevbookPaneBrainHarness.Create();
         harness.WriteNote(BrainConventions.FileName, Conventions);
@@ -193,11 +214,12 @@ public sealed class DevbookPaneBrainJournalTests
         captures = sent;
         harness.Context.Services.AddSingleton<TimeProvider>(clock);
         harness.Context.Services.AddSingleton<IBrainJournalSchedule>(new BrainJournalSchedule(store: null));
-        harness.Context.Services.AddSingleton<IBrainJournal>(new BrainJournalStore(harness.Brain, (title, _, _) =>
+        IBrainJournal journal = new BrainJournalStore(harness.Brain, (title, _, _) =>
         {
             sent.Add(title);
             return Task.FromResult<string?>(null);
-        }));
+        });
+        harness.Context.Services.AddSingleton(wrap is null ? journal : wrap(journal));
         return harness;
     }
 
@@ -208,5 +230,43 @@ public sealed class DevbookPaneBrainJournalTests
         component.FindAll(".devbook-stack__nav-item").Single(tab => tab.TextContent.Trim() == "Journal").Click();
         component.WaitForAssertion(() => component.Find("[data-testid='brain-journal']"));
         return component;
+    }
+
+    /// <summary>The real journal, its reads held until <see cref="Release"/>: the
+    /// view's first read is still running when the clock moves.</summary>
+    private sealed class HeldJournal(IBrainJournal inner) : IBrainJournal
+    {
+        private readonly ManualResetEventSlim _released = new();
+
+        public bool Available => inner.Available;
+
+        public event Action? Changed
+        {
+            add => inner.Changed += value;
+            remove => inner.Changed -= value;
+        }
+
+        public void Release() => _released.Set();
+
+        public IReadOnlyList<BrainJournalDay> Days()
+        {
+            _released.Wait(TestContext.Current.CancellationToken);
+            return inner.Days();
+        }
+
+        public (IReadOnlyList<BrainJournalLine> Lines, string? Markdown) ReadDay(DateOnly day)
+        {
+            _released.Wait(TestContext.Current.CancellationToken);
+            return inner.ReadDay(day);
+        }
+
+        public Task<BrainJournalAppend> AppendAsync(BrainJournalEntry entry, CancellationToken cancellationToken = default) =>
+            inner.AppendAsync(entry, cancellationToken);
+
+        public Task<BrainJournalAppend> AppendLinesAsync(DateOnly day, string lines, CancellationToken cancellationToken = default) =>
+            inner.AppendLinesAsync(day, lines, cancellationToken);
+
+        public Task<BrainJournalSend> SendTasksToInboxAsync(DateOnly through, CancellationToken cancellationToken = default) =>
+            inner.SendTasksToInboxAsync(through, cancellationToken);
     }
 }
