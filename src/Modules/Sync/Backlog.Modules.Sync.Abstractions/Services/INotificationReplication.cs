@@ -6,8 +6,8 @@ namespace Backlog.Modules.Sync.Abstractions.Services;
 /// <summary>One notification open on the owner instance, as the exchange needs it to decide
 /// what to push and whether to list the replies.</summary>
 /// <param name="Id">The notification's id.</param>
-/// <param name="IsQuestion">Whether it waits for an answer — replies are listed only while a
-/// question is open.</param>
+/// <param name="IsQuestion">Whether it waits for an answer rather than an acknowledgement; the
+/// replies are listed while either is open.</param>
 public sealed record OpenNotification(Guid Id, bool IsQuestion);
 
 /// <summary>One screenshot a notification opens with, as the owner names it: never its path,
@@ -190,7 +190,8 @@ public interface INotificationReplication
 
     /// <summary>Hands <paramref name="reply"/>, sent from <paramref name="fromDeviceId"/>, to the
     /// owner's one gate: the first valid reply is the answer, every later one is refused with its
-    /// reason.</summary>
+    /// reason. A reply to an alert is its acknowledgement: the first settles it, a later one is
+    /// taken and changes nothing, and one after it closed is refused as closed.</summary>
     Task<NotificationReplyResult> AcceptReplyAsync(
         NotificationReplyPost reply,
         Guid fromDeviceId,

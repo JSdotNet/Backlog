@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using JSdotNet.Domain.Results;
 
-namespace JSdotNet.Domain.Validation;
+namespace JSdotNet.Validation;
 
 /// <summary>
 /// Turns a rule's <see cref="Error"/> into the shapes validation speaks, so a caller sees one

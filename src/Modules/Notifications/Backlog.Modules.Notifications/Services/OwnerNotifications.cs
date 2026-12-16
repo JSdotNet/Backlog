@@ -11,7 +11,8 @@ namespace Backlog.Modules.Notifications.Services;
 /// <para>
 /// One change at a time, under one gate, so two replies racing for the same question are
 /// processed in turn and the first valid one wins; the second meets an Answered question and is
-/// rejected as already answered. The answer is stored before it is handed to the source's handler,
+/// rejected as already answered. A viewer's acknowledgement of an alert passes the same gate: the
+/// first settles it and a later one changes nothing. The answer is stored before it is handed to the source's handler,
 /// so a handler that is not registered yet, or throws, gets it on the next start
 /// (<see cref="AnswerDelivery"/>).
 /// </para>
@@ -164,6 +165,34 @@ internal sealed class OwnerNotifications(
 
     public Task<Result> AcknowledgeAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
         ChangeAsync(notificationId, notification => notification.Acknowledge(Me, time.GetUtcNow()), cancellationToken);
+
+    /// <summary>A viewer's acknowledgement, under the same gate as every reply, so two devices
+    /// racing to dismiss one alert are taken in turn: the first settles it, the second finds it
+    /// Acknowledged and is taken with nothing stored. There is no answer to hand over.</summary>
+    public async Task<Result> AcknowledgeAsync(NotificationReply acknowledgement, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(acknowledgement);
+
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var notification = await repository.GetAsync(acknowledgement.NotificationId, cancellationToken).ConfigureAwait(false);
+            if (notification is null) return Result.Failure(NotificationsErrors.NotFound(acknowledgement.NotificationId));
+
+            var wasOpen = notification.IsOpen;
+            var taken = notification.Acknowledge(acknowledgement, Me, time.GetUtcNow());
+            return taken switch
+            {
+                Ok when wasOpen => await SavedAsync(notification, taken, cancellationToken).ConfigureAwait(false),
+                Ok => taken,
+                Error => taken,
+            };
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
 
     public void Dispose() => _gate.Dispose();
 

@@ -453,6 +453,9 @@ public sealed class NotificationScreenshotTests : IDisposable
 
         public Task<Result> AcknowledgeAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
             Task.FromResult(Result.Success());
+
+        public Task<Result> AcknowledgeAsync(NotificationReply acknowledgement, CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("No reply is listed here.");
     }
 
     private sealed class StateStore : INotificationSyncStateStore

@@ -26,6 +26,10 @@ internal sealed class ScriptedNotificationService
 
     public InboxServiceState State { get; set; } = InboxServiceState.Answering;
 
+    /// <summary>When set, every reply post is refused with this reason, as cloud sync refuses
+    /// one it will never take.</summary>
+    public string? RefuseReplies { get; set; }
+
     public int Pulls { get; private set; }
 
     /// <summary>Every reply post that reached the service, repeats included.</summary>
@@ -63,6 +67,14 @@ internal sealed class ScriptedNotificationService
             if (State == InboxServiceState.Unreachable)
             {
                 throw new HttpRequestException("No such host is known. (sync.test:443)");
+            }
+
+            if (reply is not null && RefuseReplies is { } reason)
+            {
+                return new HttpResponseMessage(HttpStatusCode.BadRequest)
+                {
+                    Content = JsonContent.Create(new { code = "notification.reply_invalid", detail = reason })
+                };
             }
 
             if (reply is not null)
@@ -167,6 +179,14 @@ internal static class TestNotifications
             SettledAt = at,
             Answer = new NotificationAnswer(question.Id, question.Source, replyId, fromDevice, choiceIds, null, at)
         };
+
+    /// <summary>The owner took an acknowledgement of <paramref name="alert"/> from <paramref name="fromDevice"/>.</summary>
+    public static NotificationSnapshot Acknowledged(NotificationSnapshot alert, Guid fromDevice, DateTimeOffset at) =>
+        alert with { State = NotificationState.Acknowledged, SettledAt = at, AcknowledgedFromDeviceId = fromDevice };
+
+    /// <summary>The publisher closed <paramref name="notification"/> for <paramref name="reason"/>.</summary>
+    public static NotificationSnapshot Closed(NotificationSnapshot notification, string reason, DateTimeOffset at) =>
+        notification with { State = NotificationState.Closed, SettledAt = at, CloseReason = reason };
 
     public static NotificationReplyRejection Rejected(Guid replyId, Guid fromDevice, string message, DateTimeOffset at) =>
         new(replyId, fromDevice, NotificationReplyReasons.Invalid, "reply.invalid", message, at);

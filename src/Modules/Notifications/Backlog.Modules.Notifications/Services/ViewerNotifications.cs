@@ -27,4 +27,7 @@ internal sealed class ViewerNotifications : INotifications, INotificationReplies
 
     public Task<Result> AcknowledgeAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Result.Failure(NotificationsErrors.ViewerOnly()));
+
+    public Task<Result> AcknowledgeAsync(NotificationReply acknowledgement, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Result.Failure(NotificationsErrors.ViewerOnly()));
 }

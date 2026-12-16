@@ -1211,6 +1211,62 @@ The Tasks list SHALL offer the Select → new plan action in every rail view, tu
 - **When** the person looks above the list
 - **Then** Select → new plan is offered as it is with Without plan selected
 
+### Requirement: Plan rows and wave cards are picked in Select
+
+```meta
+type: requirement
+related: [.devbook/domain/work/requirements.task.md#requirement-select-starts-a-plan-from-any-rail-view]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.With_Select_off_no_plan_row_or_wave_card_has_a_selection_box, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.Picking_a_plan_row_adds_it_to_the_selection_and_picking_it_again_takes_it_out, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.A_wave_cards_box_picks_its_entry_beside_the_card_button, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.Select_all_ticks_every_plan_row_in_view_and_unticking_clears_them, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.Escape_on_a_plan_rows_box_leaves_Select_and_lets_go_of_the_picked_rows]
+```
+
+While Select is on, each plan row and wave card the filters show SHALL carry a selection box that picks its one entry, with no Shift-range, and Escape SHALL leave Select.
+
+#### Scenario: With Select off no plan row or wave card has a selection box
+
+- **Given** `zero-trust-auth` is selected on the rail and Select is off
+- **When** the person looks at its rows and wave cards
+- **Then** none carries a selection box
+
+#### Scenario: Picking a plan row adds it to the selection and picking it again takes it out
+
+- **Given** `zero-trust-auth` is selected on the rail and Select is on
+- **When** the person ticks a plan row's box twice
+- **Then** the row's entry is in the selection after the first tick and out after the second
+
+#### Scenario: A wave cards box picks its entry beside the card button
+
+- **Given** `zero-trust-auth` opens in waves and Select is on
+- **When** the person ticks a wave card's box
+- **Then** the card's entry is picked without opening it
+
+#### Scenario: Select all ticks every plan row in view and unticking clears them
+
+- **Given** `zero-trust-auth` is selected on the rail with Select on
+- **When** the person ticks Select all
+- **Then** every plan row the filters show is picked
+
+#### Scenario: Escape on a plan rows box leaves Select and lets go of the picked rows
+
+- **Given** two plan rows are picked
+- **When** the person presses Escape on a row's box
+- **Then** Select is off with no row picked
+
+### Requirement: The plan-view selection bar offers its own actions
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.task.md#plans-view, .devbook/domain/work/requirements.task.md#bulk-editing]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.FlatListTests.Delete_closes_the_plan_views_selection_line_and_takes_the_picked_rows]
+```
+
+With selection started from Select → new plan, the selection bar SHALL offer Make a plan, Add to plan, Queue each, Status and Delete over the picked entries.
+
+#### Scenario: Delete closes the plan views selection line and takes the picked rows
+
+- **Given** Select → new plan is on with two rows picked
+- **When** the person presses Delete on the selection bar
+- **Then** both entries are gone and the selection bar closes
+
 ### Requirement: New entry joins the selected plan
 
 ```meta

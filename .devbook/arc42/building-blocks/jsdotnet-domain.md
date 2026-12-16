@@ -36,6 +36,11 @@ return await handler.Handle(command, ct) switch
   `Error.None`.
 - **Entities and rules:** `JSdotNet.Domain.Entities` and `JSdotNet.Domain.Rules`, per
   local ADR 0079, with the package's analyzers `JSDOM001`–`JSDOM003`.
+- **Validation, for the UI and API edge:** `JSdotNet.Validation` surfaces a rule on a form or
+  command as `[Rule<T>]` and maps its `Error` with `ToValidationResult` and
+  `ToValidationProblem`; `JSdotNet.Validation.Blazor` puts that `Error` on the form field
+  whose `[Rule]` names it. Both depend on `JSdotNet.Domain` for the rules they surface, and
+  the domain layer never references them.
 
 ## Integration
 
@@ -87,6 +92,8 @@ branch with.
 | --- | --- | --- |
 | Every module, through `Backlog.SharedKernel` | Project reference | `Result`, `Result<T>`, `Error` and the rule types |
 | The sync service's error answers | `SyncResults`, one switch over the error code, then its `ErrorType` | RFC 9457 Problem Details, inherited ADR 0017 |
+| `Backlog.Modules.Sync.Api` | Project reference to `JSdotNet.Validation` | `ToValidationProblem` for a rule's `Error` |
+| `Backlog.Modules.Work.UI` | Project reference to `JSdotNet.Validation.Blazor` | `[Rule<T>]` on a form field, the save's `Error` on that field |
 
 | The block needs | Mechanism | Contract |
 | --- | --- | --- |

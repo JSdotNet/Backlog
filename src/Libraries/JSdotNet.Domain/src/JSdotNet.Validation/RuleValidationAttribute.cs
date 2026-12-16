@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using JSdotNet.Domain.Results;
 
-namespace JSdotNet.Domain.Validation;
+namespace JSdotNet.Validation;
 
 /// <summary>
 /// A validation attribute that is a named rule: it carries the rule id and fails with the

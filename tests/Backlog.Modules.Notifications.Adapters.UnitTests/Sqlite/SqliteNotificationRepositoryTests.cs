@@ -187,6 +187,22 @@ public sealed class SqliteNotificationRepositoryTests : IDisposable
         Assert.Equal([newer.Id, older.Id], future.Select(n => n.Id));
     }
 
+    /// <summary>The device an alert was acknowledged on is kept with the row, so the push that
+    /// follows tells each viewer whether it was this one (local ADR 0039 §2).</summary>
+    [Fact]
+    public async Task The_device_an_alert_was_acknowledged_on_is_stored_with_it()
+    {
+        var phone = Guid.Parse("9b1c0000-0000-0000-0000-000000000002");
+        var alert = Alert();
+        Assert.IsType<Ok>(alert.Acknowledge(new NotificationReply(Guid.NewGuid(), alert.Id, Owner, phone, [], null, Now), Owner, Now).Value);
+
+        await _repository.SaveAsync(alert, Cancellation);
+        var read = await _repository.GetAsync(alert.Id, Cancellation);
+
+        Assert.Equal(NotificationState.Acknowledged, read!.State);
+        Assert.Equal(phone, read.AcknowledgedFromDeviceId);
+    }
+
     [Fact]
     public async Task An_unknown_id_reads_as_null()
     {

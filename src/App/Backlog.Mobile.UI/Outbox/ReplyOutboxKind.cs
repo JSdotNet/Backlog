@@ -6,7 +6,8 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Mobile.UI.Outbox;
 
 /// <summary>
-/// A reply the person made on the phone to a question a desktop owns, as an outbox entry: the
+/// A reply the person made on the phone to a question a desktop owns — or the acknowledgement of
+/// an alert, a reply with nothing in it (local ADR 0039 §2) — as an outbox entry: the
 /// <see cref="NotificationReplyPost"/> posted to <c>POST /api/sync/notifications/replies</c>
 /// (local ADR 0039, <c>.devbook/domain/notifications/domain.md#reply</c>).
 /// <para>
