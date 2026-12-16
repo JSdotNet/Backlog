@@ -65,7 +65,8 @@ public static class McpScopes
 
     /// <summary>The <c>delivery.sequencer@1</c> tools — <c>get_configuration</c>, <c>next_step</c>,
     /// <c>complete_step</c>, <c>wait_gate</c> and <c>decide_gate</c> (local ADR 0081 §4) — and
-    /// <c>list_held_gates</c> (local ADR 0080 §3), on the Backlog delivery grant alone.
+    /// <c>list_held_gates</c> (the Factory module's <c>FactorySequencing.ListHeldGatesAsync</c>), on
+    /// the Backlog delivery grant alone.
     /// <c>start_run</c> sits under <see cref="RunsWrite"/>.</summary>
     public const string FactorySequence = "factory:sequence";
 
