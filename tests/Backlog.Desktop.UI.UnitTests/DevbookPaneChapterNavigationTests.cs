@@ -640,10 +640,19 @@ public sealed class DevbookPaneChapterNavigationTests : IDisposable
     private static IElement MenuSeparator(IRenderedComponent<DevbookPane> component) =>
         component.Find("[data-testid='devbook-menu-split-handle']");
 
-    private static Task ClickMenuItemAsync(IRenderedComponent<DevbookPane> component, string label) =>
-        component.InvokeAsync(() => component.FindAll(".devbook-menu__item")
+    /// <summary>Presses the menu item labelled <paramref name="label"/> once the menu
+    /// has drawn it. The menu column shows while its chapters are still loading, so
+    /// a column on screen does not yet mean the item is.</summary>
+    private static Task ClickMenuItemAsync(IRenderedComponent<DevbookPane> component, string label)
+    {
+        component.WaitForAssertion(() => Assert.Contains(
+            component.FindAll(".devbook-menu__item .devbook-menu__label"),
+            item => string.Equals(item.TextContent.Trim(), label, StringComparison.Ordinal)));
+
+        return component.InvokeAsync(() => component.FindAll(".devbook-menu__item")
             .Single(item => string.Equals(item.QuerySelector(".devbook-menu__label")?.TextContent.Trim(), label, StringComparison.Ordinal))
             .Click());
+    }
 
     /// <summary>The Domain chapter the pane has open, as the document path the
     /// requests name it by: <c>.domain/</c> and the menu path the view was handed.</summary>
