@@ -47,6 +47,11 @@ return await handler.Handle(command, ct) switch
   ([§4](../adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md#4-a-rule-is-proved-by-a-knockout-test)).
   An invariant a knockout has nothing to switch off is marked `Enforced at: structure` instead
   ([§6](../adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md#6-invariant-chapters-name-their-rule)).
+- **Validation, for the UI and API edge:** `JSdotNet.Validation` surfaces a rule on a form or
+  command as `[Rule<T>]` and maps its `Error` with `ToValidationResult` and
+  `ToValidationProblem`; `JSdotNet.Validation.Blazor` puts that `Error` on the form field
+  whose `[Rule]` names it. Both depend on `JSdotNet.Domain` for the rules they surface, and
+  the domain layer never references them.
 
 ## Integration
 
@@ -99,6 +104,8 @@ branch with.
 | --- | --- | --- |
 | Every module, through `Backlog.SharedKernel` | Project reference | `Result`, `Result<T>`, `Error` and the rule types |
 | The sync service's error answers | `SyncResults`, one switch over the error code, then its `ErrorType` | RFC 9457 Problem Details, inherited ADR 0017 |
+| `Backlog.Modules.Sync.Api` | Project reference to `JSdotNet.Validation` | `ToValidationProblem` for a rule's `Error` |
+| `Backlog.Modules.Work.UI` | Project reference to `JSdotNet.Validation.Blazor` | `[Rule<T>]` on a form field, the save's `Error` on that field |
 
 | The block needs | Mechanism | Contract |
 | --- | --- | --- |

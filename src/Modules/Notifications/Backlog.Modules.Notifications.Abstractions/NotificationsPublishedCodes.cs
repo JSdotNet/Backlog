@@ -78,6 +78,7 @@ public static class NotificationsPublishedCodes
                 Says(message, NotificationsErrors.AlertWithAnswerSpecMessage) ? AlertWithAnswerSpec : QuestionIncomplete,
             NotificationRuleIds.KindAndSeverityAreKnown =>
                 Says(message, NotificationsErrors.UnknownKindMessage) ? UnknownKind : UnknownSeverity,
+            NotificationRuleIds.AcknowledgementSettlesOnlyAnOpenAlert when Says(message, NotificationsErrors.AlertClosedMessage) => ReplyClosed,
             NotificationRuleIds.StateMovesOnceFromOpen or NotificationRuleIds.AcknowledgementSettlesOnlyAnOpenAlert =>
                 Says(message, NotificationsErrors.AlertIsAcknowledgedMessage) || Says(message, NotificationsErrors.QuestionIsAnsweredMessage)
                     ? WrongKind

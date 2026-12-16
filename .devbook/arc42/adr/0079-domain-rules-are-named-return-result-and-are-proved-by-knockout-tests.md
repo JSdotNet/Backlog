@@ -57,8 +57,12 @@ other repository could reuse them.
 | --- | --- |
 | `JSdotNet.Domain` | `Result`, `Ok`, `Error`, `Result<T>`; `Entity<TId>`, `AggregateRoot<TId>` with Id, Version and domain events; `IEntity<TId>`, `IAggregateRoot`; the named `Guard<T>` and `Effect` rules. Under `analyzers/dotnet/cs` it also carries the Roslyn rules `JSDOM001`–`JSDOM003` over rule ids and their use, built from the unpackable `JSdotNet.Domain.Analyzers` project, and the `RuleCatalog` source generator from `JSdotNet.Domain.Generators` |
 | `JSdotNet.Domain.Testing` | `[ProofFact]`, the knockout scope and the verdicts |
-| `JSdotNet.Domain.Validation` | `[Rule<T>]` and the mapping from a rule violation to a validation result |
-| `JSdotNet.Domain.Validation.Blazor` | The bridge from a violation to a Blazor form's field messages |
+| `JSdotNet.Validation` | `[Rule<T>]` and the mapping from a rule violation to a validation result, for the UI and API edge |
+| `JSdotNet.Validation.Blazor` | The bridge from a violation to a Blazor form's field messages |
+
+The validation packages carry no `Domain` in their name: they serve the UI and API edge, not the
+domain layer, and depend on `JSdotNet.Domain` for the rules they surface. They incubate in the
+same folder.
 
 Moving the folder to `JSdotNet/app-defaults`, publishing it to nuget.org and updating the
 app-defaults guidance is a follow-up plan, outside `proven-domain-rules`.
@@ -183,6 +187,7 @@ is implemented; so does every open invariant elsewhere.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-15 | Amended in place: §1's validation packages are `JSdotNet.Validation` and `JSdotNet.Validation.Blazor`, renamed from `JSdotNet.Domain.Validation` and `JSdotNet.Domain.Validation.Blazor`, for the UI and API edge. | Entry `rename-validation` of plan `jsdotnet-validation-rename`: the packages serve the edge, not the domain layer, and take that name before the family moves to `JSdotNet/app-defaults`. |
 | 2026-12-15 | Consequences: an `Effect` knockout counts its evaluations, so the open limit goes; no invariant is left unmarked and the metadata check's baseline is gone. | Entry 35 of plan `proven-domain-rules` (#2569) made an effect proof able to reach MISWIRED; entry `rule-unmarked-invariants` ruled the last fourteen invariants or marked them structure. |
 | 2026-12-15 | §3: the rule id is a violation's code inside a domain, and each published edge translates it to the code it already publishes. | Decision entry 30 of plan `proven-domain-rules`: no client-visible code changes; entry 33 brings the code level with it. |
 | 2026-12-15 | §6 and Consequences: a third state, `Enforced at: structure`, beside a rule and `open`; §6 names devbook contract 41 for `rule`. The 42 invariants a knockout has nothing to switch off are re-marked. | Decision entry 31 of plan `proven-domain-rules`; entry 34 makes `check-metadata.mjs` enforce rule, open or structure. |

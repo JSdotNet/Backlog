@@ -28,6 +28,10 @@ public static class NotificationsErrors
     /// apart from <see cref="UnknownSeverity"/>'s.</summary>
     internal const string UnknownKindMessage = "A notification is an alert or a question.";
 
+    /// <summary>The message <see cref="ReplyClosed(NotificationKind)"/> refuses an alert's
+    /// acknowledgement with, which the mapping publishes as <c>reply.closed</c>.</summary>
+    internal const string AlertClosedMessage = "The alert was closed, so it takes no acknowledgement.";
+
     /// <summary>The messages <see cref="WrongKind"/> refuses with, which the mapping tells apart
     /// from <see cref="AlreadySettled"/>'s.</summary>
     internal const string AlertIsAcknowledgedMessage = "An alert is acknowledged, not answered.";
@@ -150,6 +154,15 @@ public static class NotificationsErrors
 
     public static Error ReplyClosed() =>
         Error.Conflict(NotificationRuleIds.ClosedQuestionTakesNoReply, "The question was closed, so it takes no answer.");
+
+    /// <summary>A reply that reached a closed notification, worded for the kind it reached: a
+    /// question's refused by <see cref="NotificationRuleIds.ClosedQuestionTakesNoReply"/>, an
+    /// alert's acknowledgement by <see cref="NotificationRuleIds.AcknowledgementSettlesOnlyAnOpenAlert"/>.
+    /// Both are published as <c>reply.closed</c>.</summary>
+    public static Error ReplyClosed(NotificationKind kind) =>
+        kind == NotificationKind.Alert
+            ? Error.Conflict(NotificationRuleIds.AcknowledgementSettlesOnlyAnOpenAlert, AlertClosedMessage)
+            : ReplyClosed();
 
     public static Error ReplyOwnerOnly() =>
         Error.Conflict(NotificationRuleIds.OwnerOnlyQuestionTakesOwnersReply, "This question is answered only on the desktop that asked it.");

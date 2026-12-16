@@ -1,9 +1,9 @@
 using System.ComponentModel.DataAnnotations;
-using JSdotNet.Domain.Validation.UnitTests.Sample;
+using JSdotNet.Validation.UnitTests.Sample;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace JSdotNet.Domain.Validation.UnitTests;
+namespace JSdotNet.Validation.UnitTests;
 
 /// <summary>
 /// <see cref="RuleAttribute{TAdapter}"/> and <see cref="AsyncRuleValidationAttribute"/> on a

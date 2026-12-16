@@ -88,6 +88,37 @@ public sealed class NotificationSyncReplicationTests
         Assert.Equal((reason, code, message), (result.Refusal!.Reason, result.Refusal.Code, result.Refusal.Message));
     }
 
+    /// <summary>A reply to an alert is an acknowledgement (local ADR 0039 §2): it goes to the
+    /// owner's acknowledgement, never to the answer gate, and is taken as accepted.</summary>
+    [Fact]
+    public async Task A_reply_to_an_alert_is_handed_to_the_owner_as_an_acknowledgement_and_accepted()
+    {
+        var alert = Alert(Guid.CreateVersion7());
+        var replies = new Replies();
+        var replication = new NotificationReplication(new Snapshots(alert), replies);
+        var post = new NotificationReplyPost(Guid.CreateVersion7(), alert.Id, Owner, [], null, Noon);
+
+        var result = await replication.AcceptReplyAsync(post, Phone, Cancellation);
+
+        Assert.Equal(NotificationReplyOutcome.Accepted, result.Outcome);
+        Assert.Empty(replies.Handed);
+        Assert.Equal((post.Id, Phone), Assert.Single(replies.Acknowledged));
+    }
+
+    [Fact]
+    public async Task An_acknowledgement_after_the_alert_closed_reaches_the_exchange_as_closed()
+    {
+        var alert = Alert(Guid.CreateVersion7());
+        var replies = new Replies { Acknowledgement = NotificationsErrors.ReplyClosed(NotificationKind.Alert) };
+        var replication = new NotificationReplication(new Snapshots(alert), replies);
+
+        var result = await replication.AcceptReplyAsync(new NotificationReplyPost(Guid.CreateVersion7(), alert.Id, Owner, [], null, Noon), Phone, Cancellation);
+
+        Assert.Equal(NotificationReplyOutcome.Refused, result.Outcome);
+        Assert.Equal(NotificationReplyReasons.Closed, result.Refusal!.Reason);
+        Assert.Equal("reply.closed", result.Refusal.Code);
+    }
+
     [Fact]
     public async Task A_head_without_the_owner_s_notifications_keeps_no_notification_owned_elsewhere()
     {
@@ -234,5 +265,15 @@ public sealed class NotificationSyncReplicationTests
 
         public Task<Result> AcknowledgeAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
+
+        public Error? Acknowledgement { get; init; }
+
+        public List<(Guid Id, Guid DeviceId)> Acknowledged { get; } = [];
+
+        public Task<Result> AcknowledgeAsync(NotificationReply acknowledgement, CancellationToken cancellationToken = default)
+        {
+            Acknowledged.Add((acknowledgement.Id, acknowledgement.FromDeviceId));
+            return Task.FromResult(Acknowledgement is { } refusal ? Result.Failure(refusal) : Result.Success());
+        }
     }
 }

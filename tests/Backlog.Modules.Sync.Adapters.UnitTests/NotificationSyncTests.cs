@@ -224,20 +224,67 @@ public sealed class NotificationSyncTests
         Assert.Empty(fixture.Handler.Requests);
     }
 
+    /// <summary>An open alert is pushed once, and while it is open the replies are listed, since
+    /// a viewer's acknowledgement of it is a reply (local ADR 0039 §2).</summary>
     [Fact]
-    public async Task An_open_alert_is_pushed_once_and_the_replies_are_never_listed()
+    public async Task An_open_alert_is_pushed_once_and_the_replies_are_listed_for_its_acknowledgement()
     {
         using var fixture = Fixture.Create(syncOn: true, notificationsOn: true, paired: true);
-        fixture.Replication.Open.Add(Question(Guid.CreateVersion7()) with { Kind = NotificationKind.Alert, AnswerSpec = null });
+        fixture.Replication.Open.Add(Alert(Guid.CreateVersion7()));
 
         var first = await fixture.Session().SyncAsync(Cancellation);
         var second = await fixture.Session().SyncAsync(Cancellation);
 
         var summary = Assert.IsType<Ok<NotificationSyncSummary>>(first.Value).Value;
         Assert.Equal(1, summary.Pushed);
+        Assert.True(summary.PolledReplies);
         Assert.Equal(0, Assert.IsType<Ok<NotificationSyncSummary>>(second.Value).Value.Pushed);
-        Assert.All(fixture.Handler.Requests, request => Assert.Equal(HttpMethod.Post, request.Method));
-        Assert.Single(fixture.Handler.Requests);
+        Assert.Single(fixture.Handler.Requests, request => request.Method == HttpMethod.Post);
+        Assert.Equal(2, fixture.ReplyListings);
+    }
+
+    /// <summary><c>requirements.md</c> — "A viewer acknowledges an alert through its owner",
+    /// scenario "Dismissing an alert on the phone": with only an alert open, the owner lists the
+    /// phone's acknowledgement, hands it to its gate and pushes the alert again.</summary>
+    [Fact]
+    public async Task An_acknowledgement_from_the_phone_is_taken_while_only_an_alert_is_open()
+    {
+        var alert = Alert(Guid.CreateVersion7());
+        var acknowledgement = AcknowledgementFrom(Phone, alert, 1);
+
+        using var fixture = Fixture.Create(syncOn: true, notificationsOn: true, paired: true, replies: [acknowledgement]);
+        fixture.Replication.Open.Add(alert);
+
+        var synced = await fixture.Session(devices: new StandingDevices { [Phone] = DeviceStanding.Paired }).SyncAsync(Cancellation);
+
+        var summary = Assert.IsType<Ok<NotificationSyncSummary>>(synced.Value).Value;
+        Assert.True(summary.PolledReplies);
+        Assert.Equal(1, summary.Accepted);
+        var taken = Assert.Single(fixture.Replies.Acknowledged);
+        Assert.Equal((acknowledgement.Reply.Id, Phone), (taken.Id, taken.FromDeviceId));
+        Assert.Empty(fixture.Replies.Accepted);
+        Assert.Contains(fixture.Handler.Requests, request =>
+            request.Method == HttpMethod.Delete && request.Path == SyncRoutes.NotificationReplyFor(acknowledgement.Reply.Id));
+    }
+
+    /// <summary>Scenario "The owner is offline": the acknowledgement waits at the sync service
+    /// while the owner is not running, and the owner's first exchange on waking takes it.</summary>
+    [Fact]
+    public async Task The_owner_is_offline_and_takes_the_acknowledgement_when_it_wakes()
+    {
+        var alert = Alert(Guid.CreateVersion7());
+        var acknowledgement = AcknowledgementFrom(Phone, alert, 1);
+
+        // The loop stays off, so the clock moves no cycle of its own: the owner is asleep.
+        using var fixture = Fixture.Create(syncOn: true, notificationsOn: false, paired: true, listings: [[], [acknowledgement]]);
+        fixture.Replication.Open.Add(alert);
+        await fixture.Session().SyncAsync(Cancellation);
+
+        fixture.Clock.Advance(TimeSpan.FromHours(8));
+        var woke = await fixture.Session(devices: new StandingDevices { [Phone] = DeviceStanding.Paired }).SyncAsync(Cancellation);
+
+        Assert.Equal(1, Assert.IsType<Ok<NotificationSyncSummary>>(woke.Value).Value.Accepted);
+        Assert.Equal(acknowledgement.Reply.Id, Assert.Single(fixture.Replies.Acknowledged).Id);
     }
 
     /// <summary>The cycle that pushes the last question as settled lists the replies once more,
@@ -281,12 +328,24 @@ public sealed class NotificationSyncTests
         Assert.True(fixture.State.Current.Tracked[question.Id].PushedAt > first);
     }
 
+    /// <summary>The weekly refresh keeps the replica copy of an open notification the ten-minute
+    /// presence refresh passes over — one the last push left out.</summary>
     [Fact]
     public async Task An_open_notification_is_pushed_again_a_week_later_to_keep_its_replica_copy()
     {
         // The loop stays off, so advancing the clock runs no cycle of its own beside these.
         using var fixture = Fixture.Create(syncOn: true, notificationsOn: false, paired: true);
-        fixture.Replication.Open.Add(Question(Guid.CreateVersion7()) with { Kind = NotificationKind.Alert, AnswerSpec = null });
+        var alert = Alert(Guid.CreateVersion7());
+        fixture.Replication.Open.Add(alert);
+        fixture.State.Save(NotificationSyncState.Nowhere with
+        {
+            OwnerId = Paired.OwnerId,
+            DeviceId = Paired.DeviceId,
+            Tracked = new Dictionary<Guid, TrackedNotification>
+            {
+                [alert.Id] = new(NotificationStates.Open, Dirty: false, [], PushedAt: Noon, Withheld: true),
+            },
+        });
 
         await fixture.Session().SyncAsync(Cancellation);
         fixture.Clock.Advance(TimeSpan.FromDays(6));
@@ -298,15 +357,16 @@ public sealed class NotificationSyncTests
         Assert.Equal(1, Assert.IsType<Ok<NotificationSyncSummary>>(pastIt.Value).Value.Pushed);
     }
 
-    /// <summary>An open question is pushed again every ten minutes, so a phone reading its
-    /// stamp can say whether this desktop is running ("delivers on wake"); an open alert waits
-    /// for the weekly refresh. Every push names the desktop by the name it paired under.</summary>
+    /// <summary>An open notification — a question or an alert — is pushed again every ten
+    /// minutes, so a phone reading its stamp can say whether this desktop is running ("delivers
+    /// on wake") for an answer and an acknowledgement alike. Every push names the desktop by the
+    /// name it paired under.</summary>
     [Fact]
-    public async Task An_open_question_is_pushed_again_ten_minutes_later_to_say_the_desktop_is_running()
+    public async Task An_open_notification_is_pushed_again_ten_minutes_later_to_say_the_desktop_is_running()
     {
         using var fixture = Fixture.Create(syncOn: true, notificationsOn: false, paired: true);
         fixture.Replication.Open.Add(Question(Guid.CreateVersion7()));
-        fixture.Replication.Open.Add(Question(Guid.CreateVersion7()) with { Kind = NotificationKind.Alert, AnswerSpec = null });
+        fixture.Replication.Open.Add(Alert(Guid.CreateVersion7()));
 
         await fixture.Session().SyncAsync(Cancellation);
         fixture.Clock.Advance(NotificationSyncSession.PresenceRefresh - TimeSpan.FromMinutes(1));
@@ -315,7 +375,7 @@ public sealed class NotificationSyncTests
         var past = await fixture.Session().SyncAsync(Cancellation);
 
         Assert.Equal(0, Assert.IsType<Ok<NotificationSyncSummary>>(within.Value).Value.Pushed);
-        Assert.Equal(1, Assert.IsType<Ok<NotificationSyncSummary>>(past.Value).Value.Pushed);
+        Assert.Equal(2, Assert.IsType<Ok<NotificationSyncSummary>>(past.Value).Value.Pushed);
         Assert.True(NotificationSyncSession.PresenceWindow > NotificationSyncSession.PresenceRefresh + NotificationSyncWorker.CyclePeriod);
         Assert.Contains("\"ownerName\":\"Workshop PC\"", fixture.PushedBodies.Last(), StringComparison.Ordinal);
     }
@@ -576,6 +636,13 @@ public sealed class NotificationSyncTests
             device,
             serverTimestamp);
 
+    private static NotificationReplyRecord AcknowledgementFrom(Guid device, NotificationSnapshot alert, long serverTimestamp) =>
+        new(
+            new NotificationReplyPost(Guid.CreateVersion7(), alert.Id, Instance, [], null, Noon),
+            Paired.OwnerId,
+            device,
+            serverTimestamp);
+
     private static string? PushedStateOf(string body, Guid id) =>
         JsonElement.Parse(body).GetProperty("notifications").EnumerateArray()
             .Where(change => change.GetProperty("id").GetGuid() == id)
@@ -682,6 +749,9 @@ public sealed class NotificationSyncTests
             CloseReason: null,
             Answer: null);
 
+    private static NotificationSnapshot Alert(Guid id) =>
+        Question(id) with { Kind = NotificationKind.Alert, AnswerSpec = null, Subject = null };
+
     private sealed class FakeReplication : INotificationSnapshots
     {
         public List<NotificationSnapshot> Open { get; } = [];
@@ -708,6 +778,14 @@ public sealed class NotificationSyncTests
 
         public Task<Result> AcknowledgeAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
             Task.FromResult(Result.Success());
+
+        public List<NotificationReply> Acknowledged { get; } = [];
+
+        public Task<Result> AcknowledgeAsync(NotificationReply acknowledgement, CancellationToken cancellationToken = default)
+        {
+            Acknowledged.Add(acknowledgement);
+            return Task.FromResult(Result.Success());
+        }
     }
 
     private sealed class StandingDevices : IPairedDevices

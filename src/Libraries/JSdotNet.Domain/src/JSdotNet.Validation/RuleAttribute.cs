@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using JSdotNet.Domain.Results;
 using JSdotNet.Domain.Rules;
 
-namespace JSdotNet.Domain.Validation;
+namespace JSdotNet.Validation;
 
 /// <summary>
 /// Puts a guard on a form or command member: the <typeparamref name="TAdapter"/> maps the

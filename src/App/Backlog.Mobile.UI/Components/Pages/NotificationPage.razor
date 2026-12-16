@@ -10,7 +10,8 @@
 @*
     One notification, opened from its title on the pager's card or from its Android
     push: the same card with its Markdown body drawn through MarkdownView, Mermaid
-    fences included, and the answer controls for a question this phone may answer.
+    fences included, and the answer controls for a question this phone may answer, or
+    Dismiss for an open alert.
     It shows any notification, settled ones included, so where a reply stands can
     still be read here once the pager has moved on. Pulled on open, on resume, and
     every 30 seconds while a reply made here waits for its owner, as the
@@ -37,6 +38,7 @@
     <PhoneNotificationCard Notification="item"
                            Busy="_replying"
                            OnReply="ReplyAsync"
+                           OnDismiss="DismissAsync"
                            OnRetry="RetryAsync" />
 }
 else if (_pulled)
@@ -110,13 +112,18 @@ else
         }
     }
 
-    private async Task ReplyAsync(NotificationAnswerPick pick)
+    private Task ReplyAsync(NotificationAnswerPick pick) =>
+        KeepAsync(() => Notifications.ReplyAsync(Id, pick.ChoiceIds, pick.Text, pick.Note));
+
+    private Task DismissAsync() => KeepAsync(() => Notifications.AcknowledgeAsync(Id));
+
+    private async Task KeepAsync(Func<Task<NotificationReplyPost?>> send)
     {
         _replying = true;
 
         try
         {
-            await Notifications.ReplyAsync(Id, pick.ChoiceIds, pick.Text, pick.Note);
+            await send();
             _replyError = null;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

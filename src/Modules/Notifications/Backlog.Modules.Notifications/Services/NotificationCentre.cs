@@ -111,5 +111,6 @@ internal sealed class NotificationCentre : INotificationCentre, IDisposable
         n.Answer,
         n.Origin,
         n.Actions,
-        n.Images.Count == 0 ? null : n.Images);
+        n.Images.Count == 0 ? null : n.Images,
+        n.AcknowledgedFromDeviceId);
 }
