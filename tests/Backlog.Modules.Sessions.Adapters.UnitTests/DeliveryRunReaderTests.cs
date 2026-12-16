@@ -767,6 +767,8 @@ public sealed class DeliveryRunReaderTests : IDisposable
 
         try
         {
+            ListingDenial.SkipUnlessItHolds(locked);
+
             var catalog = await ReadAsync();
 
             Assert.Equal(["orch-dashboard"], catalog.Unreadable);

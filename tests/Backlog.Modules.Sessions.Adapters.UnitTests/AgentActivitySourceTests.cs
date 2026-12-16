@@ -491,6 +491,8 @@ public sealed class AgentActivitySourceTests : IDisposable
 
         try
         {
+            ListingDenial.SkipUnlessItHolds(projects);
+
             var log = await ReadAsync();
 
             Assert.Equal(["Claude"], log.Unreadable);
@@ -1204,6 +1206,8 @@ public sealed class AgentActivitySourceTests : IDisposable
 
         try
         {
+            ListingDenial.SkipUnlessItHolds(folder);
+
             var log = await ReadAsync();
 
             Assert.Equal("visible", Assert.Single(log.Subagents).Id);
