@@ -93,9 +93,10 @@ journey is one end-to-end walk through the product: a `##` chapter typed
 Given/When/Then steps. A requirement's case points at the part that proves it, so
 one journey proves the requirements of as many features as it walks through, and a
 feature or requirement points at a journey through `related` like at any other
-chapter. A journey sits in the context of the requirements it proves; one that
-crosses contexts sits in the context holding most of them, and on a tie in any of
-them. The check warns on a journey placed elsewhere. Its shape, setup fields, and
+chapter. A journey sits in the context of the requirements it proves, and a part
+proves cases in that context only: a case another context promises is proved at
+`seam` there, or by a journey of its own. The check reports a `Proved by:` into
+another context's journey. Its shape, setup fields, and
 fields are `devbook-chapter-metadata.md`'s under "Journeys". Its runs sit beside
 the file, in `scenarios/<journey>/`; profiles and data sets live in
 `.devbook/scenarios/`, which holds no journey.
@@ -472,8 +473,11 @@ Adding a context or a file needs no declaration anywhere; just regenerate
     step that joins two clauses with a semicolon or a comma and a conjunction.
   - A case a journey proves holds one line instead of its own steps:
     `Proved by: <scenarios file>#<part>`, written from the requirement's folder
-    — `scenarios.md#<part>` in its own context, `../<context>/scenarios.md#<part>`
-    in another — or as a repository path. Behaviour is written once, in the
+    — `scenarios.md#<part>` — or as a repository path. Only the requirement's
+    happy path is such a case; its edge cases stay inline, proved at `seam`. A
+    part proves cases in its own bounded context only: a pointer into another
+    context's journey is a warning below `policy["testing.level"]` 2 and an
+    error from it. Behaviour is written once, in the
     journey: a case with a `Proved by:` line and its own Given/When/Then is an
     error, and so is a pointer that names a journey rather than one of its
     parts. One case points at one part; one part may prove several
@@ -485,9 +489,10 @@ Adding a context or a file needs no declaration anywhere; just regenerate
     implements the journey, and its `demo` walkthroughs from the walkthroughs
     linked to the part, so neither is written by hand. A part no case points
     at is reported as unclaimed. Inline Given/When/Then stays valid for a
-    requirement with no journey yet; in a context that already has a journey,
-    the check lists each inline case at `info` as a candidate to move into a
-    part, never as a warning.
+    requirement with no journey yet, and for every edge case. In a context that
+    already has a journey, the check lists a requirement none of whose cases
+    points at a part once, at `info`, at its first case: its happy path is a
+    candidate to move into a part, never a warning.
   - `tests` on a requirement chapter are `seam`, `integration`, or `e2e`; one
     with a `Proved by:` case also carries the derived `e2e` entry, so a missing
     spec for its journey is reported against the requirement.

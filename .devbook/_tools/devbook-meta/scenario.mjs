@@ -1,10 +1,9 @@
 // scenario.mjs — the corpus-wide rules of journeys, which no single document
 // can check on its own: the setup fields resolved against the chapters and the
 // profile file, `scenario:` image references, the `Proved by:` pointers from
-// requirement cases, the parts nothing points at, the journey that sits
-// outside the context of the requirements it proves, the inline cases a
-// context with journeys could move into one, and the `e2e` test entry each
-// pointer derives.
+// requirement cases, the parts nothing points at, the pointer into another
+// bounded context's journey, the requirement whose happy path a context with
+// journeys could move into one, and the `e2e` test entry each pointer derives.
 //
 // A journey is a `##` chapter typed `scenario` in a scenarios file —
 // `scenarios.md`, `scenarios.<name>.md`, or `scenarios.<name>.<page>.md` in a
@@ -22,6 +21,7 @@
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import {
+    DEFAULT_TESTING_LEVEL,
     DEVBOOK_PREFIX,
     folderKindForPath,
     isScenariosFile,
@@ -38,6 +38,10 @@ import { resolveInside } from "./paths.mjs";
 export const SCENARIO_PROFILES = ".devbook/scenarios/profiles.json";
 
 const DOMAIN_ROOT = `${DEVBOOK_PREFIX}domain`;
+
+// `policy["testing.level"]` from which a cross-context `Proved by:` fails the
+// check, as every other proof finding does: `traceable`.
+const TRACEABLE = 2;
 
 // The chapter kinds each referencing setup field must resolve to.
 const ACTOR_KINDS = ["user", "organisation", "technical"];
@@ -59,7 +63,7 @@ const SPEC_SKIP_DIRS = new Set(["node_modules", "bin", "obj", "dist", "build", "
  * The journeys of one scenarios file, from the chapters the graph build read:
  * each `##` typed `scenario` with the `###` parts under it and the `shot:`
  * labels inside it. A journey is `{ id, path, anchor, title, meta, parts,
- * labels, provedBy, contexts }`, a part `[anchor, title]` in `parts`.
+ * labels, provedBy }`, a part `[anchor, title]` in `parts`.
  */
 function journeysOf(doc) {
     const journeys = [];
@@ -81,7 +85,6 @@ function journeysOf(doc) {
                       partLines: [],
                       labels: [],
                       provedBy: new Map(),
-                      contexts: new Map(),
                   };
             if (journeys.length) journeys[journeys.length - 1].end = Math.min(journeys[journeys.length - 1].end, chapter.line);
             if (journey) journeys.push(journey);
@@ -117,6 +120,7 @@ function journeysOf(doc) {
 export async function scenarioProblems(repoRoot, docs, nodes) {
     const problems = [];
     const report = (severity, at, message) => problems.push({ severity, path: at, message: `${at} ${message}` });
+    const proofSeverity = (await testingLevelOf(repoRoot)) >= TRACEABLE ? "error" : "warning";
 
     // ── The register: every journey, grouped by its scenarios file ─────────
     const files = new Map();
@@ -235,11 +239,17 @@ export async function scenarioProblems(repoRoot, docs, nodes) {
                     continue;
                 }
                 claimed.add(`${journey.id}#${part}`);
+                // A part proves cases in its own bounded context only: a case
+                // another context promises is proved at `seam` there, or by a
+                // journey of its own context.
                 const requirementContext = contextRoot(doc.relPath);
-                if (requirementContext) {
-                    const proven = journey.contexts.get(requirementContext) ?? new Set();
-                    proven.add(scenarioCase.requirement);
-                    journey.contexts.set(requirementContext, proven);
+                const journeyContext = contextRoot(journey.path);
+                if (requirementContext && journeyContext && requirementContext !== journeyContext) {
+                    problems.push({
+                        severity: proofSeverity,
+                        path: doc.relPath,
+                        message: `${at} points into ${journeyContext} with \`Proved by: ${pointer.target}\` — a part proves cases in its own bounded context only; prove this case at \`seam\` in ${requirementContext}, or by a part of a journey there.`,
+                    });
                 }
                 // The case by its own name, without the `Scenario:` keyword.
                 const caseName = scenarioCase.heading.replace(/^\s*Scenario:\s*/i, "");
@@ -259,38 +269,31 @@ export async function scenarioProblems(repoRoot, docs, nodes) {
             }
         }
     }
-    // An inline case in a context that already writes journeys is a candidate
-    // to move into one. Informational: inline stays valid, so this never adds
-    // to a corpus's warnings.
+    // Only a requirement's happy path moves into a journey; its edge cases stay
+    // inline, proved at `seam`. So a requirement none of whose cases points at
+    // a part, in a context that already writes journeys, is listed once, at its
+    // first case — the happy path by convention. Informational: inline stays
+    // valid, so this never adds to a corpus's warnings.
     const journeyContexts = new Set(journeys.map((journey) => contextRoot(journey.path)).filter(Boolean));
     for (const doc of docs) {
         const context = contextRoot(doc.relPath);
         if (!context || !journeyContexts.has(context)) continue;
+        const byRequirement = new Map();
         for (const scenarioCase of provedByCases(doc.relPath, doc.raw)) {
-            if (!scenarioCase.gwt || scenarioCase.pointers.length) continue;
+            const list = byRequirement.get(scenarioCase.requirement) ?? [];
+            list.push(scenarioCase);
+            byRequirement.set(scenarioCase.requirement, list);
+        }
+        for (const cases of byRequirement.values()) {
+            if (cases.some((scenarioCase) => scenarioCase.pointers.length)) continue;
+            const first = cases[0];
+            if (!first?.gwt) continue;
             problems.push({
                 severity: "info",
                 path: doc.relPath,
-                message: `${doc.relPath}:${scenarioCase.line} \`#### ${scenarioCase.heading}\` is written inline, and ${context} has journeys — a candidate to move into a part and point at with \`Proved by:\`.`,
+                message: `${doc.relPath}:${first.line} \`#### ${first.heading}\` is written inline, and ${context} has journeys — if it is the requirement's happy path, a candidate to move into a part and point at with \`Proved by:\`; its edge cases stay inline.`,
             });
         }
-    }
-
-    // A journey lives in the context of the requirements it proves; one across
-    // contexts in the context holding most of them, a tie in any of those.
-    for (const journey of journeys) {
-        if (!journey.contexts.size) continue;
-        const counts = [...journey.contexts].map(([context, proven]) => [context, proven.size]);
-        const most = Math.max(...counts.map(([, count]) => count));
-        const home = contextRoot(journey.path);
-        if ((journey.contexts.get(home)?.size ?? 0) === most) continue;
-        const total = counts.reduce((sum, [, count]) => sum + count, 0);
-        const leaders = counts.filter(([, count]) => count === most).map(([context]) => context).sort();
-        report(
-            "warning",
-            journey.path,
-            `journey "#${journey.anchor}" sits in ${home}, but ${most} of the ${total} requirements it proves are in ${leaders.join(" or ")} — a journey lives in the context holding most of the requirements it proves; move it to a scenarios file there.`
-        );
     }
 
     for (const journey of journeys) {
@@ -350,8 +353,26 @@ function asList(value) {
     return Array.isArray(value) ? value : [value];
 }
 
-/** The bounded context folder a domain path sits in, or null at the folder root. */
+/**
+ * The repository's `policy["testing.level"]`, read from the committed
+ * `.devbook/config.json`: the one reader the graph build and this pass share.
+ * No overlay may set it, so the committed file is the effective value. An
+ * absent file, key, or unreadable file is the default; the value's shape is the
+ * stack config check's to refuse.
+ */
+export async function testingLevelOf(repoRoot) {
+    try {
+        const config = JSON.parse(await readFile(path.join(repoRoot, DEVBOOK_PREFIX, "config.json"), "utf8"));
+        const level = config?.policy?.["testing.level"];
+        return Number.isInteger(level) ? level : DEFAULT_TESTING_LEVEL;
+    } catch {
+        return DEFAULT_TESTING_LEVEL;
+    }
+}
+
+/** The bounded context folder a domain path sits in, or null at the folder root or outside `domain/`. */
 function contextRoot(relPath) {
+    if (!String(relPath).startsWith(`${DOMAIN_ROOT}/`)) return null;
     const segments = String(relPath).split("/");
     const domain = DOMAIN_ROOT.split("/").length;
     return segments.length > domain + 1 ? segments.slice(0, domain + 1).join("/") : null;
@@ -379,8 +400,9 @@ function resolveSetupRef(filePath, entry, nodes) {
 
 /**
  * The scenarios file a `Proved by:` names: a repository path, or a path from
- * the requirement's folder — `scenarios.md` in its own context,
- * `../shipping/scenarios.md` in another.
+ * the requirement's folder — `scenarios.md` in its own context. A path into
+ * another context, `../shipping/scenarios.md`, still resolves, and the pass
+ * reports it: a part proves cases in its own bounded context only.
  */
 function resolveFile(fromPath, filePart, files) {
     if (!filePart.endsWith(".md")) return { error: "which names no `.md` file." };

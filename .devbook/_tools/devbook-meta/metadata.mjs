@@ -511,7 +511,7 @@ const SCENARIO_HEADING = /^Scenario:/i;
 
 // A journey: one end-to-end walk through the product, written as a `##`
 // chapter of a scenarios file — `scenarios.md`, a split `scenarios.<name>.md`,
-// or its subpage `scenarios.<name>.<page>.md` — in the bounded context holding most of the requirements it proves. Its
+// or its subpage `scenarios.<name>.<page>.md` — in the bounded context of the requirements it proves. Its
 // `###` headings are its parts, sections that owe no block and stay
 // addressable. Two words stay apart in every rule — a *journey* is the
 // `scenario` chapter; a scenario *case* is the `#### Scenario:` under a
