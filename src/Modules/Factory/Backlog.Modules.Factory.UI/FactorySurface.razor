@@ -334,8 +334,14 @@
     // The Show for target preview: the branch typed, empty for the default one.
     private string _target = string.Empty;
 
-    // The four figures, read through the host.
+    // The four figures, read through the host, and read again on a timer of the tab's own while
+    // a repository is shown: neither the runs nor the pull requests raise a change event.
+    internal static readonly TimeSpan FiguresRefreshInterval = TimeSpan.FromSeconds(30);
     private FactoryFigures _figures = FactoryFigures.Unknown;
+    private TimeProvider _clock = TimeProvider.System;
+    private ITimer? _figuresTimer;
+    private Task? _figuresRead;
+    private bool _disposed;
 
     // The repository's pause (local ADR 0081 §7), and the person's Resume while it runs.
     private IFactoryPauses? Pauses;
@@ -355,6 +361,7 @@
         _wiring = Services.GetService<FactorySurfaceWiring>();
         _viewPreferences = Services.GetService<IFactoryViewPreferences>();
         _panelCollapsed = _viewPreferences?.PanelCollapsed ?? false;
+        _clock = Services.GetService<TimeProvider>() ?? TimeProvider.System;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -377,6 +384,8 @@
         if (string.Equals(alias, _alias, StringComparison.OrdinalIgnoreCase) && _read is not null) return;
 
         await FlushAsync();
+        _figuresTimer?.Dispose();
+        _figuresTimer = null;
         _alias = string.IsNullOrWhiteSpace(alias) ? null : alias;
         _read = null;
         _map = null;
@@ -424,7 +433,13 @@
             _selection = new(SelectionKind.Step, lane.Id, step.Id);
         }
 
-        _ = InvokeAsync(ReloadFiguresAsync);
+        _ = InvokeAsync(ReadFiguresAsync);
+        if (!_disposed && _wiring?.Figures is not null)
+        {
+            // A re-render during the read above ran its own pass to here: one timer only.
+            _figuresTimer?.Dispose();
+            _figuresTimer = _clock.CreateTimer(_ => OnFiguresTick(), null, FiguresRefreshInterval, FiguresRefreshInterval);
+        }
     }
 
     private string Author => _wiring?.Author?.Invoke() is { Length: > 0 } author ? author : Environment.UserName;
@@ -699,6 +714,9 @@
 
     public void Dispose()
     {
+        _disposed = true;
+        _figuresTimer?.Dispose();
+        _figuresTimer = null;
         CancelTyping();
 
         // A pending edit is saved when the tab goes, as on leaving its field: after any save
@@ -2014,9 +2032,21 @@
 
     // ------------------------------------------------- figures
 
+    private void OnFiguresTick()
+    {
+        if (!_disposed) _ = InvokeAsync(RefreshFiguresAsync);
+    }
+
+    /// <summary>A tick's read: skipped while the last read is still running, so a slow host
+    /// never has two in flight.</summary>
+    private Task RefreshFiguresAsync() =>
+        _figuresRead is { IsCompleted: false } ? Task.CompletedTask : ReadFiguresAsync();
+
+    private Task ReadFiguresAsync() => _figuresRead = ReloadFiguresAsync();
+
     private async Task ReloadFiguresAsync()
     {
-        if (_alias is not { } alias || _wiring?.Figures is not { } read) return;
+        if (_disposed || _alias is not { } alias || _wiring?.Figures is not { } read) return;
 
         FactoryFigures figures;
         try
@@ -2030,7 +2060,7 @@
             return;
         }
 
-        if (alias != _alias) return;
+        if (_disposed || alias != _alias) return;
         _figures = figures;
         StateHasChanged();
     }
