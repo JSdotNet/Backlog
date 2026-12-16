@@ -33876,6 +33876,15 @@ g.c4-diagram__edge-label.c4-diagram__edge--related text {
     margin: 0;
 }
 
+/* A feature's flow follows its lead; a stale journey's note heads its body. */
+.domain-behaviour__diagram {
+    margin: var(--spacing-xs) 0;
+}
+
+.domain-behaviour__stale {
+    margin: 0;
+}
+
 .domain-behaviour__crumb {
     margin: 0;
     display: flex;

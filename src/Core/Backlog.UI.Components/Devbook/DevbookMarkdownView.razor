@@ -119,13 +119,13 @@
     [Parameter]
     public bool ShowStatus { get; set; } = true;
 
-    /// <summary>What a drawn diagram is captioned with, which is
-    /// <c>DiagramView</c>'s own default. A <c>DevbookDiagramBlock</c> carries a
+    /// <summary>What a drawn diagram is titled with, which is <c>DiagramView</c>'s
+    /// own default — untitled: captioned "Diagram" and named by its language. A <c>DevbookDiagramBlock</c> carries a
     /// title of its own — read out of the fence's `title` line — and it has never
     /// reached the caption. Forwarding it is a visible change to every
     /// architecture diagram and belongs to whoever decides that, not to moving
     /// markup into the library.</summary>
-    private const string DiagramName = "Diagram";
+    private const string? DiagramName = null;
 
     /// <summary>A list item here carries no class, so the hook is handed null
     /// rather than left at the read view's default — which is an empty string and

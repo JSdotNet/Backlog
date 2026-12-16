@@ -60,7 +60,13 @@
     /// disagree about which demos a page has.
     /// </summary>
     internal static Task<IReadOnlyList<LoadedDemo>> ReadAsync(DomainDevbookDocument document, string? rootPath, IServiceProvider services) =>
-        LoadAsync(Gather(document, rootPath), services.GetService<DevbookChapterFileReader>() ?? DevbookChapterFileReader.Disk);
+        ReadAsync([document], rootPath, services);
+
+    /// <summary>The demos of several pages read as one — the Behaviour row's features
+    /// and requirements files — in the pages' order, each demo once with every place
+    /// any of them names in it.</summary>
+    internal static Task<IReadOnlyList<LoadedDemo>> ReadAsync(IReadOnlyList<DomainDevbookDocument> documents, string? rootPath, IServiceProvider services) =>
+        LoadAsync(Gather(documents, rootPath), services.GetService<DevbookChapterFileReader>() ?? DevbookChapterFileReader.Disk);
 
     /// <summary>
     /// The page's demos in the order a reader meets them — by name first, then
@@ -71,7 +77,10 @@
     /// <c>.devbook/domain/&lt;context&gt;/…</c>. A field naming a file that is not
     /// there names nothing to show.
     /// </summary>
-    internal static IReadOnlyList<GatheredDemo> Gather(DomainDevbookDocument document, string? rootPath)
+    internal static IReadOnlyList<GatheredDemo> Gather(DomainDevbookDocument document, string? rootPath) =>
+        Gather([document], rootPath);
+
+    private static IReadOnlyList<GatheredDemo> Gather(IReadOnlyList<DomainDevbookDocument> documents, string? rootPath)
     {
         var demos = new List<GatheredDemo>();
 
@@ -89,11 +98,14 @@
             if (address is not null && !demo.Addresses.Contains(address, StringComparer.Ordinal)) demo.Addresses.Add(address);
         }
 
-        foreach (var path in document.Demos) Add(path, null);
-        foreach (var reference in document.DemoReferences) Add(reference.Path, reference.Address);
-        foreach (var section in document.Sections)
+        foreach (var document in documents)
         {
-            foreach (var reference in section.DemoReferences) Add(reference.Path, reference.Address);
+            foreach (var path in document.Demos) Add(path, null);
+            foreach (var reference in document.DemoReferences) Add(reference.Path, reference.Address);
+            foreach (var section in document.Sections)
+            {
+                foreach (var reference in section.DemoReferences) Add(reference.Path, reference.Address);
+            }
         }
 
         return demos;

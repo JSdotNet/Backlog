@@ -10,7 +10,7 @@ public sealed class DomainBehaviourViewTests
 {
     private static readonly DateTimeOffset RanAt = new(2026, 12, 3, 12, 0, 0, TimeSpan.Zero);
 
-    internal static DomainBehaviour Graph(DomainBehaviourSource source = DomainBehaviourSource.Evidence, bool journeys = true, bool stale = false)
+    internal static DomainBehaviour Graph(DomainBehaviourSource source = DomainBehaviourSource.Evidence, bool journeys = true, bool stale = false, string? diagram = null, string? runSignature = "a1b2c3")
     {
         const string capture = "tasks/features.md#capture";
         const string journeyKey = "tasks/scenarios.md#capture-a-task";
@@ -57,10 +57,17 @@ public sealed class DomainBehaviourViewTests
             [new DomainBehaviourLink(capture, "Capture")],
             [new DomainBehaviourPart(1, "Write it down", "write-it-down", [new DomainBehaviourStep("When", "the person writes Buy milk")], shot,
                 runState,
-                [new DomainBehaviourProof("Capturing keeps the words", keeps.Key, keeps.Shall, keeps.Mark)])]);
+                [new DomainBehaviourProof("Capturing keeps the words", keeps.Key, keeps.Shall, keeps.Mark)])])
+        {
+            Signature = "d4e5f6",
+            RunSignature = none ? null : stale ? runSignature : "d4e5f6"
+        };
 
         var feature = new DomainBehaviourFeature(capture, "Capture", "Write a task down in one line.", "Write a task down in one line.\nThe box sits in the header.", 1, [keeps, lands],
-            journeys ? [new DomainBehaviourLink(journeyKey, "Capture a task")] : []);
+            journeys ? [new DomainBehaviourLink(journeyKey, "Capture a task")] : [])
+        {
+            Diagram = diagram
+        };
 
         var line = source switch
         {
@@ -210,6 +217,64 @@ public sealed class DomainBehaviourViewTests
         var frame = view.Find("[data-testid='domain-behaviour-filmstrip-shot']");
         Assert.Contains("domain-behaviour-shot--stale", frame.ClassName);
         Assert.Equal("stale", frame.GetAttribute("data-state"));
+    }
+
+    private const string Flow = "flowchart LR\n  Box --> Inbox";
+
+    [Fact]
+    public void An_unfolded_feature_draws_its_flow_diagram_after_its_lead()
+    {
+        using var context = new BunitContext();
+        var view = View(context, Graph(diagram: Flow));
+
+        Assert.Empty(view.FindAll("[data-testid='diagram-view']"));
+
+        view.Find("[data-testid='domain-behaviour-feature-trigger']").Click();
+
+        var body = view.Find("[data-testid='domain-behaviour-feature-body']");
+        var diagram = Assert.Single(body.QuerySelectorAll("[data-testid='diagram-view']"));
+        // Named for the feature it is the flow of: a screen reader reads "Capture", not the language.
+        Assert.Equal("Capture", diagram.GetAttribute("aria-label"));
+        Assert.Equal("Capture", diagram.QuerySelector("[role='img']")!.GetAttribute("aria-label"));
+        var order = body.Children.Select(child => child.GetAttribute("data-testid") ?? child.ClassName ?? string.Empty).ToList();
+        var lastLead = order.FindLastIndex(entry => entry.Contains("domain-behaviour__lead", StringComparison.Ordinal));
+        var drawn = order.IndexOf("diagram-view");
+        Assert.Equal(lastLead + 1, drawn);
+        Assert.True(drawn < order.FindIndex(entry => entry.Contains("domain-behaviour__crumb", StringComparison.Ordinal)));
+        Assert.True(drawn < order.IndexOf("domain-behaviour-requirement"));
+
+        using var without = new BunitContext();
+        var plain = View(without, Graph());
+        plain.Find("[data-testid='domain-behaviour-feature-trigger']").Click();
+        Assert.Empty(plain.FindAll("[data-testid='diagram-view']"));
+    }
+
+    [Theory]
+    [InlineData("a1b2c3", "The page has changed since this run: its signature is d4e5f6, the run proved a1b2c3.")]
+    [InlineData(null, "This run predates page signatures, so it cannot prove the page as it reads now.")]
+    public void An_unfolded_stale_journey_says_its_page_changed_since_its_run(string? runSignature, string why)
+    {
+        using var context = new BunitContext();
+        var view = View(context, Graph(stale: true, runSignature: runSignature), parameters => parameters.Add(p => p.Root, DomainBehaviourRoot.Journeys));
+
+        Assert.Empty(view.FindAll("[data-testid='domain-behaviour-stale-note']"));
+
+        view.Find("[data-testid='domain-behaviour-journey-trigger']").Click();
+
+        var note = view.Find("[data-testid='domain-behaviour-journey-body'] [data-testid='domain-behaviour-stale-note']");
+        Assert.Equal("warning", note.GetAttribute("data-tone"));
+        var text = string.Join(' ', note.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        Assert.Contains(why, text, StringComparison.Ordinal);
+        Assert.Contains("screenshots are from that run", text, StringComparison.Ordinal);
+        Assert.Contains("the cases it proves read passed, not proven, until it runs again", text, StringComparison.Ordinal);
+        Assert.Equal($"stale · ran {DomainBehaviourWords.Date(RanAt)}", view.Find("[data-testid='domain-behaviour-run']").TextContent.Trim());
+
+        using var current = new BunitContext();
+        var passed = View(current, Graph(), parameters => parameters
+            .Add(p => p.Root, DomainBehaviourRoot.Journeys)
+            .Add(p => p.Open, "tasks/scenarios.md#capture-a-task"));
+        Assert.NotNull(passed.Find("[data-testid='domain-behaviour-journey-body']"));
+        Assert.Empty(passed.FindAll("[data-testid='domain-behaviour-stale-note']"));
     }
 
     [Fact]
