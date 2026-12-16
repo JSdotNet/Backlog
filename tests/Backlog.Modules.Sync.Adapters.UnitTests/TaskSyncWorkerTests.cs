@@ -1304,6 +1304,59 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         Assert.Null(cursors[1]);
     }
 
+    /// <summary>
+    /// The race behind that test's nightly failure (run 49672076138, three pulls for two):
+    /// the reset's own dispatch, held up on a busy pool, reaches the guard only after the
+    /// cycle that carried the reset out has finished. The cycle it asked for has run by
+    /// then, so it starts none of its own.
+    /// </summary>
+    [Fact]
+    public async Task A_request_reaching_the_guard_after_a_later_cycle_answered_it_starts_none()
+    {
+        var pulls = 0;
+
+        using var fixture = Fixture.Create(
+            featureOn: true,
+            paired: true,
+            gated: true,
+            initialState: Mine(Noon.AddHours(1), "cursor-0"),
+            respond: (request, _) =>
+            {
+                if (request.Method == HttpMethod.Post)
+                {
+                    return StubHttpMessageHandler.Json(HttpStatusCode.OK, """{"accepted":0}""");
+                }
+
+                Interlocked.Increment(ref pulls);
+                return StubHttpMessageHandler.Json(
+                    HttpStatusCode.OK,
+                    """{"tasks":[],"since":"cursor-1","hasMore":false}""");
+            });
+
+        var cycles = fixture.NextCycles(2);
+
+        fixture.Clock.Advance(TaskSyncWorker.FirstCycleDelay);
+        await fixture.Gate.Entered.WaitAsync(Fixture.Patience, TestContext.Current.CancellationToken);
+
+        // The reset's dispatch is held back, as a starved pool holds it.
+        Func<Task>? heldBack = null;
+        fixture.Worker.Dispatch = work =>
+        {
+            heldBack = work;
+            return Task.CompletedTask;
+        };
+        fixture.Worker.RehydrateFromScratch();
+        fixture.Worker.Dispatch = work => Task.Run(work, TestContext.Current.CancellationToken);
+
+        fixture.Gate.Release();
+        await cycles.WaitAsync(Fixture.Patience, TestContext.Current.CancellationToken);
+        Assert.Equal(2, Volatile.Read(ref pulls));
+
+        await heldBack!().WaitAsync(Fixture.Patience, TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, Volatile.Read(ref pulls));
+    }
+
     /// <summary>The changes a push actually put on the wire, read back through
     /// the contract rather than matched inside the JSON - a substring check
     /// cannot tell a tombstone from a live task, because the field that carries
