@@ -28,7 +28,7 @@ internal static class SyncResults
         return result switch
         {
             Ok<TValue>(var value) => onSuccess(value),
-            Error error => Problem(context, error.Published()),
+            Failure { Error: var error } => Problem(context, error.Published()),
         };
     }
 
@@ -44,7 +44,7 @@ internal static class SyncResults
         return result switch
         {
             Ok => onSuccess(),
-            Error error => Problem(context, error.Published()),
+            Failure { Error: var error } => Problem(context, error.Published()),
         };
     }
 

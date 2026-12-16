@@ -152,7 +152,7 @@ public sealed class SqliteKnowledgeEventRepository : IKnowledgeEventRepository, 
 
             if (await read.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is not string stored
                 || Parse(stored) is not { IsRemoved: false } current
-                || current.Remove() is Error)
+                || current.Remove() is Failure)
             {
                 return false;
             }

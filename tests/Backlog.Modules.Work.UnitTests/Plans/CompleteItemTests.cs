@@ -60,7 +60,7 @@ public class CompleteItemTests
 
     [Fact]
     public void CompleteItem_RefusesAnUnknownItem() =>
-        Assert.Equal("roadmap.item_not_found", Assert.IsType<Error>(_plans.Plan.CompleteItem(Guid.NewGuid(), Day(9)).Value).Code);
+        Assert.Equal("roadmap.item_not_found", Assert.IsType<Failure>(_plans.Plan.CompleteItem(Guid.NewGuid(), Day(9)).Value).Error.Code);
 
     [Fact]
     public void ReopenItem_ClearsTheDay()
@@ -114,7 +114,7 @@ public class CompleteItemTests
 
     [Fact]
     public void ReopenItem_RefusesAnUnknownItem() =>
-        Assert.Equal("roadmap.item_not_found", Assert.IsType<Error>(_plans.Plan.ReopenItem(Guid.NewGuid()).Value).Code);
+        Assert.Equal("roadmap.item_not_found", Assert.IsType<Failure>(_plans.Plan.ReopenItem(Guid.NewGuid()).Value).Error.Code);
 
     [Fact]
     public async Task TheCompleteCommand_StoresTheDay_AndReportsItOnTheDto()
@@ -135,7 +135,7 @@ public class CompleteItemTests
         var result = await Completing()
             .Handle(new CompleteItemCommand(Guid.NewGuid(), Day(9)), TestContext.Current.CancellationToken);
 
-        Assert.IsType<Error>(result.Value);
+        Assert.IsType<Failure>(result.Value);
         Assert.Equal(0, _plans.Saves);
     }
 
@@ -159,8 +159,8 @@ public class CompleteItemTests
         var result = await Completing()
             .Handle(new CompleteItemCommand(id, Day(11)), TestContext.Current.CancellationToken);
 
-        Assert.IsType<Error>(result.Value);
-        Assert.Equal("work.plan.a-completion-day-is-not-after-today", Assert.IsType<Error>(result.Value).Code);
+        Assert.IsType<Failure>(result.Value);
+        Assert.Equal("work.plan.a-completion-day-is-not-after-today", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Equal(0, _plans.Saves);
         Assert.Null(_plans.Plan.Items.Single().CompletedOn);
     }
@@ -185,7 +185,7 @@ public class CompleteItemTests
         var result = await new ReopenItemCommandHandler(_plans, new RoadmapPlanGate())
             .Handle(new ReopenItemCommand(Guid.NewGuid()), TestContext.Current.CancellationToken);
 
-        Assert.IsType<Error>(result.Value);
+        Assert.IsType<Failure>(result.Value);
         Assert.Equal(0, _plans.Saves);
     }
 

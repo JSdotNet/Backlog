@@ -73,9 +73,9 @@ public class SyncCursorCodecTests
         {
             var verified = codec.Verify(nonsense, Mine);
 
-            Assert.True(verified is Error, nonsense);
-            Assert.Equal(SyncErrorCodes.SyncCursorMalformed, Assert.IsType<Error>(verified.Value).Code);
-            Assert.Equal(ErrorType.Validation, Assert.IsType<Error>(verified.Value).Type);
+            Assert.True(verified is Failure, nonsense);
+            Assert.Equal(SyncErrorCodes.SyncCursorMalformed, Assert.IsType<Failure>(verified.Value).Error.Code);
+            Assert.Equal(ErrorType.Validation, Assert.IsType<Failure>(verified.Value).Error.Type);
         }
     }
 
@@ -87,7 +87,7 @@ public class SyncCursorCodecTests
         var codec = Codec();
         var minted = codec.Mint(Mine, "continuation");
 
-        var verified = Assert.IsType<Error>(codec.Verify(Tamper(minted), Mine).Value);
+        var verified = Assert.IsType<Failure>(codec.Verify(Tamper(minted), Mine).Value).Error;
 
         Assert.Equal(SyncErrorCodes.SyncCursorMalformed, verified.Code);
     }
@@ -106,7 +106,7 @@ public class SyncCursorCodecTests
 
         var forged = $"{parts[0]}.{Base64Url.EncodeToString(Encoding.UTF8.GetBytes(payload))}.{parts[2]}";
 
-        var verified = Assert.IsType<Error>(codec.Verify(forged, Theirs).Value);
+        var verified = Assert.IsType<Failure>(codec.Verify(forged, Theirs).Value).Error;
 
         Assert.Equal(SyncErrorCodes.SyncCursorMalformed, verified.Code);
     }
@@ -123,7 +123,7 @@ public class SyncCursorCodecTests
     {
         var codec = Codec();
 
-        var verified = Assert.IsType<Error>(codec.Verify(codec.Mint(Theirs, "continuation"), Mine).Value);
+        var verified = Assert.IsType<Failure>(codec.Verify(codec.Mint(Theirs, "continuation"), Mine).Value).Error;
 
         // Coded by the rule; the edge publishes it as sync.cursor_not_yours.
         Assert.Equal(HmacSyncCursorCodec.CursorCarriesItsOwner.Id, verified.Code);
@@ -138,7 +138,7 @@ public class SyncCursorCodecTests
     {
         var minted = Codec(SyncServiceFactory.OtherSigningKey).Mint(Mine, "continuation");
 
-        var verified = Assert.IsType<Error>(Codec().Verify(minted, Mine).Value);
+        var verified = Assert.IsType<Failure>(Codec().Verify(minted, Mine).Value).Error;
 
         Assert.Equal(SyncErrorCodes.SyncCursorMalformed, verified.Code);
     }

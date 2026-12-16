@@ -62,7 +62,7 @@ public sealed class RelationActsTests
 
         var refused = triaged.Archive(Later, Guid.CreateVersion7());
 
-        Assert.Equal("inbox.item.invalid_transition", Assert.IsType<Error>(refused.Value).Code);
+        Assert.Equal("inbox.item.invalid_transition", Assert.IsType<Failure>(refused.Value).Error.Code);
         Assert.Equal(InboxStatus.Triaged, triaged.Status);
         Assert.Null(triaged.DuplicateOf);
     }
@@ -100,8 +100,8 @@ public sealed class RelationActsTests
         var routed = Items.Manual();
         routed.RouteToBacklog([Guid.CreateVersion7()], [], Items.Noon);
 
-        Assert.IsType<Error>(archived.LinkToTask(Guid.CreateVersion7(), [], Later).Value);
-        Assert.IsType<Error>(routed.LinkToTask(Guid.CreateVersion7(), [], Later).Value);
+        Assert.IsType<Failure>(archived.LinkToTask(Guid.CreateVersion7(), [], Later).Value);
+        Assert.IsType<Failure>(routed.LinkToTask(Guid.CreateVersion7(), [], Later).Value);
         Assert.Null(archived.Routing);
     }
 
@@ -134,7 +134,7 @@ public sealed class RelationActsTests
 
         var result = await Archive(store, item.Id, Guid.CreateVersion7());
 
-        Assert.Equal(InboxErrors.DuplicateTargetNotFound, Assert.IsType<Error>(result.Value));
+        Assert.Equal(InboxErrors.DuplicateTargetNotFound, Assert.IsType<Failure>(result.Value).Error);
         Assert.Equal(InboxStatus.Unprocessed, item.Status);
         Assert.Empty(store.ItemWrites);
     }
@@ -148,7 +148,7 @@ public sealed class RelationActsTests
 
         var result = await Archive(store, item.Id, item.Id);
 
-        Assert.Equal(InboxErrors.DuplicateOfItself, Assert.IsType<Error>(result.Value));
+        Assert.Equal(InboxErrors.DuplicateOfItself, Assert.IsType<Failure>(result.Value).Error);
         Assert.Empty(store.ItemWrites);
     }
 
@@ -164,7 +164,7 @@ public sealed class RelationActsTests
 
         var result = await Archive(store, a.Id, b.Id);
 
-        Assert.Equal(InboxErrors.DuplicateCircular, Assert.IsType<Error>(result.Value));
+        Assert.Equal(InboxErrors.DuplicateCircular, Assert.IsType<Failure>(result.Value).Error);
         Assert.Equal(InboxStatus.Unprocessed, a.Status);
         Assert.Null(a.DuplicateOf);
         Assert.Equal([b.Id], store.ItemWrites);
@@ -204,7 +204,7 @@ public sealed class RelationActsTests
 
         var result = await Archive(store, a.Id, c.Id);
 
-        Assert.Equal(InboxErrors.DuplicateCircular, Assert.IsType<Error>(result.Value));
+        Assert.Equal(InboxErrors.DuplicateCircular, Assert.IsType<Failure>(result.Value).Error);
         Assert.Null(a.DuplicateOf);
     }
 
@@ -237,7 +237,7 @@ public sealed class RelationActsTests
 
         var result = await Archive(store, item.Id, original.Id);
 
-        Assert.Equal("inbox.item.invalid_transition", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("inbox.item.invalid_transition", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Null(item.DuplicateOf);
         Assert.Empty(store.ItemWrites);
     }
@@ -271,7 +271,7 @@ public sealed class RelationActsTests
 
         var result = await Link(store, item.Id, Guid.CreateVersion7(), new FakeTaskReferences());
 
-        Assert.Equal(InboxErrors.TaskNotFound, Assert.IsType<Error>(result.Value));
+        Assert.Equal(InboxErrors.TaskNotFound, Assert.IsType<Failure>(result.Value).Error);
         Assert.False(item.IsRouted);
         Assert.Empty(store.ItemWrites);
     }
@@ -302,7 +302,7 @@ public sealed class RelationActsTests
 
         var result = await Link(store, item.Id, Guid.CreateVersion7());
 
-        Assert.Equal("inbox.item.invalid_transition", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("inbox.item.invalid_transition", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(store.ItemWrites);
     }
 
@@ -352,7 +352,7 @@ public sealed class RelationActsTests
         var result = await new RelatedQueryHandler(new InMemoryInboxStore())
             .Handle(new RelatedQuery(Guid.CreateVersion7()), TestContext.Current.CancellationToken);
 
-        Assert.Equal(InboxErrors.ItemNotFound, Assert.IsType<Error>(result.Value));
+        Assert.Equal(InboxErrors.ItemNotFound, Assert.IsType<Failure>(result.Value).Error);
     }
 
     private static Task<Result> Archive(InMemoryInboxStore store, Guid id, Guid duplicateOf) =>

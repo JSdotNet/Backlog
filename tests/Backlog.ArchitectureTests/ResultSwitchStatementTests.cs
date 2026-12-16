@@ -5,7 +5,7 @@ namespace Backlog.ArchitectureTests;
 /// <summary>
 /// A <c>Result</c> is read with an exhaustive <c>switch</c> expression, because CS8509 is a
 /// build error here and proves every case handled (app-defaults ADR 0005). A <c>switch</c>
-/// statement with <c>case Ok&lt;T&gt;:</c> / <c>case Error:</c> labels compiles without that
+/// statement with <c>case Ok&lt;T&gt;:</c> / <c>case Failure:</c> labels compiles without that
 /// check, so a case added to the union would pass it unnoticed — which is how six sync
 /// workers, the notification sync session and the connector settings page read one until they
 /// were rewritten as switch expressions over a local function per arm.
@@ -34,9 +34,9 @@ public partial class ResultSwitchStatementTests
             + string.Join('\n', offenders));
     }
 
-    /// <summary>A <c>case</c> label on <c>Ok</c>, <c>Ok&lt;T&gt;</c> or <c>Error</c>, with any
+    /// <summary>A <c>case</c> label on <c>Ok</c>, <c>Ok&lt;T&gt;</c>, <c>Error</c> or <c>Failure</c>, with any
     /// type argument, nested ones included, a designation or a positional pattern — not
     /// <c>Error.None</c>, <c>ErrorType.X</c> or another name that starts the same way.</summary>
-    [GeneratedRegex(@"^\s*case\s+(?:Ok|Error)\b(?!\.)")]
+    [GeneratedRegex(@"^\s*case\s+(?:Ok|Error|Failure)\b(?!\.)")]
     private static partial Regex ResultCaseLabel();
 }

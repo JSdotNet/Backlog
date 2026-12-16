@@ -103,7 +103,7 @@ public partial class McpServerSettingsPage
             _connectorError = status switch
             {
                 Ok<ConnectorStatusResponse>(var read) => Shown(read),
-                Error error => error.Message,
+                Failure { Error: var error } => error.Message,
             };
 
             string? Shown(ConnectorStatusResponse read)
@@ -153,7 +153,7 @@ public partial class McpServerSettingsPage
             return created switch
             {
                 Ok<ConnectorSecretResponse>(var secret) => Created(secret),
-                Error error => error.Message,
+                Failure { Error: var error } => error.Message,
             };
         });
 
@@ -178,7 +178,7 @@ public partial class McpServerSettingsPage
     private Task RevokeConnectorAsync() => RunConnectorAsync(async (connector, cancellationToken) =>
     {
         var revoked = await connector.RevokeSecretAsync(cancellationToken);
-        if (revoked is Error error) return error.Message;
+        if (revoked is Failure { Error: var firstError }) return firstError.Message;
 
         _connectorSecret = null;
         return null;

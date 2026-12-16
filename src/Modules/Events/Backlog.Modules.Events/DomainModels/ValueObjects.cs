@@ -1,5 +1,4 @@
 using Backlog.Modules.Events.Abstractions;
-using Backlog.SharedKernel.Domain;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Events.DomainModels;
@@ -10,7 +9,7 @@ namespace Backlog.Modules.Events.DomainModels;
 /// has dates only; a meetup from 16:30 in Nieuwegein has a time and the offset <c>+01:00</c>.
 /// Equality is by value.
 /// </summary>
-public sealed record EventDate : IValueObject
+public sealed record EventDate
 {
     private EventDate(DateOnly date, TimeOnly? time, TimeSpan? utcOffset)
     {
@@ -37,9 +36,11 @@ public sealed record EventDate : IValueObject
     /// <summary>An event date. Refused for a time with no offset
     /// (<see cref="TimeCarriesItsOffset"/>); an offset with no time is kept, since no rule forbids it.</summary>
     public static Result<EventDate> Create(DateOnly date, TimeOnly? time, TimeSpan? utcOffset) =>
-        TimeCarriesItsOffset.Enforce((time, utcOffset)) is Error refused
-            ? refused
-            : new EventDate(date, time, utcOffset);
+        TimeCarriesItsOffset.Enforce((time, utcOffset)) switch
+        {
+            Failure failure => failure,
+            _ => new EventDate(date, time, utcOffset),
+        };
 }
 
 /// <summary>
@@ -48,7 +49,7 @@ public sealed record EventDate : IValueObject
 /// address holds its <see cref="AddressLookup"/>, and its <see cref="MapPoint"/> when that lookup
 /// placed it. Equality is by value.
 /// </summary>
-public sealed record Place : IValueObject
+public sealed record Place
 {
     private Place(string? venue, bool isOnline, Address? address, AddressLookup? lookup, MapPoint? point)
     {
@@ -125,14 +126,16 @@ public sealed record Place : IValueObject
 
         var trimmed = string.IsNullOrWhiteSpace(venue) ? null : venue.Trim();
 
-        if (VenueOrOnline.Enforce((trimmed, online, address)) is Error neither) return neither;
+        var neitherVerdict = VenueOrOnline.Enforce((trimmed, online, address));
+        if (neitherVerdict is Failure neitherFailure) return neitherFailure;
 
         if (online)
         {
-            return OnlineHasNoAddress.Enforce((address, lookup, point)) is Error both ? both : Online;
+            return OnlineHasNoAddress.Enforce((address, lookup, point)) switch { Failure failure => failure, _ => Online };
         }
 
-        if (PointWhenPlaced.Enforce((address, lookup, point)) is Error mismatch) return mismatch;
+        var mismatchVerdict = PointWhenPlaced.Enforce((address, lookup, point));
+        if (mismatchVerdict is Failure mismatchFailure) return mismatchFailure;
 
         return new Place(trimmed, isOnline: false, address, lookup, point);
     }
@@ -148,7 +151,7 @@ public sealed record Place : IValueObject
 /// country — each kept trimmed (<c>.devbook/domain/events/domain.md#address</c>). Equality is by
 /// value, part by part.
 /// </summary>
-public sealed record Address : IValueObject
+public sealed record Address
 {
     private Address(string? street, string? postcode, string? town, string? country)
     {
@@ -178,7 +181,7 @@ public sealed record Address : IValueObject
     {
         var address = new Address(Part(street), Part(postcode), Part(town), Part(country));
 
-        return HasAPart.Enforce(address) is Error refused ? refused : address;
+        return HasAPart.Enforce(address) switch { Failure failure => failure, _ => address };
     }
 
     private static string? Part(string? part) => string.IsNullOrWhiteSpace(part) ? null : part.Trim();
@@ -189,7 +192,7 @@ public sealed record Address : IValueObject
 /// (<c>.devbook/domain/events/domain.md#map-point</c>). Only a lookup that placed the address sets
 /// it. Equality is by value.
 /// </summary>
-public sealed record MapPoint : IValueObject
+public sealed record MapPoint
 {
     private MapPoint(double latitude, double longitude)
     {
@@ -213,9 +216,11 @@ public sealed record MapPoint : IValueObject
     /// 180, bounds included, and for a coordinate that is not a number
     /// (<see cref="LiesOnTheGlobe"/>).</summary>
     public static Result<MapPoint> Create(double latitude, double longitude) =>
-        LiesOnTheGlobe.Enforce((latitude, longitude)) is Error refused
-            ? refused
-            : new MapPoint(latitude, longitude);
+        LiesOnTheGlobe.Enforce((latitude, longitude)) switch
+        {
+            Failure failure => failure,
+            _ => new MapPoint(latitude, longitude),
+        };
 }
 
 /// <summary>
@@ -223,7 +228,7 @@ public sealed record MapPoint : IValueObject
 /// call for speakers closes (<c>.devbook/domain/events/domain.md#key-date</c>). A date only, with
 /// no time. Equality is by value.
 /// </summary>
-public sealed record KeyDate : IValueObject
+public sealed record KeyDate
 {
     private KeyDate(DateOnly date, string label)
     {
@@ -247,7 +252,7 @@ public sealed record KeyDate : IValueObject
     {
         var trimmed = label?.Trim() ?? string.Empty;
 
-        return HasALabel.Enforce(trimmed) is Error refused ? refused : new KeyDate(date, trimmed);
+        return HasALabel.Enforce(trimmed) switch { Failure failure => failure, _ => new KeyDate(date, trimmed) };
     }
 }
 
@@ -256,7 +261,7 @@ public sealed record KeyDate : IValueObject
 /// (<c>.devbook/domain/events/domain.md#cost</c>). Nothing totals or reports it. Equality is by
 /// value.
 /// </summary>
-public sealed record Cost : IValueObject
+public sealed record Cost
 {
     private Cost(decimal amount, string currency)
     {
@@ -284,7 +289,7 @@ public sealed record Cost : IValueObject
     {
         var code = currency?.Trim().ToUpperInvariant() ?? string.Empty;
 
-        return NotNegativeWithCurrency.Enforce((amount, code)) is Error refused ? refused : new Cost(amount, code);
+        return NotNegativeWithCurrency.Enforce((amount, code)) switch { Failure failure => failure, _ => new Cost(amount, code) };
     }
 }
 
@@ -293,7 +298,7 @@ public sealed record Cost : IValueObject
 /// (<c>.devbook/domain/events/domain.md#skip-reason</c>). Plain text, never empty. Equality is by
 /// value. Only the aggregate makes one, from <see cref="KnowledgeEvent.Skip"/> or a restore.
 /// </summary>
-public sealed record SkipReason : IValueObject
+public sealed record SkipReason
 {
     internal SkipReason(string text) => Text = text;
 
@@ -305,7 +310,7 @@ public sealed record SkipReason : IValueObject
 /// (<c>.devbook/domain/events/domain.md#verdict</c>). Equality is by value. Only the aggregate
 /// makes one, from <see cref="KnowledgeEvent.SetVerdict"/> or a restore.
 /// </summary>
-public sealed record Verdict : IValueObject
+public sealed record Verdict
 {
     internal Verdict(string text) => Text = text;
 
@@ -318,7 +323,7 @@ public sealed record Verdict : IValueObject
 /// as it read when linked. Two links are equal when they name the same note — the same kind and
 /// reference — whatever their titles.
 /// </summary>
-public sealed record NoteLink : IValueObject
+public sealed record NoteLink
 {
     private NoteLink(NoteLinkKind kind, string reference, string title)
     {
@@ -373,7 +378,7 @@ public sealed record NoteLink : IValueObject
 /// (<c>.devbook/domain/events/domain.md#event-task-link</c>). The task never names the event
 /// back. Two links are equal when they name the same task, whatever their purposes.
 /// </summary>
-public sealed record EventTaskLink : IValueObject
+public sealed record EventTaskLink
 {
     private EventTaskLink(string taskId, TaskPurpose purpose)
     {

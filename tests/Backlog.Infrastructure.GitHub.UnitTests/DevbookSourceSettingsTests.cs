@@ -213,7 +213,7 @@ public class DevbookSourceSettingsTests : IDisposable
     {
         var store = Configured(out _);
 
-        Assert.IsType<Error>(store.SetDevbookSource("nothing", "main", useLocalFolder: false).Value);
+        Assert.IsType<Failure>(store.SetDevbookSource("nothing", "main", useLocalFolder: false).Value);
     }
 
     // --- Files written before the context was renamed -------------------------

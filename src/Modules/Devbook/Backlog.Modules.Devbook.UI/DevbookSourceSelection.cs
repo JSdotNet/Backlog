@@ -362,7 +362,7 @@ public sealed class DevbookSourceSelection(
 
         var local = string.Equals(value, LocalFolderValue, StringComparison.Ordinal);
 
-        return repositories.SetDevbookSource(repository.Alias, local ? null : value, local) is Error error ? error.Message : null;
+        return repositories.SetDevbookSource(repository.Alias, local ? null : value, local) is Failure { Error: var error } ? error.Message : null;
     }
 
     /// <summary>

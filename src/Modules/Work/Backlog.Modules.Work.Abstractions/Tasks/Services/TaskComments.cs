@@ -155,7 +155,7 @@ public static class TaskComments
         return saved switch
         {
             Ok<SavedTaskDto>(var savedTask) => await RecordedAsync(savedTask).ConfigureAwait(false),
-            Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<TaskItemDto>> RecordedAsync(SavedTaskDto savedTask)

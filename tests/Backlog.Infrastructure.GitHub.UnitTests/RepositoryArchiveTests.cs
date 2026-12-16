@@ -24,7 +24,7 @@ public sealed class RepositoryArchiveTests : IDisposable
     /// the sentence Settings shows (local ADR 0079 §3).</summary>
     private static void AssertLastActive(Result result)
     {
-        var refused = Assert.IsType<Error>(result.Value);
+        var refused = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("repositories.repository-registry.last-active-repository-stays", refused.Code);
         Assert.Equal(LastActive, refused.Message);
     }
@@ -237,7 +237,7 @@ public sealed class RepositoryArchiveTests : IDisposable
     {
         var store = Configured();
 
-        Assert.Equal(NotConfigured, Assert.IsType<Error>(store.SetRepositoryArchived("nope", archived: true).Value).Message);
+        Assert.Equal(NotConfigured, Assert.IsType<Failure>(store.SetRepositoryArchived("nope", archived: true).Value).Error.Message);
     }
 
     [Fact]
@@ -249,7 +249,7 @@ public sealed class RepositoryArchiveTests : IDisposable
 
         Assert.Equal(
             Error.Unexpected("repositories.registry_unreadable", RegistryUnreadable),
-            Assert.IsType<Error>(reopened.SetRepositoryArchived("backlog", archived: true).Value));
+            Assert.IsType<Failure>(reopened.SetRepositoryArchived("backlog", archived: true).Value).Error);
         Assert.Equal("{ this is not json", File.ReadAllText(reopened.RegistryPath));
     }
 

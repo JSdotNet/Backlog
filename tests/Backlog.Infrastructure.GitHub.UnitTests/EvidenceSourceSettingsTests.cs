@@ -94,7 +94,7 @@ public sealed class EvidenceSourceSettingsTests : IDisposable
     {
         var store = Configured();
 
-        Assert.IsType<Error>(store.SetEvidenceSource("backlog", evidenceRef, prefix).Value);
+        Assert.IsType<Failure>(store.SetEvidenceSource("backlog", evidenceRef, prefix).Value);
 
         Assert.Null(store.Current.Find("backlog")!.EvidenceRef);
         Assert.Null(store.Current.Find("backlog")!.EvidencePrefix);
@@ -103,7 +103,7 @@ public sealed class EvidenceSourceSettingsTests : IDisposable
     [Fact]
     public void An_unknown_repository_is_refused()
     {
-        Assert.Equal("That repository is no longer configured.", Assert.IsType<Error>(Configured().SetEvidenceSource("nope", "evidence/main", null).Value).Message);
+        Assert.Equal("That repository is no longer configured.", Assert.IsType<Failure>(Configured().SetEvidenceSource("nope", "evidence/main", null).Value).Error.Message);
     }
 
     [Fact]

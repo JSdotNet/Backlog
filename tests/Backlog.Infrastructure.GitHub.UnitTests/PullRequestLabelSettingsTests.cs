@@ -81,7 +81,7 @@ public sealed class PullRequestLabelSettingsTests : IDisposable
     {
         var store = Configured();
 
-        Assert.Equal("That repository is no longer configured.", Assert.IsType<Error>(store.SetPullRequestLabels("nope", ["x"]).Value).Message);
+        Assert.Equal("That repository is no longer configured.", Assert.IsType<Failure>(store.SetPullRequestLabels("nope", ["x"]).Value).Error.Message);
     }
 
     [Fact]

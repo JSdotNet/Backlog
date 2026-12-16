@@ -76,7 +76,7 @@ internal sealed class Environments : IEnvironments
         var trimmedName = name?.Trim() ?? string.Empty;
         var value = link.Value?.Trim() ?? string.Empty;
 
-        if (AnEnvironmentHasANameAndALaunchLink.Enforce((trimmedName, link with { Value = value })) is Error refused) return refused.Message;
+        if (AnEnvironmentHasANameAndALaunchLink.Enforce((trimmedName, link with { Value = value })) is Failure { Error: var refused }) return refused.Message;
 
         var hints = (accessHints ?? [])
             .Select(hint => hint?.Trim() ?? string.Empty)

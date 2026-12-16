@@ -55,7 +55,7 @@ public sealed class HarnessAddressGeocoder : IAddressGeocoder
         return MapPoint.Create(centre.Latitude, centre.Longitude) switch
         {
             Ok<MapPoint>(var placed) => Task.FromResult(GeocodeAnswer.Placed(placed)),
-            Error => Task.FromResult(GeocodeAnswer.NotFound),
+            Failure => Task.FromResult(GeocodeAnswer.NotFound),
         };
     }
 

@@ -115,7 +115,7 @@ internal sealed record KnowledgeEventDocument(
         result switch
         {
             Ok<T>(var value) => value,
-            Error error => throw new JsonException($"A knowledge event document's {what} is not valid: {error}."),
+            Failure { Error: var error } => throw new JsonException($"A knowledge event document's {what} is not valid: {error}."),
         };
 }
 

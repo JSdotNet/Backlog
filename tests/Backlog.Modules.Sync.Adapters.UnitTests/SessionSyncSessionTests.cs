@@ -799,7 +799,7 @@ public sealed class SessionSyncSessionTests
 
         var result = await fixture.Session.PushAsync(TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(SyncErrorCodes.SessionInvalid, error.Code);
         Assert.Equal(DateTimeOffset.MinValue, fixture.State.Current.PushWatermark);
         Assert.Empty(fixture.State.Saved);
@@ -941,7 +941,7 @@ public sealed class SessionSyncSessionTests
 
         var result = await fixture.Session.PullAsync(TestContext.Current.CancellationToken);
 
-        Assert.IsType<Error>(result.Value);
+        Assert.IsType<Failure>(result.Value);
         Assert.Equal(["one"], Assert.Single(fixture.Replica.Saved).Select(entry => entry.Record.SessionId));
         Assert.Equal(["records", "cursor cursor-1"], order);
     }
@@ -1017,7 +1017,7 @@ public sealed class SessionSyncSessionTests
 
         var result = await fixture.Session.PullAsync(TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(SyncErrorCodes.SyncCursorNotYours, error.Code);
         Assert.Single(fixture.Handler.Requests);
     }
@@ -1035,7 +1035,7 @@ public sealed class SessionSyncSessionTests
 
         var result = await fixture.Session.SyncAsync(TestContext.Current.CancellationToken);
 
-        Assert.IsType<Error>(result.Value);
+        Assert.IsType<Failure>(result.Value);
         Assert.Single(fixture.Handler.Requests);
     }
 

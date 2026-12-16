@@ -1,5 +1,4 @@
 using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
-using Backlog.SharedKernel.Domain;
 
 namespace Backlog.Modules.Work.Abstractions.Tasks;
 
@@ -34,7 +33,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 /// the connector contract beside it is written in the same vocabulary.
 /// </para>
 /// </summary>
-public sealed record SourceRef : IValueObject
+public sealed record SourceRef
 {
     private readonly IReadOnlyList<string> _flags = [];
     private readonly IReadOnlyList<string> _waitsOn = [];

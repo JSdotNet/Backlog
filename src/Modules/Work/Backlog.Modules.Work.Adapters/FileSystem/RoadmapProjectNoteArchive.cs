@@ -93,7 +93,7 @@ public sealed class RoadmapProjectNoteArchive : IRoadmapProjectNoteArchive
         return updated switch
         {
             Ok<RoadmapItemDto> => Result.Success(moved.NewPath!),
-            Error error => Result.Failure<string>(Error.Validation(
+            Failure { Error: var error } => Result.Failure<string>(Error.Validation(
                 "roadmap.archive_ref_not_repointed",
                 $"{note.NotePath} moved to {moved.NewPath}, but the plan still names the old path: {error.Message}")),
         };

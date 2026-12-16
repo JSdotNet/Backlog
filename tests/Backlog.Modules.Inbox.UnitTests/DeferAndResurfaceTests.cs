@@ -96,7 +96,7 @@ public sealed class DeferAndResurfaceTests
         var item = Items.Manual();
         item.RouteToBacklog([Guid.CreateVersion7()], [], Items.Noon);
 
-        Assert.True(item.Defer(Today, Items.Noon.AddHours(1)) is Error { Code: "inbox.item.status-lifecycle" });
+        Assert.True(item.Defer(Today, Items.Noon.AddHours(1)) is Failure { Error: { Code: "inbox.item.status-lifecycle" } });
     }
 
     // --- The commands ------------------------------------------------------------
@@ -128,7 +128,7 @@ public sealed class DeferAndResurfaceTests
         var result = await new DeferItemCommandHandler(store, Clock())
             .Handle(new DeferItemCommand(item.Id, null), TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("inbox.item.invalid_transition", error.Code);
         Assert.Empty(store.ItemWrites);
     }
@@ -139,7 +139,7 @@ public sealed class DeferAndResurfaceTests
         var result = await new DeferItemCommandHandler(new InMemoryInboxStore(), Clock())
             .Handle(new DeferItemCommand(Guid.CreateVersion7(), null), TestContext.Current.CancellationToken);
 
-        Assert.Equal(InboxErrors.ItemNotFound, Assert.IsType<Error>(result.Value));
+        Assert.Equal(InboxErrors.ItemNotFound, Assert.IsType<Failure>(result.Value).Error);
     }
 
     [Fact]
@@ -167,7 +167,7 @@ public sealed class DeferAndResurfaceTests
         var result = await new ResurfaceItemCommandHandler(store, Clock())
             .Handle(new ResurfaceItemCommand(item.Id), TestContext.Current.CancellationToken);
 
-        Assert.IsType<Error>(result.Value);
+        Assert.IsType<Failure>(result.Value);
         Assert.Empty(store.ItemWrites);
     }
 

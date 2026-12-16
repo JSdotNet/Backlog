@@ -94,34 +94,3 @@ classDiagram
         +SetOrder(int order) Result
         +LoadStamps(DateTimeOffset updatedAt) Result
     }
-    class InboxSource {
-        <<value object>>
-        +string Channel
-        +string? Person
-    }
-    class InboxAttachment {
-        <<value object>>
-        +Guid Id
-        +string Name
-        +string ContentType
-        +long SizeBytes
-        +string Sha256
-        +string? LocalPath
-        +DateTimeOffset? DownloadedAt
-        +string? LastError
-        +bool IsDownloaded
-        +bool IsWaiting
-        +bool IsImage
-        +bool IsRecording
-    }
-    class RoutingTarget {
-        <<value object>>
-        +RoutingDomain Domain
-        +IReadOnlyList~string~ RepoIds
-        +IReadOnlyList~Guid~ TaskIds
-        +DateTimeOffset RoutedAt
-        +Guid? EventId
-    }
-    InboxItem "1" --> "1" InboxSource : Source
-    InboxItem "1" --> "many" InboxAttachment : Attachments
-    InboxItem "1" --> "1" RoutingTarget : Routing

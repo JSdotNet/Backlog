@@ -1,5 +1,4 @@
 using Backlog.SharedKernel;
-using Backlog.SharedKernel.Domain;
 
 namespace Backlog.Modules.Work.Abstractions.Goals;
 
@@ -8,7 +7,7 @@ namespace Backlog.Modules.Work.Abstractions.Goals;
 /// <param name="LandsOn">The last day of the iteration the goal is expected to land in;
 /// null with no open item, or with no item done in the four iterations read.</param>
 /// <param name="DoneRate">The items done per iteration, averaged over the four read.</param>
-public sealed record GoalForecast(GoalStanding Standing, DateOnly? LandsOn, decimal DoneRate) : IValueObject;
+public sealed record GoalForecast(GoalStanding Standing, DateOnly? LandsOn, decimal DoneRate);
 
 /// <summary>
 /// Forecasts a goal from its done rate (<c>.devbook/domain/work/domain.goal.md#goal-forecast</c>):

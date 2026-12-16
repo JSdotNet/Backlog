@@ -138,7 +138,7 @@ public sealed class HomeInitialLoadTests
                 number.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 EntryProjectionDto.PullRequestTargetType,
                 TestContext.Current.CancellationToken);
-            Assert.IsNotType<Error>(linked.Value);
+            Assert.IsNotType<Failure>(linked.Value);
         }
 
         var featureSettings = new AppFeatureSettingsStore(AppFeatures.All, Path.Combine(root, "features", "features.json"));

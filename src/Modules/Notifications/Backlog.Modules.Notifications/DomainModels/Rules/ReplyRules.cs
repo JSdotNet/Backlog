@@ -22,9 +22,11 @@ public static class ReplyRules
         Rule.Guard<(AnswerSpec Spec, IReadOnlyList<string>? ChoiceIds, string? Text, string? Note)>(
             NotificationRuleIds.FitsTheAnswerSpec,
             reply => ReplyValidation.Validate(reply.Spec, reply.ChoiceIds, reply.Text, reply.Note) is Ok,
-            reply => ReplyValidation.Validate(reply.Spec, reply.ChoiceIds, reply.Text, reply.Note) is Error error
-                ? error.Message
-                : "The reply does not fit the question.");
+            reply => ReplyValidation.Validate(reply.Spec, reply.ChoiceIds, reply.Text, reply.Note) switch
+            {
+                Failure { Error: var error } => error.Message,
+                _ => "The reply does not fit the question.",
+            });
 
     /// <summary>A reply that picks a choice which takes text carries non-empty plain text with it.</summary>
     public static readonly Guard<string?> ChoiceThatTakesTextComesWithText = Rule.Guard<string?>(

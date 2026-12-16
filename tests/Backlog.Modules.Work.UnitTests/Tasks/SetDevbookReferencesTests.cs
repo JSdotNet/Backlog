@@ -78,7 +78,7 @@ public sealed class SetDevbookReferencesTests
 
         var result = await Handle(store, entry.Id, [".devbook/arc42/adr/0007.md", "task"]);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(ErrorType.Validation, error.Type);
         Assert.Equal(SetDevbookReferencesCommandHandler.InvalidReferenceCode, error.Code);
         Assert.Contains("task", error.Message, StringComparison.Ordinal);
@@ -91,7 +91,7 @@ public sealed class SetDevbookReferencesTests
     {
         var result = await Handle(new InMemoryTaskRepository(), Guid.NewGuid(), [".devbook/arc42/adr/0007.md"]);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(ErrorType.NotFound, error.Type);
     }
 

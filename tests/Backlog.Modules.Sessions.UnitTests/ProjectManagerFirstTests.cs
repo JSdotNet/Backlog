@@ -143,7 +143,7 @@ public sealed class ProjectManagerFirstTests
 
         var answer = await ((IHeldQuestions)_relay).AnswerAsync(asked.Id, ["option-7"], null, null, Ct);
 
-        Assert.Equal("relay.answers_invalid", Assert.IsType<Error>(answer!.Value.Value).Code);
+        Assert.Equal("relay.answers_invalid", Assert.IsType<Failure>(answer!.Value.Value).Error.Code);
         Assert.Single(await ((IHeldQuestions)_relay).ListAsync(Ct));
     }
 
@@ -155,7 +155,7 @@ public sealed class ProjectManagerFirstTests
         var asked = Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync("session-1", "toolu_1", [Pick], Ct)).Value).Value;
 
         Assert.Null(await ((IHeldQuestions)_relay).AnswerAsync(asked.NotificationIds[0], ["option-1"], null, null, Ct));
-        Assert.Equal("relay.hold_ended", Assert.IsType<Error>((await ((IHeldQuestions)_relay).AnswerAsync(asked.Id, ["option-1"], null, null, Ct))!.Value.Value).Code);
+        Assert.Equal("relay.hold_ended", Assert.IsType<Failure>((await ((IHeldQuestions)_relay).AnswerAsync(asked.Id, ["option-1"], null, null, Ct))!.Value.Value).Error.Code);
     }
 
     /// <summary>The project manager is asked first for one tick (local ADR 0080 §3): once it has
@@ -172,14 +172,14 @@ public sealed class ProjectManagerFirstTests
 
         // Due to the person, not yet published: no longer held.
         Assert.Empty(await ((IHeldQuestions)_relay).ListAsync(Ct));
-        var due = Assert.IsType<Error>((await ((IHeldQuestions)_relay).AnswerAsync(asked.Id, ["option-2"], null, null, Ct))!.Value.Value);
+        var due = Assert.IsType<Failure>((await ((IHeldQuestions)_relay).AnswerAsync(asked.Id, ["option-2"], null, null, Ct))!.Value.Value).Error;
         Assert.Equal("relay.hold_ended", due.Code);
         Assert.Contains("pass it on to the person", due.Message, StringComparison.Ordinal);
         Assert.Null((await _relay.GetAsync(asked.Id, Ct))!.Answers[0]);
 
         // Published: still refused, and the person's notification stands.
         Assert.Equal(1, await _relay.EscalateDueAsync(Ct));
-        var published = Assert.IsType<Error>((await ((IHeldQuestions)_relay).AnswerAsync(asked.Id, ["option-2"], null, null, Ct))!.Value.Value);
+        var published = Assert.IsType<Failure>((await ((IHeldQuestions)_relay).AnswerAsync(asked.Id, ["option-2"], null, null, Ct))!.Value.Value).Error;
         Assert.Equal("relay.hold_ended", published.Code);
         Assert.Empty(_notifications.ClosedById);
         Assert.Equal(WaitingQuestionState.Notified, (await _relay.GetAsync(asked.Id, Ct))!.State);

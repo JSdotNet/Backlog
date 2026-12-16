@@ -14,7 +14,7 @@ public static class RuleErrorValidationExtensions
     {
         /// <summary>
         /// The error as a <see cref="ValidationResult"/> carrying <paramref name="memberName"/>,
-        /// so a form puts the message next to that field.
+        /// so a form puts the message next to that field; <c>ToError()</c> turns it back.
         /// </summary>
         /// <param name="memberName">The member the error is about, or null for the whole model.</param>
         /// <exception cref="ArgumentException">The error is <see cref="Error.None"/>.</exception>
@@ -25,9 +25,24 @@ public static class RuleErrorValidationExtensions
                 throw new ArgumentException("Error.None is no failure to report.", nameof(error));
             }
 
-            return memberName is null
-                ? new ValidationResult(error.Message)
-                : new ValidationResult(error.Message, [memberName]);
+            return new RuleValidationResult(error, memberName is null ? null : [memberName]);
+        }
+    }
+
+    extension(ValidationResult result)
+    {
+        /// <summary>
+        /// The result as an <see cref="Error"/>, the reverse of <c>ToValidationResult</c>: a
+        /// result made from a rule's error gives that error back, code and type included; any
+        /// other is <see cref="Error.Validation"/> keyed by its first member name — or by the
+        /// empty string, the key of an error about the whole model — with its message.
+        /// </summary>
+        public Error ToError()
+        {
+            ArgumentNullException.ThrowIfNull(result);
+            return result is RuleValidationResult rule
+                ? rule.Error
+                : Error.Validation(result.MemberNames.FirstOrDefault() ?? string.Empty, result.ErrorMessage ?? string.Empty);
         }
     }
 
@@ -35,18 +50,20 @@ public static class RuleErrorValidationExtensions
     {
         /// <summary>
         /// The result as the errors dictionary a validation problem holds: empty when it
-        /// succeeded, else the error's message under <paramref name="memberName"/>, or under
-        /// its code — the rule id — when no member is named.
+        /// succeeded, else every error's message under <paramref name="memberName"/>, or each
+        /// under its own code — the rule id — when no member is named.
         /// </summary>
         /// <param name="memberName">The member the error is about, or null to key it by its code.</param>
         public IDictionary<string, string[]> ToValidationProblem(string? memberName = null) =>
             result switch
             {
                 Ok => new Dictionary<string, string[]>(StringComparer.Ordinal),
-                Error error => new Dictionary<string, string[]>(StringComparer.Ordinal)
-                {
-                    [memberName ?? error.Code] = [error.Message],
-                },
+                Failure failure => failure.Errors
+                    .GroupBy(error => memberName ?? error.Code, StringComparer.Ordinal)
+                    .ToDictionary(
+                        errors => errors.Key,
+                        errors => errors.Select(error => error.Message).ToArray(),
+                        StringComparer.Ordinal),
             };
     }
 }

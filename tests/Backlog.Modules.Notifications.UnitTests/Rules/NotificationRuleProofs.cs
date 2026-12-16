@@ -17,14 +17,14 @@ namespace Backlog.Modules.Notifications.UnitTests.Rules;
 public sealed class NotificationRuleProofs
 {
     private static Error Refused(NotificationDraft draft) =>
-        Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, draft, Now).Value);
+        Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, draft, Now).Value).Error;
 
     [ProofFact("notifications.notification.only-the-owner-changes-it")]
     public void Another_desktop_cannot_close_the_notification()
     {
         var notification = Published();
 
-        var result = Assert.IsType<Error>(notification.Close(OtherDesktop, "Not needed", Now).Value);
+        var result = Assert.IsType<Failure>(notification.Close(OtherDesktop, "Not needed", Now).Value).Error;
 
         Refusal.Is(NotificationRuleIds.OnlyTheOwnerChangesIt, "notification.not_owner", result);
         Assert.Equal(NotificationState.Open, notification.State);
@@ -59,7 +59,7 @@ public sealed class NotificationRuleProofs
     {
         var notification = Published();
 
-        var result = Assert.IsType<Error>(notification.Acknowledge(Owner, Now).Value);
+        var result = Assert.IsType<Failure>(notification.Acknowledge(Owner, Now).Value).Error;
 
         Refusal.Is(NotificationRuleIds.AcknowledgementSettlesOnlyAnOpenAlert, "notification.wrong_kind", result);
         Assert.Equal(NotificationState.Open, notification.State);
@@ -71,7 +71,7 @@ public sealed class NotificationRuleProofs
         var alert = Published(Alert());
         Assert.IsType<Ok>(alert.Close(Owner, "Run finished", Now).Value);
 
-        var result = Assert.IsType<Error>(alert.Acknowledge(Owner, Now.AddMinutes(1)).Value);
+        var result = Assert.IsType<Failure>(alert.Acknowledge(Owner, Now.AddMinutes(1)).Value).Error;
 
         Refusal.Is(NotificationRuleIds.AcknowledgementSettlesOnlyAnOpenAlert, "notification.already_settled", result);
         Assert.Equal(NotificationState.Closed, alert.State);
@@ -92,7 +92,7 @@ public sealed class NotificationRuleProofs
         var notification = Published();
         Assert.IsType<Ok>(notification.Close(Owner, "Done", Now).Value);
 
-        var again = Assert.IsType<Error>(notification.Close(Owner, "Again", Now.AddMinutes(1)).Value);
+        var again = Assert.IsType<Failure>(notification.Close(Owner, "Again", Now.AddMinutes(1)).Value).Error;
 
         Refusal.Is(NotificationRuleIds.StateMovesOnceFromOpen, "notification.already_settled", again);
         Assert.Equal("Done", notification.CloseReason);
@@ -105,7 +105,7 @@ public sealed class NotificationRuleProofs
         var notification = Published();
         var first = Assert.IsType<Ok<NotificationAnswer>>(notification.Accept(Reply(notification, choices: ["yes"]), Owner, Now).Value).Value;
 
-        var second = Assert.IsType<Error>(notification.Accept(Reply(notification, choices: ["no"]), Owner, Now.AddMinutes(1)).Value);
+        var second = Assert.IsType<Failure>(notification.Accept(Reply(notification, choices: ["no"]), Owner, Now.AddMinutes(1)).Value).Error;
 
         Refusal.Is(NotificationRuleIds.QuestionHasAtMostOneAnswer, "notification.already_answered", second);
         Assert.Equal(first, notification.Answer);

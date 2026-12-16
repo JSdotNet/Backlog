@@ -21,7 +21,7 @@ public class GuardTests
     [Fact]
     public void Should_ReturnAnErrorCodedByTheRuleId_When_TheRuleRefusesTheValue()
     {
-        var error = Assert.IsType<Error>(NotNegative.Enforce(-3).Value);
+        var error = Assert.IsType<Failure>(NotNegative.Enforce(-3).Value).Error;
 
         Assert.Equal("test.counter.not-negative", error.Code);
         Assert.Equal("-3 is below zero.", error.Message);
@@ -33,7 +33,7 @@ public class GuardTests
     {
         var guard = Rule.Guard<int>("test.counter.not-negative", value => value >= 0, "Below zero.");
 
-        Assert.Equal("Below zero.", Assert.IsType<Error>(guard.Enforce(-1).Value).Message);
+        Assert.Equal("Below zero.", Assert.IsType<Failure>(guard.Enforce(-1).Value).Error.Message);
     }
 
     [Fact]

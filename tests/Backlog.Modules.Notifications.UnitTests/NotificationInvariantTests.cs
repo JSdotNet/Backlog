@@ -27,7 +27,7 @@ public sealed class NotificationInvariantTests
     {
         var notification = Published();
 
-        var result = Assert.IsType<Error>(notification.Close(OtherDesktop, "Not needed", Now).Value);
+        var result = Assert.IsType<Failure>(notification.Close(OtherDesktop, "Not needed", Now).Value).Error;
 
         Refusal.Is(NotificationRuleIds.OnlyTheOwnerChangesIt, "notification.not_owner", result);
         Assert.Equal(NotificationState.Open, notification.State);
@@ -38,7 +38,7 @@ public sealed class NotificationInvariantTests
     {
         var notification = Published();
 
-        var result = Assert.IsType<Error>(notification.Accept(Reply(notification, choices: ["yes"]), OtherDesktop, Now).Value);
+        var result = Assert.IsType<Failure>(notification.Accept(Reply(notification, choices: ["yes"]), OtherDesktop, Now).Value).Error;
 
         Refusal.Is(NotificationRuleIds.OnlyTheOwnerChangesIt, "notification.not_owner", result);
         Assert.Null(notification.Answer);
@@ -49,8 +49,8 @@ public sealed class NotificationInvariantTests
     {
         var alert = Published(Alert());
 
-        Refusal.Is(NotificationRuleIds.OnlyTheOwnerChangesIt, "notification.not_owner", Assert.IsType<Error>(alert.Acknowledge(Phone, Now).Value));
-        Refusal.Is(NotificationRuleIds.OnlyTheOwnerChangesIt, "notification.not_owner", Assert.IsType<Error>(alert.CloseForSubject(Session, "gone", Phone, Now).Value));
+        Refusal.Is(NotificationRuleIds.OnlyTheOwnerChangesIt, "notification.not_owner", Assert.IsType<Failure>(alert.Acknowledge(Phone, Now).Value).Error);
+        Refusal.Is(NotificationRuleIds.OnlyTheOwnerChangesIt, "notification.not_owner", Assert.IsType<Failure>(alert.CloseForSubject(Session, "gone", Phone, Now).Value).Error);
     }
 
     // --- A question has an answer spec and a subject -------------------------------------
@@ -60,7 +60,7 @@ public sealed class NotificationInvariantTests
     {
         var draft = Question() with { Subject = null };
 
-        var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, draft, Now).Value);
+        var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, draft, Now).Value).Error;
 
         Refusal.Is(NotificationRuleIds.QuestionHasAnswerSpecAndSubject, "notification.question_incomplete", result);
     }
@@ -70,7 +70,7 @@ public sealed class NotificationInvariantTests
     {
         var draft = Question() with { Answer = null };
 
-        Refusal.Is(NotificationRuleIds.QuestionHasAnswerSpecAndSubject, "notification.question_incomplete", Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, draft, Now).Value));
+        Refusal.Is(NotificationRuleIds.QuestionHasAnswerSpecAndSubject, "notification.question_incomplete", Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, draft, Now).Value).Error);
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public sealed class NotificationInvariantTests
         Assert.IsType<Ok<Notification>>(Notification.Publish(Guid.NewGuid(), Owner, Alert(subject: null), Now).Value);
 
         var withSpec = Alert() with { Answer = YesNo() };
-        Refusal.Is(NotificationRuleIds.QuestionHasAnswerSpecAndSubject, "notification.alert_with_answer_spec", Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, withSpec, Now).Value));
+        Refusal.Is(NotificationRuleIds.QuestionHasAnswerSpecAndSubject, "notification.alert_with_answer_spec", Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, withSpec, Now).Value).Error);
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public sealed class NotificationInvariantTests
     {
         var draft = Question(subject: new NotificationSubject("sessions", " ", "sess-91"));
 
-        Assert.Equal("notification.subject_incomplete", Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, draft, Now).Value).Code);
+        Assert.Equal("notification.subject_incomplete", Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, draft, Now).Value).Error.Code);
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public sealed class NotificationInvariantTests
     {
         var draft = Question() with { Source = new NotificationSource("sessions", "") };
 
-        Assert.Equal("notification.source_required", Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, draft, Now).Value).Code);
+        Assert.Equal("notification.source_required", Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, draft, Now).Value).Error.Code);
     }
 
     // --- Kind and severity come from their fixed sets ----------------------------------
@@ -105,7 +105,7 @@ public sealed class NotificationInvariantTests
     {
         var draft = Question() with { Kind = (NotificationKind)7 };
 
-        Refusal.Is(NotificationRuleIds.KindAndSeverityAreKnown, "notification.unknown_kind", Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, draft, Now).Value));
+        Refusal.Is(NotificationRuleIds.KindAndSeverityAreKnown, "notification.unknown_kind", Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, draft, Now).Value).Error);
     }
 
     [Fact]
@@ -113,7 +113,7 @@ public sealed class NotificationInvariantTests
     {
         var draft = Question() with { Severity = (NotificationSeverity)7 };
 
-        Refusal.Is(NotificationRuleIds.KindAndSeverityAreKnown, "notification.unknown_severity", Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, draft, Now).Value));
+        Refusal.Is(NotificationRuleIds.KindAndSeverityAreKnown, "notification.unknown_severity", Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, draft, Now).Value).Error);
     }
 
     [Theory]
@@ -167,8 +167,8 @@ public sealed class NotificationInvariantTests
         Assert.Equal(NotificationState.Acknowledged, alert.State);
         Assert.Equal(Now, alert.SettledAt);
 
-        Refusal.Is(NotificationRuleIds.AcknowledgementSettlesOnlyAnOpenAlert, "notification.already_settled", Assert.IsType<Error>(alert.Acknowledge(Owner, Now).Value));
-        Refusal.Is(NotificationRuleIds.StateMovesOnceFromOpen, "notification.already_settled", Assert.IsType<Error>(alert.Close(Owner, null, Now).Value));
+        Refusal.Is(NotificationRuleIds.AcknowledgementSettlesOnlyAnOpenAlert, "notification.already_settled", Assert.IsType<Failure>(alert.Acknowledge(Owner, Now).Value).Error);
+        Refusal.Is(NotificationRuleIds.StateMovesOnceFromOpen, "notification.already_settled", Assert.IsType<Failure>(alert.Close(Owner, null, Now).Value).Error);
         Assert.Equal(NotificationState.Acknowledged, alert.State);
     }
 
@@ -177,7 +177,7 @@ public sealed class NotificationInvariantTests
     {
         var question = Published();
 
-        Refusal.Is(NotificationRuleIds.AcknowledgementSettlesOnlyAnOpenAlert, "notification.wrong_kind", Assert.IsType<Error>(question.Acknowledge(Owner, Now).Value));
+        Refusal.Is(NotificationRuleIds.AcknowledgementSettlesOnlyAnOpenAlert, "notification.wrong_kind", Assert.IsType<Failure>(question.Acknowledge(Owner, Now).Value).Error);
     }
 
     /// <summary>An alert takes no answer: a reply to it is an acknowledgement, which the owner
@@ -188,7 +188,7 @@ public sealed class NotificationInvariantTests
     {
         var alert = Published(Alert());
 
-        var result = Assert.IsType<Error>(alert.Accept(Reply(alert, choices: ["yes"]), Owner, Now).Value);
+        var result = Assert.IsType<Failure>(alert.Accept(Reply(alert, choices: ["yes"]), Owner, Now).Value).Error;
 
         Refusal.Is(NotificationRuleIds.StateMovesOnceFromOpen, "notification.wrong_kind", result);
         Assert.Equal(NotificationState.Open, alert.State);
@@ -237,7 +237,7 @@ public sealed class NotificationInvariantTests
         var alert = Published(Alert());
         Assert.IsType<Ok>(alert.Close(Owner, "Run finished", Now).Value);
 
-        var result = Assert.IsType<Error>(alert.Acknowledge(Reply(alert, from: Phone), Owner, Now.AddMinutes(1)).Value);
+        var result = Assert.IsType<Failure>(alert.Acknowledge(Reply(alert, from: Phone), Owner, Now.AddMinutes(1)).Value).Error;
 
         Refusal.Is(NotificationRuleIds.AcknowledgementSettlesOnlyAnOpenAlert, "reply.closed", result);
         Assert.Contains("alert", result.Message, StringComparison.OrdinalIgnoreCase);
@@ -253,7 +253,7 @@ public sealed class NotificationInvariantTests
     {
         var alert = Published(Alert());
 
-        var result = Assert.IsType<Error>(alert.Acknowledge(Reply(alert, from: Phone, choices: choice is null ? [] : [choice], text: text, note: note), Owner, Now).Value);
+        var result = Assert.IsType<Failure>(alert.Acknowledge(Reply(alert, from: Phone, choices: choice is null ? [] : [choice], text: text, note: note), Owner, Now).Value).Error;
 
         Assert.Equal("reply.invalid", result.Code);
         Assert.Equal(NotificationState.Open, alert.State);
@@ -264,7 +264,7 @@ public sealed class NotificationInvariantTests
     {
         var question = Published();
 
-        var result = Assert.IsType<Error>(question.Acknowledge(Reply(question, from: Phone), Owner, Now).Value);
+        var result = Assert.IsType<Failure>(question.Acknowledge(Reply(question, from: Phone), Owner, Now).Value).Error;
 
         Refusal.Is(NotificationRuleIds.AcknowledgementSettlesOnlyAnOpenAlert, "notification.wrong_kind", result);
         Assert.Equal(NotificationState.Open, question.State);
@@ -275,7 +275,7 @@ public sealed class NotificationInvariantTests
     {
         var alert = Published(Alert());
 
-        var result = Assert.IsType<Error>(alert.Acknowledge(Reply(alert, from: Phone), OtherDesktop, Now).Value);
+        var result = Assert.IsType<Failure>(alert.Acknowledge(Reply(alert, from: Phone), OtherDesktop, Now).Value).Error;
 
         Refusal.Is(NotificationRuleIds.OnlyTheOwnerChangesIt, "notification.not_owner", result);
         Assert.Equal(NotificationState.Open, alert.State);
@@ -290,8 +290,8 @@ public sealed class NotificationInvariantTests
         Assert.Equal(NotificationState.Closed, notification.State);
         Assert.Equal("Run finished", notification.CloseReason);
 
-        Refusal.Is(NotificationRuleIds.StateMovesOnceFromOpen, "notification.already_settled", Assert.IsType<Error>(notification.Close(Owner, "again", Now).Value));
-        Refusal.Is(NotificationRuleIds.StateMovesOnceFromOpen, "notification.already_settled", Assert.IsType<Error>(notification.CloseForSubject(Session, "again", Owner, Now).Value));
+        Refusal.Is(NotificationRuleIds.StateMovesOnceFromOpen, "notification.already_settled", Assert.IsType<Failure>(notification.Close(Owner, "again", Now).Value).Error);
+        Refusal.Is(NotificationRuleIds.StateMovesOnceFromOpen, "notification.already_settled", Assert.IsType<Failure>(notification.CloseForSubject(Session, "again", Owner, Now).Value).Error);
     }
 
     [Fact]
@@ -300,7 +300,7 @@ public sealed class NotificationInvariantTests
         var notification = Published();
         notification.Accept(Reply(notification, choices: ["yes"]), Owner, Now);
 
-        Refusal.Is(NotificationRuleIds.StateMovesOnceFromOpen, "notification.already_settled", Assert.IsType<Error>(notification.Close(Owner, null, Now).Value));
+        Refusal.Is(NotificationRuleIds.StateMovesOnceFromOpen, "notification.already_settled", Assert.IsType<Failure>(notification.Close(Owner, null, Now).Value).Error);
         Assert.Equal(NotificationState.Answered, notification.State);
     }
 
@@ -309,7 +309,7 @@ public sealed class NotificationInvariantTests
     {
         var notification = Published();
 
-        Assert.Equal("notification.other_subject", Assert.IsType<Error>(notification.CloseForSubject(new("tasks", "task", "T-1"), "Task done", Owner, Now).Value).Code);
+        Assert.Equal("notification.other_subject", Assert.IsType<Failure>(notification.CloseForSubject(new("tasks", "task", "T-1"), "Task done", Owner, Now).Value).Error.Code);
         Assert.IsType<Ok>(notification.CloseForSubject(Session, "Session archived", Owner, Now).Value);
         Assert.Equal("Session archived", notification.CloseReason);
     }
@@ -322,7 +322,7 @@ public sealed class NotificationInvariantTests
         var notification = Published();
 
         var first = notification.Accept(Reply(notification, from: Phone, choices: ["yes"]), Owner, Now);
-        var second = Assert.IsType<Error>(notification.Accept(Reply(notification, from: OtherDesktop, choices: ["no"]), Owner, Now).Value);
+        var second = Assert.IsType<Failure>(notification.Accept(Reply(notification, from: OtherDesktop, choices: ["no"]), Owner, Now).Value).Error;
 
         Assert.IsType<Ok<NotificationAnswer>>(first.Value);
         Refusal.Is(NotificationRuleIds.QuestionHasAtMostOneAnswer, "notification.already_answered", second);
@@ -336,7 +336,7 @@ public sealed class NotificationInvariantTests
     {
         var notification = Published();
 
-        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", Assert.IsType<Error>(notification.Accept(Reply(notification, choices: ["maybe"]), Owner, Now).Value));
+        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", Assert.IsType<Failure>(notification.Accept(Reply(notification, choices: ["maybe"]), Owner, Now).Value).Error);
         Assert.Equal(NotificationState.Open, notification.State);
         Assert.IsType<Ok<NotificationAnswer>>(notification.Accept(Reply(notification, choices: ["no"]), Owner, Now).Value);
     }
@@ -348,7 +348,7 @@ public sealed class NotificationInvariantTests
     {
         Assert.IsType<Ok<Notification>>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Title = new string('t', 80) }, Now).Value);
 
-        var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Title = new string('t', 81) }, Now).Value);
+        var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Title = new string('t', 81) }, Now).Value).Error;
         Refusal.Is(NotificationRuleIds.ContentStaysWithinBounds, "notification.content_too_long", result);
     }
 
@@ -357,7 +357,7 @@ public sealed class NotificationInvariantTests
     {
         Assert.IsType<Ok<Notification>>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Summary = new string('s', 180) }, Now).Value);
 
-        var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Summary = new string('s', 181) }, Now).Value);
+        var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Summary = new string('s', 181) }, Now).Value).Error;
         Refusal.Is(NotificationRuleIds.ContentStaysWithinBounds, "notification.content_too_long", result);
     }
 
@@ -366,11 +366,11 @@ public sealed class NotificationInvariantTests
     {
         Assert.IsType<Ok<Notification>>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { BodyMarkdown = new string('b', 32 * 1024) }, Now).Value);
 
-        var tooLong = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { BodyMarkdown = new string('b', (32 * 1024) + 1) }, Now).Value);
+        var tooLong = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { BodyMarkdown = new string('b', (32 * 1024) + 1) }, Now).Value).Error;
         Refusal.Is(NotificationRuleIds.ContentStaysWithinBounds, "notification.content_too_long", tooLong);
 
         // Measured in bytes: 11,000 three-byte characters are 33,000 bytes.
-        var wide = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { BodyMarkdown = new string('€', 11_000) }, Now).Value);
+        var wide = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { BodyMarkdown = new string('€', 11_000) }, Now).Value).Error;
         Refusal.Is(NotificationRuleIds.ContentStaysWithinBounds, "notification.content_too_long", wide);
     }
 
@@ -380,7 +380,7 @@ public sealed class NotificationInvariantTests
     [InlineData("Two\nlines")]
     public void A_title_is_one_line_of_text(string title)
     {
-        var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Title = title }, Now).Value);
+        var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Title = title }, Now).Value).Error;
 
         Assert.Equal("notification.title_required", result.Code);
     }
@@ -392,7 +392,7 @@ public sealed class NotificationInvariantTests
     [InlineData("Two\u2029lines")]
     public void A_title_broken_by_any_line_break_is_refused(string title)
     {
-        var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Title = title }, Now).Value);
+        var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Title = title }, Now).Value).Error;
 
         Assert.Equal("notification.title_required", result.Code);
     }

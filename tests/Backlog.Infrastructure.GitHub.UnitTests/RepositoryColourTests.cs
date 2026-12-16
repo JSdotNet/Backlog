@@ -116,7 +116,7 @@ public class RepositoryColourTests : IDisposable
         var store = Store();
         Assert.IsType<Ok>(store.SetRepositories([Repository("backlog")]).Value);
 
-        Assert.IsType<Error>(store.SetRepositoryColour("backlog", colour).Value);
+        Assert.IsType<Failure>(store.SetRepositoryColour("backlog", colour).Value);
         Assert.Null(store.Current.Find("backlog")!.Colour);
     }
 
@@ -139,7 +139,7 @@ public class RepositoryColourTests : IDisposable
         var store = Store();
         Assert.IsType<Ok>(store.SetRepositories([Repository("backlog")]).Value);
 
-        Assert.IsType<Error>(store.SetRepositoryColour("gone", 2).Value);
+        Assert.IsType<Failure>(store.SetRepositoryColour("gone", 2).Value);
     }
 
     [Fact]

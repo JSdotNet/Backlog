@@ -98,7 +98,7 @@ internal static class AuthorizationServerEndpoints
         return result switch
         {
             Ok<Uri>(var redirect) => Results.Redirect(redirect.AbsoluteUri),
-            Error error => ConnectorPages.Refusal(context, settings, error.Message),
+            Failure { Error: var error } => ConnectorPages.Refusal(context, settings, error.Message),
         };
     }
 
@@ -114,7 +114,7 @@ internal static class AuthorizationServerEndpoints
         return result switch
         {
             Ok<ConnectorConsentPrompt>(var prompt) => ConnectorPages.Consent(context, settings, prompt),
-            Error error => ConnectorPages.Refusal(context, settings, error.Message),
+            Failure { Error: var error } => ConnectorPages.Refusal(context, settings, error.Message),
         };
     }
 
@@ -145,7 +145,7 @@ internal static class AuthorizationServerEndpoints
         return result switch
         {
             Ok<Uri>(var redirect) => Results.Redirect(redirect.AbsoluteUri),
-            Error error => ConnectorPages.Refusal(context, settings, error.Message),
+            Failure { Error: var error } => ConnectorPages.Refusal(context, settings, error.Message),
         };
     }
 
@@ -195,7 +195,7 @@ internal static class AuthorizationServerEndpoints
         {
             Ok<ConnectorTokenResponse>(var response) => Results.Json(response),
             // A refusal a rule made carries the rule id; the body carries the RFC 6749 error it maps to.
-            Error error => OAuthError(context, SyncPublishedCodes.For(error.Code), error.Message, usedBasic: basic is not null),
+            Failure { Error: var error } => OAuthError(context, SyncPublishedCodes.For(error.Code), error.Message, usedBasic: basic is not null),
         };
     }
 

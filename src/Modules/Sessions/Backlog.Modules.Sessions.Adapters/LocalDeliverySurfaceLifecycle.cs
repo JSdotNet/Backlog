@@ -208,7 +208,7 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         ArgumentException.ThrowIfNullOrWhiteSpace(skillId);
         ArgumentNullException.ThrowIfNull(stages);
 
-        if (AnUnknownTriggerIsRefused.Enforce(trigger) is Error refused)
+        if (AnUnknownTriggerIsRefused.Enforce(trigger) is Failure { Error: var refused })
         {
             return refused;
         }
@@ -486,7 +486,7 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         // Out of range is refused rather than ignored. A caller that is one stage off
         // is reporting the wrong stage for the rest of the run, and a silent no-op
         // leaves it doing that with a surface that looks merely stalled.
-        if (AStageOutsideTheListIsRefused.Enforce((stageIndex, stages.Count, runId)) is Error outside)
+        if (AStageOutsideTheListIsRefused.Enforce((stageIndex, stages.Count, runId)) is Failure { Error: var outside })
         {
             return outside;
         }
@@ -592,7 +592,7 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         JsonObject? quality = null,
         CancellationToken cancellationToken = default)
     {
-        if (ARecordedRunIsWrittenInOneStatusVocabulary.Enforce(status) is Error unknown)
+        if (ARecordedRunIsWrittenInOneStatusVocabulary.Enforce(status) is Failure { Error: var unknown })
         {
             return unknown;
         }

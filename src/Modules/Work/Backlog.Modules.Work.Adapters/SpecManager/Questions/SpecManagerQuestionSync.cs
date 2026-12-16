@@ -195,7 +195,8 @@ internal sealed partial class SpecManagerQuestionSync
         var draft = SpecManagerQuestionMapper.ToDraft(question, product, _client.Root, _defaultInstallation, me, linked) with { Id = id };
         var published = await _notifications.PublishAsync(draft, cancellationToken).ConfigureAwait(false);
 
-        if (published is Error error)
+        Error? refused = published switch { Failure f => f.Error, _ => null };
+        if (refused is { } error)
         {
             // Never the question's text: only which one, and the rule it broke.
             QuestionNotPublished(

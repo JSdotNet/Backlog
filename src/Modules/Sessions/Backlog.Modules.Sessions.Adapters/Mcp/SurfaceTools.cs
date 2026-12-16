@@ -168,7 +168,7 @@ public sealed class SurfaceTools(IDeliverySurfaceLifecycle surface, IDeliveryRun
             .ConfigureAwait(false) switch
         {
             Ok<DeliveryRunStarted>(var value) => value,
-            Error refused => throw Relayed(refused, nameof(trigger)),
+            Failure { Error: var refused } => throw Relayed(refused, nameof(trigger)),
         };
 
         if (string.IsNullOrWhiteSpace(configuration) || sequencer is null) return Projections.RunStarted(started);
@@ -333,7 +333,7 @@ public sealed class SurfaceTools(IDeliverySurfaceLifecycle surface, IDeliveryRun
             .ConfigureAwait(false) switch
         {
             Ok<DeliveryStageUpdated>(var value) => value,
-            Error refused => throw Relayed(refused, nameof(stageIndex), stageIndex),
+            Failure { Error: var refused } => throw Relayed(refused, nameof(stageIndex), stageIndex),
         };
 
         return Projections.StageUpdated(updated);
@@ -412,7 +412,7 @@ public sealed class SurfaceTools(IDeliverySurfaceLifecycle surface, IDeliveryRun
             .FinishRunAsync(worktree, runId, status, summary, Projections.Verdicts(verdicts), facts, cancellationToken)
             .ConfigureAwait(false);
 
-        if (finished is Error refused) throw Relayed(refused, nameof(status));
+        if (finished is Failure { Error: var refused }) throw Relayed(refused, nameof(status));
     }
 
     /// <summary>

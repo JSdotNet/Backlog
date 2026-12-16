@@ -186,7 +186,7 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
         Assert.Contains(Work, refused.Message, StringComparison.Ordinal);
 
         // A person still binds only to an account they can see.
-        Assert.Equal($"'other-login' is not a configured account.", Assert.IsType<Error>(b.Store.SetRepositoryAccount("spec-manager", "other-login").Value).Message);
+        Assert.Equal($"'other-login' is not a configured account.", Assert.IsType<Failure>(b.Store.SetRepositoryAccount("spec-manager", "other-login").Value).Error.Message);
     }
 
     [Fact]

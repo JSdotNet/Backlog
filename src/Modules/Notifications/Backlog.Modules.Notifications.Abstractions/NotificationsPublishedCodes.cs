@@ -102,14 +102,14 @@ public static class NotificationsPublishedCodes
     public static Result Published(this Result result) => result switch
     {
         Ok => result,
-        Error error => Result.Failure(Published(error)),
+        Failure { Error: var error } => Result.Failure(Published(error)),
     };
 
     /// <summary>The value as it is, or the refusal under its published code.</summary>
     public static Result<T> Published<T>(this Result<T> result) => result switch
     {
         Ok<T> => result,
-        Error error => Result.Failure<T>(Published(error)),
+        Failure { Error: var error } => Result.Failure<T>(Published(error)),
     };
 
     private static bool Says(string message, string expected) => string.Equals(message, expected, StringComparison.Ordinal);

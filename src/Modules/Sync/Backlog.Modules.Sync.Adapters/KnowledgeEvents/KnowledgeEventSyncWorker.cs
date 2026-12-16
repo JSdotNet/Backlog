@@ -380,7 +380,7 @@ public sealed partial class KnowledgeEventSyncWorker : IDisposable
             LastError = result switch
             {
                 Ok<KnowledgeEventSyncSummary>(var summary) => Completed(summary),
-                Error error => Failed(error),
+                Failure { Error: var error } => Failed(error),
             };
 
             string? Completed(KnowledgeEventSyncSummary summary)

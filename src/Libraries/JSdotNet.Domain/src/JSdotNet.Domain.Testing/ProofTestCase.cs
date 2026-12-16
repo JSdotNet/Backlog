@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 using Xunit.Sdk;
 using Xunit.v3;
 
@@ -78,6 +79,9 @@ public sealed class ProofTestCase : XunitTestCase, ISelfExecutingXunitTestCase
     /// <summary>The id of the rule this case knocks out.</summary>
     public string RuleId => _ruleId ?? throw new InvalidOperationException("The case was not given a rule id.");
 
+    /// <summary>The adapter the test drives, as its <see cref="ProofFactAttribute.Adapter"/> names it; read off the method, so it survives serialization.</summary>
+    public Type? Adapter => TestMethod.Method.GetCustomAttribute<ProofFactAttribute>()?.Adapter;
+
     /// <inheritdoc />
     public async ValueTask<RunSummary> Run(
         ExplicitOption explicitOption,
@@ -97,10 +101,11 @@ public sealed class ProofTestCase : XunitTestCase, ISelfExecutingXunitTestCase
             this, ruleOn, cancellationTokenSource, parallelMode, scheduler, aggregator.Clone(), explicitOption,
             constructorArguments, methodFixtureMappings);
 
-        var (knockout, unreachable) = KnockOut();
+        var adapter = Adapter;
+        var (knockout, unreachable) = KnockOut(adapter);
         using var scope = knockout;
 
-        using var ruleOff = new VerdictMessageBus(messageBus, RuleId, ruleOn, knockout, unreachable);
+        using var ruleOff = new VerdictMessageBus(messageBus, RuleId, ruleOn, knockout, unreachable, adapter?.Name);
         var summary = await XunitRunnerHelper.RunXunitTestCase(
             this, ruleOff, cancellationTokenSource, parallelMode, scheduler, aggregator, explicitOption,
             constructorArguments, methodFixtureMappings);
@@ -124,11 +129,16 @@ public sealed class ProofTestCase : XunitTestCase, ISelfExecutingXunitTestCase
 
     // The knockout, or why the rule could not be knocked out: then the rule-off run still
     // runs, and reports MISWIRED with the reason, rather than leaving the case without a result.
-    private (RuleKnockoutScope? Knockout, string? Unreachable) KnockOut()
+    private (RuleKnockoutScope? Knockout, string? Unreachable) KnockOut(Type? adapter)
     {
         var assembly = TestMethod.TestClass.Class.Assembly;
         try
         {
+            if (adapter is not null && RuleAdapters.RuleIdOf(adapter) is var asked && asked != RuleId)
+            {
+                return (null, $"{adapter.Name} asks '{asked}', not '{RuleId}': name the rule the adapter asks, or the adapter that asks it.");
+            }
+
             return RuleCatalogs.Find(RuleId, assembly) is { } rule
                 ? (RuleKnockout.Disable(rule), null)
                 : (null, $"No RuleCatalog in {assembly.GetName().Name} or the assemblies it references declares '{RuleId}': check the id, and that the assembly declaring the rule is built with the JSdotNet.Domain generator.");

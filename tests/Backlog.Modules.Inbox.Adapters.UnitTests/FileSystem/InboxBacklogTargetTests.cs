@@ -320,7 +320,7 @@ public sealed class InboxBacklogTargetTests
 
         var result = await new InboxBacklogTarget(tasks, Known()).CreateTasksAsync(request, TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("entry.needs_title", error.Code);
         Assert.Contains("1 of 2", error.Message, StringComparison.Ordinal);
         Assert.Contains(tasks.Saves[0].Id.ToString("D"), error.Message, StringComparison.Ordinal);

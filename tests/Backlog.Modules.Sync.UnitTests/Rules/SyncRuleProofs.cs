@@ -49,7 +49,7 @@ public sealed class SyncRuleProofs : IDisposable
     {
         var result = DeviceName.Validate("   ");
 
-        Assert.Equal(DeviceName.DeviceHasAName.Id, Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal(DeviceName.DeviceHasAName.Id, Assert.IsType<Failure>(result.Value).Error.Code);
     }
 
     [ProofFact("sync.device.key-or-credential-never-both")]
@@ -65,7 +65,7 @@ public sealed class SyncRuleProofs : IDisposable
                 _key.Assertion(scope.DeviceId.Value, _sync.Clock.GetUtcNow())),
             Cancellation);
 
-        Assert.Equal(IssueDeviceTokenCommandHandler.KeyOrCredentialNeverBoth.Id, Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal(IssueDeviceTokenCommandHandler.KeyOrCredentialNeverBoth.Id, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(_sync.Tokens.Issued);
     }
 
@@ -77,7 +77,7 @@ public sealed class SyncRuleProofs : IDisposable
         var result = await _sync.Register.Handle(
             await _sync.Enrolled("Study desktop") with { PublicKey = p384.PublicKey }, Cancellation);
 
-        Assert.Equal(DevicePublicKey.KeyIsP256.Id, Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal(DevicePublicKey.KeyIsP256.Id, Assert.IsType<Failure>(result.Value).Error.Code);
     }
 
     [ProofFact("sync.device.assertion-is-es256-from-its-device")]
@@ -89,7 +89,7 @@ public sealed class SyncRuleProofs : IDisposable
             Signed(device, _key.Assertion(device.Value, _sync.Clock.GetUtcNow(), audience: "https://elsewhere.example/token")),
             Cancellation);
 
-        Assert.Equal(SyncErrorCodes.DeviceCredentialInvalid, Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal(SyncErrorCodes.DeviceCredentialInvalid, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(_sync.Tokens.Issued);
     }
 
@@ -102,7 +102,7 @@ public sealed class SyncRuleProofs : IDisposable
         Assert.IsType<Ok<DeviceTokenResponse>>((await _sync.IssueToken.Handle(Signed(device, assertion), Cancellation)).Value);
         var replay = await _sync.IssueToken.Handle(Signed(device, assertion), Cancellation);
 
-        Assert.Equal(IssueDeviceTokenCommandHandler.AssertionTakenOnce.Id, Assert.IsType<Error>(replay.Value).Code);
+        Assert.Equal(IssueDeviceTokenCommandHandler.AssertionTakenOnce.Id, Assert.IsType<Failure>(replay.Value).Error.Code);
         Assert.Single(_sync.Tokens.Issued);
     }
 
@@ -117,7 +117,7 @@ public sealed class SyncRuleProofs : IDisposable
 
         var second = await _sync.Redeem.Handle(new RedeemPairingCodeCommand(issued.Code, "Tablet"), Cancellation);
 
-        Assert.Equal(RedeemPairingCodeCommandHandler.CodeBurnedBeforeDeviceAdded.Id, Assert.IsType<Error>(second.Value).Code);
+        Assert.Equal(RedeemPairingCodeCommandHandler.CodeBurnedBeforeDeviceAdded.Id, Assert.IsType<Failure>(second.Value).Error.Code);
         Assert.Equal(2, await _sync.Devices.CountByOwner(scope.OwnerId, Cancellation));
     }
 
@@ -133,7 +133,7 @@ public sealed class SyncRuleProofs : IDisposable
             new ExchangeAuthorizationCodeCommand(ConnectorFixture.Credentials(fresh), code, ConnectorSettings.DefaultRedirectUri, verifier),
             Cancellation);
 
-        Assert.Equal(OAuthErrors.InvalidGrant, Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal(OAuthErrors.InvalidGrant, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(_connector.Tokens.Issued);
     }
 
@@ -149,7 +149,7 @@ public sealed class SyncRuleProofs : IDisposable
 
         var reuse = await _connector.Exchange.Handle(exchange, Cancellation);
 
-        Assert.Equal(ExchangeAuthorizationCodeCommandHandler.CodeWorksOnce.Id, Assert.IsType<Error>(reuse.Value).Code);
+        Assert.Equal(ExchangeAuthorizationCodeCommandHandler.CodeWorksOnce.Id, Assert.IsType<Failure>(reuse.Value).Error.Code);
         Assert.Single(_connector.Tokens.Issued);
     }
 
@@ -166,8 +166,8 @@ public sealed class SyncRuleProofs : IDisposable
         var replacement = await _connector.Refresh.Handle(
             new RefreshConnectorTokenCommand(ConnectorFixture.Credentials(secret), rotated.RefreshToken, null), Cancellation);
 
-        Assert.Equal(ConnectorRefreshToken.SpentTokenRevokesFamily.Id, Assert.IsType<Error>(replay.Value).Code);
-        Assert.Equal(ConnectorRefreshToken.SpentTokenRevokesFamily.Id, Assert.IsType<Error>(replacement.Value).Code);
+        Assert.Equal(ConnectorRefreshToken.SpentTokenRevokesFamily.Id, Assert.IsType<Failure>(replay.Value).Error.Code);
+        Assert.Equal(ConnectorRefreshToken.SpentTokenRevokesFamily.Id, Assert.IsType<Failure>(replacement.Value).Error.Code);
     }
 
     [ProofFact("sync.change-precedence.later-stamp-wins")]

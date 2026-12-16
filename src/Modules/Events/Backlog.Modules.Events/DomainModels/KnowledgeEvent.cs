@@ -84,7 +84,8 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
     public static Result<KnowledgeEvent> Create(Guid id, string title)
     {
         var trimmed = title?.Trim() ?? string.Empty;
-        if (KnowledgeEventRules.HasATitle.Enforce(trimmed) is Error refused) return refused;
+        var refusedVerdict = KnowledgeEventRules.HasATitle.Enforce(trimmed);
+        if (refusedVerdict is Failure refusedFailure) return refusedFailure;
 
         return new KnowledgeEvent(id, trimmed, [], [], []);
     }
@@ -189,7 +190,8 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
         if (!Enum.IsDefined(lookup))
             throw new ArgumentOutOfRangeException(nameof(lookup), lookup, "An address is placed, not found, or not looked up yet.");
 
-        if (Place.PointWhenPlaced.Enforce((address, lookup, point)) is Error mismatch) return mismatch;
+        var mismatchVerdict = Place.PointWhenPlaced.Enforce((address, lookup, point));
+        if (mismatchVerdict is Failure mismatchFailure) return mismatchFailure;
 
         if (Place is { Lookup: { } current } place
             && KnowledgeEventRules.LookupLandsOnItsAddress.Check((place.Address, address))
@@ -252,7 +254,8 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
     public Result Rename(string title)
     {
         var trimmed = title?.Trim() ?? string.Empty;
-        if (KnowledgeEventRules.HasATitle.Enforce(trimmed) is Error refused) return refused;
+        var refusedVerdict = KnowledgeEventRules.HasATitle.Enforce(trimmed);
+        if (refusedVerdict is Failure refusedFailure) return refusedFailure;
 
         Title = trimmed;
         return Result.Success();
@@ -270,9 +273,11 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
         if (source is { } named && !Enum.IsDefined(named))
             throw new ArgumentOutOfRangeException(nameof(source), source, "Dates are typed or read from the event page.");
 
-        if (KnowledgeEventRules.EndNotBeforeStart.Enforce((start, end)) is Error outOfOrder) return outOfOrder;
+        var outOfOrderVerdict = KnowledgeEventRules.EndNotBeforeStart.Enforce((start, end));
+        if (outOfOrderVerdict is Failure outOfOrderFailure) return outOfOrderFailure;
 
-        if (KnowledgeEventRules.DatesNameTheirSource.Enforce((start, source)) is Error mismatch) return mismatch;
+        var mismatchVerdict = KnowledgeEventRules.DatesNameTheirSource.Enforce((start, source));
+        if (mismatchVerdict is Failure mismatchFailure) return mismatchFailure;
 
         Start = start;
         End = end;
@@ -292,9 +297,11 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
         if (!Enum.IsDefined(target))
             throw new ArgumentOutOfRangeException(nameof(target), target, "A knowledge event moves to one of its six states.");
 
-        if (KnowledgeEventRules.HarvestedAndSkippedAreFinal.Enforce(State) is Error final) return final;
+        var finalVerdict = KnowledgeEventRules.HarvestedAndSkippedAreFinal.Enforce(State);
+        if (finalVerdict is Failure finalFailure) return finalFailure;
 
-        if (KnowledgeEventRules.StateMovesOnlyForward.Enforce((State, target)) is Error backward) return backward;
+        var backwardVerdict = KnowledgeEventRules.StateMovesOnlyForward.Enforce((State, target));
+        if (backwardVerdict is Failure backwardFailure) return backwardFailure;
 
         State = target;
         return Result.Success();
@@ -310,12 +317,15 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
     /// </summary>
     public Result Skip(string reason)
     {
-        if (KnowledgeEventRules.HarvestedAndSkippedAreFinal.Enforce(State) is Error final) return final;
+        var finalVerdict = KnowledgeEventRules.HarvestedAndSkippedAreFinal.Enforce(State);
+        if (finalVerdict is Failure finalFailure) return finalFailure;
 
-        if (KnowledgeEventRules.SkippedOnlyBeforeAttended.Enforce(State) is Error tooLate) return tooLate;
+        var tooLateVerdict = KnowledgeEventRules.SkippedOnlyBeforeAttended.Enforce(State);
+        if (tooLateVerdict is Failure tooLateFailure) return tooLateFailure;
 
         var trimmed = reason?.Trim() ?? string.Empty;
-        if (KnowledgeEventRules.SkippedHasAReason.Enforce(trimmed) is Error noReason) return noReason;
+        var noReasonVerdict = KnowledgeEventRules.SkippedHasAReason.Enforce(trimmed);
+        if (noReasonVerdict is Failure noReasonFailure) return noReasonFailure;
 
         State = KnowledgeEventState.Skipped;
         SkipReason = new SkipReason(trimmed);
@@ -330,7 +340,8 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
     /// </summary>
     public Result Remove()
     {
-        if (KnowledgeEventRules.RemovedOnlyWithoutHarvestTask.Enforce(HoldsHarvestTask) is Error kept) return kept;
+        var keptVerdict = KnowledgeEventRules.RemovedOnlyWithoutHarvestTask.Enforce(HoldsHarvestTask);
+        if (keptVerdict is Failure keptFailure) return keptFailure;
 
         IsRemoved = true;
         return Result.Success();
@@ -343,7 +354,8 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
     /// </summary>
     public Result SetVerdict(string? verdict)
     {
-        if (KnowledgeEventRules.VerdictWaitsForTheEvent.Enforce(State) is Error tooEarly) return tooEarly;
+        var tooEarlyVerdict = KnowledgeEventRules.VerdictWaitsForTheEvent.Enforce(State);
+        if (tooEarlyVerdict is Failure tooEarlyFailure) return tooEarlyFailure;
 
         Verdict = string.IsNullOrWhiteSpace(verdict) ? null : new Verdict(verdict.Trim());
         return Result.Success();
@@ -369,7 +381,8 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
         var becomesHarvest = held >= 0 && link.Purpose == TaskPurpose.Harvest && _tasks[held].Purpose != TaskPurpose.Harvest;
         if (!KnowledgeEventRules.NoteOrTaskLinkedOnce.Check(held >= 0 && !becomesHarvest)) return Result.Success();
 
-        if (KnowledgeEventRules.AtMostOneHarvestTask.Enforce((HoldsHarvestTask, link.Purpose)) is Error second) return second;
+        var secondVerdict = KnowledgeEventRules.AtMostOneHarvestTask.Enforce((HoldsHarvestTask, link.Purpose));
+        if (secondVerdict is Failure secondFailure) return secondFailure;
 
         if (held >= 0) _tasks[held] = link;
         else _tasks.Add(link);
@@ -400,7 +413,8 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
         ArgumentNullException.ThrowIfNull(replacement);
 
         var at = _notes.IndexOf(linked);
-        if (KnowledgeEventRules.OnlyALinkedNoteIsReplaced.Enforce(at >= 0) is Error notLinked) return notLinked;
+        var notLinkedVerdict = KnowledgeEventRules.OnlyALinkedNoteIsReplaced.Enforce(at >= 0);
+        if (notLinkedVerdict is Failure notLinkedFailure) return notLinkedFailure;
 
         var held = _notes.IndexOf(replacement);
         if (KnowledgeEventRules.NoteOrTaskLinkedOnce.Check(held >= 0 && held != at)) _notes[at] = replacement;

@@ -142,7 +142,7 @@ public sealed class ProjectNoteArchiveOffers : IDisposable
             _toasts.Publish(archived switch
             {
                 Ok<string>(var movedTo) => ToastMessage.Info($"Moved {note.NoteTitle} to {movedTo}.", TestId + "-moved"),
-                Error error => ToastMessage.Error(error.Message, TestId + "-failed"),
+                Failure { Error: var error } => ToastMessage.Error(error.Message, TestId + "-failed"),
             });
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)

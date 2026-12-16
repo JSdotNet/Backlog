@@ -62,7 +62,7 @@ public sealed class DevicePairingClientTests
 
         var result = await fixture.Client.PairAsync("nope", "Phone", TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(SyncErrorCodes.PairingCodeMalformed, error.Code);
         Assert.Empty(fixture.Handler.Requests);
         Assert.Null(store.Current);
@@ -84,7 +84,7 @@ public sealed class DevicePairingClientTests
 
         var result = await fixture.Client.PairAsync("K7MN9PQR", "Phone", TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(SyncErrorCodes.PairingCodeUsed, error.Code);
         Assert.Equal("That code has already paired a device.", error.Message);
         Assert.Null(store.Current);
@@ -101,7 +101,7 @@ public sealed class DevicePairingClientTests
 
         var result = await fixture.Client.PairAsync("K7MN9PQR", "Phone", TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(SyncErrorCodes.PairingCodeExpired, error.Code);
     }
 
@@ -137,7 +137,7 @@ public sealed class DevicePairingClientTests
 
         var result = await fixture.Client.RegisterAsync("Workshop PC", TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(DevicePairingClient.UnreachableCode, error.Code);
         Assert.Null(store.Current);
     }
@@ -157,7 +157,7 @@ public sealed class DevicePairingClientTests
 
         var result = await fixture.Client.RegisterAsync("Workshop PC", TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(DevicePairingClient.UnreachableCode, error.Code);
         Assert.Equal("The sync service did not answer in time.", error.Message);
     }
@@ -170,7 +170,7 @@ public sealed class DevicePairingClientTests
 
         var result = await fixture.Client.RegisterAsync("Workshop PC", TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(DevicePairingClient.UnreachableCode, error.Code);
         Assert.StartsWith("The sync service could not be reached: ", error.Message, StringComparison.Ordinal);
     }
@@ -183,7 +183,7 @@ public sealed class DevicePairingClientTests
 
         var result = await fixture.Client.RegisterAsync("   ", TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(SyncErrorCodes.DeviceNameRequired, error.Code);
         Assert.Empty(fixture.Handler.Requests);
     }
@@ -201,7 +201,7 @@ public sealed class DevicePairingClientTests
 
         var result = await fixture.Client.RegisterAsync("Workshop PC", TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(DevicePairingClient.CredentialStoreFailedCode, error.Code);
         Assert.False(string.IsNullOrWhiteSpace(error.Message));
         Assert.Null(store.Current);
@@ -221,7 +221,7 @@ public sealed class DevicePairingClientTests
 
         var result = await fixture.Client.PairAsync("K7MN-9PQR", "Phone", TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(DevicePairingClient.CredentialStoreFailedCode, error.Code);
         Assert.Equal(1, store.Saves);
         Assert.Null(store.Current);
@@ -256,7 +256,7 @@ public sealed class DevicePairingClientTests
 
         var result = await fixture.Client.RegisterAsync("Workshop PC", TestContext.Current.CancellationToken);
 
-        Assert.True(result is Ok<DeviceCredential>, result is Error error ? error.Message : null);
+        Assert.True(result is Ok<DeviceCredential>, result is Failure failure ? failure.Error.Message : null);
         Assert.Equal(gitHub, browser.Opened);
         Assert.Equal(EnrolmentCode, JsonSerializer.Deserialize<RegisterDeviceRequest>(fixture.LastBody, JsonSerializerOptions.Web)!.EnrolmentCode);
     }
@@ -274,7 +274,7 @@ public sealed class DevicePairingClientTests
 
         var result = await fixture.Client.RegisterAsync("Workshop PC", TestContext.Current.CancellationToken);
 
-        var resultError = Assert.IsType<Error>(result.Value);
+        var resultError = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(DevicePairingClient.SignInRefusedCode, resultError.Code);
         Assert.Equal("Only the owner's GitHub account can enrol a device.", resultError.Message);
         Assert.DoesNotContain(fixture.Handler.Requests, r => r.Path == SyncRoutes.Absolute(SyncRoutes.RegisterDevice));
@@ -292,7 +292,7 @@ public sealed class DevicePairingClientTests
 
         var result = await fixture.Client.RegisterAsync("Workshop PC", TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(DevicePairingClient.SignInRefusedCode, error.Code);
         Assert.Null(store.Current);
     }
@@ -306,7 +306,7 @@ public sealed class DevicePairingClientTests
 
         var result = await fixture.Client.RegisterAsync("Workshop PC", TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(DevicePairingClient.SignInTimedOutCode, error.Code);
     }
 
@@ -332,7 +332,7 @@ public sealed class DevicePairingClientTests
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var result = await fixture.Client.RegisterAsync("Workshop PC", TestContext.Current.CancellationToken);
 
-        Assert.True(result is Ok<DeviceCredential>, result is Error error ? error.Message : null);
+        Assert.True(result is Ok<DeviceCredential>, result is Failure failure ? failure.Error.Message : null);
         Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20), $"The answer took {clock.Elapsed.TotalSeconds:0.0} s.");
     }
 
@@ -345,7 +345,7 @@ public sealed class DevicePairingClientTests
 
         var result = await new DevicePairingClient(http, store).RegisterAsync("Phone", TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(DevicePairingClient.SignInUnavailableCode, error.Code);
         Assert.Empty(handler.Requests);
     }

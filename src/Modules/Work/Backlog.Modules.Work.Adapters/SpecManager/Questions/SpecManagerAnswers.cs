@@ -286,9 +286,9 @@ internal sealed partial class SpecManagerAnswers :INotificationAnswerHandler
                 try
                 {
                     var published = await notifications.PublishAsync(alert, CancellationToken.None).ConfigureAwait(false);
-                    if (published is Error error)
+                    if (published is Failure { Error: var failed })
                     {
-                        RefusalAlertRefused(_log, error.Code);
+                        RefusalAlertRefused(_log, failed.Code);
                     }
                 }
                 catch (Exception ex)

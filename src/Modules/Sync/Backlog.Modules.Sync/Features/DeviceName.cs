@@ -28,7 +28,7 @@ internal static class DeviceName
 
     internal static Result<string> Validate(string? name)
     {
-        if (DeviceHasAName.Enforce(name) is Error refused)
+        if (DeviceHasAName.Enforce(name) is Failure { Error: var refused })
         {
             return refused;
         }

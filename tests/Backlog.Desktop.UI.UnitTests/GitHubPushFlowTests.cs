@@ -507,7 +507,7 @@ public sealed class GitHubPushFlowTests : IDisposable
             "# Ship it\n`prompt` `!in-progress` `repo:backlog`\n\nDo it. The agent's note.\n\n## Step one\n`task` `!in-progress`\n",
             0,
             cancellationToken: TestContext.Current.CancellationToken);
-        Assert.IsNotType<Error>(agentWrote.Value);
+        Assert.IsNotType<Failure>(agentWrote.Value);
         await harness.State.ReloadFromStoreAsync();
         Assert.NotSame(row, harness.State.Rows.Single(r => r.Id == id));
 

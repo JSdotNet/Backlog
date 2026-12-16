@@ -68,7 +68,7 @@ public sealed class EventsTaskTargetTests
 
         var filed = await target.FileAsync("Book hotel", TestContext.Current.CancellationToken);
 
-        Assert.Equal("entry.needs_title", Assert.IsType<Error>(filed.Value).Code);
+        Assert.Equal("entry.needs_title", Assert.IsType<Failure>(filed.Value).Error.Code);
     }
 
     /// <summary>The Harvest Task Policy's filing (<c>.devbook/domain/events/domain.md#harvest-task-policy</c>):
@@ -112,7 +112,7 @@ public sealed class EventsTaskTargetTests
 
         var filed = await target.FileOnceAsync(Guid.NewGuid().ToString("D"), "Harvest Techorama Belgium", TestContext.Current.CancellationToken);
 
-        Assert.Equal("entry.needs_title", Assert.IsType<Error>(filed.Value).Code);
+        Assert.Equal("entry.needs_title", Assert.IsType<Failure>(filed.Value).Error.Code);
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public sealed class EventsTaskTargetTests
 
         var filed = await target.FileOnceAsync("not-a-task", "Harvest Techorama Belgium", TestContext.Current.CancellationToken);
 
-        Assert.IsType<Error>(filed.Value);
+        Assert.IsType<Failure>(filed.Value);
         Assert.Empty(tasks.Creates);
     }
 
@@ -209,7 +209,7 @@ public sealed class EventsTaskTargetTests
 
         var completed = await target.CompleteAsync(taskId, TestContext.Current.CancellationToken);
 
-        Assert.Equal("event_task.not_in_backlog", Assert.IsType<Error>(completed.Value).Code);
+        Assert.Equal("event_task.not_in_backlog", Assert.IsType<Failure>(completed.Value).Error.Code);
         Assert.Empty(tasks.Saves);
     }
 

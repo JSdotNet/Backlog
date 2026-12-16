@@ -32,14 +32,14 @@ public sealed class RoadmapBandForecastTests : RoadmapBandHarness
     {
         var entries = TasksTestHost.EntriesFor(TasksTestHost.RepositoryFor(Settings), new ConfiguredRepositories(RepositorySettings));
         var written = await entries.ImportPlanAsync(tasks, cancellationToken: Cancellation);
-        Assert.True(written is not Error, (written.Value as Error?)?.Message);
+        Assert.True(written is not Failure, (written.Value as Failure)?.Error.Message);
     }
 
     /// <summary>Lays plans out the way an import does.</summary>
     private async Task ImportAsync(params PlanImportEntryDto[] entries)
     {
         var imported = await Planning.ImportPlanItemsAsync(entries, cancellationToken: Cancellation);
-        Assert.IsNotType<Error>(imported.Value);
+        Assert.IsNotType<Failure>(imported.Value);
     }
 
     /// <summary>A plan the person placed by hand over <paramref name="start"/> to
@@ -316,7 +316,7 @@ public sealed class RoadmapBandForecastTests : RoadmapBandHarness
         });
 
         // When the person pins its end on Friday 30 October
-        Assert.IsNotType<Error>((await Planning.PinItemEndAsync(plan.Id, October(30), Cancellation)).Value);
+        Assert.IsNotType<Failure>((await Planning.PinItemEndAsync(plan.Id, October(30), Cancellation)).Value);
 
         // Then site's part ends on Friday 30 October
         // And app's still ends on Friday 16
@@ -559,7 +559,7 @@ public sealed class RoadmapBandForecastTests : RoadmapBandHarness
     {
         // Given the waiting plan was moved by hand to Monday 19 to Friday 23 October
         var (first, waiting) = await WaitingOnAPlanAsync(October(5), October(9));
-        Assert.IsNotType<Error>((await Planning.RescheduleItemAsync(waiting.Id, October(19), October(23), cancellationToken: Cancellation)).Value);
+        Assert.IsNotType<Failure>((await Planning.RescheduleItemAsync(waiting.Id, October(19), October(23), cancellationToken: Cancellation)).Value);
         using var context = Context();
         var band = OpenedOn(context, Monday12);
         band.WaitForAssertion(() => Assert.Equal(October(9), BarIn(band, first.Id, "app").End));

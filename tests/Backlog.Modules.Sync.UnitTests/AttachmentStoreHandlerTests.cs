@@ -49,7 +49,7 @@ public sealed class AttachmentStoreHandlerTests
     {
         var id = Guid.CreateVersion7();
 
-        var result = Assert.IsType<Error>((await Upload(id, Bytes(2_000), maxBytes: 1_000)).Value);
+        var result = Assert.IsType<Failure>((await Upload(id, Bytes(2_000), maxBytes: 1_000)).Value).Error;
 
         Assert.Equal(SyncErrorCodes.AttachmentTooLarge, result.Code);
         Assert.Contains("Content-Length", result.Message, StringComparison.Ordinal);
@@ -67,7 +67,7 @@ public sealed class AttachmentStoreHandlerTests
     {
         var id = Guid.CreateVersion7();
 
-        var result = Assert.IsType<Error>((await Upload(id, Bytes(10), maxBytes: 1_000, sha256: Sha256(Bytes(10, seed: 2)))).Value);
+        var result = Assert.IsType<Failure>((await Upload(id, Bytes(10), maxBytes: 1_000, sha256: Sha256(Bytes(10, seed: 2)))).Value).Error;
 
         Assert.Equal(StoreAttachmentCommandHandler.StoredBytesMatchTheirDigest.Id, result.Code);
         Assert.Contains(SyncRoutes.AttachmentSha256Header, result.Message, StringComparison.Ordinal);
@@ -95,7 +95,7 @@ public sealed class AttachmentStoreHandlerTests
     {
         var missing = new AttachmentMetadata(Guid.CreateVersion7(), "a.png", "image/png", 10, Sha256(Bytes(10)));
 
-        var result = Assert.IsType<Error>((await Capture(new CaptureInboxItemCommand(Scope, "Keynote", "phone", Attachments: [missing]))).Value);
+        var result = Assert.IsType<Failure>((await Capture(new CaptureInboxItemCommand(Scope, "Keynote", "phone", Attachments: [missing]))).Value).Error;
 
         Assert.Equal(CaptureInboxItemCommandHandler.AttachmentsNamedAreStored.Id, result.Code);
         Assert.Equal(ErrorType.Validation, result.Type);

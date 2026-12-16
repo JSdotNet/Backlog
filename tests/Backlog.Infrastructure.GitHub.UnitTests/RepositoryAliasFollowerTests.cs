@@ -118,10 +118,10 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
         File.SetAttributes(device.Store.RegistryPath, FileAttributes.ReadOnly);
         try
         {
-            Assert.IsType<Error>(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")).Value);
+            Assert.IsType<Failure>(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")).Value);
 
             // Another change that does not land either still announces Changed.
-            Assert.IsType<Error>(device.Store.SetShowRepositoryColours(true).Value);
+            Assert.IsType<Failure>(device.Store.SetShowRepositoryColours(true).Value);
             await follower.WhenIdleAsync();
 
             // The next start would read backlog: nothing may sit under bl yet.

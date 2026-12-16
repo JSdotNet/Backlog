@@ -50,7 +50,8 @@ public sealed class InboxList : AggregateRoot<Guid>
     /// (<see cref="InboxListRules.Named"/>).</summary>
     public Result Rename(string name)
     {
-        if (InboxListRules.Named.Enforce(name) is Error refused) return refused;
+        var refused = InboxListRules.Named.Enforce(name);
+        if (refused is Failure) return refused;
 
         Name = (name ?? string.Empty).Trim();
         Touch();

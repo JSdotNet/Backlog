@@ -291,7 +291,7 @@ internal sealed class InboxItems(
         {
             var result = await handle(id).ConfigureAwait(false);
 
-            if (result is Error error) failed.Add(new InboxBatchFailureDto(id, error));
+            if (result is Failure { Error: var firstError }) failed.Add(new InboxBatchFailureDto(id, firstError));
             else changed.Add(id);
         }
 

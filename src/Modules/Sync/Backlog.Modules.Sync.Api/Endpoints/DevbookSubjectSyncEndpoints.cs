@@ -119,7 +119,7 @@ internal static class DevbookSubjectSyncEndpoints
     {
         foreach (var change in changes)
         {
-            if (StateTheServiceWouldStore.Enforce(change) is Error refused)
+            if (StateTheServiceWouldStore.Enforce(change) is Failure { Error: var refused })
             {
                 return refused;
             }

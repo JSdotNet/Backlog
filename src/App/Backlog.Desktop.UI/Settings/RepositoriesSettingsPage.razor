@@ -1240,7 +1240,7 @@
             var done = result switch
             {
                 Ok<int>(var refiled) => Done(refiled),
-                Error error => Refused(error),
+                Failure { Error: var error } => Refused(error),
             };
             if (done is null) return;
 
@@ -1613,7 +1613,7 @@
             return result switch
             {
                 Ok<int>(var count) => count,
-                Error error => Reported(error),
+                Failure { Error: var error } => Reported(error),
             };
 
             int Reported(Error error)

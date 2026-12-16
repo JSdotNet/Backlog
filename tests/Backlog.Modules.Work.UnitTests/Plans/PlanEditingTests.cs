@@ -93,8 +93,8 @@ public class PlanEditingTests
 
         var updated = plan.UpdateItem(item.Id, title, Window(12, 23), PlanningPriority.Critical);
 
-        Assert.IsType<Error>(updated.Value);
-        Assert.Equal("roadmap.title_required", Assert.IsType<Error>(updated.Value).Code);
+        Assert.IsType<Failure>(updated.Value);
+        Assert.Equal("roadmap.title_required", Assert.IsType<Failure>(updated.Value).Error.Code);
         Assert.Equal("Original title", item.Title);
         Assert.Equal(new DateOnly(2026, 1, 5), item.Window.Start);
         Assert.Equal(PlanningPriority.Low, item.Priority);
@@ -107,8 +107,8 @@ public class PlanEditingTests
 
         var updated = plan.UpdateItem(Guid.NewGuid(), "Anything", Window(5, 9), PlanningPriority.Low);
 
-        Assert.IsType<Error>(updated.Value);
-        Assert.Equal("roadmap.item_not_found", Assert.IsType<Error>(updated.Value).Code);
+        Assert.IsType<Failure>(updated.Value);
+        Assert.Equal("roadmap.item_not_found", Assert.IsType<Failure>(updated.Value).Error.Code);
     }
 
     [Fact]

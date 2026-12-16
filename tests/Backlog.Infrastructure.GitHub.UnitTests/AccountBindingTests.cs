@@ -302,7 +302,7 @@ public sealed class AccountBindingTests : IDisposable
 
         Assert.Equal(
             "'JSdotNett' is not a configured account.",
-            Assert.IsType<Error>(store.SetRepositoryAccount("backlog", "JSdotNett").Value).Message);
+            Assert.IsType<Failure>(store.SetRepositoryAccount("backlog", "JSdotNett").Value).Error.Message);
 
         Assert.Null(store.Current.Find("backlog")!.Account);
     }
@@ -313,7 +313,7 @@ public sealed class AccountBindingTests : IDisposable
         var store = Store();
         Assert.IsType<Ok>(store.SetAccounts([Account("JSdotNet")]).Value);
 
-        Assert.Equal("That repository is no longer configured.", Assert.IsType<Error>(store.SetRepositoryAccount("backlog", "JSdotNet").Value).Message);
+        Assert.Equal("That repository is no longer configured.", Assert.IsType<Failure>(store.SetRepositoryAccount("backlog", "JSdotNet").Value).Error.Message);
     }
 
     /// <summary>The binding is registry data, so it is refused while the registry
@@ -327,7 +327,7 @@ public sealed class AccountBindingTests : IDisposable
         var store = Store();
         Assert.IsType<Ok>(store.SetAccounts([Account("JSdotNet")]).Value);
 
-        Assert.Equal(RegistryUnreadable, Assert.IsType<Error>(store.SetRepositoryAccount("backlog", "JSdotNet").Value).Message);
+        Assert.Equal(RegistryUnreadable, Assert.IsType<Failure>(store.SetRepositoryAccount("backlog", "JSdotNet").Value).Error.Message);
 
         // Every repository correctly reads as unbound and falls back to the
         // default: degrade, do not fail.
@@ -368,10 +368,10 @@ public sealed class AccountBindingTests : IDisposable
     {
         var store = Store();
 
-        Assert.Equal("'octocat' is not a configured account.", Assert.IsType<Error>(store.RemoveAccount("octocat").Value).Message);
+        Assert.Equal("'octocat' is not a configured account.", Assert.IsType<Failure>(store.RemoveAccount("octocat").Value).Error.Message);
         Assert.Equal(
             "'octocat' is not a configured account.",
-            Assert.IsType<Error>(store.SetAccountCredential("octocat", GitHubCredentialKind.PersonalAccessToken, "ghp_x").Value).Message);
+            Assert.IsType<Failure>(store.SetAccountCredential("octocat", GitHubCredentialKind.PersonalAccessToken, "ghp_x").Value).Error.Message);
     }
 
     [Fact]
@@ -435,7 +435,7 @@ public sealed class AccountBindingTests : IDisposable
         Assert.IsType<Ok>(store.SetAccounts([Account("JSdotNet"), Account("octocat")]).Value);
 
         Assert.IsType<Ok>(store.SetAccountApiEndpoint("octocat", " https://ghe.example.internal/api/v3/ ").Value);
-        Assert.IsType<Error>(store.SetAccountApiEndpoint("nobody", "https://ghe.example.internal/api/v3").Value);
+        Assert.IsType<Failure>(store.SetAccountApiEndpoint("nobody", "https://ghe.example.internal/api/v3").Value);
 
         var reopened = Store();
 

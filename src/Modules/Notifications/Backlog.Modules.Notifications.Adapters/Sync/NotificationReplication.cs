@@ -132,7 +132,7 @@ public sealed class NotificationReplication : INotificationReplication
             return acknowledged switch
             {
                 Ok => NotificationReplyResult.Accepted,
-                Error refusal => Refused(refusal),
+                Failure { Error: var refusal } => Refused(refusal),
             };
         }
 
@@ -142,7 +142,7 @@ public sealed class NotificationReplication : INotificationReplication
         return outcome switch
         {
             Ok<NotificationAnswer> => NotificationReplyResult.Accepted,
-            Error refusal => Refused(refusal),
+            Failure { Error: var refusal } => Refused(refusal),
         };
     }
 
@@ -151,7 +151,7 @@ public sealed class NotificationReplication : INotificationReplication
         if (_owner is null) return OwnedElsewhereOutcome.NotKept;
 
         var closed = await _owner.CloseAsync(notificationId, OwnedElsewhereReason, cancellationToken).ConfigureAwait(false);
-        return closed is Error ? OwnedElsewhereOutcome.NotClosed : OwnedElsewhereOutcome.Closed;
+        return closed is Failure ? OwnedElsewhereOutcome.NotClosed : OwnedElsewhereOutcome.Closed;
     }
 
     /// <summary>A refusal as the replica carries it to the phone and the extension: under the code

@@ -21,9 +21,9 @@ public sealed class GoalRuleProofs
 
         var renamed = goal.Rename("   ");
 
-        Assert.Equal("work.goal.has-a-title", Assert.IsType<Error>(renamed.Value).Code);
+        Assert.Equal("work.goal.has-a-title", Assert.IsType<Failure>(renamed.Value).Error.Code);
         Assert.Equal("Customers get paid faster", goal.Title);
-        Assert.Equal("work.goal.has-a-title", Assert.IsType<Error>(Goal.Create(Guid.NewGuid(), "   ", null, MakeGoal.Due).Value).Code);
+        Assert.Equal("work.goal.has-a-title", Assert.IsType<Failure>(Goal.Create(Guid.NewGuid(), "   ", null, MakeGoal.Due).Value).Error.Code);
     }
 
     [ProofFact("work.goal.outcome-is-one-line")]
@@ -33,7 +33,7 @@ public sealed class GoalRuleProofs
 
         var changed = goal.ChangeOutcome("Invoices are paid\nwithin a week");
 
-        Assert.Equal("work.goal.outcome-is-one-line", Assert.IsType<Error>(changed.Value).Code);
+        Assert.Equal("work.goal.outcome-is-one-line", Assert.IsType<Failure>(changed.Value).Error.Code);
         Assert.Null(goal.Outcome);
     }
 
@@ -59,7 +59,7 @@ public sealed class GoalRuleProofs
 
         var detached = goal.Detach(MakeGoal.Task(Guid.NewGuid()));
 
-        Assert.Equal("work.goal.detach-of-nothing-changes-nothing", Assert.IsType<Error>(detached.Value).Code);
+        Assert.Equal("work.goal.detach-of-nothing-changes-nothing", Assert.IsType<Failure>(detached.Value).Error.Code);
         Assert.Equal([held], goal.Attachments);
     }
 
@@ -69,8 +69,8 @@ public sealed class GoalRuleProofs
         var withoutRepository = GoalAttachment.ForPullRequest("  ", 412, MakeGoal.Today);
         var withoutNumber = GoalAttachment.ForPullRequest("acme/payments", 0, MakeGoal.Today);
 
-        Assert.Equal("work.goal.pull-request-names-its-repository", Assert.IsType<Error>(withoutRepository.Value).Code);
-        Assert.Equal("work.goal.pull-request-names-its-repository", Assert.IsType<Error>(withoutNumber.Value).Code);
+        Assert.Equal("work.goal.pull-request-names-its-repository", Assert.IsType<Failure>(withoutRepository.Value).Error.Code);
+        Assert.Equal("work.goal.pull-request-names-its-repository", Assert.IsType<Failure>(withoutNumber.Value).Error.Code);
     }
 
     [ProofFact("work.goal.item-belongs-to-one-goal")]
@@ -83,7 +83,7 @@ public sealed class GoalRuleProofs
 
         var refused = GoalAssignment.Assign(all, target, task);
 
-        Assert.Equal("work.goal.item-belongs-to-one-goal", Assert.IsType<Error>(refused.Value).Code);
+        Assert.Equal("work.goal.item-belongs-to-one-goal", Assert.IsType<Failure>(refused.Value).Error.Code);
         Assert.False(target.Holds(task));
 
         var moved = GoalAssignment.Assign(all, target, task, move: true);

@@ -82,7 +82,7 @@ public sealed class InboxEventTargetTests
         var spotted = await new InboxEventTarget(events, new Flags(on: true))
             .SpotEventAsync(new InboxEventRequestDto(Guid.CreateVersion7(), "x", null, null), Cancellation);
 
-        var error = Assert.IsType<Error>(spotted.Value);
+        var error = Assert.IsType<Failure>(spotted.Value).Error;
         Assert.Equal(InboxErrors.EventNotMadeCode, error.Code);
         Assert.Contains("A knowledge event needs a title.", error.Message, StringComparison.Ordinal);
     }
@@ -96,7 +96,7 @@ public sealed class InboxEventTargetTests
         var spotted = await new InboxEventTarget(events, new Flags(on: true))
             .SpotEventAsync(new InboxEventRequestDto(Guid.CreateVersion7(), "x", null, null), Cancellation);
 
-        var error = Assert.IsType<Error>(spotted.Value);
+        var error = Assert.IsType<Failure>(spotted.Value).Error;
         Assert.Equal(InboxErrors.EventNotMadeCode, error.Code);
         Assert.Contains("database is locked", error.Message, StringComparison.Ordinal);
     }
@@ -109,7 +109,7 @@ public sealed class InboxEventTargetTests
         var spotted = await new InboxEventTarget(events, new Flags(on: false))
             .SpotEventAsync(new InboxEventRequestDto(Guid.CreateVersion7(), "x", null, null), Cancellation);
 
-        Assert.Equal(InboxErrors.EventsUnavailableCode, Assert.IsType<Error>(spotted.Value).Code);
+        Assert.Equal(InboxErrors.EventsUnavailableCode, Assert.IsType<Failure>(spotted.Value).Error.Code);
         Assert.Empty(events.Requests);
     }
 

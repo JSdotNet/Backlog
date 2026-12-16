@@ -175,7 +175,7 @@ public sealed class TaskSyncSessionRoadmapTests
 
         var result = await fixture.Session.PushAsync(Cancellation);
 
-        Assert.IsType<Error>(result.Value);
+        Assert.IsType<Failure>(result.Value);
         Assert.Null(state.Current.DocumentWatermark(RoadmapReplicaDocuments.WrittenPlanType));
     }
 

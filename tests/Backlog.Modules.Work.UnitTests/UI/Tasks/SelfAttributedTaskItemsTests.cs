@@ -23,7 +23,7 @@ public sealed class SelfAttributedTaskItemsTests
 
         var result = await items.SetDueAsync(id, Monday, TestContext.Current.CancellationToken);
 
-        Assert.IsNotType<Error>(result.Value);
+        Assert.IsNotType<Failure>(result.Value);
         Assert.Equal((id, (DateOnly?)Monday, true), inner.Asked);
     }
 
@@ -42,7 +42,7 @@ public sealed class SelfAttributedTaskItemsTests
         var version = await items.GetUpdatedAtAsync(id, token);
         var saved = await items.SaveFromTextAsync(id, "# Refactor sync", 0, version!.Value, token);
 
-        Assert.IsNotType<Error>(saved.Value);
+        Assert.IsNotType<Failure>(saved.Value);
         Assert.Equal((id, DueRecordingTaskItems.Version, true), inner.Pinned);
     }
 

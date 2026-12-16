@@ -61,7 +61,7 @@ public sealed class ReviewFolderSettingsTests : IDisposable
 
         var refusal = store.AddReviewFolder("app-defaults", "../other-repo/docs");
 
-        Assert.Equal("A review folder is a path inside the repository: it cannot have a '.', '..' or empty part.", Assert.IsType<Error>(refusal.Value).Message);
+        Assert.Equal("A review folder is a path inside the repository: it cannot have a '.', '..' or empty part.", Assert.IsType<Failure>(refusal.Value).Error.Message);
         Assert.Empty(store.Current.Find("app-defaults")!.ReviewFolders);
         Assert.Equal(registry, File.ReadAllText(store.RegistryPath));
     }
@@ -71,7 +71,7 @@ public sealed class ReviewFolderSettingsTests : IDisposable
     {
         var store = Configured();
 
-        Assert.Equal("That folder is already part of the devbook.", Assert.IsType<Error>(store.AddReviewFolder("app-defaults", ".devbook/arc42").Value).Message);
+        Assert.Equal("That folder is already part of the devbook.", Assert.IsType<Failure>(store.AddReviewFolder("app-defaults", ".devbook/arc42").Value).Error.Message);
         Assert.Empty(store.Current.Find("app-defaults")!.ReviewFolders);
     }
 
@@ -81,7 +81,7 @@ public sealed class ReviewFolderSettingsTests : IDisposable
         var store = Configured();
         Assert.IsType<Ok>(store.AddReviewFolder("app-defaults", "defaults").Value);
 
-        Assert.Equal("That folder is already listed.", Assert.IsType<Error>(store.AddReviewFolder("app-defaults", "Defaults").Value).Message);
+        Assert.Equal("That folder is already listed.", Assert.IsType<Failure>(store.AddReviewFolder("app-defaults", "Defaults").Value).Error.Message);
         Assert.Equal(["defaults"], store.Current.Find("app-defaults")!.ReviewFolders);
     }
 
@@ -103,8 +103,8 @@ public sealed class ReviewFolderSettingsTests : IDisposable
     {
         var store = Configured();
 
-        Assert.Equal(NotConfigured, Assert.IsType<Error>(store.AddReviewFolder("nope", "defaults").Value).Message);
-        Assert.Equal(NotConfigured, Assert.IsType<Error>(store.RemoveReviewFolder("nope", "defaults").Value).Message);
+        Assert.Equal(NotConfigured, Assert.IsType<Failure>(store.AddReviewFolder("nope", "defaults").Value).Error.Message);
+        Assert.Equal(NotConfigured, Assert.IsType<Failure>(store.RemoveReviewFolder("nope", "defaults").Value).Error.Message);
     }
 
     [Fact]

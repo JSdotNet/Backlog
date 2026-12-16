@@ -843,7 +843,7 @@ public sealed partial class GitHubSettingsStore
         if (_registryState is RegistryState.Unreadable) return RegistryUnreadableError;
 
         var next = NormalizeRepositories([.. repositories.Select(PreserveExistingRepositorySettings)]);
-        if (LastActiveRepositoryStays.Enforce(next) is Error lastActive) return lastActive;
+        if (LastActiveRepositoryStays.Enforce(next) is Failure { Error: var lastActive }) return lastActive;
 
         // A line dropped from the list is a removal, remembered like one from
         // the card; a line kept or added again is spent by Save.
@@ -995,7 +995,7 @@ public sealed partial class GitHubSettingsStore
         if (string.Equals(parsed.FullName, target.FullName, StringComparison.OrdinalIgnoreCase)) return RenameUnchangedError;
 
         var into = Current.Repositories.FirstOrDefault(r => !IsSame(r, target) && IsSame(r, parsed));
-        if (into is not null && LastActiveRepositoryStays.Enforce([.. Current.Repositories.Where(r => !IsSame(r, target))]) is Error lastActive)
+        if (into is not null && LastActiveRepositoryStays.Enforce([.. Current.Repositories.Where(r => !IsSame(r, target))]) is Failure { Error: var lastActive })
         {
             return lastActive;
         }
@@ -1161,7 +1161,7 @@ public sealed partial class GitHubSettingsStore
     {
         if (_registryState is RegistryState.Unreadable) return RegistryUnreadableError;
         if (Find(alias) is not { } target) return NotConfiguredError;
-        if (LastActiveRepositoryStays.Enforce([.. Current.Repositories.Where(r => !IsSame(r, target))]) is Error lastActive) return lastActive;
+        if (LastActiveRepositoryStays.Enforce([.. Current.Repositories.Where(r => !IsSame(r, target))]) is Failure { Error: var lastActive }) return lastActive;
 
         RememberRemoved([target]);
 
@@ -1625,7 +1625,7 @@ public sealed partial class GitHubSettingsStore
         if (Find(alias) is not { } target) return NotConfiguredError;
 
         if (archived && !target.Archived
-            && LastActiveRepositoryStays.Enforce([.. Current.Repositories.Select(r => IsSame(r, target) ? r with { Archived = true } : r)]) is Error lastActive)
+            && LastActiveRepositoryStays.Enforce([.. Current.Repositories.Select(r => IsSame(r, target) ? r with { Archived = true } : r)]) is Failure { Error: var lastActive })
         {
             return lastActive;
         }

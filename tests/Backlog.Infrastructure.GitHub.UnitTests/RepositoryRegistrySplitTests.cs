@@ -184,14 +184,14 @@ public class RepositoryRegistrySplitTests : IDisposable
 
         Assert.Equal(
             Error.Validation("repositories.rename_not_a_coordinate", "Write the new name as owner/repo."),
-            Assert.IsType<Error>(store.RenameRepository("backlog", "just-a-name", out var rename).Value));
+            Assert.IsType<Failure>(store.RenameRepository("backlog", "just-a-name", out var rename).Value).Error);
         Assert.Null(rename);
         Assert.Equal(
             Error.Validation("repositories.rename_unchanged", "That is already the repository's name."),
-            Assert.IsType<Error>(store.RenameRepository("backlog", "jsdotnet/backlog", out _).Value));
+            Assert.IsType<Failure>(store.RenameRepository("backlog", "jsdotnet/backlog", out _).Value).Error);
         Assert.Equal(
             Error.NotFound("repositories.not_configured", "That repository is no longer configured."),
-            Assert.IsType<Error>(store.RenameRepository("nobody", "JSdotNet/Other", out _).Value));
+            Assert.IsType<Failure>(store.RenameRepository("nobody", "JSdotNet/Other", out _).Value).Error);
 
         Assert.Empty(store.Current.Renames);
         Assert.Equal("JSdotNet/Backlog", store.Current.Find("backlog")!.FullName);
@@ -455,9 +455,9 @@ public class RepositoryRegistrySplitTests : IDisposable
         Assert.Equal(RegistryUnreadable, store.RegistryError);
         Assert.Empty(store.Current.Repositories);
 
-        Assert.Equal(RegistryUnreadable, Assert.IsType<Error>(store.SetRepositories([Repository("other", "Other")]).Value).Message);
-        Assert.Equal(RegistryUnreadable, Assert.IsType<Error>(store.SetRepositoryColour("backlog", 2).Value).Message);
-        Assert.Equal(RegistryUnreadable, Assert.IsType<Error>(store.RemoveRepository("backlog").Value).Message);
+        Assert.Equal(RegistryUnreadable, Assert.IsType<Failure>(store.SetRepositories([Repository("other", "Other")]).Value).Error.Message);
+        Assert.Equal(RegistryUnreadable, Assert.IsType<Failure>(store.SetRepositoryColour("backlog", 2).Value).Error.Message);
+        Assert.Equal(RegistryUnreadable, Assert.IsType<Failure>(store.RemoveRepository("backlog").Value).Error.Message);
 
         // Refused, not applied-and-reported: the in-memory list is untouched.
         Assert.Empty(store.Current.Repositories);
@@ -533,7 +533,7 @@ public class RepositoryRegistrySplitTests : IDisposable
 
         var store = Store();
 
-        Assert.Equal(SaveFailed, Assert.IsType<Error>(store.SetRepositories([Repository("backlog", "Backlog")]).Value).Message);
+        Assert.Equal(SaveFailed, Assert.IsType<Failure>(store.SetRepositories([Repository("backlog", "Backlog")]).Value).Error.Message);
         Assert.Equal("backlog", Assert.Single(store.Current.Repositories).Alias);
     }
 

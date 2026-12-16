@@ -20,7 +20,7 @@ public sealed partial class PlanValueRuleProofs
     {
         var created = PlannedWindow.Create(Day(5), Day(3));
 
-        Assert.True(created.Value is Error { Code: "work.plan.a-window-does-not-end-before-it-starts" });
+        Assert.True(created.Value is Failure { Error: { Code: "work.plan.a-window-does-not-end-before-it-starts" } });
     }
 
     [ProofFact("work.plan.a-window-counts-both-its-days")]

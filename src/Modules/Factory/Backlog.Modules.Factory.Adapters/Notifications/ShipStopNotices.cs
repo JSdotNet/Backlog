@@ -45,7 +45,7 @@ public sealed partial class ShipStopNotices(Func<INotifications?> notifications,
                     Origin: NotificationOrigin.Fit(NotificationOrigins.Backlog, $"Factory · {pull}")),
                 cancellationToken).ConfigureAwait(false);
 
-            if (result is JSdotNet.Domain.Results.Error error) NoticeNotRaised(_logger, pull, error.Message);
+            if (result is JSdotNet.Domain.Results.Failure { Error: var error }) NoticeNotRaised(_logger, pull, error.Message);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

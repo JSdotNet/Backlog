@@ -85,9 +85,9 @@ public sealed class NotificationsPublishedCodesTests
         Assert.Equal(7, Assert.IsType<Ok<int>>(Result.Success(7).Published().Value).Value);
         Assert.IsType<Ok>(Result.Success().Published().Value);
 
-        var refused = Assert.IsType<Error>(Result.Failure<int>(NotificationsErrors.ReplyClosed()).Published().Value);
+        var refused = Assert.IsType<Failure>(Result.Failure<int>(NotificationsErrors.ReplyClosed()).Published().Value).Error;
         Assert.Equal("reply.closed", refused.Code);
-        Assert.Equal("reply.closed", Assert.IsType<Error>(Result.Failure(NotificationsErrors.ReplyClosed()).Published().Value).Code);
+        Assert.Equal("reply.closed", Assert.IsType<Failure>(Result.Failure(NotificationsErrors.ReplyClosed()).Published().Value).Error.Code);
     }
 
     private static IEnumerable<string> Ids(Type rules) =>

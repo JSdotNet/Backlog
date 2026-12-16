@@ -29,10 +29,10 @@ public sealed class AttachWorkCommandHandler(GoalChanges changes, TimeProvider c
                 (all, goal) => GoalAssignment.Assign(all, goal, item, command.MoveFromOtherGoal) switch
                 {
                     Ok<Goal?>(var moved) => Result.Success<IReadOnlyList<Goal>>(moved is { } movedFrom ? [movedFrom] : []),
-                    Error error => Result.Failure<IReadOnlyList<Goal>>(error),
+                    Failure failure => failure,
                 },
                 cancellationToken),
-            Error error => Task.FromResult(Result.Failure<GoalDto>(error)),
+            Failure failure => Task.FromResult<Result<GoalDto>>(failure),
         };
     }
 
@@ -47,10 +47,10 @@ public sealed class AttachWorkCommandHandler(GoalChanges changes, TimeProvider c
                 (_, goal) => goal.Detach(item) switch
                 {
                     Ok => Result.Success<IReadOnlyList<Goal>>([]),
-                    Error error => Result.Failure<IReadOnlyList<Goal>>(error),
+                    Failure failure => failure,
                 },
                 cancellationToken),
-            Error error => Task.FromResult(Result.Failure<GoalDto>(error)),
+            Failure failure => Task.FromResult<Result<GoalDto>>(failure),
         };
     }
 

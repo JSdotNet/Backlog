@@ -164,19 +164,6 @@ classDiagram
         +MarkPersisted() Result
         +RequireLoadedAt(DateTimeOffset? expected) Result
     }
-    class GoalAttachment {
-        <<value object>>
-        +GoalAttachmentKind Kind
-        +string? Plan
-        +Guid? TaskId
-        +string? Repository
-        +int? Number
-        +DateOnly AttachedOn
-        +Equals(GoalAttachment? other) bool
-        +Equals(object? obj) bool
-        +GetHashCode() int
-        +ToString() string
-    }
     class RoadmapItem {
         <<entity>>
         +string Title
@@ -204,27 +191,6 @@ classDiagram
         +Dependencies Dependencies
         +bool IsPlanWide
     }
-    class Recurrence {
-        <<value object>>
-        +int Interval
-        +RecurrenceUnit Unit
-        +IReadOnlyList~DayOfWeek~? Weekdays
-        +Equals(Recurrence? other) bool
-        +GetHashCode() int
-    }
-    class AgendaTime {
-        <<value object>>
-        +TimeOnly Start
-        +int DurationMinutes
-        +TimeOnly End
-        +string StartToken
-    }
-    class Attachment {
-        <<value object>>
-        +string Path
-        +bool IsArchive
-        +string Name
-    }
     class SubItem {
         <<entity>>
         +string Title
@@ -232,74 +198,6 @@ classDiagram
         +string? Notes
         +int Order
     }
-    class UsageEvent {
-        <<value object>>
-        +DateTimeOffset Timestamp
-        +string Action
-    }
-    class ProjectionRef {
-        <<value object>>
-        +string RepoId
-        +string ExternalId
-        +string TargetType
-    }
-    class SourceRef {
-        <<value object>>
-        +string ConnectorId
-        +string Target
-        +string ExternalId
-        +string Url
-        +string DisplayKey
-        +string? Assignee
-        +string SourceState
-        +DateTimeOffset SourceUpdatedAt
-        +NormalisedSourceState? NormalisedState
-        +string? SourceTitle
-        +bool Blocked
-        +string? BlockedReason
-        +IReadOnlyList~string~ WaitsOn
-        +string? WriteBackRefusal
-        +IReadOnlyList~string~ Flags
-        +HasFlag(string flag) bool
-        +WithFlag(string flag, bool set) SourceRef
-        +Equals(SourceRef? other) bool
-        +GetHashCode() int
-    }
-    class PlannedWindow {
-        <<value object>>
-        +DateOnly Start
-        +DateOnly End
-        +int Days
-        +Contains(DateOnly day) bool
-    }
-    class RepositoryScope {
-        <<value object>>
-        +IReadOnlyList~string~ Aliases
-        +bool IsUnfiled
-        +Includes(string? alias) bool
-        +Equals(RepositoryScope? other) bool
-        +Equals(object? obj) bool
-        +GetHashCode() int
-        +ToString() string
-    }
-    class PlanningLane {
-        <<value object>>
-        +string Name
-        +bool IsDefault
-        +ToString() string
-    }
-    Goal "1" --> "many" GoalAttachment : Attachments
     RoadmapPlan "1" *-- "many" RoadmapItem : Items
     RoadmapPlan "1" *-- "many" Milestone : Milestones
-    TaskItem "1" --> "1" Recurrence : Recurrence
-    TaskItem "1" --> "1" AgendaTime : AgendaTime
-    TaskItem "1" --> "1" Attachment : Attachment
     TaskItem "1" *-- "many" SubItem : SubItems
-    TaskItem "1" --> "many" UsageEvent : UsageEvents
-    TaskItem "1" --> "many" ProjectionRef : ProjectionRefs
-    TaskItem "1" --> "1" SourceRef : SourceRef
-    RoadmapItem "1" --> "1" PlannedWindow : Window
-    RoadmapItem "1" --> "1" RepositoryScope : Scope
-    RoadmapItem "1" --> "1" PlanningLane : Lane
-    Milestone "1" --> "1" RepositoryScope : Scope
-    Milestone "1" --> "1" PlanningLane : Lane

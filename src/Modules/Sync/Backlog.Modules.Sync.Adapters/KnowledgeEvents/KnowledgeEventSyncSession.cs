@@ -123,7 +123,7 @@ public sealed partial class KnowledgeEventSyncSession
         return response switch
         {
             Ok<PushKnowledgeEventsResponse>(var answer) => Marked(answer),
-            Error error => error,
+            Failure failure => failure,
         };
 
         Result<bool> Marked(PushKnowledgeEventsResponse answer)
@@ -187,7 +187,7 @@ public sealed partial class KnowledgeEventSyncSession
                 Error? failure = response switch
                 {
                     Ok<PushKnowledgeEventsResponse>(var answer) => Counted(answer),
-                    Error error => error,
+                    Failure { Error: var error } => error,
                 };
                 if (failure is { } failed) return failed;
             }
@@ -233,7 +233,7 @@ public sealed partial class KnowledgeEventSyncSession
             Error? failure = page switch
             {
                 Ok<PullKnowledgeEventsResponse>(var feed) => await AppliedAsync(feed).ConfigureAwait(false),
-                Error error => StartedOverOr(error),
+                Failure { Error: var error } => StartedOverOr(error),
             };
             if (failure is { } failed) return failed;
         }
@@ -289,7 +289,7 @@ public sealed partial class KnowledgeEventSyncSession
         return sent switch
         {
             Ok<bool>(var areaSent) => Result.Success(new KnowledgeEventSyncSummary(0, 0, 0, _time.GetUtcNow()) { AreaSent = areaSent }),
-            Error error => Refused(error),
+            Failure { Error: var error } => Refused(error),
         };
 
         Result<KnowledgeEventSyncSummary> Refused(Error error)
@@ -314,15 +314,15 @@ public sealed partial class KnowledgeEventSyncSession
         return push switch
         {
             Ok<KnowledgeEventSyncSummary>(var pushSummary) => await AreaThenPullAsync(pushSummary).ConfigureAwait(false),
-            Error error => NotYetOr(error),
+            Failure { Error: var error } => NotYetOr(error),
         };
 
         async Task<Result<KnowledgeEventSyncSummary>> AreaThenPullAsync(KnowledgeEventSyncSummary pushSummary)
         {
             var area = await PushAreaAsync(cancellationToken).ConfigureAwait(false);
-            if (area is Error areaError)
+            if (area is Failure { Error: var firstAreaError })
             {
-                LogSwitchNotSent(_log, areaError.Code, areaError.Message);
+                LogSwitchNotSent(_log, firstAreaError.Code, firstAreaError.Message);
             }
 
             var pull = await PullAsync(cancellationToken).ConfigureAwait(false);
@@ -338,7 +338,7 @@ public sealed partial class KnowledgeEventSyncSession
                     Skipped = pushSummary.Skipped,
                     AreaSent = area is Ok<bool>(true),
                 }),
-                Error error => NotYetOr(error),
+                Failure { Error: var error } => NotYetOr(error),
             };
         }
     }

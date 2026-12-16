@@ -10,11 +10,11 @@ internal static class DeliveryResults
 
     /// <summary>The refusal an operation answered with, for a test that expects one.</summary>
     public static async Task<Error> RefusedAsync<T>(this Task<Result<T>> pending) =>
-        Assert.IsType<Error>((await Answered(pending)).Value);
+        Assert.IsType<Failure>((await Answered(pending)).Value).Error;
 
     /// <summary>The refusal an operation without a value answered with.</summary>
     public static async Task<Error> RefusedAsync(this Task<Result> pending) =>
-        Assert.IsType<Error>((await Answered(pending)).Value);
+        Assert.IsType<Failure>((await Answered(pending)).Value).Error;
 
     /// <summary>
     /// The answer, or an assertion failure where the operation threw instead. A rule's

@@ -149,7 +149,7 @@ public sealed partial class AzureMapsGeocoder(
                 var placed = PointOf(feature) switch
                 {
                     Ok<MapPoint>(var point) => GeocodeAnswer.Placed(point),
-                    Error => null,
+                    Failure => null,
                 };
 
                 if (placed is not null) return placed;

@@ -11,5 +11,5 @@ namespace Backlog.Desktop.UI.Shell;
 internal static class SettingsRefusal
 {
     /// <summary>The message of <paramref name="result"/> when it failed, else null.</summary>
-    public static string? Refusal(this Result result) => result is Error error ? error.Message : null;
+    public static string? Refusal(this Result result) => result is Failure { Error: var error } ? error.Message : null;
 }

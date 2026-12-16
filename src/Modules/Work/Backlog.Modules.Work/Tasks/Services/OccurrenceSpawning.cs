@@ -94,7 +94,7 @@ public static class OccurrenceSpawning
             .GetIncludingDeletedAsync(SuccessorId(completed.Id), cancellationToken)
             .ConfigureAwait(false);
 
-        if (AnOccurrenceHasAtMostOneSuccessor.Enforce(existing) is Error) return null;
+        if (AnOccurrenceHasAtMostOneSuccessor.Enforce(existing) is Failure) return null;
 
         var successor = RecurrencePolicy.NextOccurrence(completed, clock);
 

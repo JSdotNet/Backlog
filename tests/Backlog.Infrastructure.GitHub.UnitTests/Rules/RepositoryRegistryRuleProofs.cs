@@ -50,7 +50,7 @@ public sealed class RepositoryRegistryRuleProofs : IDisposable
         var store = Configured(Repository("backlog", "Backlog"), Repository("almanac", "Almanac"));
         Assert.IsType<Ok>(store.SetRepositoryArchived("almanac", archived: true).Value);
 
-        var refused = Assert.IsType<Error>(store.SetRepositoryArchived("backlog", archived: true).Value);
+        var refused = Assert.IsType<Failure>(store.SetRepositoryArchived("backlog", archived: true).Value).Error;
         Assert.Equal("repositories.repository-registry.last-active-repository-stays", refused.Code);
         Assert.Equal("One repository must stay active.", refused.Message);
 

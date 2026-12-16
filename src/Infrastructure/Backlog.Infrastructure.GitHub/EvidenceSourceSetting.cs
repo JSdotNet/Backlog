@@ -41,7 +41,7 @@ public static class EvidenceSourceSetting
         if (evidenceRef is null) return true;
 
         var trimmed = evidenceRef.Trim();
-        if (trimmed.Length > 0 && EvidenceSourceIsOneGitWouldTake.Enforce((trimmed, null)) is Error refused)
+        if (trimmed.Length > 0 && EvidenceSourceIsOneGitWouldTake.Enforce((trimmed, null)) is Failure { Error: var refused })
         {
             refusal = refused.Message;
             return false;
@@ -61,7 +61,7 @@ public static class EvidenceSourceSetting
         var trimmed = (prefix ?? string.Empty).Trim().Replace('\\', '/').Trim('/');
         if (trimmed.Length == 0) return true;
 
-        if (EvidenceSourceIsOneGitWouldTake.Enforce((null, trimmed)) is Error refused)
+        if (EvidenceSourceIsOneGitWouldTake.Enforce((null, trimmed)) is Failure { Error: var refused })
         {
             refusal = refused.Message;
             return false;

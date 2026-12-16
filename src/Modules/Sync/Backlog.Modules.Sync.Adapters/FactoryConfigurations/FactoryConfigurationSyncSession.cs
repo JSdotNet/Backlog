@@ -231,16 +231,16 @@ public sealed partial class FactoryConfigurationSyncSession
                     counts.Pushed += answer.Accepted;
                     counts.Refused += Math.Max(0, changes.Count - answer.Accepted);
                 }
-                else if (response is Error error)
+                else if (response is Failure { Error: var firstError })
                 {
-                    if (!holdsBack || error.Type != ErrorType.Validation || !string.Equals(error.Code, SyncErrorCodes.FactoryConfigurationInvalid, StringComparison.Ordinal))
+                    if (!holdsBack || firstError.Type != ErrorType.Validation || !string.Equals(firstError.Code, SyncErrorCodes.FactoryConfigurationInvalid, StringComparison.Ordinal))
                     {
-                        return error;
+                        return firstError;
                     }
 
                     if (Interlocked.Exchange(ref s_autonomyHeldBackLogged, 1) == 0)
                     {
-                        LogAutonomyHeldBack(_log, error.Code);
+                        LogAutonomyHeldBack(_log, firstError.Code);
                     }
 
                     counts.HeldBack = true;
@@ -286,7 +286,7 @@ public sealed partial class FactoryConfigurationSyncSession
             Error? failure = page switch
             {
                 Ok<PullFactoryConfigurationsResponse>(var feed) => Applied(feed),
-                Error error => StartedOverOr(error),
+                Failure { Error: var error } => StartedOverOr(error),
             };
             if (failure is { } failed) return failed;
         }
@@ -337,7 +337,7 @@ public sealed partial class FactoryConfigurationSyncSession
         return push switch
         {
             Ok<FactoryConfigurationSyncSummary>(var pushSummary) => await PullAfterAsync(pushSummary).ConfigureAwait(false),
-            Error error => NotYetOr(error),
+            Failure { Error: var error } => NotYetOr(error),
         };
 
         async Task<Result<FactoryConfigurationSyncSummary>> PullAfterAsync(FactoryConfigurationSyncSummary pushSummary)
@@ -355,7 +355,7 @@ public sealed partial class FactoryConfigurationSyncSession
                     Skipped = pushSummary.Skipped,
                     AutonomyNotYetServed = pushSummary.AutonomyNotYetServed,
                 }),
-                Error error => NotYetOr(error),
+                Failure { Error: var error } => NotYetOr(error),
             };
         }
     }

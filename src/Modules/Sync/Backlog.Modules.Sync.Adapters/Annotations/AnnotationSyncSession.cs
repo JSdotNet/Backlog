@@ -137,10 +137,11 @@ public sealed partial class AnnotationSyncSession
             foreach (var change in batch)
             {
                 // The service's own rule, over what would cross the wire.
-                if (RefusedRemarkStaysOnDevice.Enforce(change) is Error refusal)
+                var verdict = RefusedRemarkStaysOnDevice.Enforce(change);
+                if (verdict is Failure { Error: var firstRefusal })
                 {
                     // Never the body: it is the person's own text.
-                    LogAnnotationLeftOutOfPush(_log, change.Id, change.Annotation.ChapterPath, refusal.Message);
+                    LogAnnotationLeftOutOfPush(_log, change.Id, change.Annotation.ChapterPath, firstRefusal.Message);
 
                     skipped++;
                     continue;
@@ -155,7 +156,7 @@ public sealed partial class AnnotationSyncSession
                 Error? failure = response switch
                 {
                     Ok<PushAnnotationsResponse>(var answer) => Counted(answer),
-                    Error error => error,
+                    Failure { Error: var error } => error,
                 };
                 if (failure is { } failed) return failed;
             }
@@ -208,7 +209,7 @@ public sealed partial class AnnotationSyncSession
             Error? failure = page switch
             {
                 Ok<PullAnnotationsResponse>(var feed) => Applied(feed),
-                Error error => StartedOverOr(error),
+                Failure { Error: var error } => StartedOverOr(error),
             };
             if (failure is { } failed) return failed;
         }
@@ -258,7 +259,7 @@ public sealed partial class AnnotationSyncSession
         return push switch
         {
             Ok<AnnotationSyncSummary>(var pushSummary) => await PullAfterAsync(pushSummary).ConfigureAwait(false),
-            Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<AnnotationSyncSummary>> PullAfterAsync(AnnotationSyncSummary pushSummary)
@@ -275,7 +276,7 @@ public sealed partial class AnnotationSyncSession
                     Refused = pushSummary.Refused,
                     Skipped = pushSummary.Skipped,
                 }),
-                Error error => error,
+                Failure failure => failure,
             };
         }
     }

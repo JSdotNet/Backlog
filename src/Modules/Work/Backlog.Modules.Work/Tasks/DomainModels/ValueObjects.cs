@@ -2,7 +2,6 @@ using System.Diagnostics.CodeAnalysis;
 
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.SharedKernel;
-using Backlog.SharedKernel.Domain;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Work.Tasks.DomainModels;
@@ -11,12 +10,12 @@ namespace Backlog.Modules.Work.Tasks.DomainModels;
 /// Immutable link to a downstream external artifact created from an entry.
 /// Equality is by value.
 /// </summary>
-public sealed record ProjectionRef(string RepoId, string ExternalId, string TargetType) : IValueObject;
+public sealed record ProjectionRef(string RepoId, string ExternalId, string TargetType);
 
 /// <summary>
 /// Immutable audit record of a prompt copy/use. Equality is by value.
 /// </summary>
-public sealed record UsageEvent(DateTimeOffset Timestamp, string Action) : IValueObject;
+public sealed record UsageEvent(DateTimeOffset Timestamp, string Action);
 
 /// <summary>
 /// A task's pointer at a Devbook page — <c>&lt;path&gt;</c> — or at one chapter
@@ -184,7 +183,7 @@ public sealed record PlannedHoursBlock
     public static Error Refusal(decimal hours) =>
         PlannedHoursRules.WithinADay.Enforce(Quarters(hours)) switch
         {
-            Error refused => refused,
+            Failure { Error: var refused } => refused,
             Ok => throw new ArgumentOutOfRangeException(nameof(hours), hours, "The rule keeps these hours; there is no refusal to word.")
         };
 

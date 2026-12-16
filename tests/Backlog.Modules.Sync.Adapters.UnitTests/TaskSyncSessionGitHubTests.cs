@@ -149,7 +149,7 @@ public sealed class TaskSyncSessionGitHubTests
 
         var result = await fixture.Session.PushAsync(Cancellation);
 
-        Assert.IsType<Error>(result.Value);
+        Assert.IsType<Failure>(result.Value);
         Assert.Null(state.Current.DocumentWatermark(GitHubReplicaDocuments.RegistryType));
     }
 

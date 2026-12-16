@@ -97,7 +97,7 @@ internal sealed class SettingsRepositoryDirectory(GitHubSettingsStore settings) 
         // An unreadable registry refuses the change before it reaches memory at
         // all. The store's sentence is the one the Repositories screen shows for
         // the same failure, so it is passed on as it is.
-        if (settings.AddRepository(registered) is Error error)
+        if (settings.AddRepository(registered) is Failure { Error: var error })
         {
             return new Error(RegistrationFailed, error.Message);
         }

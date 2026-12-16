@@ -59,7 +59,7 @@ public sealed class WorkEntryStatus(IServiceScopeFactory scopes) : IEntryStatusM
         return saved switch
         {
             Ok<Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects.SavedTaskDto> => null,
-            Error error => error.Message,
+            Failure { Error: var error } => error.Message,
         };
     }
 }

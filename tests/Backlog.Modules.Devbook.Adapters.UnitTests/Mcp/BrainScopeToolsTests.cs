@@ -364,7 +364,7 @@ public sealed class BrainScopeToolsTests : IDisposable
     {
         var refused = RepositoryScope.Resolve(new FakeRepositoryDirectory([Backlog]), " ");
 
-        var error = Assert.IsType<Error>(refused.Value);
+        var error = Assert.IsType<Failure>(refused.Value).Error;
         Assert.Equal(RepositoryScope.RequiredCode, error.Code);
         Assert.Equal(RepositoryScope.RequiredMessage, error.Message);
         Assert.DoesNotContain(PersonalScope.Value, error.Message, StringComparison.Ordinal);

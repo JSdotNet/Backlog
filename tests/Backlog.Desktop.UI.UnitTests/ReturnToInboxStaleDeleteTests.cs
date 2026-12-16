@@ -47,7 +47,7 @@ public sealed class ReturnToInboxStaleDeleteTests : IDisposable
         var result = await new ReturnToInboxCommandHandler(store, target, TimeProvider.System)
             .Handle(new ReturnToInboxCommand(item.Id, DeleteTasks: true), Ct);
 
-        var refusal = Assert.IsType<Error>(result.Value);
+        var refusal = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(TaskEntryErrorCodes.StaleWrite, refusal.Code);
         Assert.Equal([entry], tasks.Deletes);
         await AssertStillRoutedAsync(store, item.Id, [entry]);

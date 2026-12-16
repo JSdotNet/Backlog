@@ -53,7 +53,7 @@ public class RoadmapBandLinkingTests : RoadmapBandHarness
     public async Task ALinkThatWouldCloseACycle_IsRefusedAndSaidSo()
     {
         var (first, then) = await TwoItemsAsync();
-        Assert.IsNotType<Error>((await Planning.AddDependencyAsync(then, first, TestContext.Current.CancellationToken)).Value);
+        Assert.IsNotType<Failure>((await Planning.AddDependencyAsync(then, first, TestContext.Current.CancellationToken)).Value);
 
         using var context = Context();
         var band = Drawn(context);
