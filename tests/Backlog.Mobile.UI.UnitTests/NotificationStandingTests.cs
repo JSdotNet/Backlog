@@ -45,6 +45,59 @@ public sealed class NotificationStandingTests
     public void An_open_alert_has_nothing_to_answer() =>
         Assert.Equal(NotificationStanding.Alert, Of(TestNotifications.Alert("Remark left", Now)).Standing);
 
+    // --- An alert's acknowledgement (local ADR 0039 §2) ------------------------------
+
+    private static readonly NotificationSnapshot OpenAlert = TestNotifications.Alert("Remark left", Now);
+
+    private static NotificationReplyPost Acknowledgement() =>
+        new(Guid.CreateVersion7(), OpenAlert.Id, TestNotifications.Owner, [], null, Now.AddMinutes(1));
+
+    [Fact]
+    public void An_acknowledgement_still_in_the_outbox_is_sending()
+    {
+        var acknowledgement = Acknowledgement();
+
+        Assert.Equal(NotificationStanding.Sending, Of(OpenAlert, [acknowledgement], queued: id => id == acknowledgement.Id ? Queued(acknowledgement) : null).Standing);
+    }
+
+    [Fact]
+    public void An_acknowledgement_that_left_the_outbox_waits_for_the_owner() =>
+        Assert.Equal(NotificationStanding.AwaitingOwner, Of(OpenAlert, [Acknowledgement()]).Standing);
+
+    [Fact]
+    public void An_acknowledgement_cloud_sync_refused_puts_the_alert_back_with_the_reason()
+    {
+        var acknowledgement = Acknowledgement();
+
+        var (standing, verdict) = Of(OpenAlert, [acknowledgement], queued: id => id == acknowledgement.Id ? Queued(acknowledgement, refused: true) : null);
+
+        Assert.Equal(NotificationStanding.Rejected, standing);
+        Assert.Equal("A reply picks at most 6 choices.", verdict);
+    }
+
+    [Fact]
+    public void An_acknowledgement_the_owner_turned_down_carries_its_reason()
+    {
+        var acknowledgement = Acknowledgement();
+
+        var (standing, verdict) = Of(OpenAlert, [acknowledgement], [TestNotifications.Rejected(acknowledgement.Id, Phone, "An alert is acknowledged, not answered.", Now.AddMinutes(2))]);
+
+        Assert.Equal(NotificationStanding.Rejected, standing);
+        Assert.Equal("An alert is acknowledged, not answered.", verdict);
+    }
+
+    [Fact]
+    public void An_alert_acknowledged_on_this_phone_reads_acknowledged_here() =>
+        Assert.Equal(
+            NotificationStanding.AcknowledgedHere,
+            Of(TestNotifications.Acknowledged(OpenAlert, Phone, Now.AddMinutes(3)), [Acknowledgement()]).Standing);
+
+    [Fact]
+    public void An_alert_acknowledged_on_another_device_reads_acknowledged_elsewhere() =>
+        Assert.Equal(
+            NotificationStanding.AcknowledgedElsewhere,
+            Of(TestNotifications.Acknowledged(OpenAlert, TestNotifications.Owner, Now.AddMinutes(3)), [Acknowledgement()]).Standing);
+
     [Fact]
     public void A_reply_still_in_the_outbox_is_sending()
     {

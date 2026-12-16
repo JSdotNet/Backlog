@@ -22,13 +22,15 @@
     The tray offers no actions for a question with a choice that takes text, so
     this card is where the phone answers it.
     A question that says answerOn: owner draws none: only its owner takes an
-    answer. An alert draws none either; acknowledging one stays on the desktop.
+    answer. An alert draws one control, Dismiss: the phone acknowledges it
+    through its owner (local ADR 0039 §2), and an alert's actions — what it offers
+    to open in Backlog — stay on that desktop and never reach the phone.
 
-    The card answers nothing itself. It raises OnReply, the page queues the reply
-    through the outbox, and the card shows where the reply stands from then on —
-    waiting to send, waiting for the owner, rejected with the owner's reason (and
-    the controls back, to answer again), or the owner's answer: from this phone,
-    or from elsewhere with the answer that won.
+    The card answers nothing itself. It raises OnReply, or OnDismiss, the page
+    queues the reply through the outbox, and the card shows where the reply stands
+    from then on — waiting to send, waiting for the owner, rejected with the
+    owner's reason (and the controls back, to answer or dismiss again), or the
+    owner's verdict: answered or acknowledged on this phone, or elsewhere.
 *@
 
 <article class="phone-notification" data-testid="notification-card" data-standing="@StandingSlug"
@@ -92,11 +94,25 @@
 
     <NotificationAnswerControls Notification="@Notification" Busy="@Busy" OnReply="@OnReply" />
 
+    @* Pinned like the answer controls (app.css), so Dismiss is in reach wherever the body is read. *@
+    @if (Notification.CanDismiss)
+    {
+        <div class="phone-notification__answer" data-testid="notification-dismiss-bar">
+            <div class="phone-notification__choices phone-notification__choices--stack">
+                <AppButton Variant="ButtonVariant.Secondary"
+                           Busy="@Busy"
+                           BusyLabel="Dismissing"
+                           TestId="notification-dismiss"
+                           OnClick="() => OnDismiss.InvokeAsync()">Dismiss</AppButton>
+            </div>
+        </div>
+    }
+
     <Alert Message="@StandingText" Role="status" BaseClass="phone-notification__standing" TestId="notification-standing" />
 
     @if (Notification.Waiting is { IsParked: true, Refused: false } parked)
     {
-        <Alert Message="@($"Your answer is not sent yet: {parked.LastError}")"
+        <Alert Message="@($"Your {ReplyWord} is not sent yet: {parked.LastError}")"
                Inline="true"
                ActionLabel="Try again"
                OnAction="() => OnRetry.InvokeAsync(parked.Id)"
@@ -133,6 +149,10 @@
     /// <summary>The picked choice ids and the typed text, for the host to queue.</summary>
     [Parameter]
     public EventCallback<NotificationAnswerPick> OnReply { get; set; }
+
+    /// <summary>Dismiss pressed on an open alert, for the host to queue its acknowledgement.</summary>
+    [Parameter]
+    public EventCallback OnDismiss { get; set; }
 
     /// <summary>A parked reply's outbox entry, to try again.</summary>
     [Parameter]
@@ -214,6 +234,8 @@
         NotificationStanding.AwaitingOwner => "awaiting-owner",
         NotificationStanding.AnsweredHere => "answered-here",
         NotificationStanding.AnsweredElsewhere => "answered-elsewhere",
+        NotificationStanding.AcknowledgedHere => "acknowledged-here",
+        NotificationStanding.AcknowledgedElsewhere => "acknowledged-elsewhere",
         var other => other.ToString().ToLowerInvariant()
     };
 
@@ -221,10 +243,17 @@
 
     private string OwnerWord => string.IsNullOrWhiteSpace(Notification.OwnerName) ? "The desktop" : Notification.OwnerName!;
 
+    private bool IsAlert => Item.Kind == NotificationKind.Alert;
+
+    /// <summary>What the phone sent: an answer to a question, a dismissal of an alert.</summary>
+    private string ReplyWord => IsAlert ? "dismissal" : "answer";
+
+    private string AgainText => IsAlert ? "You can dismiss it again." : "You can answer again.";
+
     /// <summary>The owner's reason, or cloud sync's refusal when the reply never reached it.</summary>
     private string RejectedText => Notification.Waiting is { Refused: true }
-        ? $"Your answer was not sent: {Notification.Verdict} You can answer again."
-        : $"{OwnerWord} turned your answer down: {Notification.Verdict} You can answer again.";
+        ? $"Your {ReplyWord} was not sent: {Notification.Verdict} {AgainText}"
+        : $"{OwnerWord} turned your {ReplyWord} down: {Notification.Verdict} {AgainText}";
 
     private string OwnerName => string.IsNullOrWhiteSpace(Notification.OwnerName) ? "a desktop" : Notification.OwnerName!;
 
@@ -241,13 +270,18 @@
     {
         NotificationStanding.OwnerOnly => $"Only {OwnerName} takes an answer to this one.",
         NotificationStanding.Sending when Notification.Waiting is { IsParked: true, Refused: false } => null,
+        NotificationStanding.Sending when IsAlert => "Sending · your dismissal is waiting for a signal.",
         NotificationStanding.Sending => "Your answer is waiting to be sent.",
+        NotificationStanding.AwaitingOwner when IsAlert && Notification.Presence == OwnerPresence.Offline =>
+            $"Dismissed. It counts once {OwnerName} wakes and takes it.",
+        NotificationStanding.AwaitingOwner when IsAlert => $"Dismissed, waiting for {OwnerName} to take it.",
         NotificationStanding.AwaitingOwner when Notification.Presence == OwnerPresence.Offline =>
             $"Answer sent. It counts once {OwnerName} wakes and accepts it.",
         NotificationStanding.AwaitingOwner => $"Answer sent, waiting for {OwnerName} to accept it.",
         NotificationStanding.AnsweredHere => $"Answered from this phone · {Notification.Verdict}",
         NotificationStanding.AnsweredElsewhere => $"Answered elsewhere · {Notification.Verdict}",
-        NotificationStanding.Acknowledged => "Acknowledged",
+        NotificationStanding.AcknowledgedHere => "Acknowledged on this phone",
+        NotificationStanding.AcknowledgedElsewhere => "Acknowledged elsewhere",
         NotificationStanding.Closed => Notification.Verdict is { } reason ? $"Closed · {reason}" : "Closed",
         _ => null
     };

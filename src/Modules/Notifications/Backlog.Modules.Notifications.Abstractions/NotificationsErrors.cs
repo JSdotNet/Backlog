@@ -89,8 +89,16 @@ public static class NotificationsErrors
     public static Error ReplyInvalid(string reason) =>
         Error.Validation("reply.invalid", reason);
 
-    public static Error ReplyClosed() =>
-        Error.Conflict("reply.closed", "The question was closed, so it takes no answer.");
+    public static Error ReplyClosed() => ReplyClosed(NotificationKind.Question);
+
+    /// <summary>The same code for both kinds, worded for the one the reply reached: a viewer reads
+    /// the message as the verdict on its answer or its acknowledgement.</summary>
+    public static Error ReplyClosed(NotificationKind kind) =>
+        Error.Conflict(
+            "reply.closed",
+            kind == NotificationKind.Alert
+                ? "The alert was closed, so it takes no acknowledgement."
+                : "The question was closed, so it takes no answer.");
 
     public static Error ReplyOwnerOnly() =>
         Error.Conflict("reply.owner_only", "This question is answered only on the desktop that asked it.");

@@ -14,8 +14,8 @@ namespace Backlog.Modules.Notifications.Adapters.Sync;
 /// 0078): Sync's <see cref="INotificationReplication"/> answered over the owner's snapshots
 /// (<see cref="INotificationSnapshots"/>) and its one reply gate (<see cref="INotificationReplies"/>).
 /// What a notification is written as, which screenshots go with it and their bytes, the
-/// repository it is about, whether a reply's owner may act on it, whether a reply is the answer,
-/// and closing one another desktop owns are decided here; the exchange keeps the transport, the
+/// repository it is about, whether a reply's owner may act on it, whether a reply is the answer
+/// or an alert's acknowledgement, and closing one another desktop owns are decided here; the exchange keeps the transport, the
 /// device check, the uploads and the tracking.
 /// <para>
 /// <see cref="INotifications"/> and <see cref="INotificationRepositorySource"/> are optional: a
@@ -110,17 +110,33 @@ public sealed class NotificationReplication : INotificationReplication
     {
         ArgumentNullException.ThrowIfNull(reply);
 
-        var outcome = await _replies.AcceptReplyAsync(
-            new NotificationReply(
-                reply.Id,
-                reply.NotificationId,
-                reply.OwnerInstanceId,
-                fromDeviceId,
-                reply.ChoiceIds ?? [],
-                reply.Text,
-                reply.RepliedAt,
-                reply.Note),
-            cancellationToken).ConfigureAwait(false);
+        var taken = new NotificationReply(
+            reply.Id,
+            reply.NotificationId,
+            reply.OwnerInstanceId,
+            fromDeviceId,
+            reply.ChoiceIds ?? [],
+            reply.Text,
+            reply.RepliedAt,
+            reply.Note);
+
+        // A reply to an alert is its acknowledgement (local ADR 0039 §2): the alert's kind is
+        // what makes it one, and it never reaches the answer gate. One to a notification not held
+        // here goes to the answer gate, which refuses it as not found.
+        var held = await _snapshots.GetAsync(reply.NotificationId, cancellationToken).ConfigureAwait(false);
+        if (held?.Kind == NotificationKind.Alert)
+        {
+            var acknowledged = await _replies.AcknowledgeAsync(taken, cancellationToken).ConfigureAwait(false);
+
+            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0005).
+            return acknowledged switch
+            {
+                Ok => NotificationReplyResult.Accepted,
+                Error refusal => Refused(refusal),
+            };
+        }
+
+        var outcome = await _replies.AcceptReplyAsync(taken, cancellationToken).ConfigureAwait(false);
 
         // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0005).
         return outcome switch
