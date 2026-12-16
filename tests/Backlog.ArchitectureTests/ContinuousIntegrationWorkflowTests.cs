@@ -56,7 +56,9 @@ public class ContinuousIntegrationWorkflowTests
     /// The jobs whose timeout differs from their workflow's row: the pull request
     /// run's serial .NET build and test takes up to 28 minutes when green, so 30
     /// cancelled passing runs in their post-steps; the evidence run builds and tests
-    /// the same suite and then maps and publishes it. The herdr plugin's check is a
+    /// the same suite and then maps and publishes it, and its Linux e2e job starts the
+    /// AppHost and walks the e2e suite and the journeys in about 32 minutes, so 90
+    /// leaves room for a slow Docker pull (local ADR 0084). The herdr plugin's check is a
     /// Node parse and test pass that finishes in under a minute, so 10 stops a hung
     /// test long before the workflow default would.
     /// </summary>
@@ -65,6 +67,7 @@ public class ContinuousIntegrationWorkflowTests
         [(PullRequestWorkflow, "dotnet")] = 45,
         [(PullRequestWorkflow, "herdr")] = 10,
         [("evidence.yml", "nightly")] = 45,
+        [("evidence.yml", "e2e")] = 90,
     };
 
     /// <summary>The one release of both apps, whose Latest badge is the App Installer update channel.</summary>
