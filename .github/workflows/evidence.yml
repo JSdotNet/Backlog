@@ -38,12 +38,20 @@ jobs:
     timeout-minutes: 90
     permissions:
       contents: read
+    # The commit this job walked; the nightly job checks out the same one, so a
+    # merge while the suite runs never maps tonight's results onto another commit.
+    outputs:
+      sha: ${{ steps.head.outputs.sha }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
+
+      - name: Record the commit
+        id: head
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -61,7 +69,9 @@ jobs:
       # The suite drives the AppHost through the Aspire CLI; pinned to the
       # Aspire.Hosting.AppHost version in Directory.Packages.props.
       - name: Install the Aspire CLI
-        run: dotnet tool install --global Aspire.Cli --version 17.0.1
+        run: |
+          dotnet tool install --global Aspire.Cli --version 17.0.1
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
 
       - name: Build the e2e suite
         run: |
@@ -78,17 +88,30 @@ jobs:
         shell: bash
         env:
           BACKLOG_E2E: '1'
+          # The published-evidence journey reads evidence/main through gh.
+          GH_TOKEN: ${{ github.token }}
         run: |
           OUT=.evidence/linux
           mkdir -p "$OUT/tests" "$OUT/journeys"
           touch "$OUT/started"
+          # Triage the inbox to zero skips on a non-empty Inbox, and the other tests
+          # leave items in the shared workspace, so it walks first, alone, in an empty one.
+          TRIAGE=Backlog.EndToEndTests.Journeys.TriageTheInboxToZeroJourney
+          mkdir -p "$RUNNER_TEMP/triage-workspace"
+          BACKLOG_DESKTOP_WORKSPACE_PATH="$RUNNER_TEMP/triage-workspace" \
+            dotnet test --project tests/Backlog.EndToEndTests --no-build --configuration Release \
+            --results-directory "$OUT/tests" --report-trx --report-trx-filename Backlog.EndToEndTests.triage.trx \
+            --filter-class "$TRIAGE" || echo "::warning::The triage journey failed; the trace flags it."
           dotnet test --project tests/Backlog.EndToEndTests --no-build --configuration Release \
-            --results-directory "$OUT/tests" --report-trx || echo "::warning::Some e2e tests failed; the trace flags them."
+            --results-directory "$OUT/tests" --report-trx --report-trx-filename Backlog.EndToEndTests.trx \
+            --filter-not-class "$TRIAGE" || echo "::warning::Some e2e tests failed; the trace flags them."
           find .devbook -name run.json -newer "$OUT/started" | while IFS= read -r RUN; do
             mkdir -p "$OUT/journeys/$(dirname "$RUN")"
             cp -R "$(dirname "$RUN")/." "$OUT/journeys/$(dirname "$RUN")/"
           done
-          echo "TRX: $(find "$OUT/tests" -name '*.trx' | wc -l), journey runs: $(find "$OUT/journeys" -name run.json | wc -l)"
+          TRX=$(find "$OUT/tests" -name '*.trx' | wc -l); RUNS=$(find "$OUT/journeys" -name run.json | wc -l)
+          echo "TRX: $TRX, journey runs: $RUNS"
+          if [ "$TRX" -eq 0 ]; then echo "::warning::The e2e suite wrote no TRX; see the e2e-workspace artifact."; fi
 
       - name: Upload the e2e evidence
         if: always()
@@ -122,7 +145,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.repository.default_branch }}
+          ref: ${{ needs.e2e.outputs.sha || github.event.repository.default_branch }}
           fetch-depth: 0
 
       - name: Setup .NET
