@@ -24,15 +24,25 @@
 // the same line — `; its ordinary test is `<Class>`` or `<Class.Method>`` —
 // and that test must be declared in a test source of this repository.
 //
+// And it checks the links that point the other way, code → devbook, which no
+// installed checker reads: every `.devbook/<path>[#anchor]` and every `local ADR
+// nnnn` on a comment line of a tracked `.cs`, `.razor`, `.mjs`, `.js` or `.ts`
+// file under `src/` and `tests/` must resolve. A test's deliberately fake path is
+// listed, exactly, in `comment-link-fixtures.json` beside this file.
+//
 // The root-level layout (`.domain/`, `.arc42/`, ...) and the predecessor
 // generator that validated it are retired (local ADR 0016); only the folders
 // under `.devbook/` are gated.
 
+import { execFileSync } from 'node:child_process';
+import { realpathSync } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import * as installedChecker from '../../.devbook/_tools/devbook-meta/metadata.mjs';
+import { parseDocument } from '../../.devbook/_tools/devbook-meta/metadata.mjs';
+import { COMMENTED_EXTENSIONS, commentLines, sourceFiles } from './comment-blocks.mjs';
 import { DEVBOOK_FOLDERS } from '../../.devbook/_tools/devbook-meta/graph.mjs';
 
 const { validateDocument } = installedChecker;
@@ -310,6 +320,216 @@ export async function indexTestSources(root = DEFAULT_ROOT) {
     };
 }
 
+/** The trees whose comments are checked for devbook links. */
+const COMMENTED_ROOTS = ['src', 'tests'];
+
+/** The deliberately fake `.devbook/` paths tests cite, an array of exact paths. */
+export const COMMENT_LINK_FIXTURES = 'tools/devbook/comment-link-fixtures.json';
+
+/** A `.devbook/` path in a comment, with its optional `#anchor`. Ends before a
+ *  character no path here uses: whitespace, a backtick, a quote, `<`, `)`. */
+const DEVBOOK_LINK = /\.devbook\/[\p{L}\p{N}_.\/-]*(?:#[\p{L}\p{N}_-]+)?/gu;
+
+/** `local ADR 0038`, `local ADR 0038 §6`, and each number of `local ADRs 0004 and 0015`. */
+const LOCAL_ADR = /\blocal ADRs?\s+(\d{4}(?![\d-])(?:(?:\s*,\s*|,?\s+and\s+|\s+or\s+)\d{4}(?![\d-]))*)/gi;
+
+/** A decision record cited by its number as a path — `.devbook/arc42/adr/0005`,
+ *  or a slug cut short as `.devbook/arc42/adr/0012-….md`: resolved as a `local
+ *  ADR` citation rather than as a file name. */
+const ADR_BY_NUMBER = /^\.devbook\/arc42\/adr\/(\d{4})-?$/;
+
+/** The folders a comment's `.devbook/` path is resolved in: the chapter folders.
+ *  A path elsewhere under `.devbook/` — `config.json`, `factory.json`, `_meta/`,
+ *  `_tools/` — names the layout a devbook repository has, which this one need
+ *  not, rather than a chapter. */
+const CHAPTER_FOLDERS = DEVBOOK_FOLDERS.map((folder) => `${folder}/`);
+
+/**
+ * The devbook links one comment line carries: `{ kind: 'path', target, path,
+ * anchor }` for each `.devbook/…` path and `{ kind: 'adr', target, number }` for
+ * each number a `local ADR` names. A path's trailing `.` or `/`-less punctuation
+ * is a sentence's, not the path's.
+ */
+export function commentLinks(text) {
+    const links = [];
+    for (const [match] of text.matchAll(DEVBOOK_LINK)) {
+        const target = match.replace(/[.]+$/, '');
+        if (!CHAPTER_FOLDERS.some((folder) => target.startsWith(folder))) continue;
+        const byNumber = ADR_BY_NUMBER.exec(target);
+        if (byNumber) {
+            links.push({ kind: 'adr', target, number: byNumber[1] });
+            continue;
+        }
+        const hash = target.indexOf('#');
+        links.push({
+            kind: 'path',
+            target,
+            path: hash === -1 ? target : target.slice(0, hash),
+            anchor: hash === -1 ? null : target.slice(hash + 1)
+        });
+    }
+    for (const [match, numbers] of text.matchAll(LOCAL_ADR)) {
+        for (const [number] of numbers.matchAll(/\d{4}/g)) {
+            links.push({ kind: 'adr', target: match.trim(), number });
+        }
+    }
+    return links;
+}
+
+/** The anchors a chapter file addresses: each heading's slug, as the installed
+ *  graph resolves a `related` anchor — a second heading with the same slug adds
+ *  nothing, since the graph drops it. */
+export function headingAnchors(markdown) {
+    return new Set(parseDocument(markdown).chapters.map(({ slug }) => slug));
+}
+
+/** The tracked commented files under `src/` and `tests/`, repository-relative
+ *  with forward slashes; outside a git work tree, every one on disk. */
+async function commentedFiles(repoRoot) {
+    try {
+        const tracked = execFileSync('git', ['ls-files', '-z', '--', ...COMMENTED_ROOTS], {
+            cwd: repoRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore']
+        });
+        const inThisRepository = execFileSync('git', ['rev-parse', '--show-toplevel'], {
+            cwd: repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']
+        }).trim();
+        const same = process.platform === 'win32'
+            ? (a, b) => a.toLowerCase() === b.toLowerCase()
+            : (a, b) => a === b;
+        if (same(realpathSync(resolve(inThisRepository)), realpathSync(repoRoot))) {
+            return tracked.split('\0').filter((file) => {
+                const dot = file.lastIndexOf('.');
+                return dot !== -1 && COMMENTED_EXTENSIONS.has(file.slice(dot));
+            });
+        }
+    } catch {
+        // Not a git work tree: a test's temp root. Walk the disk instead.
+    }
+    const files = [];
+    for (const folder of COMMENTED_ROOTS) {
+        for (const file of await sourceFiles(join(repoRoot, folder))) {
+            files.push(file.slice(repoRoot.length + 1).split(sep).join('/'));
+        }
+    }
+    return files;
+}
+
+/** The repository's comment-link fixtures, or a finding when the file is not an array of strings. */
+async function readFixtures(repoRoot) {
+    let text;
+    try {
+        text = await readFile(join(repoRoot, COMMENT_LINK_FIXTURES), 'utf8');
+    } catch {
+        return { paths: [] };
+    }
+    try {
+        const paths = JSON.parse(text);
+        if (Array.isArray(paths) && paths.every((path) => typeof path === 'string')) return { paths };
+    } catch {
+        // Reported below.
+    }
+    return { paths: [], problem: `${COMMENT_LINK_FIXTURES} is not a JSON array of exact paths` };
+}
+
+/**
+ * Check every devbook link on a comment line under `src/` and `tests/`: each
+ * `.devbook/<path>` exists, its `#anchor` is a heading the file renders, and
+ * each `local ADR nnnn` has its `.devbook/arc42/adr/nnnn-*.md`. A path listed in
+ * `comment-link-fixtures.json` is a test's deliberate fake and is skipped; a
+ * listed path that exists, or that no comment cites, is itself a finding, so
+ * the list holds real fixtures and nothing else.
+ *
+ * Answers `{ files, links, blocking }`, `blocking` as `{ path, message }` with
+ * `path` the citing `file:line`.
+ */
+export async function checkCommentLinks(root = DEFAULT_ROOT) {
+    const repoRoot = resolve(root);
+    const result = { files: 0, links: 0, blocking: [] };
+
+    const fixtures = await readFixtures(repoRoot);
+    if (fixtures.problem) result.blocking.push({ path: COMMENT_LINK_FIXTURES, message: fixtures.problem });
+    const fixtureSet = new Set(fixtures.paths);
+    const citedFixtures = new Set();
+
+    let adrNumbers = new Set();
+    try {
+        adrNumbers = new Set((await readdir(join(repoRoot, '.devbook', 'arc42', 'adr')))
+            .map((name) => /^(\d{4})-.+\.md$/.exec(name)?.[1]).filter(Boolean));
+    } catch {
+        // No decision records: every `local ADR` citation is a finding.
+    }
+
+    const existence = new Map();
+    const exists = async (relPath) => {
+        if (!existence.has(relPath)) {
+            existence.set(relPath, stat(join(repoRoot, relPath)).then((info) => info, () => null));
+        }
+        return existence.get(relPath);
+    };
+    const anchorsOf = new Map();
+    const anchors = async (relPath) => {
+        if (!anchorsOf.has(relPath)) {
+            anchorsOf.set(relPath, readFile(join(repoRoot, relPath), 'utf8').then(headingAnchors));
+        }
+        return anchorsOf.get(relPath);
+    };
+
+    for (const file of await commentedFiles(repoRoot)) {
+        result.files++;
+        let source;
+        try {
+            source = await readFile(join(repoRoot, file), 'utf8');
+        } catch {
+            continue;
+        }
+        if (!source.includes('.devbook/') && !/local ADR/i.test(source)) continue;
+        for (const comment of commentLines(source)) {
+            for (const link of commentLinks(comment.text)) {
+                result.links++;
+                const at = `${file}:${comment.line}`;
+                if (link.kind === 'adr') {
+                    if (!adrNumbers.has(link.number)) {
+                        result.blocking.push({ path: at, message: `"${link.target}" cites local ADR ${link.number}, and no .devbook/arc42/adr/${link.number}-*.md exists` });
+                    }
+                    continue;
+                }
+                if (fixtureSet.has(link.target)) {
+                    citedFixtures.add(link.target);
+                    continue;
+                }
+                const info = await exists(link.path);
+                if (!info) {
+                    result.blocking.push({ path: at, message: `"${link.target}" does not exist` });
+                    continue;
+                }
+                if (!link.anchor) continue;
+                if (!info.isFile()) {
+                    result.blocking.push({ path: at, message: `"${link.target}" carries an anchor, and ${link.path} is a folder` });
+                    continue;
+                }
+                // Outside Markdown an anchor is the file's own business — a
+                // `workspace.dsl` view key — and, as the installed graph does
+                // for a prose link, the file is checked for existence alone.
+                if (!link.path.endsWith('.md')) continue;
+                const rendered = await anchors(link.path);
+                if (!rendered.has(link.anchor)) {
+                    result.blocking.push({ path: at, message: `"${link.target}": no heading in ${link.path} renders the anchor "#${link.anchor}"` });
+                }
+            }
+        }
+    }
+
+    for (const path of fixtures.paths) {
+        if (await exists(path.split('#')[0])) {
+            result.blocking.push({ path: COMMENT_LINK_FIXTURES, message: `"${path}" exists, so it is no fixture; drop it from the list` });
+        } else if (!citedFixtures.has(path)) {
+            result.blocking.push({ path: COMMENT_LINK_FIXTURES, message: `"${path}" is cited by no comment; drop it from the list` });
+        }
+    }
+
+    return result;
+}
+
 /** Whether a finding blocks the build or is only worth printing. */
 export function classify(issue) {
     if (issue.severity === 'error') return 'blocking';
@@ -412,6 +632,7 @@ export async function checkRepository(root = DEFAULT_ROOT, { resolveTest } = {})
         result.folders.push(tally);
     }
 
+    result.commentLinks = await checkCommentLinks(repoRoot);
     return result;
 }
 
@@ -433,6 +654,16 @@ export function formatReport(result) {
         lines.push('');
         for (const finding of result.blocking) {
             lines.push(`  ${finding.path}: ${finding.message}`);
+        }
+    }
+
+    const comments = result.commentLinks;
+    if (comments) {
+        lines.push('', `  comment links    ${String(comments.files).padStart(4)} files  `
+            + `${String(comments.links).padStart(4)} links  ${String(comments.blocking.length).padStart(4)} blocking`);
+        if (comments.blocking.length) {
+            lines.push('');
+            for (const finding of comments.blocking) lines.push(`  ${finding.path}: ${finding.message}`);
         }
     }
 
@@ -483,13 +714,23 @@ ${empty.map((folder) => folder.folder).join(', ')} exists but holds no Markdown.
             + 'The gate scanned nothing there, which is indistinguishable from a pass.'
         );
         process.exitCode = 2;
-    } else if (result.blocking.length) {
-        console.error(
-            `
+    } else {
+        if (result.blocking.length) {
+            console.error(
+                `
 ${result.blocking.length} metadata block(s) do not match the schema. `
-            + 'Fix the Markdown above; regenerating the indexes will not clear them.'
-        );
-        process.exitCode = 1;
+                + 'Fix the Markdown above; regenerating the indexes will not clear them.'
+            );
+            process.exitCode = 1;
+        }
+        if (result.commentLinks.blocking.length) {
+            console.error(
+                `
+${result.commentLinks.blocking.length} devbook link(s) in code comments do not resolve. `
+                + `Point each at the chapter that holds the content now, drop it, or — a test's deliberate fake only — list it in ${COMMENT_LINK_FIXTURES}.`
+            );
+            process.exitCode = 1;
+        }
     }
 
     // `process.exitCode` rather than `process.exit`: under GitHub Actions stdout

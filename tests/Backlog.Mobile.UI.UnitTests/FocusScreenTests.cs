@@ -12,7 +12,7 @@ namespace Backlog.Mobile.UI.UnitTests;
 /// task's own page: a countdown to the end of its agenda block read from the
 /// clock every second, the current step ticked off through the phone's task
 /// edits, and Complete task, which goes back to Today
-/// (<c>.devbook/domain/tasks/features.md#my-day</c>).
+/// (<c>.devbook/domain/work/features.task.md#my-day</c>).
 /// </summary>
 public sealed class FocusScreenTests
 {

@@ -44,8 +44,8 @@ public static class DevbookPaths
     }
 
     /// <summary>
-    /// A path in the root layout's spelling: <c>.devbook/arc42/05.md</c> becomes
-    /// <c>.arc42/05.md</c>; anything else comes back with forward slashes and no
+    /// A path in the root layout's spelling: <c>.devbook/arc42/05-building-block-view.md</c> becomes
+    /// <c>.arc42/05-building-block-view.md</c>; anything else comes back with forward slashes and no
     /// leading <c>./</c> or <c>/</c>, otherwise unchanged. The spelling stored keys
     /// and the per-area stores already use, so two paths naming the same chapter
     /// compare equal after this whichever layout either came from.

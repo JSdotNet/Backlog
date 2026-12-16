@@ -3,7 +3,7 @@ namespace Backlog.Modules.Work.UI.UnitTests;
 /// <summary>
 /// What "Open in Tasks" hands the shell for a roadmap item: its plan tag, and the task
 /// it names outright. The roadmap gathers an item's work by both
-/// (.devbook/domain/roadmap/domain.md#roadmap-item-gathering), so a request carrying the
+/// (.devbook/domain/work/domain.md#roadmap-item-gathering), so a request carrying the
 /// tag alone would leave the linked task out of the list the roadmap counted it in.
 /// </summary>
 public sealed class RoadmapTasksRequestTests

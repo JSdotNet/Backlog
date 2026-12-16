@@ -20,7 +20,7 @@ namespace Backlog.Modules.Notifications.Services;
 /// </para>
 /// <para>
 /// Logs carry the notification's id and source, never its body or an open answer's text
-/// (<c>.devbook/arc42/08-crosscutting-concepts.md#notifications</c>).
+/// (<c>.devbook/domain/notifications/context.md</c>).
 /// </para>
 /// </summary>
 internal sealed partial class AnswerDelivery(

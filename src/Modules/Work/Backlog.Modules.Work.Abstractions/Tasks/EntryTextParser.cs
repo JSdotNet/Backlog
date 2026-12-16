@@ -2000,7 +2000,7 @@ public static class EntryTextParser
     /// <summary>Ticks the entry off on a day, or unticks it by clearing the
     /// token. Writes nothing else: in particular it leaves the status token
     /// alone, because the tick and the lifecycle are two facts
-    /// (<c>.devbook/domain/work/flow.md#task-lifecycle</c>).</summary>
+    /// (<c>.devbook/domain/work/domain.task.md#task</c>).</summary>
     public static string WithCompletedOn(string raw, DateOnly? completedOn) =>
         RewriteMetaLine(raw, completedOn: completedOn, updateCompletedOn: true);
 

@@ -7,7 +7,7 @@ namespace Backlog.Modules.Work.Tasks.UnitTests;
 /// <summary>
 /// The agenda time — <c>at:HH:MM</c> and <c>for:&lt;minutes&gt;m</c> beside
 /// <c>myday:</c> — as .devbook/design/content-editing.md and
-/// .devbook/domain/tasks/domain.md#agenda-time specify it: read and written on the
+/// .devbook/domain/work/domain.task.md#agenda-time specify it: read and written on the
 /// metadata line, refused when <c>for:</c> stands alone, 30 minutes when
 /// <c>at:</c> does, and dropped whenever the My Day date changes or goes.
 /// </summary>

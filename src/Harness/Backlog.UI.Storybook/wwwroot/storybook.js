@@ -8,7 +8,7 @@
     'use strict';
 
     // The surface each token is used against and the bar it has to clear there,
-    // taken from .devbook/design/color-scheme.md#contrast-rules rather than from plain
+    // taken from .devbook/design/color-scheme.md#contrast-rules-wcag-aa-minimum rather than from plain
     // WCAG: that file sets AAA (7:1) for primary body text, 4.5:1 for supporting
     // text, 3:1 for focus rings and control boundaries, and explicitly exempts
     // --color-text-disabled, which signals unavailability on purpose.

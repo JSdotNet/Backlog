@@ -347,11 +347,19 @@ chapters.
 | Workflow | Runs | Owned by | Fails a pull request on |
 |---|---|---|---|
 | `devbook-meta.yml` | `build.mjs --check` | the devbook plugin, which installs it beside the check | a reference that does not resolve |
-| `devbook-metadata.yml` | `tools/devbook/check-metadata.mjs`, a caller of the generator's exported `validateDocument` | this repository | a status outside a folder's ladder, an unknown `type`, or a field no schema defines |
+| `devbook-metadata.yml` | `tools/devbook/check-metadata.mjs`, a caller of the generator's exported `validateDocument` | this repository | a status outside a folder's ladder, an unknown `type`, a field no schema defines, or a dead devbook link in a code comment |
 
 `--check` says nothing about the values in a `meta` block, hence the second
 check. It is a separate script in a separate workflow because everything under `.devbook/_tools/` is
 refreshed rather than edited here.
+
+`check-metadata.mjs` also checks the links that point from code to the devbook,
+which `--check` never reads. On a comment line of a tracked `.cs`, `.razor`,
+`.mjs`, `.js` or `.ts` file under `src/` or `tests/`, every path into a devbook
+folder must exist, its `#anchor` must be a heading the chapter renders, and every
+`local ADR nnnn` must have its record. A test's deliberately fake path is listed in
+`tools/devbook/comment-link-fixtures.json`, and nothing else may be: a listed path
+that exists, or that no comment cites, fails too.
 
 ## devbook-tech Inventory Scripts
 

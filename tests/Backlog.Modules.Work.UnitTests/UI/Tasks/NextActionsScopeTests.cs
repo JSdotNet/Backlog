@@ -9,7 +9,7 @@ namespace Backlog.Modules.Work.UI.UnitTests;
 /// <summary>
 /// The <b>Next actions</b> slice in the filter bar, its area chips, and the open
 /// task's Area picker (local ADR 0054 §4 and §5,
-/// <c>.devbook/domain/tasks/features.md#next-actions</c>).
+/// <c>.devbook/domain/work/features.task.md#next-actions</c>).
 /// <para>
 /// The slice keeps the open tasks that can be picked up now — readiness ready,
 /// waiting on nobody, not marked blocked — grouped by context tag, then the tasks
@@ -137,7 +137,7 @@ public sealed class NextActionsScopeTests
     }
 
     /// <summary>Clearing the waiting-for returns the task to the next actions
-    /// (<c>.devbook/domain/tasks/domain.md#waiting-for</c>).</summary>
+    /// (<c>.devbook/domain/work/domain.md#waiting-for</c>).</summary>
     [Fact]
     public async Task Clearing_the_waiting_for_returns_a_task_to_the_next_actions()
     {

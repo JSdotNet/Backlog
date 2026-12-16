@@ -86,7 +86,7 @@ public sealed record ScenarioRegister(IReadOnlyList<ScenarioRegisterEntry> Scena
 
 /// <param name="Anchor">The journey heading's anchor in its file.</param>
 /// <param name="Path">The scenarios file, repository-relative, as the register writes
-/// it: <c>.devbook/domain/work/scenarios.md</c>.</param>
+/// it: <c>.devbook/domain/devbook/scenarios.md</c>.</param>
 public sealed record ScenarioRegisterEntry(string Anchor, string Path, string? Title, string? Status)
 {
     /// <summary>The journey's address, <c>&lt;scenarios file&gt;#&lt;journey&gt;</c>.</summary>
