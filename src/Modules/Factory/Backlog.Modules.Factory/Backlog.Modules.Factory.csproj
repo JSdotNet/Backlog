@@ -7,11 +7,14 @@
                      and embedded
       Checking/      FactoryChecker: every refusal of the factory contract, each by code,
                      over FactoryShape (the schema) and FactoryBlocks (delivery's blocks)
-      Services/      FactoryConfigurations: auto-save, versioned only when valid, a draft
-                     beside the live version, revert, and the seed from the default lanes
+      Services/      FactoryConfigurations: the committed .devbook/factory.json read from the
+                     clone or the default branch, checked, and an edit kept as a draft
+      Autonomy/      FactoryAutonomy and AutonomyPolicy: the record, its level change, and the
+                     policy the committed file carries
       Extensions/    AddFactoryModule()
-    IFactoryConfigurationStore is a port declared here; its adapter is a file per repository
-    under the storage folder, in Backlog.Modules.Factory.Adapters. This project may reference
+    IFactoryLocalStore and IFactoryConfigurationFiles are ports declared here; their adapters —
+    a file per repository under the storage folder, and the clone and GitHub reads — are in
+    Backlog.Modules.Factory.Adapters. This project may reference
     the shared kernel and its own Abstractions, and nothing else in the solution.
   -->
   <PropertyGroup>

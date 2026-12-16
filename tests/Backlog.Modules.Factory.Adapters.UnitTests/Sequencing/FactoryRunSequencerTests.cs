@@ -59,13 +59,11 @@ public sealed class FactoryRunSequencerTests
 
     private sealed class NoConfigurations : IFactoryConfigurations
     {
-        public FactoryConfigurationRecord? Get(string repositoryAlias) => null;
+        public Task<FactoryConfigurationRead> ReadAsync(string repositoryAlias, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new FactoryConfigurationRead(repositoryAlias, FactoryConfigurationSource.None, null, null, null, [], null, null, null));
 
-        public FactoryConfigurationRecord Open(string repositoryAlias, string by) => throw new NotSupportedException();
-
-        public FactorySaveResult Save(string repositoryAlias, string configuration, string by) => throw new NotSupportedException();
-
-        public FactorySaveResult Revert(string repositoryAlias, int version, string by) => throw new NotSupportedException();
+        public Task<FactorySaveResult> SaveAsync(string repositoryAlias, string configuration, string by, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
     }
 
     private sealed class DefaultAutonomy : IFactoryAutonomy

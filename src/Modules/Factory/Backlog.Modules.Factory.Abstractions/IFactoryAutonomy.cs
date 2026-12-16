@@ -8,7 +8,8 @@ namespace Backlog.Modules.Factory.Abstractions;
 public interface IFactoryAutonomy
 {
     /// <summary>The repository's record, or <see cref="AutonomyRecord.Default"/> when none was
-    /// saved.</summary>
+    /// saved — its limits, switches, reviewer and auto-merge those of the repository's last
+    /// <c>.devbook/factory.json</c> read, once one was.</summary>
     AutonomyRecord Get(string repositoryAlias);
 
     /// <summary>

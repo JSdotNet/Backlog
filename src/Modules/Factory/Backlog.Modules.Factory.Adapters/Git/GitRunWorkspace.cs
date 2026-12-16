@@ -125,7 +125,9 @@ public sealed class GitRunWorkspace(Func<IReadOnlyList<string>, CancellationToke
 
     private static string? Empty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
-    private static async Task<GitOutput> RunGitAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    /// <summary>Runs git with <paramref name="arguments"/>: what every git read in this project
+    /// runs unless a test passes its own. A git that cannot start answers exit code 1.</summary>
+    internal static async Task<GitOutput> RunGitAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
     {
         var startInfo = new ProcessStartInfo("git")
         {

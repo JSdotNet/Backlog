@@ -337,6 +337,62 @@ public sealed class FactoryAutonomyTests
         Assert.Equal(raised.Record.UpdatedAt, raised.Record.LevelSetAt);
     }
 
+    /// <summary>A repository's committed <c>.devbook/factory.json</c> carries the policy (devbook
+    /// ADR 0099 as amended): once one was read, every record this answers takes its limits,
+    /// switches, reviewer and auto-merge, and keeps its own level and protected paths.</summary>
+    [Fact]
+    public void Once_a_file_was_read_the_record_carries_its_policy_and_keeps_its_level_and_paths()
+    {
+        var files = new InMemoryFactoryLocalStore();
+        var autonomy = new FactoryAutonomy(_store, _facts, _consent, _time, files);
+        autonomy.Lower(Repository, AutonomyLevel.Manual, "Job");
+        autonomy.SaveSettings(Repository, new AutonomyLimits(DailyBudget: "9M"), new AutonomySwitches(), new AutonomyReviewer(), false, ["infra/**"], "Job");
+        files.Update(Repository, _ => new FactoryLocalState(Repository, null, null, null, new FactoryFileRead(
+            FactoryConfigurationSource.Clone,
+            """{ "start": [], "lanes": {}, "autonomy": { "limits": { "dailyBudget": "2M tokens", "agentsAtOnce": 2 }, "switches": { "spotCheck": "50%" }, "autoMerge": true } }""",
+            "abc",
+            "main")));
+
+        var record = autonomy.Get(Repository);
+
+        Assert.Equal(new AutonomyLimits(DailyBudget: "2M tokens", AgentsAtOnce: 2), record.Limits);
+        Assert.Equal(new AutonomySwitches(SpotCheckShare: 50), record.Switches);
+        Assert.True(record.AutoMerge);
+        Assert.Equal(AutonomyLevel.Manual, record.Level);
+        Assert.Equal(["infra/**"], record.ProtectedPaths);
+        Assert.Equal("9M", _store.Read(Repository)!.Limits.DailyBudget);
+    }
+
+    [Theory]
+    [InlineData(FactoryConfigurationSource.None, null)]
+    [InlineData(FactoryConfigurationSource.Clone, "not json")]
+    public void A_repository_with_no_file_or_one_that_is_not_json_keeps_the_records_policy(FactoryConfigurationSource source, string? text)
+    {
+        var files = new InMemoryFactoryLocalStore();
+        var autonomy = new FactoryAutonomy(_store, _facts, _consent, _time, files);
+        autonomy.SaveSettings(Repository, new AutonomyLimits(DailyBudget: "9M"), new AutonomySwitches(), new AutonomyReviewer(), false, [], "Job");
+        files.Update(Repository, _ => new FactoryLocalState(Repository, null, null, null, new FactoryFileRead(source, text, "abc", "main")));
+
+        Assert.Equal("9M", autonomy.Get(Repository).Limits.DailyBudget);
+    }
+
+    [Fact]
+    public async Task A_raise_checks_the_daily_budget_the_file_commits()
+    {
+        var files = new InMemoryFactoryLocalStore();
+        var autonomy = new FactoryAutonomy(_store, _facts, _consent, _time, files);
+        autonomy.SaveSettings(Repository, new AutonomyLimits(DailyBudget: "9M"), new AutonomySwitches(), new AutonomyReviewer(), false, ["infra/**"], "Job");
+        files.Update(Repository, _ => new FactoryLocalState(Repository, null, null, null, new FactoryFileRead(
+            FactoryConfigurationSource.DefaultBranch, """{ "start": [], "lanes": {} }""", "abc", "main")));
+        _facts.Answer = AllMet;
+
+        var result = await autonomy.RaiseAsync(Repository, "Job", Cancellation);
+
+        Assert.Equal(AutonomyChangeOutcome.PreconditionMissing, result.Outcome);
+        Assert.Equal([AutonomyPrecondition.DailyBudget], result.Preconditions!.Missing);
+        Assert.Empty(_consent.Asked);
+    }
+
     private sealed class InMemoryAutonomyStore : IFactoryAutonomyStore
     {
         private readonly Dictionary<string, AutonomyRecord> _records = new(StringComparer.Ordinal);

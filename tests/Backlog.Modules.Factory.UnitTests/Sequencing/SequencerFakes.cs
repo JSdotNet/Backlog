@@ -5,26 +5,25 @@ using Backlog.Modules.Factory.Shipping;
 
 namespace Backlog.Modules.Factory.UnitTests.Sequencing;
 
-/// <summary>The configuration port holding one live version per alias.</summary>
+/// <summary>The configuration port answering one committed file per alias, read from a clone;
+/// an alias it holds nothing for commits no file.</summary>
 internal sealed class FakeConfigurations : IFactoryConfigurations
 {
-    public Dictionary<string, FactoryConfigurationRecord> Records { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, FactoryConfigurationRead> Reads { get; } = new(StringComparer.Ordinal);
 
-    public void Hold(string alias, string configuration, int version = 1)
-    {
-        var versions = Enumerable.Range(1, version)
-            .Select(number => new FactoryConfigurationVersion(number, configuration, "Job", DateTimeOffset.UnixEpoch))
-            .ToList();
-        Records[alias] = new FactoryConfigurationRecord(Guid.NewGuid(), alias, versions, null, DateTimeOffset.UnixEpoch);
-    }
+    /// <summary>The repository commits <paramref name="configuration"/> at
+    /// <paramref name="commit"/>.</summary>
+    public void Hold(string alias, string configuration, string commit = "c1") =>
+        Reads[alias] = new FactoryConfigurationRead(
+            alias, FactoryConfigurationSource.Clone, configuration, commit, "main",
+            Backlog.Modules.Factory.Checking.FactoryChecker.Check(configuration), null, null, null);
 
-    public FactoryConfigurationRecord? Get(string repositoryAlias) => Records.GetValueOrDefault(repositoryAlias);
+    public Task<FactoryConfigurationRead> ReadAsync(string repositoryAlias, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Reads.GetValueOrDefault(repositoryAlias)
+            ?? new FactoryConfigurationRead(repositoryAlias, FactoryConfigurationSource.None, Backlog.Modules.Factory.Checking.FactoryContractResources.DefaultLanes, "c0", "main", [], null, null, null));
 
-    public FactoryConfigurationRecord Open(string repositoryAlias, string by) => throw new NotSupportedException();
-
-    public FactorySaveResult Save(string repositoryAlias, string configuration, string by) => throw new NotSupportedException();
-
-    public FactorySaveResult Revert(string repositoryAlias, int version, string by) => throw new NotSupportedException();
+    public Task<FactorySaveResult> SaveAsync(string repositoryAlias, string configuration, string by, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
 }
 
 /// <summary>The autonomy port answering one record, read-only as the sequencer uses it.</summary>

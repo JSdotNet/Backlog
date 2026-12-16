@@ -11,24 +11,26 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Factory.UnitTests;
 
 /// <summary>
-/// The Factory tab's screens (local ADR 0081 §2) over the real configuration use case and an
-/// in-memory store: the map of the window's repository seeded on first open, the plus that adds
-/// a gate, Review sliced with Implement drawn as one pair, the panel's fields, the Grid's cells, New lane
-/// and the validity chip with its problems — and every edit saved without a Save button, a
-/// valid one as the next version and an invalid one as a draft beside the live version.
+/// The Factory tab's screens (local ADR 0081 §2, as amended) over the real configuration use case,
+/// an in-memory store and a fake of the repository's file: the map of the window's repository —
+/// its committed <c>.devbook/factory.json</c>, or the built-in order — with where it was read
+/// from, the plus that adds a gate, Review sliced with Implement drawn as one pair, the panel's
+/// fields, the Grid's cells, New lane and the validity chip with its problems — and every edit
+/// saved without a Save button, kept as a draft on this device beside the committed file.
 /// </summary>
 public sealed class FactorySurfaceTests : IDisposable
 {
     private const string Repository = "JSdotnet/lets-bbq";
 
     private readonly BunitContext _context = new();
-    private readonly InMemoryFactoryConfigurationStore _store = new();
+    private readonly InMemoryFactoryLocalStore _store = new();
+    private readonly FakeConfigurationFiles _files = new();
     private readonly FactoryConfigurations _configurations;
     private readonly FactorySurfaceWiring _wiring = new() { RepositoryAlias = () => Repository, Author = () => "Tester" };
 
     public FactorySurfaceTests()
     {
-        _configurations = new FactoryConfigurations(_store, new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero)));
+        _configurations = new FactoryConfigurations(_store, _files, new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero)));
         _context.JSInterop.Mode = JSRuntimeMode.Loose;
         _context.Services.AddSingleton<IFactoryConfigurations>(_configurations);
         _context.Services.AddSingleton(_wiring);
@@ -52,9 +54,10 @@ public sealed class FactorySurfaceTests : IDisposable
 
     // A click's render can land after Click() returns while the load's continuation is still
     // on the dispatcher, so every element is waited for rather than found.
-    private int Versions => _store.Read(Repository)?.Versions.Count ?? 0;
+    private FactoryConfigurationDraft? Kept => _store.Read(Repository)?.Draft;
 
-    private FactoryMap Live => FactoryMap.TryParse(_store.Read(Repository)!.Live.Configuration)!;
+    /// <summary>The last edit saved, as this device keeps it.</summary>
+    private FactoryMap Saved => FactoryMap.TryParse(Kept!.Configuration)!;
 
     [Fact]
     public void With_no_repository_selected_the_tab_asks_for_one()
@@ -68,7 +71,7 @@ public sealed class FactorySurfaceTests : IDisposable
     }
 
     [Fact]
-    public void While_the_record_is_opening_the_tab_shows_loading_and_never_unreadable()
+    public void While_the_file_is_read_the_tab_shows_loading_and_never_unreadable()
     {
         var opening = new OpeningConfigurations(_configurations);
         _context.Services.AddSingleton<IFactoryConfigurations>(opening);
@@ -87,13 +90,9 @@ public sealed class FactorySurfaceTests : IDisposable
     }
 
     [Fact]
-    public void A_loaded_record_whose_text_is_no_configuration_is_unreadable_only_once_open_returns()
+    public void A_committed_file_that_is_no_configuration_is_unreadable_only_once_the_read_returns()
     {
-        _configurations.Open(Repository, "Tester");
-        _store.Update(Repository, held => held! with
-        {
-            Versions = [.. held.Versions, held.Live with { Number = held.Live.Number + 1, Configuration = "this is not a factory configuration" }],
-        });
+        _files.Commit(Repository, "this is not a factory configuration");
         var opening = new OpeningConfigurations(_configurations);
         _context.Services.AddSingleton<IFactoryConfigurations>(opening);
 
@@ -110,13 +109,13 @@ public sealed class FactorySurfaceTests : IDisposable
     }
 
     [Fact]
-    public void The_first_open_seeds_the_default_lanes_and_draws_them_valid()
+    public void A_repository_without_the_file_draws_the_built_in_order_valid()
     {
         var cut = RenderTab();
 
-        Assert.Equal(1, Versions);
+        Assert.Null(Kept);
         Assert.Equal("Valid", cut.WaitForElement("[data-testid='factory-validity']").TextContent.Trim());
-        Assert.Contains("v1 live", cut.WaitForElement("[data-testid='factory-version']").TextContent, StringComparison.Ordinal);
+        Assert.Contains("No .devbook/factory.json: the built-in order", cut.WaitForElement("[data-testid='factory-source']").TextContent, StringComparison.Ordinal);
         Assert.Equal(Repository, cut.WaitForElement("[data-testid='factory-repository']").TextContent);
         Assert.NotNull(cut.WaitForElement("[data-testid='factory-route']"));
         Assert.Equal("other kinds", cut.WaitForElement("[data-testid='factory-branch-feature']").TextContent);
@@ -126,7 +125,40 @@ public sealed class FactorySurfaceTests : IDisposable
     }
 
     [Fact]
-    public void The_plus_after_a_step_adds_the_gate_picked_and_saves_the_next_version()
+    public void The_committed_file_is_drawn_with_where_and_at_what_commit_it_was_read()
+    {
+        var map = FactoryMap.TryParse(Backlog.Modules.Factory.Checking.FactoryContractResources.DefaultLanes)!;
+        _files.Commit(Repository, map.SetStepValue("bug", "implement", "agent", "csharp-coding:coding"), "0123456789abcdef", FactoryConfigurationSource.Clone, "feature/x");
+
+        var cut = RenderTab();
+
+        Assert.Equal(".devbook/factory.json at 0123456 in the clone on feature/x", cut.WaitForElement("[data-testid='factory-source']").TextContent.Trim());
+        Assert.Contains("csharp-coding:coding", cut.WaitForElement("[data-testid='factory-step-bug-implement']").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_file_read_from_the_default_branch_says_so()
+    {
+        _files.Commit(Repository, Backlog.Modules.Factory.Checking.FactoryContractResources.DefaultLanes, "fedcba9876543210", FactoryConfigurationSource.DefaultBranch, "main");
+
+        var cut = RenderTab();
+
+        Assert.Equal(".devbook/factory.json at fedcba9 on main", cut.WaitForElement("[data-testid='factory-source']").TextContent.Trim());
+    }
+
+    [Fact]
+    public void A_file_neither_source_could_read_is_said_and_draws_nothing()
+    {
+        _files.Answer(Repository, FactoryFileRead.Unreadable);
+
+        var cut = _context.Render<FactorySurface>();
+
+        Assert.NotNull(cut.WaitForElement("[data-testid='factory-file-unreadable']"));
+        Assert.Empty(cut.FindAll("[data-testid='factory-map']"));
+    }
+
+    [Fact]
+    public void The_plus_after_a_step_adds_the_gate_picked_and_saves_it()
     {
         var cut = RenderTab();
 
@@ -136,8 +168,8 @@ public sealed class FactorySurfaceTests : IDisposable
         cut.WaitForElement("[data-testid='factory-gate-approval']").Click();
         cut.WaitForElement("[data-testid='factory-insert-gate']").Click();
 
-        cut.WaitForAssertion(() => Assert.Equal(2, Versions));
-        var ids = Live.Lane("feature")!.Steps.Select(step => step.Id).ToList();
+        cut.WaitForAssertion(() => Assert.NotNull(Kept));
+        var ids = Saved.Lane("feature")!.Steps.Select(step => step.Id).ToList();
         Assert.Equal(ids.IndexOf("review") + 1, ids.IndexOf("approval"));
         Assert.NotNull(cut.WaitForElement("[data-testid='factory-step-feature-approval']"));
         Assert.Contains("Approval", cut.WaitForElement("[data-testid='factory-step-panel']").TextContent, StringComparison.Ordinal);
@@ -165,9 +197,9 @@ public sealed class FactorySurfaceTests : IDisposable
         cut.WaitForElement("[data-testid='factory-pair-sliced']").Click();
 
         // The map draws the edit at once and the store takes it off the render thread, so the
-        // saved version is waited for on its own rather than read as soon as the box shows.
+        // saved edit is waited for on its own rather than read as soon as the box shows.
         cut.WaitForElement("[data-testid='factory-pair-feature']");
-        cut.WaitForAssertion(() => Assert.Equal("sliced", Live.Lane("feature")!.Step("review")!.WithPrevious));
+        cut.WaitForAssertion(() => Assert.Equal("sliced", Saved.Lane("feature")!.Step("review")!.WithPrevious));
         // No plus between the two: a gate there would split what works at once.
         Assert.Empty(cut.FindAll("[data-testid='factory-add-feature-implement']"));
     }
@@ -182,7 +214,7 @@ public sealed class FactorySurfaceTests : IDisposable
         agent.Input("csharp-coding:coding");
         agent.TriggerEvent("onfocusout", new FocusEventArgs());
 
-        cut.WaitForAssertion(() => Assert.Equal("csharp-coding:coding", Live.Lane("bug")!.Step("implement")!.Agent));
+        cut.WaitForAssertion(() => Assert.Equal("csharp-coding:coding", Saved.Lane("bug")!.Step("implement")!.Agent));
         Assert.Contains("csharp-coding:coding", cut.WaitForElement("[data-testid='factory-step-bug-implement']").TextContent, StringComparison.Ordinal);
     }
 
@@ -197,7 +229,7 @@ public sealed class FactorySurfaceTests : IDisposable
         limit.TriggerEvent("onfocusout", new FocusEventArgs());
 
         cut.WaitForAssertion(() => Assert.Contains("number of rounds", cut.WaitForElement("[data-testid='factory-field-limit']").TextContent, StringComparison.Ordinal));
-        Assert.Equal(1, Versions);
+        Assert.Null(Kept);
     }
 
     [Fact]
@@ -212,7 +244,7 @@ public sealed class FactorySurfaceTests : IDisposable
         cut.WaitForElement("[data-testid='factory-grid-lane-bug']").Click();
         cut.WaitForElement("[data-testid='factory-cell-effort-bug-implement'] select").Change("high");
 
-        cut.WaitForAssertion(() => Assert.Equal("high", Live.Lane("bug")!.Step("implement")!.Effort));
+        cut.WaitForAssertion(() => Assert.Equal("high", Saved.Lane("bug")!.Step("implement")!.Effort));
         // A block that takes no agent offers no cell to type one in.
         Assert.True(cut.WaitForElement("[data-testid='factory-cell-agent-bug-personal-validation'] input").HasAttribute("disabled"));
     }
@@ -230,7 +262,7 @@ public sealed class FactorySurfaceTests : IDisposable
         // No focusout: the pick alone saves, and the focus stays in the field.
         options.Single(option => option.TextContent.Trim() == "sonnet").Click();
 
-        cut.WaitForAssertion(() => Assert.Equal("sonnet", Live.Lane("bug")!.Step("implement")!.Model));
+        cut.WaitForAssertion(() => Assert.Equal("sonnet", Saved.Lane("bug")!.Step("implement")!.Model));
     }
 
     [Fact]
@@ -247,7 +279,7 @@ public sealed class FactorySurfaceTests : IDisposable
 
         options.Single(option => option.TextContent.Trim() == "csharp-coding:coding").Click();
 
-        cut.WaitForAssertion(() => Assert.Equal("csharp-coding:coding", Live.Lane("bug")!.Step("implement")!.Agent));
+        cut.WaitForAssertion(() => Assert.Equal("csharp-coding:coding", Saved.Lane("bug")!.Step("implement")!.Agent));
         Assert.Equal("session", cut.WaitForElement("[data-testid='factory-cell-model-bug-implement'] input").GetAttribute("placeholder"));
     }
 
@@ -273,16 +305,17 @@ public sealed class FactorySurfaceTests : IDisposable
 
         cut.WaitForAssertion(() => Assert.Equal("1 problem", cut.WaitForElement("[data-testid='factory-validity']").TextContent.Trim()));
         Assert.Contains("New lane takes no kind yet", cut.WaitForElement("[data-testid='factory-problems']").TextContent, StringComparison.Ordinal);
-        cut.WaitForAssertion(() => Assert.NotNull(_store.Read(Repository)!.Draft));
-        Assert.Equal(1, Versions);
-        Assert.Contains("runs use v1", cut.WaitForElement("[data-testid='factory-version']").TextContent, StringComparison.Ordinal);
+        cut.WaitForAssertion(() => Assert.NotEmpty(Kept!.Refusals));
+        Assert.Contains("Draft: runs follow the built-in order", cut.WaitForElement("[data-testid='factory-problems']").TextContent, StringComparison.Ordinal);
+        Assert.Contains("Draft on this device", cut.WaitForElement("[data-testid='factory-source']").TextContent, StringComparison.Ordinal);
 
         // The lane panel is open on the new lane; taking refactor from Feature makes it valid.
         cut.WaitForElement("[data-testid='factory-kind-refactor'] input").Change(true);
 
         cut.WaitForAssertion(() => Assert.Equal("Valid", cut.WaitForElement("[data-testid='factory-validity']").TextContent.Trim()));
-        cut.WaitForAssertion(() => Assert.Null(_store.Read(Repository)!.Draft));
-        Assert.Equal(2, Versions);
+        // Valid, it waits on this device for a pull request to carry it, and the tab says so.
+        cut.WaitForAssertion(() => Assert.Empty(Kept!.Refusals));
+        Assert.NotNull(cut.WaitForElement("[data-testid='factory-save-note']"));
     }
 
     [Fact]
@@ -293,8 +326,8 @@ public sealed class FactorySurfaceTests : IDisposable
         cut.WaitForElement("[data-testid='factory-route']").Click();
         cut.WaitForElement("[data-testid='factory-route-config'] select").Change("bug");
 
-        cut.WaitForAssertion(() => Assert.Contains("config", Live.Lane("bug")!.Kinds));
-        Assert.DoesNotContain("config", Live.Lane("feature")!.Kinds);
+        cut.WaitForAssertion(() => Assert.Contains("config", Saved.Lane("bug")!.Kinds));
+        Assert.DoesNotContain("config", Saved.Lane("feature")!.Kinds);
     }
 
     [Fact]
@@ -305,16 +338,15 @@ public sealed class FactorySurfaceTests : IDisposable
         Pick(cut, "bug-personal-validation");
         cut.WaitForElement("[data-testid='factory-field-when'] select").Change("default");
 
-        cut.WaitForAssertion(() => Assert.Equal(FactoryMap.DefaultBranch, Live.Lane("bug")!.Step("personal-validation")!.AppliesTarget));
+        cut.WaitForAssertion(() => Assert.Equal(FactoryMap.DefaultBranch, Saved.Lane("bug")!.Step("personal-validation")!.AppliesTarget));
         Assert.Contains("if target is the default branch", cut.WaitForElement("[data-testid='factory-step-bug-personal-validation']").TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void A_draft_left_on_another_visit_opens_with_its_problems()
+    public async Task A_draft_left_on_another_visit_opens_with_its_problems()
     {
-        var seeded = _configurations.Open(Repository, "Tester");
-        var map = FactoryMap.TryParse(seeded.Live.Configuration)!;
-        _configurations.Save(Repository, map.SetBudget("bug", "review", null), "Tester");
+        var map = FactoryMap.TryParse(Backlog.Modules.Factory.Checking.FactoryContractResources.DefaultLanes)!;
+        await _configurations.SaveAsync(Repository, map.SetBudget("bug", "review", null), "Tester", TestContext.Current.CancellationToken);
 
         var cut = RenderTab();
 
@@ -322,8 +354,8 @@ public sealed class FactorySurfaceTests : IDisposable
         Assert.Contains("Bug lane, Review goes back without a limit.", cut.WaitForElement("[data-testid='factory-problems']").TextContent, StringComparison.Ordinal);
     }
 
-    /// <summary>The real use case, with <see cref="Open"/> held until the test releases it, so
-    /// the tab can be looked at while the record is still being read.</summary>
+    /// <summary>The real use case, with <see cref="ReadAsync"/> held until the test releases it,
+    /// so the tab can be looked at while the file is still being read.</summary>
     private sealed class OpeningConfigurations(IFactoryConfigurations inner) : IFactoryConfigurations
     {
         private readonly TaskCompletionSource _entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -333,17 +365,14 @@ public sealed class FactorySurfaceTests : IDisposable
 
         public void Release() => _release.TrySetResult();
 
-        public FactoryConfigurationRecord? Get(string repositoryAlias) => inner.Get(repositoryAlias);
-
-        public FactoryConfigurationRecord Open(string repositoryAlias, string by)
+        public async Task<FactoryConfigurationRead> ReadAsync(string repositoryAlias, CancellationToken cancellationToken = default)
         {
             _entered.TrySetResult();
-            _release.Task.Wait(TimeSpan.FromSeconds(10));
-            return inner.Open(repositoryAlias, by);
+            await _release.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+            return await inner.ReadAsync(repositoryAlias, cancellationToken);
         }
 
-        public FactorySaveResult Save(string repositoryAlias, string configuration, string by) => inner.Save(repositoryAlias, configuration, by);
-
-        public FactorySaveResult Revert(string repositoryAlias, int version, string by) => inner.Revert(repositoryAlias, version, by);
+        public Task<FactorySaveResult> SaveAsync(string repositoryAlias, string configuration, string by, CancellationToken cancellationToken = default) =>
+            inner.SaveAsync(repositoryAlias, configuration, by, cancellationToken);
     }
 }

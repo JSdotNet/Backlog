@@ -1,193 +1,139 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Factory.Checking;
 
 namespace Backlog.Modules.Factory.Services;
 
 /// <summary>
-/// The Factory's configuration use case (local ADR 0081 §1): auto-saved, versioned only when
-/// valid. A save that passes every refusal of the factory contract is the next version; one
-/// that trips a refusal stays a draft beside the last valid version, which runs keep starting
-/// on. A revert restores an earlier version as the next one. A repository with no record is
-/// seeded from devbook's default lanes the first time it is opened, stamped
-/// <see cref="SeedUpdatedAt"/> so a seed never outranks a saved version from another device.
+/// The Factory's configuration use case (local ADR 0081 as amended): a repository's
+/// configuration is its committed <c>.devbook/factory.json</c>, read through
+/// <see cref="IFactoryConfigurationFiles"/> — the clone first, then the default branch. A
+/// repository that commits none follows the built-in order, which the map draws from devbook's
+/// default lanes.
 /// <para>
-/// A record keeps at most <see cref="MaxVersions"/> versions — the bound the wire holds it to —
-/// so the oldest drop out as new ones are saved. Who saved each one is the caller's label;
-/// when is this class's clock.
+/// An edit is checked against every refusal of the factory contract. One that trips a refusal is
+/// the draft on this device and is never proposed. One that passes and differs from the file
+/// waits as a draft until a pull request carries it. One the file already holds clears the draft.
+/// Who saved a draft is the caller's label; when is this class's clock.
 /// </para>
 /// </summary>
 public sealed class FactoryConfigurations : IFactoryConfigurations
 {
-    /// <summary>The most versions a record keeps, as the replication wire bounds it.</summary>
-    public const int MaxVersions = 40;
-
-    /// <summary>The largest configuration a record keeps, in UTF-8 bytes once written as a JSON
-    /// string, as the wire bounds it.</summary>
+    /// <summary>The largest configuration a draft keeps, in UTF-8 bytes once written as a JSON
+    /// string.</summary>
     public const int MaxConfigurationLength = 32_768;
 
-    /// <summary>The longest repository alias the wire carries.</summary>
-    public const int MaxRepositoryAliasLength = 200;
+    /// <summary>Why a passing edit stays a draft on a host that cannot open a pull
+    /// request.</summary>
+    internal const string NoProposalProblem =
+        "Backlog cannot open a pull request for this repository, so the edit is kept on this device as a draft.";
 
-    /// <summary>The longest <c>by</c> label the wire carries.</summary>
-    public const int MaxByLength = 255;
-
-    /// <summary>When a seeded record was last changed: the floor, so that any version saved on
-    /// any device wins over a seed, and a device that opens a repository before its first pull
-    /// never replaces a configuration someone already saved.</summary>
-    public static readonly DateTimeOffset SeedUpdatedAt = DateTimeOffset.UnixEpoch;
-
-    private readonly IFactoryConfigurationStore _store;
+    private readonly IFactoryLocalStore _store;
+    private readonly IFactoryConfigurationFiles _files;
     private readonly TimeProvider _time;
 
-    public FactoryConfigurations(IFactoryConfigurationStore store, TimeProvider? time = null)
+    public FactoryConfigurations(IFactoryLocalStore store, IFactoryConfigurationFiles files, TimeProvider? time = null)
     {
         ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(files);
 
         _store = store;
+        _files = files;
         _time = time ?? TimeProvider.System;
     }
 
     /// <inheritdoc />
-    public FactoryConfigurationRecord? Get(string repositoryAlias)
+    public async Task<FactoryConfigurationRead> ReadAsync(string repositoryAlias, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(repositoryAlias);
 
-        return _store.Read(repositoryAlias);
+        var file = await _files.ReadAsync(repositoryAlias, cancellationToken).ConfigureAwait(false);
+
+        // A source that could not answer keeps the last file one did: the autonomy policy is read
+        // from it between reads, and an outage must not reset it to the defaults.
+        var state = file.Source == FactoryConfigurationSource.Unreadable
+            ? _store.Read(repositoryAlias)
+            : _store.Update(repositoryAlias, held => held?.LastRead == file ? null : (held ?? Empty(repositoryAlias)) with { LastRead = file });
+
+        return Compose(repositoryAlias, file, state);
     }
 
     /// <inheritdoc />
-    public FactoryConfigurationRecord Open(string repositoryAlias, string by)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(repositoryAlias);
-        ArgumentException.ThrowIfNullOrWhiteSpace(by);
-
-        return _store.Update(repositoryAlias, held => held is null ? Seeded(repositoryAlias, by, _time.GetUtcNow()) : null)
-            ?? _store.Read(repositoryAlias)!;
-    }
-
-    /// <inheritdoc />
-    public FactorySaveResult Save(string repositoryAlias, string configuration, string by)
+    public async Task<FactorySaveResult> SaveAsync(string repositoryAlias, string configuration, string by, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(repositoryAlias);
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentException.ThrowIfNullOrWhiteSpace(by);
 
-        if (System.Text.Json.JsonEncodedText.Encode(configuration).EncodedUtf8Bytes.Length > MaxConfigurationLength
-            || repositoryAlias.Length > MaxRepositoryAliasLength
-            || by.Length > MaxByLength)
+        if (JsonEncodedText.Encode(configuration).EncodedUtf8Bytes.Length > MaxConfigurationLength)
         {
-            return new FactorySaveResult(FactorySaveOutcome.TooLarge, _store.Read(repositoryAlias), []);
+            var held = _store.Read(repositoryAlias);
+            return new FactorySaveResult(FactorySaveOutcome.TooLarge, Compose(repositoryAlias, held?.LastRead ?? FactoryFileRead.Unreadable, held), []);
         }
 
         var refusals = FactoryChecker.Check(configuration);
-        var outcome = FactorySaveOutcome.Versioned;
-
-        var record = _store.Update(repositoryAlias, held =>
+        if (refusals.Count > 0)
         {
-            var now = _time.GetUtcNow();
-
-            if (refusals.Count > 0)
-            {
-                outcome = FactorySaveOutcome.Draft;
-                var draft = new FactoryConfigurationDraft(configuration, refusals, by, now);
-
-                // A draft never moves UpdatedAt: it does not replicate. A repository whose very
-                // first save is refused has no valid version yet, so it is seeded from the
-                // default lanes beneath the draft, and runs start on those.
-                return held is null
-                    ? Seeded(repositoryAlias, by, now) with { Draft = draft }
-                    : held with { Draft = draft };
-            }
-
-            if (held is not null && held.Live.Configuration == configuration)
-            {
-                outcome = FactorySaveOutcome.Unchanged;
-                return held.Draft is null ? null : held with { Draft = null };
-            }
-
-            return Next(held, repositoryAlias, configuration, by, now, revertedFrom: null);
-        }) ?? _store.Read(repositoryAlias);
-
-        return new FactorySaveResult(outcome, record, refusals);
-    }
-
-    /// <inheritdoc />
-    public FactorySaveResult Revert(string repositoryAlias, int version, string by)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(repositoryAlias);
-        ArgumentException.ThrowIfNullOrWhiteSpace(by);
-
-        if (repositoryAlias.Length > MaxRepositoryAliasLength || by.Length > MaxByLength)
-        {
-            return new FactorySaveResult(FactorySaveOutcome.TooLarge, _store.Read(repositoryAlias), []);
+            var drafted = Draft(repositoryAlias, new FactoryConfigurationDraft(configuration, refusals, by, _time.GetUtcNow()));
+            return new FactorySaveResult(FactorySaveOutcome.Draft, Compose(repositoryAlias, drafted.LastRead ?? FactoryFileRead.Unreadable, drafted), refusals);
         }
 
-        var outcome = FactorySaveOutcome.Versioned;
-        IReadOnlyList<FactoryRefusal> refusals = [];
-
-        var record = _store.Update(repositoryAlias, held =>
+        var file = _store.Read(repositoryAlias)?.LastRead ?? await _files.ReadAsync(repositoryAlias, cancellationToken).ConfigureAwait(false);
+        if (SameConfiguration(Drawn(file), configuration))
         {
-            var restored = held?.Versions.FirstOrDefault(v => v.Number == version);
-            if (held is null || restored is null)
-            {
-                outcome = FactorySaveOutcome.UnknownVersion;
-                return null;
-            }
+            var cleared = _store.Update(repositoryAlias, held => held?.Draft is null ? null : held with { Draft = null });
+            return new FactorySaveResult(FactorySaveOutcome.Unchanged, Compose(repositoryAlias, file, cleared), []);
+        }
 
-            if (restored.Configuration == held.Live.Configuration)
-            {
-                outcome = FactorySaveOutcome.Unchanged;
-                return held.Draft is null ? null : held with { Draft = null };
-            }
-
-            // A version passed the rules when it was saved; the contract may have grown a rule
-            // since, so the one restored is checked again and kept as a draft if it now fails.
-            var now = _time.GetUtcNow();
-            refusals = FactoryChecker.Check(restored.Configuration);
-            if (refusals.Count > 0)
-            {
-                outcome = FactorySaveOutcome.Draft;
-                return held with { Draft = new FactoryConfigurationDraft(restored.Configuration, refusals, by, now) };
-            }
-
-            return Next(held, repositoryAlias, restored.Configuration, by, now, restored.Number);
-        }) ?? _store.Read(repositoryAlias);
-
-        return new FactorySaveResult(outcome, record, refusals);
+        var kept = Draft(repositoryAlias, new FactoryConfigurationDraft(configuration, [], by, _time.GetUtcNow()));
+        return new FactorySaveResult(FactorySaveOutcome.Unavailable, Compose(repositoryAlias, file, kept), [], NoProposalProblem);
     }
 
-    private static FactoryConfigurationRecord Seeded(string repositoryAlias, string by, DateTimeOffset now) =>
-        new(
-            FactoryConfigurationIds.For(repositoryAlias),
-            repositoryAlias,
-            [new FactoryConfigurationVersion(1, FactoryContractResources.DefaultLanes, by, now)],
-            Draft: null,
-            SeedUpdatedAt);
+    private FactoryLocalState Draft(string repositoryAlias, FactoryConfigurationDraft draft) =>
+        _store.Update(repositoryAlias, held => (held ?? Empty(repositoryAlias)) with { Draft = draft })!;
 
-    /// <summary>The record with one more version, the draft cleared, and the oldest versions
-    /// dropped past <see cref="MaxVersions"/>.</summary>
-    private static FactoryConfigurationRecord Next(
-        FactoryConfigurationRecord? held,
-        string repositoryAlias,
-        string configuration,
-        string by,
-        DateTimeOffset now,
-        int? revertedFrom)
+    private static FactoryLocalState Empty(string repositoryAlias) => new(repositoryAlias, null, null, null, null);
+
+    /// <summary>The text the map draws for <paramref name="file"/>: its own, devbook's default
+    /// lanes when the repository commits none, or null when nothing answered.</summary>
+    private static string? Drawn(FactoryFileRead file) => file.Source switch
     {
-        var versions = held?.Versions ?? [];
-        var number = versions.Count == 0 ? 1 : versions[^1].Number + 1;
-        var next = versions.Append(new FactoryConfigurationVersion(number, configuration, by, now, revertedFrom)).ToList();
-        if (next.Count > MaxVersions) next.RemoveRange(0, next.Count - MaxVersions);
+        FactoryConfigurationSource.None => FactoryContractResources.DefaultLanes,
+        FactoryConfigurationSource.Unreadable => null,
+        _ => file.Text,
+    };
 
-        // UpdatedAt must rise strictly, or the replica refuses the push as a tie: two saves in
-        // one clock tick still order.
-        var updatedAt = held is not null && now <= held.UpdatedAt ? held.UpdatedAt.AddTicks(1) : now;
+    private static FactoryConfigurationRead Compose(string repositoryAlias, FactoryFileRead file, FactoryLocalState? state)
+    {
+        var configuration = Drawn(file);
 
-        return new FactoryConfigurationRecord(
-            held?.Id ?? FactoryConfigurationIds.For(repositoryAlias),
-            held?.RepositoryAlias ?? repositoryAlias,
-            next,
-            Draft: null,
-            updatedAt);
+        return new FactoryConfigurationRead(
+            repositoryAlias,
+            file.Source,
+            configuration,
+            file.Commit,
+            file.Branch,
+            configuration is null || file.Source == FactoryConfigurationSource.None ? [] : FactoryChecker.Check(configuration),
+            state?.Draft,
+            state?.Pending,
+            state?.Export);
+    }
+
+    /// <summary>Whether two texts hold the same configuration, whatever their layout: the map
+    /// writes its own, and the committed file keeps the author's.</summary>
+    private static bool SameConfiguration(string? held, string edited)
+    {
+        if (held is null) return false;
+        if (string.Equals(held, edited, StringComparison.Ordinal)) return true;
+
+        try
+        {
+            return JsonNode.DeepEquals(JsonNode.Parse(held), JsonNode.Parse(edited));
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 }

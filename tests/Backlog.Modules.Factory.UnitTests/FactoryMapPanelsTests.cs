@@ -27,6 +27,7 @@ public sealed class FactoryMapPanelsTests : IDisposable
     private static readonly AutonomyRepositoryFacts AllMet = new(AutonomyLevel.Dark, RequiredPullRequestChecks: true, BranchProtection: true);
 
     private readonly BunitContext _context = new();
+    private readonly InMemoryFactoryLocalStore _store = new();
     private readonly FactoryConfigurations _configurations;
     private readonly InMemoryAutonomyStore _autonomyStore = new();
     private readonly FakeFacts _facts = new();
@@ -37,7 +38,7 @@ public sealed class FactoryMapPanelsTests : IDisposable
     public FactoryMapPanelsTests()
     {
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero));
-        _configurations = new FactoryConfigurations(new InMemoryFactoryConfigurationStore(), time);
+        _configurations = new FactoryConfigurations(_store, new FakeConfigurationFiles(), time);
         _autonomy = new FactoryAutonomy(_autonomyStore, _facts, _consent, time);
         _context.JSInterop.Mode = JSRuntimeMode.Loose;
         _context.Services.AddSingleton<IFactoryConfigurations>(_configurations);
@@ -295,7 +296,7 @@ public sealed class FactoryMapPanelsTests : IDisposable
         limit.Input("2");
         limit.TriggerEvent("onfocusout", new FocusEventArgs());
 
-        cut.WaitForAssertion(() => Assert.Equal(2, FactoryMap.TryParse(_configurations.Open(Repository, "Tester").Live.Configuration)!.ShipBudget("checks")));
+        cut.WaitForAssertion(() => Assert.Equal(2, FactoryMap.TryParse(_store.Read(Repository)!.Draft!.Configuration)!.ShipBudget("checks")));
     }
 
     [Fact]
@@ -320,11 +321,10 @@ public sealed class FactoryMapPanelsTests : IDisposable
     }
 
     [Fact]
-    public void Show_for_target_marks_a_default_branch_gate_skipped_on_a_sub_branch()
+    public async Task Show_for_target_marks_a_default_branch_gate_skipped_on_a_sub_branch()
     {
-        var seeded = _configurations.Open(Repository, "Tester");
-        var map = FactoryMap.TryParse(seeded.Live.Configuration)!;
-        _configurations.Save(Repository, map.SetAppliesWhen("feature", "personal-validation", FactoryMap.DefaultBranch, null), "Tester");
+        var map = FactoryMap.TryParse(FactoryContractDefaults())!;
+        await _configurations.SaveAsync(Repository, map.SetAppliesWhen("feature", "personal-validation", FactoryMap.DefaultBranch, null), "Tester", TestContext.Current.CancellationToken);
         var cut = RenderTab();
         Assert.Equal("You", Who(cut, "feature-personal-validation"));
 
@@ -400,7 +400,7 @@ public sealed class FactoryMapPanelsTests : IDisposable
         Assert.DoesNotContain("\"ship\"", cleared.ToJson(), StringComparison.Ordinal);
     }
 
-    private string FactoryContractDefaults() => _configurations.Open(Repository, "Tester").Live.Configuration;
+    private static string FactoryContractDefaults() => Backlog.Modules.Factory.Checking.FactoryContractResources.DefaultLanes;
 
     private sealed class InMemoryAutonomyStore : IFactoryAutonomyStore
     {

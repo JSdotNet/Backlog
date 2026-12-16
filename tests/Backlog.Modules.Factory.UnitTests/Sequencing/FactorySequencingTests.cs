@@ -38,7 +38,7 @@ public sealed class FactorySequencingTests
 
     public FactorySequencingTests()
     {
-        _configurations.Hold(Alias, WithEntry(SequencerFixtures.DefaultLanes), version: 3);
+        _configurations.Hold(Alias, WithEntry(SequencerFixtures.DefaultLanes), commit: "c3");
         _sequencing = new FactorySequencing(
             _configurations, _autonomy, _runs, _workspace, _records, _entries, _reviewer, _time,
             new SequencerWaitOptions(TimeSpan.Zero, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1)),
@@ -336,19 +336,34 @@ public sealed class FactorySequencingTests
     }
 
     [Fact]
-    public void Get_configuration_answers_the_live_version_lanes_and_autonomy_or_null_for_none()
+    public async Task Get_configuration_answers_the_committed_file_its_commit_and_autonomy_or_null_for_none()
     {
         AtLevel(AutonomyLevel.Factory);
 
-        var answer = _sequencing.GetConfiguration(Alias)!;
+        var answer = (await _sequencing.GetConfigurationAsync(Alias, Cancellation))!;
 
         Assert.Equal(Alias, answer["configuration"]!.GetValue<string>());
-        Assert.Equal(3, answer["version"]!.GetValue<int>());
+        Assert.Equal("c3", answer["version"]!.GetValue<string>());
         Assert.Equal(["feature", "bug", "spec"], answer["lanes"]!.AsObject().Select(lane => lane.Key));
         Assert.Equal("in-progress", answer["entry"]!["onStart"]!.GetValue<string>());
         Assert.Equal("factory", answer["autonomy"]!["level"]!.GetValue<string>());
         Assert.Equal("10%", answer["autonomy"]!["switches"]!["spotCheck"]!.GetValue<string>());
-        Assert.Null(_sequencing.GetConfiguration("unknown"));
+        Assert.Null(await _sequencing.GetConfigurationAsync("unknown", Cancellation));
+    }
+
+    [Fact]
+    public async Task A_committed_file_the_checker_refuses_or_one_unread_answers_none_and_starts_no_run()
+    {
+        var refused = JsonNode.Parse(SequencerFixtures.DefaultLanes)!.AsObject();
+        refused["start"] = new JsonArray("scope");
+        _configurations.Hold(Alias, refused.ToJsonString());
+
+        Assert.Null(await _sequencing.GetConfigurationAsync(Alias, Cancellation));
+        Assert.Equal("sequencer.configuration_refused", (await Assert.ThrowsAsync<SequencerRefusal>(() => StartAsync())).Code);
+
+        _configurations.Reads[Alias] = new FactoryConfigurationRead(Alias, FactoryConfigurationSource.Unreadable, null, null, null, [], null, null, null);
+        Assert.Null(await _sequencing.GetConfigurationAsync(Alias, Cancellation));
+        Assert.Equal("sequencer.no_configuration", (await Assert.ThrowsAsync<SequencerRefusal>(() => StartAsync())).Code);
     }
 
     [Fact]
@@ -361,7 +376,6 @@ public sealed class FactorySequencingTests
 
         Assert.Equal("update-base", answer["step"]!.GetValue<string>());
         Assert.Equal(0, answer["stageIndex"]!.GetValue<int>());
-        Assert.Equal(3, answer["version"]!.GetValue<int>());
         Assert.Equal("plan/factory", answer["targetBranch"]!.GetValue<string>());
         Assert.Equal("factory", answer["level"]!.GetValue<string>());
         Assert.False(answer["resumed"]!.GetValue<bool>());
@@ -369,6 +383,7 @@ public sealed class FactorySequencingTests
         var run = _runs.Find("run-1")!;
         Assert.Equal("factory", run.Ceiling);
         Assert.Equal(Entry, run.EntryId);
+        Assert.Equal(WithEntry(SequencerFixtures.DefaultLanes), run.Configuration);
     }
 
     [Fact]
@@ -383,13 +398,13 @@ public sealed class FactorySequencingTests
     public async Task A_resumed_run_reattaches_to_what_it_pinned()
     {
         await StartAsync();
-        _configurations.Hold(Alias, SequencerFixtures.EveryField, version: 4);
+        _configurations.Hold(Alias, SequencerFixtures.EveryField, commit: "c4");
         _workspace.Branches = new("main", "main");
 
         var again = await StartAsync();
 
         Assert.True(again["resumed"]!.GetValue<bool>());
-        Assert.Equal(3, again["version"]!.GetValue<int>());
+        Assert.Equal(WithEntry(SequencerFixtures.DefaultLanes), _runs.Find("run-1")!.Configuration);
         Assert.Equal("plan/factory", again["targetBranch"]!.GetValue<string>());
     }
 

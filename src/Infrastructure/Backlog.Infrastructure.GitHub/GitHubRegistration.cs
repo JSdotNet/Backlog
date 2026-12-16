@@ -56,7 +56,7 @@ public static class GitHubRegistration
             sp.GetRequiredService<ResolvingGitHubTransport>()));
         services.AddSingleton<IGitHubTreeClient>(sp => new GitHubTreeClient(
             sp.GetRequiredService<ResolvingGitHubTransport>()));
-        // What guards a default branch, and one file on it: what raising a repository's
+        // What guards a default branch, its tip and files on it: what raising a repository's
         // autonomy level depends on (local ADR 0081 §3).
         services.AddSingleton<IGitHubDefaultBranchSafeguardsClient>(sp => new GitHubDefaultBranchSafeguardsClient(
             sp.GetRequiredService<ResolvingGitHubTransport>()));

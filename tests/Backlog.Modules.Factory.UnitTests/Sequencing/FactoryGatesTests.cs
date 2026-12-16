@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Backlog.Modules.Factory.Sequencing;
 using Microsoft.Extensions.Time.Testing;
@@ -201,10 +202,14 @@ public sealed class FactoryGatesTests
     [Fact]
     public async Task A_fact_gate_without_a_timeout_holds_and_never_parks()
     {
+        // The checker refuses such a file, so no run starts on one; a run pinned on its text before
+        // the rule held still walks it, and the gate holds rather than parks.
+        await AtDependenciesAsync();
         var configuration = JsonNode.Parse(SequencerFixtures.EveryField)!.AsObject();
         configuration["lanes"]!["bug"]!["steps"]!["dependencies"]!["gate"]!.AsObject().Remove("timeout");
-        _configurations.Hold(Alias, configuration.ToJsonString());
-        await AtDependenciesAsync();
+        var pinned = JsonSerializer.SerializeToNode(_runs.Find("run-1"))!.AsObject();
+        pinned["Configuration"] = configuration.ToJsonString();
+        _runs.Save(pinned.Deserialize<SequencerRun>()!);
 
         _time.Advance(TimeSpan.FromDays(365));
 

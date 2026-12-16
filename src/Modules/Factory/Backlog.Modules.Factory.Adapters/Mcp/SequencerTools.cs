@@ -46,20 +46,21 @@ public sealed class SequencerTools(FactorySequencing sequencing, SequencerReposi
     /// <summary><c>get_configuration</c>.</summary>
     [McpServerTool(Name = GetConfiguration, Title = "Read a repository's factory configuration", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
     [Description(
-        "The factory configuration Backlog keeps for a repository (delivery.sequencer@1): { configuration, version, start, "
-        + "entry, lanes, ship, autonomy: { level, switches } } — the shared start, each lane with its flow, kinds and steps, "
-        + "and the autonomy level and switches that apply — or { none: true } when Backlog holds none, on which the run "
-        + "follows the built-in order. The configuration is per repository, so an entry never changes the answer. "
-        + "Read-only: nothing here changes a level.")]
-    public JsonObject ReadConfiguration(
+        "The factory configuration a repository commits in .devbook/factory.json (delivery.sequencer@1): { configuration, "
+        + "version, start, entry, lanes, ship, autonomy: { level, switches } } — the shared start, each lane with its flow, "
+        + "kinds and steps, the commit it was read at, and the autonomy level and switches that apply — or { none: true } "
+        + "when the repository commits none Backlog can read and run, on which the run follows the built-in order. The "
+        + "configuration is per repository, so an entry never changes the answer. Read-only: nothing here changes a level.")]
+    public async Task<JsonObject> ReadConfiguration(
         [Description("The repository, as owner/name.")]
-        string repository)
+        string repository,
+        CancellationToken cancellationToken = default)
     {
         // The operation's optional entryId is not declared: the configuration is per repository
         // (local ADR 0081 §4), and an argument the schema does not name is left unbound.
         if (repositories.Resolve(repository) is not { } resolved) return new JsonObject { ["none"] = true };
 
-        return sequencing.GetConfiguration(resolved.Alias) ?? new JsonObject { ["none"] = true };
+        return await sequencing.GetConfigurationAsync(resolved.Alias, cancellationToken).ConfigureAwait(false) ?? new JsonObject { ["none"] = true };
     }
 
     /// <summary><c>next_step</c>.</summary>

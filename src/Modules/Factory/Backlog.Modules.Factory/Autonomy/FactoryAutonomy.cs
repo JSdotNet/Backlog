@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Backlog.Modules.Factory.Abstractions;
 using Backlog.SharedKernel;
 
@@ -19,6 +21,13 @@ namespace Backlog.Modules.Factory.Autonomy;
 /// Who changed the record is the caller's label; when is this class's clock. A raise and a lower
 /// stamp <see cref="AutonomyRecord.LevelSetAt"/> as well, which a replica's lower is weighed
 /// against (<see cref="AutonomyReplicas"/>); a settings save does not.
+/// <para>
+/// The policy — limits, switches, reviewer and auto-merge — is the repository's committed
+/// <c>.devbook/factory.json</c> once one was read (devbook ADR 0099 as amended): every record this
+/// class answers carries the policy of the last file read, so a raise, the ship flow and the
+/// merge queue all go by what the repository commits. The level and the protected paths are
+/// always the record's own.
+/// </para>
 /// </summary>
 public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
 {
@@ -35,12 +44,20 @@ public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
     private readonly IAutonomyRepositoryFactsSource _facts;
     private readonly IUserConsent _consent;
     private readonly TimeProvider _time;
+    private readonly IFactoryLocalStore? _files;
 
+    /// <param name="store">The autonomy records.</param>
+    /// <param name="facts">What a raise reads from the default branch.</param>
+    /// <param name="consent">Windows Hello.</param>
+    /// <param name="time">The clock.</param>
+    /// <param name="files">Where the last <c>.devbook/factory.json</c> read is kept, whose policy
+    /// every answered record carries; null keeps the record's own.</param>
     public FactoryAutonomy(
         IFactoryAutonomyStore store,
         IAutonomyRepositoryFactsSource facts,
         IUserConsent consent,
-        TimeProvider? time = null)
+        TimeProvider? time = null,
+        IFactoryLocalStore? files = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(facts);
@@ -50,6 +67,7 @@ public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
         _facts = facts;
         _consent = consent;
         _time = time ?? TimeProvider.System;
+        _files = files;
     }
 
     /// <inheritdoc />
@@ -57,7 +75,29 @@ public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(repositoryAlias);
 
-        return _store.Read(repositoryAlias) ?? AutonomyRecord.Default(repositoryAlias);
+        return Overlaid(_store.Read(repositoryAlias) ?? AutonomyRecord.Default(repositoryAlias));
+    }
+
+    /// <summary>
+    /// <paramref name="record"/> with the policy of the repository's last <c>.devbook/factory.json</c>
+    /// read — its defaults where the file leaves a field out — or as it is when no file was read,
+    /// the repository commits none, or the file is not JSON.
+    /// </summary>
+    private AutonomyRecord Overlaid(AutonomyRecord record)
+    {
+        if (_files?.Read(record.RepositoryAlias)?.LastRead is not { Text: { } text, Source: FactoryConfigurationSource.Clone or FactoryConfigurationSource.DefaultBranch })
+        {
+            return record;
+        }
+
+        try
+        {
+            return JsonNode.Parse(text) is JsonObject file ? AutonomyPolicy.From(file).ApplyTo(record) : record;
+        }
+        catch (JsonException)
+        {
+            return record;
+        }
     }
 
     /// <inheritdoc />
@@ -136,9 +176,9 @@ public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
             return held is not null && SameSettings(held, next)
                 ? null
                 : next with { By = by, UpdatedAt = Stamp(current) };
-        }) ?? Get(repositoryAlias);
+        });
 
-        return new AutonomySettingsResult(true, record, []);
+        return new AutonomySettingsResult(true, record is null ? Get(repositoryAlias) : Overlaid(record), []);
     }
 
     /// <inheritdoc />
@@ -179,7 +219,7 @@ public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
             // The person confirmed a raise from one level to the next on a record that met every
             // precondition. A lower, another raise, or a settings save that cleared the budget or
             // the protected paths while Windows Hello was asking changes what that was for.
-            if (current.Level != from || Preconditions(current, facts, target).Missing.Count > 0)
+            if (current.Level != from || Preconditions(Overlaid(current), facts, target).Missing.Count > 0)
             {
                 outcome = AutonomyChangeOutcome.ChangedMeanwhile;
                 return null;
@@ -187,9 +227,9 @@ public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
 
             var stamp = Stamp(current);
             return current with { Level = target, LevelSetAt = stamp, By = by, UpdatedAt = stamp };
-        }) ?? Get(repositoryAlias);
+        });
 
-        return new AutonomyChangeResult(outcome, record, preconditions);
+        return new AutonomyChangeResult(outcome, record is null ? Get(repositoryAlias) : Overlaid(record), preconditions);
     }
 
     /// <inheritdoc />
@@ -224,9 +264,9 @@ public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
                 OtherDeviceLevel = elsewhere.Level,
                 OtherDeviceLevelSetAt = elsewhere.SetAt,
             };
-        }) ?? Get(repositoryAlias);
+        });
 
-        return new AutonomyChangeResult(outcome, record);
+        return new AutonomyChangeResult(outcome, record is null ? Get(repositoryAlias) : Overlaid(record));
     }
 
     /// <summary>Now, or one tick past the record's last change when the clock has not moved, so

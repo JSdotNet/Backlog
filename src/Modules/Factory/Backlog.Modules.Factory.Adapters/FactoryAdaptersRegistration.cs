@@ -29,8 +29,9 @@ namespace Backlog.Modules.Factory.Adapters;
 public static class FactoryAdaptersRegistration
 {
     /// <summary>
-    /// Registers the Factory module over its file store under <paramref name="rootDirectory"/>
-    /// — asked on every call, so a moved backlog takes its configurations along — and
+    /// Registers the Factory module over its file stores under <paramref name="rootDirectory"/>
+    /// — asked on every call, so a moved backlog takes its state along — the reads of a
+    /// repository's <c>.devbook/factory.json</c> from its clone and its default branch, and
     /// <see cref="FactoryConfigurationReplication"/> behind
     /// <see cref="IFactoryConfigurationReplication"/>, transient like the exchange that asks for
     /// it; the autonomy record's file store and its GitHub facts source.
@@ -41,7 +42,17 @@ public static class FactoryAdaptersRegistration
         ArgumentNullException.ThrowIfNull(rootDirectory);
 
         services.TryAddSingleton(sp => new FactoryConfigurationStore(rootDirectory(sp)));
-        services.TryAddSingleton<IFactoryConfigurationStore>(sp => sp.GetRequiredService<FactoryConfigurationStore>());
+        services.TryAddSingleton<IFactoryLocalStore>(sp => sp.GetRequiredService<FactoryConfigurationStore>());
+        // A repository's committed configuration (local ADR 0081 as amended): its clone's HEAD
+        // first, then its default branch on GitHub in the read a raise already makes. A host
+        // without the registry gets the module's unreadable source.
+        services.TryAddSingleton<IFactoryConfigurationFiles>(sp =>
+            sp.GetService<GitHubSettingsStore>() is { } registry
+                ? new GitHubFactoryConfigurationFiles(
+                    alias => registry.Current.Find(alias),
+                    sp.GetService<IGitHubDefaultBranchSafeguardsClient>(),
+                    new ClonedFactoryConfigurationFiles(alias => registry.Current.Find(alias)?.CloneDirectory))
+                : new UnreadableFactoryConfigurationFiles());
         // The autonomy record beside them, in its own folder (local ADR 0081 §1), and the facts a
         // raise reads from the default branch on GitHub (§3). A host without GitHub registered
         // gets the module's unknown-facts source, which raises nothing above Assisted.

@@ -320,12 +320,11 @@ public sealed class FactoryAutonomyReplicationTests : IDisposable
     [Fact]
     public async Task The_push_lists_the_autonomy_records_oldest_first_and_never_the_lanes()
     {
-        _desk.Configurations.Open(Repository, "desk");
         await RaiseAsync(_desk, AutonomyLevel.Factory);
         _time.Advance(TimeSpan.FromMinutes(1));
         _desk.Autonomy.SaveSettings(OtherRepository, new AutonomyLimits(DailyBudget: "1M tokens"), new AutonomySwitches(), new AutonomyReviewer(), false, [], "desk");
         _time.Advance(TimeSpan.FromMinutes(1));
-        _desk.Configurations.Save(Repository, FactoryContractResources.DefaultLanes.Replace("\"budget\": 2", "\"budget\": 3", StringComparison.Ordinal), "desk");
+        await _desk.Configurations.SaveAsync(Repository, FactoryContractResources.DefaultLanes.Replace("\"budget\": 2", "\"budget\": 3", StringComparison.Ordinal), "desk", TestContext.Current.CancellationToken);
 
         var pushed = _desk.Replication.ListChangedSince(DateTimeOffset.MinValue);
 
@@ -345,7 +344,7 @@ public sealed class FactoryAutonomyReplicationTests : IDisposable
             Name = name;
             _temp = new TemporaryDirectory($"factory-autonomy-replication-{name}");
             var autonomy = new FactoryAutonomyStore(_temp.Path);
-            Configurations = new FactoryConfigurations(new FactoryConfigurationStore(_temp.Path), time);
+            Configurations = new FactoryConfigurations(new FactoryConfigurationStore(_temp.Path), new UnreadableFactoryConfigurationFiles(), time);
             Autonomy = new FactoryAutonomy(autonomy, new MetFacts(), new ConfirmingConsent(), time);
             Replication = new FactoryConfigurationReplication(autonomy, time);
         }

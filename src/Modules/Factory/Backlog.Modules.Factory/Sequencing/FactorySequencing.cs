@@ -103,23 +103,25 @@ public sealed class FactorySequencing(
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     /// <summary>
-    /// <c>get_configuration</c>: the repository's live configuration — its shared start, lanes,
-    /// version — and the autonomy level and switches that apply, or null for <c>none</c>, on
-    /// which a run follows the built-in order. Read-only: no level changes here.
+    /// <c>get_configuration</c>: the repository's committed <c>.devbook/factory.json</c> — its
+    /// shared start, lanes, the commit it was read at as its version — and the autonomy level and
+    /// switches that apply, or null for <c>none</c>, on which a run follows the built-in order: a
+    /// repository that commits no file, one whose file could not be read, and one whose file the
+    /// checker refuses. Read-only: no level changes here.
     /// </summary>
-    public JsonObject? GetConfiguration(string repositoryAlias)
+    public async Task<JsonObject?> GetConfigurationAsync(string repositoryAlias, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(repositoryAlias);
 
-        if (configurations.Get(repositoryAlias) is not { } record) return null;
+        if (await ReadCommittedAsync(repositoryAlias, cancellationToken).ConfigureAwait(false) is not { Refusals.Count: 0 } read) return null;
 
-        var live = LaneWalker.Parse(record.Live.Configuration);
+        var live = LaneWalker.Parse(read.Configuration!);
         var held = autonomy.Get(repositoryAlias);
 
         return new JsonObject
         {
             ["configuration"] = repositoryAlias,
-            ["version"] = record.Live.Number,
+            ["version"] = read.Commit,
             ["start"] = live["start"]?.DeepClone(),
             ["entry"] = live["entry"]?.DeepClone(),
             ["lanes"] = live["lanes"]?.DeepClone(),
@@ -138,8 +140,19 @@ public sealed class FactorySequencing(
         };
     }
 
+    /// <summary>The repository's committed file, or null when none was read — the repository
+    /// commits none, or no source answered.</summary>
+    private async Task<FactoryConfigurationRead?> ReadCommittedAsync(string repositoryAlias, CancellationToken cancellationToken)
+    {
+        var read = await configurations.ReadAsync(repositoryAlias, cancellationToken).ConfigureAwait(false);
+
+        return read is { Source: FactoryConfigurationSource.Clone or FactoryConfigurationSource.DefaultBranch, Configuration: not null }
+            ? read
+            : null;
+    }
+
     /// <summary>
-    /// <c>start_run</c>'s sequencing half: pins the live version and its text, the target branch,
+    /// <c>start_run</c>'s sequencing half: pins the committed file's text, the target branch,
     /// the entry and the effective level — the lower of the repository's level and the ceiling
     /// the worktree commits — and answers the pinned facts with the first step. A run already
     /// pinned answers what it pinned, so a resumed session reattaches.
@@ -153,7 +166,8 @@ public sealed class FactorySequencing(
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <param name="flow">The run's flow, <c>flow-code</c> or <c>flow-spec</c>, which with
     /// Scope's kind picks the lane; null leaves the kind alone to pick it.</param>
-    /// <exception cref="SequencerRefusal">The repository holds no configuration, or
+    /// <exception cref="SequencerRefusal">The repository commits no configuration Backlog can read,
+    /// or one the checker refuses, or
     /// <paramref name="configuration"/> names another; it is paused; or at an effective Factory or
     /// Dark its open pull requests are at their limit or could not be counted.</exception>
     public async Task<JsonObject> StartAsync(
@@ -176,8 +190,10 @@ public sealed class FactorySequencing(
         var ceiling = AutonomyLevel.Assisted;
         var level = AutonomyLevel.Assisted;
         int? open = null;
+        FactoryConfigurationRead? committed = null;
         if (runs.Find(runId) is null)
         {
+            committed = await ReadCommittedAsync(repositoryAlias, cancellationToken).ConfigureAwait(false);
             ceiling = AutonomyLevels.ReadCeiling(await workspace.ReadStackConfigAsync(worktree, cancellationToken).ConfigureAwait(false));
             level = AutonomyLevels.Effective(autonomy.Get(repositoryAlias).Level, ceiling);
             if (level >= AutonomyLevel.Factory) open = await BestEffortAsync(() => _openPullRequests.CountAsync(repository, cancellationToken)).ConfigureAwait(false);
@@ -195,8 +211,16 @@ public sealed class FactorySequencing(
                     $"The configuration '{configuration}' is not the one get_configuration answers for {repository}: '{repositoryAlias}'.");
             }
 
-            var record = configurations.Get(repositoryAlias)
-                ?? throw new SequencerRefusal("sequencer.no_configuration", $"Backlog holds no factory configuration for {repository}: follow the built-in order.");
+            var record = committed
+                ?? throw new SequencerRefusal("sequencer.no_configuration", $"{repository} commits no factory configuration Backlog can read: follow the built-in order.");
+
+            // devbook's sequencer refuses to start on a file that trips a refusal, naming each.
+            if (record.Refusals.Count > 0)
+            {
+                throw new SequencerRefusal(
+                    "sequencer.configuration_refused",
+                    $"{FactoryConfigurationFile.Path} on {repository} is refused: {string.Join(", ", record.Refusals.Select(refusal => refusal.Code).Distinct(StringComparer.Ordinal))} — see factory-contract.md.");
+            }
 
             // A paused repository starts no run until its target reads green again, or — paused
             // for failures in a row — until the person resumes it (local ADR 0081 §7); a run
@@ -224,8 +248,10 @@ public sealed class FactorySequencing(
                 Repository = repository,
                 RepositoryAlias = repositoryAlias,
                 EntryId = entryId,
-                Version = record.Live.Number,
-                Configuration = record.Live.Configuration,
+                // The number the run kept while Backlog versioned the configuration itself; the
+                // text is what the run follows.
+                Version = 0,
+                Configuration = record.Configuration!,
                 Level = AutonomyLevels.Name(level),
                 Ceiling = AutonomyLevels.Name(ceiling),
                 TargetBranch = branches.TargetBranch,

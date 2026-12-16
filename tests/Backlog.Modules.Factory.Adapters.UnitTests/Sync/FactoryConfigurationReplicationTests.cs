@@ -27,7 +27,7 @@ public sealed class FactoryConfigurationReplicationTests : IDisposable
     public FactoryConfigurationReplicationTests()
     {
         _store = new FactoryConfigurationStore(_temp.Path);
-        _configurations = new FactoryConfigurations(_store, _time);
+        _configurations = new FactoryConfigurations(_store, new UnreadableFactoryConfigurationFiles(), _time);
         _replication = new FactoryConfigurationReplication(new FactoryAutonomyStore(_temp.Path), _time);
     }
 
@@ -43,11 +43,10 @@ public sealed class FactoryConfigurationReplicationTests : IDisposable
                 [.. configurations.Select((c, i) => new FactoryConfigurationVersionPayload(i + 1, c, "Other desk", at))]));
 
     [Fact]
-    public void The_push_never_lists_a_configuration()
+    public async Task The_push_never_lists_a_configuration()
     {
-        _configurations.Open(Repository, "Jobs");
         _time.Advance(TimeSpan.FromMinutes(1));
-        _configurations.Save(Repository, FactoryContractResources.DefaultLanes.Replace("\"budget\": 2", "\"budget\": 3", StringComparison.Ordinal), "Jobs");
+        await _configurations.SaveAsync(Repository, FactoryContractResources.DefaultLanes.Replace("\"budget\": 2", "\"budget\": 3", StringComparison.Ordinal), "Jobs", TestContext.Current.CancellationToken);
 
         Assert.Empty(_replication.ListChangedSince(DateTimeOffset.MinValue));
     }
@@ -55,31 +54,16 @@ public sealed class FactoryConfigurationReplicationTests : IDisposable
     [Fact]
     public void A_configuration_from_another_device_is_skipped_and_never_filed()
     {
-        var held = _configurations.Open(Repository, "Jobs");
+        Assert.False(_replication.Offer(Change(Repository, _time.GetUtcNow().AddMinutes(1), FactoryContractResources.DefaultLanes, FactoryContractResources.DefaultLanes)));
 
-        Assert.False(_replication.Offer(Change(Repository, held.UpdatedAt.AddMinutes(1), FactoryContractResources.DefaultLanes, FactoryContractResources.DefaultLanes)));
-
-        var kept = _configurations.Get(Repository)!;
-        Assert.Equal(1, kept.Live.Number);
-        Assert.Equal("Jobs", kept.Live.By);
+        Assert.Null(_store.Read(Repository));
+        Assert.Null(_store.ReadStoredLive(Repository));
         Assert.Null(new FactoryAutonomyStore(_temp.Path).Read(Repository));
     }
 
     [Fact]
-    public void A_configuration_for_a_repository_this_device_never_saw_is_skipped()
+    public void The_retired_kind_is_the_one_the_wire_names()
     {
-        Assert.False(_replication.Offer(Change(Repository, _time.GetUtcNow(), FactoryContractResources.DefaultLanes)));
-
-        Assert.Null(_configurations.Get(Repository));
-    }
-
-    [Fact]
-    public void The_store_keeps_records_inside_the_bounds_the_wire_holds_them_to()
-    {
-        Assert.Equal(FactoryConfigurationRecordLimits.MaxVersions, FactoryConfigurations.MaxVersions);
-        Assert.Equal(FactoryConfigurationRecordLimits.ConfigurationLength, FactoryConfigurations.MaxConfigurationLength);
-        Assert.Equal(FactoryConfigurationRecordLimits.RepositoryAliasLength, FactoryConfigurations.MaxRepositoryAliasLength);
-        Assert.Equal(FactoryConfigurationRecordLimits.ByLength, FactoryConfigurations.MaxByLength);
         Assert.Equal(FactoryConfigurationRecordLimits.ConfigurationKind, FactoryConfigurationIds.ConfigurationKind);
     }
 
