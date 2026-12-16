@@ -26,7 +26,8 @@ public sealed record ConnectorClient(
     /// A client generation outlives nothing issued under an earlier one (local ADR 0079;
     /// <c>.devbook/domain/sync/domain.invariants.md</c>): a code, refresh token or access token is
     /// taken only while the generation it carries is the client's current one. The token
-    /// endpoint answers a violation with <c>invalid_grant</c>, and <c>/mcp</c> fails the token.
+    /// endpoint answers a violation, coded by this rule's id, with <c>invalid_grant</c>, and
+    /// <c>/mcp</c> fails the token.
     /// </summary>
     public static readonly Guard<(int Issued, int Current)> GenerationOutlivesNothingEarlier =
         Rule.Guard<(int Issued, int Current)>(

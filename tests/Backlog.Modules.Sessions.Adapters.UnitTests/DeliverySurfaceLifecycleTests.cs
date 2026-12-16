@@ -256,9 +256,6 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
         // "completed" is the older dashboard generation's spelling of done. The reader
         // still accepts it because it reports what somebody else wrote; a writer has
         // no such excuse, and reviving the spelling would make the drift permanent.
-        await Assert.ThrowsAsync<ArgumentException>(
-            () => surface.UpdateStageAsync(Worktree, started.RunId, 0, "completed", cancellationToken: TestContext.Current.CancellationToken));
-
         var completed = await surface.FinishRunAsync(Worktree, started.RunId, "completed", cancellationToken: TestContext.Current.CancellationToken).RefusedAsync();
 
         Assert.Equal(LocalDeliverySurfaceLifecycle.ARecordedRunIsWrittenInOneStatusVocabulary.Id, completed.Code);
@@ -267,6 +264,28 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
         var inProgress = await surface.FinishRunAsync(Worktree, started.RunId, "in_progress", cancellationToken: TestContext.Current.CancellationToken).RefusedAsync();
 
         Assert.Equal(LocalDeliverySurfaceLifecycle.ARecordedRunIsWrittenInOneStatusVocabulary.Id, inProgress.Code);
+    }
+
+    [Fact]
+    public async Task A_stage_status_the_vocabulary_does_not_have_is_refused()
+    {
+        var surface = Surface();
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+
+        // The older dashboard generation's spelling of done, refused on a stage as on a run.
+        var completed = await surface.UpdateStageAsync(Worktree, started.RunId, 0, "completed", cancellationToken: TestContext.Current.CancellationToken).RefusedAsync();
+
+        Assert.Equal(LocalDeliverySurfaceLifecycle.AnUnknownStageStatusIsRefused.Id, completed.Code);
+        Assert.Equal("'completed' is not a stage status. Use one of: in_progress, done, blocked, skipped.", completed.Message);
+
+        // Pending is what a start writes, never what a caller asks for.
+        var pending = await surface.UpdateStageAsync(Worktree, started.RunId, 0, "pending", cancellationToken: TestContext.Current.CancellationToken).RefusedAsync();
+
+        Assert.Equal(LocalDeliverySurfaceLifecycle.AnUnknownStageStatusIsRefused.Id, pending.Code);
+
+        var run = Assert.Single(await surface.ListRunsAsync(Worktree, TestContext.Current.CancellationToken));
+
+        Assert.Equal("pending", run.Stages[0].Status);
     }
 
     [Fact]

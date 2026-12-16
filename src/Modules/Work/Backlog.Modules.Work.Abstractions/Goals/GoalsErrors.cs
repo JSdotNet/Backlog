@@ -41,10 +41,14 @@ public static class GoalsErrors
     public static Error AttachmentKindNotAllowed(GoalAttachmentKind kind) =>
         Error.Validation("work.attachment_kind_not_allowed", $"A goal holds plans, tasks and pull requests, not '{kind}'.");
 
+    /// <summary>The code <see cref="ItemInOtherGoal"/> refuses with — the rule id a screen
+    /// matches on to offer the move instead.</summary>
+    public const string ItemInOtherGoalCode = "work.goal.item-belongs-to-one-goal";
+
     /// <summary>The item is another goal's (<c>.devbook/domain/work/requirements.goals.md#requirement-an-item-belongs-to-at-most-one-goal</c>);
     /// the message names that goal, as the requirement asks.</summary>
     public static Error ItemInOtherGoal(string goalTitle) =>
-        Error.Conflict("work.goal.item-belongs-to-one-goal", $"Already in {goalTitle}");
+        Error.Conflict(ItemInOtherGoalCode, $"Already in {goalTitle}");
 
     // --- Impediments (.devbook/domain/work/domain.impediment.invariants.md#impediment) ---
 

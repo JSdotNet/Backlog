@@ -91,6 +91,9 @@ public sealed partial class IssueDeviceTokenCommandHandler(
     /// refusal here.</summary>
     private static Error RefusedBy<T>(Guard<T> rule) => new(rule.Id, CredentialRefused);
 
+    /// <summary>The same, for a refusal a collaborator's rule made and coded by its id.</summary>
+    private static Error RefusedBy(Error refused) => new(refused.Code, CredentialRefused);
+
     public async Task<Result<DeviceTokenResponse>> Handle(
         IssueDeviceTokenCommand command,
         CancellationToken cancellationToken = default)
@@ -128,19 +131,27 @@ public sealed partial class IssueDeviceTokenCommandHandler(
         string publicKey,
         CancellationToken cancellationToken)
     {
-        if (!string.Equals(command.ClientAssertionType, SyncAssertion.ClientAssertionType, StringComparison.Ordinal)
-            || assertions.Verify(command.ClientAssertion ?? string.Empty, deviceId, publicKey) is not { } verified)
+        if (!string.Equals(command.ClientAssertionType, SyncAssertion.ClientAssertionType, StringComparison.Ordinal))
         {
             return Result.Failure(CredentialInvalid);
         }
 
-        if (!AssertionTakenOnce.Check(await replays.TryAdd(deviceId, verified.Id, verified.AcceptableUntil, cancellationToken)))
+        return assertions.Verify(command.ClientAssertion ?? string.Empty, deviceId, publicKey) switch
         {
-            LogReplayed(log, deviceId.Value);
-            return Result.Failure(RefusedBy(AssertionTakenOnce));
-        }
+            Ok<VerifiedAssertion>(var verified) => await SpendAsync(verified),
+            Failure { Error: var refused } => Result.Failure(RefusedBy(refused)),
+        };
 
-        return Result.Success();
+        async Task<Result> SpendAsync(VerifiedAssertion verified)
+        {
+            if (!AssertionTakenOnce.Check(await replays.TryAdd(deviceId, verified.Id, verified.AcceptableUntil, cancellationToken)))
+            {
+                LogReplayed(log, deviceId.Value);
+                return Result.Failure(RefusedBy(AssertionTakenOnce));
+            }
+
+            return Result.Success();
+        }
     }
 
     /// <summary>The credential, and nothing else: an assertion beside it is a
@@ -152,18 +163,18 @@ public sealed partial class IssueDeviceTokenCommandHandler(
             return Result.Failure(RefusedBy(KeyOrCredentialNeverBoth));
         }
 
-        return CredentialMatches(command, device)
-            ? Result.Success()
-            : Result.Failure(CredentialInvalid);
+        return CredentialRefusal(command, device) is { } refused
+            ? Result.Failure(refused)
+            : Result.Success();
     }
 
     /// <summary>The credential, then the offered key, then an assertion that key
     /// signed; only then the binding.</summary>
     private async Task<Result> ByMigration(IssueDeviceTokenCommand command, Device device, CancellationToken cancellationToken)
     {
-        if (!CredentialMatches(command, device))
+        if (CredentialRefusal(command, device) is { } refused)
         {
-            return Result.Failure(CredentialInvalid);
+            return Result.Failure(refused);
         }
 
         var validated = DevicePublicKey.Validate(command.PublicKey!);
@@ -193,8 +204,20 @@ public sealed partial class IssueDeviceTokenCommandHandler(
         }
     }
 
-    private bool CredentialMatches(IssueDeviceTokenCommand command, Device device) =>
-        device.CredentialHash is { } hash && hasher.Matches(command.Credential ?? string.Empty, hash);
+    /// <summary>Why the presented credential is not the device's, or null when it is: a device
+    /// with no credential on file refuses every one, and one that does not match is refused by
+    /// the constant-time comparison's rule (<see cref="Sha256CredentialHasher.SecretComparedInConstantTime"/>).</summary>
+    private Error? CredentialRefusal(IssueDeviceTokenCommand command, Device device)
+    {
+        if (device.CredentialHash is not { Length: > 0 } hash)
+        {
+            return CredentialInvalid;
+        }
+
+        return hasher.Matches(command.Credential ?? string.Empty, hash)
+            ? null
+            : RefusedBy(Sha256CredentialHasher.SecretComparedInConstantTime);
+    }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Device {DeviceId} bound its key and retired its registration credential.")]
     private static partial void LogKeyBound(ILogger logger, Guid deviceId);

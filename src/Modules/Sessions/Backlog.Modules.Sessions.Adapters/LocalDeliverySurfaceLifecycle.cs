@@ -64,6 +64,17 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
             trigger => trigger is null || DeliveryRunTriggers.All.Contains(trigger, StringComparer.Ordinal),
             trigger => $"'{trigger}' is not a trigger. Use one of: {string.Join(", ", DeliveryRunTriggers.All)}.");
 
+    /// <summary>A stage is moved only to a status a caller may ask for
+    /// (<see cref="DeliveryStageStatuses.Requestable"/>); any other word — <c>pending</c>,
+    /// which only a start writes, among them — is refused in <see cref="UpdateStageAsync"/>,
+    /// as the <see cref="Error"/> this guard enforces. The MCP tool relays it as the
+    /// <see cref="ArgumentException"/> on <c>status</c> it always published.</summary>
+    internal static readonly Guard<string> AnUnknownStageStatusIsRefused =
+        Rule.Guard<string>(
+            "sessions.delivery-run-recording.an-unknown-stage-status-is-refused",
+            status => DeliveryStageStatuses.Requestable.Contains(status, StringComparer.Ordinal),
+            status => $"'{status}' is not a stage status. Use one of: {string.Join(", ", DeliveryStageStatuses.Requestable)}.");
+
     /// <summary>A run's trigger, schedule and repository are written once: a reattach fills
     /// in only those an earlier start left out. The guard is asked per field in
     /// <see cref="WithOrigin"/>, with what the run already records.</summary>
@@ -472,11 +483,9 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         IReadOnlyList<DeliveryScenarioEvidence>? evidence = null,
         CancellationToken cancellationToken = default)
     {
-        if (!DeliveryStageStatuses.Requestable.Contains(status, StringComparer.Ordinal))
+        if (AnUnknownStageStatusIsRefused.Enforce(status) is Failure { Error: var unknown })
         {
-            throw new ArgumentException(
-                $"'{status}' is not a stage status. Use one of: {string.Join(", ", DeliveryStageStatuses.Requestable)}.",
-                nameof(status));
+            return unknown;
         }
 
         using var held = await HoldAsync(worktree, runId, cancellationToken).ConfigureAwait(false);

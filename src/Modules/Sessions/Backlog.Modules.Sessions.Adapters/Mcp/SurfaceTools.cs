@@ -335,6 +335,8 @@ public sealed class SurfaceTools(IDeliverySurfaceLifecycle surface, IDeliveryRun
             .ConfigureAwait(false) switch
         {
             Ok<DeliveryStageUpdated>(var value) => value,
+            Failure { Error: var refused } when refused.Code == LocalDeliverySurfaceLifecycle.AnUnknownStageStatusIsRefused.Id
+                => throw Relayed(refused, nameof(status)),
             Failure { Error: var refused } => throw Relayed(refused, nameof(stageIndex), stageIndex),
         };
 
@@ -435,6 +437,7 @@ public sealed class SurfaceTools(IDeliverySurfaceLifecycle surface, IDeliveryRun
         }
 
         if (refused.Code == LocalDeliverySurfaceLifecycle.AnUnknownTriggerIsRefused.Id
+            || refused.Code == LocalDeliverySurfaceLifecycle.AnUnknownStageStatusIsRefused.Id
             || refused.Code == LocalDeliverySurfaceLifecycle.ARecordedRunIsWrittenInOneStatusVocabulary.Id)
         {
             return new ArgumentException(refused.Message, argument);

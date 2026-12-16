@@ -87,9 +87,9 @@ internal sealed class HmacSyncCursorCodec(SigningKeyRing keys, TimeProvider? tim
 
     public Result<SyncCursor> Verify(string cursor, OwnerId caller)
     {
-        if (!TryRead(cursor, out var payload))
+        if (Read(cursor, out var payload) is { } unread)
         {
-            return Malformed;
+            return unread;
         }
 
         // Only after the signature checks out, and only ever against the caller
@@ -100,32 +100,38 @@ internal sealed class HmacSyncCursorCodec(SigningKeyRing keys, TimeProvider? tim
             : NotYours;
     }
 
-    private static Error Malformed => Error.Validation(
-        SyncErrorCodes.SyncCursorMalformed,
-        "That is not a cursor this service issued. Pull again without one to start from the beginning.");
+    private const string NotOurs = "That is not a cursor this service issued. Pull again without one to start from the beginning.";
+
+    private static Error Malformed => Error.Validation(SyncErrorCodes.SyncCursorMalformed, NotOurs);
+
+    /// <summary>A signature that is not this service's, refused by the constant-time comparison's
+    /// rule in the malformed refusal's words (local ADR 0079 §3); the pull endpoints name the
+    /// cursor field, so the edge publishes it as <see cref="SyncErrorCodes.SyncCursorMalformed"/>.</summary>
+    private static Error SignatureRefused => Error.Validation(Sha256CredentialHasher.SecretComparedInConstantTime.Id, NotOurs);
 
     private static Error NotYours => Error.Validation(
         CursorCarriesItsOwner.Id,
         "That cursor belongs to another owner.");
 
-    private bool TryRead(string cursor, out CursorPayload payload)
+    /// <summary>The payload of a cursor this service signed, or why not: null when it reads.</summary>
+    private Error? Read(string cursor, out CursorPayload payload)
     {
         payload = default!;
 
         if (string.IsNullOrWhiteSpace(cursor))
         {
-            return false;
+            return Malformed;
         }
 
         var parts = cursor.Split('.');
         if (parts.Length != 3 || !string.Equals(parts[0], Version, StringComparison.Ordinal))
         {
-            return false;
+            return Malformed;
         }
 
         if (!TryDecode(parts[1], out var body) || !TryDecode(parts[2], out var signature))
         {
-            return false;
+            return Malformed;
         }
 
         // Fixed-time, so a caller cannot learn the expected signature one byte
@@ -135,7 +141,7 @@ internal sealed class HmacSyncCursorCodec(SigningKeyRing keys, TimeProvider? tim
         // reads while the previous key's window is open, as a token does.
         if (!keys.Accepted().Any(key => Sha256CredentialHasher.SecretComparedInConstantTime.Check((signature, HMACSHA256.HashData(CursorKey(key), body)))))
         {
-            return false;
+            return SignatureRefused;
         }
 
         try
@@ -143,14 +149,14 @@ internal sealed class HmacSyncCursorCodec(SigningKeyRing keys, TimeProvider? tim
             var read = JsonSerializer.Deserialize<CursorPayload>(body, PayloadFormat);
 
             payload = read!;
-            return read is { Owner.Length: > 0, Continuation: not null };
+            return read is { Owner.Length: > 0, Continuation: not null } ? null : Malformed;
         }
         catch (JsonException)
         {
             // Only reachable if the key ever signed something that is not this
             // payload, so it is a bug rather than an attack — but a bug that must
             // still answer 400 rather than 500 to the device that hit it.
-            return false;
+            return Malformed;
         }
     }
 

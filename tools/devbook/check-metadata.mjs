@@ -19,7 +19,10 @@
 // `### Invariant:` chapter under `.devbook/domain/` is ruled (`rule:` in its
 // meta), open (`Enforced at: open`) or structure (`Enforced at: structure — …`,
 // and then no `rule:`), exactly one of the three. One that is none of them
-// blocks: the baseline that once excused the last fourteen is gone.
+// blocks: the baseline that once excused the last fourteen is gone. A
+// structure line whose holder is a computed shape names its ordinary test on
+// the same line — `; its ordinary test is `<Class>`` or `<Class.Method>`` —
+// and that test must be declared in a test source of this repository.
 //
 // The root-level layout (`.domain/`, `.arc42/`, ...) and the predecessor
 // generator that validated it are retired (local ADR 0016); only the folders
@@ -97,13 +100,45 @@ const ENDS_SECTION = /^#{1,3}\s/;
 const FENCE = /^\s*(`{3,}|~{3,})/;
 const RULE_FIELD = /^rule\s*:/;
 const ENFORCED_AT = /^Enforced at:\s*(.*)$/;
+const STRUCTURE_HOLDER = /^structure\s+—\s+(\S.*)$/;
+
+/** A holder that says it is a computed shape: it says "computed" or
+ *  "computes", or it already carries an ordinary-test clause. ADR 0079 §6's
+ *  other structure kinds — a type's shape, a negative, a default value — say
+ *  neither and are never asked for a test. */
+const COMPUTED_SHAPE = /\bcomput(?:ed|es)\b|\bordinary tests?\b/i;
+
+/** The one form that names the ordinary test: `Class` or `Class.Method`,
+ *  backticked, after `; its ordinary test is`. */
+const ORDINARY_TEST = /;\s*its ordinary test is `([A-Za-z_]\w*)(?:\.([A-Za-z_]\w*))?`/;
+
+/** The test source trees a named ordinary test is looked up in: every project
+ *  under `tests/`, and each library's own `tests/` under `src/Libraries/`. */
+const TEST_SOURCE_ROOTS = ['tests'];
+const LIBRARY_ROOT = join('src', 'Libraries');
+const SKIPPED_SOURCE_DIRECTORIES = new Set(['bin', 'obj', 'node_modules', '.git']);
+const TYPE_DECLARATION = /\b(?:record\s+(?:class|struct)|class|record|struct)\s+([A-Za-z_]\w*)/g;
+
+/**
+ * What a structure holder claims about its ordinary test (local ADR 0079 §6):
+ * `null` when it is no computed shape, else `{ test }` — the named test as
+ * written with its `className` and optional `methodName`, or `test: null` when
+ * it says it is computed but carries no well-formed clause.
+ */
+export function ordinaryTestClaim(holder) {
+    if (!holder || !COMPUTED_SHAPE.test(holder)) return null;
+    const named = ORDINARY_TEST.exec(holder);
+    if (!named) return { test: null };
+    const [, className, methodName] = named;
+    return { test: methodName ? `${className}.${methodName}` : className, className, methodName };
+}
 
 /**
  * The `### Invariant:` chapters of one Markdown document, each with the states
  * it carries (local ADR 0079 §6): `rule` when its first `meta` block has a
  * `rule:` field, `open` and `structure` when an `Enforced at:` line outside a
  * fence opens with that word. `structureNamesNothing` is a `structure` line with
- * no `— <what holds it>` after it.
+ * no `— <what holds it>` after it; `structureHolder` is that `<what holds it>`.
  */
 export function invariantChapters(markdown) {
     const chapters = [];
@@ -130,7 +165,8 @@ export function invariantChapters(markdown) {
         if (heading) {
             current = {
                 title: heading[1], line: index + 1,
-                rule: false, open: false, structure: false, structureNamesNothing: false, metaSeen: false
+                rule: false, open: false, structure: false, structureNamesNothing: false, structureHolder: null,
+                metaSeen: false
             };
             chapters.push(current);
             return;
@@ -146,7 +182,9 @@ export function invariantChapters(markdown) {
         if (/^open(\s|$)/.test(value)) current.open = true;
         if (/^structure(\s|$)/.test(value)) {
             current.structure = true;
-            if (!/^structure\s+—\s+\S/.test(value)) current.structureNamesNothing = true;
+            const holder = STRUCTURE_HOLDER.exec(value);
+            if (holder) current.structureHolder = holder[1];
+            else current.structureNamesNothing = true;
         }
     });
 
@@ -154,8 +192,10 @@ export function invariantChapters(markdown) {
 }
 
 /** What is wrong with one invariant chapter's enforcement, or `null`. `unmarked`
- *  says it carries none of the three states. */
-export function enforcementIssue(chapter) {
+ *  says it carries none of the three states. `resolveTest(className,
+ *  methodName)` answers `resolved`, `no-class` or `no-method` for a computed
+ *  shape's named ordinary test; without it the name is checked for form only. */
+export function enforcementIssue(chapter, resolveTest) {
     const states = ['rule', 'open', 'structure'].filter((state) => chapter[state]);
     if (states.length === 0) {
         return {
@@ -184,7 +224,90 @@ export function enforcementIssue(chapter) {
             message: `invariant "${chapter.title}" reads \`Enforced at: structure\` without \`— <what holds it>\` (local ADR 0079 §6)`
         };
     }
+    const claim = chapter.structure ? ordinaryTestClaim(chapter.structureHolder) : null;
+    if (!claim) return null;
+    if (!claim.test) {
+        return {
+            unmarked: false,
+            message: `invariant "${chapter.title}" is held by a computed shape without \`; its ordinary test is \`<Test>\`\` `
+                + 'on its `Enforced at: structure` line — one backticked `Class` or `Class.Method` (local ADR 0079 §6)'
+        };
+    }
+    const found = resolveTest ? resolveTest(claim.className, claim.methodName) : 'resolved';
+    if (found === 'no-class') {
+        return {
+            unmarked: false,
+            message: `invariant "${chapter.title}" names the ordinary test \`${claim.test}\`, and no test source declares `
+                + `the class \`${claim.className}\` (local ADR 0079 §6)`
+        };
+    }
+    if (found === 'no-method') {
+        return {
+            unmarked: false,
+            message: `invariant "${chapter.title}" names the ordinary test \`${claim.test}\`, and \`${claim.className}\` `
+                + `declares no method \`${claim.methodName}\` (local ADR 0079 §6)`
+        };
+    }
     return null;
+}
+
+/** Every `.cs` beneath `directory`, skipping build output. */
+async function csharpUnder(directory, found = []) {
+    let entries;
+    try {
+        entries = await readdir(directory, { withFileTypes: true });
+    } catch {
+        return found;
+    }
+    for (const entry of entries) {
+        if (entry.isDirectory()) {
+            if (!SKIPPED_SOURCE_DIRECTORIES.has(entry.name)) await csharpUnder(join(directory, entry.name), found);
+        } else if (entry.name.endsWith('.cs')) {
+            found.push(join(directory, entry.name));
+        }
+    }
+    return found;
+}
+
+/**
+ * Index this repository's test sources once and answer the resolver
+ * `enforcementIssue` takes: `resolved` when a class of that name is declared in
+ * a test source (and, with a method, the method is declared in one of that
+ * class's files), else `no-class` or `no-method`. Read from `tests/` and each
+ * `src/Libraries/<library>/tests/`.
+ */
+export async function indexTestSources(root = DEFAULT_ROOT) {
+    const repoRoot = resolve(root);
+    const directories = TEST_SOURCE_ROOTS.map((folder) => join(repoRoot, folder));
+    try {
+        const libraries = await readdir(join(repoRoot, LIBRARY_ROOT), { withFileTypes: true });
+        for (const library of libraries) {
+            if (library.isDirectory()) directories.push(join(repoRoot, LIBRARY_ROOT, library.name, 'tests'));
+        }
+    } catch {
+        // No libraries folder: only `tests/` is indexed.
+    }
+
+    /** class name -> the texts of the files that declare it (partials span several). */
+    const classes = new Map();
+    for (const directory of directories) {
+        for (const file of await csharpUnder(directory)) {
+            const text = await readFile(file, 'utf8');
+            for (const [, name] of text.matchAll(TYPE_DECLARATION)) {
+                if (!classes.has(name)) classes.set(name, []);
+                classes.get(name).push(text);
+            }
+        }
+    }
+
+    return (className, methodName) => {
+        const texts = classes.get(className);
+        if (!texts) return 'no-class';
+        if (!methodName) return 'resolved';
+        // A declaration, not a call: a return type (`void`, `Task`, `ValueTask` or a generic's `>`) before the name.
+        const declared = new RegExp(`(?:\\b(?:void|Task|ValueTask)|>)\\s+${methodName}\\s*\\(`);
+        return texts.some((text) => declared.test(text)) ? 'resolved' : 'no-method';
+    };
 }
 
 /** Whether a finding blocks the build or is only worth printing. */
@@ -239,8 +362,10 @@ async function markdownUnder(directory, found = []) {
  * pass/fail: the caller decides what to print and what to exit on, and the tests
  * assert on the parts separately.
  */
-export async function checkRepository(root = DEFAULT_ROOT) {
+export async function checkRepository(root = DEFAULT_ROOT, { resolveTest } = {}) {
     const repoRoot = resolve(root);
+    // Built on the first computed-shape line only, so a run with none reads no C#.
+    let testResolver = resolveTest;
     placementVocabulary();
     const result = { root: repoRoot, files: 0, blocking: [], advisory: 0, folders: [] };
 
@@ -272,7 +397,10 @@ export async function checkRepository(root = DEFAULT_ROOT) {
 
             if (folder !== DOMAIN_FOLDER) continue;
             for (const invariant of invariantChapters(markdown)) {
-                const issue = enforcementIssue(invariant);
+                if (!testResolver && invariant.structure && ordinaryTestClaim(invariant.structureHolder)?.test) {
+                    testResolver = await indexTestSources(repoRoot);
+                }
+                const issue = enforcementIssue(invariant, testResolver);
                 if (!issue) continue;
                 result.blocking.push({ folder, path: `${relPath}:${invariant.line}`, message: issue.message });
                 tally.blocking++;

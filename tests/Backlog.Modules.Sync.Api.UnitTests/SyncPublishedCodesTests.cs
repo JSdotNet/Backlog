@@ -10,6 +10,7 @@ using Backlog.Modules.Sync.Features.EditCapture;
 using Backlog.Modules.Sync.Features.IssueDeviceToken;
 using Backlog.Modules.Sync.Features.RedeemPairingCode;
 using Backlog.Modules.Sync.Features.StoreAttachment;
+using Backlog.Modules.Sync.Services;
 using JSdotNet.Domain.Rules;
 using JSdotNet.Domain.Testing;
 using Microsoft.AspNetCore.Http;
@@ -29,18 +30,14 @@ public sealed class SyncPublishedCodesTests : IDisposable
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    /// <summary>The rules that only ever answer yes or no to their caller — which version wins,
-    /// whether a secret or assertion matched, whether a client generation still holds — and are
-    /// answered under a code no rule owns, because the same refusal covers checks that are not
-    /// theirs. Their ids never reach an edge.</summary>
+    /// <summary>The rules that only ever answer yes or no to their caller — which version wins —
+    /// and are answered under a code no rule owns, because the same refusal covers checks that
+    /// are not theirs. Their ids never reach an edge.</summary>
     private static readonly HashSet<string> CheckedOnly =
     [
         "capture.capture.tombstone-is-final",
         "sync.change-precedence.later-stamp-wins",
         "sync.change-precedence.devbook-subject-later-stamp-wins-alone",
-        "sync.connector-client.generation-outlives-nothing-earlier",
-        "sync.device.assertion-is-es256-from-its-device",
-        "sync.device.secret-compared-in-constant-time",
     ];
 
     private static readonly (string RuleId, string? Field, string Published)[] Mappings =
@@ -53,6 +50,9 @@ public sealed class SyncPublishedCodesTests : IDisposable
         ("sync.device.key-is-p256", null, SyncErrorCodes.DevicePublicKeyInvalid),
         (IssueDeviceTokenCommandHandler.KeyOrCredentialNeverBoth.Id, null, SyncErrorCodes.DeviceCredentialInvalid),
         (IssueDeviceTokenCommandHandler.AssertionTakenOnce.Id, null, SyncErrorCodes.DeviceCredentialInvalid),
+        (EcdsaDeviceAssertionVerifier.AssertionIsEs256FromItsDevice.Id, null, SyncErrorCodes.DeviceCredentialInvalid),
+        (Sha256CredentialHasher.SecretComparedInConstantTime.Id, null, SyncErrorCodes.DeviceCredentialInvalid),
+        (Sha256CredentialHasher.SecretComparedInConstantTime.Id, SyncPublishedCodes.CursorField, SyncErrorCodes.SyncCursorMalformed),
         (RedeemPairingCodeCommandHandler.CodeBurnedBeforeDeviceAdded.Id, null, SyncErrorCodes.PairingCodeUsed),
         (HmacSyncCursorCodec.CursorCarriesItsOwner.Id, null, SyncErrorCodes.SyncCursorNotYours),
         (DevbookSubjectSyncEndpoints.StateTheServiceWouldStore.Id, "subjects", SyncErrorCodes.DevbookSubjectInvalid),
@@ -62,6 +62,7 @@ public sealed class SyncPublishedCodesTests : IDisposable
         (SyncRequestLimits.PushOverTheCapRefusedWhole.Id, "subjects", SyncErrorCodes.DevbookSubjectBatchTooLarge),
         (ExchangeAuthorizationCodeCommandHandler.CodeWorksOnce.Id, null, OAuthErrors.InvalidGrant),
         (ConnectorRefreshToken.SpentTokenRevokesFamily.Id, null, OAuthErrors.InvalidGrant),
+        (ConnectorClient.GenerationOutlivesNothingEarlier.Id, null, OAuthErrors.InvalidGrant),
     ];
 
     public static TheoryData<string, string?, string> Mapped
@@ -130,11 +131,43 @@ public sealed class SyncPublishedCodesTests : IDisposable
     public void A_push_cap_refusal_without_its_feed_is_refused() =>
         Assert.Throws<ArgumentOutOfRangeException>(() => SyncPublishedCodes.For(SyncRequestLimits.PushOverTheCapRefusedWhole.Id));
 
+    /// <summary>The secret rule is the credential's and the cursor's: a field other than the
+    /// cursor's is a defect in the endpoint, not an answer.</summary>
+    [Fact]
+    public void A_secret_refusal_keyed_by_another_field_is_refused() =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => SyncPublishedCodes.For(Sha256CredentialHasher.SecretComparedInConstantTime.Id, "tasks"));
+
+    /// <summary>A cursor whose signature is not ours renders the 400 <c>sync.cursor_malformed</c>
+    /// problem it always did, through the pull endpoints' cursor field, while the same rule over a
+    /// credential stays the 401 <c>device.credential_invalid</c>.</summary>
+    [Theory]
+    [InlineData(SyncPublishedCodes.CursorField, ErrorType.Validation, SyncErrorCodes.SyncCursorMalformed, 400)]
+    [InlineData(null, ErrorType.Failure, SyncErrorCodes.DeviceCredentialInvalid, 401)]
+    public async Task A_secret_refusal_renders_the_problem_of_what_it_compared(string? field, ErrorType type, string published, int expected)
+    {
+        using var scope = _service.Services.CreateScope();
+        using var body = new MemoryStream();
+        var context = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+        context.Response.Body = body;
+        var refused = Result.Failure<int>(new Error(Sha256CredentialHasher.SecretComparedInConstantTime.Id, "What went wrong.", type));
+
+        await SyncResults.From(context, refused, _ => Results.NoContent(), field).ExecuteAsync(context);
+
+        body.Position = 0;
+        using var document = await JsonDocument.ParseAsync(body, cancellationToken: Cancellation);
+        var root = document.RootElement;
+        Assert.Equal(expected, context.Response.StatusCode);
+        Assert.Equal(SyncResults.ProblemTypeBase + published, root.GetProperty("type").GetString());
+        Assert.Equal(published, root.GetProperty("code").GetString());
+        Assert.Equal("What went wrong.", root.GetProperty("detail").GetString());
+    }
+
     /// <summary>A refusal coded by its rule renders the body its published code always did: the
     /// status the code singles out (401, 403) or its type decides, and the published
     /// <c>type</c> and <c>code</c>, with the message untouched.</summary>
     [Theory]
     [InlineData("sync.device.key-or-credential-never-both", ErrorType.Failure, SyncErrorCodes.DeviceCredentialInvalid, 401)]
+    [InlineData("sync.device.assertion-is-es256-from-its-device", ErrorType.Failure, SyncErrorCodes.DeviceCredentialInvalid, 401)]
     [InlineData("sync.cursor.carries-its-owner", ErrorType.Validation, SyncErrorCodes.SyncCursorNotYours, 403)]
     [InlineData("sync.pairing-code.burned-before-device-added", ErrorType.Conflict, SyncErrorCodes.PairingCodeUsed, 409)]
     [InlineData("capture.capture.edit-changes-only-a-waiting-capture", ErrorType.NotFound, SyncErrorCodes.InboxItemNotFound, 404)]

@@ -89,7 +89,7 @@ public sealed class SyncRuleProofs : IDisposable
             Signed(device, _key.Assertion(device.Value, _sync.Clock.GetUtcNow(), audience: "https://elsewhere.example/token")),
             Cancellation);
 
-        Assert.Equal(SyncErrorCodes.DeviceCredentialInvalid, Assert.IsType<Failure>(result.Value).Error.Code);
+        Assert.Equal(EcdsaDeviceAssertionVerifier.AssertionIsEs256FromItsDevice.Id, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(_sync.Tokens.Issued);
     }
 
@@ -133,7 +133,7 @@ public sealed class SyncRuleProofs : IDisposable
             new ExchangeAuthorizationCodeCommand(ConnectorFixture.Credentials(fresh), code, ConnectorSettings.DefaultRedirectUri, verifier),
             Cancellation);
 
-        Assert.Equal(OAuthErrors.InvalidGrant, Assert.IsType<Failure>(result.Value).Error.Code);
+        Assert.Equal(ConnectorClient.GenerationOutlivesNothingEarlier.Id, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(_connector.Tokens.Issued);
     }
 
