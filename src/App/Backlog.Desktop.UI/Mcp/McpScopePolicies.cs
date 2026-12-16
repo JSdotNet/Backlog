@@ -51,7 +51,7 @@ public static class McpScopePolicies
     public const string CallerClaim = McpGrantClaims.Caller;
 
     /// <summary>What a static caller's identity is authenticated as.</summary>
-    public const string StaticAuthenticationType = "mcp-static";
+    public const string StaticAuthenticationType = McpGrantClaims.StaticAuthenticationType;
 
     /// <summary>The policy name for <paramref name="scope"/>: <see cref="Prefix"/> and the scope.</summary>
     public static string PolicyName(string scope) => Prefix + scope;
@@ -159,7 +159,8 @@ public static class McpScopePolicies
 
     /// <summary>Whether <paramref name="user"/> may call <paramref name="toolName"/> with
     /// <paramref name="arguments"/>: the tool's own policy — or, for a herdr mods grant, a tool
-    /// <see cref="McpModAccess"/> admits, and for a Manager grant one <see cref="McpManagerAccess"/>
+    /// <see cref="McpModAccess"/> admits, for a Manager grant one <see cref="McpManagerAccess"/>
+    /// admits, and for a grant bound to one repository only one <see cref="McpProjectManagerAccess"/>
     /// admits — and then the policy of the scope an argument needs
     /// beyond it (<see cref="McpToolScopes.ArgumentScopeOf"/>) — <c>images</c> on <c>notify</c>
     /// or <c>ask</c> needs <see cref="McpScopes.RunsWrite"/> (local ADR 0039 §8).</summary>
@@ -173,9 +174,16 @@ public static class McpScopePolicies
 
         if (NeedsGrantToken(user, toolName)) return false;
 
+        // A grant bound to one repository — a project manager's (local ADR 0080 §2) — reaches its
+        // fixed tool list and nothing else, whatever scopes it holds; which repository each call
+        // reaches is McpProjectManagerAccess.RefusalAsync's, asked by the call filter.
+        if (McpProjectManagerAccess.IsBound(user))
+        {
+            if (!McpProjectManagerAccess.Admits(user, toolName)) return false;
+        }
         // A herdr mods grant passes its tool list, and a Manager grant its three tools, in place
         // of the tool's own policy, never in place of the scope an argument needs beyond it.
-        if (!McpModAccess.Admits(user, toolName) && !McpManagerAccess.Admits(user, toolName))
+        else if (!McpModAccess.Admits(user, toolName) && !McpManagerAccess.Admits(user, toolName))
         {
             var result = await authorization.AuthorizeAsync(user ?? Anonymous(), ToolPolicy(toolName)).ConfigureAwait(false);
             if (!result.Succeeded) return false;

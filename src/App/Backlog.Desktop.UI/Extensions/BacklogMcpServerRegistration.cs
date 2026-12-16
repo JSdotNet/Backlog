@@ -4,6 +4,8 @@ using System.Net;
 using Backlog.Desktop.UI.Mcp;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
 
@@ -148,6 +150,18 @@ public static class BacklogMcpServerRegistration
         // stateless transport's per-call scopes.
         services.TryAddSingleton(provider => new McpChangeSets(provider.GetService<TimeProvider>()));
 
+        // Which repository a call reaches, for a project manager's grant bound to one (local ADR
+        // 0080 §2) and for list_needs_you narrowed to one. Each part the host did not compose reads
+        // as unknown, which a bound grant is refused on.
+        services.TryAddScoped(provider => new McpRepositoryReach(
+            provider.GetService<ITaskItems>(),
+            provider.GetService<IAgentSessionSource>(),
+            provider.GetService<IDeliveryRunSource>(),
+            provider.GetService<INotificationCentre>(),
+            provider.GetService<IRepositoryDirectory>(),
+            provider.GetService<IHeldQuestions>()));
+        services.TryAddScoped<IQuestionRepositoryReader>(provider => provider.GetRequiredService<McpRepositoryReach>());
+
         return services
             .AddMcpServer()
             // Read off the group table rather than named one by one, so a group
@@ -287,6 +301,20 @@ public static class BacklogMcpServerRegistration
                             : $"The tool '{name}' with {extra.Value.Argument} needs the scope '{extra.Value.Scope}' as well as '{scope}', which this caller does not both hold.");
             }
 
+            // A project manager's grant reaches its own repository alone (local ADR 0080 §2): the
+            // repository each call names, or the entry, plan, question or run it names, is read
+            // and held to the grant's.
+            if (McpProjectManagerAccess.IsBound(request.User)
+                && await McpProjectManagerAccess.RefusalAsync(
+                    request.User,
+                    name,
+                    arguments,
+                    request.Services?.GetService<McpRepositoryReach>(),
+                    cancellationToken).ConfigureAwait(false) is { } outside)
+            {
+                throw new McpException(outside);
+            }
+
             // The Manager grant answers only a question a Claude session asked about itself
             // (local ADR 0080 §3): a gate, a pairing or another context's question stays the person's.
             if (string.Equals(name, McpManagerAccess.AnswerQuestion, StringComparison.Ordinal)
@@ -298,7 +326,28 @@ public static class BacklogMcpServerRegistration
                     "The Manager grant answers only an open question a Claude session asked about itself; this one is the person's.");
             }
 
-            return await next(request, cancellationToken).ConfigureAwait(false);
+            // What a project manager answers or decides goes in the digest the person reads (local
+            // ADR 0080 §2–§3): read before the call, written once it succeeded.
+            var digested = McpProjectManagerAccess.RepositoryOf(request.User) is { } managed
+                ? await McpProjectManagerDigestRecording.PrepareAsync(
+                    managed,
+                    name,
+                    arguments,
+                    request.Services?.GetService<IHeldQuestions>(),
+                    request.Services?.GetService<INotificationCentre>(),
+                    (request.Services?.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow(),
+                    cancellationToken).ConfigureAwait(false)
+                : null;
+
+            var result = await next(request, cancellationToken).ConfigureAwait(false);
+
+            if (digested is not null && McpProjectManagerDigestRecording.Confirmed(digested, result) is { } kept)
+            {
+                await McpProjectManagerDigestRecording.RecordAsync(
+                    request.Services?.GetService<IProjectManagerDigest>(), kept, cancellationToken).ConfigureAwait(false);
+            }
+
+            return result;
         };
 
     /// <summary>

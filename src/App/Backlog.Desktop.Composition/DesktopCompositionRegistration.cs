@@ -621,10 +621,16 @@ public static partial class DesktopCompositionRegistration
                 // Only an answer from a device paired now becomes a delivery for the Manager; one
                 // from a revoked or unknown device is dropped and audited (ADR 0058, Phase 2).
                 sp.GetService<IPairedDevices>,
-                sp.GetService<IMcpAuditLog>);
+                sp.GetService<IMcpAuditLog>,
+                // While a project manager is checked in for the session's repository, its
+                // question goes to it first and is held for one of its ticks (local ADR 0080 §3).
+                sp.GetService<IProjectManagerPresence>);
         });
         // The same relay as the port the MCP ask, get_answer and close tools reach it through.
         services.AddSingleton<IQuestionRelay>(sp => sp.GetRequiredService<QuestionRelay>());
+        // And as the questions it holds for a project manager, which list_needs_you and
+        // answer_question reach for a project manager's grant (local ADR 0080 §3).
+        services.AddSingleton<IHeldQuestions>(sp => sp.GetRequiredService<QuestionRelay>());
         services.AddSingleton(sp => new QuestionRelayEscalation(
             sp.GetRequiredService<QuestionRelay>(),
             sp.GetService<TimeProvider>(),

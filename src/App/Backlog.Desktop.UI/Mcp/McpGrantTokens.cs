@@ -218,6 +218,18 @@ public sealed class McpGrantTokens
             result.ClaimsIdentity.AddClaim(new Claim(McpManagerAccess.AppGrantClaim, grant.Name));
         }
 
+        // A grant bound to one repository names it, read from the store and never from the token,
+        // so McpProjectManagerAccess holds every call it makes to that repository (local ADR 0080 §2).
+        foreach (var carried in result.ClaimsIdentity.FindAll(McpProjectManagerAccess.RepositoryClaim).ToList())
+        {
+            result.ClaimsIdentity.RemoveClaim(carried);
+        }
+
+        if (grant.Repository is { Length: > 0 } repository)
+        {
+            result.ClaimsIdentity.AddClaim(new Claim(McpProjectManagerAccess.RepositoryClaim, repository));
+        }
+
         return McpGrantValidation.Valid(grant, new ClaimsPrincipal(result.ClaimsIdentity));
     }
 

@@ -51,6 +51,41 @@ public class LoopSessionsTests
         Assert.Equal(LoopState.Listening, LoopSessions.StateAt(checkIn, LoopProcess.Alive, Noon));
     }
 
+    [Fact]
+    public void A_project_manager_starts_nothing_so_it_never_reads_Holding()
+    {
+        var checkIn = CheckIn(LoopActivity.Holding, kind: LoopKind.ProjectManager) with
+        {
+            Reading = new CapacityReading(3, 90, 90, 1, CapacityLimits.Default),
+            WorkWaiting = 2
+        };
+
+        Assert.Equal(LoopState.Listening, LoopSessions.StateAt(checkIn, LoopProcess.Alive, Noon));
+        Assert.Equal(LoopState.Stalled, LoopSessions.StateAt(checkIn, LoopProcess.Alive, Noon + TimeSpan.FromMinutes(41)));
+    }
+
+    [Fact]
+    public void A_project_managers_title_names_its_kind_and_its_command_line_its_skill()
+    {
+        Assert.Equal("📋 PROJECT MANAGER", LoopSessions.Title(LoopKind.ProjectManager));
+        Assert.Equal("/loop /backlog-herdr:project-manager", LoopSessions.LoopCommandLine(LoopKind.ProjectManager));
+        Assert.Equal(LoopKind.ProjectManager, LoopSessions.KindOfTitle("📋 PROJECT MANAGER"));
+        Assert.Equal(LoopKind.ProjectManager, LoopSessions.KindOfTitle("PROJECT MANAGER"));
+    }
+
+    [Theory]
+    [InlineData(LoopKind.ProjectManager, "JSdotNet/Backlog", true)]
+    [InlineData(LoopKind.ProjectManager, " JSdotNet/Backlog ", true)]
+    [InlineData(LoopKind.ProjectManager, null, false)]
+    [InlineData(LoopKind.ProjectManager, "Backlog", false)]
+    [InlineData(LoopKind.ProjectManager, "JSdotNet/Back log", false)]
+    [InlineData(LoopKind.ProjectManager, "a/b/c", false)]
+    [InlineData(LoopKind.Dispatcher, null, true)]
+    [InlineData(LoopKind.Dispatcher, "JSdotNet/Backlog", false)]
+    [InlineData(LoopKind.BrainTender, "JSdotNet/Backlog", false)]
+    public void Only_a_project_manager_names_one_repository(LoopKind kind, string? repository, bool taken) =>
+        Assert.Equal(taken, LoopSessions.RepositoryRefusal(kind, repository) is null);
+
     // --- Holding, as the app's own reading decides it (local ADR 0051 §4) -------------------
 
     /// <summary>A dispatcher's check-in as the app recorded it: its own word, the reading the

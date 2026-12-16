@@ -936,6 +936,20 @@
     </Modal>
 }
 
+@* The person is the dependency check: queueing an entry that waits on open work
+   still works, but asks first, naming what it waits on. No OpenChanged binding, for
+   the reason TaskConnectorSettings gives: Cancel, Escape and the backdrop all arrive
+   on OnCancel, and clearing the row there would clear it before OnConfirm reads it. *@
+<ConfirmDialog Open="@(_dependencyConfirmRow is not null)"
+               Title="Queue an entry that waits on open work?"
+               Message="@(_dependencyConfirmRow is { } waitingRow ? QueueAnywayMessage(OpenDependenciesOf(waitingRow)) : string.Empty)"
+               ConfirmText="Queue anyway"
+               TestId="queue-dependency-confirm"
+               ConfirmTestId="queue-dependency-confirm-queue"
+               CancelTestId="queue-dependency-confirm-cancel"
+               OnConfirm="OnQueueAnywayAsync"
+               OnCancel="() => _dependencyConfirmRow = null" />
+
 @code {
     /// <summary>The first load's placeholder rows, of differing length so that
     /// they read as rows rather than as a pattern.</summary>
@@ -1409,7 +1423,7 @@
         const string testId = "entry-queue-session";
         const string buttonClass = "task-panel__action-button";
         var reasonId = $"{testId}-reason-{id:N}";
-        var label = QueueSessionLabel(offer);
+        var label = QueueSessionLabelFor(row, offer);
 
         // While a press is on its way the icon stays in the tab order, marked
         // aria-disabled rather than natively disabled, so focus stays on it
@@ -1468,7 +1482,7 @@
         else if (SessionQueueOfferFor(row) is { } offer)
         {
             state = offer.PlanTag is null ? QueueButtonState.Idle : QueueButtonState.PlanEntry;
-            label = QueueSessionLabel(offer);
+            label = QueueSessionLabelFor(row, offer);
             reason = offer.DisabledReason;
             press = () => OnQueueSessionAsync(row);
 
@@ -1705,14 +1719,75 @@
             State.QueuedOnlyWithPlan(row));
     }
 
-    /// <summary>The press: straight into the one repository there is, or the chooser
-    /// when the entry names several. A press while a request for the entry is on its
-    /// way does nothing: the icon is aria-disabled then, not natively disabled, so
-    /// the handler still runs and must refuse it before the chooser opens.</summary>
+    /// <summary>The press: first the confirmation when the entry waits on open work
+    /// (<see cref="OpenDependenciesOf"/>), then straight into the one repository there
+    /// is, or the chooser when the entry names several. A press while a request for
+    /// the entry is on its way does nothing: the icon is aria-disabled then, not
+    /// natively disabled, so the handler still runs and must refuse it before the
+    /// chooser opens.</summary>
     private async Task OnQueueSessionAsync(EntryRow row)
     {
         if (row.Id is not { } id || _sessionRequests.IsBusy(id)) return;
-        if (SessionQueueOfferFor(row) is not { IsEnabled: true } offer) return;
+        if (SessionQueueOfferFor(row) is not { IsEnabled: true }) return;
+
+        if (OpenDependenciesOf(row).Count > 0)
+        {
+            _dependencyConfirmRow = row;
+            return;
+        }
+
+        await QueueSessionPastDependenciesAsync(row);
+    }
+
+    /// <summary>The entry whose open dependencies the confirmation is naming, or null
+    /// while it is closed.</summary>
+    private EntryRow? _dependencyConfirmRow;
+
+    /// <summary>Queue anyway: the press carries on as though nothing waited.</summary>
+    private async Task OnQueueAnywayAsync()
+    {
+        if (_dependencyConfirmRow is not { } row) return;
+
+        _dependencyConfirmRow = null;
+        await QueueSessionPastDependenciesAsync(row);
+    }
+
+    /// <summary>
+    /// What <paramref name="row"/> waits on that is not finished, by title — read
+    /// through <see cref="TasksDesktopState.ResolvedDependsOn"/>, as the waiting line
+    /// reads it. An id naming no entry counts as open and is named as not found, for
+    /// the reason <see cref="FormatDependencies"/> gives. Only a warning: the queue
+    /// holds nothing back, and nor does the orchestrator — queueing past a dependency
+    /// can be deliberate.
+    /// </summary>
+    internal IReadOnlyList<string> OpenDependenciesOf(EntryRow row) =>
+        [.. State.ResolvedDependsOn(row)
+            .Where(id => RowById(id) is not { IsPreviewFinished: true })
+            .Select(DependencyLabel)];
+
+    /// <summary>The open dependencies, said once for the tooltip and the
+    /// confirmation: <c>Waits on 2 open entries: A, B</c>. Null when nothing is open.</summary>
+    internal static string? OpenDependenciesLine(IReadOnlyList<string> open) =>
+        open.Count == 0
+            ? null
+            : $"Waits on {open.Count.ToString(CultureInfo.InvariantCulture)} open {(open.Count == 1 ? "entry" : "entries")}: {string.Join(", ", open)}";
+
+    /// <summary>The confirmation's question.</summary>
+    internal static string QueueAnywayMessage(IReadOnlyList<string> open) =>
+        $"{OpenDependenciesLine(open)}. Queue anyway?";
+
+    /// <summary>The queue icon's name, with what the entry waits on after it when
+    /// anything is open, so the tooltip warns before the press does. A refused icon
+    /// keeps its own name: its reason is what it says.</summary>
+    private string QueueSessionLabelFor(EntryRow row, SessionStartOffer offer) =>
+        offer.IsEnabled && OpenDependenciesLine(OpenDependenciesOf(row)) is { } waits
+            ? $"{QueueSessionLabel(offer)}. {waits}"
+            : QueueSessionLabel(offer);
+
+    /// <summary>The press once the dependencies are answered for.</summary>
+    private async Task QueueSessionPastDependenciesAsync(EntryRow row)
+    {
+        if (row.Id is not { } id || SessionQueueOfferFor(row) is not { IsEnabled: true } offer) return;
 
         if (offer.Only is { } only)
         {
@@ -5877,9 +5952,10 @@
         // The row menu's backdrop takes the focus the moment the menu opens, and
         // it sits outside both halves. That is the reader asking a row for its
         // menu, not leaving the entry — and as often as not the entry is the one
-        // the menu is about. The repository chooser is the same case: a dialog
-        // about the open entry, outside both halves.
-        if (_rowMenuOpen || _sessionChooserRow is not null) return;
+        // the menu is about. The repository chooser and the open-dependency
+        // confirmation are the same case: dialogs about the open entry, outside
+        // both halves.
+        if (_rowMenuOpen || _sessionChooserRow is not null || _dependencyConfirmRow is not null) return;
 
         // Picking a different row is a switch, not a departure — and by the time
         // the JS round trip above resolves, that click's own selection may already

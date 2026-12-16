@@ -12,21 +12,47 @@ import { fileURLToPath } from "node:url";
 import { memoryRecords } from "../skills/orchestrator/assets/herdr-host.mjs";
 import {
     aboutOf,
+    cleanUpEnded,
+    cleanupLine,
+    backlogHoldOf,
+    behindPullRequests,
+    branchFixerFor,
+    budgetForecast,
+    DEFAULTS,
     dispatchedSessions,
     dispatchWithinLimits,
     endedByRepository,
     fixerHoldOf,
     holdOf,
+    idleOf,
+    inMergeOrder,
+    isUpdater,
     limitsFrom,
+    managersCheckedIn,
     mayDeliver,
     memoryInbox,
+    planHoldOf,
+    planLoad,
+    pullRequestOfRecord,
+    recordWatchedPullRequests,
+    redBranchOf,
+    reportedMergeOrder,
+    resetOf,
+    RESUME_MESSAGE,
+    resumeDecision,
     routeInbox,
     routeQuestion,
+    startBranchFixer,
     startFixerWithinLimits,
+    startUpdater,
     tickReport,
+    updatersFor,
+    updatersWorking,
+    usageLimitOf,
     withStartAccount,
 } from "../skills/orchestrator/assets/orchestrator-logic.mjs";
 import { fakeSessionHost } from "../../backlog-tools/resources/dispatch/assets/fake-session-host.mjs";
+import { skipReason } from "../skills/orchestrator/assets/mend-logic.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SKILL = fs.readFileSync(path.join(HERE, "..", "skills", "orchestrator", "SKILL.md"), "utf8");
@@ -349,6 +375,509 @@ test("a quiet tick reports one line, and the kill switch says so", () => {
 
 test("SKILL.md runs each rule: the limits file, route, report, and the kill switch's stop", () => {
     for (const phrase of ["--limits", "herdr-call.mjs route", "herdr-call.mjs report", "orchestrator-inbox", "kill switch", "budget", "cap", "paused"]) {
+        assert.ok(SKILL.includes(phrase), `SKILL.md never names ${phrase}`);
+    }
+});
+
+// ── Clean up after merged or closed work ───────────────────────────────────────────────────
+
+// Four sessions started here, as the record holds them: one merged and ended, one closed and ended
+// with uncommitted changes, one merged but still running, one ended with its pull request open.
+async function cleanupScene() {
+    const host = fakeSessionHost();
+    const ids = [];
+    for (const title of ["merged", "closed", "running", "open"]) ids.push(await host.sessionId(await host.start({ cwd: "D:/Repos/Backlog", brief: "b", title })));
+    const records = memoryRecords(ids.map((id, i) => ({ transcriptId: id, requestId: `r${i}`, title: ["merged", "closed", "running", "open"][i], cwd: "D:/Repos/Backlog", folder: `D:/worktrees/herdr/Backlog/w-${i}`, repository: "JSdotNet/Backlog" })));
+    host.gone(ids[0]);
+    host.gone(ids[1]);
+    host.gone(ids[3]);
+    host.dirty.add(ids[1]);
+    const states = { 0: "MERGED", 1: "CLOSED", 2: "MERGED", 3: "OPEN" };
+    const asked = [];
+    const pullRequestOf = async (record) => {
+        asked.push(record.title);
+        const i = ids.indexOf(record.transcriptId);
+        return { number: 100 + i, state: states[i] };
+    };
+    return { host, ids, records, pullRequestOf, asked };
+}
+
+test("Clean up takes each session whose tab ended and whose pull request merged or closed, and no other", async () => {
+    const { host, ids, records, pullRequestOf, asked } = await cleanupScene();
+    const { stopped, outcomes } = await cleanUpEnded({ host, records, pullRequestOf });
+    assert.equal(stopped, false);
+    assert.deepEqual(asked, ["merged", "closed", "open"], "a running session's pull request is not even looked up");
+    assert.deepEqual(outcomes.map((o) => [o.title, o.pr.state, o.outcome, o.reason ?? null]), [
+        ["merged", "MERGED", "cleaned", null],
+        ["closed", "CLOSED", "skipped", "uncommitted changes"],
+    ]);
+    assert.deepEqual(host.calls.filter((c) => c.operation === "cleanUp").map((c) => c.args.id), [ids[0], ids[1]]);
+});
+
+test("a session already cleaned up, or with no pull request, is passed over in silence", async () => {
+    const { host, records, pullRequestOf, ids } = await cleanupScene();
+    records.put({ transcriptId: ids[0], cleanedAt: 1 });
+    const none = async (record) => (record.transcriptId === ids[1] ? null : pullRequestOf(record));
+    const { outcomes } = await cleanUpEnded({ host, records, pullRequestOf: none });
+    assert.deepEqual(outcomes, []);
+});
+
+test("the kill switch holds Clean up, and a host without it cleans nothing", async () => {
+    const { host, records, pullRequestOf } = await cleanupScene();
+    assert.deepEqual(await cleanUpEnded({ host, records, pullRequestOf, limits: limitsFrom({ checkIn: checkIn({ killSwitch: true }) }) }), { stopped: true, outcomes: [] });
+    assert.ok(!host.calls.some((c) => c.operation === "cleanUp"));
+    const { cleanUp, ...withoutCleanUp } = host;
+    void cleanUp;
+    assert.deepEqual(await cleanUpEnded({ host: withoutCleanUp, records, pullRequestOf }), { stopped: false, outcomes: [] });
+});
+
+test("a pull request lookup that fails is said for that session, and the rest go on", async () => {
+    const { host, records, ids, pullRequestOf } = await cleanupScene();
+    const flaky = async (record) => {
+        if (record.transcriptId === ids[0]) throw new Error("gh pr list: HTTP 502");
+        return pullRequestOf(record);
+    };
+    const { outcomes } = await cleanUpEnded({ host, records, pullRequestOf: flaky });
+    assert.deepEqual(outcomes.map((o) => [o.title, o.outcome]), [["merged", "error"], ["closed", "skipped"]]);
+});
+
+test("the tick report says what was cleaned up and names each worktree skipped and why", () => {
+    const cleaned = [
+        { outcome: "cleaned", folder: "D:/worktrees/herdr/Backlog/a-1", removed: { projects: 1, containers: 3, volumes: 2, networks: 1, worktree: true, tab: true } },
+        { outcome: "skipped", folder: "D:/worktrees/herdr/Backlog/b-2", reason: "uncommitted changes" },
+    ];
+    assert.equal(cleanupLine(cleaned), "Clean up: removed 1 (1 compose projects, 3 containers, 2 volumes, 1 networks); skipped 1: b-2 (uncommitted changes)");
+    assert.equal(cleanupLine([]), null);
+    const report = tickReport({ limits: limitsFrom({ checkIn: checkIn() }), cleaned });
+    assert.match(report, /\nClean up: removed 1 .*skipped 1: b-2 \(uncommitted changes\)$/);
+    assert.doesNotMatch(tickReport({ limits: limitsFrom({ checkIn: checkIn() }) }), /Clean up/);
+});
+
+// ── Plans, and a plan's children counted toward sessions (ADR 0080 §4) ─────────────────────
+
+test("the defaults are ten sessions, two plans and thirty idle minutes", () => {
+    assert.deepEqual({ ...DEFAULTS }, { sessions: 10, plans: 2, idleMinutes: 30 });
+});
+
+test("a plan request waits while the plans limit is reached; an entry request still starts", async () => {
+    const plan = request("p1", { kind: "plan", entryId: null });
+    assert.equal(planHoldOf(plan, { plans: 2, running: 1 }), null);
+    assert.equal(planHoldOf(plan, { plans: 2, running: 2 }).hold, "plans");
+    assert.equal(planHoldOf(request("r1"), { plans: 0, running: 5 }), null);
+
+    const backlog = fakeBacklog();
+    const host = fakeSessionHost();
+    const held = await dispatchWithinLimits(plan, { backlog, host, dispatcher: "d", title: "+plan", limits: null, plans: { plans: 2, running: 2 } });
+    assert.equal(held.outcome, "held");
+    assert.equal(held.hold, "plans");
+    assert.equal(held.all, false);
+    assert.equal(claims(backlog).length, 0);
+    const started = await dispatchWithinLimits(request("r1"), { backlog, host, dispatcher: "d", title: "x", limits: null, plans: { plans: 2, running: 2 } });
+    assert.equal(started.outcome, "started");
+});
+
+test("planLoad counts the plan sessions still running and their working children, never another tab's", () => {
+    const records = memoryRecords([
+        { transcriptId: "p1", kind: "plan", terminal: "t1", startedAt: 0 },
+        { transcriptId: "p2", kind: "plan", terminal: "t2", startedAt: 0 },
+        { transcriptId: "e1", kind: "entry", terminal: "t3", startedAt: 0 },
+    ]);
+    const rows = [
+        { address: "t1", state: "live", agent: "claude-code", status: "working" },
+        { address: "t2", state: "finished", agent: "claude-code" },
+        { address: "t3", state: "live", agent: "claude-code", status: "working" },
+        { address: "c1", parent: "t1", state: "live", agent: "claude-code", status: "working" },
+        { address: "c2", parent: "t1", state: "live", agent: "claude-code", status: "idle" },
+        { address: "c3", parent: "t1", state: "finished", agent: "claude-code" },
+        { address: "c4", parent: "t2", state: "live", agent: "claude-code", status: "working" },
+        { address: "c5", parent: "t3", state: "live", agent: "claude-code", status: "working" },
+    ];
+    assert.deepEqual(planLoad({ records, rows, now: 1 }), { plans: 1, children: 1 });
+});
+
+// ── A red default branch comes first (ADR 0080 §1) ──────────────────────────────────────────
+
+test("a default branch is red when a check settled red and none still runs", () => {
+    const failed = { status: "completed", conclusion: "failure" };
+    const passed = { status: "completed", conclusion: "success" };
+    assert.equal(redBranchOf({ repository: "o/r", branch: "main", head: "abcdef123", checks: [passed, failed] }).red, true);
+    assert.equal(redBranchOf({ repository: "o/r", branch: "main", head: "abcdef123", checks: [failed, { status: "in_progress", conclusion: null }] }).red, false);
+    assert.equal(redBranchOf({ repository: "o/r", branch: "main", head: "abcdef123", checks: [passed, { state: "success" }] }).red, false);
+    assert.equal(redBranchOf({ repository: "o/r", branch: "main", head: "abcdef123", checks: [{ state: "failure" }] }).red, true);
+    assert.equal(redBranchOf({ repository: "o/r", branch: "main", head: "abcdef123", checks: [] }).head, "abcdef1");
+});
+
+test("a red default branch holds every new start of its repository, fixers included; other repositories start", () => {
+    const limits = limitsFrom({ checkIn: checkIn(), red: [{ repository: "JSdotNet/Backlog", branch: "main", head: "abc1234", red: true }, { repository: "JSdotNet/Green", red: false }] });
+    assert.equal(holdOf(request("r1"), limits).hold, "red-branch");
+    assert.equal(holdOf(request("r2", { kind: "plan", entryId: null }), limits).hold, "red-branch");
+    assert.equal(fixerHoldOf("JSdotNet/Backlog", limits).hold, "red-branch");
+    assert.equal(holdOf(request("r3", { repository: "JSdotNet/Green" }), limits), null);
+    // Backlog's own holds still come first, and never hold the branch's own fixer for its redness.
+    assert.equal(backlogHoldOf("JSdotNet/Backlog", limits), null);
+    assert.equal(holdOf(request("r1"), limitsFrom({ checkIn: checkIn({ reached: true }), red: [{ repository: "JSdotNet/Backlog", red: true }] })).hold, "budget");
+});
+
+test("a red branch without checks-in still holds: the red reading alone makes limits", () => {
+    const limits = limitsFrom({ red: [{ repository: "o/r", branch: "main", red: true }] });
+    assert.equal(holdOf(request("r1", { repository: "o/r" }), limits).hold, "red-branch");
+});
+
+test("the red branch's fixer starts on a fixed brief, once a commit, and gives up after two", async () => {
+    const red = redBranchOf({ repository: "o/r", branch: "main", head: "abcdef123", checks: [{ status: "completed", conclusion: "failure" }] });
+    const fixer = branchFixerFor(red, []);
+    assert.equal(fixer.title, "CI fix o/r@main abcdef1");
+    assert.match(fixer.brief, /^The default branch main of o\/r fails its checks at commit abcdef1\./);
+    assert.doesNotMatch(fixer.brief, /undefined/);
+    assert.equal(branchFixerFor(red, [{ id: "s", name: fixer.title, archived: false }]).skip, "fixing");
+    assert.equal(branchFixerFor(red, [{ id: "s", name: fixer.title, archived: true }, { id: "t", name: fixer.title, archived: true }]).skip, "gave-up");
+    assert.equal(branchFixerFor({ ...red, red: false }, []), null);
+
+    const host = fakeSessionHost();
+    const started = await startBranchFixer(fixer, { host, folder: "D:/Repos/r", limits: limitsFrom({ checkIn: checkIn(), red: [red] }) });
+    assert.equal(started.outcome, "started");
+    const held = await startBranchFixer(fixer, { host: fakeSessionHost(), folder: "D:/Repos/r", limits: limitsFrom({ checkIn: checkIn({ killSwitch: true }) }) });
+    assert.equal(held.outcome, "held");
+    assert.equal(held.hold, "kill-switch");
+});
+
+// ── Pull requests a merge left behind (ADR 0038 §6) ────────────────────────────────────────
+
+const open = (number, { base = "main", state = "BEHIND", mergeable = "MERGEABLE", fork = false, createdAt = `2026-12-${String(number).padStart(2, "0")}T00:00:00Z`, branch = `b${number}` } = {}) => ({
+    number,
+    isCrossRepository: fork,
+    baseRefName: base,
+    headRefName: branch,
+    headRefOid: `head${number}abcdef`,
+    mergeStateStatus: state,
+    mergeable,
+    createdAt,
+});
+
+test("a pull request a merge left behind is one on the default branch, the repository's own, behind it or in conflict", () => {
+    const prs = [
+        open(1),
+        open(2, { state: "DIRTY", mergeable: "CONFLICTING" }),
+        open(3, { state: "CLEAN" }),
+        open(4, { fork: true }),
+        open(5, { base: "plan/x" }),
+        open(6, { state: "UNKNOWN", mergeable: "UNKNOWN" }),
+        open(7, { state: "BLOCKED", mergeable: "CONFLICTING" }),
+    ];
+    assert.deepEqual(behindPullRequests(prs, "main").map((p) => [p.number, p.why]), [[1, "behind"], [2, "conflicting"], [7, "conflicting"]]);
+    assert.equal(behindPullRequests(prs, "main")[0].head, "head1ab");
+});
+
+test("they are taken in the project manager's last merge order, the rest oldest first", () => {
+    const prs = [open(9, { createdAt: "2026-12-01T00:00:00Z" }), open(3, { createdAt: "2026-12-05T00:00:00Z" }), open(5, { createdAt: "2026-12-03T00:00:00Z" }), open(7, { createdAt: "2026-12-02T00:00:00Z" })];
+    assert.deepEqual(inMergeOrder(prs, null).map((p) => p.number), [9, 7, 5, 3], "none reported: oldest first");
+    assert.deepEqual(inMergeOrder(prs, [5, 3]).map((p) => p.number), [5, 3, 9, 7], "reported first, the rest oldest first");
+    assert.deepEqual(inMergeOrder(prs, [42, 3]).map((p) => p.number), [3, 9, 7, 5], "a number no longer open changes nothing");
+    assert.deepEqual(inMergeOrder([{ number: 8 }, open(6, { createdAt: "2026-12-01T00:00:00Z" }), { number: 2 }], null).map((p) => p.number), [6, 2, 8], "no creation time: last, by number");
+    assert.deepEqual(reportedMergeOrder({ repository: "O/R", at: "x", order: [5, 3] }, "o/r"), [5, 3]);
+    assert.equal(reportedMergeOrder({ repository: "o/other", order: [5] }, "o/r"), null, "another repository's order is none");
+    assert.equal(reportedMergeOrder({ repository: "o/r", order: [] }, "o/r"), null);
+    assert.equal(reportedMergeOrder(null, "o/r"), null);
+    assert.equal(reportedMergeOrder({ repository: "o/r", order: null }, "o/r"), null, "a digest with no verdict is none");
+});
+
+test("the mend reads the last merge order from Backlog's digest, never a file the project manager kept", () => {
+    const call = fs.readFileSync(path.join(HERE, "..", "skills", "orchestrator", "assets", "herdr-call.mjs"), "utf8");
+    assert.match(call, /backlog\.call\("list_digest", \{ repository, kind: "verdict", since \}\)/);
+    assert.doesNotMatch(call, /merge-order/);
+});
+
+test("each one behind gets an update fixer on a fixed brief that runs update-pr-branch; watched, fixing and gave-up get none", () => {
+    const prs = [open(1, { branch: "mine" }), open(2), open(3), open(4), open(5)];
+    const sessions = [
+        { id: "a", name: "Update o/r#3", archived: false },
+        { id: "b", name: "Session on four", prNumber: 4, archived: false },
+    ];
+    const records = [
+        { transcriptId: "x", repository: "o/r", kind: "fixer", pullRequest: 5, baseHead: "base123" },
+        { transcriptId: "y", repository: "o/r", kind: "fixer", pullRequest: 5, baseHead: "base123" },
+        { transcriptId: "z", repository: "o/r", kind: "fixer", pullRequest: 2, baseHead: "older00" },
+    ];
+    const fixers = updatersFor({ repository: "o/r", branch: "main", baseHead: "base1234567", pullRequests: prs, sessions, records, watched: new Set(["mine"]), order: null });
+    assert.deepEqual(fixers.map((f) => [f.number, f.skip ?? "start"]), [[1, "watched"], [2, "start"], [3, "fixing"], [4, "watched"], [5, "gave-up"]]);
+    const two = fixers[1];
+    assert.equal(two.title, "Update o/r#2");
+    assert.equal(two.baseHead, "base123");
+    assert.ok(isUpdater(two.title));
+    assert.ok(!isUpdater("Update the devbook"), "an entry titled Update is no fixer");
+    assert.match(two.brief, /^Pull request o\/r#2 fell behind its base branch/);
+    assert.match(two.brief, /delivery:update-pr-branch/);
+    assert.match(two.brief, /stop at Personal Validation for the person/);
+    assert.match(two.brief, /never merge/);
+    assert.doesNotMatch(two.brief, /b2|undefined/, "the branch name never reaches the brief");
+    const ciFixing = updatersFor({ repository: "o/r", branch: "main", baseHead: "h", pullRequests: [open(6)], sessions: [{ id: "c", name: "CI fix o/r#6", archived: false }] });
+    assert.equal(ciFixing[0].skip, "fixing", "a red pull request's fixer still open holds it: one session pushes to a branch at a time");
+    assert.match(two.brief, /never check that branch out here/);
+    const later = updatersFor({ repository: "o/r", branch: "main", baseHead: "newhead", pullRequests: [open(5)], sessions: [], records });
+    assert.equal(later[0].skip, undefined, "a later merge gives it fixers again");
+});
+
+test("a session parked at Personal Validation watches the pull request recorded against it, until its tab ends", () => {
+    const parked = [{ id: "p", name: "4 - Some entry", prNumber: 2, archived: false }];
+    assert.equal(updatersFor({ repository: "o/r", branch: "main", baseHead: "h", pullRequests: [open(2)], sessions: parked })[0].skip, "watched");
+    const ended = [{ id: "p", name: "4 - Some entry", prNumber: 2, archived: true }];
+    assert.equal(updatersFor({ repository: "o/r", branch: "main", baseHead: "h", pullRequests: [open(2)], sessions: ended })[0].skip, undefined, "its tab ended: the pull request may get a fixer");
+    const updater = [{ id: "u", name: "Update o/r#2", prNumber: 2, archived: false }];
+    assert.equal(updatersFor({ repository: "o/r", branch: "main", baseHead: "h", pullRequests: [open(2)], sessions: updater })[0].skip, "fixing", "an update fixer recording its pull request reads as fixing");
+});
+
+test("the mend records against each session it started, working or parked, the open pull request its worktree has checked out", async () => {
+    const host = fakeSessionHost({ sessions: [
+        { id: "a", name: "4 - Parked", state: "idle" },
+        { id: "b", name: "5 - Switched", state: "working" },
+        { id: "c", name: "6 - Ended", archived: true },
+        { id: "d", name: "7 - Fork branch" },
+        { id: "e", name: "8 - Other repository" },
+        { id: "f", name: "The person's own" },
+        { id: "g", name: "Update o/r#2" },
+        { id: "h", name: "9 - Same as before" },
+    ] });
+    const records = memoryRecords([
+        { transcriptId: "a", repository: "o/r", folder: "w/a" },
+        { transcriptId: "b", repository: "o/r", folder: "w/b", watchedPullRequest: 3 },
+        { transcriptId: "c", repository: "o/r", folder: "w/c" },
+        { transcriptId: "d", repository: "o/r", folder: "w/d" },
+        { transcriptId: "e", repository: "o/other", folder: "w/e" },
+        { transcriptId: "g", repository: "o/r", folder: "w/g", kind: "fixer", pullRequest: 2 },
+        { transcriptId: "h", repository: "o/r", folder: "w/h", watchedPullRequest: 7 },
+    ]);
+    const branches = { "w/a": "herdr/4", "w/b": "herdr/5-new", "w/c": "herdr/6", "w/d": "herdr/7", "w/e": "herdr/8", "w/g": "herdr/2", "w/h": "herdr/9" };
+    const read = [];
+    const branchOf = async (folder) => {
+        read.push(folder);
+        return branches[folder] ?? null;
+    };
+    const pullRequests = [
+        { number: 2, isCrossRepository: false, headRefName: "herdr/4" },
+        { number: 4, isCrossRepository: false, headRefName: "herdr/5-new" },
+        { number: 5, isCrossRepository: false, headRefName: "herdr/6" },
+        { number: 6, isCrossRepository: true, headRefName: "herdr/7" },
+        { number: 8, isCrossRepository: false, headRefName: "herdr/8" },
+        { number: 7, isCrossRepository: false, headRefName: "herdr/9" },
+    ];
+    const put = await recordWatchedPullRequests({ repository: "O/R", pullRequests, host, records, branchOf });
+    assert.deepEqual(put, [{ transcriptId: "a", watchedPullRequest: 2 }, { transcriptId: "b", watchedPullRequest: 4 }], "a parked session is recorded, and one that switched to another open pull request is recorded again");
+    assert.deepEqual(read, ["w/a", "w/b", "w/d", "w/h"], "another repository's session, an ended one and a fixer have no branch read");
+    assert.equal(records.all().find((r) => r.transcriptId === "g").watchedPullRequest, undefined, "a fixer keeps its own pull request");
+    const none = await recordWatchedPullRequests({ repository: "o/r", pullRequests: [], host, records, branchOf });
+    assert.deepEqual(none, []);
+    assert.equal(records.all().find((r) => r.transcriptId === "b").watchedPullRequest, 4, "on a branch with no open pull request, a session keeps what it watched");
+});
+
+test("the mend records the watched pull requests before it reads the sessions, and says a failed read as an error outcome", () => {
+    const source = fs.readFileSync(path.join(HERE, "..", "skills", "orchestrator", "assets", "herdr-call.mjs"), "utf8");
+    const mend = source.slice(source.indexOf('case "mend":'));
+    assert.ok(mend.indexOf("watchPullRequests(folder)") >= 0 && mend.indexOf("watchPullRequests(folder)") < mend.indexOf("host.list()"), "the record comes before the mend lists the sessions");
+    assert.match(mend, /watchFailure = \{ folder, outcome: "error", reason:/);
+    assert.match(mend, /const outcomes = watchFailure \? \[watchFailure\] : \[\]/);
+});
+
+// git and gh as Clean Up's lookup calls them: `branch` the worktree's current branch, `byBranch`
+// the newest pull request gh lists per head branch, `byNumber` what gh pr view answers.
+function lookup({ branch = "", byBranch = {}, byNumber = {} } = {}) {
+    const calls = [];
+    const run = async (command, args) => {
+        calls.push([command, ...args]);
+        if (command === "git") return { status: 0, stdout: `${branch}\n`, stderr: "" };
+        if (args[1] === "view") return { status: 0, stdout: JSON.stringify(byNumber[args[2]] ?? null), stderr: "" };
+        const head = args[args.indexOf("--head") + 1];
+        return { status: 0, stdout: JSON.stringify(byBranch[head] ? [byBranch[head]] : []), stderr: "" };
+    };
+    return { run, calls, repositoryOf: () => "o/r" };
+}
+
+test("Clean Up looks up an update fixer's own pull request by number, and any other session's by the branch its worktree has checked out", async () => {
+    const fixer = lookup({ byNumber: { 12: { number: 12, state: "MERGED" } } });
+    assert.deepEqual(await pullRequestOfRecord({ repository: "o/r", kind: "fixer", pullRequest: 12, folder: "w/f" }, fixer), { number: 12, state: "MERGED" });
+    assert.deepEqual(fixer.calls.map((c) => c.slice(0, 3)), [["gh", "pr", "view"]]);
+    const watching = lookup({ branch: "herdr/mine", byBranch: { "herdr/mine": { number: 30, state: "OPEN" } }, byNumber: { 12: { number: 12, state: "MERGED" } } });
+    const record = { repository: "o/r", folder: "w/s", branch: "herdr/start", watchedPullRequest: 12, pullRequest: 12 };
+    assert.deepEqual(await pullRequestOfRecord(record, watching), { number: 30, state: "OPEN" }, "a dispatched session's recorded number is what it watched, not the pull request it opened");
+    assert.ok(!watching.calls.some((c) => c[2] === "view"));
+    const started = lookup({ branch: "", byBranch: { "herdr/start": { number: 31, state: "CLOSED" } } });
+    assert.deepEqual(await pullRequestOfRecord({ cwd: "D:/Repos/r", folder: "w/s", branch: "herdr/start" }, started), { number: 31, state: "CLOSED" }, "else the herdr/ branch it started on");
+    assert.equal(await pullRequestOfRecord({ cwd: "D:/Repos/r", folder: "w/s" }, lookup()), null);
+});
+
+test("Clean up asks the lookup for a dispatched session that watched another pull request by its record, and cleans on the answer", async () => {
+    const host = fakeSessionHost();
+    const id = await host.sessionId(await host.start({ cwd: "D:/Repos/Backlog", brief: "b", title: "watcher" }));
+    const records = memoryRecords([{ transcriptId: id, title: "watcher", folder: "w/x", repository: "o/r", watchedPullRequest: 5 }]);
+    host.gone(id);
+    const asked = [];
+    const pullRequestOf = async (record) => {
+        asked.push(record.watchedPullRequest);
+        return { number: 40, state: "MERGED" };
+    };
+    const { outcomes } = await cleanUpEnded({ host, records, pullRequestOf });
+    assert.deepEqual(asked, [5]);
+    assert.deepEqual(outcomes.map((o) => [o.pr.number, o.outcome]), [[40, "cleaned"]]);
+});
+
+test("a bound session with two archived CI fixes is watched, and an open update fixer beside a bound session is fixing", () => {
+    const watchedRows = [
+        { id: "s", name: "4 - Some entry", prNumber: 2, archived: false },
+        { id: "x", name: "CI fix o/r#2", archived: true },
+        { id: "y", name: "CI fix o/r#2", archived: true },
+    ];
+    assert.equal(skipReason("o/r", 2, watchedRows), "watched");
+    assert.equal(updatersFor({ repository: "o/r", branch: "main", baseHead: "h", pullRequests: [open(2)], sessions: watchedRows })[0].skip, "watched");
+    const fixingRows = [{ id: "u", name: "Update o/r#2", archived: false }, { id: "s", name: "4 - Some entry", prNumber: 2, archived: false }];
+    assert.equal(skipReason("o/r", 2, fixingRows), "fixing");
+    assert.equal(updatersFor({ repository: "o/r", branch: "main", baseHead: "h", pullRequests: [open(2)], sessions: fixingRows })[0].skip, "fixing");
+});
+
+test("an update fixer is held by the fixers' limits, a red default branch included, and counts among the fixers", async () => {
+    const [fixer] = updatersFor({ repository: "o/r", branch: "main", baseHead: "h", pullRequests: [open(2)], sessions: [] });
+    const host = fakeSessionHost({ sessions: [{ id: "w", name: "4 - Some entry", state: "working" }] });
+    const started = await startUpdater(fixer, { host, folder: "D:/Repos/r", limits: limitsFrom({ checkIn: checkIn() }) });
+    assert.deepEqual([started.outcome, started.update, started.number], ["started", true, 2]);
+    assert.equal(host.calls.find((c) => c.operation === "start").args.title, "Update o/r#2");
+    assert.equal(await updatersWorking(host), 1, "the working update fixer counts; the entry session does not");
+    for (const limits of [checkIn({ killSwitch: true }), checkIn({ reached: true }), checkIn({ paused: ["o/r"] })]) {
+        const held = await startUpdater(fixer, { host: fakeSessionHost(), folder: "D:/Repos/r", limits: limitsFrom({ checkIn: limits }) });
+        assert.equal(held.outcome, "held");
+    }
+    const red = redBranchOf({ repository: "o/r", branch: "main", head: "abc", checks: [{ status: "completed", conclusion: "failure" }] });
+    const redHeld = await startUpdater(fixer, { host: fakeSessionHost(), folder: "D:/Repos/r", limits: limitsFrom({ checkIn: checkIn(), red: [red] }) });
+    assert.equal(redHeld.hold, "red-branch");
+});
+
+test("the tick report says the update fixers apart from the red pull requests' fixers", () => {
+    const report = tickReport({ mended: [{ outcome: "started" }, { outcome: "started", update: true }, { outcome: "no-room", update: true }, { outcome: "held", update: true }] });
+    assert.match(report, /Fixers: started 1/);
+    assert.match(report, /Behind after a merge: update fixers started 1, held 1, no room 1/);
+});
+
+test("SKILL.md runs the update fixers in mend: update-pr-branch, the merge order, counted as fixers", () => {
+    for (const phrase of ["delivery:update-pr-branch", "Update <owner/name>#<number>", "merge order", "oldest first", "`fixers`", "to the person"]) {
+        assert.ok(SKILL.includes(phrase), `SKILL.md never names ${phrase}`);
+    }
+});
+
+// ── A session stopped on a usage limit resumes (ADR 0080 §1) ───────────────────────────────
+
+const AT = Date.parse("2026-12-15T10:00:00Z");
+const said = (text, { error = true, at = AT } = {}) => JSON.stringify({ type: "assistant", timestamp: new Date(at).toISOString(), isApiErrorMessage: error, message: { role: "assistant", content: [{ type: "text", text }] } });
+const user = (at = AT) => JSON.stringify({ type: "user", timestamp: new Date(at).toISOString(), message: { role: "user", content: "go on" } });
+
+test("a transcript ending on the usage-limit error is a stop; anything after it, or a plain answer, is not", () => {
+    const limit = usageLimitOf([user(AT - 1000), said("Claude AI usage limit reached|1765810800"), JSON.stringify({ type: "system", subtype: "x" })]);
+    assert.equal(limit.at, AT);
+    assert.equal(limit.resetsAt, 1765810800 * 1000);
+    assert.equal(usageLimitOf([said("Claude AI usage limit reached|1765810800"), user(AT + 1000)]), null);
+    assert.equal(usageLimitOf([said("The usage limit reached a new high.", { error: false })]), null);
+    assert.equal(usageLimitOf([said("API Error: 500 Internal Server Error")]), null);
+    assert.ok(usageLimitOf([said("You've hit your limit · resets 3pm (UTC)")]));
+    assert.equal(usageLimitOf(["not json", ""]), null);
+});
+
+test("the reset is read from the message: unix time, an hour in a named zone, a date, else five hours on", () => {
+    assert.equal(resetOf("Claude AI usage limit reached|1765810800", AT), 1765810800000);
+    assert.equal(resetOf("You've hit your limit · resets 3pm (UTC)", AT), Date.parse("2026-12-15T15:00:00Z"));
+    assert.equal(resetOf("5-hour limit reached ∙ resets 9:30am (UTC)", AT), Date.parse("2026-12-16T09:30:00Z"));
+    assert.equal(resetOf("You've hit your limit · resets 3pm (Europe/Amsterdam)", AT), Date.parse("2026-12-15T14:00:00Z"));
+    assert.equal(resetOf("Weekly limit reached ∙ resets Dec 18, 2pm (UTC)", AT), Date.parse("2026-12-18T14:00:00Z"));
+    assert.equal(resetOf("Claude usage limit reached.", AT), AT + 5 * 60 * 60 * 1000);
+});
+
+test("a stopped session waits for its reset, then is sent the fixed message while Claude runs, else relaunched", () => {
+    const limit = { at: AT, resetsAt: AT + 60_000 };
+    const record = { transcriptId: "s1", terminal: "t1", startedAt: 0 };
+    const live = { address: "t1", state: "live", agent: "claude-code", status: "idle" };
+    assert.equal(resumeDecision({ record, limit: null, row: live, now: AT }), null);
+    assert.deepEqual(resumeDecision({ record, limit, row: live, now: AT }), { action: "wait", resetsAt: AT + 60_000 });
+    assert.deepEqual(resumeDecision({ record, limit, row: live, now: AT + 60_000 }), { action: "send" });
+    assert.deepEqual(resumeDecision({ record, limit, row: { ...live, state: "finished" }, now: AT + 60_000 }), { action: "relaunch" });
+    assert.deepEqual(resumeDecision({ record, limit, row: null, now: AT + 60_000 }), { action: "relaunch" });
+    assert.deepEqual(resumeDecision({ record: { ...record, resumedFrom: AT }, limit, row: null, now: AT + 60_000 }), { action: "done" });
+    assert.doesNotMatch(RESUME_MESSAGE, /\$\{/);
+});
+
+test("a session stopped on a usage limit is no failed session: it neither counts as ended nor resets the count", async () => {
+    const records = memoryRecords([
+        { transcriptId: "a", requestId: "r1", repository: "o/r", startedAt: 1 },
+        { transcriptId: "b", requestId: "r2", repository: "o/r", startedAt: 2, usageLimit: { at: 1, resetsAt: 2 } },
+    ]);
+    const sessions = await dispatchedSessions({ host: fakeSessionHost(), records });
+    assert.equal(sessions.find((s) => s.transcriptId === "b").state, "limited");
+    assert.deepEqual(endedByRepository(sessions), [{ repository: "o/r", endedInRow: 1, running: 0 }]);
+});
+
+test("a resume is held by Backlog's kill switch, budget and pause, like any start", () => {
+    assert.equal(backlogHoldOf("o/r", limitsFrom({ checkIn: checkIn({ killSwitch: true }) })).hold, "kill-switch");
+    assert.equal(backlogHoldOf("o/r", limitsFrom({ checkIn: checkIn({ reached: true }) })).hold, "budget");
+    assert.equal(backlogHoldOf("o/r", limitsFrom({ checkIn: checkIn({ paused: ["o/r"] }) })).hold, "paused");
+    assert.equal(backlogHoldOf("o/r", limitsFrom({ checkIn: checkIn({ atCap: [ENTRY] }) })), null);
+});
+
+// ── Liveness (ADR 0080 §1) ──────────────────────────────────────────────────────────────────
+
+test("a project manager counts as checked in for forty minutes after its last tick", () => {
+    const now = AT;
+    const fresh = managersCheckedIn([{ repository: "JSdotNet/Backlog", at: new Date(now - 39 * 60_000).toISOString() }, { repository: "o/old", at: new Date(now - 41 * 60_000).toISOString() }, { repository: "o/bad", at: "x" }], now);
+    assert.deepEqual([...fresh], ["jsdotnet/backlog"]);
+});
+
+test("a session quiet for thirty minutes is flagged once a spell where no project manager runs, never one waiting or limited", () => {
+    const record = { transcriptId: "s1", title: "6 - Put", repository: "o/r", terminal: "t1", startedAt: 0 };
+    const row = { address: "t1", state: "live", agent: "claude-code", status: "working" };
+    const quiet = AT - 31 * 60_000;
+    const flagged = idleOf({ record, row, lastActivity: quiet, now: AT });
+    assert.deepEqual(flagged, { transcriptId: "s1", title: "6 - Put", repository: "o/r", fixer: false, idleMinutes: 31, notify: true });
+    assert.equal(idleOf({ record, row, lastActivity: AT - 29 * 60_000, now: AT }), null);
+    assert.equal(idleOf({ record, row, lastActivity: quiet, now: AT, managers: new Set(["o/r"]) }), null);
+    assert.equal(idleOf({ record, row: { ...row, status: "blocked" }, lastActivity: quiet, now: AT }), null);
+    assert.equal(idleOf({ record: { ...record, usageLimit: { at: 1, resetsAt: 2 } }, row, lastActivity: quiet, now: AT }), null);
+    assert.equal(idleOf({ record, row: { ...row, state: "finished" }, lastActivity: quiet, now: AT }), null);
+    // Flagged already this spell: still reported, not notified again; active since, a new spell is.
+    assert.equal(idleOf({ record: { ...record, idleFlaggedAt: quiet + 1 }, row, lastActivity: quiet, now: AT }).notify, false);
+    assert.equal(idleOf({ record: { ...record, idleFlaggedAt: quiet - 1 }, row, lastActivity: quiet, now: AT }).notify, true);
+});
+
+// ── Budget forecast (ADR 0080 §1) ───────────────────────────────────────────────────────────
+
+test("the budget forecast says when today's pace reaches the budget, or how much of it the day spends", () => {
+    const budget = (spent) => ({ day: "2026-12-15", dailyTokens: 1_000_000, spentTodayTokens: spent, reached: false });
+    // 600,000 in ten hours: 60,000 an hour, the remaining 400,000 in under seven hours.
+    assert.deepEqual(budgetForecast(budget(600_000), AT), { reachAt: "2026-12-15T16:40:00.000Z", line: "at today's pace the budget runs out around 16:40 UTC" });
+    assert.deepEqual(budgetForecast(budget(100_000), AT), { reachAt: null, line: "at today's pace about 24% of it is spent by midnight UTC" });
+    assert.equal(budgetForecast(budget(0), AT), null);
+    assert.equal(budgetForecast({ ...budget(1_000_000), reached: true }, AT), null);
+    assert.equal(budgetForecast({ ...budget(5), day: "2026-12-14" }, AT), null);
+    assert.equal(budgetForecast(budget(5), Date.parse("2026-12-15T00:05:00Z")), null);
+});
+
+test("the tick report carries the forecast, the red branches, the resumes and the idle sessions", () => {
+    const limits = limitsFrom({ checkIn: { limits: { killSwitch: false, budget: { day: "2026-12-15", dailyTokens: 1_000_000, spentTodayTokens: 600_000, leftTodayTokens: 400_000, reached: false } } } });
+    const report = tickReport({
+        at: "10:00 UTC",
+        now: AT,
+        limits,
+        red: [{ repository: "o/r", branch: "main", red: true, outcome: "started" }, { repository: "o/g", red: false, outcome: "green" }],
+        dispatched: [{ id: "p1", outcome: "held", hold: "plans" }],
+        resumed: [{ outcome: "relaunched" }, { outcome: "wait", resetsAt: "2026-12-15T15:00:00.000Z" }],
+        idle: [{ transcriptId: "s1", title: "6 - Put", idleMinutes: 31 }],
+    });
+    assert.equal(
+        report,
+        [
+            "Orchestrator 10:00 UTC — budget 600,000 tokens of 1,000,000 tokens, at today's pace the budget runs out around 16:40 UTC; no repository paused",
+            "Red default branch: o/r@main (fixer started); their other starts held",
+            "Queue: started 0; held 1 (plans)",
+            "Usage limit: resumed 1, 1 waiting (first reset 15:00 UTC)",
+            "Idle, no project manager: 6 - Put 31 min",
+        ].join("\n"),
+    );
+});
+
+test("SKILL.md runs the new steps: plans, red branch first, resume, liveness and the forecast", () => {
+    for (const phrase of ["plans=2", "sessions=10", "herdr-call.mjs red", "herdr-call.mjs resume", "herdr-call.mjs idle", "start-claude.ps1", "notify", "children", "--plans"]) {
         assert.ok(SKILL.includes(phrase), `SKILL.md never names ${phrase}`);
     }
 });

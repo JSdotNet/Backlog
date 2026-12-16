@@ -213,4 +213,12 @@
     <None Include="..\Fixtures\claude-code-otlp\*" Link="Fixtures\claude-code-otlp\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- Decision and debt records copied from .devbook/arc42 on 2026-12-16, for
+       DecisionRecordPartsTests and DecisionDebtBadgeTests. Copies, not the live files:
+       a record's ## Proposed folds into its choice when decided, and a test that read
+       the live file would break on a devbook edit that changed no code. -->
+  <ItemGroup>
+    <None Include="..\Fixtures\decision-records\*" Link="Fixtures\decision-records\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

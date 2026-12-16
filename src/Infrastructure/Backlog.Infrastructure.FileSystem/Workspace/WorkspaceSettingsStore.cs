@@ -1544,7 +1544,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
                     HookToken = retired.Hook,
                     TelemetryToken = retired.Telemetry,
                     Port = port == DefaultMcpServerPort ? null : port,
-                    Grants = grants is null ? null : new StoreMcpGrantIds { Delivery = grants.Delivery, QuestionHook = grants.QuestionHook, Telemetry = grants.Telemetry, Manager = grants.Manager, HerdrMods = grants.HerdrMods },
+                    Grants = grants is null ? null : new StoreMcpGrantIds { Delivery = grants.Delivery, QuestionHook = grants.QuestionHook, Telemetry = grants.Telemetry, Manager = grants.Manager, HerdrMods = grants.HerdrMods, ProjectManagers = grants.ProjectManagers is { Count: > 0 } managers ? new Dictionary<string, string>(managers, StringComparer.OrdinalIgnoreCase) : null },
                     AcceptEnvironmentToken = acceptEnvironmentToken ? true : null,
                     UnauthenticatedScopes = unauthenticatedScopes.Count == 0 ? null : [.. unauthenticatedScopes]
                 };
@@ -1567,13 +1567,33 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? HerdrMods { get; init; }
 
+        /// <summary>One project manager grant per repository, keyed <c>owner/name</c> (local ADR
+        /// 0080 §2); the herdr <c>project-manager</c> skill reads its repository's.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<string, string>? ProjectManagers { get; init; }
+
         /// <summary>The ids, or null when any of the first three is missing: a row the migration
         /// did not write whole reads as no migration yet. <c>manager</c> and <c>herdrMods</c> may
         /// be missing — a row recorded before that grant existed — and the next start then adds it.</summary>
         public McpInstalledGrants? ToGrants() =>
             Clean(Delivery) is { } delivery && Clean(QuestionHook) is { } hook && Clean(Telemetry) is { } telemetry
-                ? new McpInstalledGrants(delivery, hook, telemetry, Clean(Manager), Clean(HerdrMods))
+                ? new McpInstalledGrants(delivery, hook, telemetry, Clean(Manager), Clean(HerdrMods), CleanManagers(ProjectManagers))
                 : null;
+
+        /// <summary>The project manager grants with a repository and an id each, or null for none.</summary>
+        private static Dictionary<string, string>? CleanManagers(Dictionary<string, string>? managers)
+        {
+            if (managers is null) return null;
+
+            var kept = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var (repository, id) in managers)
+            {
+                if (Clean(repository) is { } named && Clean(id) is { } grant) kept.TryAdd(named, grant);
+            }
+
+            return kept.Count == 0 ? null : kept;
+        }
     }
 
     private sealed record StoreRepositorySettings

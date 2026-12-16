@@ -17,4 +17,21 @@ namespace Backlog.Infrastructure.FileSystem;
 /// <param name="HerdrMods">"Herdr mods": <c>herdr:mods</c>, for the herdr desktop app's mods
 /// alone. Null in a row recorded before the Herdr mods grant existed, until the next start makes
 /// it.</param>
-public sealed record McpInstalledGrants(string Delivery, string QuestionHook, string Telemetry, string? Manager = null, string? HerdrMods = null);
+/// <param name="ProjectManagers">"Project manager · owner/name": one grant per registered repository,
+/// bound to it, for that repository's project manager alone (local ADR 0080 §2), keyed by the
+/// repository as <c>owner/name</c>. Null, or missing a repository, until the next start makes it.</param>
+public sealed record McpInstalledGrants(
+    string Delivery,
+    string QuestionHook,
+    string Telemetry,
+    string? Manager = null,
+    string? HerdrMods = null,
+    IReadOnlyDictionary<string, string>? ProjectManagers = null)
+{
+    /// <summary>The project manager grant recorded for <paramref name="repository"/>, matched
+    /// without regard to case, or null.</summary>
+    public string? ProjectManagerOf(string? repository) =>
+        string.IsNullOrWhiteSpace(repository) || ProjectManagers is null
+            ? null
+            : ProjectManagers.FirstOrDefault(pair => string.Equals(pair.Key, repository.Trim(), StringComparison.OrdinalIgnoreCase)).Value;
+}
