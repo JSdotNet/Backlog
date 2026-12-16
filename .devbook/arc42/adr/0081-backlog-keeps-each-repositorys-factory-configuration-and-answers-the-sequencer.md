@@ -1,8 +1,8 @@
 # ADR 0081: Backlog keeps each repository's factory configuration and answers the delivery sequencer
 
 ```meta
-date: 2026-12-15
-related: [".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md"]
+date: 2026-12-16
+related: [".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md"]
 c4: [backlog.desktop.factory]
 c4-touches: [backlog.desktop.mcp, backlog.desktop.sessions, backlog.desktop.repositories, backlog.desktop.sync, backlog.desktop.shell, backlog.cloud.syncService]
 ```
@@ -37,6 +37,13 @@ Amended 2026-12-15, proposed, by the `amend-adrs` item of plan `orchestrator-pm-
 stand-in at Personal Validation for work the person queued is the repository's project manager
 (local ADR 0080 §3). Not built: no project manager answers a gate yet.
 
+Amended 2026-12-16, proposed, by the flow-spec run that records `backlog-herdr:sequencer`: §8 adds
+the herdr session's provider, which reaches Backlog's tools only while the repository's project
+manager is checked in, and the Context reads delivery 1.46.0's binding shapes. Not built until the
+skill lands. Devbook's decision now commits the configuration as `.devbook/factory.json`
+(`JSdotNet/devbook:.devbook/arc42/adr/0099-sequencer.md`), where §1 and §2 keep it in the
+Factory's own store; how the two relate is open for a later decision.
+
 ## Context
 
 ```meta
@@ -46,9 +53,22 @@ stand-in at Personal Validation for work the person queued is the repository's p
 follows a capability, `delivery.sequencer@1`, of six operations: `get_configuration`,
 `start_run`, `next_step`, `complete_step`, `wait_gate` and `decide_gate`. A run with no provider,
 or a provider that holds no configuration for the repository, follows the engine's built-in
-order. Its first provider is devbook's `delivery-backlog` plugin, a stdio proxy that forwards
-those six names to Backlog's MCP listener under the Backlog delivery grant. The decision leaves
-to Backlog where the configuration lives, who may change it, and how its gates are answered.
+order. A repository binds its provider as `bindings["delivery.sequencer"]` in `.devbook/config.json`
+(`JSdotNet/devbook:plugins/delivery/resources/engine-contract.md`, "The Sequencer"):
+
+| Binding | The runner calls |
+| --- | --- |
+| `{ "provider": "mcp", "server": "<server>" }` | that MCP server's six tools; Backlog's own binds as `{ "provider": "mcp", "server": "backlog" }` |
+| `{ "provider": "<plugin>:<skill>" }` | the skill, once per operation with its name and arguments, reading its answer as the tool's |
+| `null` | no provider |
+| absent | the one server that lists all six |
+
+A provider that answers `{ unavailable: true, reason }` sends the runner to walk the committed
+`.devbook/factory.json` with its local sequencer. Delivery 1.46.0 names no provider. The same
+release binds the tracker as `bindings["delivery.tracker"]` `{ "provider": "mcp", "server": "backlog" }`
+in place of `backlog`, through devbook's migration `delivery/migrations/002-tracker-mcp-server`. The
+decision leaves to Backlog where the configuration lives, who may change it, and how its gates are
+answered.
 
 **The configuration is the owner's, not the repository's.** Devbook keeps it out of the
 repository on purpose, so it is drawn and edited where the work is planned. It replicates
@@ -77,6 +97,7 @@ waits for the person to start a session again.
 | 5 | How each gate kind is answered |
 | 6 | The two session starts no click makes (amends ADR 0038) |
 | 7 | The merge queue at Dark |
+| 8 | How a herdr session reaches the sequencer |
 
 ### 1. One versioned configuration per repository, in the Factory's own store
 
@@ -144,8 +165,9 @@ run or a Personal Validation wait is about a running process, not the configurat
 edits, so it stays in the notification centre (ADR 0039), and the map keeps the first screen
 however many are open.
 
-The flag also gates the sequencer tools: off, the tools leave the endpoint (ADR 0012 §7), the
-proxy answers `none`, and every run follows the built-in order.
+The flag also gates the sequencer tools: off, the tools leave the endpoint (ADR 0012 §7), a
+run finds no provider in Backlog, and it walks its committed `.devbook/factory.json` or follows the
+built-in order.
 
 ### 3. Only the person raises a level, and the ceiling caps it
 
@@ -173,7 +195,7 @@ A new scope, `factory:sequence`, admits `get_configuration`, `next_step`, `compl
 `wait_gate` and `decide_gate`. The Backlog delivery grant holds it; the Manager grant does not.
 `start_run` keeps its `runs:write` scope and gains the optional `configuration` and `entryId`
 arguments. `get_configuration` declares no `entryId`: the configuration is per repository, and one
-the proxy forwards is an argument the schema does not name, which the tools leave unbound. This adds one row to ADR 0058 §4's table and changes no other scope. `wait_gate`
+a caller sends is an argument the schema does not name, which the tools leave unbound. This adds one row to ADR 0058 §4's table and changes no other scope. `wait_gate`
 long-polls inside the MCP call, at most 50 seconds per call as the session-request wait route
 holds (ADR 0038 §4), and the runner calls it again until it answers.
 
@@ -267,6 +289,33 @@ The **spot-check share** of the switches is set aside from the queue's merges: e
 asks the person, through a notification question, **Looks right** or **Revert**. Revert opens and
 merges a revert pull request the same way, without pausing the repository.
 
+### 8. In herdr, a run reaches the sequencer through `backlog-herdr:sequencer`
+
+```meta
+```
+
+A herdr session binds `{ "provider": "backlog-herdr:sequencer" }`. The skill takes each of the six
+operations and its arguments, unchanged, to Backlog's own tools of the same name (§4) while the
+repository's project manager steers (local ADR 0080 §2–§3), and returns Backlog's answer as it
+stands.
+
+| Case | Answer |
+| --- | --- |
+| The project manager's heartbeat, `~/.config/herdr-app/backlog/project-manager/checked-in/<owner__name>.json`, ticked within the last 40 minutes — the rule `execute-plan`'s `managerOf` applies | Backlog's answer: the operation forwarded to the app's loopback listener (ADR 0012) under the Backlog delivery grant's `factory:sequence` (§4, ADR 0058 §4) |
+| No heartbeat that fresh | `{ unavailable: true, reason }` |
+| No Backlog delivery grant, Backlog not answering, or the grant refused | `{ unavailable: true, reason }` |
+| The tool itself refuses | the tool's error, never `unavailable` |
+
+While the project manager steers, Backlog holds each gate for one of its ticks (local ADR 0080
+§3): the project manager approves a step inside work the person queued through `decide_gate`, or
+passes it to the person, and the runner's `wait_gate` long-polls for that answer (§4). On
+`unavailable` the runner walks `.devbook/factory.json` locally and asks every gate in the session.
+
+The repository is the operation's `repository` argument, else the checkout's `origin` as
+`owner/name`. The skill writes nothing and decides nothing: it chooses no step, gate answer or
+outcome, and it adds no path beside the delivery gate, because the flow-runner invokes it inside a
+flow already past it.
+
 ## Consequences
 
 ```meta
@@ -317,6 +366,13 @@ Neutral:
   validated; the queue merges only what its own checks pass.
 - **A resume or ship session started from the pull request's or the entry's text.** Anyone who
   can comment on a pull request or write an entry would choose a session's instructions.
+- **A herdr session binding `{ "provider": "mcp", "server": "backlog" }` directly.** It works, but
+  Backlog then steers with nobody watching when no project manager runs; the skill falls back to
+  the local walk instead, every gate asked in the session.
+- **`hc send` into the project manager's terminal.** It types text one way and brings no answer
+  back, and a project manager ticks only every 30 minutes.
+- **A file mailbox in the project manager's folder.** It is answered only on the project
+  manager's tick, too slow for `next_step`.
 
 ## History
 
@@ -325,6 +381,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-16 | Proposed, §8 added: a herdr session binds `backlog-herdr:sequencer`, which forwards the six operations to Backlog's tools under the Backlog delivery grant while the repository's project manager has ticked within 40 minutes, with Backlog holding each gate for one tick (local ADR 0080 §3), and answers `{ unavailable: true, reason }` otherwise, so the runner walks `.devbook/factory.json`; it writes and decides nothing. The Context reads delivery 1.46.0's binding shapes in place of the retired `delivery-backlog` proxy, and the tracker's move to `{ "provider": "mcp", "server": "backlog" }`. Devbook's decision now commits the configuration as `.devbook/factory.json`, where §1 and §2 keep it in the Factory's store: left open for a later decision. | Delivery 1.46.0 names no sequencer provider, and herdr has no request-and-answer transport into a session, so a herdr run reaches its project manager through Backlog. |
 | 2026-12-15 | Proposed, §5 amended: for work the person queued, the stand-in at Personal Validation is the repository's project manager (local ADR 0080 §3). It answers `personal-validation` and `approval` only when every check of that section passes, in a fresh context on the provider and model the person configures, recorded `by: stand-in` as delegated under the queueing; anything else goes to the person. | Plan `orchestrator-pm-roles`, item `amend-adrs`: the stand-in had no reviewer, and a queued plan parked at every step's gate. |
 | 2026-12-08 | §1 and §7 hold in two more cases. A desktop that keeps a lower level a person set after the level of a later record whose settings it takes stamps the combined record past that record, so the service, already holding it, takes the lower rather than refusing a tie; a higher level kept is never stamped on. Lowering here clears the higher level shown as another device's. Only the person's Resume of a failures pause starts the failures in a row afresh; a red target's pause lifting on its own records no resume. | Review of the replication found a lower lost when another desktop's later setting reached the service first, and a red target's lift quietly resetting the failures count. Plan `factory-configuration`'s final gaps. |
 | 2026-12-08 | Status names what is not yet built: no reviewer on another provider is registered, so at Factory and Dark Personal Validation waits for the person (`reviewer.ifUnavailable: wait`) and a head pushed in the ship flow is never cleared. ADR 0038's Status and the decision index now read its 2026-12-04 amendment as built. | The final check of plan `factory-configuration` found the Status claiming a stand-in that cannot answer. How Backlog reaches a reviewer on another provider is a question this decision does not settle. |
