@@ -61,9 +61,9 @@ the `jsdotnet-backlog` marketplace `.claude-plugin/marketplace.json` lists:
 | --- | --- | --- |
 | `plugins/backlog-tools` | the twelve skills and the telemetry hook every host runs | Claude Desktop and herdr |
 | `plugins/backlog-desktop` | `execute-plan`, `dispatch-sessions`, the scheduled-run report hooks and the plan-progress band and pane | Claude Desktop, beside `backlog-tools` |
-| `plugins/backlog-herdr` | the Backlog herdr layout, its `backlog-area`, `backlog-queue` and `backlog-usage` mods, the `start-claude.ps1` resume launcher and `mods.lock.json`, `orchestrator`, the herdr dispatcher, `project-manager`, one per repository, and `execute-plan`, which runs a plan through child sessions of its herdr tab | herdr, beside `backlog-tools` |
+| `plugins/backlog-herdr` | the Backlog herdr layout, its `backlog-area`, `backlog-queue` and `backlog-usage` mods, the `start-claude.ps1` resume launcher and `mods.lock.json`, `orchestrator`, the herdr dispatcher, `project-manager`, one per repository, `execute-plan`, which runs a plan through child sessions of its herdr tab, and `sequencer`, a `delivery.sequencer@1` provider that relays to Backlog | herdr, beside `backlog-tools` |
 
-Each README says what it holds. None of their seventeen skills, nor their hooks, changes the
+Each README says what it holds. None of their eighteen skills, nor their hooks, changes the
 paragraph above; the plan-progress band and pane (`plugins/backlog-desktop/hooks/register.tsx`)
 only read the calls an `execute-plan` run makes. `import-plan` and `import-inbox` are user-invoked
 (`disable-model-invocation: true`) and one-shot: each writes an import file for the Backlog
@@ -112,6 +112,9 @@ file and queues nothing: it answers its own sessions' waiting questions through 
 gate, steers a stuck session of its repository with a message that never answers a gate or changes
 its brief, follows up a blocked run with a proposal to the person and moves merged entries to Done,
 so it is no flow and adds no path beside the gate.
+`sequencer` (`backlog-herdr`) is invoked by delivery's flow-runner, once per operation, where a
+repository binds it as its `delivery.sequencer` provider; it relays the operation to Backlog and
+returns the answer, writes nothing and is no flow: it answers inside a flow already past the gate.
 `tend-brain` is model- or user-invoked and changes only the Brain folder it runs in, outside every
 repository, by the rules that folder carries, plus the Backlog `task` and `plan` entries it files for the
 follow-ups the person routes there or the app's inbox holds, and the app inbox items it archives
@@ -261,6 +264,9 @@ Path-scoped rules are authored once under `.agents/rules/` and wrapped in
   by the person under `/loop`, no flow.
 - `plugins/backlog-herdr/skills/execute-plan/SKILL.md` — runs a whole plan in herdr, each
   prompt entry a child session of the plan's tab in its own worktree; user-invoked only.
+- `plugins/backlog-herdr/skills/sequencer/SKILL.md` — answers one `delivery.sequencer@1` operation
+  for the flow-runner by relaying it to Backlog while the repository's project manager is checked
+  in, else unavailable; no flow.
 - `plugins/backlog-tools/skills/weekly-review/SKILL.md` — runs the GTD weekly review over the
   Inbox, the Brain and the backlog and reports what to clarify, chase, plan or drop; no flow.
 - `plugins/backlog-tools/skills/weekly-cost-analysis/SKILL.md` — reports what the delivery runs
