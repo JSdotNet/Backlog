@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Runtime.CompilerServices;
 
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Sessions.Abstractions;
@@ -89,14 +88,14 @@ public sealed class SessionTools(IAgentSessionSource sessions, IRepositoryDirect
         // capped catalog and no filtering of ours would know. Recomputing either
         // number over the filtered list would quietly turn "the cap took
         // something" into "the filter did", and lose the warning.
-        var completeness = new StrongBox<(int Discovered, bool Capped)>((listed.Count, false));
-        CompletenessIgnoresTheView.Apply(completeness, catalog, static (reported, read) => reported.Value = (read.Discovered, read.Capped));
+        (int Discovered, bool Capped) viewed = (listed.Count, false);
+        var completeness = CompletenessIgnoresTheView.Apply(viewed, catalog, static (_, read) => (read.Discovered, read.Capped));
 
         return new SessionsPayload(
             scope?.Id,
             listed.Count,
-            completeness.Value.Discovered,
-            completeness.Value.Capped,
+            completeness.Discovered,
+            completeness.Capped,
             catalog.Unreadable,
             [.. listed.Select(Projections.Session)]);
     }

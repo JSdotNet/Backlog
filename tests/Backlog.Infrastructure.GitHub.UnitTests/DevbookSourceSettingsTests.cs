@@ -35,8 +35,8 @@ public class DevbookSourceSettingsTests : IDisposable
         Directory.CreateDirectory(clone);
 
         var store = Store(install);
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog")]));
-        Assert.Null(store.SetCloneDirectory("backlog", clone));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog")]).Value);
+        Assert.IsType<Ok>(store.SetCloneDirectory("backlog", clone).Value);
 
         return store;
     }
@@ -66,7 +66,7 @@ public class DevbookSourceSettingsTests : IDisposable
     public void A_repository_with_no_clone_reads_its_branch()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog")]).Value);
 
         var repository = store.Current.Find("backlog");
 
@@ -81,8 +81,8 @@ public class DevbookSourceSettingsTests : IDisposable
     public void Choosing_the_clone_without_one_still_reads_the_branch()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog")]));
-        Assert.Null(store.SetDevbookSource("backlog", branch: null, useLocalFolder: true));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog")]).Value);
+        Assert.IsType<Ok>(store.SetDevbookSource("backlog", branch: null, useLocalFolder: true).Value);
 
         Assert.Equal(DevbookSourceKind.Branch, store.Current.Find("backlog")!.DevbookSource);
     }
@@ -93,7 +93,7 @@ public class DevbookSourceSettingsTests : IDisposable
     public void The_branch_travels_in_the_registry_and_the_clone_preference_stays_local()
     {
         var store = Configured(out _);
-        Assert.Null(store.SetDevbookSource("backlog", "release/2.0", useLocalFolder: false));
+        Assert.IsType<Ok>(store.SetDevbookSource("backlog", "release/2.0", useLocalFolder: false).Value);
 
         var registry = File.ReadAllText(store.RegistryPath);
         var local = File.ReadAllText(LocalPath());
@@ -112,7 +112,7 @@ public class DevbookSourceSettingsTests : IDisposable
     public void A_second_install_inherits_the_branch_but_not_the_clone_preference()
     {
         var first = Configured(out _);
-        Assert.Null(first.SetDevbookSource("backlog", "main", useLocalFolder: true));
+        Assert.IsType<Ok>(first.SetDevbookSource("backlog", "main", useLocalFolder: true).Value);
 
         var second = Store("install-2").Current.Find("backlog");
 
@@ -144,9 +144,9 @@ public class DevbookSourceSettingsTests : IDisposable
     public void Editing_the_repository_list_keeps_the_knowledge_source()
     {
         var store = Configured(out _);
-        Assert.Null(store.SetDevbookSource("backlog", "release/2.0", useLocalFolder: true));
+        Assert.IsType<Ok>(store.SetDevbookSource("backlog", "release/2.0", useLocalFolder: true).Value);
 
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog"), Repository("other", "Other")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog"), Repository("other", "Other")]).Value);
 
         var repository = store.Current.Find("backlog");
 
@@ -160,9 +160,9 @@ public class DevbookSourceSettingsTests : IDisposable
     public void Renaming_the_alias_keeps_the_knowledge_source()
     {
         var store = Configured(out _);
-        Assert.Null(store.SetDevbookSource("backlog", "main", useLocalFolder: false));
+        Assert.IsType<Ok>(store.SetDevbookSource("backlog", "main", useLocalFolder: false).Value);
 
-        Assert.Null(store.SetRepositories([Repository("work", "Backlog")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("work", "Backlog")]).Value);
 
         Assert.Equal("main", store.Current.Find("work")!.DevbookBranch);
     }
@@ -175,8 +175,8 @@ public class DevbookSourceSettingsTests : IDisposable
     public void Choosing_the_clone_remembers_the_branch()
     {
         var store = Configured(out _);
-        Assert.Null(store.SetDevbookSource("backlog", "release/2.0", useLocalFolder: false));
-        Assert.Null(store.SetDevbookSource("backlog", branch: null, useLocalFolder: true));
+        Assert.IsType<Ok>(store.SetDevbookSource("backlog", "release/2.0", useLocalFolder: false).Value);
+        Assert.IsType<Ok>(store.SetDevbookSource("backlog", branch: null, useLocalFolder: true).Value);
 
         var repository = store.Current.Find("backlog");
 
@@ -188,7 +188,7 @@ public class DevbookSourceSettingsTests : IDisposable
     public void The_choice_survives_a_restart()
     {
         var first = Configured(out _);
-        Assert.Null(first.SetDevbookSource("backlog", "release/2.0", useLocalFolder: false));
+        Assert.IsType<Ok>(first.SetDevbookSource("backlog", "release/2.0", useLocalFolder: false).Value);
 
         var reopened = Store().Current.Find("backlog");
 
@@ -203,7 +203,7 @@ public class DevbookSourceSettingsTests : IDisposable
     public void A_refs_heads_prefix_is_folded_away()
     {
         var store = Configured(out _);
-        Assert.Null(store.SetDevbookSource("backlog", "refs/heads/main", useLocalFolder: false));
+        Assert.IsType<Ok>(store.SetDevbookSource("backlog", "refs/heads/main", useLocalFolder: false).Value);
 
         Assert.Equal("main", store.Current.Find("backlog")!.DevbookBranch);
     }
@@ -213,7 +213,7 @@ public class DevbookSourceSettingsTests : IDisposable
     {
         var store = Configured(out _);
 
-        Assert.NotNull(store.SetDevbookSource("nothing", "main", useLocalFolder: false));
+        Assert.IsType<Failure>(store.SetDevbookSource("nothing", "main", useLocalFolder: false).Value);
     }
 
     // --- Files written before the context was renamed -------------------------

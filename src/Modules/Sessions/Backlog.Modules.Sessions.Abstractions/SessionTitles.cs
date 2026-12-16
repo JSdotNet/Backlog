@@ -152,10 +152,9 @@ public static class SessionTitles
     public static SessionTitleReading Read(string? title)
     {
         var reading = ReadWhole(title);
-        var shown = new StrongBox<string>(reading.Raw);
-        ARowShowsItsTitleLessItsPrefix.Apply(shown, reading.Shown, static (row, lessPrefix) => row.Value = lessPrefix);
+        var shown = ARowShowsItsTitleLessItsPrefix.Apply(reading.Raw, reading.Shown, static (_, lessPrefix) => lessPrefix);
 
-        return reading with { Shown = shown.Value! };
+        return reading with { Shown = shown };
     }
 
     private static SessionTitleReading ReadWhole(string? title)
@@ -212,11 +211,10 @@ public static class SessionTitles
 
         return Readings.GetValue(row, static row =>
         {
-            var scheduled = new StrongBox<bool>();
-            AScheduledRowIsScheduledWhateverItsTitleSays.Apply(scheduled, row, static (reads, of) =>
-                reads.Value = !string.IsNullOrWhiteSpace(of.Session?.ScheduledTask) || of.Schedule is not null);
+            var scheduled = AScheduledRowIsScheduledWhateverItsTitleSays.Apply(false, row, static (_, of) =>
+                !string.IsNullOrWhiteSpace(of.Session?.ScheduledTask) || of.Schedule is not null);
 
-            return scheduled.Value
+            return scheduled
                 ? new(SessionPurpose.Scheduled, null, null, null, row.Title, row.Title)
                 : WithParent(Read(row.Title), row.Session?.ParentDesktopTitle);
         });
@@ -241,11 +239,11 @@ public static class SessionTitles
     {
         if (left is null || right is null) return false;
 
-        var compared = new StrongBox<(string Left, string Right, StringComparison Comparison)>((left, right, StringComparison.Ordinal));
-        PlanTagsMatchIgnoringCaseAndTheLeadingPlus.Apply(compared, (left, right), static (tags, written) =>
-            tags.Value = (Bare(written.left), Bare(written.right), StringComparison.OrdinalIgnoreCase));
+        (string Left, string Right, StringComparison Comparison) written = (left, right, StringComparison.Ordinal);
+        var compared = PlanTagsMatchIgnoringCaseAndTheLeadingPlus.Apply(written, (left, right), static (_, tags) =>
+            (Bare(tags.left), Bare(tags.right), StringComparison.OrdinalIgnoreCase));
 
-        return string.Equals(compared.Value.Left, compared.Value.Right, compared.Value.Comparison);
+        return string.Equals(compared.Left, compared.Right, compared.Comparison);
     }
 
     /// <summary>A tag without its surrounding space and one leading <c>+</c>.</summary>
@@ -372,10 +370,9 @@ public static class SessionPlans
 
         if (state is not { } wanted) return rows;
 
-        var read = new StrongBox<IReadOnlyList<SessionPlan>?>();
-        APlansStateIsReadOffTheWholeReading.Apply(read, plans, static (whole, given) => whole.Value = given);
+        var read = APlansStateIsReadOffTheWholeReading.Apply((IReadOnlyList<SessionPlan>?)null, plans, static (_, given) => given);
 
-        var states = (read.Value ?? Of(rows))
+        var states = (read ?? Of(rows))
             .GroupBy(plan => plan.Tag, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(plan => plan.Key, plan => plan.First().State, StringComparer.OrdinalIgnoreCase);
 

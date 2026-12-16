@@ -1,5 +1,6 @@
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.DomainModels;
 using Backlog.Modules.Sync.Features.Connector;
 using Backlog.Modules.Sync.Features.Enrolment;
 using Backlog.SharedKernel.Mcp;
@@ -98,8 +99,9 @@ public sealed class ConnectorTokenTests
         var refresh = Assert.IsType<Failure>((await _connector.Refresh.Handle(
             new RefreshConnectorTokenCommand(ConnectorFixture.Credentials(secret), first.RefreshToken, Scope: null), Cancellation)).Value).Error;
 
-        Assert.Equal(OAuthErrors.InvalidGrant, reuse.Code);
-        Assert.Equal(OAuthErrors.InvalidGrant, refresh.Code);
+        // Each refusal carries the rule that made it; the token endpoint answers both as invalid_grant.
+        Assert.Equal(ExchangeAuthorizationCodeCommandHandler.CodeWorksOnce.Id, reuse.Code);
+        Assert.Equal(ConnectorRefreshToken.SpentTokenRevokesFamily.Id, refresh.Code);
     }
 
     [Fact]
@@ -126,8 +128,8 @@ public sealed class ConnectorTokenTests
         var replay = Assert.IsType<Failure>((await _connector.Refresh.Handle(new RefreshConnectorTokenCommand(ConnectorFixture.Credentials(secret), first.RefreshToken, null), Cancellation)).Value).Error;
         var victim = Assert.IsType<Failure>((await _connector.Refresh.Handle(new RefreshConnectorTokenCommand(ConnectorFixture.Credentials(secret), rotated.RefreshToken, null), Cancellation)).Value).Error;
 
-        Assert.Equal(OAuthErrors.InvalidGrant, replay.Code);
-        Assert.Equal(OAuthErrors.InvalidGrant, victim.Code);
+        Assert.Equal(ConnectorRefreshToken.SpentTokenRevokesFamily.Id, replay.Code);
+        Assert.Equal(ConnectorRefreshToken.SpentTokenRevokesFamily.Id, victim.Code);
     }
 
     [Fact]

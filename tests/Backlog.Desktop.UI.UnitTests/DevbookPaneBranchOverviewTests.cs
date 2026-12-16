@@ -424,8 +424,8 @@ public sealed class DevbookPaneBranchOverviewTests
             CloneDirectory = clone,
             DevbookFolders = DevbookFolderSetting.Defaults()
         };
-        Assert.Null(gitHubSettings.SetRepositories([configuredRepository]));
-        if (source is not null) Assert.Null(gitHubSettings.SetDevbookSource(configuredRepository.Alias, source, useLocalFolder: false));
+        Assert.IsType<Ok>(gitHubSettings.SetRepositories([configuredRepository]).Value);
+        if (source is not null) Assert.IsType<Ok>(gitHubSettings.SetDevbookSource(configuredRepository.Alias, source, useLocalFolder: false).Value);
 
         var git = new ScriptedGitRepositoryService();
         var catalog = new StubBranchCatalog { Failure = failure, Heads = { [string.Empty] = new GitHubBranchHead("main", "sha-main") } };

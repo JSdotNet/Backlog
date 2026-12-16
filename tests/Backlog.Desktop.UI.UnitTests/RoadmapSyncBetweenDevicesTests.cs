@@ -689,7 +689,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
             var repositories = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));
             var (configured, errors) = GitHubSettings.ParseText("JSdotNet/Backlog");
             Assert.Empty(errors);
-            Assert.Null(repositories.SetRepositories(configured));
+            Assert.IsType<Ok>(repositories.SetRepositories(configured).Value);
             services.AddSingleton(repositories);
             services.AddSingleton(Pace);
             services.AddSingleton(Week);

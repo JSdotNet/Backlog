@@ -40,8 +40,8 @@ public sealed class GitHubCredentialsAtRestTests : IDisposable
         if (!OperatingSystem.IsWindows()) return;
 
         var store = Store();
-        Assert.Null(store.SetAccounts([new GitHubAccount("JSdotNet")]));
-        Assert.Null(store.SetAccountCredential("JSdotNet", GitHubCredentialKind.PersonalAccessToken, "ghp_account_at_rest"));
+        Assert.IsType<Ok>(store.SetAccounts([new GitHubAccount("JSdotNet")]).Value);
+        Assert.IsType<Ok>(store.SetAccountCredential("JSdotNet", GitHubCredentialKind.PersonalAccessToken, "ghp_account_at_rest").Value);
 
         var local = File.ReadAllText(store.SettingsPath);
         Assert.DoesNotContain("ghp_account_at_rest", local, StringComparison.Ordinal);
@@ -62,9 +62,9 @@ public sealed class GitHubCredentialsAtRestTests : IDisposable
         var clone = _temp.Combine("clone");
 
         var store = Store();
-        Assert.Null(store.SetRepositories([new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog")]));
-        Assert.Null(store.SetRepositoryToken("backlog", "ghp_repository_at_rest"));
-        Assert.Null(store.SetCloneDirectory("backlog", clone));
+        Assert.IsType<Ok>(store.SetRepositories([new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog")]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryToken("backlog", "ghp_repository_at_rest").Value);
+        Assert.IsType<Ok>(store.SetCloneDirectory("backlog", clone).Value);
 
         var local = File.ReadAllText(store.SettingsPath);
         Assert.DoesNotContain("ghp_repository_at_rest", local, StringComparison.Ordinal);
@@ -194,7 +194,7 @@ public sealed class GitHubCredentialsAtRestTests : IDisposable
         Assert.DoesNotContain("dpapi:", registryCopy.Content, StringComparison.Ordinal);
 
         // A token pasted later is this machine's alone too.
-        Assert.Null(store.SetAccountCredential("JSdotNet", GitHubCredentialKind.PersonalAccessToken, "ghp_pasted_later"));
+        Assert.IsType<Ok>(store.SetAccountCredential("JSdotNet", GitHubCredentialKind.PersonalAccessToken, "ghp_pasted_later").Value);
         Assert.Equal(stamp, store.ReadReplica(GitHubSharedDocument.Accounts)!.UpdatedAt);
     }
 

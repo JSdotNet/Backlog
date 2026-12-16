@@ -100,7 +100,7 @@ public sealed class DevbookStoreParseCacheTests : IDisposable
         var settings = new GitHubSettingsStore(_temp.Combine("github.json"));
         var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog");
         Assert.Empty(errors);
-        Assert.Null(settings.SetRepositories(repositories));
+        Assert.IsType<Ok>(settings.SetRepositories(repositories).Value);
         settings.SetCloneDirectory("backlog", _temp.Path);
 
         return new DevbookFolderSource(settings);

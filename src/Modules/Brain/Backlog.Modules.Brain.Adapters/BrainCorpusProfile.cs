@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Brain.Abstractions;
@@ -65,12 +64,8 @@ public sealed class BrainCorpusProfile : DevbookCorpusProfile
     /// reads it back — <c>BLOCK_LIST_FIELDS</c> in <c>tools/devbook/brain.mjs</c>.</summary>
     public override IReadOnlyCollection<string> BlockListFields
     {
-        get
-        {
-            var fields = new StrongBox<IReadOnlyCollection<string>>([]);
-            LinkIsReadBackInEitherListStyle.Apply(fields, LinkLists, static (read, lists) => read.Value = lists);
-            return fields.Value!;
-        }
+        get => LinkIsReadBackInEitherListStyle.Apply<IReadOnlyCollection<string>, IReadOnlyCollection<string>>(
+            [], LinkLists, static (_, lists) => lists);
     }
 
     /// <summary>The areas <see cref="BrainConventions.Read"/> resolves, in tab
@@ -102,12 +97,9 @@ public sealed class BrainCorpusProfile : DevbookCorpusProfile
     {
         ArgumentNullException.ThrowIfNull(node);
 
-        var para = new StrongBox<string?>(folder);
-        NoteSitsInOneArea.Apply(para, node, static (area, named) =>
-        {
-            if (named.Has("para")) area.Value = named.Scalar("para");
-        });
-        if (!string.IsNullOrEmpty(para.Value)) node.AddAttribute("para", [para.Value]);
+        var para = NoteSitsInOneArea.Apply(folder, node, static (area, named) =>
+            named.Has("para") ? named.Scalar("para") : area);
+        if (!string.IsNullOrEmpty(para)) node.AddAttribute("para", [para]);
 
         foreach (var name in (string[])["repos", "tasks"])
         {

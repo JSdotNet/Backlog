@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.SharedKernel;
@@ -208,13 +207,8 @@ internal sealed class LocalAgentSessionSource : IAgentSessionSource
     /// </summary>
     private AgentSession Placed(AgentSession session)
     {
-        var placed = new StrongBox<AgentSession>(session);
-        AResolvedRepositorySitsBesideTheRecordedOne.Apply(placed, _repositories?.RepositoryOf(session.WorkingFolder), static (answer, repository) =>
-        {
-            if (repository is not null) answer.Value = answer.Value! with { ResolvedRepository = repository };
-        });
-
-        return placed.Value!;
+        return AResolvedRepositorySitsBesideTheRecordedOne.Apply(session, _repositories?.RepositoryOf(session.WorkingFolder), static (answer, repository) =>
+            repository is not null ? answer with { ResolvedRepository = repository } : answer);
     }
 
     /// <summary>

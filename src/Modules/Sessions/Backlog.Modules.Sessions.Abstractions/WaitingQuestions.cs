@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-
 using JSdotNet.Domain.Entities;
 using JSdotNet.Domain.Rules;
 
@@ -369,7 +367,7 @@ public static class WaitingQuestions
         if (Problem(kind, questions) is { } problem) throw new ArgumentException(problem, nameof(questions));
         if (notifyAfter < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(notifyAfter));
 
-        var asked = new StrongBox<WaitingQuestion>(new WaitingQuestion(
+        var asked = new WaitingQuestion(
             Guid.NewGuid(),
             session,
             toolUse,
@@ -383,14 +381,10 @@ public static class WaitingQuestions
             EscalateAt: now + notifyAfter,
             Delivery: null,
             CloseReason: null,
-            EndedAt: null));
+            EndedAt: null);
 
-        PresencePicksTheRouteOnce.Apply(asked, isAway, static (question, away) =>
-        {
-            if (away) question.Value = question.Value! with { Route = WaitingQuestionRoute.Backlog, EscalateAt = question.Value.AskedAt };
-        });
-
-        return asked.Value!;
+        return PresencePicksTheRouteOnce.Apply(asked, isAway, static (question, away) =>
+            away ? question with { Route = WaitingQuestionRoute.Backlog, EscalateAt = question.AskedAt } : question);
     }
 
     /// <summary>Why <paramref name="questions"/> cannot be asked as <paramref name="kind"/>,
@@ -440,16 +434,13 @@ public static class WaitingQuestions
 
         if (candidate.ToolUseId is null) return null;
 
-        var registered = new StrongBox<WaitingQuestion?>();
-        OneWaitingQuestionPerToolUse.Apply(registered, (candidate, held), static (found, ask) =>
-            found.Value = ask.held
+        return OneWaitingQuestionPerToolUse.Apply((WaitingQuestion?)null, (candidate, held), static (_, ask) =>
+            ask.held
                 .Where(question =>
                     string.Equals(question.SessionId, ask.candidate.SessionId, StringComparison.Ordinal)
                     && string.Equals(question.ToolUseId, ask.candidate.ToolUseId, StringComparison.Ordinal))
                 .OrderBy(question => question.AskedAt)
                 .FirstOrDefault());
-
-        return registered.Value;
     }
 
     /// <summary>InSession → Notified, with one published notification per question.
@@ -545,16 +536,15 @@ public static class WaitingQuestions
 
         if (withdraws)
         {
-            var withdrawn = new StrongBox<WaitingQuestion>(question);
-            AnAnswerInTheSessionWithdrawsAnUndeliveredDelivery.Apply(withdrawn, reason, static (answered, _) =>
-                answered.Value = answered.Value! with
+            var withdrawn = AnAnswerInTheSessionWithdrawsAnUndeliveredDelivery.Apply(question, reason, static (answered, _) =>
+                answered with
                 {
                     Delivery = null,
                     DeliveryClaimedBy = null,
                     DeliveryLeaseEndsAt = null
                 });
 
-            return WaitingQuestionOutcome.Done(withdrawn.Value!);
+            return WaitingQuestionOutcome.Done(withdrawn);
         }
 
         var finalVerdict = AnsweredAndClosedAreFinal.Enforce(question);
@@ -567,21 +557,21 @@ public static class WaitingQuestions
             return WaitingQuestionOutcome.Refused(question, "An answer in the session gives one answer per question.");
         }
 
-        var closed = new StrongBox<WaitingQuestion>(question with
+        var closed = question with
         {
             State = WaitingQuestionState.Closed,
             Delivery = null,
             CloseReason = reason,
             EndedAt = now
-        });
+        };
 
         if (reason == WaitingQuestionCloseReason.AnsweredInSession)
         {
-            AnAnswerInTheSessionClosesTheQuestionEverywhere.Apply(closed, answers!, static (ended, given) =>
-                ended.Value = ended.Value! with { State = WaitingQuestionState.Answered, Answers = [.. given] });
+            closed = AnAnswerInTheSessionClosesTheQuestionEverywhere.Apply(closed, answers!, static (ended, given) =>
+                ended with { State = WaitingQuestionState.Answered, Answers = [.. given] });
         }
 
-        return WaitingQuestionOutcome.Done(closed.Value!);
+        return WaitingQuestionOutcome.Done(closed);
     }
 
     /// <summary>
@@ -737,11 +727,8 @@ public static class WaitingQuestions
     {
         ArgumentNullException.ThrowIfNull(question);
 
-        var text = new StrongBox<(string Question, string Answer)>((string.Empty, string.Empty));
-        ADeliveryCarriesOnlyTheStoredQuestionAndTheAcceptedAnswer.Apply(text, question, static (carried, stored) =>
-            carried.Value = StoredText(stored));
-
-        return text.Value;
+        return ADeliveryCarriesOnlyTheStoredQuestionAndTheAcceptedAnswer.Apply((string.Empty, string.Empty), question, static (_, stored) =>
+            StoredText(stored));
     }
 
     private static (string Question, string Answer) StoredText(WaitingQuestion question)
@@ -814,16 +801,9 @@ public static class WaitingQuestions
     /// <summary>A live session's state with its open waiting questions read in: Running or
     /// Stalled become Waiting while it holds one, and Finished stays Finished
     /// (<c>domain.invariants.md#invariant-an-open-waiting-question-makes-a-live-session-waiting</c>).</summary>
-    public static AgentSessionState StateWith(AgentSessionState state, bool holdsOpenQuestion)
-    {
-        var read = new StrongBox<AgentSessionState>(state);
-        AnOpenWaitingQuestionMakesALiveSessionWaiting.Apply(read, holdsOpenQuestion, static (session, holds) =>
-        {
-            if (holds && session.Value is AgentSessionState.Running or AgentSessionState.Stalled) session.Value = AgentSessionState.Waiting;
-        });
-
-        return read.Value;
-    }
+    public static AgentSessionState StateWith(AgentSessionState state, bool holdsOpenQuestion) =>
+        AnOpenWaitingQuestionMakesALiveSessionWaiting.Apply(state, holdsOpenQuestion, static (session, holds) =>
+            holds && session is AgentSessionState.Running or AgentSessionState.Stalled ? AgentSessionState.Waiting : session);
 
     private static string Required(string? value, string name)
     {

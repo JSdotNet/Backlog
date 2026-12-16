@@ -40,7 +40,7 @@ public sealed class NotificationActionTests
     {
         var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Actions = [OpenRun] }, Now).Value).Error;
 
-        Assert.Equal("notification.action_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.OnlyAnAlertCarriesActions, "notification.action_invalid", result);
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public sealed class NotificationActionTests
     {
         var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Alert() with { Actions = [OpenRun, OpenRun, OpenRun, OpenRun] }, Now).Value).Error;
 
-        Assert.Equal("notification.action_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.OnlyAnAlertCarriesActions, "notification.action_invalid", result);
     }
 
     [Theory]
@@ -60,7 +60,7 @@ public sealed class NotificationActionTests
     {
         var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Alert() with { Actions = [OpenRun with { Link = link }] }, Now).Value).Error;
 
-        Assert.Equal("notification.action_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.OnlyAnAlertCarriesActions, "notification.action_invalid", result);
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public sealed class NotificationActionTests
 
         var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Alert() with { Actions = [OpenRun with { Link = link }] }, Now).Value).Error;
 
-        Assert.Equal("notification.action_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.OnlyAnAlertCarriesActions, "notification.action_invalid", result);
     }
 
     [Theory]
@@ -80,7 +80,7 @@ public sealed class NotificationActionTests
     {
         var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Alert() with { Actions = [OpenRun with { Label = label }] }, Now).Value).Error;
 
-        Assert.Equal("notification.action_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.OnlyAnAlertCarriesActions, "notification.action_invalid", result);
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public sealed class NotificationActionTests
     {
         var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Alert() with { Actions = [OpenRun with { Label = new string('x', 41) }] }, Now).Value).Error;
 
-        Assert.Equal("notification.content_too_long", result.Code);
+        Refusal.Is(NotificationRuleIds.OnlyAnAlertCarriesActions, "notification.content_too_long", result);
     }
 
     [Fact]

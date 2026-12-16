@@ -237,7 +237,7 @@ public sealed class ValidationQuestionTests : IDisposable
             links: [new("PR", "https://github.com/JSdotNet/Backlog/pull/1652", null)],
             cancellationToken: Cancellation);
 
-        var updated = await surface.UpdateStageAsync(Worktree, run, Gate, "in_progress", output: "Check the toast.", links: AppLink, cancellationToken: Cancellation);
+        var updated = await surface.UpdateStageAsync(Worktree, run, Gate, "in_progress", output: "Check the toast.", links: AppLink, cancellationToken: Cancellation).OkAsync();
 
         Assert.Equal("in_progress", updated.Status);
         Assert.Empty(_notifications.Published);
@@ -297,7 +297,7 @@ public sealed class ValidationQuestionTests : IDisposable
         await pulls.Entered.WaitAsync(TimeSpan.FromSeconds(10), Cancellation);
         clock.Advance(ValidationQuestions.PullRequestReadBudget);
 
-        Assert.Equal("in_progress", (await update.WaitAsync(TimeSpan.FromSeconds(10), Cancellation)).Status);
+        Assert.Equal("in_progress", (await update.WaitAsync(TimeSpan.FromSeconds(10), Cancellation).OkAsync()).Status);
         Assert.Single(_notifications.Published);
     }
 
@@ -1146,7 +1146,7 @@ public sealed class ValidationQuestionTests : IDisposable
         var one = await Start(failing);
         var two = await Start(absent, skill: "flow-spec");
 
-        var updated = await failing.UpdateStageAsync(Worktree, one, Gate, "in_progress", links: AppLink, cancellationToken: Cancellation);
+        var updated = await failing.UpdateStageAsync(Worktree, one, Gate, "in_progress", links: AppLink, cancellationToken: Cancellation).OkAsync();
         await absent.UpdateStageAsync(Worktree, two, Gate, "in_progress", links: AppLink, cancellationToken: Cancellation);
 
         Assert.Equal("in_progress", updated.Status);
@@ -1168,7 +1168,7 @@ public sealed class ValidationQuestionTests : IDisposable
 
     private static async Task<string> Start(LocalDeliverySurfaceLifecycle surface, string? repository = null, string skill = "flow-code", string? prompt = null, string title = "notifications:11 - Raise notifications", string[]? stages = null)
     {
-        var run = (await surface.StartRunAsync(Worktree, skill, title, stages ?? Stages, repository: repository, cancellationToken: Cancellation)).RunId;
+        var run = (await surface.StartRunAsync(Worktree, skill, title, stages ?? Stages, repository: repository, cancellationToken: Cancellation).OkAsync()).RunId;
 
         if (prompt is not null) await surface.RecordPromptAsync(Worktree, run, prompt, cancellationToken: Cancellation);
 

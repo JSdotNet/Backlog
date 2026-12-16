@@ -36,6 +36,32 @@ internal sealed class CounterProofFixture
         Assert.Equal(Today, counter.StartedOn);
     }
 
+    /// <summary>VACUOUS, for an effect: the stamp is reached, but nothing asserts what it stamps.</summary>
+    [ProofFact("sample.counter.first-increment-stamps-start")]
+    public void Should_CountUp_When_TheCounterFirstCountsUp()
+    {
+        var counter = Counter.Create("Main");
+
+        counter.Increment(1, Today);
+
+        Assert.Equal(1, counter.Count);
+    }
+
+    /// <summary>
+    /// MISWIRED, for an effect: <see cref="Counter.Reset"/> never reaches the stamp, and the test
+    /// leans on the process-wide numbering, so its second run fails with the effect never reached.
+    /// </summary>
+    [ProofFact("sample.counter.first-increment-stamps-start")]
+    public void Should_LeaveTheStartUnstamped_When_TheCounterIsReset()
+    {
+        var counter = Counter.Create("Main");
+
+        counter.Reset();
+
+        Assert.Equal(1, counter.Id);
+        Assert.Null(counter.StartedOn);
+    }
+
     /// <summary>VACUOUS: a valid rename never asks the rule anything it could refuse.</summary>
     [ProofFact("sample.counter.name-is-set")]
     public void Should_TakeTheName_When_TheCounterIsRenamed()

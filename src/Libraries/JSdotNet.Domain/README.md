@@ -26,7 +26,9 @@ Domain building blocks for .NET applications:
 - `JSdotNet.Domain.Rules` — named rules. `Rule.Guard<T>(id, predicate, message)` rejects a
   change: `Enforce` returns a `Result` whose `Failure` carries an `Error` coded by the rule id, `Check` answers the same
   question for callers that only read. `Rule.Effect(id)` makes a change happen through a
-  `static` lambda, so the hot path allocates no closure. A rule id is
+  `static` lambda, so the hot path allocates no closure: `Apply(state, argument, change)` changes
+  an object in place, and `Apply(value, argument, change)` with a lambda that returns the new
+  value replaces a value, such as a record updated with `with`, and returns it. A rule id is
   `<context>.<aggregate>.<rule>` in kebab case, as `work.task.status-lifecycle`.
 
 - Analyzers, shipped in the package under `analyzers/dotnet/cs` and on as soon as it is taken:
@@ -167,9 +169,9 @@ more than one test project, or move onto the rules a step at a time, a gate over
 `Covers(RuleDescriptor)` to hold only its share.
 
 `RuleKnockout.Disable(rule)` is the knockout itself: it writes the rule's private field through
-`UnsafeAccessor` and restores it when disposed, so shipped code keeps no switch. A guard's
-knockout counts its evaluations; an effect's seam is a flag, so its knockout cannot count, and an
-effect proof is never reported MISWIRED.
+`UnsafeAccessor` and restores it when disposed, so shipped code keeps no switch. Either
+knockout counts the rule's evaluations — a guard asked, an effect reached — so a proof whose
+rule-off run fails with the rule never reached reads MISWIRED, a guard's or an effect's alike.
 
 Each rule-off case also records its verdict in `TestResults/rule-proofs.json` in its test
 project's output folder, rewritten whole as each case finishes: one row per rule id with the

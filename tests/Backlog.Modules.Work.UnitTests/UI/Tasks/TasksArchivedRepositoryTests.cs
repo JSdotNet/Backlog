@@ -22,7 +22,7 @@ public sealed class TasksArchivedRepositoryTests
     private static async Task<TasksPaneHost> CreateAsync()
     {
         var host = await TasksPaneHost.CreateAsync("backlog = JSdotNet/Backlog", "docs = JSdotNet/Docs");
-        Assert.Null(host.GitHub.Settings.SetRepositoryArchived("docs", archived: true));
+        Assert.IsType<Ok>(host.GitHub.Settings.SetRepositoryArchived("docs", archived: true).Value);
         return host;
     }
 
@@ -136,7 +136,7 @@ public sealed class TasksArchivedRepositoryTests
     {
         using var host = await TasksPaneHost.CreateAsync(
             "backlog = JSdotNet/Backlog", "docs = JSdotNet/Docs", "web = JSdotNet/Web");
-        Assert.Null(host.GitHub.Settings.SetRepositoryArchived("docs", archived: true));
+        Assert.IsType<Ok>(host.GitHub.Settings.SetRepositoryArchived("docs", archived: true).Value);
         var both = await host.WriteEntryAsync("# Move the guides\n`task` `repo:docs` `repo:backlog`\n");
 
         await host.State.ChangeRepositoryAsync(both, "web");

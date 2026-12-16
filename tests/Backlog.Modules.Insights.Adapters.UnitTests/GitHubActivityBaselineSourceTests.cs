@@ -22,13 +22,13 @@ public sealed class GitHubActivityBaselineSourceTests : IDisposable
     public async Task Repositories_bound_to_different_accounts_are_counted_under_each_accounts_login_and_summed()
     {
         var settings = new GitHubSettingsStore(_temp.Combine("github.json"));
-        Assert.Null(settings.SetRepositories(
+        Assert.IsType<Ok>(settings.SetRepositories(
         [
             new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog"),
             new GitHubRepositoryRef("fincent", "innovadis-dev", "Fincent")
-        ]));
-        Assert.Null(settings.SetAccounts([new GitHubAccount("jsdotnet"), new GitHubAccount("j-schepers_innobv")]));
-        Assert.Null(settings.SetRepositoryAccount("fincent", "j-schepers_innobv"));
+        ]).Value);
+        Assert.IsType<Ok>(settings.SetAccounts([new GitHubAccount("jsdotnet"), new GitHubAccount("j-schepers_innobv")]).Value);
+        Assert.IsType<Ok>(settings.SetRepositoryAccount("fincent", "j-schepers_innobv").Value);
 
         var client = new ScriptedBaselineClient
         {
@@ -56,11 +56,11 @@ public sealed class GitHubActivityBaselineSourceTests : IDisposable
     public async Task Repositories_on_the_default_account_go_out_as_one_query_under_the_signed_in_login()
     {
         var settings = new GitHubSettingsStore(_temp.Combine("github.json"));
-        Assert.Null(settings.SetRepositories(
+        Assert.IsType<Ok>(settings.SetRepositories(
         [
             new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog"),
             new GitHubRepositoryRef("copilot", "JSdotNet", "Copilot")
-        ]));
+        ]).Value);
 
         var client = new ScriptedBaselineClient { ["jsdotnet"] = (Merged: 4, Closed: 1) };
 
@@ -86,13 +86,13 @@ public sealed class GitHubActivityBaselineSourceTests : IDisposable
     public async Task One_accounts_refusal_leaves_its_record_out_and_marks_the_baseline_incomplete()
     {
         var settings = new GitHubSettingsStore(_temp.Combine("github.json"));
-        Assert.Null(settings.SetRepositories(
+        Assert.IsType<Ok>(settings.SetRepositories(
         [
             new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog"),
             new GitHubRepositoryRef("fincent", "innovadis-dev", "Fincent")
-        ]));
-        Assert.Null(settings.SetAccounts([new GitHubAccount("jsdotnet"), new GitHubAccount("j-schepers_innobv")]));
-        Assert.Null(settings.SetRepositoryAccount("fincent", "j-schepers_innobv"));
+        ]).Value);
+        Assert.IsType<Ok>(settings.SetAccounts([new GitHubAccount("jsdotnet"), new GitHubAccount("j-schepers_innobv")]).Value);
+        Assert.IsType<Ok>(settings.SetRepositoryAccount("fincent", "j-schepers_innobv").Value);
 
         var client = new ScriptedBaselineClient
         {
@@ -118,12 +118,12 @@ public sealed class GitHubActivityBaselineSourceTests : IDisposable
     public async Task An_archived_repository_is_left_out_of_the_query()
     {
         var settings = new GitHubSettingsStore(_temp.Combine("github.json"));
-        Assert.Null(settings.SetRepositories(
+        Assert.IsType<Ok>(settings.SetRepositories(
         [
             new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog"),
             new GitHubRepositoryRef("budget", "innovadis-dev", "Budgetbeheer")
-        ]));
-        Assert.Null(settings.SetRepositoryArchived("budget", archived: true));
+        ]).Value);
+        Assert.IsType<Ok>(settings.SetRepositoryArchived("budget", archived: true).Value);
 
         var client = new ScriptedBaselineClient { ["jsdotnet"] = (Merged: 4, Closed: 1) };
 

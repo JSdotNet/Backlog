@@ -1,5 +1,7 @@
 using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 
+using JSdotNet.Domain.Rules;
+
 namespace Backlog.Modules.Work.Abstractions.Plans;
 
 /// <summary>
@@ -25,6 +27,15 @@ namespace Backlog.Modules.Work.Abstractions.Plans;
 /// </summary>
 public static class RoadmapProjection
 {
+    /// <summary>
+    /// An item completed by hand holds back the items that wait on it until its
+    /// <c>completed_on</c>, not until its planned end
+    /// (<c>.devbook/domain/work/domain.plan.invariants.md</c>, local ADR 0079). The effect is the
+    /// completion day taking the window's end as the day the item closes, in <see cref="Lay"/>.
+    /// </summary>
+    public static readonly Effect WhatWaitsOnACompletionByHandWaitsUntilItsDay =
+        Rule.Effect("work.plan.what-waits-on-a-completion-by-hand-waits-until-its-day");
+
     /// <summary>The day after the latest of <paramref name="predecessorEnds"/>, or
     /// <paramref name="today"/> when the item waits on nothing. Neither held to today nor
     /// moved to a worked day: the parts do both, for every caller alike.</summary>
@@ -95,7 +106,8 @@ public static class RoadmapProjection
 
             // An item completed by hand closed on the day it was done, which says more about
             // when what waits on it may start than the window it was planned in.
-            closes[item.Id] = RoadmapItemCompletion.IsCompletedByHand(item, rollup) ? item.CompletedOn!.Value : read.End;
+            closes[item.Id] = WhatWaitsOnACompletionByHandWaitsUntilItsDay.Apply(read.End, (item, rollup), static (end, done) =>
+                RoadmapItemCompletion.IsCompletedByHand(done.item, done.rollup) ? done.item.CompletedOn!.Value : end);
         }
 
         return new RoadmapPlanLayout([.. items.Select(item => projected[item.Id])], layouts);

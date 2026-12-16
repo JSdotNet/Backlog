@@ -61,7 +61,8 @@ public sealed partial class IssueDeviceTokenCommandHandler(
     /// A device holds a key or a credential, never both (local ADR 0079;
     /// <c>.devbook/domain/sync/domain.invariants.md</c>): a device on a credential is taken on the
     /// credential alone, with no assertion beside it, and a binding that lost the race to
-    /// another one leaves the credential refused. The handler answers a violation with
+    /// another one leaves the credential refused. The handler answers a violation with the
+    /// credential refusal's message under this rule's id, which the sync edge publishes as
     /// <see cref="SyncErrorCodes.DeviceCredentialInvalid"/>, the code the clients already read.
     /// </summary>
     public static readonly Guard<(string? ClientAssertionType, string? ClientAssertion, bool KeyBoundHere)> KeyOrCredentialNeverBoth =
@@ -73,16 +74,22 @@ public sealed partial class IssueDeviceTokenCommandHandler(
     /// <summary>
     /// An assertion is taken once (local ADR 0079; <c>.devbook/domain/sync/domain.invariants.md</c>):
     /// its id is spent in <see cref="IAssertionReplayCache.TryAdd"/> before a token is minted,
-    /// and an id already spent is refused with <see cref="SyncErrorCodes.DeviceCredentialInvalid"/>.
+    /// and an id already spent is refused under this rule's id, which the sync edge publishes as
+    /// <see cref="SyncErrorCodes.DeviceCredentialInvalid"/>.
     /// </summary>
     public static readonly Guard<bool> AssertionTakenOnce = Rule.Guard<bool>(
         "sync.device.assertion-taken-once",
         spentHere => spentHere,
         "That assertion was already taken.");
 
-    private static Error CredentialInvalid => new(
-        SyncErrorCodes.DeviceCredentialInvalid,
-        "That device id and credential do not match a registered device.");
+    private const string CredentialRefused = "That device id and credential do not match a registered device.";
+
+    private static Error CredentialInvalid => new(SyncErrorCodes.DeviceCredentialInvalid, CredentialRefused);
+
+    /// <summary>The credential refusal a rule made: the same words and type, coded by the rule's
+    /// id (local ADR 0079 §3), so the caller learns nothing more than from any other
+    /// refusal here.</summary>
+    private static Error RefusedBy<T>(Guard<T> rule) => new(rule.Id, CredentialRefused);
 
     public async Task<Result<DeviceTokenResponse>> Handle(
         IssueDeviceTokenCommand command,
@@ -130,7 +137,7 @@ public sealed partial class IssueDeviceTokenCommandHandler(
         if (!AssertionTakenOnce.Check(await replays.TryAdd(deviceId, verified.Id, verified.AcceptableUntil, cancellationToken)))
         {
             LogReplayed(log, deviceId.Value);
-            return Result.Failure(CredentialInvalid);
+            return Result.Failure(RefusedBy(AssertionTakenOnce));
         }
 
         return Result.Success();
@@ -138,11 +145,17 @@ public sealed partial class IssueDeviceTokenCommandHandler(
 
     /// <summary>The credential, and nothing else: an assertion beside it is a
     /// request this path does not understand, and is refused rather than ignored.</summary>
-    private Result ByCredential(IssueDeviceTokenCommand command, Device device) =>
-        KeyOrCredentialNeverBoth.Check((command.ClientAssertionType, command.ClientAssertion, KeyBoundHere: true))
-        && CredentialMatches(command, device)
+    private Result ByCredential(IssueDeviceTokenCommand command, Device device)
+    {
+        if (!KeyOrCredentialNeverBoth.Check((command.ClientAssertionType, command.ClientAssertion, KeyBoundHere: true)))
+        {
+            return Result.Failure(RefusedBy(KeyOrCredentialNeverBoth));
+        }
+
+        return CredentialMatches(command, device)
             ? Result.Success()
             : Result.Failure(CredentialInvalid);
+    }
 
     /// <summary>The credential, then the offered key, then an assertion that key
     /// signed; only then the binding.</summary>
@@ -172,7 +185,7 @@ public sealed partial class IssueDeviceTokenCommandHandler(
             // this credential is no longer good.
             if (!KeyOrCredentialNeverBoth.Check((null, null, await devices.BindKey(device.Id, key, cancellationToken))))
             {
-                return Result.Failure(CredentialInvalid);
+                return Result.Failure(RefusedBy(KeyOrCredentialNeverBoth));
             }
 
             LogKeyBound(log, device.Id.Value);

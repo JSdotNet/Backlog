@@ -4,6 +4,8 @@ using System.Text;
 using Backlog.Modules.Work.Tasks.DomainModels;
 using Backlog.SharedKernel.Changes;
 
+using JSdotNet.Domain.Rules;
+
 namespace Backlog.Modules.Work.Tasks.Services;
 
 /// <summary>
@@ -35,6 +37,19 @@ public static class OccurrenceSpawning
     /// successor's id cannot collide with a hash any other rule takes of the
     /// same id.</summary>
     private const string Namespace = "backlog:occurrence-successor:";
+
+    /// <summary>
+    /// Each occurrence of a repeating task gets at most one successor, whichever device spawns
+    /// it and however many ticks reach it (<c>.devbook/domain/work/domain.invariants.md#occurrence-spawning</c>,
+    /// local ADR 0079). Asked by <see cref="SpawnAsync"/> of the task this machine already holds
+    /// under the occurrence's <see cref="SuccessorId"/>, live or deleted: it allows a spawn only
+    /// when there is none.
+    /// </summary>
+    public static readonly Guard<TaskItem?> AnOccurrenceHasAtMostOneSuccessor =
+        Rule.Guard<TaskItem?>(
+            "work.occurrence-spawning.an-occurrence-has-at-most-one-successor",
+            existing => existing is null,
+            existing => $"The occurrence already has its successor {existing!.Id}.");
 
     /// <summary>
     /// The id of the occurrence that follows <paramref name="occurrenceId"/>. The
@@ -79,7 +94,7 @@ public static class OccurrenceSpawning
             .GetIncludingDeletedAsync(SuccessorId(completed.Id), cancellationToken)
             .ConfigureAwait(false);
 
-        if (existing is not null) return null;
+        if (AnOccurrenceHasAtMostOneSuccessor.Enforce(existing) is Failure) return null;
 
         var successor = RecurrencePolicy.NextOccurrence(completed, clock);
 

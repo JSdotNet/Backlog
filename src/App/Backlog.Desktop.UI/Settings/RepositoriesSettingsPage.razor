@@ -1162,7 +1162,7 @@
 
     private void Unarchive(GitHubRepositoryRef repository)
     {
-        var error = GitHub.Settings.SetRepositoryArchived(repository.FullName, archived: false);
+        var error = GitHub.Settings.SetRepositoryArchived(repository.FullName, archived: false).Refusal();
         if (error is not null)
         {
             _repoError = error;
@@ -1176,7 +1176,7 @@
     /// page's status line, as every other refused write on this page does.</summary>
     private bool Archive(GitHubRepositoryRef repository, string note)
     {
-        var error = GitHub.Settings.SetRepositoryArchived(repository.FullName, archived: true);
+        var error = GitHub.Settings.SetRepositoryArchived(repository.FullName, archived: true).Refusal();
         if (error is not null)
         {
             _repoError = error;
@@ -1369,7 +1369,7 @@
     /// button, the way every other choice on this screen works.
     /// </summary>
     private void ApplyRepositoryColour(GitHubRepositoryRef repository, int? colour) =>
-        _repoError = GitHub.Settings.SetRepositoryColour(repository.Alias, colour);
+        _repoError = GitHub.Settings.SetRepositoryColour(repository.Alias, colour).Refusal();
 
     /// <summary>What the reader is actually getting, said in words — because the
     /// swatches are the only thing on this screen that carries its meaning in colour,
@@ -1401,7 +1401,7 @@
         var before = GitHub.Settings.Current.Repositories.Select(r => r.FullName).ToList();
         var aliasesBefore = AliasesById();
 
-        var saveError = GitHub.Settings.SetRepositories(repositories);
+        var saveError = GitHub.Settings.SetRepositories(repositories).Refusal();
         if (saveError is not null) messages.Add(saveError);
         _repoError = messages.Count > 0 ? string.Join(" ", messages) : null;
         _draftRepos = RepositorySettingsText();
@@ -1528,7 +1528,7 @@
                 .Select(row => row.FullName)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            var error = GitHub.Settings.RenameRepository(repository.Alias, _renameDraft, out var rename);
+            var error = GitHub.Settings.RenameRepository(repository.Alias, _renameDraft, out var rename).Refusal();
             if (rename is null)
             {
                 _renameError = error;
@@ -1699,7 +1699,7 @@
 
     private void RemoveRepository(GitHubRepositoryRef repository)
     {
-        _repoError = GitHub.Settings.RemoveRepository(repository.Alias);
+        _repoError = GitHub.Settings.RemoveRepository(repository.Alias).Refusal();
         _draftRepos = RepositorySettingsText();
         SyncRepositoryDrafts();
     }
@@ -1707,7 +1707,7 @@
     private void ApplyCloneDirectory(string alias)
     {
         _draftCloneDirectories.TryGetValue(alias, out var value);
-        _repoError = GitHub.Settings.SetCloneDirectory(alias, value);
+        _repoError = GitHub.Settings.SetCloneDirectory(alias, value).Refusal();
         SyncRepositoryDrafts();
     }
 
@@ -1735,7 +1735,7 @@
         _draftPullRequestLabels.TryGetValue(alias, out var value);
         var labels = (value ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 
-        var error = GitHub.Settings.SetPullRequestLabels(alias, labels);
+        var error = GitHub.Settings.SetPullRequestLabels(alias, labels).Refusal();
         if (error is null)
         {
             _pullRequestLabelsErrors.Remove(alias);
@@ -1783,7 +1783,7 @@
         var error = GitHub.Settings.SetEvidenceSource(
             repo.Alias,
             string.Equals(evidenceRef, DevbookEvidence.DefaultRef, StringComparison.Ordinal) ? null : evidenceRef,
-            EvidencePrefixDraft(repo));
+            EvidencePrefixDraft(repo)).Refusal();
 
         if (error is null)
         {
@@ -1810,7 +1810,7 @@
     {
         _draftReviewFolders.TryGetValue(repo.Alias, out var value);
 
-        var error = GitHub.Settings.AddReviewFolder(repo.Alias, value);
+        var error = GitHub.Settings.AddReviewFolder(repo.Alias, value).Refusal();
         if (error is null)
         {
             _reviewFolderErrors.Remove(repo.Alias);
@@ -1825,7 +1825,7 @@
     private void RemoveReviewFolder(GitHubRepositoryRef repo, string folder)
     {
         _reviewFolderErrors.Remove(repo.Alias);
-        _repoError = GitHub.Settings.RemoveReviewFolder(repo.Alias, folder);
+        _repoError = GitHub.Settings.RemoveReviewFolder(repo.Alias, folder).Refusal();
     }
 
     private void OnReviewFolderKeyDown(KeyboardEventArgs e, GitHubRepositoryRef repo)
@@ -2058,7 +2058,7 @@
             if (result.Success && result.CloneDirectory is not null)
             {
                 // The alias the card answers to now: a rename may have moved it.
-                _repoError = GitHub.Settings.SetCloneDirectory(run.Alias, result.CloneDirectory);
+                _repoError = GitHub.Settings.SetCloneDirectory(run.Alias, result.CloneDirectory).Refusal();
             }
             else
             {
@@ -2088,7 +2088,7 @@
             repo.Alias,
             folder.Key,
             enabled,
-            DevbookPathDraft(repo, folder));
+            DevbookPathDraft(repo, folder)).Refusal();
         SyncRepositoryDrafts();
     }
 
@@ -2098,7 +2098,7 @@
             repo.Alias,
             folder.Key,
             folder.Enabled,
-            DevbookPathDraft(repo, folder));
+            DevbookPathDraft(repo, folder)).Refusal();
         SyncRepositoryDrafts();
     }
 
@@ -2183,7 +2183,7 @@
         var draft = RepositoryTokenDraft(repo);
         if (string.IsNullOrWhiteSpace(draft)) return;
 
-        _repoError = GitHub.Settings.SetRepositoryToken(repo.Alias, draft);
+        _repoError = GitHub.Settings.SetRepositoryToken(repo.Alias, draft).Refusal();
         _draftTokens[repo.Alias] = string.Empty;
         SyncRepositoryDrafts();
         await Screen.CheckConnectionAsync();
@@ -2191,7 +2191,7 @@
 
     private async Task ClearRepositoryTokenAsync(GitHubRepositoryRef repo)
     {
-        _repoError = GitHub.Settings.SetRepositoryToken(repo.Alias, null);
+        _repoError = GitHub.Settings.SetRepositoryToken(repo.Alias, null).Refusal();
         _draftTokens[repo.Alias] = string.Empty;
         SyncRepositoryDrafts();
         await Screen.CheckConnectionAsync();
@@ -2243,5 +2243,5 @@
     private void ApplyRepositoryAccount(GitHubRepositoryRef repository, string? login) =>
         _repoError = GitHub.Settings.SetRepositoryAccount(
             repository.Alias,
-            string.IsNullOrWhiteSpace(login) ? null : login);
+            string.IsNullOrWhiteSpace(login) ? null : login).Refusal();
 }

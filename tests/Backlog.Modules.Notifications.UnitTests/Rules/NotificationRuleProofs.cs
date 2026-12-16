@@ -26,7 +26,7 @@ public sealed class NotificationRuleProofs
 
         var result = Assert.IsType<Failure>(notification.Close(OtherDesktop, "Not needed", Now).Value).Error;
 
-        Assert.Equal("notification.not_owner", result.Code);
+        Refusal.Is(NotificationRuleIds.OnlyTheOwnerChangesIt, "notification.not_owner", result);
         Assert.Equal(NotificationState.Open, notification.State);
     }
 
@@ -35,7 +35,7 @@ public sealed class NotificationRuleProofs
     {
         var result = Refused(Question() with { Subject = null });
 
-        Assert.Equal("notification.question_incomplete", result.Code);
+        Refusal.Is(NotificationRuleIds.QuestionHasAnswerSpecAndSubject, "notification.question_incomplete", result);
     }
 
     [ProofFact("notifications.notification.question-has-answer-spec-and-subject")]
@@ -43,7 +43,7 @@ public sealed class NotificationRuleProofs
     {
         var result = Refused(Alert() with { Answer = YesNo() });
 
-        Assert.Equal("notification.alert_with_answer_spec", result.Code);
+        Refusal.Is(NotificationRuleIds.QuestionHasAnswerSpecAndSubject, "notification.alert_with_answer_spec", result);
     }
 
     [ProofFact("notifications.notification.kind-and-severity-are-known")]
@@ -51,7 +51,7 @@ public sealed class NotificationRuleProofs
     {
         var result = Refused(Alert() with { Kind = (NotificationKind)42 });
 
-        Assert.Equal("notification.unknown_kind", result.Code);
+        Refusal.Is(NotificationRuleIds.KindAndSeverityAreKnown, "notification.unknown_kind", result);
     }
 
     [ProofFact("notifications.notification.acknowledgement-settles-only-an-open-alert")]
@@ -61,7 +61,7 @@ public sealed class NotificationRuleProofs
 
         var result = Assert.IsType<Failure>(notification.Acknowledge(Owner, Now).Value).Error;
 
-        Assert.Equal("notification.wrong_kind", result.Code);
+        Refusal.Is(NotificationRuleIds.AcknowledgementSettlesOnlyAnOpenAlert, "notification.wrong_kind", result);
         Assert.Equal(NotificationState.Open, notification.State);
     }
 
@@ -73,7 +73,7 @@ public sealed class NotificationRuleProofs
 
         var result = Assert.IsType<Failure>(alert.Acknowledge(Owner, Now.AddMinutes(1)).Value).Error;
 
-        Assert.Equal("notification.already_settled", result.Code);
+        Refusal.Is(NotificationRuleIds.AcknowledgementSettlesOnlyAnOpenAlert, "notification.already_settled", result);
         Assert.Equal(NotificationState.Closed, alert.State);
         Assert.Equal(Now, alert.SettledAt);
     }
@@ -83,7 +83,7 @@ public sealed class NotificationRuleProofs
     {
         var result = Refused(Alert() with { Severity = (NotificationSeverity)42 });
 
-        Assert.Equal("notification.unknown_severity", result.Code);
+        Refusal.Is(NotificationRuleIds.KindAndSeverityAreKnown, "notification.unknown_severity", result);
     }
 
     [ProofFact("notifications.notification.state-moves-once-from-open")]
@@ -94,7 +94,7 @@ public sealed class NotificationRuleProofs
 
         var again = Assert.IsType<Failure>(notification.Close(Owner, "Again", Now.AddMinutes(1)).Value).Error;
 
-        Assert.Equal("notification.already_settled", again.Code);
+        Refusal.Is(NotificationRuleIds.StateMovesOnceFromOpen, "notification.already_settled", again);
         Assert.Equal("Done", notification.CloseReason);
         Assert.Equal(Now, notification.SettledAt);
     }
@@ -107,7 +107,7 @@ public sealed class NotificationRuleProofs
 
         var second = Assert.IsType<Failure>(notification.Accept(Reply(notification, choices: ["no"]), Owner, Now.AddMinutes(1)).Value).Error;
 
-        Assert.Equal("notification.already_answered", second.Code);
+        Refusal.Is(NotificationRuleIds.QuestionHasAtMostOneAnswer, "notification.already_answered", second);
         Assert.Equal(first, notification.Answer);
     }
 
@@ -116,7 +116,7 @@ public sealed class NotificationRuleProofs
     {
         var result = Refused(Alert() with { Title = new string('t', Notification.MaxTitleLength + 1) });
 
-        Assert.Equal("notification.content_too_long", result.Code);
+        Refusal.Is(NotificationRuleIds.ContentStaysWithinBounds, "notification.content_too_long", result);
     }
 
     [ProofFact("notifications.notification.origin-stays-within-bounds")]
@@ -124,7 +124,7 @@ public sealed class NotificationRuleProofs
     {
         var result = Refused(Question() with { Origin = new NotificationOrigin("Backlog", "Pairing\nsecond line") });
 
-        Assert.Equal("notification.origin_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.OriginStaysWithinBounds, "notification.origin_invalid", result);
     }
 
     [ProofFact("notifications.notification.only-an-alert-carries-actions")]
@@ -132,7 +132,7 @@ public sealed class NotificationRuleProofs
     {
         var result = Refused(Question() with { Actions = [new NotificationAction("Open run", "backlog://window/sessions?session=run-1")] });
 
-        Assert.Equal("notification.action_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.OnlyAnAlertCarriesActions, "notification.action_invalid", result);
     }
 
     [ProofFact("notifications.notification.at-most-six-screenshots")]
@@ -146,6 +146,6 @@ public sealed class NotificationRuleProofs
 
         var result = Refused(Question() with { Images = seven });
 
-        Assert.Equal("notification.image_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.AtMostSixScreenshots, "notification.image_invalid", result);
     }
 }

@@ -66,7 +66,7 @@ public sealed class DevbookFolderOpenServiceTests : IDisposable
         var reviewRoot = Path.Combine(repo, "defaults");
         Directory.CreateDirectory(Path.Combine(reviewRoot, "tech"));
         var settings = NewSettingsStore(repo);
-        Assert.Null(settings.AddReviewFolder("backlog", "defaults"));
+        Assert.IsType<Ok>(settings.AddReviewFolder("backlog", "defaults").Value);
         var launcher = new RecordingFolderEditorLauncher();
         var service = new DevbookFolderOpenService(new DevbookFolderSource(settings), launcher);
 

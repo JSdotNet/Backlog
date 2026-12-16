@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Work.Abstractions.Tasks;
@@ -49,11 +48,10 @@ public sealed record AgendaTime
                 nameof(durationMinutes), durationMinutes, "An agenda duration is a positive number of minutes.");
         }
 
-        var duration = new StrongBox<int?>(durationMinutes);
-        StartAloneIsThirtyMinutes.Apply(duration, 0, static (minutes, _) => minutes.Value ??= DefaultDurationMinutes);
+        var duration = StartAloneIsThirtyMinutes.Apply(durationMinutes, 0, static (minutes, _) => minutes ?? DefaultDurationMinutes);
 
         Start = new TimeOnly(start.Hour, start.Minute);
-        DurationMinutes = duration.Value ?? 0;
+        DurationMinutes = duration ?? 0;
     }
 
     /// <summary>The local time of day the block starts at, to the minute.</summary>

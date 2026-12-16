@@ -42,17 +42,17 @@ public sealed class AccountBindingTests : IDisposable
     public void Binding_survives_the_repository_list_being_retyped()
     {
         var store = Store();
-        Assert.Null(store.SetAccounts([Account("j-schepers_innobv"), Account("JSdotNet")]));
-        Assert.Null(store.SetRepositories([Repository("spec", "innovadis-dev", "spec-manager"), Repository("backlog", "JSdotNet", "Backlog")]));
-        Assert.Null(store.SetRepositoryAccount("spec", "j-schepers_innobv"));
-        Assert.Null(store.SetRepositoryAccount("backlog", "JSdotNet"));
+        Assert.IsType<Ok>(store.SetAccounts([Account("j-schepers_innobv"), Account("JSdotNet")]).Value);
+        Assert.IsType<Ok>(store.SetRepositories([Repository("spec", "innovadis-dev", "spec-manager"), Repository("backlog", "JSdotNet", "Backlog")]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryAccount("spec", "j-schepers_innobv").Value);
+        Assert.IsType<Ok>(store.SetRepositoryAccount("backlog", "JSdotNet").Value);
 
         // Exactly what Settings does when somebody retypes the text box — same
         // repositories, freshly parsed, no account anywhere in the text.
         var (repositories, errors) = GitHubSettings.ParseText(
             "spec = innovadis-dev/spec-manager\nbacklog = JSdotNet/Backlog");
         Assert.Empty(errors);
-        Assert.Null(store.SetRepositories(repositories));
+        Assert.IsType<Ok>(store.SetRepositories(repositories).Value);
 
         Assert.Equal("j-schepers_innobv", store.Current.Find("spec")!.Account);
         Assert.Equal("JSdotNet", store.Current.Find("backlog")!.Account);
@@ -71,13 +71,13 @@ public sealed class AccountBindingTests : IDisposable
     public void A_binding_survives_the_alias_being_renamed()
     {
         var store = Store();
-        Assert.Null(store.SetAccounts([Account("JSdotNet")]));
-        Assert.Null(store.SetRepositories([Repository("backlog", "JSdotNet", "Backlog")]));
-        Assert.Null(store.SetRepositoryAccount("backlog", "JSdotNet"));
+        Assert.IsType<Ok>(store.SetAccounts([Account("JSdotNet")]).Value);
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "JSdotNet", "Backlog")]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryAccount("backlog", "JSdotNet").Value);
 
         var (repositories, errors) = GitHubSettings.ParseText("bl = JSdotNet/Backlog");
         Assert.Empty(errors);
-        Assert.Null(store.SetRepositories(repositories));
+        Assert.IsType<Ok>(store.SetRepositories(repositories).Value);
 
         // The old alias no longer labels a row; it resolves through the move the
         // relabel recorded (local ADR 0060 §4) to the row it became.
@@ -92,16 +92,16 @@ public sealed class AccountBindingTests : IDisposable
     public void A_binding_and_the_accounts_survive_every_other_setting_being_changed()
     {
         var store = Store();
-        Assert.Null(store.SetAccounts([Account("JSdotNet", token: "ghp_account")]));
-        Assert.Null(store.SetRepositories([Repository("backlog", "JSdotNet", "Backlog")]));
-        Assert.Null(store.SetRepositoryAccount("backlog", "JSdotNet"));
+        Assert.IsType<Ok>(store.SetAccounts([Account("JSdotNet", token: "ghp_account")]).Value);
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "JSdotNet", "Backlog")]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryAccount("backlog", "JSdotNet").Value);
 
-        Assert.Null(store.SetRepositoryColour("backlog", 4));
-        Assert.Null(store.SetCloneDirectory("backlog", _temp.Combine("clone")));
-        Assert.Null(store.SetRepositoryToken("backlog", "ghp_repository"));
-        Assert.Null(store.SetApiEndpoint("https://ghe.example.internal/api/v3"));
-        Assert.Null(store.SetShowRepositoryColours(true));
-        Assert.Null(store.SetDevbookFolder("backlog", ".domain", enabled: false, path: null));
+        Assert.IsType<Ok>(store.SetRepositoryColour("backlog", 4).Value);
+        Assert.IsType<Ok>(store.SetCloneDirectory("backlog", _temp.Combine("clone")).Value);
+        Assert.IsType<Ok>(store.SetRepositoryToken("backlog", "ghp_repository").Value);
+        Assert.IsType<Ok>(store.SetApiEndpoint("https://ghe.example.internal/api/v3").Value);
+        Assert.IsType<Ok>(store.SetShowRepositoryColours(true).Value);
+        Assert.IsType<Ok>(store.SetDevbookFolder("backlog", ".domain", enabled: false, path: null).Value);
 
         var reopened = Store();
         Assert.Equal("JSdotNet", reopened.Current.Find("backlog")!.Account);
@@ -114,9 +114,9 @@ public sealed class AccountBindingTests : IDisposable
     public void The_binding_is_registry_data_and_the_credential_is_local()
     {
         var store = Store();
-        Assert.Null(store.SetAccounts([Account("JSdotNet", token: "ghp_account")]));
-        Assert.Null(store.SetRepositories([Repository("backlog", "JSdotNet", "Backlog")]));
-        Assert.Null(store.SetRepositoryAccount("backlog", "JSdotNet"));
+        Assert.IsType<Ok>(store.SetAccounts([Account("JSdotNet", token: "ghp_account")]).Value);
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "JSdotNet", "Backlog")]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryAccount("backlog", "JSdotNet").Value);
 
         // The binding travels: it is a statement about the workspace.
         var registry = File.ReadAllText(store.RegistryPath);
@@ -147,9 +147,9 @@ public sealed class AccountBindingTests : IDisposable
     public void An_account_token_never_reaches_the_shared_registry()
     {
         var store = Store();
-        Assert.Null(store.SetAccounts([Account("JSdotNet", token: "ghp_account")]));
-        Assert.Null(store.SetRepositories([Repository("backlog", "JSdotNet", "Backlog")]));
-        Assert.Null(store.SetRepositoryAccount("backlog", "JSdotNet"));
+        Assert.IsType<Ok>(store.SetAccounts([Account("JSdotNet", token: "ghp_account")]).Value);
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "JSdotNet", "Backlog")]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryAccount("backlog", "JSdotNet").Value);
 
         Assert.DoesNotContain("ghp_account", File.ReadAllText(store.RegistryPath), StringComparison.Ordinal);
 
@@ -175,18 +175,18 @@ public sealed class AccountBindingTests : IDisposable
     public void A_gh_backed_account_stores_no_token_at_all()
     {
         var store = Store();
-        Assert.Null(store.SetAccounts(
+        Assert.IsType<Ok>(store.SetAccounts(
         [
             new GitHubAccount("JSdotNet") { Credential = GitHubCredentialKind.GhCli, Token = "gho_from_the_cli" }
-        ]));
+        ]).Value);
 
         Assert.Null(Assert.Single(store.Current.Accounts).Token);
         Assert.DoesNotContain("gho_from_the_cli", File.ReadAllText(store.SettingsPath), StringComparison.Ordinal);
 
         // And switching an account back to the CLI forgets the token it used to
         // have, rather than leaving a secret behind that nothing will ever use.
-        Assert.Null(store.SetAccounts([Account("octocat", token: "ghp_pasted")]));
-        Assert.Null(store.SetAccountCredential("octocat", GitHubCredentialKind.GhCli, "gho_from_the_cli"));
+        Assert.IsType<Ok>(store.SetAccounts([Account("octocat", token: "ghp_pasted")]).Value);
+        Assert.IsType<Ok>(store.SetAccountCredential("octocat", GitHubCredentialKind.GhCli, "gho_from_the_cli").Value);
 
         Assert.Null(Assert.Single(store.Current.Accounts).Token);
         Assert.DoesNotContain("ghp_pasted", File.ReadAllText(store.SettingsPath), StringComparison.Ordinal);
@@ -205,8 +205,8 @@ public sealed class AccountBindingTests : IDisposable
     public void An_unbound_workspace_writes_no_account_key_at_all()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog", "JSdotNet", "Backlog")]));
-        Assert.Null(store.SetRepositoryColour("backlog", 3));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "JSdotNet", "Backlog")]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryColour("backlog", 3).Value);
 
         var registry = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(store.RegistryPath))!.AsObject();
         Assert.True(registry.Remove("updatedAt"));
@@ -256,9 +256,9 @@ public sealed class AccountBindingTests : IDisposable
     public void Reading_a_migrated_workspace_again_changes_neither_file()
     {
         var store = Store();
-        Assert.Null(store.SetAccounts([Account("JSdotNet", token: "ghp_account"), Account("octocat")]));
-        Assert.Null(store.SetRepositories([Repository("backlog", "JSdotNet", "Backlog")]));
-        Assert.Null(store.SetRepositoryAccount("backlog", "JSdotNet"));
+        Assert.IsType<Ok>(store.SetAccounts([Account("JSdotNet", token: "ghp_account"), Account("octocat")]).Value);
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "JSdotNet", "Backlog")]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryAccount("backlog", "JSdotNet").Value);
 
         var registry = File.ReadAllText(store.RegistryPath);
         var local = File.ReadAllText(store.SettingsPath);
@@ -278,11 +278,11 @@ public sealed class AccountBindingTests : IDisposable
     public void A_binding_can_be_cleared_back_to_the_default()
     {
         var store = Store();
-        Assert.Null(store.SetAccounts([Account("JSdotNet")]));
-        Assert.Null(store.SetRepositories([Repository("backlog", "JSdotNet", "Backlog")]));
-        Assert.Null(store.SetRepositoryAccount("backlog", "JSdotNet"));
+        Assert.IsType<Ok>(store.SetAccounts([Account("JSdotNet")]).Value);
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "JSdotNet", "Backlog")]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryAccount("backlog", "JSdotNet").Value);
 
-        Assert.Null(store.SetRepositoryAccount("backlog", null));
+        Assert.IsType<Ok>(store.SetRepositoryAccount("backlog", null).Value);
 
         Assert.Null(store.Current.Find("backlog")!.Account);
         Assert.DoesNotContain("\"account\"", File.ReadAllText(store.RegistryPath), StringComparison.Ordinal);
@@ -297,12 +297,12 @@ public sealed class AccountBindingTests : IDisposable
     public void Binding_to_a_login_that_names_no_account_is_refused()
     {
         var store = Store();
-        Assert.Null(store.SetAccounts([Account("JSdotNet")]));
-        Assert.Null(store.SetRepositories([Repository("backlog", "JSdotNet", "Backlog")]));
+        Assert.IsType<Ok>(store.SetAccounts([Account("JSdotNet")]).Value);
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "JSdotNet", "Backlog")]).Value);
 
         Assert.Equal(
             "'JSdotNett' is not a configured account.",
-            store.SetRepositoryAccount("backlog", "JSdotNett"));
+            Assert.IsType<Failure>(store.SetRepositoryAccount("backlog", "JSdotNett").Value).Error.Message);
 
         Assert.Null(store.Current.Find("backlog")!.Account);
     }
@@ -311,9 +311,9 @@ public sealed class AccountBindingTests : IDisposable
     public void Binding_a_repository_that_is_no_longer_configured_says_so()
     {
         var store = Store();
-        Assert.Null(store.SetAccounts([Account("JSdotNet")]));
+        Assert.IsType<Ok>(store.SetAccounts([Account("JSdotNet")]).Value);
 
-        Assert.Equal("That repository is no longer configured.", store.SetRepositoryAccount("backlog", "JSdotNet"));
+        Assert.Equal("That repository is no longer configured.", Assert.IsType<Failure>(store.SetRepositoryAccount("backlog", "JSdotNet").Value).Error.Message);
     }
 
     /// <summary>The binding is registry data, so it is refused while the registry
@@ -325,9 +325,9 @@ public sealed class AccountBindingTests : IDisposable
         WriteRegistryFile("{ this is not json");
 
         var store = Store();
-        Assert.Null(store.SetAccounts([Account("JSdotNet")]));
+        Assert.IsType<Ok>(store.SetAccounts([Account("JSdotNet")]).Value);
 
-        Assert.Equal(RegistryUnreadable, store.SetRepositoryAccount("backlog", "JSdotNet"));
+        Assert.Equal(RegistryUnreadable, Assert.IsType<Failure>(store.SetRepositoryAccount("backlog", "JSdotNet").Value).Error.Message);
 
         // Every repository correctly reads as unbound and falls back to the
         // default: degrade, do not fail.
@@ -349,11 +349,11 @@ public sealed class AccountBindingTests : IDisposable
     public void Removing_an_account_leaves_the_workspaces_bindings_alone()
     {
         var store = Store();
-        Assert.Null(store.SetAccounts([Account("JSdotNet", token: "ghp_account")]));
-        Assert.Null(store.SetRepositories([Repository("backlog", "JSdotNet", "Backlog")]));
-        Assert.Null(store.SetRepositoryAccount("backlog", "JSdotNet"));
+        Assert.IsType<Ok>(store.SetAccounts([Account("JSdotNet", token: "ghp_account")]).Value);
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "JSdotNet", "Backlog")]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryAccount("backlog", "JSdotNet").Value);
 
-        Assert.Null(store.RemoveAccount("jsdotnet"));
+        Assert.IsType<Ok>(store.RemoveAccount("jsdotnet").Value);
 
         Assert.Empty(store.Current.Accounts);
         Assert.Equal("JSdotNet", store.Current.Find("backlog")!.Account);
@@ -368,22 +368,22 @@ public sealed class AccountBindingTests : IDisposable
     {
         var store = Store();
 
-        Assert.Equal("'octocat' is not a configured account.", store.RemoveAccount("octocat"));
+        Assert.Equal("'octocat' is not a configured account.", Assert.IsType<Failure>(store.RemoveAccount("octocat").Value).Error.Message);
         Assert.Equal(
             "'octocat' is not a configured account.",
-            store.SetAccountCredential("octocat", GitHubCredentialKind.PersonalAccessToken, "ghp_x"));
+            Assert.IsType<Failure>(store.SetAccountCredential("octocat", GitHubCredentialKind.PersonalAccessToken, "ghp_x").Value).Error.Message);
     }
 
     [Fact]
     public void Accounts_are_stored_once_per_login_and_blank_logins_are_dropped()
     {
         var store = Store();
-        Assert.Null(store.SetAccounts(
+        Assert.IsType<Ok>(store.SetAccounts(
         [
             new GitHubAccount("  JSdotNet  "),
             new GitHubAccount("jsdotnet") { DisplayName = "the duplicate" },
             new GitHubAccount("   ")
-        ]));
+        ]).Value);
 
         var account = Assert.Single(store.Current.Accounts);
         Assert.Equal("JSdotNet", account.Login);
@@ -397,10 +397,10 @@ public sealed class AccountBindingTests : IDisposable
     public void A_binding_is_stored_with_the_accounts_own_spelling()
     {
         var store = Store();
-        Assert.Null(store.SetAccounts([Account("JSdotNet")]));
-        Assert.Null(store.SetRepositories([Repository("backlog", "JSdotNet", "Backlog")]));
+        Assert.IsType<Ok>(store.SetAccounts([Account("JSdotNet")]).Value);
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "JSdotNet", "Backlog")]).Value);
 
-        Assert.Null(store.SetRepositoryAccount("backlog", "JSDOTNET"));
+        Assert.IsType<Ok>(store.SetRepositoryAccount("backlog", "JSDOTNET").Value);
 
         Assert.Equal("JSdotNet", store.Current.Find("backlog")!.Account);
         Assert.Contains("\"account\": \"JSdotNet\"", File.ReadAllText(store.RegistryPath), StringComparison.Ordinal);
@@ -410,7 +410,7 @@ public sealed class AccountBindingTests : IDisposable
     public void An_accounts_credential_kind_round_trips_through_the_file()
     {
         var store = Store();
-        Assert.Null(store.SetAccounts([Account("JSdotNet"), Account("octocat", token: "ghp_octocat")]));
+        Assert.IsType<Ok>(store.SetAccounts([Account("JSdotNet"), Account("octocat", token: "ghp_octocat")]).Value);
 
         var reopened = Store();
 
@@ -432,10 +432,10 @@ public sealed class AccountBindingTests : IDisposable
     public void An_accounts_api_endpoint_is_stored_per_account_and_blank_follows_the_install()
     {
         var store = Store();
-        Assert.Null(store.SetAccounts([Account("JSdotNet"), Account("octocat")]));
+        Assert.IsType<Ok>(store.SetAccounts([Account("JSdotNet"), Account("octocat")]).Value);
 
-        Assert.Null(store.SetAccountApiEndpoint("octocat", " https://ghe.example.internal/api/v3/ "));
-        Assert.NotNull(store.SetAccountApiEndpoint("nobody", "https://ghe.example.internal/api/v3"));
+        Assert.IsType<Ok>(store.SetAccountApiEndpoint("octocat", " https://ghe.example.internal/api/v3/ ").Value);
+        Assert.IsType<Failure>(store.SetAccountApiEndpoint("nobody", "https://ghe.example.internal/api/v3").Value);
 
         var reopened = Store();
 
@@ -447,7 +447,7 @@ public sealed class AccountBindingTests : IDisposable
         // billing read for that login lands on that host.
         Assert.Equal("https://ghe.example.internal/api/v3", reopened.Current.AccountForPath("users/octocat/settings/billing").ApiEndpoint);
 
-        Assert.Null(store.SetAccountApiEndpoint("octocat", "   "));
+        Assert.IsType<Ok>(store.SetAccountApiEndpoint("octocat", "   ").Value);
         Assert.Null(Store().Current.Account("octocat")!.ApiEndpoint);
     }
 

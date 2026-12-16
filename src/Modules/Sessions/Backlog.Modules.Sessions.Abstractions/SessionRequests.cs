@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-
 using JSdotNet.Domain.Entities;
 using JSdotNet.Domain.Rules;
 
@@ -121,17 +119,11 @@ public sealed record SessionRequest(
 
     /// <summary>The state the request reads as at <paramref name="now"/>: a claim whose
     /// lease has ended reads as Requested.</summary>
-    public SessionRequestState StateAt(DateTimeOffset now)
-    {
-        var read = new StrongBox<SessionRequestState>(State);
-        ALapsedClaimReturnsTheRequestToRequested.Apply(read, (LeaseEndsAt, now), static (state, lease) =>
-        {
-            if (state.Value == SessionRequestState.Claimed && (lease.LeaseEndsAt is not { } end || end <= lease.now))
-                state.Value = SessionRequestState.Requested;
-        });
-
-        return read.Value;
-    }
+    public SessionRequestState StateAt(DateTimeOffset now) =>
+        ALapsedClaimReturnsTheRequestToRequested.Apply(State, (LeaseEndsAt, now), static (state, lease) =>
+            state == SessionRequestState.Claimed && (lease.LeaseEndsAt is not { } end || end <= lease.now)
+                ? SessionRequestState.Requested
+                : state);
 
     /// <summary>Whether the request is still waiting to be answered at
     /// <paramref name="now"/> — Requested, Claimed or Started — and so is the one a
@@ -490,14 +482,11 @@ public static class SessionRequests
         ArgumentNullException.ThrowIfNull(candidate);
         ArgumentNullException.ThrowIfNull(held);
 
-        var open = new StrongBox<SessionRequest?>();
-        OneOpenRequestPerEntryOrPlan.Apply(open, (candidate, held, now), static (found, ask) =>
-            found.Value = ask.held
+        return OneOpenRequestPerEntryOrPlan.Apply((SessionRequest?)null, (candidate, held, now), static (_, ask) =>
+            ask.held
                 .Where(request => request.IsOpenAt(ask.now) && request.HasSameTargetAs(ask.candidate))
                 .OrderBy(request => request.CreatedAt)
                 .FirstOrDefault());
-
-        return open.Value;
     }
 
     /// <summary>The Requested requests among <paramref name="held"/>, a lapsed claim

@@ -207,8 +207,8 @@ public sealed class GitHubCredentialResolverTests : IDisposable
         Assert.False(resolver.HasAnyCredential);
         Assert.Null(await resolver.ResolveAsync("repos/octo/demo/issues", TestContext.Current.CancellationToken));
 
-        Assert.Null(store.SetRepositories([new GitHubRepositoryRef("backlog", "octo", "demo")]));
-        Assert.Null(store.SetRepositoryToken("backlog", "ghp_added_after_construction"));
+        Assert.IsType<Ok>(store.SetRepositories([new GitHubRepositoryRef("backlog", "octo", "demo")]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryToken("backlog", "ghp_added_after_construction").Value);
 
         Assert.True(resolver.HasAnyCredential);
         Assert.Equal(
@@ -233,9 +233,9 @@ public sealed class GitHubCredentialResolverTests : IDisposable
     {
         var store = new GitHubSettingsStore(_temp.Combine("github.json"));
 
-        Assert.Null(store.SetAccounts([new GitHubAccount("j-schepers_innobv")]));
-        Assert.Null(store.SetRepositories([new GitHubRepositoryRef("spec", "innovadis-dev", "spec-manager")]));
-        Assert.Null(store.SetRepositoryAccount("spec", "j-schepers_innobv"));
+        Assert.IsType<Ok>(store.SetAccounts([new GitHubAccount("j-schepers_innobv")]).Value);
+        Assert.IsType<Ok>(store.SetRepositories([new GitHubRepositoryRef("spec", "innovadis-dev", "spec-manager")]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryAccount("spec", "j-schepers_innobv").Value);
 
         var accounts = new StubGhCliAccountSource { Tokens = { ["j-schepers_innobv"] = "gho_never_written_down" } };
         var resolver = new GitHubCredentialResolver(store, accounts);
@@ -246,7 +246,7 @@ public sealed class GitHubCredentialResolverTests : IDisposable
             (await resolver.ResolveAsync("repos/innovadis-dev/spec-manager/issues", TestContext.Current.CancellationToken))!.Token);
 
         // And a write after it does not put it anywhere.
-        Assert.Null(store.SetShowRepositoryColours(true));
+        Assert.IsType<Ok>(store.SetShowRepositoryColours(true).Value);
 
         Assert.DoesNotContain("gho_never_written_down", File.ReadAllText(store.SettingsPath), StringComparison.Ordinal);
         Assert.DoesNotContain("gho_never_written_down", File.ReadAllText(store.RegistryPath), StringComparison.Ordinal);

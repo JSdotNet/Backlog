@@ -154,8 +154,14 @@ public sealed class NotificationReplication : INotificationReplication
         return closed is Failure ? OwnedElsewhereOutcome.NotClosed : OwnedElsewhereOutcome.Closed;
     }
 
-    private static NotificationReplyResult Refused(Error error) =>
-        NotificationReplyResult.Refused(new NotificationReplyRefusal(NotificationPayloads.ReasonFor(error.Code), error.Code, error.Message));
+    /// <summary>A refusal as the replica carries it to the phone and the extension: under the code
+    /// the owner has always published (<see cref="NotificationsPublishedCodes"/>), never the id of
+    /// the rule that made it.</summary>
+    private static NotificationReplyResult Refused(Error error)
+    {
+        var code = NotificationsPublishedCodes.For(error);
+        return NotificationReplyResult.Refused(new NotificationReplyRefusal(NotificationPayloads.ReasonFor(code), code, error.Message));
+    }
 
     /// <summary>One snapshot, handed to the exchange: its wire form and its screenshots are
     /// written and read here.</summary>

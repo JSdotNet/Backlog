@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Backlog.Infrastructure.Claude.Transcripts;
 using Backlog.Modules.Sessions.Abstractions;
@@ -167,14 +166,13 @@ internal sealed class ClaudeSessionReader
         // and the desktop app keeps sessions there for weeks after they stop being among
         // the newest hundred. They are read beside the cap rather than inside it, so the
         // room is computed over the rest and the newest hundred stay the newest hundred.
-        var open = new StrongBox<List<FileInfo>>([]);
+        List<FileInfo> exempt = [];
         if (query.IsNewest)
         {
-            AnOpenSessionIsNeverDroppedByTheSessionLimit.Apply(open, (history, desktop), static (exempt, read) =>
-                exempt.Value = [.. read.history.Where(transcript => read.desktop.IsOpen(Path.GetFileNameWithoutExtension(transcript.Name)))]);
+            exempt = AnOpenSessionIsNeverDroppedByTheSessionLimit.Apply(exempt, (history, desktop), static (_, read) =>
+                [.. read.history.Where(transcript => read.desktop.IsOpen(Path.GetFileNameWithoutExtension(transcript.Name)))]);
         }
 
-        var exempt = open.Value!;
         var capped = history.Except(exempt).OrderByDescending(file => file.LastWriteTimeUtc).ToList();
         var room = query.CapOf(Math.Max(0, AgentSessionLimits.PerAgent - live.Count)) ?? capped.Count;
 
@@ -378,10 +376,7 @@ internal sealed class ClaudeSessionReader
     private static AgentSession Latest(IEnumerable<AgentSession> duplicates)
     {
         var claims = duplicates.ToList();
-        var latest = new StrongBox<AgentSession>(claims[0]);
-        TheLatestRecordDescribesTheSession.Apply(latest, claims, static (speaks, all) => speaks.Value = all.MaxBy(session => session.LastActivityAt)!);
-
-        return latest.Value!;
+        return TheLatestRecordDescribesTheSession.Apply(claims[0], claims, static (_, all) => all.MaxBy(session => session.LastActivityAt)!);
     }
 
     /// <summary>

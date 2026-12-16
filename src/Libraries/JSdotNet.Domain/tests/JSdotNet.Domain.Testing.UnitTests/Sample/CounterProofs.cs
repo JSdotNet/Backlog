@@ -37,6 +37,16 @@ public class CounterProofs
         Assert.Equal(Today, counter.StartedOn);
     }
 
+    [ProofFact("sample.counter.note-is-trimmed")]
+    public void Should_TrimTheNote_When_ItIsSet()
+    {
+        var counter = Counter.Create("Main");
+
+        counter.SetNote("  draft ");
+
+        Assert.Equal("draft", counter.Note);
+    }
+
     [ProofFact("sample.counter.name-is-set")]
     public void Should_KeepTheName_When_TheNewNameIsBlank()
     {

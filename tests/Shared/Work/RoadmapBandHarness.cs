@@ -239,7 +239,7 @@ public abstract class RoadmapBandHarness : IDisposable
     {
         var (repositories, errors) = GitHubSettings.ParseText(string.Join('\n', lines));
         Assert.Empty(errors);
-        Assert.Null(RepositorySettings.SetRepositories(repositories));
+        Assert.IsType<Ok>(RepositorySettings.SetRepositories(repositories).Value);
     }
 
     public void Dispose()

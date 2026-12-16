@@ -71,7 +71,7 @@ public sealed class NeedsYouTools(INotificationCentre? centre = null)
             .AnswerAsync(notificationId, choiceIds ?? [], text, note, cancellationToken)
             .ConfigureAwait(false);
 
-        var answer = answered.ValueOrThrow();
+        var answer = answered.Published().ValueOrThrow();
 
         return new NeedsYouAnswerPayload(answer.NotificationId, answer.ChoiceIds, answer.Text, answer.Note, answer.AnsweredAt);
     }

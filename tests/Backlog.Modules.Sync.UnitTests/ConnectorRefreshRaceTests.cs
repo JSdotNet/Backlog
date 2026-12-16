@@ -26,7 +26,7 @@ public sealed class ConnectorRefreshRaceTests
         var first = Assert.IsType<Ok<ConnectorTokenResponse>>((await connector.Exchanged(secret)).Value).Value;
         var refresh = Assert.IsType<Failure>((await connector.Refresh.Handle(Refreshing(secret, first.RefreshToken), Cancellation)).Value).Error;
 
-        Assert.Equal(OAuthErrors.InvalidGrant, refresh.Code);
+        Assert.Equal(ConnectorRefreshToken.SpentTokenRevokesFamily.Id, refresh.Code);
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public sealed class ConnectorRefreshRaceTests
 
         var refresh = Assert.IsType<Failure>((await connector.Refresh.Handle(Refreshing(secret, first.RefreshToken), Cancellation)).Value).Error;
 
-        Assert.Equal(OAuthErrors.InvalidGrant, refresh.Code);
+        Assert.Equal(ConnectorRefreshToken.SpentTokenRevokesFamily.Id, refresh.Code);
         Assert.Single(connector.Tokens.Issued);
     }
 
@@ -75,7 +75,7 @@ public sealed class ConnectorRefreshRaceTests
         var refresh = Assert.IsType<Failure>((await connector.Refresh.Handle(Refreshing(secret, first.RefreshToken), Cancellation)).Value).Error;
         var client = await connector.Clients.Find(ConnectorSettings.DefaultClientId, Cancellation);
 
-        Assert.Equal(OAuthErrors.InvalidGrant, refresh.Code);
+        Assert.Equal(ConnectorRefreshToken.SpentTokenRevokesFamily.Id, refresh.Code);
         Assert.Single(connector.Tokens.Issued);
         Assert.Equal(stampedAt, client!.LastUsedAt);
     }

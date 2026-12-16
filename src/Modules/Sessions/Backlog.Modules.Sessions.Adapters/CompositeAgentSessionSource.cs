@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 
 using Backlog.Modules.Sessions.Abstractions;
 
@@ -137,23 +136,21 @@ internal sealed class CompositeAgentSessionSource : IAgentSessionSource
             }
         }
 
-        var once = new StrongBox<List<AgentSession>>(sessions);
-        ASessionAppearsOnce.Apply(once, sessions, static (answers, all) =>
+        var once = ASessionAppearsOnce.Apply(sessions, sessions, static (_, all) =>
         {
             var best = all
                 .GroupBy(session => (session.Kind, session.Id))
                 .ToDictionary(group => group.Key, group => group.Min(session => Precedence(session.Origin)));
 
-            answers.Value = [.. all.Where(session => Precedence(session.Origin) == best[(session.Kind, session.Id)])];
+            return [.. all.Where(session => Precedence(session.Origin) == best[(session.Kind, session.Id)])];
         });
 
-        var answered = once.Value!.Select(LocalFactsOnly).ToList();
+        var answered = once.Select(LocalFactsOnly).ToList();
 
         // Sessions, not answers: the answers the collapse dropped leave the count too.
-        var counted = new StrongBox<int>(discovered);
-        DuplicatesCollapseBeforeCounting.Apply(counted, sessions.Count - answered.Count, static (count, dropped) => count.Value -= dropped);
+        var counted = DuplicatesCollapseBeforeCounting.Apply(discovered, sessions.Count - answered.Count, static (count, dropped) => count - dropped);
 
-        return new AgentSessionCatalog(answered, unreadable, counted.Value) { OpenBeyondCap = openBeyondCap };
+        return new AgentSessionCatalog(answered, unreadable, counted) { OpenBeyondCap = openBeyondCap };
     }
 
     /// <summary>
@@ -169,20 +166,17 @@ internal sealed class CompositeAgentSessionSource : IAgentSessionSource
     /// </summary>
     private static AgentSession LocalFactsOnly(AgentSession session)
     {
-        var answered = new StrongBox<AgentSession>(session);
-        TheDesktopRecordsFactsNeverTravel.Apply(answered, session, static (answer, read) =>
+        return TheDesktopRecordsFactsNeverTravel.Apply(session, session, static (answer, read) =>
         {
             if (read.Origin is AgentSessionOrigin.Local
                 || (read.Archived is null && read.ScheduledTask is null && read.DesktopTitle is null && read.DesktopSessionId is null
                     && read.ParentDesktopTitle is null && read.Herdr is null))
             {
-                return;
+                return answer;
             }
 
-            answer.Value = read with { Archived = null, ScheduledTask = null, DesktopTitle = null, DesktopSessionId = null, ParentDesktopTitle = null, Herdr = null };
+            return read with { Archived = null, ScheduledTask = null, DesktopTitle = null, DesktopSessionId = null, ParentDesktopTitle = null, Herdr = null };
         });
-
-        return answered.Value!;
     }
 
     /// <summary>Which answer for one session wins: the files read now, then this

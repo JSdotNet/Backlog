@@ -89,6 +89,22 @@ public sealed class DeviceKeyEndpointTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, signed.StatusCode);
     }
 
+    /// <summary>A device on a credential is taken on the credential alone (the
+    /// <c>sync.device.key-or-credential-never-both</c> rule): an assertion beside the right
+    /// credential is answered exactly as a wrong credential is.</summary>
+    [Fact]
+    public async Task A_credential_with_an_assertion_beside_it_is_unauthorized()
+    {
+        var client = _service.CreateClient();
+        var device = await client.RegisterDevice("Study desktop");
+
+        await AssertUnauthorized(await RequestToken(client, new DeviceTokenRequest(
+            device.DeviceId,
+            device.Credential,
+            SyncAssertion.ClientAssertionType,
+            _key.Assertion(device.DeviceId, DateTimeOffset.UtcNow))));
+    }
+
     /// <summary>A key offered without an assertion it signed proves only the
     /// credential, which is not enough to bind it.</summary>
     [Fact]
@@ -191,5 +207,9 @@ public sealed class DeviceKeyEndpointTests : IDisposable
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<ProblemBody>(Cancellation);
         Assert.EndsWith(SyncErrorCodes.DeviceCredentialInvalid, problem?.Type);
+
+        // Every refusal reads the same, whichever check or rule made it.
+        Assert.Equal(SyncErrorCodes.DeviceCredentialInvalid, problem?.Code);
+        Assert.Equal("That device id and credential do not match a registered device.", problem?.Detail);
     }
 }
