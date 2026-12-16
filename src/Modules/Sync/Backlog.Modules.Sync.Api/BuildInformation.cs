@@ -4,16 +4,9 @@ namespace Backlog.Modules.Sync.Api;
 
 /// <summary>
 /// Which build of the service is running, read once off the entry assembly.
-///
-/// <para>The SDK writes <c>&lt;version&gt;+&lt;sha&gt;</c> into
-/// <see cref="AssemblyInformationalVersionAttribute"/> whenever it builds from a
-/// git checkout — the source-control targets it ships resolve <c>HEAD</c> into
-/// <c>SourceRevisionId</c> and the assembly-info target appends it — so the
-/// container <c>azd deploy</c> publishes carries the commit it was cut from
-/// without a build step of its own. A build with no checkout behind it carries
-/// the bare version, and then the commit is empty rather than invented: a
-/// machine deciding whether a deploy is due compares this against the
-/// repository, and a made-up value could compare equal.</para>
+/// <para>The commit is the <c>&lt;sha&gt;</c> of the <c>&lt;version&gt;+&lt;sha&gt;</c> the SDK writes into
+/// <see cref="AssemblyInformationalVersionAttribute"/> when it builds from a git checkout. Without one
+/// the commit is empty rather than invented: a made-up value could compare equal to the repository.</para>
 /// </summary>
 internal static class BuildInformation
 {

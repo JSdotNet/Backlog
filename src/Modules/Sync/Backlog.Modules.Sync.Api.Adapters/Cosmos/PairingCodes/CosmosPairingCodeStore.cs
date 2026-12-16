@@ -9,25 +9,18 @@ using Microsoft.Extensions.Options;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.PairingCodes;
 
 /// <summary>
-/// The pairing-code store, in Cosmos DB (.devbook/arc42/adr/0005 §Identity).
+/// The pairing-code store, in Cosmos DB (local ADR 0005 §Identity).
 /// <para>
-/// One container, partitioned on the code hash, every operation a point
-/// operation on one document. What this adapter owes the handler above it is
-/// one guarantee the in-memory store states in its own terms: <see cref="TryBurn"/>
-/// answers true to exactly one caller per code. Here that is an etag
-/// precondition on the replace that marks the code redeemed — the store's own
-/// compare-and-swap, and the only mechanism that holds across two instances of
-/// the service, which a Container App scaling from zero to one and back can
-/// briefly have.
+/// Partitioned on the code hash, every operation a point operation. <see cref="TryBurn"/> answers
+/// true to exactly one caller per code: an etag precondition on the replace that marks it redeemed,
+/// the only mechanism that holds across two instances of the service.
 /// </para>
 /// <para>
-/// Short-lived storage, and the reason there is a <c>ttl</c> on every
-/// document: a code lives ten minutes and is read at most a handful of times,
-/// so once Cosmos has reaped it nothing here ever needs it back. The port says
-/// as much, and the handler's own expiry check is what actually turns a stale
-/// code away — the TTL is housekeeping, not enforcement.
+/// Every document carries a <c>ttl</c>, but the handler's expiry check is what turns a stale code
+/// away; the TTL is housekeeping, not enforcement.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-a-pairing-code-pairs-one-device</remarks>
 internal sealed class CosmosPairingCodeStore : IPairingCodeStore
 {
     private const string UnavailableMessage = "The pairing-code store is not available yet. Try again shortly.";

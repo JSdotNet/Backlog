@@ -32,64 +32,27 @@ public sealed record CaptureInboxItemCommand(
 public sealed record CaptureOutcome(InboxItem Item, bool Created);
 
 /// <summary>
-/// Writes the capture as a task-shaped document with its own kind token, so
-/// the desktop pulls it through the same feed as everything else and no second
-/// sync path exists for captures.
+/// Writes the capture as a task-shaped document of the <see cref="CaptureType"/>
+/// kind, so the desktop pulls it through the task feed. Its three wire tokens are
+/// duplicated literals, never a reference to the task domain (local ADR 0009 §The document).
 /// <para>
-/// The three tokens below are wire spellings duplicated here as constants
-/// rather than referenced. The Sync module has no reference to
-/// Backlog.Modules.Work.Tasks and must not grow one: the replica is a relay between
-/// devices, and a service that imported the task domain to name a status would
-/// have to be redeployed whenever that domain gained one. What the two sides
-/// share is three literals, and a device that reads this document parses them
-/// with its own vocabulary.
+/// A client id already stored under this owner as a capture is answered as it
+/// stands and nothing is written; as anything else it is a conflict.
+/// Rule: .devbook/domain/inbox/domain.invariants.md#invariant-a-resent-capture-is-the-same-capture
 /// </para>
 /// <para>
-/// <see cref="CaptureType"/> is the one of the three that is <em>not</em> a
-/// task-vocabulary word, and that is the design. It is the document kind the
-/// replica's inbox predicate filters on, and the desktop's inbox intake takes
-/// a document carrying it before the task merge ever sees it. A desktop build
-/// that does not know the inbox has no member for it either, so it skips the
-/// document as unreadable and leaves it on the replica — which is exactly what
-/// keeps a capture out of that build's task table. The desktop's <em>tasks</em>
-/// carry the inbox item's id in <c>SourceInboxId</c> once routed, so that field
-/// stopped being able to mean "this is a capture"; the type token is what does.
+/// The person travels as the one <c>@name</c> tag.
+/// Rule: .devbook/domain/inbox/domain.invariants.md#invariant-the-captures-person-travels-as-its-one-name-tag
 /// </para>
 /// <para>
-/// <b>A client id makes the write idempotent.</b> A phone that timed out
-/// waiting for its 201 cannot tell a capture that was never stored from one
-/// whose answer was lost, so it sends the same id again. Found under this
-/// owner as a capture — live, or already acknowledged — it is answered as it
-/// stands and nothing is written: re-upserting would restamp it, and a
-/// restamped tombstone is a withdrawn capture brought back. Found as anything
-/// else it is a conflict, because that id already names one of this owner's
-/// tasks and a capture written over it would replace the task on every device.
-/// Another owner's document under the same id is invisible here — the lookup
-/// starts from the owner — and the partitions keep the two apart.
+/// Every attachment named must already be stored with the size and digest
+/// claimed, or the whole capture is refused naming the ids; the document carries
+/// metadata only.
+/// Rule: .devbook/domain/capture/domain.invariants.md#invariant-attachments-named-are-already-stored
 /// </para>
 /// <para>
-/// <b>The person travels among the tags as <c>@name</c>.</b> The task shape
-/// has no field for a person, and the Sync module adds none: the desktop's
-/// intake reads the one tag carrying the sigil as the capture's person and the
-/// rest as its tags. The endpoint refuses a tag that reads as a person, so the
-/// sigil on the document is only ever this one.
-/// </para>
-/// <para>
-/// <b>Every attachment it names must already be stored</b> (local ADR 0014): a
-/// client uploads the files first and posts the capture after. Each is looked up
-/// under this owner and must match the size and digest the capture claims;
-/// otherwise the whole capture is refused, naming the ids, and nothing is
-/// written. So a capture on the replica never names a blob that is not there.
-/// What the document carries is the metadata as the capture sent it — the name
-/// is the capture's to give — and never a byte of the file.
-/// </para>
-/// <para>
-/// <b>The device's time is the capture's time.</b> A capture that says when it
-/// was made carries that as the document's creation stamp, which is what the
-/// inbox list and the desktop's intake read as when it was captured; one that
-/// does not is stamped on arrival. The change stamp is always the service's
-/// own: it orders writes on the replica, and a phone's clock has no say in
-/// that.
+/// A capture's <c>CapturedAt</c> becomes the document's creation stamp; without
+/// one it is stamped on arrival. The change stamp is always the service's clock.
 /// </para>
 /// </summary>
 public sealed class CaptureInboxItemCommandHandler(ITaskReplica replica, IAttachmentStore attachments, TimeProvider clock)

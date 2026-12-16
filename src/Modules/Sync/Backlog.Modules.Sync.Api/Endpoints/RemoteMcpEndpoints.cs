@@ -11,11 +11,9 @@ namespace Backlog.Modules.Sync.Api.Endpoints;
 /// The remote MCP endpoint (local ADR 0058 §8): <c>/mcp</c> over the streamable HTTP transport,
 /// stateless so any instance answers any call, and its RFC 9728 protected-resource metadata.
 /// <para>
-/// One tool group is served, <c>inbox:capture</c>, and the whole endpoint stands behind its
-/// policy: a token without the scope is refused before any MCP message is read. The tool
-/// list is <see cref="RemoteInboxTools"/> and nothing else — the desktop's tool classes are
-/// never registered here, so <c>work:admin</c> and <c>devbook:decide</c> cannot arrive by a
-/// registration that read a shared table.
+/// The whole endpoint stands behind the <c>inbox:capture</c> policy, and its tools are
+/// <see cref="RemoteInboxTools"/> alone — never the desktop's tool classes — so no other scope's
+/// tool can arrive through a shared registration.
 /// </para>
 /// </summary>
 internal static class RemoteMcpEndpoints

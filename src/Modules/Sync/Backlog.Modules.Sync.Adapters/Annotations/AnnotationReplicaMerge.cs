@@ -10,14 +10,12 @@ public sealed record AnnotationMergeOutcome(int Applied);
 /// Reconciles a page of the owner's annotation feed with this device's own
 /// store, on <see cref="TaskFeedMerge"/>'s terms over the annotation shape.
 /// <para>
-/// Within a page, the later of two records for one annotation is decided by
-/// the replica's stamp, then the writing device's <c>UpdatedAt</c>, then the
-/// device id — so two devices never flap. Against the local copy, Devbook
-/// decides, behind <see cref="IAnnotationReplication"/> (local ADR 0074 §3):
-/// an arriving version wins only when it is a later version, the rule the
-/// replica applies to a push.
+/// Within a page, the later of two records for one annotation is decided by the replica's
+/// stamp, then the writing device's <c>UpdatedAt</c>, then the device id, so two devices never
+/// flap. Against the local copy, Devbook decides behind <see cref="IAnnotationReplication"/>.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-the-later-stamp-wins-and-a-tombstone-wins-a-tie; local ADR 0074 §3</remarks>
 public sealed class AnnotationReplicaMerge
 {
     private readonly IAnnotationReplication _replication;

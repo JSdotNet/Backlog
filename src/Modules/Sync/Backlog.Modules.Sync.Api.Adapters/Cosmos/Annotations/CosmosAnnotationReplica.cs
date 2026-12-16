@@ -13,16 +13,12 @@ using Microsoft.Extensions.Options;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Annotations;
 
 /// <summary>
-/// The Devbook annotation replica, in Cosmos DB — the third replica container
-/// beside <c>tasks</c> and <c>sessions</c>.
+/// The Devbook annotation replica, in Cosmos DB (local ADR 0011): a relay of whole documents;
+/// nothing here reads an annotation's fields.
 /// <para>
-/// <see cref="Tasks.CosmosTaskReplica"/>'s change-feed arrangement, kept as a
-/// copy rather than shared through a base type, the way the session replica
-/// already is: one container partitioned on <c>/ownerId</c>, whole documents in
-/// and whole documents out, the container resolved lazily so the service starts
-/// before the emulator answers, and the stream iterator's 304 as the only
-/// signal that a feed is drained. Nothing here reads an annotation's fields;
-/// the desktop's own store is the system of record and this is a relay.
+/// <see cref="Tasks.CosmosTaskReplica"/>'s change-feed arrangement, kept as a copy rather than a
+/// shared base type: the container resolved lazily so the service starts before the emulator
+/// answers, and the stream iterator's 304 the only signal that a feed is drained.
 /// </para>
 /// </summary>
 internal sealed partial class CosmosAnnotationReplica :IAnnotationReplica
@@ -84,24 +80,16 @@ internal sealed partial class CosmosAnnotationReplica :IAnnotationReplica
     private const int WriteAttempts = 3;
 
     /// <summary>
-    /// Writes one change unless the document held is already at least that
-    /// version, and says whether it did.
+    /// Writes one change unless the document held is already at least that version, and says
+    /// whether it did.
     /// <para>
-    /// Read, compare, then write against the etag the read returned — never a
-    /// blind upsert. A blind upsert let a device's echo of a version it had
-    /// pulled overwrite the tombstone or the edit another device had pushed
-    /// since; <see cref="AnnotationChangePrecedence"/> carries that story and
-    /// the rule. The etag closes the gap between the read and the write: a
-    /// version that landed in between fails the precondition, and the document
-    /// is read again and compared again rather than either copy winning by
-    /// timing. A document that is not there yet is created rather than
-    /// upserted for the same reason — a create that finds one is the same
-    /// race, and is retried the same way.
+    /// Read, compare, then write or create against the read's etag, never a blind upsert, so an echo
+    /// cannot overwrite a later edit or tombstone; a lost precondition reads and compares again.
+    /// Rule: .devbook/domain/sync/domain.invariants.md#invariant-the-later-stamp-wins-and-a-tombstone-wins-a-tie
     /// </para>
     /// <para>
-    /// A document this service cannot read back — no payload, an id that is not
-    /// a GUID — is written over: it is not one this service wrote, and holding
-    /// a push back for it would leave that id stuck for ever.
+    /// A document this service cannot read back — no payload, an id that is not a GUID — is written
+    /// over: it is not one this service wrote, and holding a push back for it would leave that id stuck.
     /// </para>
     /// </summary>
     private async Task<bool> WriteIfLaterAsync(
@@ -284,7 +272,7 @@ internal sealed partial class CosmosAnnotationReplica :IAnnotationReplica
             !drained);
     }
 
-    /// <summary>The page handed back when a feed range answered with somebody
+    /// <summary>The page returned when a feed range answered with somebody
     /// else's documents: nothing, and no continuation, so the next pull starts
     /// from the beginning rather than being pinned to a range it can never
     /// read.</summary>

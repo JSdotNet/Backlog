@@ -14,14 +14,12 @@ using Microsoft.Net.Http.Headers;
 namespace Backlog.Modules.Sync.Api.Endpoints;
 
 /// <summary>
-/// The remote connector's OAuth 2.1 authorization server (local ADR 0058 §8): RFC 8414
-/// metadata, the authorize endpoint, the consent page and the token endpoint, all at the root
-/// and all anonymous — the owner's GitHub sign-in, the consent ticket and the client secret
-/// are what authorize each step.
+/// The remote connector's OAuth 2.1 authorization server (local ADR 0058 §8): RFC 8414 metadata,
+/// the authorize endpoint, the consent page and the token endpoint, all at the root and anonymous —
+/// the owner's GitHub sign-in, the consent ticket and the client secret authorize each step.
 /// <para>
-/// These are protocol endpoints, so a failure is answered in RFC 6749's shape —
-/// <c>{error, error_description}</c> (§5.2) or an error on the redirect (§4.1.2.1) — rather
-/// than as RFC 7807 problem details, which a connector client would not read.
+/// A failure is answered in RFC 6749's shape (§5.2, or on the redirect, §4.1.2.1), not as RFC 7807
+/// problem details, which a connector client would not read.
 /// </para>
 /// </summary>
 internal static class AuthorizationServerEndpoints

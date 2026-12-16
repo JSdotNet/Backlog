@@ -5,11 +5,9 @@ namespace Backlog.Modules.Sync.DomainModels;
 
 /// <summary>
 /// The one statically registered OAuth client of the remote connector (local ADR 0058 §8):
-/// claude.ai's custom connector. Its secret is minted by the service and kept only as a
-/// hash. <see cref="Generation"/> moves on every create and every revoke, and every code and
-/// refresh token carries the generation it was issued under, so a revoke kills all of them
-/// without a query.
+/// claude.ai's custom connector. Its secret is kept only as a hash.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sync/domain.md#connector-client</remarks>
 /// <param name="ClientId">The client id the person enters in claude.ai.</param>
 /// <param name="SecretHash">SHA-256 of the client secret, hex; null when there is none.</param>
 /// <param name="CreatedAt">When the current secret was made.</param>

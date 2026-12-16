@@ -8,22 +8,15 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// The Windows device key (local ADR 0058 §2): a persisted, user-scoped CNG
-/// ECDSA P-256 key that cannot be exported.
+/// The Windows device key: a persisted, user-scoped CNG ECDSA P-256 key that cannot be
+/// exported, in the TPM's Platform Crypto Provider, else in the Software Key Storage Provider,
+/// reported as <see cref="DeviceKeyProtection.Software"/> and logged as a warning.
 /// <para>
-/// The TPM comes first, through the Platform Crypto Provider, where the private key
-/// never exists outside the chip and a copy of the profile cannot sign. A machine
-/// with no usable TPM gets the same key in the Software Key Storage Provider instead,
-/// still non-exportable and sealed to the user, and the store reports
-/// <see cref="DeviceKeyProtection.Software"/> so Settings can say so. Opening looks in
-/// the same order, so a key created once is the key found on every later start.
-/// </para>
-/// <para>
-/// A failure is not remembered: only an opened key is kept, so a TPM that refused once
-/// is asked again on the next call. A key kept in software is logged as a warning,
-/// with the reason, when it is opened or made.
+/// Opening looks in the same order, so a key created once is found on every later start. Only
+/// an opened key is kept, so a TPM that refused once is asked again on the next call.
 /// </para>
 /// </summary>
+/// <remarks>Decision: local ADR 0058 §2</remarks>
 [SupportedOSPlatform("windows")]
 public sealed partial class CngDeviceKeyStore : IDeviceKeyStore, IDisposable
 {
@@ -105,17 +98,15 @@ public sealed partial class CngDeviceKeyStore : IDeviceKeyStore, IDisposable
     }
 
     /// <summary>
-    /// The key where it is, else a new one. A key that exists and fails to open is
-    /// thrown, never replaced: a TPM key that failed once — lockout, a busy device —
-    /// would otherwise be shadowed for good by a software key under its name, and the
-    /// device bound to it would be refused. Software is used only when the Platform
-    /// Crypto Provider is genuinely not there (<see cref="CngKeyFailures"/>).
+    /// The key where it is, else a new one. A key that exists and fails to open is thrown,
+    /// never replaced, so a TPM key that failed once is not shadowed by a software key under its
+    /// name; software is used only when the Platform Crypto Provider is not there (<see cref="CngKeyFailures"/>).
     /// <para>
-    /// A TPM that cannot even be asked whether it holds the key still lets a key already
-    /// in software be found — that key is the device's, and opening it shadows nothing —
-    /// but no key is made then: the key may well be in the TPM, so its failure is thrown.
+    /// A TPM that cannot be asked whether it holds the key still lets a software key be found,
+    /// but no key is made then: the key may be in the TPM, so its failure is thrown.
     /// </para>
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-a-device-whose-key-will-not-open-is-not-paired</remarks>
     private (ECDsa Key, DeviceKeyProtection Protection) OpenOrCreate()
     {
         var platformAvailable = true;

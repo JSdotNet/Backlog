@@ -9,15 +9,12 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Sync.Api.Endpoints;
 
 /// <summary>
-/// The two directions of devbook subject state replication: a device pushes the
-/// states it set on change proposals, decision records and debt records, and
-/// pulls what its other devices set.
+/// The two directions of devbook subject state replication (local ADR 0044 §7): a device pushes the
+/// states it set on change proposals, decision records and debt records, and pulls what its other
+/// devices set. Neither route interprets a state.
 /// <para>
-/// <see cref="AnnotationSyncEndpoints"/>' shape, down to the filter order, the
-/// page clamp and the edge validation, for the reason that class gives: the
-/// transport question is the same one, and a second answer would be a second
-/// place for the owner scope, the replica faults and the cursor handling to
-/// drift. Neither route interprets a state.
+/// <see cref="AnnotationSyncEndpoints"/>' shape, down to the filter order, the page clamp and the
+/// edge validation, for the reason that class gives.
 /// </para>
 /// </summary>
 internal static class DevbookSubjectSyncEndpoints

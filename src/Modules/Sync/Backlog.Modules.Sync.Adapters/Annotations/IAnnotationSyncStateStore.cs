@@ -17,12 +17,9 @@ public sealed record AnnotationSyncState(
 /// <summary>
 /// Where this device keeps its annotation-replication progress between runs.
 /// <para>
-/// Its own store rather than two more fields on <see cref="ITaskSyncStateStore"/>,
-/// for the reason session replication keeps its own: one file carrying both
-/// would make the two exchanges fail together, and a corrupt save from one loop
-/// would reset the other's watermark and re-push the whole machine. The
-/// contract is otherwise <see cref="ITaskSyncStateStore"/>'s, including what
-/// forgetting either value means and why re-pushing is free.
+/// Its own store rather than fields on <see cref="ITaskSyncStateStore"/>, so a corrupt save
+/// from one loop cannot reset the other's watermark. The contract is otherwise
+/// <see cref="ITaskSyncStateStore"/>'s.
 /// </para>
 /// </summary>
 public interface IAnnotationSyncStateStore

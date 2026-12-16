@@ -2,15 +2,15 @@ namespace Backlog.Modules.Sync.Abstractions;
 
 /// <summary>
 /// How the Sync context names a pairing a notification can be about, and the reason it
-/// closes with when the pairing ends (<c>.devbook/domain/notifications/domain.md#subject</c>).
+/// closes with when the pairing ends. A pairing is named by an id the desktop gives it,
+/// never by the code, which is a secret.
 /// <para>
-/// A pairing is one pairing code this desktop issued, named by an id the desktop gives it
-/// when the code is issued — never by the code, which is a secret for its ten minutes.
-/// Plain strings, because this project may not see the Notifications context's
-/// abstractions (<c>ModuleBoundaryTests</c>); <c>PairingSubjects</c> in
-/// <c>Backlog.Modules.Sync.Adapters</c> builds the subject from these.
+/// Plain strings, because this project may not see the Notifications context's abstractions
+/// (<c>ModuleBoundaryTests</c>); <c>PairingSubjects</c> in <c>Backlog.Modules.Sync.Adapters</c>
+/// builds the subject from these.
 /// </para>
 /// </summary>
+/// <remarks>Term: .devbook/domain/notifications/domain.md#subject</remarks>
 public static class SyncNotificationSubjects
 {
     /// <summary>The subject context a pairing is named under.</summary>

@@ -21,34 +21,17 @@ public static class SyncClientRegistration
 {
     /// <summary>
     /// Registers the token pipeline and the pairing client against
-    /// <paramref name="baseAddress"/> — the surface every head can compose,
-    /// whatever else it does or does not have.
+    /// <paramref name="baseAddress"/>: the surface every head can compose. Task replication is
+    /// <see cref="AddTaskSyncClient(IServiceCollection, Uri)"/>, because it needs an
+    /// <see cref="ITaskReplication"/> the mobile heads do not have.
     /// <para>
-    /// Task replication is not here. It is
-    /// <see cref="AddTaskSyncClient(IServiceCollection, Uri)"/>, because it needs
-    /// an <see cref="ITaskReplication"/> and the mobile
-    /// heads have none: registering it for every caller took both of them down
-    /// inside <c>Build()</c>, on a provider validation neither the build nor the
-    /// unit suite can see.
+    /// It registers no <see cref="IDeviceCredentialStore"/> or <see cref="ITaskSyncStateStore"/>:
+    /// only the host knows which is right, and a default would make the wrong one silently work,
+    /// such as two harnesses sharing one watermark.
     /// </para>
     /// <para>
-    /// It deliberately does not register an <see cref="IDeviceCredentialStore"/>
-    /// or an <see cref="ITaskSyncStateStore"/>. Which store is right is the one
-    /// thing only the host knows — DPAPI on the Windows desktop, its own file
-    /// under the content root in each browser harness so the two are two distinct
-    /// devices, and in memory on the Android head until its secure-storage
-    /// adapter lands. Registering a default here would make the wrong one
-    /// silently work, and for the sync state that failure is invisible: two
-    /// harnesses sharing one watermark would each skip what the other had
-    /// pushed, with nothing failing to say so.
-    /// </para>
-    /// <para>
-    /// A host with data clients of its own — mobile's <c>CloudSyncClient</c> —
-    /// chains <see cref="AddSyncPipeline"/> onto them so they leave carrying the
-    /// same token and stop with the rest when the service is newer than the app.
-    /// The handlers are transient because <c>IHttpClientFactory</c> owns handler
-    /// lifetimes; the provider and the compatibility verdict behind them are the
-    /// singletons that hold the state.
+    /// A host with data clients of its own chains <see cref="AddSyncPipeline"/> onto them so they
+    /// carry the same token and stop with the rest when the service is newer than the app.
     /// </para>
     /// </summary>
     public static IServiceCollection AddSyncClient(this IServiceCollection services, Uri baseAddress)
@@ -166,51 +149,18 @@ public static class SyncClientRegistration
 
     /// <summary>
     /// Adds task replication on top of <see cref="AddSyncClient"/>: the replica
-    /// client, the merge, the session and the background loop that runs it.
+    /// client, the merge, the session and the background loop that runs it. Call it after
+    /// <see cref="AddSyncClient"/> and against the same address, whose token pipeline its typed
+    /// client chains onto.
     /// <para>
-    /// Call it after <see cref="AddSyncClient"/> and against the same address —
-    /// the typed client here chains onto the token pipeline that call registers,
-    /// and on its own it would leave every replication request anonymous.
+    /// <strong>Opt-in, and only a host may opt in.</strong> It needs <see cref="ITaskReplication"/>
+    /// (Work's <c>AddWorkSync</c>) and <see cref="ITaskSyncStateStore"/>, which the mobile heads lack.
+    /// A separate call rather than a check, which would silently skip a host composing them later.
     /// </para>
     /// <para>
-    /// <strong>Opt-in, and only a host may opt in.</strong> All three take
-    /// <see cref="ITaskReplication"/> (Work's <c>AddWorkSync</c>) and the session also
-    /// takes <see cref="ITaskSyncStateStore"/>, and a head that has neither is
-    /// not a head that forgot them: the mobile heads carry the Inbox and no local
-    /// task database at all. Registering these for every caller is what took both
-    /// of them down at <c>Build()</c>.
-    /// </para>
-    /// <para>
-    /// It is a separate call rather than a check inside
-    /// <see cref="AddSyncClient"/> for whether the collection already holds a
-    /// repository. That check would read as safer and be worse: a host that
-    /// composes its repository <em>after</em> its sync client — which is a matter
-    /// of line order, not of intent — would get no task sync, no session, and
-    /// nothing at all to say so. A missing call is visible in the host's own
-    /// composition; a sync client that silently declined to sync is visible
-    /// nowhere.
-    /// </para>
-    /// <para>
-    /// <strong>The loop is part of replication, and a head has to start it.</strong>
-    /// <see cref="TaskSyncWorker"/> is registered here because a device that only
-    /// replicates when somebody opens Settings and presses a button is not
-    /// replicating. It is a singleton with a timer inside it rather than an
-    /// <c>IHostedService</c> — see that type for why the MAUI head leaves no
-    /// place for one — which means nothing starts it except the first resolve.
-    /// A head that calls this must therefore ask for it once after
-    /// <c>Build()</c>: a singleton nobody resolves is a singleton that never
-    /// runs, and there is nothing about that failure to notice.
-    /// </para>
-    /// <para>
-    /// The loop also adds one thing to what a caller owes this method: an
-    /// <see cref="Backlog.SharedKernel.IAppFeatureSettings"/>, on top of the
-    /// <see cref="ITaskSyncStateStore"/> and <see cref="IDeviceCredentialStore"/>
-    /// the session and the token pipeline already need. It gates on the
-    /// <c>task-sync</c> feature and on this device being paired, because a person
-    /// can have paired devices and still not want their tasks leaving the
-    /// machine, and an unpaired device has no owner to replicate under. A head
-    /// that leaves the feature store out fails provider validation rather than
-    /// silently syncing whatever the person switched off.
+    /// <strong>A head has to start the loop.</strong> <see cref="TaskSyncWorker"/> is a singleton
+    /// with a timer, not an <c>IHostedService</c>, so a head resolves it once after <c>Build()</c>.
+    /// It gates on an <see cref="Backlog.SharedKernel.IAppFeatureSettings"/> and an <see cref="IDeviceCredentialStore"/>.
     /// </para>
     /// </summary>
     public static IServiceCollection AddTaskSyncClient(this IServiceCollection services, Uri baseAddress)
@@ -280,24 +230,16 @@ public static class SyncClientRegistration
 
     /// <summary>
     /// The file session replication keeps its progress in, inside
-    /// <paramref name="folderPath"/>. The records it pulls are the Sessions context's, kept
-    /// beside it in the same folder by the Sessions adapters' <c>AddSessionsSync</c>, which
-    /// the host hands the same folder (local ADR 0078).
+    /// <paramref name="folderPath"/>; the Sessions adapters' <c>AddSessionsSync</c> keeps the
+    /// pulled records beside it.
     /// <para>
-    /// A file on every platform and no branch, for the reason
-    /// <see cref="TaskSyncStateStoreFactory"/> gives: nothing here is a secret, so
-    /// there is no DPAPI decision to take, and a store that forgot its progress
-    /// when the process ended would re-push the whole machine on every run.
-    /// </para>
-    /// <para>
-    /// <c>TryAdd</c>, so a host or a test that has already chosen its own store
-    /// keeps it.
+    /// A file on every platform, for the reason <see cref="TaskSyncStateStoreFactory"/> gives.
+    /// <c>TryAdd</c>, so a host or a test that has already chosen its own store keeps it.
     /// </para>
     /// </summary>
-    /// <param name="folderPath">A per-user, per-installation folder. Never the
-    /// workspace root: that root can be pointed at a folder a file-sync product
-    /// carries, and one device adopting another's session watermark would make it
-    /// skip its own unpushed records with nothing on screen to say so.</param>
+    /// <remarks>Decision: local ADR 0078</remarks>
+    /// <param name="folderPath">A per-user, per-installation folder. Never the workspace root,
+    /// which a file-sync product may carry to a device that would adopt this watermark.</param>
     public static IServiceCollection AddSessionSyncStores(this IServiceCollection services, string folderPath)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -313,42 +255,24 @@ public static class SyncClientRegistration
     /// Adds session replication on top of <see cref="AddSyncClient"/>: the record
     /// client, the exchange, the loop that runs it, and the two ports the Sessions
     /// context reaches it through — <see cref="ISessionSyncTrigger"/> and
-    /// <see cref="IThisDevice"/> (local ADR 0078).
+    /// <see cref="IThisDevice"/>. Call it after <see cref="AddSyncClient"/> and against the same
+    /// address, whose token pipeline its typed client chains onto.
     /// <para>
-    /// Call it after <see cref="AddSyncClient"/> and against the same address —
-    /// the typed client here chains onto the token pipeline that call registers,
-    /// and on its own it would leave every session request anonymous, which the
-    /// service answers 401 to.
+    /// <strong>Opt-in, and only a head that has sessions may opt in.</strong> Separate from
+    /// <see cref="AddTaskSyncClient"/> because a head can have tasks and no sessions; both loops
+    /// answer to the one <c>sync</c> feature key.
     /// </para>
     /// <para>
-    /// <strong>Opt-in, and only a head that has sessions may opt in.</strong> It
-    /// is a separate call from <see cref="AddTaskSyncClient"/> and not a part of
-    /// it, because the two answer different questions: a head can have a task
-    /// database and no session readers, and the mobile heads have neither. Both
-    /// loops answer to the one <c>sync</c> feature key: the split in composition
-    /// is about what a head has, not about what a person wants replicated.
+    /// <strong>What a caller owes it:</strong> <see cref="ISessionReplication"/> (<c>AddSessionsSync</c>),
+    /// an <see cref="ISessionSyncStateStore"/> (<see cref="AddSessionSyncStores"/>), an
+    /// <see cref="Backlog.SharedKernel.IAppFeatureSettings"/> and an <see cref="IDeviceCredentialStore"/>.
     /// </para>
     /// <para>
-    /// <strong>What a caller owes it.</strong> The Sessions context's
-    /// <see cref="ISessionReplication"/> — the Sessions adapters' <c>AddSessionsSync</c>,
-    /// over <c>AddAgentSessionSource()</c> — because which sessions go, the record each goes
-    /// as and where the pulled ones are kept are that context's. An
-    /// <see cref="ISessionSyncStateStore"/>, which <see cref="AddSessionSyncStores"/>
-    /// supplies. An <see cref="Backlog.SharedKernel.IAppFeatureSettings"/> and an
-    /// <see cref="IDeviceCredentialStore"/>, which the loop reads as its two
-    /// gates. A head missing any of them fails provider validation rather than
-    /// silently syncing nothing, which is the failure
-    /// <c>SyncClientRegistrationTests</c> exists to keep visible.
-    /// </para>
-    /// <para>
-    /// <strong>The loop is part of replication, and a head has to start it.</strong>
-    /// <see cref="SessionSyncWorker"/> is a singleton with a timer inside it rather
-    /// than an <c>IHostedService</c>, so nothing starts it except the first
-    /// resolve. A head that calls this must ask for it once after <c>Build()</c>:
-    /// a singleton nobody resolves is a singleton that never runs, and there is
-    /// nothing about that failure to notice.
+    /// <strong>A head has to start the loop.</strong> <see cref="SessionSyncWorker"/> is a singleton
+    /// with a timer, not an <c>IHostedService</c>, so a head resolves it once after <c>Build()</c>.
     /// </para>
     /// </summary>
+    /// <remarks>Decision: local ADR 0078</remarks>
     public static IServiceCollection AddSessionSyncClient(this IServiceCollection services, Uri baseAddress)
     {
         ArgumentNullException.ThrowIfNull(baseAddress);
@@ -423,14 +347,9 @@ public static class SyncClientRegistration
     /// Adds annotation replication on top of <see cref="AddSyncClient"/>: the
     /// replica client, the merge, the exchange and the loop that runs it.
     /// <para>
-    /// Call it after <see cref="AddSyncClient"/> and against the same address.
-    /// Opt-in for the reason the other two are: it takes an
-    /// <see cref="IAnnotationReplication"/>, which Devbook's <c>AddDevbookSync</c>
-    /// composes over the desktop's annotation store, and an <see cref="IAnnotationSyncStateStore"/>, which
-    /// <see cref="AddAnnotationSyncStore"/> supplies; a head with neither is not
-    /// a head that forgot them. The loop is a singleton with a timer inside it,
-    /// so a head that calls this must resolve <see cref="AnnotationSyncWorker"/>
-    /// once after <c>Build()</c> or nothing ever runs.
+    /// Call it after <see cref="AddSyncClient"/> and against the same address. Opt-in: it takes an
+    /// <see cref="IAnnotationReplication"/> (Devbook's <c>AddDevbookSync</c>) and an <see cref="IAnnotationSyncStateStore"/>
+    /// (<see cref="AddAnnotationSyncStore"/>). A head resolves <see cref="AnnotationSyncWorker"/> once after <c>Build()</c>.
     /// </para>
     /// </summary>
     public static IServiceCollection AddAnnotationSyncClient(this IServiceCollection services, Uri baseAddress)
@@ -486,12 +405,9 @@ public static class SyncClientRegistration
     /// Adds devbook subject replication on top of <see cref="AddSyncClient"/>: the
     /// replica client, the merge, the exchange and the loop that runs it.
     /// <para>
-    /// Opt-in on <see cref="AddAnnotationSyncClient(IServiceCollection, Uri)"/>'s
-    /// terms: it takes an <see cref="IDevbookSubjectReplication"/>, which Devbook's
-    /// <c>AddDevbookSync</c> composes over the desktop's subject state store, and an <see cref="IDevbookSubjectSyncStateStore"/>,
-    /// which <see cref="AddDevbookSubjectSyncStore"/> supplies. The loop is a
-    /// singleton with a timer inside it, so a head that calls this resolves
-    /// <see cref="DevbookSubjectSyncWorker"/> once after <c>Build()</c>.
+    /// Opt-in on <see cref="AddAnnotationSyncClient(IServiceCollection, Uri)"/>'s terms: it takes an
+    /// <see cref="IDevbookSubjectReplication"/> (<c>AddDevbookSync</c>) and an <see cref="IDevbookSubjectSyncStateStore"/>
+    /// (<see cref="AddDevbookSubjectSyncStore"/>). A head resolves <see cref="DevbookSubjectSyncWorker"/> once after <c>Build()</c>.
     /// </para>
     /// </summary>
     public static IServiceCollection AddDevbookSubjectSyncClient(this IServiceCollection services, Uri baseAddress)
@@ -545,13 +461,9 @@ public static class SyncClientRegistration
     /// <see cref="AddSyncClient"/>: the replica client, the merge, the exchange and the loop
     /// that runs it.
     /// <para>
-    /// Opt-in on <see cref="AddDevbookSubjectSyncClient(IServiceCollection, Uri)"/>'s terms:
-    /// it takes an <see cref="IFactoryConfigurationReplication"/>, which the Factory module's
-    /// adapters compose over the desktop's Factory store, and an
-    /// <see cref="IFactoryConfigurationSyncStateStore"/>, which
-    /// <see cref="AddFactoryConfigurationSyncStore"/> supplies. The loop is a singleton with a
-    /// timer inside it, so a head that calls this resolves
-    /// <see cref="FactoryConfigurationSyncWorker"/> once after <c>Build()</c>.
+    /// Opt-in: it takes an <see cref="IFactoryConfigurationReplication"/> (the Factory adapters) and an
+    /// <see cref="IFactoryConfigurationSyncStateStore"/> (<see cref="AddFactoryConfigurationSyncStore"/>).
+    /// A head resolves <see cref="FactoryConfigurationSyncWorker"/> once after <c>Build()</c>.
     /// </para>
     /// </summary>
     public static IServiceCollection AddFactoryConfigurationSyncClient(this IServiceCollection services, Uri baseAddress)
@@ -612,12 +524,9 @@ public static class SyncClientRegistration
     /// Adds knowledge event replication (local ADR 0050 §2) on top of <see cref="AddSyncClient"/>:
     /// the replica client, the merge, the exchange and the loop that runs it.
     /// <para>
-    /// Opt-in on <see cref="AddDevbookSubjectSyncClient(IServiceCollection, Uri)"/>'s terms: it
-    /// takes the <see cref="IEventReplication"/> Events answers, which a head
-    /// composes with <c>AddEventsSync()</c> (local ADR 0078), and an <see cref="IKnowledgeEventSyncStateStore"/> from
-    /// <see cref="AddKnowledgeEventSyncStore"/>. The loop is a singleton with a timer inside it,
-    /// so a head that calls this resolves <see cref="KnowledgeEventSyncWorker"/> once after
-    /// <c>Build()</c>.
+    /// Opt-in: it takes the <see cref="IEventReplication"/> Events answers (<c>AddEventsSync()</c>,
+    /// local ADR 0078) and an <see cref="IKnowledgeEventSyncStateStore"/> (<see cref="AddKnowledgeEventSyncStore"/>).
+    /// A head resolves <see cref="KnowledgeEventSyncWorker"/> once after <c>Build()</c>.
     /// </para>
     /// </summary>
     public static IServiceCollection AddKnowledgeEventSyncClient(this IServiceCollection services, Uri baseAddress)
@@ -669,13 +578,9 @@ public static class SyncClientRegistration
     /// Adds the notification exchange (local ADR 0039) on top of <see cref="AddSyncClient"/>:
     /// the client, the exchange and the two-minute loop that runs it on an owner desktop.
     /// <para>
-    /// Opt-in like the other feeds: the exchange takes <see cref="INotificationReplication"/>,
-    /// which the Notifications context's adapters answer on an owner head
-    /// (<c>AddNotificationsSync()</c>, local ADR 0078), and an <see cref="INotificationSyncStateStore"/>
-    /// from <see cref="AddNotificationSyncStore"/>. The loop is a singleton with a timer inside
-    /// it, so a head that calls this resolves <see cref="NotificationSyncWorker"/> once after
-    /// <c>Build()</c> — and <see cref="NotificationNudgeListener"/>, the realtime nudge's socket,
-    /// the same way.
+    /// Opt-in: it takes <see cref="INotificationReplication"/> (<c>AddNotificationsSync()</c> on an
+    /// owner head, local ADR 0078) and an <see cref="INotificationSyncStateStore"/> (<see cref="AddNotificationSyncStore"/>).
+    /// A head resolves <see cref="NotificationSyncWorker"/> and <see cref="NotificationNudgeListener"/> once after <c>Build()</c>.
     /// </para>
     /// </summary>
     public static IServiceCollection AddNotificationSyncClient(this IServiceCollection services, Func<IServiceProvider, Uri> baseAddress)
@@ -724,15 +629,9 @@ public static class SyncClientRegistration
     /// Takes the host's default pipeline off a replication client and puts its own
     /// on.
     /// <para>
-    /// The host's <c>AddServiceDefaults()</c> puts the standard resilience pipeline
-    /// on every client with defaults meant for a service talking to a service:
-    /// retries for every method, ten seconds an attempt, thirty in all. Neither
-    /// half fits a push. A push that runs past ten seconds is cancelled and sent
-    /// again, and a 503 on one does not say the batch did not land. A second send
-    /// of a batch that landed reaches a replica already holding every item, which
-    /// refuses each as not later and answers an accepted count short of what
-    /// landed, so the session reports as refused what the service kept. Guideline
-    /// ADR 0015: never retry a non-idempotent command.
+    /// The host default retries every method at ten seconds an attempt; a resent push that had
+    /// landed is refused item by item, so the session reports as refused what the service kept.
+    /// Guideline ADR 0015: never retry a non-idempotent command.
     /// </para>
     /// </summary>
     private static IHttpClientBuilder WithReplicationPipeline(this IHttpClientBuilder client)

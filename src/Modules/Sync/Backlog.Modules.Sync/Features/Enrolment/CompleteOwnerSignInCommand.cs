@@ -13,10 +13,10 @@ public sealed record CompleteOwnerSignInCommand(string? State, string? Authoriza
 
 /// <summary>
 /// Ends an owner sign-in (local ADR 0058 §1). The sign-in is burned first, so its state
-/// works once. Then GitHub is asked who signed in, and only the configured owner's
-/// numeric id is let through: the device's loopback gets a one-time code. Anybody
-/// else — and a sign-in GitHub did not confirm — gets <c>error=access_denied</c> and
-/// no code, so the device can say why it stopped.
+/// works once; only the configured owner's numeric id gets a one-time code on the
+/// device's loopback. Anybody else, and a sign-in GitHub did not confirm, gets
+/// <c>error=access_denied</c> and no code, so the device can say why it stopped.
+/// Term: .devbook/domain/sync/domain.md#enrolment-ticket
 /// <para>
 /// The answer is the loopback address to send the browser to. A state that names no
 /// live sign-in has no loopback to go to, and is a failure answered in place.

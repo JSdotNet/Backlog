@@ -4,17 +4,13 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Annotations;
 
 /// <summary>
-/// One Devbook annotation as it sits in the <c>annotations</c> container: the
-/// wire payload, plus the four things the service adds and the two Cosmos
-/// maintains — the same envelope as <see cref="Tasks.TaskDocument"/>, for the
-/// same reasons given there.
+/// One Devbook annotation as it sits in the <c>annotations</c> container (local ADR 0011): the
+/// wire payload, plus what the service adds and what Cosmos maintains —
+/// <see cref="Tasks.TaskDocument"/>'s envelope.
 /// <para>
-/// <see cref="OwnerId"/> is the partition key; the container is created on
-/// <c>/ownerId</c> in both the AppHost and <c>infra/sync/main.bicep</c>. The
-/// Cosmos-reserved names carry an explicit <see cref="JsonPropertyNameAttribute"/>
-/// so a naming-policy change cannot silently unpartition the container or stop
-/// the TTL working. The payload is stored whole and never indexed into by
-/// anything this service does.
+/// <see cref="OwnerId"/> is the partition key. The Cosmos-reserved names carry an explicit
+/// <see cref="JsonPropertyNameAttribute"/> so a naming-policy change cannot unpartition the
+/// container or stop the TTL. The payload is stored whole and never indexed.
 /// </para>
 /// </summary>
 internal sealed class AnnotationDocument

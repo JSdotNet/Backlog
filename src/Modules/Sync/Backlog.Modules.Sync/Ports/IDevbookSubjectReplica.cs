@@ -4,15 +4,12 @@ using Backlog.Modules.Sync.DomainModels;
 namespace Backlog.Modules.Sync.Ports;
 
 /// <summary>
-/// Where an owner's devbook subject states — a change proposal's, a decision
-/// record's, a debt record's — are kept while they travel between that person's
-/// devices. Declared here and implemented outside, as
-/// <see cref="IAnnotationReplica"/> is, with the same two operations and nothing
-/// beside them: the desktop's own subject state store is the system of record,
-/// and this is a relay.
+/// Where an owner's devbook subject states are kept while they travel between that person's
+/// devices (local ADR 0044 §7). Implemented outside, as <see cref="IAnnotationReplica"/> is,
+/// with the same two operations; the desktop's subject state store is the system of record.
 /// <para>
-/// Every method takes the owner, and the owner comes from the caller's validated
-/// token. Nothing underneath re-checks it (.devbook/arc42/adr/0005 §Identity).
+/// Every method takes the owner, from the caller's validated token; nothing underneath
+/// re-checks it (local ADR 0005 §Identity).
 /// </para>
 /// </summary>
 public interface IDevbookSubjectReplica

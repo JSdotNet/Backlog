@@ -3,45 +3,33 @@ using System.Text.Json;
 namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 /// <summary>
-/// One notification as its owner instance pushes it (local ADR 0039): the envelope the
-/// sync service reads, and the notification itself as an opaque document it stores and
-/// hands back unread.
+/// One notification as its owner instance pushes it: the envelope the sync service reads, and
+/// the notification itself as an opaque document it stores and hands back unread.
 /// <para>
 /// The service reads only <see cref="Id"/>, <see cref="OwnerInstanceId"/>,
-/// <see cref="State"/> and <see cref="Preview"/>. The state is there because retention is a
-/// store setting: a notification that has left Open is stamped to expire 30 days later. The
-/// preview is there because the Android push says what a notification is about before the
-/// phone has pulled it, and the owner writes it beside the document rather than the service
-/// reading it out of one. Everything a viewer
-/// shows — title, summary, body, the answer spec, the answer, which replies were rejected —
-/// travels inside <see cref="Notification"/>, whose shape belongs to the Notifications
-/// context and not to Sync (<c>.devbook/domain/notifications/context.md</c>: Sync stores the
-/// documents and reads none of their fields).
+/// <see cref="State"/> and <see cref="Preview"/>: the state because retention is a store
+/// setting, the preview so the Android push needs no read of the document.
 /// </para>
 /// <para>
-/// No owner and no device id, for the reason <see cref="TaskChange"/> gives: both come from
-/// the caller's validated token. <see cref="OwnerInstanceId"/> is the publishing desktop's
-/// installation identity (local ADR 0039 §1): a notification already stored is written again
-/// only by a push naming the same instance, and a reply names it to say which desktop it is
-/// addressed to. The instance, not the pairing, is the owner, so a desktop that pairs again
-/// keeps its notifications and the replies to them.
+/// No owner and no device id: both come from the caller's validated token.
+/// <see cref="OwnerInstanceId"/> is the publishing desktop's installation identity, so a
+/// desktop that pairs again keeps its notifications and the replies to them.
 /// </para>
 /// </summary>
+/// <remarks>Decision: local ADR 0039 §1; rule: .devbook/domain/notifications/domain.invariants.md#invariant-only-the-owner-instance-changes-a-notification</remarks>
 /// <param name="Id">The notification's own id.</param>
 /// <param name="OwnerInstanceId">The installation that published it, its only writer.</param>
 /// <param name="State">Where it stands — one of <see cref="NotificationStates"/>.</param>
 /// <param name="UpdatedAt">When the owner last changed it, on the owner's clock.</param>
 /// <param name="Notification">The notification itself, stored whole and never read here.</param>
-/// <param name="Preview">What the Android push may say about it (ADR 0039 §4) — the
-/// envelope's own copy of kind, severity, title and summary, so the service never reads the
-/// document to send one. Null from an owner that predates it; the push then carries the id and
+/// <param name="Preview">What the Android push may say about it (local ADR 0039 §4) — the
+/// envelope's own copy of kind, severity, title and summary. Null sends a push with the id and
 /// the state only. Used for the send and not stored.</param>
-/// <param name="Attachments">The screenshots the body opens with (ADR 0039 §7), each named in
-/// the body as <c>backlog-attachment:&lt;id&gt;</c> and uploaded to the attachment store
-/// (ADR 0014) before this change is pushed. The service stores the change only when every one
-/// is stored under the owner with the size and digest named here, and stores the list beside
-/// the document so a viewer can find, fetch and check each image. Null from an owner that
-/// predates it, and for a notification without images.</param>
+/// <param name="Attachments">The screenshots the body opens with (local ADR 0039 §7), each named
+/// in the body as <c>backlog-attachment:&lt;id&gt;</c> and uploaded to the attachment store
+/// before this change is pushed. The service stores the change only when every one is stored
+/// under the owner with the size and digest named here, and stores the list beside the
+/// document. Null for a notification without images.</param>
 public sealed record NotificationChange(
     Guid Id,
     Guid OwnerInstanceId,
@@ -91,13 +79,11 @@ public sealed record PushNotificationsResponse(int Accepted, IReadOnlyList<Guid>
 public sealed record PullNotificationsResponse(IReadOnlyList<NotificationChangeRecord> Notifications, string Since, bool HasMore);
 
 /// <summary>
-/// A reply a viewer posts to a question (<c>.devbook/domain/notifications/domain.md#reply</c>):
-/// written once, never edited, and a proposal until the owner instance accepts it.
-/// <para>
-/// No owner and no sending device: the service stamps both from the token, which is what
-/// makes "a reply comes from a device under the same owner" true by construction.
-/// </para>
+/// A reply a viewer posts to a question: written once, never edited, and a proposal until the
+/// owner instance accepts it. No owner and no sending device: the service stamps both from the
+/// token.
 /// </summary>
+/// <remarks>Term: .devbook/domain/notifications/domain.md#reply; rule: .devbook/domain/notifications/domain.invariants.md#invariant-a-reply-comes-from-the-same-owner</remarks>
 /// <param name="Id">The reply's own id, minted by the device. Posting the same id twice
 /// stores it once.</param>
 /// <param name="NotificationId">The question it answers.</param>

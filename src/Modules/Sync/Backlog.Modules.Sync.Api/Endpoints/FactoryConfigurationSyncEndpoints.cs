@@ -8,18 +8,16 @@ using Backlog.SharedKernel.Handlers;
 namespace Backlog.Modules.Sync.Api.Endpoints;
 
 /// <summary>
-/// The two directions of factory configuration replication (local ADR 0081 §1): a device
-/// pushes the factory records it saved, and pulls what its other devices saved.
+/// The two directions of factory configuration replication (local ADR 0081 §1): a device pushes the
+/// factory records it saved, and pulls what its other devices saved. Neither route reads a configuration.
 /// <para>
-/// <see cref="DevbookSubjectSyncEndpoints"/>' shape, down to the filter order and the edge
-/// validation, for the reason that class gives. Only the numbers differ: a record may weigh
-/// more than a megabyte, so a push carries few and a pull page is small. Neither route reads
-/// a configuration.
+/// <see cref="DevbookSubjectSyncEndpoints"/>' shape, for the reason that class gives. Only the numbers
+/// differ: a record may weigh more than a megabyte, so a push carries few and a pull page is small.
 /// </para>
 /// <para>
-/// Only the autonomy record still travels here. A change of the retired configuration kind
-/// passes the edge validation, so an older desktop's batch is not refused whole, and the handler
-/// drops it; a pull never hands one out (<see cref="FactoryRecordKinds"/>).
+/// Only the autonomy record travels here. A change of the retired configuration kind passes the edge
+/// validation, so an older desktop's batch is not refused whole, and the handler drops it; a pull
+/// never hands one out (<see cref="FactoryRecordKinds"/>).
 /// </para>
 /// </summary>
 internal static class FactoryConfigurationSyncEndpoints

@@ -4,15 +4,13 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.DevbookSubjects;
 
 /// <summary>
-/// One devbook subject's state as it sits in the <c>devbookSubjects</c>
-/// container: the wire payload, plus what the service adds and what Cosmos
-/// maintains — <see cref="Annotations.AnnotationDocument"/>'s envelope without
-/// its tombstone and TTL, because a subject's state is set and never deleted.
+/// One devbook subject's state as it sits in the <c>devbookSubjects</c> container: the wire
+/// payload, plus what the service adds and what Cosmos maintains —
+/// <see cref="Annotations.AnnotationDocument"/>'s envelope without its tombstone and TTL, because
+/// a subject's state is set and never deleted (local ADR 0044 §7).
 /// <para>
-/// <see cref="OwnerId"/> is the partition key; the container is created on
-/// <c>/ownerId</c> in both the AppHost and <c>infra/sync/main.bicep</c>. The
-/// Cosmos-reserved names carry an explicit <see cref="JsonPropertyNameAttribute"/>
-/// so a naming-policy change cannot silently unpartition the container.
+/// <see cref="OwnerId"/> is the partition key. The Cosmos-reserved names carry an explicit
+/// <see cref="JsonPropertyNameAttribute"/> so a naming-policy change cannot unpartition the container.
 /// </para>
 /// </summary>
 internal sealed class DevbookSubjectDocument

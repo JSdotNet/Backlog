@@ -78,13 +78,12 @@ public sealed class InMemoryConnectorClientStore : IConnectorClientStore
 /// The connector's refresh tokens, in memory: the Development and test stand-in, on the
 /// client store's terms. Rotation is a compare-and-swap on the presented token.
 /// <para>
-/// Revocation is a family-level marker rather than a sweep over the tokens: a sweep can pass
-/// before a concurrent rotation or code exchange stores its token, which would then outlive
-/// its family. <see cref="TryRotate"/> and <see cref="Add"/> check the marker, the rotation
-/// again after storing its replacement, and <see cref="FindByHash"/> answers every token of a
-/// marked family as revoked — so a token stored in the same instant is dead all the same.
+/// Revocation is a family marker, not a sweep, which a concurrent rotation could outrun:
+/// <see cref="TryRotate"/> and <see cref="Add"/> check it, and <see cref="FindByHash"/>
+/// answers every token of a marked family as revoked.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-spent-refresh-token-presented-again-revokes-its-family</remarks>
 public sealed class InMemoryConnectorRefreshTokenStore : IConnectorRefreshTokenStore
 {
     private readonly ConcurrentDictionary<string, ConnectorRefreshToken> _tokens = new(StringComparer.Ordinal);

@@ -8,7 +8,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// The enrolment tickets, in memory. Unlike the pairing codes this is the store a
 /// deployed service uses too: a ticket lives minutes, the service runs one replica,
 /// and a restart between the start and the registration costs one more sign-in. So
-/// does a revision swap, when the old and new revision run side by side and the
+/// does a revision swap, while two revisions run side by side and the
 /// callback can reach the one that did not take the start: it answers
 /// <c>enrolment.sign_in_unknown</c>, never a code. Expired tickets are dropped as new
 /// ones arrive, and the anonymous routes are rate-limited, so the table stays small.

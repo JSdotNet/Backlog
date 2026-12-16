@@ -13,18 +13,14 @@ using Microsoft.Extensions.Options;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.DevbookSubjects;
 
 /// <summary>
-/// The devbook subject state replica, in Cosmos DB — its own container beside
-/// <c>annotations</c>.
+/// The devbook subject state replica, in Cosmos DB, in its own container (local ADR 0044 §7).
+/// Nothing here reads a state's fields.
 /// <para>
-/// <see cref="Annotations.CosmosAnnotationReplica"/>'s arrangement, kept as a
-/// copy rather than shared through a base type, as each replica before it is:
-/// one container partitioned on <c>/ownerId</c>, whole documents in and out,
-/// the container resolved lazily so the service starts before the emulator
-/// answers, the stream iterator's 304 as the only signal that a feed is
-/// drained, and a read-compare-write against the read's etag so an echo never
-/// replaces a later state. Nothing here reads a state's fields.
+/// <see cref="Annotations.CosmosAnnotationReplica"/>'s arrangement, kept as a copy rather than a
+/// shared base type, with its read-compare-write against the read's etag.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-devbook-subjects-later-stamp-wins-alone</remarks>
 internal sealed partial class CosmosDevbookSubjectReplica :IDevbookSubjectReplica
 {
     private const string UnavailableMessage = "The devbook subject replica is not available yet. Try again shortly.";

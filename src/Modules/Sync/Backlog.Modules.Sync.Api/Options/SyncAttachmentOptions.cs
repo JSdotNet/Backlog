@@ -32,11 +32,8 @@ public sealed class SyncAttachmentOptions
     /// parameters and without regard to case. Empty means
     /// <see cref="DefaultContentTypes"/>.
     /// <para>
-    /// A list that replaces the default rather than adding to it, and empty
-    /// rather than pre-filled for the reason that makes that possible: the
-    /// configuration binder appends a configured array to one the property
-    /// already holds, so a default written into the initializer could never be
-    /// narrowed by configuration, only added to.
+    /// Empty rather than pre-filled: the configuration binder appends to an array the
+    /// property already holds, so a default in the initializer could never be narrowed.
     /// </para>
     /// </summary>
     public string[] AllowedContentTypes { get; set; } = [];

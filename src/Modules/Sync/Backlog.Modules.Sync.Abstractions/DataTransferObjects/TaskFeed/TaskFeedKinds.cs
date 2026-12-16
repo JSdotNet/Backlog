@@ -2,16 +2,15 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 
 /// <summary>
 /// The kind tokens of the documents that ride the task feed beside tasks, and the constant ids
-/// of the ones a person holds one of (local ADR 0078). Sync routes a pulled document by its
-/// token and keeps its push marks by it; the owner that maps the document writes the same token
-/// and id, so both read them here rather than each typing them.
+/// of the ones a person holds one of. Sync routes a pulled document by its token and keeps its
+/// push marks by it; the owner that maps the document writes the same token and id, so both
+/// read them here.
 /// <para>
-/// Every token and id is persisted on every replica: <b>never renamed, never changed</b>. A
-/// build writing a document under another id would fork it — the replica keys a document by
-/// owner and id, so each device would take whichever copy it pulled last. The phone's folds
-/// keep their own literals of the same tokens (local ADR 0018).
+/// Every token and id is persisted on every replica: <b>never renamed, never changed</b>. The
+/// replica keys a document by owner and id, so a build writing under another id would fork it.
 /// </para>
 /// </summary>
+/// <remarks>Decision: local ADR 0078, local ADR 0018</remarks>
 public static class TaskFeedKinds
 {
     /// <summary>A capture the phone made, for the Inbox's intake (local ADR 0009).</summary>

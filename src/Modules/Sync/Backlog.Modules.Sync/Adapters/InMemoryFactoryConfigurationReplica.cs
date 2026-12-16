@@ -14,8 +14,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// owner's factory records again from the beginning.
 /// <para>
 /// A record of the retired <see cref="FactoryRecordKinds.Configuration"/> kind is kept if
-/// written, as the Cosmos container keeps the ones stored before the lanes moved to
-/// <c>.devbook/factory.json</c>, but never handed out on a read.
+/// written, as the Cosmos container keeps them, but never handed out on a read.
 /// </para>
 /// </summary>
 public sealed class InMemoryFactoryConfigurationReplica : IFactoryConfigurationReplica

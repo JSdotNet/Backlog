@@ -16,20 +16,12 @@ namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Tasks;
 internal static class TaskDocumentFactory
 {
     /// <summary>
-    /// The document to write for one change.
+    /// The document to write for one change: a live task carries no <c>ttl</c>, a tombstone carries the
+    /// configured one (local ADR 0005 §Retention is Cosmos TTL, not code).
     /// <para>
-    /// The TTL is the whole rule: a live task carries no <c>ttl</c> and lives
-    /// forever, a tombstone carries the configured one. The container's
-    /// <c>defaultTtl</c> is -1, which enables expiry without expiring anything by
-    /// itself, so the absence of the property is what keeps a task.
-    /// </para>
-    /// <para>
-    /// Two consequences worth knowing. Re-pushing a tombstone restarts its
-    /// clock — correct, because a device still pushing that deletion is a device
-    /// that has not caught up yet and still needs the tombstone to exist. And
-    /// <strong>the emulator does not honour TTL at all</strong>: expiry is
-    /// deployed-only behaviour, so no test in this repository covers it and none
-    /// should pretend to.
+    /// The container's <c>defaultTtl</c> is -1, so the absence of the property is what keeps a task.
+    /// Re-pushing a tombstone restarts its clock, which a device still catching up needs. The emulator
+    /// honours no TTL, so no test covers expiry.
     /// </para>
     /// </summary>
     public static TaskDocument From(OwnerScope scope, TaskChange change, CosmosOptions options) =>

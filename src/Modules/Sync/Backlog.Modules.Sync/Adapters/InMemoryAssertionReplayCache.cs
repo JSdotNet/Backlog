@@ -9,13 +9,11 @@ namespace Backlog.Modules.Sync.Adapters;
 /// forgets them and a second instance never sees them, so the deployed service
 /// registers the Cosmos store over this one.
 /// <para>
-/// Lapsed entries are swept on the way in, at most once every
-/// <see cref="SweepInterval"/>, so the table holds no more than the assertions of
-/// the last few minutes and a burst of calls does not walk it on every one. An id
-/// that lapsed since the last sweep still reads as spent until the next: a refusal
-/// in the safe direction, for an id no honest device reuses.
+/// Lapsed entries are swept on the way in, at most once every <see cref="SweepInterval"/>;
+/// an id that lapsed since the last sweep still reads as spent, the safe direction.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-an-assertion-is-taken-once</remarks>
 public sealed class InMemoryAssertionReplayCache(TimeProvider clock) : IAssertionReplayCache
 {
     private static readonly TimeSpan SweepInterval = TimeSpan.FromSeconds(30);

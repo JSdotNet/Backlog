@@ -1,14 +1,13 @@
 namespace Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 
 /// <summary>
-/// How far this device has got in each direction of knowledge event replication —
-/// <see cref="DevbookSubjects.DevbookSubjectSyncState"/>'s values over the knowledge event feed,
-/// under the same rules: the watermark advances to what was accepted and never to "now", a null
-/// cursor means "from the beginning", and the owner and device the progress was recorded under
-/// make a device that registers again start this feed over.
+/// How far this device has got in each direction of knowledge event replication, kept as
+/// <see cref="DevbookSubjects.DevbookSubjectSyncState"/> keeps it: the watermark is the last
+/// accepted change, a null cursor means "from the beginning", and a device that registers again
+/// under another owner or device starts this feed over.
 /// <para>
-/// <paramref name="Area"/> is this desktop's <c>events</c> switch as last seen, and whether its
-/// move has reached the replica yet (local ADR 0050 §6). Null until the switch is first seen.
+/// <paramref name="Area"/> is this desktop's <c>events</c> switch as last seen and whether its
+/// move has reached the replica; null until first seen (local ADR 0050 §6).
 /// </para>
 /// </summary>
 public sealed record KnowledgeEventSyncState(

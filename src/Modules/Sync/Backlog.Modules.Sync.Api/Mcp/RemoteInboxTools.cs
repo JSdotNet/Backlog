@@ -17,20 +17,10 @@ namespace Backlog.Modules.Sync.Api.Mcp;
 
 /// <summary>
 /// The <c>inbox:capture</c> tool group of the remote <c>/mcp</c> endpoint (local ADR 0058 §8):
-/// the one thing the claude.ai connector may do, capture into the owner's Inbox.
-/// <para>
-/// <b>It writes the replica, never the desktop.</b> The capture goes through the same
-/// <see cref="CaptureInboxItemCommand"/> the phone's <c>POST /api/sync/inbox</c> does, so it lands
-/// as a <c>capture</c>-kind document (local ADR 0009) the desktop's inbox intake takes on its
-/// next pull — and the same bounds refuse what that route refuses.
-/// </para>
-/// <para>
-/// <b>Whose Inbox is the token's.</b> The owner is the access token's subject, which the
-/// authorization server set to the owner it signed in; no argument names one. The writer is
-/// <see cref="ConnectorDevice"/>, a fixed id no paired device has, so the desktop never takes a
-/// connector capture for its own echo.
-/// </para>
+/// capture into the owner's Inbox, through the same <see cref="CaptureInboxItemCommand"/> as the
+/// phone's <c>POST /api/sync/inbox</c>. The owner is the access token's subject; no argument names one.
 /// </summary>
+/// <remarks>Requirement: .devbook/domain/sync/requirements.md#requirement-a-capture-from-claudeai-lands-on-the-replica</remarks>
 [McpServerToolType]
 public sealed class RemoteInboxTools(
     ICommandHandler<CaptureInboxItemCommand, Result<CaptureOutcome>> capture,

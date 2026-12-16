@@ -5,16 +5,14 @@ namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
 /// Windows Hello before this device mints a pairing code, revokes another device, or refuses
-/// a device that just paired (local ADR 0058 §6): each is hard to undo — a code lets a new
-/// device in, a revocation or a refusal shuts one out. <see cref="DevicePairingClient"/> asks it
-/// before any of these calls leaves the machine.
+/// a device that just paired. <see cref="DevicePairingClient"/> asks it before any of these
+/// calls leaves the machine.
 /// <para>
-/// <b>Composed by the desktop head alone.</b> A host that registers none asks nothing: the
-/// web harness keeps no step-up (§9), and the phone has no Windows Hello. So the client takes
-/// this type rather than <see cref="IUserConsent"/> itself, which the harness registers to
-/// refuse an agent's Allow.
+/// <b>Composed by the desktop head alone.</b> The client takes this type rather than
+/// <see cref="IUserConsent"/> itself, which the web harness also registers, to refuse an agent's Allow.
 /// </para>
 /// </summary>
+/// <remarks>Decision: local ADR 0058 §6</remarks>
 /// <param name="consent">The prompt: Windows Hello on the desktop head.</param>
 /// <param name="time">The clock a prompt's window runs on (<see cref="ConfirmWithinAsync"/>); the
 /// system clock when none is given.</param>
@@ -56,13 +54,10 @@ public sealed class DeviceStepUp(IUserConsent consent, TimeProvider? time = null
 
     /// <summary>
     /// <see cref="ConfirmAsync"/>, with the prompt withdrawn once <paramref name="window"/> has
-    /// passed unanswered: a failure filed under <see cref="ExpiredCode"/>. For a prompt the
-    /// person at this desktop may not have just asked for — a Refuse replayed at the next
-    /// start — which nobody may be here to answer, and which every answer queued behind it
-    /// waits on.
-    /// A confirmation that lands as the window closes still counts. Always shown
-    /// (<see cref="IUserConsent.VerifyEveryTimeAsync"/>): a confirmation the person gave a moment
-    /// ago for their own act does not answer one they did not start.
+    /// passed unanswered: a failure filed under <see cref="ExpiredCode"/>. A confirmation that
+    /// lands as the window closes still counts.
+    /// For a prompt nobody may be here to answer, such as a Refuse replayed at the next start; always
+    /// shown (<see cref="IUserConsent.VerifyEveryTimeAsync"/>), since an earlier confirmation does not answer it.
     /// </summary>
     /// <param name="prompt">What the Windows Hello prompt says.</param>
     /// <param name="refused">What did not happen, for the failure's message.</param>

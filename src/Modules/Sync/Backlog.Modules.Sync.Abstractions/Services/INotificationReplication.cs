@@ -154,16 +154,10 @@ public enum OwnedElsewhereOutcome
 
 /// <summary>
 /// The port the notification exchange reads the owner's notifications from and hands each reply
-/// to (local ADR 0039, local ADR 0078). The Notifications context answers it in its adapters:
-/// which notifications are open, how each is written to the wire, which screenshots belong to a
-/// push and their bytes, the repository each is about, whether a reply's sender may act on it,
-/// whether a reply is the answer, and closing what another desktop owns are the owner's
-/// decisions. The exchange keeps the transport, the device roster and pairing check, the uploads,
-/// the push tracking and deleting the replies it consumed; it never looks inside a notification.
-/// <para>
-/// Registered on an owner instance only. A viewer owns nothing to carry.
-/// </para>
+/// to; the Notifications context answers it in its adapters. Registered on an owner instance
+/// only: a viewer owns nothing to carry.
 /// </summary>
+/// <remarks>Decision: local ADR 0039, local ADR 0078</remarks>
 public interface INotificationReplication
 {
     /// <summary>Every open notification this instance owns, oldest first.</summary>

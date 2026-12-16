@@ -10,15 +10,13 @@ namespace Backlog.Modules.Sync.Features.Enrolment;
 /// </summary>
 /// <param name="GitHubUserId">The numeric id of the one GitHub user who is the owner.
 /// Null only on a Development service, where an enrolment signs nobody in and mints
-/// a new owner each time — the shape every local run and test had before.</param>
-/// <param name="ConfiguredOwnerId">The owner id the GitHub user's devices join. Set
-/// to keep an owner minted before sign-in existed; otherwise derived from
-/// <paramref name="GitHubUserId"/>, so it is the same on every start.</param>
+/// a new owner each time.</param>
+/// <param name="ConfiguredOwnerId">The pinned owner id the GitHub user's devices join;
+/// null derives it from <paramref name="GitHubUserId"/>, so it is the same on every start.</param>
 /// <param name="GuardsUnpinnedOwner">Whether a signed-in enrolment without a
 /// <paramref name="ConfiguredOwnerId"/> is refused while the registry holds devices
-/// of another owner. Set on a deployed service: there the derived owner is a new,
-/// empty one, and joining it would orphan the owner whose devices the service
-/// already holds. A Development run leaves it off.</param>
+/// of another owner. Set on a deployed service; a Development run leaves it off.
+/// Rule: .devbook/domain/sync/requirements.md#requirement-an-unpinned-deployed-service-enrols-no-device-beside-another-owners</param>
 public sealed record OwnerEnrolment(long? GitHubUserId, Guid? ConfiguredOwnerId = null, bool GuardsUnpinnedOwner = false)
 {
     /// <summary>No owner configured: the Development stand-in.</summary>

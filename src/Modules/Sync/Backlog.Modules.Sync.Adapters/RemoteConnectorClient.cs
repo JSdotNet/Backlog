@@ -5,15 +5,15 @@ namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
 /// The owner calls behind <see cref="IRemoteConnector"/>, over the client
-/// <c>AddSyncClient</c> configures with the sync pipeline, so each leaves carrying this
-/// device's token. An expected 4xx — a device of another owner — comes back as a failed
-/// <see cref="Result{TValue}"/> with the service's code, the <see cref="SyncHttp"/>
-/// convention every client here shares.
+/// <c>AddSyncClient</c> configures, so each carries this device's token. An expected 4xx
+/// comes back as a failed <see cref="Result{TValue}"/> with the service's code
+/// (<see cref="SyncHttp"/>).
 /// <para>
-/// Nothing is logged or kept: the secret <see cref="CreateSecretAsync"/> reads is returned
-/// to the caller and goes nowhere else.
+/// Nothing is logged or kept: the secret <see cref="CreateSecretAsync"/> reads goes only to
+/// the caller.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-the-connector-secret-is-shown-once-to-the-owner</remarks>
 public sealed class RemoteConnectorClient : IRemoteConnector
 {
     private readonly HttpClient _http;

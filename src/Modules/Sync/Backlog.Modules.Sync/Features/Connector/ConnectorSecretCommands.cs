@@ -120,8 +120,8 @@ public sealed partial class CreateConnectorSecretCommandHandler(
 /// <summary>
 /// Forgets the secret and moves the client generation on: the secret stops authenticating,
 /// every refresh token stops refreshing, and a new authorize is refused until a secret is
-/// made again. Access tokens already out carry the old generation for the resource server to
-/// refuse.
+/// made again. Access tokens already out carry the earlier generation for the resource server
+/// to refuse.
 /// </summary>
 public sealed partial class RevokeConnectorSecretCommandHandler(
     IConnectorClientStore clients,

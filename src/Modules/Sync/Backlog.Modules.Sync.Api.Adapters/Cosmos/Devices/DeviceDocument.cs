@@ -4,34 +4,21 @@ using Backlog.Infrastructure.Cosmos;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Devices;
 
 /// <summary>
-/// One registered device as it sits in the <c>devices</c> container: the domain
-/// record's fields, plus the two Cosmos maintains.
+/// One registered device as it sits in the <c>devices</c> container: the domain record's fields,
+/// plus the two Cosmos maintains.
 /// <para>
-/// <see cref="Id"/> is the partition key, and that is the one place this
-/// container departs from the two replicas beside it. They partition on the
-/// owner because every read they serve starts from a token that names one. The
-/// registry's hot read does not: <c>IDeviceRegistry.FindById</c> runs on every
-/// token mint, anonymously, with only the device id in hand — it is the read
-/// that finds out who the owner is. Partitioned on <c>/id</c> that is a point
-/// read; partitioned on <c>/ownerId</c> it would be a cross-partition query on
-/// every sync a device makes. The price is paid by the two owner-scoped reads
-/// instead, <c>CountByOwner</c> and <c>OwnerExists</c>, which become
-/// cross-partition queries — but they run when somebody opens the Devices tab
-/// or registers, and they are bounded by how many machines one person owns.
+/// <see cref="Id"/> is the partition key, unlike the replicas': the hot read,
+/// <c>IDeviceRegistry.FindById</c>, finds the owner from the device id alone on every token mint.
+/// Decision: local ADR 0005 §Identity
 /// </para>
 /// <para>
-/// The camelCase naming policy in <see cref="ReplicaDocumentSerialization"/> is
-/// what makes <see cref="OwnerId"/> serialise to the <c>ownerId</c> those two
-/// queries filter on. The Cosmos-reserved names carry an explicit
-/// <see cref="JsonPropertyNameAttribute"/> instead of relying on it, for the
-/// reason <c>TaskDocument</c> gives: they are not camelCase to begin with, and
-/// a policy change should not be able to unpartition the container.
+/// The camelCase policy in <see cref="ReplicaDocumentSerialization"/> makes <see cref="OwnerId"/>
+/// the <c>ownerId</c> the owner-scoped queries filter on; the Cosmos-reserved names carry an explicit
+/// <see cref="JsonPropertyNameAttribute"/>, so a policy change cannot unpartition the container.
 /// </para>
 /// <para>
-/// No <c>ttl</c> and no <c>deletedAt</c>. A registration is kept until the
-/// person forgets the device, and nothing here is ever soft-deleted: the
-/// registry is not a replica, so there is no offline device that needs to
-/// learn about a deletion later.
+/// No <c>ttl</c> and no <c>deletedAt</c>: a registration is kept until the person forgets the
+/// device, and the registry is not a replica, so no offline device needs to learn of a deletion.
 /// </para>
 /// </summary>
 internal sealed class DeviceDocument

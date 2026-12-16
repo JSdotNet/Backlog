@@ -8,18 +8,14 @@ public sealed record DevbookSubjectMergeOutcome(int Applied);
 
 /// <summary>
 /// Reconciles a page of the owner's devbook subject feed with this device's own
-/// subject states — the annotation exchange's rules (<see cref="Annotations.AnnotationReplicaMerge"/>)
-/// without the tombstone, because the two devices have to agree on them exactly.
+/// subject states, as <see cref="Annotations.AnnotationReplicaMerge"/> does without the tombstone.
 /// <para>
-/// Within a page, the later of two records for one subject is decided by the
-/// replica's stamp, then the writing device's <c>UpdatedAt</c>, then the device
-/// id. Against the local copy, Devbook decides, behind
-/// <see cref="IDevbookSubjectReplication"/> (local ADR 0074 §2): whether this
-/// device can file a record under its subject, and whether it is a later version
-/// than the one held here. A record it cannot file is skipped there, never thrown
-/// on, so it cannot stop every other record in the feed.
+/// Within a page, the later of two records for one subject is decided by the replica's stamp,
+/// then the writing device's <c>UpdatedAt</c>, then the device id. Against the local copy,
+/// Devbook decides behind <see cref="IDevbookSubjectReplication"/>, skipping a record it cannot file.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-devbook-subjects-later-stamp-wins-alone; local ADR 0074 §2</remarks>
 public sealed class DevbookSubjectReplicaMerge
 {
     private readonly IDevbookSubjectReplication _replication;

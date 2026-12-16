@@ -1,22 +1,13 @@
 namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
 
 /// <summary>
-/// One knowledge event as it travels between devices (local ADR 0050 §2): the whole event, so
-/// a desktop that takes another's copy loses nothing of it, and the shape the phone reads to show
-/// the event. Plain data; <see cref="KnowledgeEventDocuments"/> serializes it, and no type here
-/// carries a serialization attribute (guideline ADR 0014).
-/// <para>
-/// The exchange's published language (local ADR 0078 §1): the phone reads it here, and Events'
-/// adapters map Events' own replica shapes to and from it, so neither references the other. The
-/// type, member and enum names are the wire's — camelCase and kebab-case tokens of them — and
-/// never change.
-/// </para>
-/// <para>
-/// The phone shows the title, state, dates, place, link, key dates, what to learn and notes, and
-/// ignores the rest; the desktops need every field. A note link's <see cref="EventNoteLinkReplicaDto.Reference"/>
+/// One knowledge event as it travels between devices: the whole event, so a desktop that takes
+/// another's copy loses nothing of it, and the shape the phone reads to show the event. Plain
+/// data; <see cref="KnowledgeEventDocuments"/> serializes it. The type, member and enum names
+/// are the wire's and never change. A note link's <see cref="EventNoteLinkReplicaDto.Reference"/>
 /// is a Brain note's path or a Talk note's Inbox id.
-/// </para>
 /// </summary>
+/// <remarks>Term: .devbook/domain/events/domain.md#knowledge-event; decision: local ADR 0050 §2, local ADR 0078 §1</remarks>
 /// <param name="Id">The event's id.</param>
 /// <param name="Title">Never empty.</param>
 /// <param name="State">Where the event stands.</param>
@@ -39,11 +30,9 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
 /// <param name="UpdatedAt">When a desktop last changed the event, on that desktop's clock: the
 /// stamp the later copy wins by.</param>
 /// <param name="Removed">Whether the person removed the event: the copy is its tombstone, and
-/// every device leaves it out. Absent in a document from an older build, which reads as not
-/// removed.</param>
-/// <param name="Address">Where an in-person event is held, or null (local ADR 0061). Absent in
-/// a document from an older desktop build, which reads as the venue alone. The phone ignores
-/// it.</param>
+/// every device leaves it out. Absent reads as not removed.</param>
+/// <param name="Address">Where an in-person event is held, or null (local ADR 0061). Absent
+/// reads as the venue alone. The phone ignores it.</param>
 /// <param name="Lookup">What geocoding answered for <paramref name="Address"/>; with an address
 /// and none, it reads as not looked up yet.</param>
 /// <param name="Point">The spot on the map, exactly when <paramref name="Lookup"/> is Placed.</param>

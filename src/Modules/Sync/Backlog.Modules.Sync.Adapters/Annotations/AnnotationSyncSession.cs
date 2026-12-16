@@ -92,8 +92,8 @@ public sealed partial class AnnotationSyncSession
 
     /// <summary>Starts the progress over when it was recorded for a different
     /// identity — the check <c>TaskSyncSession.ReconcileIdentity</c> explains,
-    /// applied to the third feed so a device that registers again does not carry
-    /// the old owner's annotation watermark into the new one.</summary>
+    /// so a device that registers again does not carry one owner's annotation
+    /// watermark into the next.</summary>
     private void ReconcileIdentity()
     {
         if (_credentials.Current is not { } me) return;
@@ -111,12 +111,9 @@ public sealed partial class AnnotationSyncSession
     /// rules, for its reasons. Drafts are not in the selection: the store
     /// leaves them out of <see cref="IAnnotationReplication.ListChangedSince"/>.
     /// <para>
-    /// A remark the service would refuse is left out of its batch and named in
-    /// a warning, because the service refuses a batch whole and would otherwise
-    /// refuse every remark beside it, on every cycle. The watermark moves past
-    /// it all the same: none of its faults mends without an edit, and an edit
-    /// stamps it past the watermark again. A batch with nothing left to send is
-    /// not sent.
+    /// A remark the service would refuse is left out of its batch and named in a warning, since
+    /// the service refuses a batch whole. The watermark moves past it all the same: only an
+    /// edit mends it, and an edit stamps it past the watermark again.
     /// </para>
     /// </summary>
     public async Task<Result<AnnotationSyncSummary>> PushAsync(CancellationToken cancellationToken = default)

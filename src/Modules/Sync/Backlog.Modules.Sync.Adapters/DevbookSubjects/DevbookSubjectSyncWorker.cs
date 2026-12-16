@@ -13,17 +13,12 @@ namespace Backlog.Modules.Sync.Adapters.DevbookSubjects;
 /// <see cref="DevbookSubjectSyncSession.SyncAsync"/> on its own, so a state set
 /// on one desktop reaches the others without anybody opening Settings.
 /// <para>
-/// A sibling of <see cref="Annotations.AnnotationSyncWorker"/> rather than a
-/// second exchange inside it, for the reasoning <c>NotificationSyncWorker</c>
-/// and <see cref="Sessions.SessionSyncWorker"/> record: one loop per feed makes
-/// "one exchange failing does not stop the other" true by construction. The
-/// mechanism — the two gates, the overlap guard, the resolve-per-cycle, the catch
-/// that keeps a tick from ending the process — is that worker's, copied rather
-/// than shared, and its comments are there rather than here.
+/// A sibling of <see cref="Annotations.AnnotationSyncWorker"/> rather than an exchange inside
+/// it, so one feed failing does not stop another; the mechanism is
+/// <see cref="Sessions.SessionSyncWorker"/>'s, copied, and explained there.
 /// </para>
 /// <para>
-/// A cycle against a service that predates subject state ends as a success that
-/// says <see cref="DevbookSubjectSyncSummary.NotYetServed"/>, so
+/// A cycle that ends <see cref="DevbookSubjectSyncSummary.NotYetServed"/> is a success, so
 /// <see cref="LastError"/> stays empty while the deployed service catches up.
 /// </para>
 /// </summary>

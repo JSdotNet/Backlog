@@ -4,17 +4,13 @@ namespace Backlog.Modules.Sync.Abstractions.Services;
 
 /// <summary>
 /// The port the factory configuration exchange reads this device's factory records from and
-/// hands other devices' records to (local ADR 0081 §1), as <see cref="IDevbookSubjectReplication"/>
-/// is for a devbook subject's state. The Factory answers it in its adapters: the wire shape is
-/// mapped there, and whether an arriving record can be filed, and whether it replaces the one
-/// this device holds, is the Factory's rule.
+/// hands other devices' records to; the Factory answers it in its adapters.
 /// <para>
-/// It carries the autonomy record alone. A repository's lanes live in its own
-/// <c>.devbook/factory.json</c> and change only through a pull request (local ADR 0081 as
-/// amended), so a record of the retired <see cref="FactoryRecordKinds.Configuration"/> kind is
-/// never listed and is skipped when offered. The name stays the exchange's.
+/// It carries the autonomy record alone: a record of the <see cref="FactoryRecordKinds.Configuration"/>
+/// kind is never listed and is skipped when offered.
 /// </para>
 /// </summary>
+/// <remarks>Decision: local ADR 0081 §1, local ADR 0078</remarks>
 public interface IFactoryConfigurationReplication
 {
     /// <summary>Every factory record changed on this device after <paramref name="watermark"/>,

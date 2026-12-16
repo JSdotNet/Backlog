@@ -12,25 +12,20 @@ public sealed record RevokeDeviceCommand(OwnerScope Scope, Guid DeviceId);
 
 /// <summary>
 /// Forgets a device the caller paired, so its registration credential mints no further
-/// token. What a desktop does when its person refuses a device that just redeemed one of
-/// its pairing codes.
-/// <para>
-/// Only the device whose code paired the target may revoke it
-/// (<see cref="SyncErrorCodes.DeviceRevokeNotPairer"/> otherwise). That is the whole use,
-/// and it is what stops a device that redeemed a code it should not have from revoking the
-/// desktop that is about to refuse it. The caller itself is refused too
-/// (<see cref="SyncErrorCodes.DeviceRevokeSelf"/>), and a device that is gone already, or
-/// under another owner, answers <see cref="SyncErrorCodes.DeviceNotFound"/>, so a guessed id
+/// token. Only the device whose code paired the target may revoke it
+/// (<see cref="SyncErrorCodes.DeviceRevokeNotPairer"/>); the caller itself is refused
+/// (<see cref="SyncErrorCodes.DeviceRevokeSelf"/>), and a device that is gone, or under
+/// another owner, answers <see cref="SyncErrorCodes.DeviceNotFound"/>, so a guessed id
 /// confirms nothing.
+/// Rule: .devbook/domain/sync/requirements.md#requirement-a-refused-device-is-revoked
+/// <para>
+/// A token the device already holds stays valid until it expires, because tokens are
+/// checked by signature, not against the registry.
+/// Rule: .devbook/domain/sync/requirements.md#requirement-a-device-token-expires
 /// </para>
 /// <para>
-/// A token the device already holds stays valid until it expires — minutes, per inherited
-/// ADR 0012 — because tokens are checked by signature, not against the registry.
-/// </para>
-/// <para>
-/// A revoked phone's push installation is deleted too (local ADR 0039 §4), so it is pushed
-/// nothing more. Best effort: the device is already revoked when the hub is asked, and a hub
-/// that fails is logged and counted rather than turning the revoke into a failure.
+/// A revoked phone's push installation is deleted too (local ADR 0039 §4), best effort:
+/// a hub that fails is logged and counted rather than failing the revoke.
 /// </para>
 /// </summary>
 public sealed partial class RevokeDeviceCommandHandler(

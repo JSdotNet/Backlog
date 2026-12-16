@@ -11,18 +11,15 @@ namespace Backlog.Modules.Sync.Adapters;
 /// defers a request and adds each answered one's tombstone; the push that follows sends them.
 /// <para>
 /// <b>An attachment request is held durably</b>, in <see cref="IHeldAttachmentRequestStore"/>
-/// when the host composed one: the task cursor has moved past it, and a desktop closed while
-/// the <c>events</c> area was off, or before the event arrived, must still apply it once it
-/// can (<c>.devbook/domain/events/requirements.md</c>, "Held while the area is off"). It is
-/// released once Events has answered it.
+/// when the host composed one, because the task cursor has moved past it; it is released once
+/// Events has answered it.
 /// </para>
 /// <para>
-/// <b>Everything else lives for the process.</b> An impediment edit whose tombstone is lost to
-/// a closed app changes nothing when a desktop meets it again: its field already says what it
-/// asked for, or no longer says what the phone saw (Work's <c>ImpedimentEditDto</c>). A lost
-/// attachment tombstone is the same: the event already links the note.
+/// <b>Everything else lives for the process:</b> a tombstone lost to a closed app changes nothing
+/// when a desktop meets its request again (Work's <c>ImpedimentEditDto</c>).
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/events/requirements.md#scenario-held-while-the-area-is-off</remarks>
 public sealed class PhoneRequestRetirements
 {
     private readonly Lock _gate = new();

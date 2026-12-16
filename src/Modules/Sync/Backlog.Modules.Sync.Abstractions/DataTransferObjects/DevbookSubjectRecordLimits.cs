@@ -5,20 +5,12 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 /// it: how long each field may be, which states each kind has, and
 /// <see cref="WhyRefused"/>, the one rule both ends run.
 /// <para>
-/// Shared on <see cref="AnnotationRecordLimits"/>'s precedent: the service
-/// refuses a push whole when one change in it breaks a rule, so the desktop
-/// leaves such a change out before it batches, and two copies that drifted apart
-/// would have a change the desktop thinks fits refuse every batch it is in, on
-/// every cycle.
-/// </para>
-/// <para>
 /// The kind names and the state rows are <c>devbook.decision@1</c>'s, written
-/// down here a second time because this project may see nothing of the Devbook
-/// module. The desktop's suite holds the two copies against each other, so the
-/// module growing a state the wire does not know fails a test instead of every
-/// push that carries it.
+/// down a second time because this project may see nothing of the Devbook
+/// module; the desktop's suite holds the two copies against each other.
 /// </para>
 /// </summary>
+/// <remarks>Decision: local ADR 0044 §7</remarks>
 public static class DevbookSubjectRecordLimits
 {
     /// <summary>The longest repository alias, as for a remark.</summary>
@@ -54,22 +46,12 @@ public static class DevbookSubjectRecordLimits
     /// <see cref="SyncErrorCodes.DevbookSubjectInvalid"/> refusal; the desktop
     /// names it in the warning that says it left the change out.
     /// <para>
-    /// A change no device could file — no alias, a kind or a state the contract
-    /// does not have, a key the contract could not name — is refused, and so is
-    /// a decision on anything but a proposal or a fingerprint that is not one: a
-    /// device applying either would hold a state its own rules could never have
-    /// produced. The bounds stop a caller posting a megabyte into durable,
-    /// per-request-billed storage.
-    /// </para>
-    /// <para>
-    /// A reason names the field and never repeats the caller's value, as
-    /// <see cref="AnnotationRecordLimits.WhyRefused"/> never does: the kind, the
-    /// state and a fingerprint are checked before any length is, so an echoed
-    /// value could be as long as the request body, and the reason goes back in the
-    /// <c>400</c> and into the desktop's warning. The kind is echoed only once it
-    /// is known to be one of the three names.
+    /// A reason names the field and never repeats the caller's value: the kind, the
+    /// state and a fingerprint are checked before any length is, so an echoed value
+    /// could be as long as the request body. The kind is echoed only once known.
     /// </para>
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-devbook-subject-state-the-service-would-not-store-refuses-its-whole-push</remarks>
     public static string? WhyRefused(DevbookSubjectChange change)
     {
         ArgumentNullException.ThrowIfNull(change);

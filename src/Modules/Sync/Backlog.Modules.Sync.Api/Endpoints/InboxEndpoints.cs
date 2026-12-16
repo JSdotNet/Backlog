@@ -11,15 +11,9 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Sync.Api.Endpoints;
 
 /// <summary>
-/// The captures waiting to reach the desktop. The routes and the request and
-/// response shapes are unchanged from when this was a dictionary in the host —
-/// the mobile client, the desktop inbox pane, and the editor extension all call
-/// them, and this slice moved the storage rather than the surface.
-/// <para>
-/// What changed underneath is that a capture is now a task document in the
-/// replica rather than a record of its own, so the desktop pulls it through the
-/// ordinary task feed and there is no second sync path for captures.
-/// </para>
+/// The captures waiting to reach the desktop, called by the mobile client, the desktop inbox pane
+/// and the editor extension. A capture is a task document in the replica, so the desktop pulls it
+/// through the ordinary task feed (local ADR 0009).
 /// </summary>
 internal static class InboxEndpoints
 {
