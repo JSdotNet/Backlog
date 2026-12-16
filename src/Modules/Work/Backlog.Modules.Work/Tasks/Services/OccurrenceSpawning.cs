@@ -10,27 +10,12 @@ namespace Backlog.Modules.Work.Tasks.Services;
 
 /// <summary>
 /// Occurrence Spawning (<c>.devbook/domain/work/domain.md#occurrence-spawning</c>):
-/// the one place a ticked repeating task gets its next occurrence, whichever
-/// machine saw the tick.
-/// <para>
-/// Two callers run it. The desktop's own save runs it when the save ticks the
-/// task off (<c>SaveTaskFromTextCommandHandler</c>); the replica merge runs it
-/// when a pulled copy ticks off a task this machine held unticked — a tick made
-/// on the phone, or on another desktop. Both must make the same successor, and
-/// make it once.
-/// </para>
-/// <para>
-/// <b>Once is kept by the successor's id.</b> The id is derived from the
-/// occurrence it follows (<see cref="SuccessorId"/>) rather than drawn at
-/// random, so two desktops that each see the same tick spawn the same task, and
-/// the replica's whole-document last write wins folds the two copies into one.
-/// A successor this machine already holds — live or deleted — is not made
-/// again: a re-pull, an untick and a second tick, or a tick on one desktop
-/// arriving at another that already pulled the successor all find it and stop.
-/// A deleted successor stays deleted, because deleting it is how the person
-/// stopped that repeat.
-/// </para>
+/// the one place a ticked repeating task gets its next occurrence, whichever machine
+/// saw the tick — the desktop's own save or the replica merge. The successor's id is
+/// derived (<see cref="SuccessorId"/>), so every machine makes the same one, once; a
+/// deleted successor stays deleted, as that is how the person stopped the repeat.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/domain.invariants.md#invariant-an-occurrence-has-at-most-one-successor</remarks>
 public static class OccurrenceSpawning
 {
     /// <summary>Prefixed onto the occurrence's id before it is hashed, so the
@@ -71,13 +56,8 @@ public static class OccurrenceSpawning
     /// <summary>
     /// Spawns the next occurrence of <paramref name="completed"/> and saves it, or
     /// answers null when none is owed: the task is not ticked, carries no repeat,
-    /// is deleted, or its successor already exists here.
-    /// <para>
-    /// The caller decides that the tick is new — the step from unticked to
-    /// ticked. This decides only that the successor is owed and not yet held.
-    /// Saved after the completed occurrence by every caller, so a failure here
-    /// cannot lose the completion already recorded.
-    /// </para>
+    /// is deleted, or its successor already exists here. The caller decides the tick
+    /// is new, and saves the completion first so a failure here cannot lose it.
     /// </summary>
     public static async Task<TaskItem?> SpawnAsync(
         TaskItem completed,

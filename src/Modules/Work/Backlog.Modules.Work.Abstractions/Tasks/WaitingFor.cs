@@ -3,18 +3,9 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 /// <summary>
 /// Who a task waits on, and when to chase them: its waiting-for
 /// (<c>.devbook/domain/work/domain.md#waiting-for</c>, local ADR 0054 §4).
-/// <para>
-/// <see cref="Who"/> is free text naming a person or a party, and
-/// <see cref="FollowUpOn"/> an optional calendar day. Entry text writes them as
-/// <c>waiting:&lt;who&gt;</c> and <c>followup:&lt;YYYY-MM-DD&gt;</c>; a follow-up
-/// date has no meaning without someone to follow up with, so there is no
-/// waiting-for made of a date alone.
-/// </para>
-/// <para>
-/// Not an Impediment, and it raises none. In Abstractions rather than beside the
-/// aggregate for the reason <see cref="AgendaTime"/> is: the parser produces one,
-/// the DTO publishes one and the aggregate holds one.
-/// </para>
+/// <see cref="Who"/> is free text naming a person or a party, <see cref="FollowUpOn"/>
+/// an optional calendar day; there is no waiting-for made of a date alone. In Abstractions
+/// because the parser produces one, the DTO publishes one and the aggregate holds one.
 /// </summary>
 public sealed record WaitingFor
 {

@@ -2,17 +2,12 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Connectors;
 
 /// <summary>
 /// Finishing a linked task's item at its source, as the save that finished the task
-/// asks for it: once, and without waiting.
-/// <para>
-/// A port rather than a call on <see cref="ITaskConnector"/>, because the save
-/// handler runs in every head and the connectors and connected targets exist only on
-/// the desktop ones; a head without them registers nothing, and the save asks
-/// nobody. What decides whether the source is asked at all — the target's
-/// <see cref="ConnectedTarget.CompleteAtSource"/>, the connector's
-/// <see cref="TaskConnectorCapabilities.CanComplete"/>, the source's own state — is
-/// the implementation's, read when it runs.
-/// </para>
+/// asks for it: once, and without waiting. The implementation decides whether the source is
+/// asked, from <see cref="ConnectedTarget.CompleteAtSource"/>,
+/// <see cref="TaskConnectorCapabilities.CanComplete"/> and the source's own state.
 /// </summary>
+/// <remarks>A port rather than a call on <see cref="ITaskConnector"/>: connectors exist only on the
+/// desktop heads, so a head without them registers nothing and the save asks nobody.</remarks>
 public interface ILinkedTaskWriteBack
 {
     /// <summary>

@@ -1,30 +1,13 @@
 namespace Backlog.Modules.Work.Abstractions.Tasks;
 
 /// <summary>
-/// What is attached to a task: one place on disk, as a path.
-/// <para>
-/// One place and never a list, which is the decision this type exists to hold.
-/// The pane an attachment is read in is a side panel, and the height of that
-/// panel is the one measurement in the layout that everything else has to live
-/// with — every row it grows is a row the body loses. A collection here would
-/// make that height a function of how many files somebody dropped on the task, so
-/// what is attached is the folder or the archive, and how much is in it is a fact
-/// about that place rather than a list of members.
-/// </para>
-/// <para>
-/// A path and not a copy. Backlog is local-first and its tasks are markdown files
-/// that get shared and committed; copying a folder into a store would make the
-/// task's text stop being the whole of the task, which is the one property the
-/// whole grammar rests on. So this points, and pointing is all it does — whether
-/// the path still resolves is the file system's answer and not this record's.
-/// </para>
-/// <para>
-/// In Abstractions rather than beside the aggregate for the reason
-/// <see cref="Recurrence"/> is: the parser produces one, the DTO publishes one and
-/// the aggregate holds one, and a value object all three have to name is part of
-/// the published language.
-/// </para>
+/// What is attached to a task: one place on disk, a folder or an archive, as a path that is
+/// never validated.
 /// </summary>
+/// <remarks>
+/// Term: .devbook/domain/work/domain.task.md#attachment. In Abstractions, as
+/// <see cref="Recurrence"/> is, because the parser, the DTO and the aggregate all name it.
+/// </remarks>
 public sealed record Attachment(string Path)
 {
     /// <summary>The extensions that make a path an archive rather than a folder.

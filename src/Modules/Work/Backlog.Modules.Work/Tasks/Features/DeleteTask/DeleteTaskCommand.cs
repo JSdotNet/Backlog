@@ -25,7 +25,7 @@ public sealed class DeleteTaskCommandHandler(ITaskRepository entries)
         // An entry that is not there is success, not a failure to report. Deleting
         // something already gone is the caller's intent either way, and this runs
         // behind a confirmation the person has already given — so there is nothing
-        // for them to do about a "no longer exists". Said out loud because a bare
+        // for them to do about a missing entry. Said out loud because a bare
         // early return is otherwise indistinguishable from a swallowed bug, and
         // because the two neighbouring handlers that load-then-save do return
         // Error.NotFound here; they differ in that their caller still has an edit

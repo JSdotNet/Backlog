@@ -4,27 +4,11 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 
 /// <summary>
 /// Maps domain enums to and from their ubiquitous-language wire strings
-/// (e.g. <c>in_progress</c>).
+/// (e.g. <c>in_progress</c>), shared by the local store and the sync client so the two cannot drift.
 /// <para>
-/// Tokens rather than ordinals, for two reasons. A database somebody opens in a
-/// SQLite browser should read as the domain reads, and an ordinal would silently
-/// change meaning the day a member is inserted into the middle of an enum.
-/// </para>
-/// <para>
-/// Published from this context rather than kept beside the SQLite adapter that
-/// first wrote it, because a second reader arrived: the sync client maps the same
-/// tokens on and off the wire, and the tokens the local store holds are exactly
-/// the tokens a task travels as. Two copies of a vocabulary drift, and drift here
-/// is not a cosmetic difference — a token one side writes and the other cannot
-/// parse is a task that throws on load, which is somebody's entry lost.
-/// </para>
-/// <para>
-/// It stays a translation table and nothing more. Nothing here validates,
-/// defaults, or decides: an unknown token throws rather than being coerced to a
-/// plausible member, because guessing what <c>in_progres</c> meant is how a
-/// status silently becomes the wrong one. How a token is normalized and looked
-/// up is <see cref="WireTokenMap{TEnum}"/>'s, shared with the Inbox's map; the
-/// tokens are this context's.
+/// Tokens rather than ordinals, so a database reads as the domain does and inserting a member
+/// changes no meaning. An unknown token throws rather than being coerced to a plausible member;
+/// normalizing and lookup are <see cref="WireTokenMap{TEnum}"/>'s.
 /// </para>
 /// </summary>
 public static class EnumMap

@@ -11,7 +11,7 @@ namespace Backlog.Modules.Work.Plans.Features.MoveRepositoryAliases;
 public sealed record MoveRepositoryAliasesCommand(IReadOnlyDictionary<string, string> OldToNew, bool KeepStamp = false);
 
 /// <summary>Loads, moves and saves the plan, and answers whether anything moved. A plan
-/// that holds none of the old aliases is not saved, so its stamp stays and nothing
+/// that holds none of the aliases moved is not saved, so its stamp stays and nothing
 /// travels.</summary>
 public sealed class MoveRepositoryAliasesCommandHandler(IRoadmapPlanRepository plans, RoadmapPlanGate gate)
     : ICommandHandler<MoveRepositoryAliasesCommand, bool>

@@ -2,48 +2,21 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 
 /// <summary>
 /// What an <c>after:</c> value that is not a real id can still be resolved to:
-/// the stored entry whose <c>id:</c> it names.
-/// <para>
-/// Import resolves <c>after:</c> against the <c>id:</c> tokens of the document it
-/// is importing (ADR 0007), and that was the whole of it. A plan brought in over
-/// two sittings — or one whose second half names a step the first half already
-/// created — writes the local id through as if it were a real one, and from then
-/// on nothing can tell what the entry is waiting for: the list shows the slug,
-/// the picker cannot pick it, and a done predecessor keeps blocking because the
-/// chain never finds the row it is done on. This is the rule that closes that
-/// gap, and it is one rule shared by the write side (Import, before the value is
-/// stored) and the read side (the pane, for values already stored that way), so
-/// the two cannot disagree about which entry a slug means.
-/// </para>
-/// <para>
-/// In Abstractions rather than beside the handler for the reason
-/// <see cref="Attachment"/> is: the aggregate and the pane both have to ask it,
-/// and neither references the other.
-/// </para>
+/// the stored entry whose <c>id:</c> it names. One rule shared by Import, before the value is
+/// stored, and the pane, for values already stored, so the two cannot disagree; in
+/// Abstractions because neither references the other.
 /// </summary>
+/// <remarks>Rule: local ADR 0007</remarks>
 public static class DependencyResolution
 {
     /// <summary>One stored entry as the resolver sees it: its real id, the local
     /// <c>id:</c> it was imported under, and the plan that import belonged to.</summary>
     public readonly record struct Candidate(Guid Id, string? ImportItemId, string? ImportPlanId);
 
-    /// <summary>
-    /// The real id a dependency value resolves to, or the value unchanged.
-    /// <para>
-    /// A value that already is a candidate's real id is returned as written — a
-    /// real id is never re-read as a slug, whatever a stored <c>id:</c> happens
-    /// to say. Otherwise the candidates carrying the value as their
-    /// <c>ImportItemId</c> are tried in a fixed order of confidence: the ones
-    /// under <paramref name="planId"/> — the plan the asking entry belongs to —
-    /// then the ones under any plan the asking entry is <paramref name="tagged"/>
-    /// with, since a plan's id is its shared tag and an entry imported without a
-    /// plan id still wears the tag that was meant to be one; then, only when
-    /// exactly one candidate in the whole store carries the slug, that one. Two
-    /// plans both owning a <c>review-plan</c> step and an asking entry under
-    /// neither is left as written: guessing would chain the entry to another
-    /// plan's work, and a slug on screen is the more honest failure.
-    /// </para>
-    /// </summary>
+    /// <summary>The real id a dependency value resolves to, or the value unchanged: a real id as
+    /// written, else the slug under <paramref name="planId"/>, then under a plan the entry is
+    /// <paramref name="tagged"/> with, then the store's only carrier; an ambiguous slug stays.</summary>
+    /// <remarks>Rule: local ADR 0007</remarks>
     /// <param name="value">The <c>after:</c> value exactly as written.</param>
     /// <param name="candidates">Every live entry the value may name.</param>
     /// <param name="planId">The plan the asking entry belongs to, or null.</param>
@@ -146,19 +119,12 @@ public static class DependencyResolution
 
     /// <summary>
     /// The candidates a resolver asks about, read once: which values are real
-    /// ids, and which candidates carry each <c>id:</c> slug.
+    /// ids, and which candidates carry each <c>id:</c> slug. Never changed after it is built,
+    /// so one index can be read from any thread; a change to the store is a new index.
     /// <para>
-    /// The real ids are compared case-insensitively, matching how the pane already
-    /// compares a stored id against a typed one: a GUID is the same GUID in either
-    /// case. They are held as the strings <see cref="Guid.ToString()"/> writes
-    /// rather than parsed values, so a slug that merely parses as a GUID in some
-    /// other format is still a slug. Each slug keeps its candidates in the order
-    /// they were given, which is what makes "the first one under the plan" the
-    /// same entry whichever overload asked.
-    /// </para>
-    /// <para>
-    /// Never changed after it is built, so one index can be read from any thread;
-    /// a change to the store is a new index.
+    /// Real ids are held as the strings <see cref="Guid.ToString()"/> writes and compared
+    /// case-insensitively, so a slug that merely parses as a GUID in another format stays a slug.
+    /// Each slug keeps its candidates in the order given, so "the first under the plan" is stable.
     /// </para>
     /// </summary>
     public sealed class CandidateIndex

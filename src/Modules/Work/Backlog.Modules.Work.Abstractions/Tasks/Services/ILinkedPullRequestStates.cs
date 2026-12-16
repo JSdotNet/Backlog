@@ -144,13 +144,9 @@ public sealed record LinkedPullRequestKey(string Repository, int Number)
 
 /// <summary>
 /// Work's small copy of a pull request's status (local ADR 0042 §4): its state, the
-/// verdict Repositories gives it — label and tone, the same the Pull requests
-/// pane and the session card draw — the branches a merge went into, the facts the task
-/// row's badge marks draw, and the merge act the row may offer.
-/// <para>
-/// Never kept by Tasks beyond the window: the contract's one cache, and its settled
-/// facts, are what a later read or a restart reads.
-/// </para>
+/// verdict Repositories gives it, the branches a merge went into, the facts the task
+/// row's badge marks draw, and the merge act the row may offer. Never kept by Tasks
+/// beyond the window.
 /// </summary>
 /// <param name="State">Open, draft, merged or closed.</param>
 public sealed record LinkedPullRequest(LinkedPullRequestState State)
@@ -207,13 +203,8 @@ public sealed record LinkedPullRequestRead(
 /// The state of the pull requests a task links to, and the two merge acts its row
 /// offers, for the work badges and the row's menu.
 /// <para>
-/// A port on Work's surface answered by an adapter over Repositories'
-/// contract (local ADR 0042 §4), the shape <see cref="ILinkedSessionStates"/> takes for
-/// the same reason. Through it the task list shares the contract's one cache with the
-/// Pull requests pane, Goals and the side panel: a read one of them made within the
-/// minute answers the others, and a merge from the row is what the pane reads next. A
-/// host that composes no Repositories answers nothing, and a badge with no
-/// state draws as it did before it had one.
+/// Answered by an adapter over Repositories' contract and its one cache (local ADR 0042 §4).
+/// A host that composes no Repositories answers nothing, and a badge then draws with no state.
 /// </para>
 /// </summary>
 public interface ILinkedPullRequestStates

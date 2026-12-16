@@ -9,37 +9,23 @@ namespace Backlog.Modules.Work.Plans.Features.KeepUpWithWork;
 
 /// <summary>
 /// Lays every item the import sized by its effort out again from its unfinished work, and
-/// stores each window that moved (ADR 0013, ruling 5 as amended on 2026-09-27 and
-/// 2026-10-07).
-/// <para>
-/// Asked for where the roadmap reads the plan — when it opens and when a task changes —
-/// never on a pace change or a plan pulled from another PC: those redraw through the same
-/// rule (<see cref="RoadmapProjection"/>) and store nothing, so a device does not save the
-/// other PC's plan back at it (local ADR 0018).
-/// </para>
+/// stores each window that moved. Asked when the roadmap opens and when a task changes,
+/// never on a pace change or a pulled plan, which only redraw (local ADR 0018).
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/requirements.plan.md#requirement-a-plan-sized-by-its-effort-keeps-up-with-its-work</remarks>
 /// <param name="Today">The day open work is placed from — the caller's, so what is stored
 /// and what the caller draws are counted from the same day.</param>
 public sealed record KeepUpWithWorkCommand(DateOnly Today);
 
 /// <summary>
-/// Projects the plan and writes only the windows that moved, through the same path as any
-/// re-placement by the import (<see cref="RoadmapPlan.PlaceByImport"/>), so each stays
-/// effort-placed.
-/// <para>
-/// Idempotent within a day: a run that moves nothing saves nothing, because a save that
-/// changes nothing is still a write the other devices would sync (local ADR 0018, "The
-/// daily re-projection counts as a save"). What it did is answered in the
-/// <c>RoadmapItemScheduled</c> shape, each carrying the window it replaced.
-/// </para>
+/// Projects the plan and writes only the windows that moved, through
+/// <see cref="RoadmapPlan.PlaceByImport"/> so each stays effort-placed, and answers each
+/// move in the <c>RoadmapItemScheduled</c> shape with the window it replaced. A run that
+/// moves nothing saves nothing: an empty save still syncs (local ADR 0018).
 /// </summary>
-/// <param name="catchUp">Where the host replicates, the pull the read waits for, as
-/// <see cref="Features.GetPlan.GetPlanQueryHandler"/> waits for it: a window stored over
-/// a plan this device had not pulled yet would overwrite the other PC's edit. Awaited
-/// before <paramref name="gate"/> is entered, so a slow pull holds up no other writer.</param>
-/// <param name="gate">Held from the load to the save: the task write that starts this run
-/// is often an import's or an agent's, and their plan write follows it while this run is
-/// still gathering.</param>
+/// <param name="catchUp">The pull the read waits for where the host replicates, so no window is stored over
+/// a plan not yet pulled; awaited before <paramref name="gate"/>, so a slow pull holds up no other writer.</param>
+/// <param name="gate">Held from the load to the save, as an import's or agent's plan write often follows the task write that started this run.</param>
 public sealed class KeepUpWithWorkCommandHandler(
     IRoadmapPlanRepository plans,
     IPlanningVelocity velocity,

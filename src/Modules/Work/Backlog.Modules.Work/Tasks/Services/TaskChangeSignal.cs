@@ -6,12 +6,8 @@ namespace Backlog.Modules.Work.Tasks.Services;
 /// The one <see cref="ITaskChangeSignal"/>: an event and an asynchronous-local
 /// depth counter.
 /// <para>
-/// A counter rather than a flag so that suppressions nest — the merge wraps each
-/// write, and a caller wrapping the whole page around it must not have its scope
-/// ended early by the inner one. <see cref="AsyncLocal{T}"/> rather than a field
-/// so the scope follows the awaiting flow and nothing else: the pull's writes
-/// run inside it, and a save the UI makes on its own thread at the same moment
-/// does not.
+/// A counter so suppressions nest, the merge's inside a page-wide one. <see cref="AsyncLocal{T}"/>
+/// so the scope follows the awaiting flow: a UI save on its own thread meanwhile is not suppressed.
 /// </para>
 /// </summary>
 public sealed class TaskChangeSignal : ITaskChangeSignal

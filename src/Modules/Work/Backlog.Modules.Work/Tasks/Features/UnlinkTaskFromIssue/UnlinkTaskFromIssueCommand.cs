@@ -7,15 +7,10 @@ namespace Backlog.Modules.Work.Tasks.Features.UnlinkTaskFromIssue;
 
 /// <summary>
 /// Forgets that an entry became something outside this system — the counterpart of
-/// <see cref="LinkTaskToIssue.LinkTaskToIssueCommand"/>, so a session or pull request
-/// linked to the wrong entry can be taken off it again.
-/// <para>
-/// Idempotent: a link the entry does not hold leaves it as it was and still
-/// succeeds, the way linking what it already holds does. Only the projection is
-/// removed; the entry's repositories are left alone, since the person may have
-/// meant the repository whatever happened to the link.
-/// </para>
+/// <see cref="LinkTaskToIssue.LinkTaskToIssueCommand"/>. Idempotent: a link the entry does not
+/// hold leaves it as it was and still succeeds.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/domain.task.invariants.md#invariant-unlinking-leaves-the-tasks-repositories-as-they-are</remarks>
 public sealed record UnlinkTaskFromIssueCommand(Guid Id, string RepoId, string ExternalId, string TargetType);
 
 public sealed class UnlinkTaskFromIssueCommandHandler(ITaskRepository entries)

@@ -1,25 +1,14 @@
 namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 
 /// <summary>
-/// The roadmap item tags a backlog entry may be filed under, offered to the tag
-/// picker alongside the tags the backlog already uses.
-/// <para>
-/// A port on the task side rather than a reference to the plan side: a screen asks
-/// its module's published surface only, so the backlog UI depends on this and an
-/// infrastructure adapter that can see both sides answers it from the plan
-/// (<c>ModuleBoundaryTests.A_module_ui_asks_only_its_own_modules_published_surface</c>).
-/// The same shape <see cref="ITaskStore"/> takes for the same reason.
-/// </para>
-/// <para>
-/// The values are the plan's slugs wearing the plan sigil — <c>+release-q4</c> for
-/// a roadmap item tagged <c>release-q4</c> — because that is the stored form of a
-/// backlog tag that names a roadmap item, and the picker has to offer the value an
-/// entry will keep. A backlog entry and a roadmap item agree on a tag by its text
-/// under that sigil; this side neither derives nor validates one, it only offers
-/// what the plan already carries so a person can file an entry against planned
-/// work before anything else has.
-/// </para>
+/// The roadmap item tags a backlog entry may be filed under, offered to the tag picker
+/// alongside the tags the backlog already uses, each wearing the plan sigil; this side
+/// neither derives nor validates one.
 /// </summary>
+/// <remarks>
+/// Term: .devbook/domain/work/domain.md#plan-sigil. A port on the task side, as
+/// <see cref="ITaskStore"/> is, because a screen asks only its own module's published surface.
+/// </remarks>
 public interface IRoadmapTagSource
 {
     /// <summary>

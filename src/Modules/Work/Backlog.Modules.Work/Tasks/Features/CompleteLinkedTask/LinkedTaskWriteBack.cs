@@ -13,33 +13,13 @@ namespace Backlog.Modules.Work.Tasks.Features.CompleteLinkedTask;
 /// <summary>
 /// The <see cref="ILinkedTaskWriteBack"/> a desktop head registers: each request
 /// runs <see cref="CompleteLinkedTaskCommand"/> on the thread pool, so the save that
-/// asked returns before the source is called.
+/// asked returns before the source is called. Nothing is retried or queued past the process.
 /// <para>
-/// A plain singleton rather than a hosted service, for the reason
-/// <see cref="SyncLinkedTasks.LinkedTaskSyncWorker"/> gives: the MAUI head has no
-/// generic host to start one. The handler is resolved from a fresh scope per
-/// request, because it and the repository behind it are scoped and the save's own
-/// scope may be gone by the time the source answers.
-/// </para>
-/// <para>
-/// <b>The grace.</b> A request waits <see cref="Grace"/> before the handler runs.
-/// A tick made by mistake and taken back within it sends nothing, because the
-/// handler asks the source only for a task that is still Done when it runs.
-/// </para>
-/// <para>
-/// <b>The pace.</b> At most <see cref="MaxConcurrent"/> write-backs run at once, so
-/// ticking off a whole list does not fire a request per task at the source
-/// together. Every success asks for the follow-up sync that brings the source's
-/// Done in, but the sync is asked once, <see cref="SyncQuietPeriod"/> after the last
-/// success of a burst: the sync fetches every target, and one per completion would
-/// spend a source's rate limit on the same answer.
-/// </para>
-/// <para>
-/// Nothing is retried and nothing is queued past the process: a write-back the app
-/// closed on is simply not made, and the task stays Done here, flagged done-locally
-/// by the next sync, as it would have been with the setting off.
+/// A plain singleton because the MAUI head has no generic host; the handler comes from a
+/// fresh scope per request, since the save's own scope may be gone when the source answers.
 /// </para>
 /// </summary>
+/// <remarks>Decision: local ADR 0020 §9</remarks>
 public sealed partial class LinkedTaskWriteBack : ILinkedTaskWriteBack, IDisposable
 {
     /// <summary>How long a request waits before the source is asked.</summary>

@@ -5,31 +5,13 @@ namespace Backlog.Modules.Work.Tasks.Services;
 /// <summary>
 /// Turns the repository names an entry's text wrote into the <c>owner/name</c>
 /// ids its <c>repo_ids</c> holds.
+/// Shared by the text save and Import, which differ only in a name nothing recognises.
 /// <para>
-/// One rule in one place, because two use cases need it and they must not
-/// disagree: the ordinary text save, and Import. The only difference between
-/// them is what happens to a name nothing recognises, which is exactly the
-/// leniency ADR 0007 grants Import and nothing else — so it is the difference
-/// between the two methods here rather than two implementations of the whole
-/// rule.
-/// </para>
-/// <para>
-/// This is where the alias stops being the stored identity.
-/// <c>.devbook/design/content-editing.md</c> describes the token as a label somebody
-/// types; the registry is the authority on what that label means, and resolution
-/// is the only way a value reaches <c>repo_ids</c>. <c>EntryTextParser</c> is
-/// deliberately not involved: per ADR 0002 it lives in <c>.Abstractions</c>, may
-/// not see a registry, and must keep having no opinion about a <c>repo:</c>
-/// value.
-/// </para>
-/// <para>
-/// Construct one per use-case run. The memo it holds is a within-run
-/// answer — a plan naming the same repository in ten entries is one question
-/// about one repository, and asking ten times is how an unrecognized name gets
-/// offered for registration ten times. Held across runs it would be a cache of a
-/// registry somebody may have edited in between.
+/// Construct one per use-case run: the memo answers within a run, so an unrecognised name
+/// is offered for registration once, and held across runs it would cache an edited registry.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/design/content-editing.md#scheduling-and-dependency-tokens</remarks>
 internal sealed class RepositoryIdResolver(IRepositoryDirectory repositories)
 {
     /// <summary>Keyed on the name exactly as the text wrote it, because that is
@@ -54,34 +36,21 @@ internal sealed class RepositoryIdResolver(IRepositoryDirectory repositories)
     };
 
     /// <summary>
-    /// The same rule, plus the one thing Import may do that nothing else may: a
-    /// name nothing recognises is registered on the spot, per ADR 0007, so a plan
-    /// can introduce a repository to the workspace just by mentioning it.
-    /// <para>
-    /// A failure when a registration failed, carrying the registry's error. The
-    /// only way this can fail, and the reason it can: an id handed back for a
-    /// repository the registry could not keep would be filed on an entry and
-    /// point at nothing after a restart.
-    /// </para>
+    /// The same rule, plus registering on the spot a name nothing recognises, for Import alone.
+    /// A failure, carrying the registry's error, when a registration failed: an id the registry
+    /// could not keep would point at nothing after a restart.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/features.task.md#repository-resolution-on-import (local ADR 0007)</remarks>
     /// <param name="matches">What the reader said in the Import dialog: the name
-    /// as the plan wrote it, mapped to the repository they meant. A person having
-    /// looked at a name is the strongest signal there is about what it means,
-    /// which is why it is consulted before the registry rather than after
-    /// it.</param>
+    /// as the plan wrote it, mapped to the repository they meant; consulted before the registry.</param>
     public Result<IReadOnlyList<string>> ResolveOrRegister(IEnumerable<string>? names, IReadOnlyDictionary<string, string>? matches) =>
         Canonicalise(names, matches, register: true);
 
     /// <summary>
     /// Canonicalises, then de-duplicates — in that order.
     /// <para>
-    /// The order is the point. Two casings of one repository are genuinely two
-    /// strings before resolution and one target after it, which is why
-    /// <c>EntryTextParser</c> can keep its <c>StringComparer.Ordinal</c> and stay
-    /// ignorant of the registry. Ordinal here too: after canonicalisation every
-    /// resolved value is spelled the way the registry spells it, so two equal
-    /// targets are byte-equal, and two unresolved values in different casings stay
-    /// two targets because there is no authority to collapse them against.
+    /// Two casings of one repository are one target only after resolution, which spells it
+    /// the registry's way; so ordinal here, and two unresolved casings stay two targets.
     /// </para>
     /// </summary>
     private Result<IReadOnlyList<string>> Canonicalise(

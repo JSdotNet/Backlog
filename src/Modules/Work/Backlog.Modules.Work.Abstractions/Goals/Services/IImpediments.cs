@@ -7,12 +7,9 @@ namespace Backlog.Modules.Work.Abstractions.Goals.Services;
 /// share (<c>.devbook/domain/work/features.goals.md#tracking-an-impediment</c>): raise one,
 /// move it along its states, set the day to check again, edit its note, link and unlink
 /// the tasks, pull requests and plans it holds back, and list the open ones with those
-/// resolved in a window.
-/// <para>
-/// No call changes a task. An impediment names what it holds back by identity alone (local
-/// ADR 0035 §6), and a move records the day off the host's clock, in local time.
-/// </para>
+/// resolved in a window. No call changes a task; a move records the host's local day.
 /// </summary>
+/// <remarks>Held back by identity alone (local ADR 0035 §6).</remarks>
 public interface IImpediments
 {
     /// <summary>Raised after an impediment was stored on this machine, whoever stored it:

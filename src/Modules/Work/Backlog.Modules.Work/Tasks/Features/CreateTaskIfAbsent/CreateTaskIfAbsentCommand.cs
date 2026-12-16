@@ -7,15 +7,12 @@ namespace Backlog.Modules.Work.Tasks.Features.CreateTaskIfAbsent;
 
 /// <summary>
 /// Creates a task from one block of entry text under <paramref name="Id"/>, a caller's id, only
-/// when this machine holds no task with that id, live or deleted.
-/// <para>
-/// For a caller that derives the id from what the task is for, so that two machines asking for
-/// the same task ask for the same id: each files it once, and the replica's whole-document latest
-/// write folds the two copies into one. A task already held under the id is left as it is — a
-/// deleted one stays deleted, because deleting it is how the person said no. Nothing here knows
-/// what the id was derived from.
-/// </para>
+/// when this machine holds no task with that id, live or deleted; a deleted one stays deleted.
 /// </summary>
+/// <remarks>
+/// For a caller that derives the id from what the task is for, so two machines file the same id
+/// and the replica's whole-document latest write folds the copies into one.
+/// </remarks>
 public sealed record CreateTaskIfAbsentCommand(Guid Id, string RawText, int Order);
 
 /// <summary>Answers <see langword="true"/> when this call created the task, and

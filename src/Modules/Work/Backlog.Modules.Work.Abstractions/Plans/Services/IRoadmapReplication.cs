@@ -14,29 +14,17 @@ public enum RoadmapReplicaDocument
 }
 
 /// <summary>
-/// The port the sync client hands the replicated roadmap documents to, and reads
-/// them from (local ADR 0018).
-/// <para>
-/// The client routes by kind and nothing else: it carries a document's text and
-/// its stamp and never looks inside. Which copy wins, and whether a copy can be
-/// read at all, is decided here — the same arrangement the Inbox's
-/// <c>IInboxIntake</c> has for captures. A head without a roadmap composes the
-/// client without this port, and both documents stay on the replica.
-/// </para>
+/// The port the sync client hands the replicated roadmap documents to, and reads them
+/// from. The client carries a document's text and stamp and never looks inside; which
+/// copy wins, and whether a copy reads at all, is decided here.
 /// </summary>
+/// <remarks>Decision: local ADR 0018</remarks>
 public interface IRoadmapReplication
 {
     /// <summary>
-    /// Raised after the plan or the pace was written on this machine — a person's
-    /// edit, an import, a re-lengthening — so a sync loop can push it within
-    /// seconds rather than on its next tick.
-    /// <para>
-    /// Never for a copy <see cref="ApplyAsync"/> took: a document that arrived
-    /// from the replica is not something to tell the replica about, and a loop
-    /// that heard it as a local change would start a cycle on the heels of every
-    /// cycle that received one (<c>ITaskChangeSignal.Suppress</c> gives the same
-    /// reason for tasks). It may arrive on any thread.
-    /// </para>
+    /// Raised after the plan or the pace was written on this machine, so a sync loop can
+    /// push it within seconds; may arrive on any thread. Never for a copy
+    /// <see cref="ApplyAsync"/> took, or every received cycle would start another.
     /// </summary>
     event Action? Changed;
 
@@ -61,15 +49,9 @@ public interface IRoadmapReplication
 }
 
 /// <summary>
-/// Brings the plan and the pace up to date with the person's other devices before
-/// the roadmap first reads them, where the host replicates at all (local ADR
-/// 0018, Consequences).
-/// <para>
-/// A port the host answers over its sync loop, because a module may not reference
-/// infrastructure. A host that does not replicate registers none, and the plan is
-/// read at once. The wait is bounded by the answerer: a device that is offline or
-/// slow reads what it holds rather than keeping the roadmap blank.
-/// </para>
+/// Brings the plan and the pace up to date with the person's other devices before the
+/// roadmap first reads them (local ADR 0018). The host answers it over its sync loop
+/// and bounds the wait; a host that does not replicate registers none.
 /// </summary>
 public interface IRoadmapCatchUp
 {

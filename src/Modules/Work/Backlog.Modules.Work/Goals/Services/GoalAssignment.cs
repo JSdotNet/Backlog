@@ -5,17 +5,11 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Work.Goals.Services;
 
 /// <summary>
-/// Attaches an item to a goal, and holds the one rule that spans goals: an item belongs
-/// to at most one goal (<c>.devbook/domain/work/domain.goal.md#goal-assignment</c>,
-/// <c>domain.invariants.md#invariant-an-item-belongs-to-at-most-one-goal</c>). A service
-/// because no single goal can see the others.
-/// <para>
-/// The rule is over attachments: a plan, a task or a pull request attached to one goal
-/// is refused on another. A task that one goal holds directly while another holds its
-/// plan is allowed, and counts in the goal that holds it directly — that half of the rule
-/// is <see cref="GoalCounting"/>'s.
-/// </para>
+/// Attaches an item to a goal, and holds the rule that spans goals: an item belongs to at
+/// most one goal. A service because no single goal can see the others; which goal counts a
+/// task held directly and through its plan is <see cref="GoalCounting"/>'s.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/domain.goal.invariants.md#invariant-an-item-belongs-to-at-most-one-goal</remarks>
 public static class GoalAssignment
 {
     /// <summary>An item belongs to at most one goal: attaching one another goal holds is refused,

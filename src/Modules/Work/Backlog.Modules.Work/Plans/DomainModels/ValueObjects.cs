@@ -65,7 +65,7 @@ public sealed record PlannedWindow
         };
 
     /// <summary>The same window, for a caller that has already established the
-    /// dates are ordered — rehydrating something previously stored, or moving a
+    /// dates are ordered: rehydrating something stored, or moving a
     /// window whose length is being carried.</summary>
     public static PlannedWindow Of(DateOnly start, DateOnly end) =>
         new(start, AWindowDoesNotEndBeforeItStarts.Check((start, end)) ? end : start);
@@ -74,22 +74,11 @@ public sealed record PlannedWindow
 }
 
 /// <summary>
-/// The repositories a piece of planned work belongs to: a set of repository
-/// aliases, normalized, without duplicates. Equality is by value, and order does
-/// not affect it — two items scoped to the same two repositories are scoped the
-/// same way whichever order they were typed in.
-/// <para>
-/// An empty scope is valid and means unfiled. It is not an error, and it is not a
-/// default repository.
-/// </para>
-/// <para>
-/// Aliases are held as opaque strings and never resolved here. That is what keeps
-/// this context independent of Repositories: the plan holds what the
-/// person wrote, and resolution happens on the read path, where an alias that no
-/// longer matches a configured repository is a presentation outcome rather than a
-/// broken plan.
-/// </para>
+/// The repositories a piece of planned work belongs to: a set of repository aliases,
+/// normalized, without duplicates, held opaque and never resolved here. Equality is by value,
+/// whatever the order; an empty scope means unfiled.
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/domain.plan.md#repository-scope</remarks>
 public sealed class RepositoryScope : IEquatable<RepositoryScope>
 {
     /// <summary>Each alias is held once, trimmed and lower-cased, in one order whatever order it was typed in (local ADR 0079).</summary>
@@ -191,29 +180,11 @@ public sealed record PlanningLane
 }
 
 /// <summary>
-/// The slug that names a roadmap item wherever tags are used — the backlog item tag
-/// list, and the <c>roadmap:</c> field in a devbook chapter's <c>meta</c> block.
-/// Equality is by value.
-/// <para>
-/// Lowercase kebab-case, and never empty: it has to survive a trip through a class
-/// name, a URL fragment and a hand-edited <c>meta</c> block, and every one of those
-/// is happier with <c>[a-z0-9-]</c> than with whatever was typed into the title.
-/// </para>
-/// <para>
-/// Derived from the title by default but held separately once it exists, which is the
-/// whole reason it is a value on the item rather than a function of the title. A tag
-/// that recomputed itself every time the title changed would silently break the
-/// backlog entries and chapters already pointing at it — renaming a plan item is an
-/// ordinary thing to do, and it must not quietly rewrite somebody else's link. So the
-/// item derives a tag when it is first given none and keeps it thereafter; a rename
-/// leaves it alone, and only an explicit edit moves it.
-/// </para>
-/// <para>
-/// Not unique across items on purpose. Two items may deliberately share a tag to be
-/// read as one group, so the plan surfaces where a tag is shared (see
-/// <see cref="RoadmapPlan.TagsInUse"/>) rather than forbidding it.
-/// </para>
+/// The slug that names a roadmap item wherever tags are used: lowercase kebab-case, never
+/// empty, derived from the title when first given none and kept through a rename; two items
+/// may share one (see <see cref="RoadmapPlan.TagsInUse"/>). Equality is by value.
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/domain.plan.md#roadmap-tag</remarks>
 public sealed record PlanningTag
 {
     /// <summary>What a tag falls back to when a title slugifies to nothing — a title
@@ -293,22 +264,11 @@ public sealed record PlanningTag
 }
 
 /// <summary>
-/// The devbook chapters a roadmap item points at, in the knowledge base's own
-/// reference form — <c>&lt;repo-relative-path&gt;</c> or
-/// <c>&lt;repo-relative-path&gt;#&lt;heading-slug&gt;</c>. Equality is by value, and
-/// order is part of it: the person's ordering is the reading order.
-/// <para>
-/// Held as opaque strings, trimmed and de-duplicated but never resolved, for the same
-/// reason <see cref="RepositoryScope"/> holds aliases opaquely: a reference whose
-/// target has moved or not been written yet is an ordinary transient state of a
-/// hand-editable plan, exactly like a dangling <see cref="RoadmapItem.TaskId"/>
-/// — a reading outcome, not a broken plan. Checking a path exists would tie this
-/// context to the knowledge base's storage, which it deliberately does not know.
-/// </para>
-/// <para>
-/// An empty set is valid and means the item points at no chapter. It is not an error.
-/// </para>
+/// The devbook chapters a roadmap item points at, as <c>&lt;repo-relative-path&gt;</c> or
+/// <c>&lt;repo-relative-path&gt;#&lt;heading-slug&gt;</c>, trimmed, de-duplicated and never resolved.
+/// Equality is by value, order included; an empty set means it points at no chapter.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/domain.plan.invariants.md#invariant-a-knowledge-ref-is-never-read-through</remarks>
 public sealed class KnowledgeReferences : IEquatable<KnowledgeReferences>
 {
     private readonly string[] _refs;

@@ -8,18 +8,13 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 namespace Backlog.Modules.Work.Goals.Services;
 
 /// <summary>
-/// The tasks goals and the stand-up name, read in process from Work's own task port
-/// (local ADR 0075 §3): <see cref="ITaskItems"/> for the tasks and
-/// <see cref="IRepositoryDirectory"/> for the aliases their repository ids are known by.
-/// It reads and never writes — attaching work to a goal changes nothing on it (local
-/// ADR 0075 §1).
-/// <para>
-/// Both ports are resolved per call: they are scoped, and taking them in the constructor
-/// would tie this read to whichever scope built it. A host that composes no task port
-/// reads no tasks. <see cref="ReadAsync"/> is virtual so the module's tests can hand the
-/// readings a fixed set of tasks.
-/// </para>
+/// The tasks goals and the stand-up name, read in process from Work's own task port, with
+/// the aliases their repository ids are known by. Reads and never writes (local ADR 0075 §1, §3).
 /// </summary>
+/// <remarks>
+/// Both ports are resolved per call because they are scoped; a host that composes no task
+/// port reads no tasks. <see cref="ReadAsync"/> is virtual so tests can hand in fixed tasks.
+/// </remarks>
 public class GoalTasks(Func<ITaskItems?> tasks, Func<IRepositoryDirectory?> repositories)
 {
     /// <summary>A read with no task port behind it, for a test double to override.</summary>

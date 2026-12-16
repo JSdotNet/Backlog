@@ -16,15 +16,10 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 public interface IMyDayPreferencesReplication
 {
     /// <summary>
-    /// Raised after the person changed the preferences on this device, so a sync loop
-    /// can push them within seconds rather than on its next tick.
-    /// <para>
-    /// Never for a copy <see cref="ApplyAsync"/> took: a document that arrived from the
-    /// replica is not something to tell the replica about, and a loop that heard it as
-    /// a local change would push on the heels of every pull that brought one. The
-    /// screen hears a taken copy through <see cref="IMyDayPreferences.Changed"/>
-    /// instead. It may arrive on any thread.
-    /// </para>
+    /// Raised after the person changed the preferences on this device, so a sync loop can push
+    /// them within seconds. Never for a copy <see cref="ApplyAsync"/> took — the screen hears that
+    /// through <see cref="IMyDayPreferences.Changed"/> — so a pull is not pushed back. It may
+    /// arrive on any thread.
     /// </summary>
     event Action? Changed;
 

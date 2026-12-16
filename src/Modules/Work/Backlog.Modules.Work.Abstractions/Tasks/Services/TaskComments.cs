@@ -8,12 +8,8 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 /// Commenting on a backlog entry: a dated line appended to the entry's own
 /// prose, its steps left where they are, and a usage event recorded beside it.
 /// <para>
-/// One rule for every caller: the <c>backlog</c> MCP server's <c>comment</c>
-/// tool writes through it, so a comment reads the same and is refused for the
-/// same reasons whoever wrote it. Written over
-/// <see cref="ITaskItems"/> rather than added to it: a comment is a save of the
-/// entry's text and a usage event, both of which the port already publishes,
-/// and the port is implemented by every host's test doubles.
+/// One rule for every caller, the MCP <c>comment</c> tool included. Written over
+/// <see cref="ITaskItems"/> rather than on it, so every host's test double keeps composing.
 /// </para>
 /// </summary>
 public static class TaskComments
@@ -85,16 +81,9 @@ public static class TaskComments
     /// entry <paramref name="id"/>'s notes and records <paramref name="usageAction"/>
     /// as a use of it. Answers the entry as saved.
     /// <para>
-    /// <b>The text is rebuilt rather than written through a note-scoped
-    /// helper.</b> The parent block is cut out with <c>GetParentText</c>, appended
-    /// to, and spliced back with <c>ReplaceParentText</c> — the pair defined in
-    /// terms of each other and therefore unable to disagree about where the
-    /// sub-items start — so every sub-item is kept.
-    /// </para>
-    /// <para>
-    /// <b>The usage event is recorded after the save, not instead of it.</b>
-    /// Recording usage on a save that failed would claim the entry was used for
-    /// something it never was.
+    /// Spliced with <c>GetParentText</c> and <c>ReplaceParentText</c>, defined in terms of each
+    /// other so they cannot disagree about where the sub-items start. Usage is recorded only
+    /// after a save that succeeded.
     /// </para>
     /// </summary>
     public static Task<Result<TaskItemDto>> CommentAsync(

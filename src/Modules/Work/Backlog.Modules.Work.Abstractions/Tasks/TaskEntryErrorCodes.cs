@@ -3,18 +3,11 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 /// <summary>
 /// The error codes a host has to recognize by name, rather than merely show.
 /// <para>
-/// Guideline 0004 gives an <c>Error</c> a stable machine-readable code precisely
-/// so a host can branch on it, and this is the published half of that contract:
-/// the handlers that raise these live in the implementation project, which the
-/// desktop side may not see (<c>ModuleSurfaceTests</c>). Without a shared
-/// constant the branch would be a literal typed twice, in two projects, with
-/// nothing to fail when one of them was edited.
-/// </para>
-/// <para>
-/// Only codes a host must act on differently belong here. A code it merely
-/// displays needs no constant — the message is already in the error.
+/// Published because the raising handlers live where the desktop may not see them; a code a
+/// host merely displays needs no constant.
 /// </para>
 /// </summary>
+/// <remarks>Decision: .devbook/arc42/adr/guidelines/0004-result-objects-for-expected-failures.md</remarks>
 public static class TaskEntryErrorCodes
 {
     /// <summary>

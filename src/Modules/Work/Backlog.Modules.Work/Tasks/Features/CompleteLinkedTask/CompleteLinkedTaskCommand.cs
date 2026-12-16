@@ -37,43 +37,15 @@ public enum LinkedTaskWriteBackOutcome
 }
 
 /// <summary>
-/// Asks the task's connector to finish its item, and records a refusal on the task.
-/// <para>
-/// <b>When the source is asked.</b> Only when every one of these holds when the
-/// handler runs, not when the save asked: the task is a linked task and is Done;
-/// the source state the last sync recorded is neither Done nor Dropped, so the item
-/// is still open there as far as anything here knows; the connector by the stored
-/// id is installed and says <see cref="TaskConnectorCapabilities.CanComplete"/>;
-/// and the target the task came through is connected with
-/// <see cref="ConnectedTarget.CompleteAtSource"/> on. The target need not be
-/// <see cref="ConnectedTarget.Enabled"/>: switching the sync off stops new items
-/// arriving, and says nothing about whether the person still wants the ones they
-/// finish closed — the opt-in for that is its own switch.
-/// </para>
-/// <para>
-/// <b>What is written.</b> The source reference's
-/// <see cref="SourceRef.WriteBackRefusal"/> and nothing else. The status stays where
-/// the person put it whatever the source answers, and the normalised state is left
-/// for the sync to record, because a fetch that lags behind the write would
-/// otherwise read as the source reopening the item. The task is read again after
-/// the source answers, so an edit the person made while the request was out is
-/// kept, and a task reopened meanwhile is not given a refusal it no longer has a
-/// use for.
-/// </para>
-/// <para>
-/// <b>What a refusal says.</b> The source's answer, or the message of what it threw,
-/// cut to its first line and to <see cref="RefusalLimit"/> characters: it is shown on
-/// a row's metadata line, and a stack of text from a source is not a reason. A
-/// cancellation the caller did not ask for is a source that did not answer in time —
-/// an <c>HttpClient</c> timeout throws one — and is a refusal too; one the
-/// caller asked for records nothing.
-/// </para>
-/// <para>
-/// A success is answered with <see cref="LinkedTaskWriteBackOutcome.Completed"/> and
-/// nothing more: the sync that brings the source's Done in is the requester's to ask
-/// for, once for a burst of completions rather than once for each.
-/// </para>
+/// Asks the task's connector to finish its item, and records a refusal on the task. Asked only
+/// when, as the handler runs, the linked task is Done, its recorded source state is neither Done
+/// nor Dropped, the connector says <see cref="TaskConnectorCapabilities.CanComplete"/> and the
+/// target has <see cref="ConnectedTarget.CompleteAtSource"/> on, enabled or not. Writes only
+/// <see cref="SourceRef.WriteBackRefusal"/>: the first line of the source's answer, at most
+/// <see cref="RefusalLimit"/> characters; an unrequested cancellation is a refusal too.
 /// </summary>
+/// <remarks>Decision: local ADR 0020 §9. The status and source state are left for the sync, so a
+/// fetch that lags the write does not read as the source reopening the item.</remarks>
 public sealed partial class CompleteLinkedTaskCommandHandler(
     IEnumerable<ITaskConnector> connectors,
     ITaskRepository tasks,
@@ -152,7 +124,7 @@ public sealed partial class CompleteLinkedTaskCommandHandler(
 
     /// <summary>
     /// Writes the answer onto the task as it is now, not as it was read before the
-    /// source was asked. A task deleted meanwhile, or no longer following the same
+    /// source was asked. A task deleted meanwhile, or now following another
     /// item, is left alone; a refusal is not recorded on a task the person has
     /// reopened, because reopening is what clears one.
     /// </summary>

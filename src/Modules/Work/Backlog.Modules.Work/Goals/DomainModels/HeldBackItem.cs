@@ -4,17 +4,12 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Work.Goals.DomainModels;
 
 /// <summary>
-/// One piece of work an impediment holds back, of one of three kinds
-/// (<c>.devbook/domain/work/domain.impediment.md#holds-back</c>): a task by its id, a pull request
-/// by its repository and number, or a plan by its tag without the <c>+</c> sigil.
-/// <para>
-/// Equality is by kind and identity alone — a repository and a plan tag without regard to
-/// case — so linking the same item twice is one item, and a task, a pull request and a plan
-/// never equal one another. Each factory refuses an item that does not name its whole
-/// identity (<c>work.impediment.held-back-item-names-its-identity</c>), as
-/// <see cref="GoalAttachment"/>'s do for a goal.
-/// </para>
+/// One piece of work an impediment holds back: a task by its id, a pull request by its
+/// repository and number, or a plan by its tag without the <c>+</c> sigil. Equal by kind
+/// and identity alone, a repository and a plan tag without regard to case.
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/domain.impediment.md#holds-back
+/// Rule: .devbook/domain/work/domain.impediment.invariants.md#invariant-a-held-back-item-names-its-whole-identity</remarks>
 public sealed class HeldBackItem : IEquatable<HeldBackItem>
 {
     private HeldBackItem(HeldBackKind kind, Guid? taskId, string? repository, int? number, string? planTag)

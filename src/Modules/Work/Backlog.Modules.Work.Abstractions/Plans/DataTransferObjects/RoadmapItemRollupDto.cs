@@ -27,20 +27,10 @@ public enum RollupOrigin
 }
 
 /// <summary>
-/// How far along a gathered thing is, in the roadmap's own words.
-/// <para>
-/// The plan side's vocabulary and not the backlog's, deliberately. The four members read
-/// like the backlog's statuses because they describe the same journey, but the plan
-/// side keeps its own words for it, and a timeline that coloured its steps by the
-/// task side's enum would be reading a vocabulary it has no say in. The translation happens once, in the one adapter
-/// allowed to see both.
-/// </para>
-/// <para>
-/// Four members, not five: a backlog entry that has been archived has finished its
-/// work, and the roadmap has no fifth colour for "finished, then filed away". What
-/// the roadmap draws is progress, and archiving is not a step back from done.
-/// </para>
+/// How far along a gathered thing is, in the plan's own four-state vocabulary; an
+/// archived backlog entry reads as <see cref="Done"/>.
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/domain.md#roadmap-item-gathering</remarks>
 public enum RoadmapProgress
 {
     /// <summary>Not yet picked up, and not yet declared ready to be.</summary>
@@ -56,54 +46,19 @@ public enum RoadmapProgress
     Done
 }
 
-/// <summary>
-/// One thing a roadmap item has gathered: a backlog entry or a devbook chapter,
-/// with how it was reached, what it registered as effort, how far along it is, and
-/// what it waits on.
-/// </summary>
-/// <param name="Key">A stable identity for de-duplication — a backlog entry's id,
-/// or a devbook chapter's <c>&lt;path&gt;#&lt;slug&gt;</c> reference. The same
-/// thing reached both directly and by tag shares one key and is counted once.</param>
+/// <summary>One thing a roadmap item has gathered: a backlog entry, a devbook chapter or a Brain note.</summary>
+/// <remarks>Rules: .devbook/domain/work/domain.md#roadmap-item-gathering</remarks>
+/// <param name="Key">The de-duplication key: a backlog entry's id, or a chapter's <c>&lt;path&gt;#&lt;slug&gt;</c>.</param>
 /// <param name="Title">What to show for it.</param>
-/// <param name="Effort">The story points it registered, or <see langword="null"/>
-/// when it registered none. <c>null</c> is "not estimated" and contributes nothing
-/// to a total; <c>0</c> is a real estimate that contributes zero.</param>
+/// <param name="Effort">The story points it registered; null when none (adds nothing), <c>0</c> a real zero.</param>
 /// <param name="Origin">How it was reached.</param>
-/// <param name="Progress">How far along it is, or <see langword="null"/> when it
-/// registered no progress at all — which is the honest answer for a knowledge
-/// chapter, because a chapter has no status to read. <c>null</c> is to
-/// <see cref="RoadmapProgress"/> exactly what it is to <paramref name="Effort"/>:
-/// nothing registered, and so nothing counted. Calling an unstarted-looking thing
-/// <see cref="RoadmapProgress.Planned"/> would be inventing a state, which is the
-/// one thing a rollup does not do.</param>
-/// <param name="DependsOn">The <em>gathered</em> keys this one waits on — the
-/// subset of what it named that this same item also gathered, so a step's chain
-/// survives into the roadmap without the roadmap holding a dependency of its own.
-/// Empty for anything that waits on nothing here. An id naming something outside
-/// the item is dropped rather than kept dangling: it still blocks the work, but it
-/// is not an edge between two steps drawn in this bar, and a key that resolves to
-/// no step would order nothing.</param>
-/// <param name="RepositoryIds">The repositories the work is filed against, as the
-/// backlog stores them (<c>owner/name</c>, or a name Import could not resolve).
-/// Opaque here: a reader matches them against the repositories it knows, which is
-/// how an item spanning several repositories is drawn as one part per repository.
-/// Empty for a devbook chapter and for work filed nowhere.</param>
-/// <param name="StartedOn">The day work on it first moved to in progress — or,
-/// when the entry never recorded that, the day the first AI session linked to it
-/// began. <see langword="null"/> when neither says, and always for a knowledge
-/// chapter, which has no status to move.</param>
-/// <param name="CompletedOn">The day it was ticked off — or, for finished work
-/// nobody ticked, the day the last AI session linked to it ended.
-/// <see langword="null"/> while it is still open. Null for a knowledge
-/// chapter.</param>
-/// <param name="CreatedOn">The local date the entry was created — a fallback start
-/// for work stamped before <c>started:</c> existed. Null for a knowledge
-/// chapter.</param>
-/// <param name="UnresolvedBecause">Why the reference names nothing this reader can find
-/// — a Brain note on a device with no Brain readable, one the Brain does not hold, or a
-/// reference that is no Brain address (local ADR 0053 §3) — or null for everything that
-/// resolved. It is still listed, titled by the address, with no effort; the reason lets
-/// a reader say truly why it does not open.</param>
+/// <param name="Progress">How far along it is; null when it registered none, as a chapter or Brain note does.</param>
+/// <param name="DependsOn">The gathered keys this one waits on; a wait on anything the item did not gather is dropped.</param>
+/// <param name="RepositoryIds">The repositories the work is filed against, as the backlog stores them; empty for a chapter and for work filed nowhere.</param>
+/// <param name="StartedOn">The day it first moved to in progress, else the day its first linked AI session began; null when neither says, and for a chapter.</param>
+/// <param name="CompletedOn">The day it was ticked off, else the day its last linked AI session ended; null while open, and for a chapter.</param>
+/// <param name="CreatedOn">The local date the entry was created, the fallback start; null for a chapter.</param>
+/// <param name="UnresolvedBecause">Why the reference names nothing this reader can find (local ADR 0053 §3), or null when it resolved.</param>
 public sealed record RoadmapGatheredLink(
     string Key,
     string Title,
@@ -161,31 +116,11 @@ public enum RoadmapUnresolvedReason
 }
 
 /// <summary>
-/// Everything a roadmap item gathers, and the arithmetic over the effort those
-/// things registered.
-/// <para>
-/// The lists are already de-duplicated and merged: a thing reached both
-/// directly and by tag appears once, wearing <see cref="RollupOrigin.Both"/>. The
-/// totals are read off those lists, so <see cref="TotalEffort"/> and
-/// <see cref="UnestimatedCount"/> never disagree with what is drawn.
-/// </para>
-/// <para>
-/// It is arithmetic over registered values and nothing more — no estimate is
-/// inferred for something that registered none, and no progress is inferred for
-/// something that registered none. That is the whole reason
-/// <see cref="UnestimatedCount"/> exists beside <see cref="TotalEffort"/>: a total
-/// that silently dropped the unestimated work would read as smaller than the work
-/// actually is. <see cref="DoneCount"/> sits beside <see cref="DoneEffort"/> for
-/// the same reason and is the same guard one level in — a progress fill drawn from
-/// effort alone would read as further along than the plan is the moment finished
-/// work turned out to be unsized.
-/// </para>
-/// <para>
-/// Brain notes are their own list (local ADR 0053 §5), never matched against a
-/// repository's chapters: they count toward the effort like a chapter does, and like
-/// a chapter they have no status, so they never make the item finished.
-/// </para>
+/// Everything a roadmap item gathers, de-duplicated and merged, and the arithmetic
+/// over the effort those things registered; the totals are read off the lists, so
+/// they never disagree with what is drawn. Brain notes are their own list (local ADR 0053 §5).
 /// </summary>
+/// <remarks>Rules: .devbook/domain/work/domain.md#roadmap-item-gathering</remarks>
 /// <param name="BacklogEntries">The backlog entries gathered.</param>
 /// <param name="KnowledgeChapters">The repository devbook chapters gathered.</param>
 /// <param name="BrainNoteLinks">The owner's Brain notes gathered, or null for none —
@@ -308,17 +243,11 @@ public sealed record RoadmapItemRollupDto(
 }
 
 /// <summary>
-/// Combines the candidates a roadmap item gathers into one list per source, so a
-/// thing reached both directly and by tag is counted once, and orders them the way
-/// the work itself is ordered.
-/// <para>
-/// The rule the merge keeps is the one the total depends on: identity is the
-/// candidate's key, order is first appearance, and an origin seen more than one way
-/// becomes <see cref="RollupOrigin.Both"/>. Both functions here are pure functions
-/// of their input so the "counted once" guarantee and the ordering can be asserted
-/// without a store behind them.
-/// </para>
+/// Merges the candidates a roadmap item gathers into one list per source and orders
+/// them the way the work is ordered. Pure functions of their input, so the merge and
+/// the order can be asserted without a store.
 /// </summary>
+/// <remarks>Rules: .devbook/domain/work/domain.md#roadmap-item-gathering</remarks>
 public static class RoadmapRollup
 {
     /// <summary>
@@ -387,27 +316,11 @@ public static class RoadmapRollup
     }
 
     /// <summary>
-    /// Orders gathered links so that nothing comes before something it waits on —
-    /// the order a plan's steps are drawn in.
-    /// <para>
-    /// Ties go to first appearance: two links that are equally free to go next come
-    /// out in the order they arrived, so the caller decides what "first" means by
-    /// deciding what it hands in, and this function invents no ordering of its own.
-    /// </para>
-    /// <para>
-    /// A cycle is tolerated rather than refused. Tasks allows one to be written, so
-    /// a drawing that threw on one would be a surface a person could break by typing
-    /// an <c>after:</c>; instead the deadlock is broken by releasing the
-    /// earliest-appearing link still waiting, and the pass continues. Work that sits
-    /// downstream of the cycle therefore still lands after it, and a set that is
-    /// nothing but one cycle degrades exactly to appearance order.
-    /// </para>
-    /// <para>
-    /// A dependency naming a key not in the input is not an edge here. It is a real
-    /// dependency and it really does block the work, but it is on something this
-    /// list does not contain, so there is no position it could order against.
-    /// </para>
+    /// Orders gathered links so that nothing comes before something it waits on, ties
+    /// in the order handed in; a cycle is released at its earliest waiter rather than
+    /// refused, and a wait on a key not in the input is no edge. Never throws on a cycle.
     /// </summary>
+    /// <remarks>Rules: .devbook/domain/work/domain.md#roadmap-item-gathering</remarks>
     public static IReadOnlyList<RoadmapGatheredLink> InDependencyOrder(IEnumerable<RoadmapGatheredLink> links)
     {
         ArgumentNullException.ThrowIfNull(links);
@@ -464,16 +377,11 @@ public static class RoadmapRollup
     }
 
     /// <summary>
-    /// Groups gathered links into waves: what could run side by side. The first wave
-    /// holds everything that waits on nothing in the list; each later wave holds what
-    /// is freed once the one before it is done — a link's wave is one past the latest
-    /// wave of anything it waits on, so its place is set by its longest chain.
-    /// <para>
-    /// Built on <see cref="InDependencyOrder"/>, and tolerant the same way: a wait on
-    /// something not in the list, or one the order had to break to get out of a
-    /// cycle, counts as nothing. Within a wave, links keep that order.
-    /// </para>
+    /// Groups gathered links into waves, what could run side by side: a link's wave is
+    /// one past the latest wave of anything it waits on. Tolerant as
+    /// <see cref="InDependencyOrder"/> is, and within a wave links keep its order.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-plans-waves-follow-its-dependencies</remarks>
     public static IReadOnlyList<IReadOnlyList<RoadmapGatheredLink>> InWaves(IEnumerable<RoadmapGatheredLink> links)
     {
         ArgumentNullException.ThrowIfNull(links);

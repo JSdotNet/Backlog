@@ -3,19 +3,14 @@ using System.Text.RegularExpressions;
 namespace Backlog.Modules.Work.Tasks.Features.FileFollowUp;
 
 /// <summary>
-/// The person's words as a follow-up's body: kept as plain text, never read back as
-/// structure (<c>.devbook/domain/work/requirements.task.md#filing-a-follow-up-after-an-entry</c>).
+/// The person's words as a follow-up's body: kept as plain text, never read back as structure.
 /// <para>
-/// Escaped, never refused: the words are an answer the person already sent from a
-/// phone or a notification card, and there is nobody to tell that a line of it looked
-/// like a step. A Markdown backslash goes in front of exactly what the entry grammar
-/// (<c>EntryTextParser</c>) would otherwise read — a heading, which is also a sub-item
-/// or a second entry; a checklist line, which is a sub-item; a fence, which hides and
-/// shows structure; a backtick-only line, which reads as a metadata line; and a
-/// <c>#tag</c> or <c>+tag</c> not welded to the word before it. Ordinary prose —
-/// <c>C#</c>, <c>2+2</c>, a hyphen mid-line — is left exactly as typed.
+/// Escaped, never refused: the answer was already sent, and nobody is there to be told.
+/// A backslash goes before what <c>EntryTextParser</c> would read as structure; ordinary
+/// prose such as <c>C#</c> or <c>2+2</c> is left as typed.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-the-persons-words-stay-body-text</remarks>
 internal static partial class FollowUpBody
 {
     /// <summary>The words, line endings normalised and trimmed, each line escaped
@@ -43,8 +38,8 @@ internal static partial class FollowUpBody
         // escaping the first alone would leave "` `" between two tokens as a span.
         if (MetadataLine().IsMatch(rest)) return lead + rest.Replace("`", "\\`", StringComparison.Ordinal);
 
-        // A fence: the opening backtick (or tilde) is escaped, so the line no longer
-        // starts the way the grammar looks for, and what is left is too short to open
+        // A fence: the opening backtick (or tilde) is escaped, so the line does not
+        // start the way the grammar looks for, and what is left is too short to open
         // a code span or a strikethrough.
         if (rest.StartsWith("```", StringComparison.Ordinal) || rest.StartsWith("~~~", StringComparison.Ordinal))
         {

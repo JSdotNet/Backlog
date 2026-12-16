@@ -3,33 +3,14 @@ using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Work.Tasks.Features.RefileRepositoryTasks;
 
-/// <summary>
-/// What happens to the open tasks of a repository the person is archiving: moved
-/// to <see cref="MoveToId"/>, or dropped (local ADR 0029; requirements
-/// "Archiving a repository"). Keeping them where they are is the third choice and
-/// is no command.
-/// <para>
-/// Open means Draft, Ready or In progress. Done and Archived work is history: it
-/// stays under the repository it was done in, where it still counts toward pace.
-/// </para>
-/// <para>
-/// <b>Move</b> replaces that one repository in the task's filing and nothing else.
-/// It is not a rename: an issue link still points into the repository the issue
-/// lives in, which is why <c>TaskItem.RenameRepository</c> is not used here.
-/// <b>Drop</b> sets the Task Status <c>archived</c> and keeps the filing; nothing
-/// is deleted. It sets the status outside the lifecycle graph, which allows
-/// Archived only from Done, as a person's <c>!archived</c> edit does.
-/// </para>
-/// <para>
-/// Idempotent, like the rename and the reconcile pass: after one run no open task
-/// names the repository (move) or none is open (drop), so a second run is a pure
-/// read. Soft-deleted entries are left alone, as the rename leaves them.
-/// </para>
-/// </summary>
-/// <param name="RepositoryId">The <c>owner/name</c> of the repository being
-/// archived, matched without regard to case.</param>
-/// <param name="MoveToId">The <c>owner/name</c> the open tasks move to; null when
-/// they are dropped.</param>
+/// <summary>Moves the open (Draft, Ready, In progress) tasks of a repository being archived to
+/// <see cref="MoveToId"/>, replacing only that repository in their filing, or drops them to
+/// <c>archived</c> with their filing kept. Idempotent; soft-deleted entries are left alone.</summary>
+/// <remarks>Not <c>TaskItem.RenameRepository</c>: an issue link still points where the issue lives.
+/// Drop sets the status outside the lifecycle graph, as a person's <c>!archived</c> edit does.
+/// Rule: .devbook/domain/repositories/requirements.md#requirement-archiving-offers-to-move-or-drop-the-open-tasks</remarks>
+/// <param name="RepositoryId">The <c>owner/name</c> of the repository being archived, matched without regard to case.</param>
+/// <param name="MoveToId">The <c>owner/name</c> the open tasks move to; null when they are dropped.</param>
 /// <param name="Drop">Whether the open tasks are dropped rather than moved.</param>
 public sealed record RefileRepositoryTasksCommand(string RepositoryId, string? MoveToId, bool Drop)
 {
