@@ -37,17 +37,15 @@
                 @RenderVersion()
                 @RenderKeys("feature-flag", Metadata.FeatureFlag, "devbook-feature-flag-tags")
 
-                @* The fields contract 16 added, and `type` now that it is one.
+                @* The contract's fields, `type` first among them.
 
                    In a code block for the same reason as Extra below, and the
                    reason is the markup rather than taste: every row above this
                    line leaves its source indentation behind when it draws nothing,
-                   and a record written before these fields existed renders exactly
-                   the bytes it always did. `type` sits first, where it used to
-                   arrive as the first of the Extra rows — drawn by the same value
-                   list, under the same label — so a `.tech` chapter's row looks as
-                   it did. A value that came from the legacy `kind` is not drawn
-                   again here: it is already the kind chip above.
+                   and a record without these fields renders nothing extra.
+                   `type` is drawn by the same value list, under the same label, as the
+                   Extra rows. A value that came from the legacy
+                   `kind` is not drawn again here: it is already the kind chip above.
 
                    Decision and review state is not here and never will be: it is
                    not chapter content, and MetadataView draws it beside the
@@ -126,9 +124,9 @@
     // must not be dressed as one either. MetadataValueList is the component that
     // cannot: it takes no href and no handler.
     //
-    // Aliases used to be drawn through here too, and are not any more: the term an
-    // alias names *is* modelled somewhere, so unlike an alternative it is a word a
-    // host can be asked to place. See RenderAliases.
+    // Aliases go through RenderAliases instead: the term an alias names *is*
+    // modelled somewhere, so unlike an alternative it is a word a host can be
+    // asked to place.
     private RenderFragment RenderStrings(string label, IReadOnlyList<string> values) =>
         @<text>
             @if (values.Count > 0)

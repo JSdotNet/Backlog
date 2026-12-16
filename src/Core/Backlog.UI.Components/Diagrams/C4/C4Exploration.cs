@@ -5,17 +5,13 @@ namespace Backlog.UI.Components.Diagrams.C4;
 /// <summary>
 /// One drawn node, as the zoom navigation needs to know it.
 /// <para>
-/// <paramref name="Alias"/> is the thread back from the picture to the model.
-/// Mermaid puts it in the rendered shape's DOM id, so a click on a box resolves
-/// through this and nothing else. It comes
-/// from <see cref="C4MermaidWriter.AliasOf"/> rather than being derived again here,
-/// because two implementations of that sanitising would disagree exactly where it
-/// mattered.
+/// <paramref name="Alias"/> is the rendered shape's DOM id, so a click resolves through
+/// it; it comes from <see cref="C4MermaidWriter.AliasOf"/> so the sanitising has one
+/// implementation.
 /// </para>
 /// </summary>
 /// <param name="DrillViewKey">The view that opens this element, or null when there
-/// is nothing deeper to see. A system with a container view drills into it; a
-/// container with a component view drills into that; a component is a leaf.</param>
+/// is nothing deeper to see; a component is a leaf.</param>
 public sealed record C4Node(
     string Alias,
     string ElementId,
@@ -49,14 +45,8 @@ public enum C4SearchHitKind
 
 /// <summary>
 /// What the zoom navigation needs that is not the picture: where a node drills to,
-/// and what a search matches.
-/// <para>
-/// All of it derived from the workspace and none of it stored, for the same reason
-/// the chapter references are derived: a second copy is a second thing to be wrong.
-/// It is separate from <see cref="C4MermaidWriter"/> because the writer answers
-/// "what does this view look like" and this answers "what can I do from here" —
-/// and only the second one changes when the exploration affordances change.
-/// </para>
+/// and what a search matches. Derived from the workspace and never stored; kept apart
+/// from <see cref="C4MermaidWriter"/>, which says what a view looks like.
 /// </summary>
 public static class C4Exploration
 {
@@ -151,18 +141,9 @@ public static class C4Exploration
     }
 
     /// <summary>
-    /// The view that opens this element, or null.
-    /// <para>
-    /// A view of the element itself, one level down: the container view scoped to a
-    /// software system, the component view scoped to a container. The view the reader
-    /// is already on is never offered, because drilling into the picture you are
-    /// looking at is not a move.
-    /// </para>
-    /// <para>
-    /// Only a view that actually exists is offered. c4hero picks a level and frames
-    /// it; this reader cannot invent a view the workspace does not declare, and
-    /// offering a drill-in that opens nothing would be worse than offering none.
-    /// </para>
+    /// The view that opens this element, or null: a view the workspace declares of the
+    /// element itself one level down — the container view of a software system, the
+    /// component view of a container — never <paramref name="fromViewKey"/> itself.
     /// </summary>
     public static string? DrillViewKey(C4Workspace workspace, string elementId, string? fromViewKey = null)
     {

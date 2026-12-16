@@ -146,7 +146,7 @@ else
     // a textarea's default, and a browser stops showing the default the moment
     // somebody types in the box — so a host that changed the text afterwards (a
     // reload bringing in what an MCP comment wrote) changed nothing on screen, and
-    // the next keystroke reported the old text back and saved it over the new.
+    // the next keystroke reported the stale text back and saved it over the new.
     // Blazor writes a `value` attribute to the element's live value instead.
     //
     // Through @bind rather than a bare `value` beside `@oninput`, and that is not

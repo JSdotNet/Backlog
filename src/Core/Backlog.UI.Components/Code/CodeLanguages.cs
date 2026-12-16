@@ -30,13 +30,11 @@ public static class CodeLanguages
     /// <param name="StringDelimiters">Every character that opens a string. A
     /// backtick is one in JavaScript and in shell, and neither is a comment.</param>
     /// <param name="PascalCaseTypes">Whether an unknown identifier starting with
-    /// a capital reads as a type. True where the convention is enforced by
-    /// culture (C#, TypeScript), false where it is not (SQL, shell).</param>
+    /// a capital reads as a type (C#, TypeScript; not SQL, shell).</param>
     /// <param name="DollarVariables">Whether <c>$name</c> is one token — a
     /// variable — rather than an operator followed by a word.</param>
     /// <param name="PropertyStrings">Whether a string followed by a colon is a
-    /// key rather than a value. JSON's keys are strings, and colouring them the
-    /// same as their values is what makes an unindented object unreadable.</param>
+    /// key rather than a value, as JSON's keys are.</param>
     internal sealed record Grammar(
         Syntax Syntax,
         IReadOnlySet<string> Keywords,
@@ -235,16 +233,9 @@ public static class CodeLanguages
     public static bool IsSupported(string? language) => Resolve(language) is not null;
 
     /// <summary>
-    /// The language a file is written in, read from its name. An extension is
-    /// just another alias — <c>.cs</c> and a <c>cs</c> fence name the same
-    /// grammar — so this asks the same table <see cref="Resolve"/> does rather
-    /// than keeping a second list that could disagree with it.
-    /// <para>
-    /// Null means "nothing here claims to know", which is the caller's cue to
-    /// show the file as prose instead of as code. <c>.md</c> and <c>.txt</c>
-    /// land there on purpose: they are not missing from the list, they are
-    /// files that are already readable without colour.
-    /// </para>
+    /// The language a file is written in, read from its name through the alias table
+    /// <see cref="Resolve"/> uses. <c>null</c> means show the file as prose; <c>.md</c> and
+    /// <c>.txt</c> land there on purpose, being readable without colour.
     /// </summary>
     public static string? ForFileName(string? fileName)
     {

@@ -1,119 +1,38 @@
 namespace Backlog.UI.Components.Tasks;
 
 /// <summary>
-/// One row in a task list, as <see cref="TaskListView"/> needs to know it.
-/// <para>
-/// A task, not an entry: no area, no repository, no sub-items, no status
-/// vocabulary. What is here is what a list of things-to-do has anywhere — is it
-/// done, does it matter, when is it due, how far through is it — so the shape
-/// can be worn by a backlog entry, a checklist item, or a step under either.
-/// </para>
+/// One row in a task list, as <see cref="TaskListView"/> needs to know it: a task, not
+/// an entry, so the shape fits a backlog entry, a checklist item, or a step under either.
 /// </summary>
 /// <param name="Id">Unique within the list, and what every callback reports.</param>
 /// <param name="Title">The line the reader is here for.</param>
 /// <param name="Done">Whether it is finished.</param>
-/// <param name="Important">The star. A second axis from done, because the thing
-/// people star is usually the thing they have not done.</param>
-/// <param name="InMyDay">Picked for today. Deliberately not a due date: it is a
-/// decision the reader made this morning, and it expires on its own.</param>
+/// <param name="Important">The star, an axis apart from done.</param>
+/// <param name="InMyDay">Picked for today; not a due date.</param>
 /// <param name="Group">The quiet line under the title — which list it came from,
 /// a folder, a source.</param>
-/// <param name="Due">When it is due, already formatted. What "tomorrow" is, and
-/// what language it is said in, belongs to the host.</param>
+/// <param name="Due">When it is due, already formatted by the host.</param>
 /// <param name="Reminder">A set reminder, already formatted.</param>
 /// <param name="Repeats">Whether it recurs.</param>
 /// <param name="StepsDone">How many steps are finished, when it has steps.</param>
-/// <param name="StepCount">How many steps there are. Zero means it has none, and
-/// the counter is left off rather than reading "0 of 0".</param>
-/// <param name="Note">Whether a note hangs off it. The note itself is the host's
-/// to show; this only says the paperclip belongs on the row.</param>
-/// <param name="Tags">What it is filed under. Rendered as chips rather than as
-/// more of the metadata line: a tag is a thing you click to find its siblings,
-/// and the rest of that line is text about this one task.</param>
-/// <param name="Body">The rest of the task, in markdown, when the title is not
-/// all of it — a prompt, a brief, the paragraph the one line is a summary of.
-/// <para>
-/// Markdown read by the parser this product already has, rather than a second
-/// vocabulary belonging to this component. A task body is prose written by the
-/// same person, in the same editor, as every other body here, and a row that
-/// read it differently would be a row you have to write for.
-/// </para>
-/// <para>
-/// Null is the ordinary case and costs nothing: a row without one renders
-/// exactly the markup it rendered before bodies existed.
-/// </para></param>
-/// <param name="DependsOn">The ids this task waits on, in no particular order.
-/// <para>
-/// A list rather than one predecessor. A step that cannot start until two other
-/// things are finished is the ordinary case, and asking which of the two is the
-/// real predecessor is a question with no answer.
-/// </para>
-/// <para>
-/// Only the ids are here. What they work out to — ready, blocked, in a cycle —
-/// is <see cref="TaskChain"/>'s, because a row cannot see its siblings and so
-/// cannot know whether the things it named are finished.
-/// </para></param>
-/// <param name="Status">Where the task has got to, as the word to show —
-/// "Ready", "In progress". Already formatted, the same bargain
-/// <paramref name="Due"/> makes: what a status is called, and in what language,
-/// belongs to the host.
-/// <para>
-/// A badge beside the title rather than a part of the metadata line, because a
-/// status is not the same kind of fact as a due date. The line below the title
-/// says when the task happens and how far through it is; a status says what the
-/// task currently <em>is</em>, which is what the title is doing — so it reads on
-/// the title's line, exactly where <see cref="TaskPanel"/> puts it. One shape for
-/// one fact in both places.
-/// </para>
-/// <para>
-/// Null leaves the badge off. Not every list of tasks has a lifecycle worth
-/// showing — a checklist of sub-items has none at all — and a row that drew an
-/// empty badge would be claiming a state nobody set.
-/// </para></param>
-/// <param name="Kind">What kind of thing this is — a prompt, a task, an idea, a test — as
-/// the glyph that marks it and the word that names it. Already formatted, on the
-/// same bargain as <paramref name="Status"/>: the vocabulary is the host's, and so
-/// is the glyph, because this library ships no icon set and cannot know what a
-/// "prompt" looks like to the product that has them.
-/// <para>
-/// Drawn as the glyph alone, with the word for anything that cannot see it. Every
-/// other fact on the line shows its words because "Friday" is the fact and the
-/// glyph only says what kind of fact it is; here the glyph <em>is</em> the fact —
-/// three kinds, three marks, learned once — and the word beside it would say the
-/// same thing twice on every row of a long list. The word is still there, in the
-/// tooltip and in a visually-hidden span, so a screen reader hears "Type: prompt".
-/// </para>
-/// <para>
-/// On the metadata line rather than beside the title, and that is the decision
-/// worth stating, because <paramref name="Status"/> went the other way. A status
-/// is what the task currently is and changes as work moves; a kind is what it was
-/// filed as and does not. The panel this row opens into says the classification
-/// on the strip below its heading, so the line below the title is the row's copy
-/// of the same place. It is the first thing on that line, on every row, ahead of
-/// what the task belongs to and of every fact about progress and time — see
-/// <see cref="Details"/> for why the position never varies.
-/// </para>
-/// <para>
-/// Null leaves it off. A checklist of steps has no kinds, and a row that marked
-/// every step as a task would be a line about nothing.
-/// </para></param>
-/// <param name="MarkedBlocked">Whether a person marked the task blocked by hand.
-/// <para>
-/// Two things on a row are called blocked, and this is the one the host stores
-/// and hands in. The other is the <see cref="TaskReadiness.Blocked"/> state
-/// <see cref="TaskChain"/> works out from <paramref name="DependsOn"/> — derived
-/// from the other rows, drawn as <see cref="TaskDetailKind.Blocked"/> ("Waiting
-/// for") and never written down. This one is somebody saying that something
-/// outside the list is in the way, which no chain can know. The name says
-/// "marked" so the two cannot be mistaken for each other in code.
-/// </para>
-/// <para>
-/// It changes what the row says, and one thing it offers: the circle stays a
-/// control — a marked task can still be finished, because the obstacle may have
-/// gone with the work — and the chain still counts it as ready, but the copy
-/// button is refused, since handing a blocked task's text to somebody is handing
-/// them work they cannot start.
-/// </para></param>
+/// <param name="StepCount">How many steps there are; zero means none, and the counter
+/// is left off.</param>
+/// <param name="Note">Whether a note hangs off it; the note itself is the host's to show.</param>
+/// <param name="Tags">What it is filed under, drawn as chips.</param>
+/// <param name="Body">The rest of the task in markdown, read by the product's own
+/// parser; null, the ordinary case, draws no body.</param>
+/// <param name="DependsOn">The ids this task waits on, in no particular order; what
+/// they work out to is <see cref="TaskChain"/>'s, since a row cannot see its siblings.</param>
+/// <param name="Status">Where the task has got to, as the word to show, formatted by the
+/// host and drawn as a badge beside the title, as <see cref="TaskPanel"/> does; null
+/// leaves the badge off.</param>
+/// <param name="Kind">What kind of thing this is, as the host's glyph and word, drawn
+/// as the glyph alone first on the metadata line (see <see cref="Details"/>); null
+/// leaves it off.</param>
+/// <param name="MarkedBlocked">Whether a person marked the task blocked by hand — not the
+/// <see cref="TaskReadiness.Blocked"/> <see cref="TaskChain"/> derives. The circle stays a
+/// control and the chain still counts it ready, but the copy button is refused.
+/// Feature: .devbook/domain/work/features.task.md#marking-a-task-blocked</param>
 /// <param name="Source">Where a linked task came from, or null for local work. The
 /// row draws its <see cref="SourceBadge"/> beside the title's controls and its
 /// flags on the metadata line, after a hand-set block and ahead of where the task
@@ -153,49 +72,13 @@ public sealed record TaskRow(
     /// <summary>
     /// The metadata line, in the order a reader asks for it. Without a kind:
     /// where it came from, how far through it is, then when it has to happen.
-    /// With one: what it is and what is under it — the mark, the step count, the
-    /// note, one statement — then where it came from and when it has to happen.
-    /// <para>
-    /// The kind leads, and leads unconditionally — <see cref="TaskItem"/> keeps it
-    /// ahead even of the chain's "waiting for", which otherwise opens the line.
-    /// A mark is only a mark if it is always in the same place: a reader scanning
-    /// a column for the prompts finds the glyph at the line's left edge on every
-    /// row, or has to read every row to find it.
-    /// </para>
-    /// <para>
-    /// The mark also stands in for the glyphs of the facts about what is
-    /// <em>under</em> the title — the step count and the note. On a row with a
-    /// kind those follow the mark directly, as words alone, "✨ 2 of 5 Note",
-    /// because "prompt, with two of five steps done and a note" is one statement
-    /// about one thing and three glyphs in a row made it read as three; the
-    /// note moves up from the end of the line to say it beside the mark rather
-    /// than stranded after a date. A due date or a wait is a different kind of
-    /// fact and keeps its own glyph; "Friday" still needs something to say it is
-    /// a deadline. A row with no kind — a step in a checklist — draws the
-    /// content glyphs, in the places it always had them.
-    /// </para>
-    /// <para>
-    /// Each part carries the glyph that says what kind of fact it is, because
-    /// "Friday" and "09:00" side by side are two dates until something says one
-    /// is a deadline and the other an alarm. Everything absent is left out
-    /// rather than filled in.
-    /// </para>
-    /// <para>
-    /// A row with a <see cref="Body"/> carries the note glyph whether or not it
-    /// was asked to. That glyph already meant "there is more text here than the
-    /// title", which is exactly what a body is — and a folded row that gave no
-    /// sign of one would be a row whose disclosure is the only thing saying it
-    /// is worth opening. Reusing the mark rather than minting a second one also
-    /// keeps the line honest: to a reader those are the same fact, and two
-    /// glyphs for it would read as two.
-    /// </para>
-    /// <para>
-    /// A hand-set block goes ahead of where the task came from and when it is due,
-    /// for the reason a wait opens the line: until somebody unblocks it, the dates
-    /// after it are not what the reader acts on. It never goes ahead of the kind
-    /// mark — the mark holds the line's left edge on every row.
-    /// </para>
+    /// With one: the mark, then the step count and note as words alone — one
+    /// statement — then where it came from and when it has to happen.
+    /// A hand-set block follows the mark and precedes the source and the dates. A row
+    /// with a <see cref="Body"/> carries the note. Absent facts are left out.
     /// </summary>
+    /// <remarks>Rules: .devbook/design/interaction-guidelines.md#task-rows,
+    /// .devbook/design/typography-and-layout.md#metadata-lines</remarks>
     public IReadOnlyList<TaskDetail> Details
     {
         get
@@ -310,7 +193,7 @@ public enum TaskDetailKind
     /// <summary>Done here while the source still holds the item open.</summary>
     SourceOpen,
 
-    /// <summary>The task was finished here and the source refused to finish its item,
+    /// <summary>The task was finished here and the source would not finish its item,
     /// with the source's reason as the text.</summary>
     SourceWriteBackRefused,
 

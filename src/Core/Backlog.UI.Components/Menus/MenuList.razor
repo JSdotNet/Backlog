@@ -157,7 +157,7 @@
 
         if (target < 0) return;
 
-        // The focus goes with the cursor: the row it leaves is no longer the tab
+        // The focus goes with the cursor: the row it leaves stops being the tab
         // stop, and Enter activates the row that has the focus.
         _activeIndex = target;
         await FocusItemAsync(target);

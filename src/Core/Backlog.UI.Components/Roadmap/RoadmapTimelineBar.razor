@@ -466,17 +466,10 @@
 
     private string Dates => $"{DateLabel(Placement.Start)} to {DateLabel(Placement.End)}";
 
-    /// <summary>What the tooltip says, as a short report with one fact to a line.
-    /// The title is on the bar already, but a narrow bar clips it, and the dates are
-    /// nowhere else on screen at all.
-    /// <para>
-    /// On an overdue bar the caller's first detail line is its warning
-    /// (<see cref="RoadmapBar.Overdue"/>), and it leads the progress line: it is the one
-    /// fact that asks the reader to act. Elsewhere the progress comes first, as it does
-    /// on every bar that is not late. A waiting bar's next line says what it waits for
-    /// (<see cref="RoadmapBar.Waiting"/>), and leads the progress too: it is news about
-    /// the bar, and the progress is not.
-    /// </para></summary>
+    /// <summary>What the tooltip says, one fact to a line: the title a narrow bar clips,
+    /// and the dates, shown nowhere else. An overdue bar's warning line and a waiting
+    /// bar's next line lead the progress line, being the news that asks the reader to act
+    /// (<see cref="RoadmapBar.Overdue"/>, <see cref="RoadmapBar.Waiting"/>).</summary>
     private string Tooltip
     {
         get

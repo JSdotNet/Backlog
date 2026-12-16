@@ -71,18 +71,13 @@ public sealed record DomainSequenceLayout(
     IReadOnlyList<DomainSequenceFrame> Frames);
 
 /// <summary>
-/// Reads a domain chapter's <c>sequenceDiagram</c> and lays it out in the
-/// lifecycle's cards and lines (local ADR 0047): a card per
-/// participant on top with its lifeline beneath, each message a line between two
-/// lifelines with its text above it — a reply dashed, as a way back is — and each
-/// <c>alt</c>, <c>opt</c>, <c>loop</c> or <c>par</c> block a frame round its
-/// steps. Pure, so the storybook draws the same sequence from a sample string.
-/// <para>
-/// A sequence this cannot hold — <c>autonumber</c>, boxes, <c>rect</c>, created or
-/// destroyed participants, an unclosed block — reads as <see langword="null"/>,
-/// and its fence keeps the Mermaid rendering.
-/// </para>
+/// Reads a domain chapter's <c>sequenceDiagram</c> and lays it out in the lifecycle's
+/// cards and lines: a card per participant over its lifeline, each message a line
+/// (a reply dashed), each <c>alt</c>, <c>opt</c>, <c>loop</c> or <c>par</c> a frame.
+/// Pure, so the storybook draws the same sequence. <c>autonumber</c>, boxes, <c>rect</c>,
+/// created or destroyed participants and an unclosed block read as <see langword="null"/>.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-unit-draws-the-flows-its-chapter-opens-with</remarks>
 public static partial class DomainSequences
 {
     private const double Margin = 16;

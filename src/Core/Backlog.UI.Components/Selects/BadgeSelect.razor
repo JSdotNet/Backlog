@@ -82,35 +82,16 @@
     /// <see cref="CurrentValue"/> spells. Means what it means on
     /// <c>Badge</c>: given, the badge is <c>badge--{BadgeKind}-{Slug}</c>; given
     /// empty, the modifier is left off and the badge is the plain
-    /// <c>badge badge--{BadgeKind}</c>.
-    ///
-    /// <para>For a caller whose vocabulary is not the badge's. A knowledge
-    /// folder names its lifecycle in its own words, so <c>adopted</c> has to be
-    /// told which of the application's states it is; left to spell its own
-    /// modifier it would ask for <c>badge--status-adopted</c>, which no rule
-    /// defines, and land on plain grey next to a pill that had been told.</para>
-    ///
-    /// <para>Null is not the same as empty. Null is "not specified", and the
-    /// modifier is derived from the value as usual; empty is a caller saying
-    /// there is no modifier to wear.</para></summary>
+    /// <c>badge badge--{BadgeKind}</c>; <c>null</c> derives it from the value. For a
+    /// caller whose vocabulary is not the badge's, such as a devbook folder's lifecycle.</summary>
     [Parameter]
     public string? Slug { get; set; }
 
     /// <summary>
     /// An entry at the top of the list holding no value, the way
-    /// <c>SelectField</c> offers one.
-    /// <para>
-    /// For the caller whose subject has no single current value — a bulk edit over
-    /// twenty rows, where the honest answer to "what is the status" is that there
-    /// are twenty of them. Without it the select opens on whichever option sorts
-    /// first and the badge claims a value nothing is set to, and the reader has to
-    /// change it to something else and back to make the control fire at all.
-    /// </para>
-    /// <para>
-    /// Not the same as an option meaning "none". Nothing here writes an empty
-    /// value; the caller decides what an empty <c>OnChanged</c> means, and the two
-    /// callers so far both mean "the reader has not said".
-    /// </para>
+    /// <c>SelectField</c> offers one, for a subject with no single current value such as a
+    /// bulk edit. Not an option meaning "none": the caller decides what an empty
+    /// <c>OnChanged</c> means.
     /// </summary>
     [Parameter]
     public bool IncludeEmptyOption { get; set; }
@@ -131,22 +112,9 @@
 
     /// <summary>
     /// The badge classes: the kind always, the value's modifier when there is a
-    /// value, and <c>badge--unset</c> when there is not.
-    /// <para>
-    /// That last one is not decoration. A badge's default fill is
-    /// <c>--color-background-raised</c>, which is also the fill of the raised
-    /// surfaces an editable badge sits on, so a badge with no modifier came out the
-    /// same colour as the strip behind it — correct markup, invisible control. The
-    /// only caller that can be in that state is one that asked for
-    /// <see cref="IncludeEmptyOption"/> and has no single value to show, and a
-    /// control it cannot see is worse for that caller than for anybody.
-    /// </para>
-    /// <para>
-    /// Emitted from the absence of a slug rather than from
-    /// <see cref="IncludeEmptyOption"/>, because the absence is the fact: a caller
-    /// who hands in an empty <see cref="Slug"/> has said there is no modifier to
-    /// wear, whatever its reason.
-    /// </para>
+    /// value, and <c>badge--unset</c> when there is not: a badge's default fill matches the
+    /// raised surface it sits on, so without it the control is invisible. Keyed on the
+    /// missing slug, not on <see cref="IncludeEmptyOption"/>.
     /// </summary>
     private string Appearance
     {

@@ -2,20 +2,9 @@ namespace Backlog.SharedKernel;
 
 /// <summary>
 /// One enum's vocabulary on the wire and in the store: each member's token, and
-/// the way back from a token to the member.
-/// <para>
-/// Tokens rather than ordinals, because a database somebody opens should read as
-/// the domain reads, and an ordinal silently changes meaning the day a member is
-/// inserted. The tokens themselves belong to each module; what they all share is
-/// here — a token is read whatever its case, surrounding space, underscores or
-/// hyphens, and one this build does not know throws rather than being coerced to
-/// a plausible member.
-/// </para>
-/// <para>
-/// A caller that has an honest default for an unknown token names it as the
-/// fallback on <see cref="Parse(string?, TEnum?)"/>. That is a decision about
-/// one vocabulary, taken where the vocabulary is, never a default of the map.
-/// </para>
+/// the way back from a token to the member. A token is read whatever its case,
+/// surrounding space, underscores or hyphens; an unknown one throws unless the caller
+/// names a fallback on <see cref="Parse(string?, TEnum?)"/>. Tokens, not ordinals: local ADR 0003.
 /// </summary>
 /// <typeparam name="TEnum">The enum the tokens name.</typeparam>
 public sealed class WireTokenMap<TEnum>

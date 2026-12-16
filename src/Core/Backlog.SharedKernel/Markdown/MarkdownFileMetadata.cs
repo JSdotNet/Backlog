@@ -4,21 +4,10 @@ namespace Backlog.SharedKernel.Markdown;
 
 /// <summary>
 /// Whether a document opens with a title that carries a metadata block, and what
-/// that block says.
-///
-/// <para>The convention writes two kinds of <c>meta</c> fence into one file: one
-/// under every <c>##</c> chapter, describing that chapter, and one under the
-/// <c>#</c> title, describing the file itself. Only the second is about the file,
-/// and only the second is drawn somewhere other than the flow of the body — which
-/// is a decision two components have to agree on, because one of them stops
-/// drawing it exactly where the other starts. Both ask here, so they cannot
-/// answer differently and leave the file's status drawn twice or not at all.</para>
-///
-/// <para>Asked two ways, because the two callers hold different things. A read
-/// view has the parsed blocks and needs nothing more than the shape of the first
-/// two; a pane whose host supplies its own body has no blocks at all and still has
-/// the file's text. The rule is the same either way: the title first, the fence
-/// directly under it, and nothing in between.</para>
+/// that block says: the title first, the fence directly under it, nothing between.
+/// The one answer every surface drawing the file-level block in its header asks
+/// (.devbook/design/content-editing.md#knowledge-metadata-blocks), off the parsed
+/// blocks or off the text.
 /// </summary>
 public static class MarkdownFileMetadata
 {
@@ -45,19 +34,10 @@ public static class MarkdownFileMetadata
         && MetadataReader.IsMetaBlock(fence.Language);
 
     /// <summary>
-    /// The same reading, off the markdown itself, for the caller that has no
-    /// blocks to look at.
-    ///
-    /// <para>It gives up the moment the shape does not hold, and it has to: this
-    /// runs on every render of a pane whose body is being typed into, so it reads
-    /// the top of the file rather than the file.</para>
-    ///
-    /// <para>Leading YAML frontmatter is <em>not</em> stepped over. A document that
-    /// opens with <c>---</c> has no file-level block by this rule, which is
-    /// deliberate — the block reading sees whatever the parser made of those
-    /// lines, and a text reading that quietly skipped them would find a record the
-    /// other one cannot. A caller showing frontmatter as a strip of its own hands
-    /// in the body it took the block out of, and the two agree again.</para>
+    /// The same reading, off the markdown itself, for the caller that has no blocks.
+    /// It reads only the top of the file and gives up once the shape fails, since it
+    /// runs on every keystroke's render. Leading YAML frontmatter is not stepped over,
+    /// so it agrees with the block reading; a caller that strips frontmatter passes the body.
     /// </summary>
     public static FileRecord? Read(string? markdown)
     {

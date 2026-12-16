@@ -3,12 +3,11 @@
     destructive action can never be taken by dismissing the question.
 
     Confirm stays open, its button Busy, until OnConfirm has finished, and only
-    then closes. Closing first left the reader looking at the screen they came
-    from with nothing saying the delete or the reset was still running, and a
-    failure had no dialog left to come back to. A host that closes the dialog
+    then closes, so a running delete stays visible and a failure has a dialog to
+    come back to. A host that closes the dialog
     itself inside OnConfirm still can: its Open wins as soon as it re-renders.
     While the act runs, Escape and the backdrop do nothing and Cancel and the
-    header's close are disabled, because the act can no longer be taken back. If OnConfirm throws,
+    header's close are disabled, because the act cannot be taken back once begun. If OnConfirm throws,
     the dialog stays open with Confirm usable again, and the exception goes on to
     the host.
 *@

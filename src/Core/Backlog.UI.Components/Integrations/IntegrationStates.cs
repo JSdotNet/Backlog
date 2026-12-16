@@ -4,21 +4,10 @@ using Backlog.UI.Components.Buttons;
 namespace Backlog.UI.Components.Integrations;
 
 /// <summary>
-/// The words and the class names for every state in this family, in one place.
-///
-/// <para>It is a mapper and not a set of parameters because the slug, the label
-/// and the title are a triple that must not be mismatched: a chip whose class
-/// says <c>merged</c> and whose text says "Closed" is worse than either, and
-/// letting a host pass the three separately is letting a host do that. Taking an
-/// enum and returning all three is the only shape where the mismatch is
-/// unreachable, which is how <c>.devbook/design/accessibility.md</c>'s "colour is never
-/// the sole carrier" rule becomes enforced rather than remembered.</para>
-///
-/// <para>The slug goes through <see cref="BadgeSlug"/> like every other badge in
-/// the library. That type is assembly-internal, which is exactly why this file
-/// sits in the library beside it rather than in a host: a modifier that reaches
-/// a stylesheet has to survive the trip through CSS, and there is one rule for
-/// that, not two.</para>
+/// The words and the class names for every state in this family, in one place: one enum
+/// in, slug, label and title out, so a chip's class and text cannot disagree
+/// (.devbook/design/accessibility.md#iconography-accessibility). Beside
+/// <see cref="BadgeSlug"/>, which is assembly-internal, so every slug takes its one CSS rule.
 /// </summary>
 internal static class IntegrationStates
 {

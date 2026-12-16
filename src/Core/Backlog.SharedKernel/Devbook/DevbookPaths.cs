@@ -1,16 +1,10 @@
 namespace Backlog.SharedKernel.Devbook;
 
 /// <summary>
-/// The two spellings a devbook path comes in, and the one every comparison of
-/// two paths reads them in. Devbook's published language (local ADR 0016), kept
-/// in the kernel so that a context beside Devbook — the Brain, matching a
-/// <c>repo:</c> link against a chapter (local ADR 0040 §2) — compares paths the
-/// way Devbook does without referencing it.
-/// <para>
-/// The devbook layout nests every folder under <see cref="DevbookRoot"/> without
-/// its dot — <c>.devbook/arc42</c> — and the layout before it put each folder at
-/// the root as <c>.arc42</c>. Pure: nothing here asks the disk.
-/// </para>
+/// The two spellings a devbook path comes in — <c>.devbook/arc42</c> and the root-level
+/// <c>.arc42</c> (local ADR 0016) — and the one every comparison of two paths reads them
+/// in. Kept in the kernel so the Brain compares paths the way Devbook does without
+/// referencing it (local ADR 0040 §2). Pure: nothing here asks the disk.
 /// </summary>
 public static class DevbookPaths
 {

@@ -20,18 +20,15 @@ public enum TileMapMarkTone
     Muted
 }
 
-/// <summary>
-/// One mark a <see cref="TileMap"/> draws as a pin over its tiles, and — when it
-/// carries a <see cref="Label"/> and lies outside the view — as a pill on the map's
-/// nearest edge.
-/// </summary>
-/// <param name="Id">The host's id, handed back when the mark is picked.</param>
+/// <summary>One mark a <see cref="TileMap"/> draws as a pin over its tiles and, when it
+/// carries a <see cref="Label"/> and lies outside the view, as a pill on the nearest edge.</summary>
+/// <param name="Id">The host's id, returned to it on a pick.</param>
 /// <param name="Point">Where the mark stands.</param>
-/// <param name="AccessibleName">The pin's and the pill's whole name. Every fact the
-/// mark draws must be in it, because a pin is too small to say anything else.</param>
+/// <param name="AccessibleName">The pin's and the pill's whole name, holding every fact
+/// the mark draws.</param>
 /// <param name="Tooltip">The short line shown while the pin is hovered or focused.</param>
-/// <param name="Label">The few characters drawn inside the pin, a number usually.
-/// Null draws an empty pin, and an unlabelled mark gets no edge pill.</param>
+/// <param name="Label">The few characters drawn inside the pin, usually a number; null
+/// draws an empty pin with no edge pill.</param>
 /// <param name="Tone">How the pin is drawn.</param>
 public sealed record TileMapMark(
     string Id,

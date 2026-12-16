@@ -64,16 +64,12 @@ public sealed record DomainFlowchartLayout(double Width, double Height, IReadOnl
 
 /// <summary>
 /// Reads a domain chapter's <c>flowchart</c> and lays it out in ranks, in the
-/// lifecycle's cards and lines (local ADR 0047): each node a rank
-/// past every node that links to it, every line running between the ranks with a
-/// rounded turn, and a link back to an earlier rank round the outside. Pure, so
-/// the storybook draws the same chart from a sample string.
-/// <para>
-/// A chart this cannot hold — subgraphs, <c>&amp;</c> groups, a link from a node to
-/// itself, a shape other than a card, a round card or a question — reads as
-/// <see langword="null"/>, and its fence keeps the Mermaid rendering.
-/// </para>
+/// lifecycle's cards and lines: each node a rank past every node that links to it, a
+/// link back to an earlier rank round the outside. Pure, so the storybook draws the
+/// same chart. A chart this cannot hold (subgraphs, <c>&amp;</c> groups, a self-link,
+/// another shape) reads as <see langword="null"/> and keeps the Mermaid rendering.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-unit-draws-the-flows-its-chapter-opens-with</remarks>
 public static partial class DomainFlowcharts
 {
     private const double Margin = 16;

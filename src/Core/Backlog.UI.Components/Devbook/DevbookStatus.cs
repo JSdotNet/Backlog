@@ -52,20 +52,10 @@ public static class DevbookStatus
     private static readonly string[] TechValues = ["candidate", "trial", "adopted", "hold", "retired"];
 
     /// <summary>
-    /// A folder's vocabulary as the record views take it — the small adapter
-    /// between "which devbook folder is this" and "which status words are
-    /// allowed, and what does each look like".
-    ///
-    /// <para><see cref="Metadata.MetadataView"/> used to take the folder itself and
-    /// ask this class both questions. That was the one thing genuinely stopping a
-    /// caller outside these five folders from drawing a record, so the views take
-    /// the vocabulary now and this is where a knowledge surface gets one. Every
-    /// knowledge caller behaves exactly as it did: the values are the same list in
-    /// the same order, and the modifier is the same tone mapping.</para>
-    ///
-    /// <para>Held per folder rather than built per call, and that is not only
-    /// thrift: a fresh object is a changed parameter to Blazor, so building one in
-    /// a render expression would re-render every record on every pass.</para>
+    /// A folder's vocabulary as the record views take it: which status words are allowed,
+    /// and what each looks like.
+    /// <para>Held per folder rather than built per call: a fresh object is a changed
+    /// parameter to Blazor and would re-render every record on every pass.</para>
     /// </summary>
     public static MetadataStatusVocabulary Vocabulary(DevbookFolder folder) => folder switch
     {
@@ -93,17 +83,9 @@ public static class DevbookStatus
     // handing `.ai` the `.tech` object would make a badge report the wrong one.
     private static readonly MetadataStatusVocabulary AiVocabulary = For(DevbookFolder.Ai);
 
-    /// <summary>The folder's values, with the tone-to-badge mapping as the
-    /// resolver. The resolver is only ever asked about a value the vocabulary
-    /// recognises — the unrecognised case belongs to
-    /// <see cref="MetadataStatusVocabulary"/> — so this is the tone mapping and
-    /// nothing else.
-    ///
-    /// <para>The two contract-16 additions arrive the same way. The decision rungs
-    /// go in as words recognised and never offered, and the resting value as the
-    /// word the empty option stands for — both taken from
-    /// <see cref="DevbookSchema"/> rather than restated, so the folder that rests
-    /// and the folder that has rungs are decided in one place.</para></summary>
+    /// <summary>The folder's values, with the tone-to-badge mapping as the resolver. The
+    /// decision rungs (recognised, never offered) and the resting value come from
+    /// <see cref="DevbookSchema"/> rather than restated, so they are decided in one place.</summary>
     private static MetadataStatusVocabulary For(DevbookFolder folder) =>
         new(
             Values(folder),
@@ -113,48 +95,24 @@ public static class DevbookStatus
             restingValue: DevbookSchema.RestsByOmission(folder) ? DevbookSchema.RestingStatus : null);
 
     /// <summary>
-    /// Whether the folder lets a chapter state no status at all.
-    ///
-    /// <para>It splits on what the field is doing, which is not the same job in
-    /// every folder. In <c>.arc42</c>, <c>.domain</c> and <c>.design</c> it records
-    /// how settled the writing is, and <c>active</c> is a resting value — content
-    /// that is simply current says nothing by saying nothing, so the field is worth
-    /// writing only while a chapter is in transition or carries a standing warning.
-    /// In <c>.tech</c> and <c>.ai</c> it is a position on an adoption ladder and
-    /// in <c>.backlog</c> a work state; there every value is a claim the reader
-    /// needs, and an absent one would be indistinguishable from <c>candidate</c>
-    /// or from untracked. So those three keep it required.</para>
-    ///
-    /// <para>Contract 16 states the same split as a rule — the editorial folders
-    /// rest at <c>active</c> by omission, the rating folders require the field —
-    /// so it is asked of <see cref="DevbookSchema.RestsByOmission"/> rather than
-    /// kept as a second list here. <c>.backlog</c> is in neither of the rule's
-    /// rows and keeps its status required.</para>
+    /// Whether the folder lets a chapter state no status at all: the editorial folders
+    /// rest at <c>active</c> by omission, the rating folders and <c>.backlog</c> require it.
+    /// Asked of <see cref="DevbookSchema.RestsByOmission"/> (contract 16), not listed twice.
     /// </summary>
     private static bool AllowsNone(DevbookFolder folder) => DevbookSchema.RestsByOmission(folder);
 
     /// <summary>
-    /// The words a folder recognises and never offers: <c>domain/</c>'s two
-    /// decision rungs, and nothing anywhere else.
-    ///
-    /// <para>Kept out of <see cref="Values"/> because that list is what a select
-    /// offers; the installed generator's <c>STATUS_BY_FOLDER</c> lists both, and
-    /// is pinned against the two together. A rung is not a step a reader takes: the approval gate writes it
-    /// together with the record that signs and dates it. Outside <c>domain/</c> the
-    /// rule says a rung is not in the folder's vocabulary at all, so there it is
-    /// unrecognised and flagged like any other word the folder never
-    /// defined.</para>
+    /// The words a folder recognises and never offers: <c>domain/</c>'s two decision
+    /// rungs, and nothing anywhere else. Kept out of <see cref="Values"/>, which is what a
+    /// select offers: the approval gate writes a rung with the record that signs it. Outside
+    /// <c>domain/</c> a rung is not in the vocabulary, so it reads as unrecognised.
     /// </summary>
     public static IReadOnlyList<string> RecognisedOnly(DevbookFolder folder) =>
         DevbookSchema.AllowsDecisionRungs(folder) ? DevbookSchema.DecisionRungs : [];
 
-    /// <summary>Which of the application's status badges a tone wears.
-    ///
-    /// <para>The answer is a modifier the stylesheet already defines, not a scale
-    /// of this folder's own. Every tone has an exact counterpart in the
-    /// application's status badge, so a knowledge status is drawn by the same rule
-    /// as a backlog entry's rather than by a second set of rules that has to be
-    /// kept in step with it by hand.</para></summary>
+    /// <summary>Which of the application's status badges a tone wears: a modifier the
+    /// stylesheet already defines, so a knowledge status is drawn by the same rule as a
+    /// backlog entry's (.devbook/design/color-scheme.md#badge-and-chip-tones).</summary>
     private static string Modifier(DevbookStatusTone tone) => tone switch
     {
         DevbookStatusTone.Provisional => "draft",

@@ -6,12 +6,7 @@ namespace Backlog.SharedKernel.Metadata;
 /// The <c>meta</c> fence under a heading, found the way every devbook reader looks
 /// for it: past blank lines, the first line opens a fence (<see cref="MarkdownFence"/>)
 /// whose language is <see cref="MetadataReader.FenceLanguage"/>, and the fence ends
-/// where CommonMark closes it.
-/// <para>
-/// One finder rather than a copy per reader, each with its own "starts with three
-/// backticks": that shortcut closed a block at an inner <c>```</c>, which is the
-/// mistake <see cref="MarkdownFence"/> exists to stop.
-/// </para>
+/// where CommonMark closes it — never a "starts with three backticks" shortcut.
 /// </summary>
 /// <param name="Start">The index of the fence's opening line.</param>
 /// <param name="End">The index one past its closing line — past the end of the

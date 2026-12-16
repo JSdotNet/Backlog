@@ -2,20 +2,17 @@ using Backlog.SharedKernel.Markdown;
 
 namespace Backlog.UI.Components.Devbook;
 
-/// <summary>One row of a context's Glossary: a term or a model chapter, as the
-/// Domain view's Glossary lists it (local ADR 0047 §5).</summary>
+/// <summary>One row of a context's Glossary: a term or a model chapter
+/// (.devbook/domain/devbook/requirements.md#requirement-the-glossary-lists-terms-and-model-chapters-a-to-z).</summary>
 /// <param name="Title">The heading as written.</param>
-/// <param name="Kind">The chapter's <c>type</c>: <c>term</c> for a word of the
-/// ubiquitous language, else the model kind — <c>aggregate</c>,
-/// <c>value-object</c>, <c>domain-event</c> and the rest.</param>
-/// <param name="Aliases">The <c>aliases</c> as written, which the row shows as
-/// code chips and the filter matches too.</param>
+/// <param name="Kind">The chapter's <c>type</c>: <c>term</c>, else the model kind.</param>
+/// <param name="Aliases">The <c>aliases</c> as written, shown as chips and matched by the filter.</param>
 /// <param name="Summary">The chapter's first sentence.</param>
 /// <param name="Deprecated">Whether its <c>status</c> is <c>deprecated</c>.</param>
 /// <param name="Reference">The path and anchor that name the chapter.</param>
 /// <param name="Proposed">Whether its <c>status</c> is <c>proposed</c>.</param>
-/// <param name="Borrowed">For a term, the same heading in another context's
-/// domain file that its <c>related</c> names; null for a word of its own.</param>
+/// <param name="Borrowed">For a term, the same heading in another context's domain
+/// file that its <c>related</c> names; null for a word of its own.</param>
 public sealed record DomainGlossaryEntry(
     string Title,
     string Kind,

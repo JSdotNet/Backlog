@@ -6,8 +6,8 @@ namespace Backlog.UI.Components.Inputs;
 /// once, when it is first drawn.
 /// </summary>
 /// <param name="ContentType">What the bytes are: "audio/aac", "audio/mp4".</param>
-/// <param name="Open">Opens the bytes, or answers null when they are no longer
-/// there — a file delivered and removed since the host last looked. It throws an
+/// <param name="Open">Opens the bytes, or answers null when they are gone — a file
+/// delivered and removed since the host last looked. It throws an
 /// <see cref="IOException"/> when the bytes are there but cannot be read, which the
 /// player says differently.</param>
 public sealed record AudioSource(

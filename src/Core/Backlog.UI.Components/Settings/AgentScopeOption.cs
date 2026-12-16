@@ -2,11 +2,8 @@ namespace Backlog.UI.Components.Settings;
 
 /// <summary>
 /// One scope an agent can be given, as <see cref="AgentScopeSwitches"/> draws it: its name, the
-/// one line saying what it lets the agent do, and whether it is locked.
-/// <para>
-/// The host owns the list and its order. The library knows no scope by name, because which
-/// scopes exist and what each one opens is the MCP server's to say (local ADR 0058 §4).
-/// </para>
+/// one line saying what it lets the agent do, and whether it is locked. The host owns the list;
+/// which scopes exist is the MCP server's to say (local ADR 0058 §4).
 /// </summary>
 /// <param name="Name">The scope as a grant stores it, such as <c>work:read</c>.</param>
 /// <param name="Description">One line on what it lets the agent do.</param>

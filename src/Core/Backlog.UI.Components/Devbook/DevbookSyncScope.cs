@@ -3,27 +3,14 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.UI.Components.Devbook;
 
 /// <summary>
-/// What a devbook pane tells the records it draws about <c>sync</c>: where each
-/// block sits, the direction in force there, and how to change it.
-///
-/// <para>Cascaded rather than passed down, because the record that draws a
-/// block's headline sits four components below the pane that knows the file — the
-/// file view, the document, the Markdown view, the chapter's record — and a
-/// direction is resolved from blocks none of those hold: the page above the unit,
-/// its <c>context.md</c>, the folder overview. The pane reads those; the record
-/// asks it by the same address a status change reports, the block's level and its
-/// heading text, and the pane maps that to an item path exactly as it does for a
-/// status.</para>
-///
-/// <para>A pane that cascades none gets what it always had: a record stating
-/// <c>sync</c> shows the word, read-only, and offers nothing.</para>
+/// What a devbook pane tells the records it draws about <c>sync</c>: where each block
+/// sits, the direction in force there, and how to change it. Cascaded: the direction is
+/// resolved from blocks only the pane holds. Without one, <c>sync</c> shows read-only.
 /// </summary>
-/// <param name="describe">The state of the block at a level and heading, or null
-/// for a block that is no sync level — it then shows only what it states.</param>
-/// <param name="change">Writes a direction to that block, null removing the
-/// field. Null for a pane that cannot write — a folder read from a branch.</param>
-/// <param name="editable">Which of the described blocks offer a picker; null for
-/// every one. A block it refuses still shows its direction, read-only.</param>
+/// <remarks>Term: .devbook/domain/devbook/domain.md#sync-unit</remarks>
+/// <param name="describe">The state of the block at a level and heading, or null for no sync level.</param>
+/// <param name="change">Writes a direction, null removing it; null for a pane that cannot write.</param>
+/// <param name="editable">Which described blocks offer a picker; null for every one.</param>
 public sealed class DevbookSyncScope(
     Func<DevbookMetadataLevel, string?, DevbookSyncState?> describe,
     Func<DevbookMetadataLevel, string?, string?, Task>? change = null,

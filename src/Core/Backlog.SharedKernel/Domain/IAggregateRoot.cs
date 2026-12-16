@@ -6,9 +6,7 @@ namespace Backlog.SharedKernel.Domain;
 /// read which type is which without guessing from names.
 /// </summary>
 /// <remarks>
-/// The last of the kernel's domain markers. The aggregates that carry it hold no version and
-/// raise no events, so JSdotNet.Domain's <c>IAggregateRoot</c> does not fit them yet; they move
-/// onto the package's types when JSdotNet.Domain moves to app-defaults (local ADR 0079), and this
-/// marker goes then.
+/// Not JSdotNet.Domain's <c>IAggregateRoot</c>: the aggregates that carry this hold no version
+/// and raise no events, and move onto the package's types with it (local ADR 0079 §1).
 /// </remarks>
 public interface IAggregateRoot;

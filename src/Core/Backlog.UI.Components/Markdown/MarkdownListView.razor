@@ -87,14 +87,9 @@ else
 
     /// <summary>
     /// The class an unordered item carries before its task modifiers. Empty by
-    /// default, which is what the read view has always emitted — including the
-    /// lone space a plain bullet's class attribute is made of, because the two
-    /// modifier slots are always both written.
-    ///
-    /// <para>Null drops the attribute instead, for a host whose items carry no
-    /// class at all. That is the difference between adopting this component and
-    /// keeping a copy of it: a `class=" "` where a knowledge list had no class is
-    /// a change to what the stylesheet sees.</para>
+    /// default, which still writes the lone-space class of a plain bullet, since both
+    /// modifier slots are always written. Null drops the attribute, for a host whose
+    /// items carry no class, so its stylesheet sees no <c>class=" "</c>.
     /// </summary>
     [Parameter]
     public string? ItemCssClass { get; set; } = string.Empty;

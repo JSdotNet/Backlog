@@ -40,15 +40,11 @@ public sealed record DomainFieldGroup(DomainFieldKind Kind, IReadOnlyList<Domain
 public sealed record DomainFieldsClass(string Name, DomainModelKind Kind, string? Stereotype, IReadOnlyList<DomainFieldGroup> Groups);
 
 /// <summary>
-/// The Model page's Fields reading of a <c>classDiagram</c> (local ADR 0047): every
-/// class that holds state — aggregate roots, entities, value objects and the classes
-/// another context owns — with its attributes grouped by what their types say.
-/// <para>
-/// Enumerations are not listed as classes. They are what a
-/// <see cref="DomainFieldKind.Vocabulary"/> attribute's type is, and their values
-/// show there, beside the attribute that takes one. Domain services hold no state:
-/// how they run is the domain chapter's to say, not the diagram's.
-/// </para>
+/// The Model page's Fields reading of a <c>classDiagram</c>
+/// (.devbook/domain/devbook/requirements.md#requirement-fields-groups-each-classs-attributes-by-kind):
+/// every class that holds state, its attributes grouped by what their types say.
+/// Enumerations show beside a <see cref="DomainFieldKind.Vocabulary"/> attribute, not as
+/// classes; domain services hold no state and are not listed.
 /// </summary>
 public static partial class DomainModelFields
 {

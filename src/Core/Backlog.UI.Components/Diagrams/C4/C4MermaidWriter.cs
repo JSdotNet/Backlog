@@ -5,20 +5,9 @@ using Backlog.SharedKernel.C4;
 namespace Backlog.UI.Components.Diagrams.C4;
 
 /// <summary>
-/// Writes one view of a workspace as mermaid C4.
-/// <para>
-/// Mermaid rather than a renderer of this feature's own, because the app already
-/// draws mermaid — including the two <c>C4Context</c> and <c>C4Container</c> fences
-/// the arc42 chapters carry today. A C4 view therefore reaches the screen through
-/// exactly the path a chapter diagram does, and <see cref="DiagramView"/> needs no
-/// parameter it does not already have.
-/// </para>
-/// <para>
-/// What this writes is never saved. It is not a fence, it is not committed, and no
-/// chapter gains a generated block — the <c>.dsl</c> stays the only authored
-/// source, and the repository's rule that mermaid fences are canonical is left
-/// alone because none of this is a fence.
-/// </para>
+/// Writes one view of a workspace as mermaid C4, so it reaches the screen through
+/// <see cref="DiagramView"/> the way a chapter diagram does. What this writes is never
+/// saved or committed: the <c>.dsl</c> stays the only authored source.
 /// </summary>
 public static class C4MermaidWriter
 {
@@ -400,12 +389,8 @@ public static class C4MermaidWriter
     /// <summary>
     /// The edges the view draws.
     /// <para>
-    /// An endpoint the view does not draw is rolled up to the nearest ancestor it
-    /// does. Without that, a context view would show almost no edges at all: the
-    /// relationships in a model are mostly between containers, and a context view
-    /// draws systems. Rolling two endpoints up to the same box leaves a
-    /// relationship from a thing to itself, which is dropped rather than drawn as a
-    /// loop.
+    /// An endpoint the view does not draw rolls up to its nearest drawn ancestor, or a
+    /// context view would show almost no edges. One rolled up onto itself is dropped.
     /// </para>
     /// </summary>
     private static IEnumerable<string> Relationships(C4Workspace workspace, C4View view, Dictionary<string, C4Element> visible)
@@ -445,17 +430,9 @@ public static class C4MermaidWriter
     /// <summary>
     /// The nearest drawn shape at or above this element, or null.
     /// <para>
-    /// A boundary is skipped rather than used. Mermaid will not accept a <c>Rel</c>
-    /// whose endpoint is a boundary — it reports "references an unknown shape" and
-    /// refuses the <em>whole</em> diagram, not just that one line — so an endpoint
-    /// that rolls up to one has nowhere to land and the relationship is dropped.
-    /// </para>
-    /// <para>
-    /// Dropping it is also the faithful answer. On a component view the container is
-    /// the frame, and "ME uses the Desktop App" is a fact about the container rather
-    /// than about anything inside it; the model does not say which component receives
-    /// that, and this writer must not invent one. The relationship is on the container
-    /// view, where the container is a shape.
+    /// A boundary is skipped: mermaid refuses the whole diagram for a <c>Rel</c> to one,
+    /// and the model does not say which component inside it is meant. The relationship
+    /// shows on the view where the container is a shape.
     /// </para>
     /// </summary>
     private static string? RollUp(C4Workspace workspace, string id, Dictionary<string, C4Element> visible)
@@ -543,21 +520,11 @@ public static class C4MermaidWriter
     }
 
     /// <summary>
-    /// A mermaid alias: letters, digits and underscores only.
+    /// A mermaid alias: letters, digits and underscores only, since a dot is a parse
+    /// error; an <c>e_</c> prefix guards a leading digit.
     /// <para>
-    /// Hierarchical identifiers are dotted, and a dot in a mermaid C4 alias is a
-    /// parse error. The <c>e_</c> prefix keeps an identifier that begins with a
-    /// digit from becoming one.
-    /// </para>
-    /// </summary>
-    /// <summary>
-    /// A mermaid alias: letters, digits and underscores only.
-    /// <para>
-    /// Public for the same reason <see cref="VisibleElements"/> is. Mermaid puts this
-    /// alias in the rendered node's DOM id — <c>&lt;svg id&gt;-backlog_desktop</c> —
-    /// and that is the only thread tying a clicked shape back to a model element. The
-    /// explorer must compute it with this function rather than its own, or a click
-    /// lands on nothing for exactly the identifiers that needed sanitising.
+    /// Public because mermaid puts it in the rendered node's DOM id —
+    /// <c>&lt;svg id&gt;-backlog_desktop</c> — so the explorer resolves a click through it.
     /// </para>
     /// </summary>
     public static string AliasOf(string id) => Alias(id);

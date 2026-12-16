@@ -6,36 +6,19 @@ namespace Backlog.SharedKernel.Markdown;
 /// A markdown body cut into the pieces a live editor edits one at a time: each
 /// block the parse read, and the lines between blocks that no block claims.
 /// <para>
-/// The whole of why this exists: an editor that shows every block rendered but
-/// the one holding the caret writes the document back as the untouched blocks
-/// around what was typed, on every keystroke. <see cref="MarkdownPreview"/> is a
-/// read-view parser and lossy on purpose — it re-pipes a table, joins a wrapped
-/// paragraph and renders raw HTML as prose — so the untouched blocks cannot be
-/// written out from its model. They are written out as the author's own bytes,
-/// cut along the lines <see cref="MdBlock.Source"/> names. Nothing here writes
-/// markdown; it cuts and it splices.
-/// </para>
-/// <para>
-/// The cut is the one <c>ChapterSource</c> in the MCP adapter makes, kept here
-/// because the kernel is what both the editor and the adapter may depend on: a
-/// line is the body split on <c>\n</c> with its own terminator left on it, so
-/// the line count and order are the parser's and a span indexes both.
+/// <see cref="MarkdownPreview"/> is lossy, so the untouched blocks are written back as
+/// the author's own bytes, cut along <see cref="MdBlock.Source"/>; nothing here writes
+/// markdown. A line keeps its own terminator, the same cut <c>ChapterSource</c> in the
+/// MCP adapter makes, so a span indexes both.
 /// </para>
 /// </summary>
 public static class MarkdownSourceBlocks
 {
     /// <summary>
     /// The body as segments: every line in exactly one, in the order the lines
-    /// came, joining back to <paramref name="body"/> byte for byte.
-    /// <para>
-    /// Parsed once, whole, with <see cref="MarkdownPreview.ParseDocument"/> —
-    /// never <see cref="MarkdownPreview.Parse(string?, string?, IMarkdownMetadataReader?)"/>,
-    /// which folds a <c>##</c> and everything under it into one sub-item — and
-    /// each <see cref="MdSourceSegmentKind.Block"/> carries the block that parse
-    /// returned. A segment's rendering is therefore the document's: a footnote
-    /// reference keeps the number the whole body gave it, and a task its index
-    /// into the whole body, where parsing the slice alone would restart both.
-    /// </para>
+    /// came, joining back to <paramref name="body"/> byte for byte. Parsed once, whole,
+    /// with <see cref="MarkdownPreview.ParseDocument"/>, so a segment renders as in the
+    /// document: footnote numbers and task indexes count from the whole body.
     /// </summary>
     public static MdSourceDocument Split(string? body)
     {
@@ -45,16 +28,9 @@ public static class MarkdownSourceBlocks
 
     /// <summary>
     /// The cut along <paramref name="blocks"/>' spans, for a parse the caller
-    /// already has.
-    /// <para>
-    /// Fails safe. A span that overlaps the one before it, runs backwards, names
-    /// a line past the end, or a block that names none — anything but the
-    /// footnote list, which is collected rather than read — means the spans
-    /// cannot be trusted, and a segment cut along a wrong span loses or repeats
-    /// the author's lines on the next keystroke. The whole body becomes one
-    /// <see cref="MdSourceSegmentKind.Unclaimed"/> segment instead: shown raw,
-    /// still editable, and nothing lost.
-    /// </para>
+    /// already has. Fails safe: a span that overlaps, runs backwards, runs past the end,
+    /// or a block other than the footnote list with none, makes the whole body one
+    /// <see cref="MdSourceSegmentKind.Unclaimed"/> segment, so no keystroke loses a line.
     /// </summary>
     internal static MdSourceDocument Split(string body, IReadOnlyList<MdBlock> blocks)
     {
@@ -89,17 +65,10 @@ public static class MarkdownSourceBlocks
 
     /// <summary>
     /// <paramref name="body"/> with the lines <paramref name="lines"/> names
-    /// replaced by <paramref name="typed"/>, and every other byte its own.
-    /// <para>
-    /// <paramref name="typed"/> is what a textarea hands back, so its line ends
-    /// are <c>\n</c>; they are written as the document's
-    /// <see cref="Newline"/>, which keeps a <c>\r\n</c> file a <c>\r\n</c>
-    /// file. The terminator that ended the span's last line is kept as it was —
-    /// it separates the span from what follows rather than belonging to it, and
-    /// a last line that had none still has none — which is why replacing a
-    /// segment with its own <see cref="MdSourceSegment.Editable"/> text changes
-    /// nothing.
-    /// </para>
+    /// replaced by <paramref name="typed"/>, and every other byte its own. The
+    /// typed <c>\n</c>s are written as the document's <see cref="Newline"/>, and the
+    /// span's own last terminator is kept, so replacing a segment with its
+    /// <see cref="MdSourceSegment.Editable"/> text changes nothing.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">The span names no line, or
     /// a line the body does not have.</exception>
@@ -264,17 +233,10 @@ public enum MdSourceSegmentKind
 public sealed record MdSourceSegment(MdSourceSegmentKind Kind, MdSourceSpan Lines, string Text, MdBlock? Block)
 {
     /// <summary>
-    /// The text to edit: <see cref="Text"/> without the newline that ended its
-    /// last line. That newline separates this segment from the next rather than
-    /// belonging to it, so typing at the end of a paragraph types at the end of
-    /// its last line.
-    /// <para>
-    /// Only the last <em>line's</em> newline. The body's final line has none,
-    /// and a segment that ends on it — an unterminated fence, the blank tail
-    /// after a closing newline — ends on a <c>\n</c> that closed the line before,
-    /// inside the segment. Counted rather than guessed from the last character:
-    /// a segment of n lines holds n newlines exactly when its last line has one.
-    /// </para>
+    /// The text to edit: <see cref="Text"/> without the newline that ended its last
+    /// line, so typing at the end of a paragraph types at the end of its last line.
+    /// Counted, not guessed from the last character: a segment of n lines holds n
+    /// newlines exactly when its last line has one (the body's final line has none).
     /// </summary>
     public string Editable
     {
@@ -287,17 +249,13 @@ public sealed record MdSourceSegment(MdSourceSegmentKind Kind, MdSourceSpan Line
     }
 }
 
-/// <summary>
-/// A body and the segments it was cut into.
-/// </summary>
+/// <summary>A body and the segments it was cut into.</summary>
 /// <param name="Source">The body, verbatim.</param>
 /// <param name="Newline">The line ending the body is written with — see
 /// <see cref="MarkdownSourceBlocks.Newline"/>.</param>
-/// <param name="Segments">Every line of the body in exactly one segment, in
-/// order.</param>
+/// <param name="Segments">Every line of the body in exactly one segment, in order.</param>
 /// <param name="Footnotes">The note list the parse collected, or null when no
-/// reference resolved. It is no segment: its definitions were gathered from
-/// wherever they were written, so it has no lines of its own to sit at.</param>
+/// reference resolved; no segment, since its definitions have no lines of their own.</param>
 public sealed record MdSourceDocument(
     string Source,
     string Newline,

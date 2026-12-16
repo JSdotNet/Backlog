@@ -2,28 +2,13 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Backlog.UI.Components.Data;
 
-/// <summary>
-/// A keyed answer a screen keeps by reading it again on a timer, because it changes
-/// where the screen cannot hear it: the last answer read, the timer, and the guard
-/// that keeps a slow read from undoing a press the screen made meanwhile.
-/// </summary>
+/// <summary>A keyed answer a screen re-reads on a timer because it changes where the screen
+/// cannot hear it, guarded so a slow read cannot undo a press made meanwhile.</summary>
 /// <remarks>
-/// <para>
-/// The owner holds the source and decides when reading is worth it: the timer calls the
-/// owner's <c>poll</c>, which checks its own conditions and then calls
-/// <see cref="RefreshAsync"/>. A refresh keeps what it read only when it differs from
-/// <see cref="Current"/>, and answers whether it did, so the owner redraws only on a
-/// real change.
-/// </para>
-/// <para>
-/// A press writes the answer itself — <see cref="Put"/> or <see cref="ReadBackAsync"/> —
-/// so it first calls <see cref="Supersede"/>: a read that set out before that call
-/// lands after it and would otherwise put back the answer the press replaced.
-/// </para>
-/// <para>
-/// A failed read keeps the last answer; the next tick tries again. After
-/// <see cref="Dispose"/> nothing is kept and the timer is stopped.
-/// </para>
+/// The timer calls the owner's <c>poll</c>, which calls <see cref="RefreshAsync"/>; a refresh
+/// answers whether the answer changed. A press calls <see cref="Supersede"/> before
+/// <see cref="Put"/> or <see cref="ReadBackAsync"/> so an earlier read cannot undo it. A failed
+/// read keeps the last answer; after <see cref="Dispose"/> nothing is kept.
 /// </remarks>
 /// <typeparam name="TKey">What an answer is looked up by.</typeparam>
 /// <typeparam name="TValue">One answer; compared by its own equality.</typeparam>

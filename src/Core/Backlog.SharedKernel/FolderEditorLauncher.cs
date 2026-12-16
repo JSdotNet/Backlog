@@ -3,14 +3,9 @@ namespace Backlog.SharedKernel;
 /// <summary>
 /// Opens a folder, or one file in it, on this machine in the user's code editor.
 /// <para>
-/// The port is in the shared kernel for the same reason
-/// <see cref="IAppFeatureSettings"/> is: more than one context asks the
-/// question and none of them owns the answer. "Show me this folder in an
-/// editor" is true of a devbook chapter, a repository clone and a session
-/// worktree alike — the folder is the only thing the caller has to name, and
-/// nothing about the operation is devbook-shaped. Which editor is installed
-/// and how it is started is local-machine detail, so the implementations sit in
-/// the file-system adapter; this is only the request and the failure.
+/// In the kernel for the reason <see cref="IAppFeatureSettings"/> is: a devbook chapter,
+/// a repository clone and a session worktree all ask, and none owns the answer. Which
+/// editor and how it starts is the file-system adapter's.
 /// </para>
 /// </summary>
 public interface IFolderEditorLauncher

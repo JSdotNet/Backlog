@@ -3,17 +3,9 @@ using System.Text;
 namespace Backlog.UI.Components.Code;
 
 /// <summary>
-/// Splits a snippet into coloured runs. Hand-written and deliberately partial,
-/// for the same reason <c>MarkdownPreview</c> is: a code block in a backlog
-/// entry is read, not compiled, and a lexer that is right about strings,
-/// comments and keywords is right about everything a reader needs. Nothing here
-/// parses — an unclosed brace or a half-typed line is not an error, it is just a
-/// snippet that ends where it ends.
-/// <para>
-/// Every token holds verbatim source and the view emits it through the render
-/// tree's normal escaping, so a snippet cannot inject markup no matter what it
-/// contains.
-/// </para>
+/// Splits a snippet into coloured runs. Deliberately partial: right about strings,
+/// comments and keywords, and nothing parses, so an unclosed brace is not an error.
+/// Every token holds verbatim source the view escapes, so a snippet cannot inject markup.
 /// </summary>
 public static class CodeHighlighter
 {

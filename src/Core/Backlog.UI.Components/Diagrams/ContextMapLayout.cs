@@ -7,18 +7,12 @@ public sealed record ContextMapCard(ContextMapContext Context, double X, double 
 /// other, in the map's own units.</summary>
 public sealed record ContextMapStroke(ContextMapLine Line, double X1, double Y1, double X2, double Y2, bool Core);
 
-/// <summary>
-/// Where the Context map's Map tab draws each card and line (local ADR 0047):
-/// every context on one ellipse, in the order that crosses the fewest lines. On a
-/// convex ring two lines cross exactly when their ends interleave round it, so the
-/// order alone decides the crossings; no line is routed. A card a line would run
-/// beneath steps away from that line until the line clears it, and a line no step
-/// clears grows the ring until it does.
-/// </summary>
-/// <param name="Width">The map's width in its own units, its SVG viewBox's. It
-/// grows past <see cref="DefaultWidth"/>, the cards keeping their size, when that
-/// many cards would touch on the default ring, or a line would run beneath a card
-/// it does not join.</param>
+/// <summary>Where the Context map's Map tab draws each card and line (local ADR 0047):
+/// every context on one ellipse, in the order that crosses the fewest lines, since on
+/// a convex ring the order alone decides the crossings. A card a line would run beneath
+/// steps away from it, or the ring grows until the line clears.</summary>
+/// <param name="Width">The map's width in its SVG viewBox units; grows past
+/// <see cref="DefaultWidth"/> when cards would touch or a line would run beneath one.</param>
 /// <param name="Height">The map's height in the same units.</param>
 /// <param name="CardWidth">A card's width.</param>
 /// <param name="CardHeight">A card's height.</param>

@@ -3,14 +3,8 @@ namespace Backlog.SharedKernel.Devbook;
 /// <summary>
 /// One configured devbook folder: which area it is, what it is called, where
 /// it conventionally sits, and whether somebody has pointed it somewhere else.
-/// <para>
-/// This is Devbook's published language rather than a storage detail: a
-/// repository carries a list of these because a repository is one place these
-/// folders can live, not because GitHub defines what they are. It sits in the
-/// kernel beside <see cref="DevbookPaths"/> so that the GitHub technology
-/// project, which stores the list in <c>github.json</c>, references no module
-/// (local ADR 0074 §1).
-/// </para>
+/// Devbook's published language, in the kernel so the GitHub technology project
+/// that stores the list references no module (local ADR 0074 §1).
 /// </summary>
 public sealed record DevbookFolderSetting(string Key, string DisplayName, string DefaultRelativePath, bool SupportsPathOverride = true)
 {
@@ -28,14 +22,9 @@ public sealed record DevbookFolderSetting(string Key, string DisplayName, string
     /// <summary>
     /// Where the section sat at the repository root before the devbook layout —
     /// <c>.arc42</c> for <c>.devbook/arc42</c> — or empty for a section with no
-    /// folder of its own.
-    /// <para>
-    /// Two jobs. It is the second place an unconfigured folder is looked for, so a
-    /// repository still on the root layout keeps working; and it stays the prefix
-    /// of every canonical chapter key, because remarks already filed against
-    /// <c>.arc42/…</c> are stored and synced values that a moved default must not
-    /// orphan.
-    /// </para>
+    /// folder of its own. The fallback an unconfigured folder is looked for in (local
+    /// ADR 0016), and the prefix of every canonical chapter key, so remarks already
+    /// filed against <c>.arc42/…</c> are not orphaned.
     /// </summary>
     public string LegacyRelativePath { get; init; } = string.Empty;
 
@@ -94,18 +83,9 @@ public sealed record DevbookFolderSetting(string Key, string DisplayName, string
     }
 
     /// <summary>
-    /// The override a configured value really carries, or null when it carries
-    /// none.
-    /// <para>
-    /// A value naming the section's own conventional folder is the default
-    /// written down rather than a choice somebody made — installed settings
-    /// files carry one for every section — and it has to fold, or the row reads
-    /// "Uses <c>.arc42</c>." where it should read "at the repository root" and
-    /// the next save writes the leftover straight back. The legacy root folder
-    /// folds too: resolution falls back to it on its own, and keeping it as an
-    /// override would pin a repository to the root layout after it moved to
-    /// <c>.devbook/</c>.
-    /// </para>
+    /// The override a configured value really carries, or null when it carries none.
+    /// A value naming the section's own conventional folder or its legacy root folder
+    /// folds to null: keeping either would read as a choice and pin the root layout.
     /// </summary>
     private static string? ConfiguredOverride(DevbookFolderSetting folder, string? configured)
     {

@@ -74,13 +74,10 @@ public sealed record DomainContextSwitch(string Title, bool IsSetting, string? K
 }
 
 /// <summary>
-/// What the Domain view's Overview says about one bounded context (local ADR
-/// 0047): the boundary <c>context.md</c> draws above its first chapter — its lead,
-/// what is inside and what is answered outside — how many chapters of each kind
-/// the context's files hold, how well its requirements and invariants are proved,
-/// how settled the chapters are, its flags and settings, and the pages that read
-/// it through a question. Everything is read from the files as written; no
-/// chapter carries a field for the view.
+/// What the Domain view's Overview says about one bounded context (local ADR 0047):
+/// its boundary, chapter counts, proof, how settled it is, its flags and settings,
+/// and the pages that read it. Read from the files as written; no chapter carries a
+/// field for the view.
 /// </summary>
 /// <param name="Boundary">The prose of <c>context.md</c> between its title and
 /// its first <c>##</c> chapter, as markdown, without its <c>meta</c> block or any

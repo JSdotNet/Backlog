@@ -33,9 +33,8 @@ public sealed record ToastMessage
 
     public ToastSeverity Severity { get; init; } = ToastSeverity.Info;
 
-    /// <summary>Carried through to the <c>Toast</c> the tray renders, so a
-    /// selector that used to find an inline alert still finds the message after it
-    /// became a toast.</summary>
+    /// <summary>Carried through to the <c>Toast</c> the tray renders, so a test
+    /// selector finds the message on the toast.</summary>
     public string? TestId { get; init; }
 
     /// <summary>Zero or less keeps it up until it is dismissed — <c>Toast</c>'s own
@@ -97,22 +96,12 @@ public interface IToastChannel
 }
 
 /// <summary>
-/// The queue behind that channel.
-/// <para>
-/// It holds a queue rather than being a bare event for two reasons. The cap the
-/// design puts on how many toasts may be on screen at once needs somewhere to
-/// live, and stating it here means it can be checked without rendering anything.
-/// And a publish that happens while no tray is mounted — a GitHub sync finishing
-/// during a route change — must wait rather than be dropped, because the message
-/// it carries is the only record of what went wrong.
-/// </para>
-/// <para>
-/// Free-threaded, because every interesting publisher is a continuation: the
-/// GitHub sync, the Copilot CLI run, the AI call. All list access is under the
-/// lock and <see cref="Visible"/> hands back a copy; the tray, not this, is what
-/// marshals onto the renderer.
-/// </para>
+/// The queue behind that channel. A queue, not a bare event, so the on-screen cap can be
+/// checked without rendering, and a publish while no tray is mounted waits rather than
+/// being dropped.
 /// </summary>
+/// <remarks>Free-threaded, because publishers are continuations: all list access is under
+/// the lock and <see cref="Visible"/> hands back a copy; the tray marshals to the renderer.</remarks>
 public sealed class ToastChannel : IToastChannel
 {
     /// <summary><c>.devbook/design/interaction-guidelines.md#feedback-and-toasts</c>: show

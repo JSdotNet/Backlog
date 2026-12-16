@@ -13,12 +13,9 @@
       draws the box itself in that state — see `.checkbox--mixed .checkbox__input`
       in components.css — because the platform box cannot be told to show a dash.
 
-    The class used to italicise the label and nothing more, which was a cue only
-    a caller with a visible label could show. A bare box — SelectionBar's
-    select-all, a task row's gutter — hides `.checkbox__label`, so a partial
-    selection looked plainly unchecked and `aria-checked` was carrying the whole
-    state on its own. `.devbook/design/interaction-guidelines.md#focus-and-selection`
-    asks for the indeterminate state by name, so it has to be visible.
+    The box, not the label, shows it: a bare box (SelectionBar's select-all, a
+    task row's gutter) hides `.checkbox__label`, and the indeterminate state has
+    to be visible: .devbook/design/interaction-guidelines.md#focus-and-selection
 
     Busy is ToggleButton's Busy: the act the box belongs to is running, so the box
     keeps its tab stop (.devbook/design/interaction-guidelines.md#accessibility),

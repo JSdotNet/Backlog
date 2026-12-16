@@ -52,13 +52,8 @@ public static class MarkdownCompare
     /// How alike two headings, or two bodies, have to be before an unmatched
     /// pair in the same residual slot is read as a rename.
     /// </summary>
-    /// <remarks>
-    /// A starting point, tunable only against real documents — and deliberately
-    /// <em>not</em> a <c>[Parameter]</c>. A threshold a host can set is a
-    /// threshold that will differ between the desktop and the storybook, and
-    /// then the rename rule is no longer one rule and two people reading the
-    /// same comparison in two places disagree about what happened.
-    /// </remarks>
+    /// <remarks>Deliberately not a <c>[Parameter]</c>: a host-set threshold would let the
+    /// desktop and the storybook disagree on which headings are renames.</remarks>
     private const double SimilarityThreshold = 0.5;
 
     private static readonly Regex WhitespaceRuns = new(@"\s+", RegexOptions.Compiled);
@@ -76,12 +71,9 @@ public static class MarkdownCompare
     /// that is rendering the same document elsewhere and should not pay for a
     /// second parse.
     /// </summary>
-    /// <remarks>
-    /// Parse with <see cref="MarkdownPreview.ParseDocument"/> and not
-    /// <see cref="MarkdownPreview.Parse"/>: the entry reading folds everything
-    /// from the first <c>##</c> into an <c>MdSubItem</c>, which is most of any
-    /// real file and would leave this comparing two documents of one section.
-    /// </remarks>
+    /// <remarks>Parse with <see cref="MarkdownPreview.ParseDocument"/>, not
+    /// <see cref="MarkdownPreview.Parse"/>, which folds everything from the first
+    /// <c>##</c> into one <c>MdSubItem</c>.</remarks>
     public static ComparedSection Compare(IReadOnlyList<MdBlock> before, IReadOnlyList<MdBlock> after) =>
         Align(BuildTree(before), BuildTree(after), []);
 
@@ -179,13 +171,8 @@ public static class MarkdownCompare
     /// Matches one pair of sibling lists, in three passes, and emits them in one
     /// merged order.
     /// </summary>
-    /// <remarks>
-    /// Matching is scoped to siblings under an already-matched parent — root
-    /// against root, then children only against the children of their matched
-    /// counterpart. That stops a rename in one chapter stealing a heading from
-    /// another, and it is what makes the whole thing a single recursive descent
-    /// rather than a global search over every heading in the document.
-    /// </remarks>
+    /// <remarks>Matching is scoped to the children of an already-matched parent, so a
+    /// rename in one chapter cannot steal a heading from another.</remarks>
     private static IReadOnlyList<ComparedSection> AlignChildren(
         IReadOnlyList<Section> before,
         IReadOnlyList<Section> after,
@@ -202,17 +189,11 @@ public static class MarkdownCompare
     }
 
     /// <summary>
-    /// Pass 1 — same level, same heading text, compared ordinal and
-    /// case-sensitive because a case change is a real edit and should show as
-    /// one.
+    /// Pass 1 — same level, same heading text, ordinal and case-sensitive, since a
+    /// case change is a real edit.
     /// </summary>
-    /// <remarks>
-    /// Duplicate heading texts pair the <em>n</em>-th occurrence in before with
-    /// the <em>n</em>-th in after, in document order. No similarity scoring for
-    /// duplicates: position is the only tiebreaker and it is the stable one. If
-    /// before has three <c>## Notes</c> and after has two, the third falls
-    /// through to pass 2 as an orphan.
-    /// </remarks>
+    /// <remarks>Duplicate texts pair the <em>n</em>-th occurrence on each side; a surplus
+    /// one falls through to pass 2 as an orphan.</remarks>
     private static void MatchExactText(
         IReadOnlyList<Section> before,
         IReadOnlyList<Section> after,
@@ -242,26 +223,13 @@ public static class MarkdownCompare
     }
 
     /// <summary>
-    /// Pass 2 — rename detection over what pass 1 left behind. The orphans are
-    /// taken in document order and only the <em>k</em>-th before-orphan is ever
-    /// considered against the <em>k</em>-th after-orphan: residual position,
-    /// which is the closest thing to "the same slot" that survives an edit.
+    /// Pass 2 — rename detection over what pass 1 left: the <em>k</em>-th before-orphan
+    /// is only ever tried against the <em>k</em>-th after-orphan, in document order.
     /// </summary>
     /// <remarks>
-    /// A pair becomes a rename when the levels match and either the heading
-    /// texts or the own bodies clear <see cref="SimilarityThreshold"/>. Either
-    /// half is enough because the two failure modes are opposite: a heading
-    /// reworded over an untouched body scores nothing on text and everything on
-    /// body, and a body rewritten under a lightly-edited heading scores the
-    /// reverse.
-    /// <para>
-    /// <strong>Level changes are never renames.</strong> A <c>##</c> becoming a
-    /// <c>###</c> moves the section in the outline and changes the heading path
-    /// of every descendant, so calling it "changed" would leave the subtree
-    /// aligned across two different paths and break the parent-scoped invariant
-    /// the whole descent rests on. Remove-plus-add is the honest report; a
-    /// heading that moved level really has moved.
-    /// </para>
+    /// A pair is a rename when the levels match and either the heading texts or the own
+    /// bodies clear <see cref="SimilarityThreshold"/>. A level change is never a rename:
+    /// it would align a subtree across two heading paths.
     /// </remarks>
     private static void MatchRenames(
         IReadOnlyList<Section> before,
@@ -380,21 +348,9 @@ public static class MarkdownCompare
     /// Aligns the own-body blocks of two matched sections by fingerprint.
     /// </summary>
     /// <remarks>
-    /// The two lists are walked together against a longest-common-subsequence
-    /// table, so the blocks that survived are the anchors and everything between
-    /// two anchors is one edit to describe. Inside such a gap, a before-only
-    /// block facing an after-only block <em>of the same block type</em> is one
-    /// Changed block; anything else is a Removed followed by an Added. Requiring
-    /// the same type is what stops a deleted table and an inserted paragraph
-    /// being reported as one edited block.
-    /// <para>
-    /// The table is what makes the walk positional in the useful sense rather
-    /// than the literal one. Stepping the two lists index by index would report
-    /// every block after an inserted paragraph as Changed — the whole section
-    /// painted as an edit because one thing was added to the top of it, which is
-    /// exactly the "hide the change inside the noise it creates" failure the
-    /// rename rule exists to avoid, one level down.
-    /// </para>
+    /// A longest-common-subsequence table makes the surviving blocks anchors, so one
+    /// inserted paragraph does not mark every later block Changed. In a gap, a before-only
+    /// and an after-only block of the same block type are one Changed block.
     /// </remarks>
     private static IReadOnlyList<ComparedBlock> AlignBlocks(
         IReadOnlyList<MdBlock> before,
@@ -547,16 +503,10 @@ public static class MarkdownCompare
 
     /// <summary>
     /// Sørensen–Dice over the set of character bigrams of two normalised heading
-    /// texts, lower-cased. Deterministic, allocation-cheap and dependency-free,
-    /// which is the whole reason it is this and not an edit distance or a
-    /// tokeniser.
+    /// texts, lower-cased: deterministic and dependency-free.
     /// </summary>
-    /// <remarks>
-    /// A one-character heading has no bigrams at all, so the ratio is undefined
-    /// rather than zero. It is defined here as 1 when the two texts are equal and
-    /// 0 otherwise — the answer the caller wants, and the only one that does not
-    /// make <c>## A</c> renamed to <c>## A</c> look unrelated.
-    /// </remarks>
+    /// <remarks>A one-character heading has no bigrams, so it scores 1 when the two
+    /// texts are equal and 0 otherwise.</remarks>
     private static double TextSimilarity(string before, string after)
     {
         var left = Bigrams(before.ToLowerInvariant());
@@ -578,20 +528,12 @@ public static class MarkdownCompare
     ];
 
     /// <summary>
-    /// Dice over the multiset of own-body block fingerprints. Descendant
-    /// sections are excluded — a rename is judged on the section's own prose,
-    /// not on how much of its subtree happened to survive, or a chapter with one
-    /// renamed heading and forty untouched subsections would score alike with
-    /// anything.
+    /// Dice over the multiset of own-body block fingerprints, descendants excluded so a
+    /// large untouched subtree cannot make any two sections score alike.
     /// </summary>
     /// <remarks>
-    /// Two empty bodies score 1: they do have identical bodies, and with the
-    /// level and residual-position constraints that correctly pairs a renamed
-    /// heading carrying no prose. The accepted consequence is that two unrelated
-    /// empty headings in the same residual slot read as a rename rather than a
-    /// delete and an insert. Both heading texts stay on screen, so it is a
-    /// labelling difference and not lost information — and it is a named test,
-    /// so nobody has to rediscover it.
+    /// Two empty bodies score 1, so a renamed heading with no prose pairs; two unrelated
+    /// empty headings in the same slot then read as a rename, which a named test pins.
     /// </remarks>
     private static double BodySimilarity(IReadOnlyList<MdBlock> before, IReadOnlyList<MdBlock> after)
     {

@@ -262,20 +262,13 @@
     }
 
     /// <summary>
-    /// Selection follows focus. A picker whose arrows move a cursor and need a
-    /// second key to commit makes the keyboard reader do two things where the
-    /// mouse reader does one, and there is nothing destructive here to protect
-    /// them from — changing the scope only changes what the panes beside it show.
+    /// Selection follows focus: an arrow, Home or End selects at once, since changing
+    /// the scope only changes what the panes beside it show.
     /// </summary>
     /// <remarks>
-    /// The arrows, Home and End would scroll the page and Enter and Space would
-    /// fire the button's click as a second selection, so the browser swallows
-    /// those six — and which ones is decided in components.js, on the
-    /// <c>.change-scope__row</c> class, not here. Nothing this handler sets reaches
-    /// the browser before the default has run: it used to set a flag bound to
-    /// <c>@onkeydown:preventDefault</c>, rendered after the handler returned, so it
-    /// applied to the <em>next</em> key — the arrow scrolled and the key after it
-    /// was eaten. MenuList and ChangedFileList share the same listener.
+    /// Which keys the browser swallows is decided in components.js on
+    /// <c>.change-scope__row</c>: a flag set here would reach the browser only after its
+    /// default had run. MenuList and ChangedFileList share the listener.
     /// </remarks>
     private async Task OnKeyDownAsync(KeyboardEventArgs args, int index)
     {

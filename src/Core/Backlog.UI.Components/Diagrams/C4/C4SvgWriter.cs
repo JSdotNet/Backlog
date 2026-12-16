@@ -9,17 +9,10 @@ namespace Backlog.UI.Components.Diagrams.C4;
 /// What a host hands the writer about one render beyond the view itself: which cards
 /// zoom, which step is current, which frames are selectable, and what the overlay
 /// counts. Each is data, not a switch: null, the default, adds nothing.
-/// <para>
-/// What the zoom navigation once asked for by switch — the step badges and the
-/// relationship ends — every picture now draws, since the C4 tab that had to stay
-/// unchanged beside it is retired (local ADR 0046).
-/// </para>
 /// </summary>
-/// <param name="ZoomInAliases">The cards that carry a <c>Zoom in</c> chip: a clickable
-/// mark, <c>g.c4-diagram__zoom-in</c> with <c>data-c4-zoom-in</c>, on the top edge of the
-/// card. Named by the host rather than read off the layout because where a card zooms
-/// to is the host's navigation: on a landscape the zoom navigation opens a system's
-/// context view, which no drill offers.</param>
+/// <param name="ZoomInAliases">The cards that carry a <c>Zoom in</c> chip,
+/// <c>g.c4-diagram__zoom-in</c> with <c>data-c4-zoom-in</c>, on the card's top edge. Named
+/// by the host, since where a card zooms to is the host's navigation.</param>
 /// <param name="CurrentStep">The step drawn as the current one: its arrow, label and
 /// badge carry <c>--current</c>, and every other numbered arrow does not.</param>
 public sealed record C4SvgOptions(
@@ -57,24 +50,9 @@ public sealed record C4CardRecords(int Decisions, int OpenDebt);
 /// <summary>
 /// Draws a laid-out C4 view as SVG.
 /// <para>
-/// This replaced mermaid for C4 views. Mermaid could not be made to look like the tool
-/// the model is authored in: it sizes its boxes from their own text, draws no icon,
-/// routes edges its own way, and writes every colour inline where no stylesheet can
-/// reach. Themeing it was never going to get past "a mermaid diagram in this
-/// product's colours".
-/// </para>
-/// <para>
-/// A string rather than Razor markup for two reasons. Razor reserves <c>&lt;text&gt;</c>
-/// as its own markup-transition tag, so SVG text cannot be written inline at all. And
-/// a string is testable the way <see cref="C4MermaidWriter"/> is — the output can be
-/// asserted without rendering a component, which is what lets the card, the frame and
-/// the edge be pinned directly.
-/// </para>
-/// <para>
-/// The DOM contract is mermaid's on purpose: every card is a <c>g.node</c> whose id is
-/// <c>&lt;svg id&gt;-&lt;alias&gt;</c>. That is what the explorer's viewer already reads
-/// for click-to-drill, for dimming and for the search ring, so swapping the renderer
-/// underneath it needed no change to any of that.
+/// A string, not Razor markup: Razor reserves <c>&lt;text&gt;</c>, and a string can be
+/// asserted without rendering. The DOM contract is mermaid's on purpose — every card a
+/// <c>g.node</c> with id <c>&lt;svg id&gt;-&lt;alias&gt;</c> — which the explorer reads.
 /// </para>
 /// </summary>
 public static class C4SvgWriter

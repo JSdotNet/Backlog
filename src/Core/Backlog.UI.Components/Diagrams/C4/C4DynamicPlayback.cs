@@ -6,15 +6,12 @@ namespace Backlog.UI.Components.Diagrams.C4;
 /// One step of a dynamic view as the zoom navigation's steps panel lists it: who calls whom,
 /// what the call is, and what it travels over.
 /// </summary>
-/// <param name="Order">The step's own number, as the DSL numbered it and as its arrow
-/// carries it.</param>
-/// <param name="From">The calling element's name, or its identifier when the model
-/// declares no such element.</param>
+/// <param name="Order">The step's number, as the DSL numbered it and its arrow carries it.</param>
+/// <param name="From">The calling element's name, or its identifier when undeclared.</param>
 /// <param name="To">The called element's name, likewise.</param>
 /// <param name="Description">What the step says, from the dynamic view itself.</param>
-/// <param name="Technology">What the call travels over. A dynamic step carries no
-/// technology of its own, so this is read from the model relationship between the same
-/// two elements.</param>
+/// <param name="Technology">What the call travels over, read from the model relationship
+/// between the same two elements.</param>
 public sealed record C4PlaybackStep(
     int Order,
     string From,

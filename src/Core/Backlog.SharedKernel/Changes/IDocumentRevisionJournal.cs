@@ -7,11 +7,9 @@ namespace Backlog.SharedKernel.Changes;
 /// through (local ADR 0071 §2) — the devbook subject states and the remarks, which are
 /// JSON files a trigger cannot reach.
 /// <para>
-/// The store calls <see cref="Record"/> with the document as it stands, before it writes
-/// the file, under the change set <see cref="ChangeContext.Current"/> names, or an
-/// unknown writer's when none is current, as a trigger would. When the file write then
-/// fails it calls <see cref="Withdraw"/>, so the journal never claims a change the file
-/// does not hold. Synchronous, because the stores write under a lock.
+/// The store calls <see cref="Record"/> under <see cref="ChangeContext.Current"/> before
+/// it writes the file and <see cref="Withdraw"/> when that write fails, so the journal
+/// never claims a change the file does not hold. Synchronous: the stores write under a lock.
 /// </para>
 /// </summary>
 public interface IDocumentRevisionJournal
@@ -58,7 +56,7 @@ public static class JournalStamp
 
 /// <summary>
 /// A store outside <c>backlog.db</c> whose documents the journal keeps, and which writes
-/// them back when a person restores a change set (local ADR 0071 §4) — through its own
+/// them back on a person's restore of a change set (local ADR 0071 §4) — through its own
 /// write path, so its file, its lock and its change notice stay its own.
 /// </summary>
 public interface IJournalledDocumentStore

@@ -4,22 +4,12 @@ using Backlog.UI.Components.Badges;
 namespace Backlog.UI.Components.Tasks;
 
 /// <summary>
-/// A task title read as the runs every task surface draws: prose, the tags typed
-/// into it, and the bare web URLs pasted into it.
-/// <para>
-/// The contract is <see cref="TagText.Segments"/>'s, widened by one kind: the runs
-/// concatenate back to the title character for character. Nothing is stripped and
-/// nothing is reordered, so a surface that draws them still says the whole title a
-/// person typed — the URL run is a reading of the text, never an edit of it.
-/// </para>
-/// <para>
-/// What counts as a URL is <see cref="BareUrlScanner"/>'s, the reading the Markdown
-/// bodies use, so a URL is a link in a title and in a body or in neither. A sigil
-/// inside a URL — the <c>#frag</c> of an address — belongs to the address, and a
-/// tag the URL cuts through is left as prose rather than drawn as a chip with half
-/// its word missing.
-/// </para>
+/// A task title read as the runs every task surface draws: prose, tags, and bare web URLs.
+/// As with <see cref="TagText.Segments"/>, the runs concatenate back to the title character
+/// for character. A URL is what <see cref="BareUrlScanner"/> finds; a tag a URL cuts
+/// through stays prose.
 /// </summary>
+/// <remarks>Rule: .devbook/design/interaction-guidelines.md#task-rows (Links in a title).</remarks>
 public static class TitleRuns
 {
     /// <summary>The title as runs, in document order. Neighbouring prose is one run.</summary>

@@ -5,19 +5,15 @@ using Backlog.SharedKernel.Markdown;
 namespace Backlog.UI.Components.Devbook;
 
 /// <summary>One neighbour of a bounded context as the Domain view's context page
-/// draws it (local ADR 0047): who it is and why the two meet, in the words of the
-/// dependency table's row, with the row's pattern left off.</summary>
-/// <param name="Name">The first cell as plain text, without an <c>(external)</c>
-/// mark: <c>Devbook</c>, <c>GitHub</c>. Outside systems on one side that share a
-/// contract are one card, their names joined: <c>GitHub · Copilot CLI</c>.</param>
-/// <param name="Line">The first sentence of the row's "Why" or "What it relies
-/// on" cell as plain text, cut to a card's phrase by <see cref="DomainNeighbours.Phrase"/>.</param>
-/// <param name="Context">The folder of the context the first cell links to —
-/// <c>devbook</c> for <c>../devbook/domain.md#knowledge-note</c> — or
+/// draws it: who it is and why the two meet, in the dependency row's words.</summary>
+/// <param name="Name">The first cell as plain text, without an <c>(external)</c> mark;
+/// outside systems sharing a contract are joined: <c>GitHub · Copilot CLI</c>.</param>
+/// <param name="Line">The first sentence of the row's "Why" or "What it relies on" cell,
+/// cut to a card's phrase by <see cref="DomainNeighbours.Phrase"/>.</param>
+/// <param name="Context">The folder of the context the first cell links to, or
 /// <see langword="null"/> when it links to none.</param>
-/// <param name="External">Whether the row names something that is not one of the
-/// domain folder's contexts: its first cell says <c>(external)</c>, or links to no
-/// context at all — a package registry, a cloud service, shared code.</param>
+/// <param name="External">Whether the row names no context of the domain folder: its
+/// first cell says <c>(external)</c> or links to no context.</param>
 public sealed record DomainNeighbour(string Name, string Line, string? Context, bool External)
 {
     /// <summary>The whole first sentence <see cref="Line"/> was cut from, which the
@@ -46,11 +42,9 @@ public sealed record DomainNeighbour(string Name, string Line, string? Context, 
 public sealed record DomainNeighbourContext(string Name, bool Core);
 
 /// <summary>
-/// A bounded context's neighbours, read from its dependency tables: the
-/// <c>## Outbound dependencies</c> and <c>## Inbound dependents</c> tables of
-/// <c>dependencies.md</c>, or the same tables under the <c>## Dependencies</c>
-/// chapter of <c>context.md</c>. Each neighbour stands by the way information goes
-/// between the two (<see cref="DomainNeighbours.Read"/>).
+/// A bounded context's neighbours, read from the <c>## Outbound dependencies</c> and
+/// <c>## Inbound dependents</c> tables of <c>dependencies.md</c> or of
+/// <c>context.md</c>'s <c>## Dependencies</c> chapter (<see cref="DomainNeighbours.Read"/>).
 /// </summary>
 /// <param name="ListensTo">The neighbours that supply this context: upstream.</param>
 /// <param name="ListenTo">The neighbours this context supplies: downstream.</param>
@@ -106,23 +100,12 @@ public static partial class DomainNeighbours
 
     private static readonly string[] ClauseBreaks = ["; ", " — ", " – ", ": ", ", ", " ("];
 
-    /// <summary>The neighbours the dependency tables in <paramref name="markdown"/>
-    /// name. <paramref name="path"/> is the file's path as the host spells it, so a
-    /// first cell's relative link resolves to the context folder it names.
-    /// <paramref name="contexts"/>, keyed by folder, are the domain's contexts: a
-    /// first cell that names one without linking it is that context, not an outside
-    /// system, as the dependency table's template writes it.</summary>
-    /// <remarks>
-    /// A neighbour stands by the way information goes between the two, so the
-    /// arrows agree with the legend. The pattern's role mark decides —
-    /// <c>(Inbox = supplier)</c>, <c>(Work = customer)</c>, <c>(Sync = conformist)</c>
-    /// — whether it names the neighbour or this context: a supplier is upstream of
-    /// a customer or a conformist. A row without one stands by its table: outbound
-    /// upstream, inbound downstream. A Partnership neighbour stands only below,
-    /// whatever its other rows say; a neighbour met twice on one side is one card,
-    /// the first row's; and outside systems on one side that share a contract are
-    /// one card.
-    /// </remarks>
+    /// <summary>The neighbours the dependency tables in <paramref name="markdown"/> name.
+    /// <paramref name="path"/> is the file's path, against which a first cell's link resolves;
+    /// <paramref name="contexts"/>, keyed by folder, are the domain's contexts, so a first
+    /// cell naming one unlinked is that context. A role mark (<c>(Inbox = supplier)</c>)
+    /// decides the side, else the table does; a neighbour met twice on a side is one card.</summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-dependencies-are-the-neighbours-atop-the-contexts-page</remarks>
     public static DomainNeighbourhood Read(
         string? markdown,
         string path,

@@ -7,13 +7,9 @@ namespace Backlog.UI.Components.Devbook;
 /// <summary>
 /// What the Domain view knows about each chapter beyond the chapter itself: the
 /// owner's Brain notes that link to it, and the tasks whose Devbook references name
-/// it (local ADR 0026 §3, ADR 0027 §6). The host reads both once and cascades this
-/// to every page, which looks a chapter up by its reference.
-/// <para>
-/// Pure data plus the host's ways to draw a From your Brain box and to open a note
-/// or a task, so the library's pages never read a Brain or a backlog. Unset — the
-/// storybook, a test, a host with no Brain — every page draws as it did without it.
-/// </para>
+/// it (local ADR 0026 §3, ADR 0027 §6). The host reads both once and cascades this;
+/// it carries the host's ways to draw a From your Brain box and open a note or task,
+/// so the pages never read a Brain or a backlog. Unset, the pages draw neither.
 /// </summary>
 public sealed class DomainChapterLinks
 {

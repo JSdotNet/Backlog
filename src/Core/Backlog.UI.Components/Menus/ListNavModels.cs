@@ -2,20 +2,12 @@ namespace Backlog.UI.Components.Menus;
 
 /// <summary>
 /// One row of a <see cref="ListNav"/>: a list the reader can open, and how much
-/// is in it. Callers keep their own richer type and map onto this, the way they
-/// do for <see cref="TreeNode"/>, so the navigation stays free of any one app's
-/// vocabulary; <see cref="Id"/> is how they find the original again.
+/// is in it. Callers map their own type onto this; <see cref="Id"/> finds the original.
 /// </summary>
 /// <param name="Id">Unique across every entry <em>and</em> every group in one
-/// navigation. The two share a namespace because selection, rename and the
-/// keyboard all address a row by id alone, and a group and a list with the same
-/// id would be one row the component could not tell apart.</param>
-/// <param name="Count">Always drawn, even at zero. A count that disappears when
-/// it is nothing makes a row with no badge ambiguous — empty, or uncounted? —
-/// and the stylesheet can quieten a zero without the markup hiding it.</param>
-/// <param name="Icon">A glyph before the label, or nothing. Text rather than a
-/// component, on <see cref="MenuItem"/>'s terms: what glyph a list wears is the
-/// host's vocabulary, and the navigation only places it.</param>
+/// navigation: selection, rename and the keyboard address a row by id alone.</param>
+/// <param name="Count">Always drawn, even at zero, so no badge never reads as uncounted.</param>
+/// <param name="Icon">A glyph before the label as text, or nothing.</param>
 public sealed record ListNavEntry(string Id, string Label, int Count, string? Icon = null);
 
 /// <summary>A fold of entries under one heading.</summary>

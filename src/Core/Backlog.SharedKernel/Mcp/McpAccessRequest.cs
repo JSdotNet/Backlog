@@ -4,11 +4,6 @@ namespace Backlog.SharedKernel.Mcp;
 /// An agent asking the person for access (local ADR 0058 §5): a new agent that registered
 /// itself, or an agent with a grant that wants more scopes. Only the person answers it, in the
 /// desktop app; nothing the agent can call changes its own grant.
-/// <para>
-/// A registration's grant is created with the request, holding no scope, and mints no token
-/// while its request is <see cref="McpAccessRequestState.Open"/>: that is what "pending" means.
-/// A request for more scopes leaves its grant as it is until the person allows it.
-/// </para>
 /// </summary>
 /// <param name="Id">The request's own id: <c>r_</c> and 16 random characters.</param>
 /// <param name="GrantId">The grant the request is for: the pending grant a registration made,

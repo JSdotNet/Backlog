@@ -37,7 +37,7 @@
 
     With a host listening on OnEdit, the open goal leads with its title, outcome and due
     date as fields, edited in place (.devbook/design/interaction-guidelines.md
-    #auto-save-no-save-buttons): there is no Save button, a field is handed back when it
+    #auto-save-no-save-buttons): there is no Save button, a field is handed back once it
     changes — on leaving it, on Enter, on a picked date — with the other two as stored,
     and a value the goal already says is not handed back. Escape abandons what was typed
     in a field and stops there (interaction-guidelines.md#task-rows). A value handed back
@@ -575,7 +575,7 @@
     private Task LeaveAsync(GoalField field) => field == GoalField.Due ? SettleDueAsync() : Task.CompletedTask;
 
     /// <summary>Hands the held date back — an empty field as no date — or puts the goal's
-    /// date back when the field cannot read what it holds.</summary>
+    /// date back if the field cannot read what it holds.</summary>
     private async Task SettleDueAsync()
     {
         if (!_typed.TryGetValue(GoalField.Due, out var typed)) return;

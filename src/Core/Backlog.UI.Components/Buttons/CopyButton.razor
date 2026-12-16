@@ -156,15 +156,9 @@
     public string? StatusTestId { get; set; }
 
     /// <summary>
-    /// Whether the copy is refused for now. The button stays where it is and
-    /// keeps its glyph — a host's row or heading does not move because one of its
-    /// controls cannot be used — and is <c>disabled</c> and <c>aria-disabled</c>.
-    /// <para>
-    /// Refused in the handler as well as in the markup: the handler is what
-    /// decides, and the attribute is what says so. A press that reaches the button
-    /// anyway — a test, an engine that delivers it — copies nothing and reports
-    /// nothing, because there is nothing to confirm.
-    /// </para>
+    /// Whether the copy is refused for now. The button stays in place with its glyph and is
+    /// <c>disabled</c> and <c>aria-disabled</c>. The handler refuses too, so a press that
+    /// reaches it anyway copies and reports nothing.
     /// </summary>
     [Parameter]
     public bool Disabled { get; set; }
@@ -187,7 +181,7 @@
     /// for a minute, and a row copied and then refused inside that minute would
     /// otherwise show "Copied" and a check beside a button that says it cannot
     /// copy — two answers at once, the later of which is the true one. The timer is
-    /// cancelled with it, so nothing brings the old sentence back.
+    /// cancelled with it, so nothing brings that sentence back.
     /// </summary>
     protected override void OnParametersSet()
     {
@@ -238,21 +232,9 @@
     }
 
     /// <summary>
-    /// A confirmation that gets out of the way on its own.
-    /// <para>
-    /// The timer is deliberately not awaited by the click handler: the copy is
-    /// finished the moment the clipboard call returns, and holding the handler
-    /// open for the confirmation's duration would leave the button looking busy long after the
-    /// work was done.
-    /// </para>
-    /// <para>
-    /// Which is why disposal has to be checked here rather than left to the
-    /// timer. The clipboard call outlives the button that made it — Blazor does
-    /// not cancel interop in flight when a component goes away, so a row filtered
-    /// out of a list mid-copy still gets an answer — and a confirmation started
-    /// then would arm a timer after <see cref="Dispose"/> has already run, which
-    /// nothing is left to cancel. There is nobody to tell either way.
-    /// </para>
+    /// A confirmation that gets out of the way on its own. The click handler does not await
+    /// the timer, so the button does not look busy; disposal is checked here because the
+    /// clipboard call can answer after <see cref="Dispose"/>, arming a timer nothing cancels.
     /// </summary>
     private void ShowStatus(string message)
     {

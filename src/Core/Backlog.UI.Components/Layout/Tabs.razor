@@ -64,21 +64,14 @@
     ///
     /// <para>Supplying this is the one thing that makes <c>Bare</c> emit a wrapper,
     /// because two elements cannot share a line without one. A host that passes
-    /// nothing gets exactly the DOM it got before this existed.</para></summary>
+    /// nothing gets no wrapper.</para></summary>
     [Parameter]
     public RenderFragment? ListTrailing { get; set; }
 
-    /// <summary>Rendered on the same line as the tab strip, before it.
-    ///
-    /// <para>The mirror of <see cref="ListTrailing"/>, and it exists for the same
-    /// reason: a control that scopes the tabs rather than sitting inside them
-    /// cannot go in the list, because that element is the <c>tablist</c> and a
-    /// tablist's children are tabs.</para>
-    ///
-    /// <para>Leading rather than trailing is a statement about reading order —
-    /// what goes here qualifies every tab after it, so it is read first. The
-    /// Devbook pane puts the source a section is read from here, because which
-    /// branch you are looking at is true of all five sections at once.</para></summary>
+    /// <summary>Rendered on the same line as the tab strip, before it: the mirror of
+    /// <see cref="ListTrailing"/>, for a control that scopes every tab after it, such as
+    /// the source a Devbook section is read from. Outside the list for the same reason:
+    /// a <c>tablist</c>'s children are tabs.</summary>
     [Parameter]
     public RenderFragment? ListLeading { get; set; }
 
@@ -328,16 +321,10 @@
     }
 
     /// <summary>
-    /// Moves from the tab that has the focus now, which is not always the tab the
-    /// key was pressed on. The focus follows a move only after the strip has
-    /// rendered and the browser has run the focus call; a second arrow pressed
-    /// inside that window is still dispatched from the tab the reader started on.
-    /// Taken at its word it moved from there again, and two fast ArrowLefts from
-    /// the third tab landed on the second. While a move is in flight its target is
-    /// where the next one starts.
-    /// <para>A key held with a modifier is not the strip's — Alt+ArrowLeft is the
-    /// browser's Back — and components.js leaves its default alone for the same
-    /// reason, so it moves nothing here either.</para>
+    /// Moves from the tab that has the focus now, not always the one the key was pressed
+    /// on: a second arrow pressed before the focus follows still arrives from the first
+    /// tab, so a move in flight is where the next one starts. A key held with a modifier
+    /// is not the strip's (Alt+ArrowLeft is the browser's Back), as in components.js.
     /// </summary>
     private Task OnKeyDownAsync(KeyboardEventArgs e, string id)
     {

@@ -40,21 +40,12 @@ public sealed record C4CodeDiagram(
 
 /// <summary>
 /// Lays the Code level out with <see cref="C4LayoutEngine"/>, the layout every other
-/// level of the zoom navigation is drawn by, so a use reads top to bottom the way a
-/// relationship does one level up.
+/// level of the zoom navigation is drawn by (local ADR 0046 §1). Each type goes in as a
+/// landscape's software system, the one view kind layered on its edges, at one class-box
+/// size tall enough for up to <see cref="MaxMemberLines"/> members.
 /// <para>
-/// The engine lays out a C4 view, so each type is handed to it as a software system of
-/// a landscape and each use as a relationship: the landscape is the one view kind that
-/// layers every element on the edges between them rather than gridding them inside a
-/// boundary. The cards are asked for at the class box's size — one size for the whole
-/// picture, tall enough for the longest member list shown, up to
-/// <see cref="MaxMemberLines"/>.
-/// </para>
-/// <para>
-/// Only the types a drawn use connects are handed to the engine. The engine puts every
-/// type no use reaches on one layer, so a namespace of unconnected types would be one
-/// row as wide as the namespace is long and Fit would draw it unreadably small; those
-/// are gridded under the layered picture instead, about as wide as it is tall.
+/// Unconnected types are gridded under the layered picture: the engine would put them all
+/// on one layer, too wide for Fit to draw readably.
 /// </para>
 /// </summary>
 public static class C4CodeLayout

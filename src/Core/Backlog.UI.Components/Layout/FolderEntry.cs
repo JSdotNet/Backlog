@@ -10,33 +10,20 @@ public enum FolderEntryKind
 }
 
 /// <summary>
-/// One thing inside a folder, as <see cref="FolderView"/> needs to know it.
-/// <para>
-/// This is the shape the desktop's Devbook menu grew into, with the vocabulary
-/// taken back out. That menu knew about areas, repository aliases and which
-/// chapter of arc42 sorts before which — none of which a folder has. What is left
-/// is what any folder anywhere has: a path, a name, whether it is a folder, what
-/// is inside it, and whether it can be read at all.
-/// </para>
-/// <para>
-/// A caller keeps its own richer type and maps onto this, the same bargain
-/// <see cref="Menus.TreeNode"/> offers: <see cref="Path"/> is how it finds the
-/// original again, so it must be unique within one <see cref="FolderView"/>.
-/// </para>
+/// One thing inside a folder, as <see cref="FolderView"/> needs to know it. A caller maps
+/// its own richer type onto this, as with <see cref="Menus.TreeNode"/>, and finds the
+/// original again by <see cref="Path"/>.
 /// </summary>
-/// <param name="Path">Unique within the folder, and what a selection reports.
-/// Usually the path relative to the folder's root.</param>
+/// <param name="Path">Unique within one <see cref="FolderView"/>, and what a selection
+/// reports. Usually the path relative to the folder's root.</param>
 /// <param name="Name">What the row shows.</param>
 /// <param name="Children">What is inside, for a folder. Null and empty mean the
-/// same thing to the view; they mean different things to a reader, so a caller
-/// that has not looked yet should say so with <paramref name="Message"/>.</param>
-/// <param name="SizeInBytes">Shown beside a file's name. Null when the caller
-/// does not know it — better an absent fact than a fabricated zero, the same rule
-/// <see cref="FileView"/> follows.</param>
+/// same to the view; a caller that has not looked yet says so with
+/// <paramref name="Message"/>.</param>
+/// <param name="SizeInBytes">Shown beside a file's name; null when the caller
+/// does not know it, never a fabricated zero.</param>
 /// <param name="Available">False for something that is there but cannot be
-/// opened — no permission, a broken link, a folder that failed to enumerate. The
-/// row still shows, disabled, because a reader who cannot see it will look for
-/// it.</param>
+/// opened; the row still shows, disabled.</param>
 /// <param name="Message">Why it is unavailable, or anything else worth saying on
 /// hover.</param>
 public sealed record FolderEntry(

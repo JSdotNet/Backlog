@@ -4,19 +4,13 @@ namespace Backlog.SharedKernel.Storage;
 
 /// <summary>
 /// The file half of a small per-user JSON settings store: one document of
-/// <typeparamref name="T"/> at one path, read whole and written whole. What the document
-/// means — its defaults, how a bad value is dropped, the message a failed save shows —
-/// stays the store's.
+/// <typeparamref name="T"/> at one path, read whole and written whole; what the document
+/// means stays the store's.
 /// </summary>
 /// <remarks>
-/// <para>A corrupt or unreachable file must never stop the app from opening, so
-/// <see cref="Load"/> answers <see langword="null"/> for a missing file and for one the
-/// file system refuses (<see cref="IOException"/>, <see cref="UnauthorizedAccessException"/>)
-/// or that is not the document (<see cref="JsonException"/>), and the store falls back to
-/// its default.</para>
-/// <para>A change the file system refuses is still the person's change for this session;
-/// only its surviving a restart is lost. So <see cref="TrySave"/> answers whether it was
-/// written rather than throwing, and the store decides what to say.</para>
+/// <see cref="Load"/> answers <see langword="null"/> for a missing, refused or unreadable
+/// file, and <see cref="TrySave"/> answers whether it wrote rather than throwing.
+/// Rule: .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync
 /// </remarks>
 /// <typeparam name="T">The document as stored — usually the store's own private DTO.</typeparam>
 public sealed class JsonFileStore<T>

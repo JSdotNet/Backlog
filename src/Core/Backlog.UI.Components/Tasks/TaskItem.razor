@@ -252,22 +252,10 @@
     }
     else if (MetaOutside)
     {
-        @* The metadata line leaves the button, and takes a box with it.
-
-           It has to leave: its tags are controls now, and a button inside a button
-           is not a shape the DOM has — bUnit's parser hoists the inner one, so the
-           test would stop describing the browser. Leaving the tags inert instead
-           would put the only way back to "All" behind a chip the narrow bar hides,
-           and hoisting the tags alone would split one line of metadata in two.
-
-           What it must not do is change the row. The button was a two-row grid —
-           title and status on the first, this line spanning both columns on the
-           second — and a line promoted to a sibling of it is a second item on the
-           row's own flex line, which pushed the pickers off the end and onto a
-           third line of their own. The wrapper is that grid's second row given
-           back: one flex item where the button used to be, holding the button and
-           the line under it, so the row is the same height, the line starts at the
-           same left edge, and the pickers stay where they were. *@
+        @* The metadata line leaves the button, since its tags are controls now and a
+           button cannot hold a button. The wrapper keeps the row's shape: one flex
+           item holding the button and the line under it, so the row keeps its height
+           and the pickers stay on its line. *@
         <div class="task-item__line">
             @RenderOpen()
             @RenderMeta()
@@ -512,19 +500,9 @@
 
 @code {
     /// <summary>
-    /// Where the row has got to, beside its title.
-    /// <para>
-    /// On the title's line rather than in the metadata line below it, because a
-    /// status is what the title is currently doing — the same reason
-    /// <see cref="TaskPanel"/> puts it beside the heading, drawn by the same
-    /// <see cref="StatusBadge"/>. A reader who opens a row from a list should find
-    /// the fact in the same shape and the same place they just left it in.
-    /// </para>
-    /// <para>
-    /// A fragment because it is drawn twice, for the reason
-    /// <see cref="RenderMeta"/> is: a row whose title has become a field must not
-    /// stop saying what state it is in.
-    /// </para>
+    /// Where the row has got to, beside its title, drawn by the same <see cref="StatusBadge"/>
+    /// and in the same place as <see cref="TaskPanel"/>'s heading. A fragment because it is
+    /// drawn twice, like <see cref="RenderMeta"/>.
     /// </summary>
     private RenderFragment RenderStatus() =>
         @<text>
@@ -534,30 +512,13 @@
         }
         </text>;
 
-    /// <summary>The row's own focusable element, and so where Alt+Arrow is heard.
-    /// It carries an id because after a move this is a different element and the
-    /// focus has to be put back on the row that moved rather than on whatever slid
-    /// into its old place.
+    /// <summary>The row's own focusable element, where Alt+Arrow is heard. Its id lets the
+    /// focus return to a moved row. A fragment because it is drawn bare and inside the
+    /// wrapper that carries a displaced metadata line.
     /// <para>
-    /// A fragment because there are two places it is drawn from — bare, and inside
-    /// the wrapper that carries a displaced metadata line — and a button written
-    /// twice is a keyboard contract written twice.
-    /// </para>
-    /// <para>
-    /// It says what it does in a word only a screen reader reads, and not in an
-    /// <c>aria-label</c>. A label on this button would <em>be</em> its whole name,
-    /// and the name is currently everything inside it — the title, the status
-    /// badge, and the metadata line that goes to the trouble of writing out what
-    /// its glyphs mean so a reader hears "Reminder 09:00" rather than a bell. All
-    /// of that would have gone out of the accessibility tree to buy one word.
-    /// Putting the word in the content instead keeps the row's facts in its name
-    /// and still tells a reader which of the row's two constant controls this is:
-    /// the circle completes the task, this opens it.
-    /// </para>
-    /// <para>
-    /// So the name is not a fixed string, and nothing should reach for this button
-    /// by one. <c>data-testid</c> is the handle — <c>&lt;test-id&gt;-open</c>,
-    /// which is what every test and every host already uses.
+    /// No <c>aria-label</c>: it would replace the name made of the title, status and
+    /// metadata line; a screen-reader-only "Open" says what it does instead. So reach for
+    /// it by <c>data-testid</c> (<c>&lt;test-id&gt;-open</c>), never by name.
     /// </para></summary>
     private RenderFragment RenderOpen() =>
         @<div class="task-item__head">
@@ -615,37 +576,12 @@
         </button>;
 
     /// <summary>
-    /// The title, with any tags typed into it drawn as chips where they stand.
-    ///
-    /// <para>
-    /// Nothing is stripped and nothing is reordered: the segments concatenate back
-    /// to the title character for character, so the accessible name of the button
-    /// still carries the whole title a person typed — <c>Ship the installer @bob
-    /// #deploy</c>, sigils and all, after the word that says the button opens it.
-    /// The chips are a reading of the text, not an edit of it.
-    /// </para>
-    ///
-    /// <para>
-    /// The chips here are always inert, even when a host is listening for tags,
-    /// and that is not a decision so much as an arithmetic: the title <em>is</em>
-    /// the button that opens the row, and a button cannot hold a button. The
-    /// pressable copy of every tag is already on the metadata line below.
-    /// </para>
-    ///
-    /// <para>
-    /// A web address typed into the title is drawn link-styled where it stands,
-    /// for the same arithmetic: it is a span and not an anchor, and it takes no tab
-    /// stop. A pointer can still follow it — components.js opens the address and
-    /// <see cref="TaskTitleText"/> keeps the click from the row — and the anchor a
-    /// keyboard reaches is in the badge slot beside the title.
-    /// </para>
-    ///
-    /// <para>
-    /// Display only. The title also feeds the rename draft, the row's aria-labels
-    /// and the copy payload, and every one of those keeps the raw string: a chip
-    /// is something a reader sees, never something an editor or the clipboard
-    /// inherits.
-    /// </para></summary>
+    /// The title, with its tags drawn as chips where they stand; the runs concatenate back to
+    /// the title. The chips are inert and an address is a span, not an anchor, because the
+    /// title is the button that opens the row: the pressable tags are on the metadata line and
+    /// the address's link is in the badge slot. Display only: the rename draft, the labels and
+    /// the copy keep the raw string. Rule: .devbook/design/interaction-guidelines.md#task-rows
+    /// </summary>
     private RenderFragment RenderTitle() =>
         @<TaskTitleText Title="@Task.Title" Tags="true" TagCssClass="task-item__title-tag" />;
 
@@ -654,20 +590,10 @@
     private bool HasTitleLinks => TitleRuns.HasUrl(Task.Title);
 
     /// <summary>
-    /// Everything the row knows about itself, in the order a reader asks for it:
-    /// its place in the chain, then its own dates and tags.
-    /// <para>
-    /// A fragment rather than markup written twice, because the line belongs to the
-    /// row and not to whichever element happens to be holding the title. It used to
-    /// live inside the title button, which meant a row whose title became a field
-    /// stopped saying when it was due — the same facts lost to a decision about how
-    /// the title is edited.
-    /// </para>
-    /// <para>
-    /// Nothing at all when there is nothing to say. An empty span here would be a
-    /// metadata line about no metadata, and CSS cannot stand in for the test: a
-    /// fragment whose branches are all false still leaves whitespace.
-    /// </para>
+    /// Everything the row knows about itself, in the order a reader asks for it: its place
+    /// in the chain, then its own dates and tags. A fragment because the line belongs to the
+    /// row, and is drawn beside a title field too. Nothing at all when there is nothing to
+    /// say: a fragment whose branches are all false still leaves whitespace.
     /// </summary>
     private RenderFragment RenderMeta() =>
         @<text>
@@ -839,19 +765,9 @@
     public bool AllowCopy { get; set; } = true;
 
     /// <summary>
-    /// What lands on the clipboard. Set it and it wins outright: a host that has
-    /// said what this row pastes as knows something this component does not.
-    /// <para>
-    /// Unset, it is the title — the row's metadata is this list's furniture
-    /// rather than the task, and pasting "Tasks · Today" into a message says
-    /// nothing.
-    /// </para>
-    /// <para>
-    /// Unset on a row that has a body, it is the title, a blank line, and the
-    /// body. The body is the thing people came to paste, and pasting it alone
-    /// hands over a headless paragraph that no longer says which step it was —
-    /// the title is what makes it findable again afterwards.
-    /// </para>
+    /// What lands on the clipboard; set, it wins outright. Unset, it is the title, or on a
+    /// row with a body the title, a blank line and the body, so a pasted body still says
+    /// which task it came from.
     /// </summary>
     [Parameter]
     public string? CopyValue { get; set; }
@@ -932,29 +848,17 @@
     public EventCallback<string> OnSelected { get; set; }
 
     /// <summary>
-    /// Raised when one of the row's tags is pressed, carrying the bare tag — no
-    /// leading <c>#</c>, which is drawn rather than stored.
-    /// <para>
-    /// Unset, the tags stay the plain text they have always been. A host that wants
-    /// them to lead somewhere — to a filter, usually — says so, and only then does
-    /// the row spend a tab stop per tag and move its metadata line out of the button
-    /// that opens it. What pressing one <em>means</em> is the host's: this row knows
-    /// which tag was pressed and nothing about what is on the other side of it.
-    /// </para>
+    /// Raised when one of the row's tags is pressed, carrying the bare tag, no leading
+    /// <c>#</c>. Unset, the tags stay plain text; set, each tag is a tab stop and the
+    /// metadata line moves out of the open button. What pressing one means is the host's.
     /// </summary>
     [Parameter]
     public EventCallback<string> OnTagSelected { get; set; }
 
     /// <summary>
-    /// Raised when a reader presses one of the names on the "waiting for" line:
-    /// the id of the step they want to get to.
-    /// <para>
-    /// The list wires this, not a host, because the list is the only thing that
-    /// knows where that step's row is — row element ids are minted from a
-    /// list-private prefix — and what to do when it is not drawn at all. Left
-    /// unset, the names stay words, on the same terms as every other control on
-    /// the row: nothing is offered that would do nothing.
-    /// </para>
+    /// Raised when a reader presses one of the names on the "waiting for" line: the id of
+    /// the step to go to. Wired by the list, which alone knows where that row is; unset,
+    /// the names stay words. Rule: .devbook/design/interaction-guidelines.md#task-rows
     /// </summary>
     [Parameter]
     public EventCallback<string> OnDependencySelected { get; set; }
@@ -969,17 +873,9 @@
         || (Status is not null && Status.Waiting.Any(CanFollow));
 
     /// <summary>
-    /// Whether pressing this name would take the reader anywhere.
-    /// <para>
-    /// Three things have to be true. Somebody is listening — the list. The id
-    /// resolved to a row, since a link to nothing is worse than no link and the
-    /// verbatim id is the honest thing to show instead
-    /// (<c>interaction-guidelines.md#task-rows</c>). And there is somewhere to
-    /// go: the row is drawn in this list, so the focus can be moved to it, or a
-    /// host opens rows, so a step the list hides can still be reached by opening
-    /// it. Known to the universe alone, with nobody to open it, is a name the
-    /// reader can read and nothing more.
-    /// </para>
+    /// Whether pressing this name would take the reader anywhere: the list listens, the id
+    /// resolved to a row, and that row is in this list or a host opens rows.
+    /// Rule: .devbook/design/interaction-guidelines.md#task-rows
     /// </summary>
     private bool CanFollow(TaskDependency dependency) =>
         OnDependencySelected.HasDelegate
@@ -992,101 +888,40 @@
     public EventCallback<TaskRename> OnRename { get; set; }
 
     /// <summary>
-    /// Raised by the bin at the end of the row: this task, by id.
-    /// <para>
-    /// The id and nothing else, on the terms <see cref="OnToggle"/> and
-    /// <see cref="OnSelected"/> already set. What deleting a task means — whether
-    /// it is a row removed from a list, a chapter cut out of a document, or a
-    /// soft delete with a way back — is the host's, exactly as saving a rename and
-    /// applying a reorder are.
-    /// </para>
-    /// <para>
-    /// It is also what puts the bin on the row at all. Without it there is no
-    /// control, rather than a disabled one: a row does not offer to delete itself
-    /// where nobody would hear, and the lists in this product that have no answer
-    /// to "delete this" simply do not pass it.
-    /// </para>
+    /// Raised by the bin at the end of the row: this task, by id. What deleting means is
+    /// the host's. Unset, the row draws no bin at all rather than a disabled one.
     /// </summary>
     [Parameter]
     public EventCallback<string> OnDelete { get; set; }
 
     /// <summary>
-    /// Raised by a right-click on the row: this task, by id, and where the
-    /// pointer was.
-    /// <para>
-    /// The gesture and nothing else. A row cannot know what a host would put in a
-    /// menu — the desktop pane's answer is My Day, a due date and a delete; a
-    /// document's would be something else — so the row reports that a menu was
-    /// asked for and where, and the host draws one. <c>ContextMenu</c> in the
-    /// Menus folder is the one it is expected to reach for, and the storybook
-    /// shows the two wired together.
-    /// </para>
-    /// <para>
-    /// It is also what takes the browser's own menu away. With nobody listening
-    /// the right-click keeps its default, because a row that swallowed the gesture
-    /// and offered nothing in its place would have broken right-click for no
-    /// one's benefit. The same holds while the title or the body is a text field:
-    /// a field's own menu is the one with Paste on it, and it stays.
-    /// </para>
+    /// Raised by a right-click on the row: this task, by id, and where the pointer was. The
+    /// host draws the menu, usually with <c>ContextMenu</c>. The browser's own menu is kept
+    /// while this is unset or a text field on the row is open.
     /// </summary>
     [Parameter]
     public EventCallback<TaskContextMenu> OnContextMenu { get; set; }
 
     /// <summary>
-    /// Whether the title is a field from the start, with no pencil to press first.
-    /// <para>
-    /// Off by default, because a list of ten rows that opened ten inputs is not a
-    /// list anybody skims — the same argument the body editor makes one parameter
-    /// further down. On for a row that is the subject of the surface it is on: a
-    /// detail pane showing one entry has nothing to scan, so a pencil there is a
-    /// press between the reader and a title they came to change.
-    /// </para>
-    /// <para>
-    /// It settles on exactly the same terms as the pencil's field — Enter and blur
-    /// commit, Escape puts it back, an empty or unchanged title raises nothing —
-    /// because a rename that meant two different things depending on how the field
-    /// opened would be two controls wearing one name.
-    /// </para>
-    /// <para>
-    /// Nothing without <see cref="OnRename"/>. A field nobody is listening to is
-    /// this component's definition of a control that lies, and here it would be one
-    /// the reader cannot even avoid opening.
-    /// </para>
+    /// Whether the title is a field from the start, with no pencil to press first: for a row
+    /// that is the subject of its surface, such as a detail pane. It settles exactly as the
+    /// pencil's field does. Nothing without <see cref="OnRename"/>.
     /// </summary>
     [Parameter]
     public bool DirectRename { get; set; }
 
     /// <summary>
-    /// Whether Tab settles the rename and asks for the next row instead of
-    /// leaving the field. Off by default, and that is not caution: Tab means "the
-    /// next control" in every other field in the product, and a list that quietly
-    /// took it over would be a list some people cannot tab out of.
-    /// <para>
-    /// The list turns it on for every row at once. Whether Tab chains is a fact
-    /// about the list being retitled rather than about any one task in it, and a
-    /// row that decided for itself would make the key mean two different things
-    /// on two rows of the same list.
-    /// </para>
+    /// Whether Tab settles the rename and asks for the next row instead of leaving the
+    /// field. Off by default, so Tab leaves every other field as usual; the list sets it for
+    /// every row at once. Rule: .devbook/design/interaction-guidelines.md#task-rows
     /// </summary>
     [Parameter]
     public bool QuickEdit { get; set; }
 
     /// <summary>
-    /// The list asking this row to be the one with the editor open — how a Tab
-    /// pressed in the row above arrives here, since that row could not know which
-    /// row it was handing on to.
-    /// <para>
-    /// An invitation rather than a state. Turning it on opens the field and puts
-    /// the caret in it; turning it off does nothing, because by then the row has
-    /// already closed the field itself. A list that could shut the editor from
-    /// outside would be a list that can throw away a draft the row promised
-    /// Escape was the only way to lose.
-    /// </para>
-    /// <para>
-    /// Ignored when nobody is listening to <see cref="OnRename"/>, on exactly the
-    /// terms the pencil is: a field whose rename would go nowhere is worse than
-    /// no field, whoever asked for it.
-    /// </para>
+    /// The list asking this row to open its editor: how a Tab in the row above arrives here.
+    /// An invitation, not a state: turning it off does nothing, so a list can never throw
+    /// away a draft. Ignored without <see cref="OnRename"/>.
     /// </summary>
     [Parameter]
     public bool Editing { get; set; }
@@ -1106,33 +941,11 @@
     public EventCallback<TaskEditMove> OnEditMove { get; set; }
 
     /// <summary>
-    /// Raised on every keystroke in the body, with the whole of it. Without it
-    /// the body stays a rendered <c>MarkdownView</c> and no editor is offered at
-    /// all — not a disabled one, because a control nobody is listening to is a
-    /// control that lies.
-    /// <para>
-    /// Per keystroke, and that is the opposite of <see cref="OnRename"/> two
-    /// parameters up. A title is one line, so Enter can mean "done" and the row
-    /// can hold a draft until it does. A body is multi-line markdown where Enter
-    /// is a newline, so there is no keystroke left over to mean "done" — and the
-    /// product has no save button anywhere, so a body that needed one would be
-    /// the single place in it that did.
-    /// </para>
-    /// <para>
-    /// Which is also why no Escape is offered here. The rename holds a draft, so
-    /// it has something of its own to throw away; this row holds nothing, and the
-    /// host already has every character. An Escape that "put it back" would have
-    /// to be an undo the host implements, so offering one on the row would be
-    /// offering a control that cannot do what its name says.
-    /// </para>
-    /// <para>
-    /// Committing on blur was the alternative and it is worse twice over: a
-    /// reader who folds the row away or moves on loses the text, and the copy
-    /// button beside it would copy a stale body while the editor held newer.
-    /// Reporting each keystroke makes <see cref="CopyText"/> correct by
-    /// construction instead — the body it formats is the body the reader can see,
-    /// because the round trip through the host has already happened.
-    /// </para>
+    /// Raised on every keystroke in the body, with the whole of it; unset, the body stays a
+    /// rendered <c>MarkdownView</c> and no editor is offered. Per keystroke, unlike
+    /// <see cref="OnRename"/>: Enter is a newline in a body, so nothing can mean "done", and
+    /// the row holds no draft for an Escape to abandon. It also keeps <see cref="CopyText"/>
+    /// level with the screen. Rule: .devbook/design/interaction-guidelines.md#auto-save-no-save-buttons
     /// </summary>
     [Parameter]
     public EventCallback<TaskBodyChange> OnBodyChanged { get; set; }
@@ -1141,18 +954,8 @@
     public bool Selected { get; set; }
 
     /// <summary>
-    /// Whether the row carries a selection box in front of it.
-    /// <para>
-    /// The list's answer and not the row's, exactly like <see cref="Draggable"/>:
-    /// picking rows out to act on together is a fact about the list they are in,
-    /// and a row that decided for itself would put a gutter on some rows of one
-    /// list and not others.
-    /// </para>
-    /// <para>
-    /// Nothing without <see cref="SelectionChanged"/>, the rule the circle, the
-    /// pencil and the bin all follow — a box whose press would go nowhere is
-    /// worse than no box.
-    /// </para>
+    /// Whether the row carries a selection box in front of it; the list's answer, like
+    /// <see cref="Draggable"/>. Nothing without <see cref="SelectionChanged"/>.
     /// </summary>
     [Parameter]
     public bool Selectable { get; set; }
@@ -1180,85 +983,34 @@
     public bool Dragging { get; set; }
 
     /// <summary>
-    /// Whether this row can be picked up to be made to wait for another one, and
-    /// so whether it draws the handle that does it.
-    /// <para>
-    /// The list's answer, on the same terms as <see cref="Draggable"/> and for the
-    /// same two reasons: whether anybody is listening for a link is the list's
-    /// parameter, and a handle that started a gesture nothing would come of is
-    /// worse than no handle. Off, this row's markup is exactly what it was before
-    /// links existed.
-    /// </para>
-    /// <para>
-    /// Not folded into <see cref="Draggable"/>, which also carries whether the
-    /// list reorders at all. A list whose order is not the reader's to choose can
-    /// still be a list whose chain is.
-    /// </para>
+    /// Whether this row can be picked up to be made to wait for another one, and so draws
+    /// the handle; the list's answer, like <see cref="Draggable"/>. Kept apart from it
+    /// because a list whose order is fixed can still have a chain the reader edits.
     /// </summary>
     [Parameter]
     public bool LinkHandle { get; set; }
 
     /// <summary>
-    /// What part this row is playing in the link drag in flight — including
-    /// whether releasing on it will do anything.
-    /// <para>
-    /// The whole row is the drop target, so the row is what has to say yes or no.
-    /// There is no sub-region to aim at: the mode of the gesture was settled by
-    /// the press that started it, which is what keeps the aiming and the meaning
-    /// from arguing with each other mid-drag.
-    /// </para>
-    /// <para>
-    /// The list's answer, because every input to it — is a link drag in flight,
-    /// is this the row that was picked up, does that row already wait for this
-    /// one — is a fact about the rows around this one.
-    /// </para>
+    /// What part this row plays in the link drag in flight, including whether releasing on
+    /// it will do anything. The list's answer: every input to it is about the other rows.
     /// </summary>
     [Parameter]
     public TaskLinkRole LinkRole { get; set; }
 
     /// <summary>
-    /// Whether the pointer is on this row right now, so it can say it is the one
-    /// about to take the drop.
-    /// <para>
-    /// A parameter rather than <c>:hover</c>. Where the pointer is has already
-    /// been round-tripped to decide where the drop lands — see
-    /// <c>TaskListView.PointerDragOver</c> — and a second source of truth for it
-    /// would be one to get wrong on the frame they disagree. It is also the only
-    /// form of "armed" a test can see.
-    /// </para>
-    /// <para>
-    /// The class it produces is read back out of the DOM by the script that draws
-    /// the link line, which snaps to the row wearing it. That makes this the
-    /// published answer to "what will this drop do" rather than one row's
-    /// decoration, so a row that wore it without being the drop's target — or a
-    /// target that did not wear it — would put the line somewhere the drop is not
-    /// going. The list is the only thing that may set it.
-    /// </para>
-    /// <para>
-    /// A second axis rather than another <see cref="TaskLinkRole"/>, because it
-    /// crosses all of them: the row under the pointer may equally be the one
-    /// about to take the drop or the one about to refuse it.
-    /// </para>
+    /// Whether the pointer is on this row right now, so it can say it takes the drop. A
+    /// parameter rather than <c>:hover</c>: the pointer is already round-tripped to place the
+    /// drop (<c>TaskListView.PointerDragOver</c>), and the script drawing the link line snaps
+    /// to the row wearing this class, so only the list may set it. A separate axis from
+    /// <see cref="TaskLinkRole"/>: an armed row may be a target or refusing.
     /// </summary>
     [Parameter]
     public bool LinkArmed { get; set; }
 
     /// <summary>
-    /// The reader asked for this row to wait for a neighbour: -1 for the one
-    /// above, 1 for the one below.
-    /// <para>
-    /// A direction rather than a row, on the same terms as
-    /// <see cref="OnKeyboardMove"/> — this row cannot see its neighbours, and
-    /// which of them is a legal thing to wait for is the list's answer.
-    /// </para>
-    /// <para>
-    /// Deliberately not gated on <see cref="Draggable"/> the way the move is: a
-    /// list whose order is not the reader's to choose can still be a list whose
-    /// chain is, and there would be nothing to reorder either way. Nor on whether
-    /// this row is finished, even though a finished row has no handle: the chord
-    /// has no affordance to withhold, so the only way to tell the reader their
-    /// press was heard and refused is to report it and let the list say so.
-    /// </para>
+    /// The reader asked for this row to wait for a neighbour: -1 for the one above, 1 for
+    /// the one below; which neighbour is legal is the list's answer. Raised even when not
+    /// <see cref="Draggable"/> or done, so a refused chord is still answered by the list.
     /// </summary>
     [Parameter]
     public EventCallback<int> OnKeyboardLink { get; set; }
@@ -1288,65 +1040,34 @@
     public EventCallback<int> OnKeyboardMove { get; set; }
 
     /// <summary>
-    /// The reader pressed Escape on this row's line.
+    /// The reader pressed Escape on this row's line, which holds no draft; what a dismissal
+    /// means is the host's (the Tasks pane leaves bulk selection). The rename contains its
+    /// own Escape (<see cref="OnRenameKeyAsync"/>).
+    /// Rule: .devbook/design/interaction-guidelines.md#task-rows
     /// <para>
-    /// The row holds no draft, so there is nothing here for the key to abandon and
-    /// nothing this row could honestly do with it — which is exactly why it is
-    /// handed over rather than answered: what a dismissal means belongs to
-    /// whatever the host has the list in. The Tasks pane leaves its
-    /// bulk-selection mode.
-    /// </para>
-    /// <para>
-    /// From the line and not from the rename in it, which contains its own Escape
-    /// for the reason <see cref="OnRenameKeyAsync"/> gives. The pair is the split
-    /// the bulk bar draws between a group's trigger and the controls it opens:
-    /// innermost keeps the key when it has a draft to lose, and the surface around
-    /// it gets it when nothing inside does.
-    /// </para>
-    /// <para>
-    /// Handed over, not consumed: the key is still on its way up when this fires.
-    /// So a host answers a row's Escape through this callback or through a keydown
-    /// handler of its own above the list, and never through both — with both it
-    /// hears one press twice and takes two decisions from it, which is the same
-    /// defect the rename's boundary exists to prevent, reached by the other door.
-    /// No host in the product has both today; one wrapper element would be enough.
+    /// Not consumed: the key still climbs, so a host answers it here or in a keydown handler
+    /// above the list, never both, or one press takes two decisions.
     /// </para>
     /// </summary>
     [Parameter]
     public EventCallback OnDismiss { get; set; }
 
     /// <summary>
-    /// The reader tabbed forward off this row and a host wants the focus
-    /// somewhere other than the next thing in the document.
+    /// The reader tabbed forward off this row and a host wants the focus somewhere other
+    /// than the next row, such as a detail beside the list.
     /// <para>
-    /// A row sits in a list, and what comes after a list in reading order is the
-    /// rest of the list. A host showing one row's detail beside the list cannot
-    /// be reached by tabbing without walking every remaining row first, and only
-    /// the row knows that the reader has just tried — which is why this is the
-    /// row's event rather than something a host could listen for itself.
-    /// </para>
-    /// <para>
-    /// Nothing is prevented. Blazor resolves <c>preventDefault</c> when the row
-    /// renders rather than when the key arrives (see
-    /// <see cref="OnRowKeyDownAsync"/>), so suppressing Tab here would suppress
-    /// Shift+Tab and Enter with it — a keyboard trap in exchange for a tidier
-    /// hand-off. The browser's own move therefore still happens, and the focus a
-    /// host sets afterwards is the one that lasts.
+    /// Nothing is prevented: Blazor resolves <c>preventDefault</c> at render, so suppressing
+    /// Tab would suppress Shift+Tab and Enter too. The browser still moves the focus; the
+    /// host's, set afterwards, is the one that lasts.
     /// </para>
     /// </summary>
     [Parameter]
     public EventCallback OnTabForward { get; set; }
 
     /// <summary>
-    /// The reader tabbed backward off the front of this row: the way back out of
-    /// a row a host tabbed them into.
-    /// <para>
-    /// Raised from the row's <em>first</em> control only — the circle when there
-    /// is one, the line itself when there is not. Raising it from the line as
-    /// well would put the circle behind a Shift+Tab that no longer goes there and
-    /// so out of reach of the keyboard altogether, which is a worse bargain than
-    /// one extra stop on the way out.
-    /// </para>
+    /// The reader tabbed backward off the front of this row: the way back out of a row a
+    /// host tabbed them into. Raised from the row's first control only (the circle, else
+    /// the line), so Shift+Tab from the line still reaches the circle.
     /// </summary>
     [Parameter]
     public EventCallback OnTabBackward { get; set; }
@@ -1385,15 +1106,9 @@
         RowElementId is { Length: > 0 } row ? (CanToggle ? CheckElementId : row) : null;
 
     /// <summary>
-    /// Puts the focus on the first control in this row.
-    /// <para>
-    /// The counterpart to <see cref="OnTabForward"/>: a host that moves the focus
-    /// into a region because of one row wants a way to move it onto a row, and the
-    /// row's internals — whether the circle is a control today — are exactly what
-    /// it should not have to know. Needs <see cref="RowElementId"/>, because the
-    /// element to focus is named rather than held: it is a different node after
-    /// every render.
-    /// </para>
+    /// Puts the focus on the first control in this row, the counterpart to
+    /// <see cref="OnTabForward"/>. Needs <see cref="RowElementId"/>: the element is named
+    /// rather than held, since it is a different node after every render.
     /// </summary>
     public async Task FocusFirstAsync()
     {
@@ -1418,20 +1133,10 @@
     private bool CanDelete => OnDelete.HasDelegate;
 
     /// <summary>
-    /// Whether the title is a field right now. One predicate, because everything
-    /// that has to stand out of the field's way — the pencil, the row's own
-    /// draggable, the line the title would otherwise be — asks the same question,
-    /// and three separate tests would be three chances to disagree about whether
-    /// there is a field there.
-    /// <para>
-    /// Two terms for three ways in. The pencil sets <c>_editing</c> and so does the
-    /// list's <see cref="Editing"/> request, because that request is honoured by
-    /// opening the field rather than by standing over it — reading
-    /// <see cref="Editing"/> here as well would re-open a field the reader had just
-    /// pressed Escape in, since the request outlives the dismissal by exactly one
-    /// round trip. <see cref="DirectRename"/> is a term of its own because in that
-    /// mode nothing was ever opened.
-    /// </para>
+    /// Whether the title is a field right now: the one predicate the pencil, the draggable
+    /// and the line all ask. The list's <see cref="Editing"/> request opens the field through
+    /// <c>_editing</c> rather than being read here, which would re-open a field just closed
+    /// by Escape.
     /// </summary>
     private bool RenameOpen => _editing || (DirectRename && CanRename);
 
@@ -1453,18 +1158,9 @@
     private bool CanEditBody => OnBodyChanged.HasDelegate;
 
     /// <summary>
-    /// Whether there is a region under the row at all.
-    /// <para>
-    /// The body, or an edit in progress. Not just the body: a reader who selects
-    /// all of it and deletes it would otherwise have the fold — and the editor
-    /// they are typing in — vanish from under them mid-edit, which is the one
-    /// keystroke in a body that must not close the thing it was typed into.
-    /// </para>
-    /// <para>
-    /// Deliberately not every row. A fold on a row with no body would be this
-    /// component offering "add a body" to "Ring the dentist", and whether a task
-    /// may have one at all is the host's call rather than a list's.
-    /// </para>
+    /// Whether there is a region under the row: a body, or an edit in progress, so deleting
+    /// the whole body does not close the editor being typed in. Not every row: whether a
+    /// task may have a body is the host's call.
     /// </summary>
     private bool HasFold => Task.HasBody || _editingBody;
 
@@ -1537,17 +1233,9 @@
     }
 
     /// <summary>
-    /// The body, parsed. Held between renders rather than parsed on each one: a
-    /// row in a list re-renders whenever anything around it moves, and the
-    /// markdown has not changed while it did.
-    /// <para>
-    /// ParseDocument, not Parse. The entry reading folds a <c>##</c> and
-    /// everything under it into a sub-item for a host to lay out as its own
-    /// card, and this row has nowhere to lay one out — a body with a sub-header
-    /// in it would render its first paragraph and silently drop the rest. Here
-    /// a heading is a heading, which is also what the person writing a prompt
-    /// meant by it.
-    /// </para>
+    /// The body, parsed, and held between renders since a row re-renders whenever anything
+    /// around it moves. <c>ParseDocument</c>, not <c>Parse</c>: <c>Parse</c> folds a <c>##</c>
+    /// and what follows into a sub-item this row cannot lay out, so it would be dropped.
     /// </summary>
     private IReadOnlyList<MdBlock> BodyBlocks
     {
@@ -1566,21 +1254,10 @@
     protected override void OnInitialized() => _expanded = BodyExpanded;
 
     /// <summary>
-    /// Two answers to "what should the field show", and both of them have to be
-    /// given as the parameters land rather than while they stand.
-    /// <para>
-    /// The always-open field is seeded from <c>Task.Title</c> whenever that changes
-    /// and never otherwise, so the reader's half-typed draft survives every render
-    /// the list around it causes. Reasserting the title on each render instead would
-    /// delete a character a moment after it was typed, because a row in a list
-    /// re-renders whenever anything near it moves.
-    /// </para>
-    /// <para>
-    /// The list's request opens the editor when it has just changed, and only then,
-    /// for the same reason read the other way round: a row that re-read a standing
-    /// request would re-open the field — and reset the draft — under a reader who
-    /// had already pressed Escape in it.
-    /// </para>
+    /// Acts on parameters as they change, not while they stand: the always-open field is
+    /// seeded only when <c>Task.Title</c> changes, so a draft survives re-renders, and the
+    /// list's <see cref="Editing"/> request opens the editor only when it has just changed,
+    /// so a field closed by Escape stays closed.
     /// </summary>
     protected override async Task OnParametersSetAsync()
     {
@@ -1641,28 +1318,10 @@
     }
 
     /// <summary>
-    /// Puts the caret in the field, once, after the render that created it.
-    /// <para>
-    /// Here rather than in <see cref="StartRenameAsync"/> because this is the one
-    /// point Blazor guarantees runs with the batch already applied. Focusing where
-    /// the editor opens read correctly and was not: the render had only been
-    /// queued, so the id resolved to nothing or to the node the next batch
-    /// replaced — while the guard call one statement behind it, arriving after that
-    /// batch, landed on the field that survived. The symptom was a field that was
-    /// plainly there, with the focus on nothing and the caret at the end of the
-    /// old title.
-    /// </para>
-    /// <para>
-    /// Once per opening, which is what the flag is for and not a detail. A row
-    /// re-renders whenever anything in the list moves, and a focus on every render
-    /// would drag the caret back over the title while somebody was typing.
-    /// </para>
-    /// <para>
-    /// Putting the ring back on the pencil after a dismissal is the same problem
-    /// again and so it is the same mechanism: the button does not exist while the
-    /// field is open, so the earliest anything can focus it is the render that
-    /// brought it back.
-    /// </para>
+    /// Puts the caret in the field once, after the render that created it: only here is the
+    /// batch applied, so the field exists. Once per opening, or every re-render would drag
+    /// the caret back. Restoring the ring to the pencil after a dismissal works the same
+    /// way, since the pencil exists again only from that render.
     /// </summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -1695,59 +1354,19 @@
     /// hands it back up, so neither is the browser's to answer.</summary>
     private Task GuardTabAsync() => QuickEditField.GuardTabAsync(Js, RenameFieldId);
 
-    /// <summary>The focus ring back on the pencil the field was opened from, with
-    /// nothing selected — it is a button, and there is nothing on it to select.
-    /// <para>
-    /// A dismissal restores the focus to its trigger, which is the rule for every
-    /// other thing in the product that can be dismissed, and it is what stops
-    /// Escape being a dead end: without it the field that had the focus is simply
-    /// gone, the ring lands on the document body, and a reader using the keyboard
-    /// has to tab in from the top of the page to get back to the row they were
-    /// standing on.
-    /// </para>
+    /// <summary>The focus ring back on the pencil the field was opened from, with nothing
+    /// selected, so Escape does not drop the focus on the document body.
+    /// Rule: .devbook/design/interaction-guidelines.md#focus-and-selection
     /// </summary>
     private Task RestoreFocusAsync() => QuickEditField.FocusAsync(Js, _editId, select: false);
 
     /// <summary>
-    /// The rename's keys, and the boundary they stop at.
+    /// The rename's keys, and the boundary they stop at: Escape abandons the title and
+    /// nothing else. Rule: .devbook/design/interaction-guidelines.md#task-rows
     /// <para>
-    /// Escape here means "abandon this title", and it means nothing else: the
-    /// wrapper around the field stops the key climbing, so a host whose own
-    /// Escape means something — leave the selection mode, close the pane the list
-    /// is in — never hears the one the reader spent on backing out of a rename.
-    /// Without that boundary the key took two decisions out of one keystroke, and
-    /// the second was always the expensive one: the Tasks pane's detail closed on
-    /// top of the abandoned step title, and a pane-level way out of bulk selection
-    /// could not be offered at all without throwing away the reader's picked set
-    /// on every abandoned rename.
-    /// </para>
-    /// <para>
-    /// The containment is the whole keydown rather than Escape alone, because
-    /// Blazor decides propagation when it renders and not per key. So it is
-    /// stated rather than discovered: a host shortcut pressed while the caret is
-    /// in this field is not heard either — Ctrl+Shift+M inside a step's title no
-    /// longer reaches the Tasks pane's markdown hatch. That is the price, and it
-    /// is the cheaper half: a shortcut nobody can reach from one field costs a
-    /// second press somewhere else, where a dismissal that also closed the
-    /// surface cost work the reader had already done.
-    /// </para>
-    /// <para>
-    /// The row's own line is deliberately outside this — it holds no draft, so
-    /// Escape on it is nobody's but the host's, which is what
-    /// <see cref="OnDismiss"/> is for. The same split the bulk bar draws between
-    /// a group's trigger and the controls it opens.
-    /// </para>
-    /// <para>
-    /// What stops here is Blazor's dispatch and not the browser's propagation.
-    /// The framework walks the ancestors itself and this flag ends that walk; it
-    /// never calls the event's own <c>stopPropagation</c>, where
-    /// <c>:preventDefault</c> does call its opposite number. So the boundary is
-    /// exactly as wide as the <c>@onkeydown</c> handlers above it, and a
-    /// listener added in script — the pointer drag's Escape-cancels-it one in
-    /// <c>components.js</c>, on the document — hears this key whatever this
-    /// wrapper says, in either phase. That listener is in the capture phase to
-    /// run before the rest, which is a choice about order rather than a way
-    /// round this.
+    /// The whole keydown is contained, since Blazor decides propagation at render and not
+    /// per key, so a host shortcut pressed in the field is not heard either. Only Blazor's
+    /// dispatch stops; a script listener, such as the drag's in <c>components.js</c>, still hears it.
     /// </para>
     /// </summary>
     private async Task OnRenameKeyAsync(KeyboardEventArgs e)
@@ -1812,23 +1431,10 @@
     }
 
     /// <summary>
-    /// Alt+Arrow and Alt+Shift+Arrow, wherever either was pressed. Shared by the
-    /// row's line and by the rename field, because "can this row be picked up"
-    /// has one answer and a second copy of the test would be a second chance for
-    /// the two to disagree about it.
-    /// <para>
-    /// Shift is the whole difference between moving this row and making it wait
-    /// for a neighbour, and the link is tested first so that one press can only
-    /// ever do one of them. Chosen as the learnable sibling of Alt+Arrow;
-    /// Ctrl+Shift+Arrow was rejected outright, because it is select-by-word in
-    /// the rename field that shares this handler.
-    /// </para>
-    /// <para>
-    /// With nobody listening for links — or on a row nothing can wait for —
-    /// Alt+Shift+Arrow falls through and still moves the row, which is exactly
-    /// what it did before this existed. A list that has not asked for links does
-    /// not quietly lose a chord it already had.
-    /// </para>
+    /// Alt+Arrow and Alt+Shift+Arrow, from the row's line or the rename field, so "can this
+    /// row be picked up" has one answer. Shift links to a neighbour instead of moving and is
+    /// tested first, so one press does one thing (Ctrl+Shift+Arrow is select-by-word in the
+    /// field). With nobody listening for links, Alt+Shift+Arrow still moves the row.
     /// </summary>
     private async Task TryKeyboardMoveAsync(KeyboardEventArgs e)
     {
@@ -1866,21 +1472,10 @@
     }
 
     /// <summary>
-    /// Alt+Arrow asks the list to move this row.
-    /// <para>
-    /// Alt and not a bare arrow. A plain ArrowUp on a focused row is how someone
-    /// reads down a long list, and a row that swallowed it to reorder itself
-    /// would take away scrolling to add moving. Alt is also the one modifier with
-    /// no default action on a button, so nothing has to be prevented — and
-    /// preventing selectively is not expressible here anyway, since Blazor
-    /// resolves preventDefault when the row renders rather than when the key
-    /// arrives.
-    /// </para>
-    /// <para>
-    /// Nothing is raised when no list is listening, on the same terms as the
-    /// circle and the body editor: a row does not offer a control it cannot
-    /// honour.
-    /// </para>
+    /// Alt+Arrow asks the list to move this row. Alt rather than a bare arrow, which reads
+    /// down the list, and Alt has no default on a button, so nothing needs preventing.
+    /// Nothing is raised when no list is listening.
+    /// Rule: .devbook/design/interaction-guidelines.md#keyboard-accessible-reordering
     /// </summary>
     private async Task OnRowKeyDownAsync(KeyboardEventArgs e)
     {
@@ -1949,36 +1544,17 @@
     }
 
     /// <summary>
-    /// Reported, not kept. The row does not hold the text it was typed — the host
-    /// owns the body, so the next render reads the host's value back out of
-    /// <c>Task</c>, and a copy held here would be a second version of the same
-    /// string waiting to disagree with it.
-    /// <para>
-    /// What the reader is looking at meanwhile is the textarea's own content,
-    /// which is the browser's and is what keeps the caret where they left it. The
-    /// promise this row makes is narrower and more useful than "it re-reads every
-    /// keystroke": it never holds a body of its own, so the host's value wins the
-    /// moment the two differ.
-    /// </para>
+    /// Reported, not kept: the host owns the body and the next render reads it back from
+    /// <c>Task</c>. The textarea's own content keeps the caret meanwhile, and the host's
+    /// value wins the moment the two differ.
     /// </summary>
     private Task OnBodyTypedAsync(string value) =>
         OnBodyChanged.InvokeAsync(new TaskBodyChange(Task.Id, value));
 
     /// <summary>
-    /// The gutter box, pressed.
-    /// <para>
-    /// What is reported is the state the box now reads as, worked out from the
-    /// parameter rather than from the element: the host owns the selection, so
-    /// <c>!SelectionChecked</c> is what the browser has just done to the box and
-    /// what the host is being asked to agree with. The row holds nothing of its
-    /// own, exactly as it holds no body — which is what keeps the tick the reader
-    /// sees and the set the host is acting on the same fact.
-    /// </para>
-    /// <para>
-    /// Heard on click rather than on change so the modifier survives. Shift is
-    /// the difference between one row and eight, and it is on
+    /// The gutter box, pressed: reports <c>!SelectionChecked</c>, since the host owns the
+    /// selection. Heard on click rather than change, since Shift is on
     /// <c>MouseEventArgs</c> only.
-    /// </para>
     /// </summary>
     private Task OnSelectionClickAsync(MouseEventArgs e) =>
         SelectionChanged.InvokeAsync(

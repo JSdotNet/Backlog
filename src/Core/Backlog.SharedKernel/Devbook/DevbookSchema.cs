@@ -3,20 +3,10 @@ namespace Backlog.SharedKernel.Devbook;
 /// <summary>
 /// The devbook metadata contract the product reads and writes against — contract
 /// 19 of the <c>devbook</c> plugin's <c>devbook-chapter-metadata.md</c>,
-/// <c>devbook-domain.md</c> and <c>devbook-annotations.md</c>.
-///
-/// <para>One place for the facts every reader and writer has to agree on: which
-/// folders define a <c>type</c> vocabulary and what it is, which folders rest at
-/// <c>active</c> by leaving <c>status</c> out, which fields are decision and review
-/// <em>state</em> rather than chapter content, and which keys belong to an
-/// extension rather than to the schema. The folders' own classes —
-/// <c>DevbookStatus</c>, <c>DevbookTypeMarkers</c> — draw from here
-/// rather than keeping copies, and <c>DevbookRuleTextContractTests</c> pins every
-/// list against the rule text itself, so a contract bump that changes a word fails
-/// a test instead of quietly disagreeing with CI.</para>
-///
-/// <para>Nothing here writes a file. It answers questions; the writers ask them
-/// before they write.</para>
+/// <c>devbook-domain.md</c> and <c>devbook-annotations.md</c>: the <c>type</c>
+/// vocabularies, the folders that rest at <c>active</c>, the state fields, and the
+/// extension keys. <c>DevbookRuleTextContractTests</c> pins each list against the rule
+/// text, so a contract bump fails a test. Nothing here writes a file.
 /// </summary>
 public static class DevbookSchema
 {
@@ -169,15 +159,10 @@ public static class DevbookSchema
 
     /// <summary>
     /// Whether <paramref name="value"/> is a <c>type</c> this folder allows at this
-    /// level.
-    ///
-    /// <para>At file level in <c>domain/</c> the set is open by exactly one value:
-    /// a page the convention does not name is a file like any other, and its
-    /// <c>type</c> is its own filename. So the filename is passed in, and a
-    /// <c>regulatory-annex.md</c> stating <c>type: regulatory-annex</c> is known
-    /// while one stating <c>type: aggregate</c> is not. A split file carries the
-    /// type of the file it came from (<c>domain.order.md</c> is <c>domain</c>),
-    /// which the closed set already covers.</para>
+    /// level. At file level in <c>domain/</c> a page the convention does not name may
+    /// state its own filename as its type, so <c>regulatory-annex.md</c> with
+    /// <c>type: regulatory-annex</c> is known; a split file (<c>domain.order.md</c>)
+    /// carries its parent's type.
     /// </summary>
     public static bool IsKnownType(DevbookFolder folder, DevbookMetadataLevel level, string? value, string? fileName = null)
     {

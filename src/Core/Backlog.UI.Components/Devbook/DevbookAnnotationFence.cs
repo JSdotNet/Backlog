@@ -1,22 +1,10 @@
 namespace Backlog.UI.Components.Devbook;
 
 /// <summary>
-/// One <c>annotation</c> fence: a review note the repository keeps in the chapter
-/// itself, beside the passage it is about, per the <c>devbook</c> plugin's
-/// <c>devbook-annotations.md</c>.
-///
-/// <para><b>Not the remark.</b> Local ADR 0011 made the person's own remark on a
-/// chapter block — <c>DevbookAnnotation</c>, kept in the app and replicated through
-/// the third container — a different thing from this fence, and the two are never
-/// merged. The fence is shared review state in a tracked file; the remark is
-/// private data outside it. This type only reads the fence.</para>
-///
-/// <para><b>Never written from C#.</b> <c>annotations.mjs</c> is the fence's only
-/// writer, by that rule's own terms, so there is no serialiser here.</para>
-///
-/// <para><b>Not chapter content.</b> A reader loading a chapter for context skips
-/// every fence; a view shows it as a note, or skips it deliberately.</para>
+/// One <c>annotation</c> fence: a review note the repository keeps in the chapter itself.
+/// Only read here: <c>annotations.mjs</c> is its only writer, so there is no serialiser.
 /// </summary>
+/// <remarks>Term: .devbook/domain/devbook/domain.md#review-note — not the remark (local ADR 0011).</remarks>
 public sealed record DevbookAnnotationFence
 {
     /// <summary>The fence language that marks a note.</summary>

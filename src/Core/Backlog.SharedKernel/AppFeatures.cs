@@ -2,20 +2,9 @@
 
 /// <summary>
 /// How far along a feature is, which is a different question from whether it is
-/// switched on: a half-built feature can be enabled by whoever wants to try it,
-/// and the point of saying so is that they know what they are looking at.
-/// <para>
-/// Three values rather than a lifecycle, because only three of them change what
-/// somebody sees. The scale is deliberately not <c>.domain</c>'s
-/// draft/proposed/active/deprecated: those describe how settled a written model
-/// is, and a chapter can sit at <c>draft</c> for a year while the feature it
-/// describes ships. What is wanted here is whether the thing on screen can be
-/// relied on. The two can be brought into line later by a script that writes
-/// this value from the matching <c>.domain</c> chapter — which is why the
-/// statuses are authored in one table rather than scattered across the screens
-/// that read them.
-/// </para>
+/// switched on: a half-built feature can be enabled by whoever wants to try it.
 /// </summary>
+/// <remarks>Rule: .devbook/arc42/08-crosscutting-concepts.md#feature-enablement</remarks>
 public enum AppFeatureStatus
 {
     /// <summary>Finished, and carries no flag. First so that it is the default:
@@ -33,17 +22,10 @@ public enum AppFeatureStatus
 }
 
 /// <summary>
-/// Which half of the settings screen a feature is listed under.
-/// <para>
-/// The split is the one the kernel already draws for feature <em>keys</em>, read
-/// back as product copy: a key that belongs to a bounded context is a
-/// <see cref="Domain"/> feature, and a key that belongs to no single context —
-/// the ones <see cref="AppFeatureKeys"/> exists for, plus the app chrome and the
-/// integrations every area reaches through — is <see cref="CrossCutting"/>.
-/// Thirteen switches in one undifferentiated grid gave a reader no way to tell
-/// "an area of the product" from "something the whole product uses", which are
-/// the two quite different things you might be turning off.
-/// </para>
+/// Which half of the settings screen a feature is listed under: a key that belongs to
+/// a bounded context is a <see cref="Domain"/> feature; one that belongs to no single
+/// context — <see cref="AppFeatureKeys"/>, the app chrome, the integrations — is
+/// <see cref="CrossCutting"/>.
 /// </summary>
 public enum AppFeatureGroup
 {
@@ -60,22 +42,11 @@ public enum AppFeatureGroup
 /// <summary>
 /// A switchable part of the app. Most features ship on and are opt-out; a
 /// feature that is not proven yet sets <paramref name="EnabledByDefault"/> to
-/// false so nobody meets it without asking for it.
-/// <para>
-/// <paramref name="Status"/> answers the neighbouring question — not whether the
-/// feature is on, but whether it is finished. The two are independent: a
-/// <see cref="AppFeatureStatus.Dev"/> feature that somebody has switched on is
-/// exactly the case the flag exists for, and it is why the badge follows the
-/// feature into the app rather than staying on the settings screen.
-/// </para>
-/// <para>
-/// <paramref name="Group"/> is presentation and nothing else: it decides which
-/// heading the switch is listed under and has no bearing on whether the feature
-/// is on. It sits on the record rather than in the screen because the catalog is
-/// already the one list, and a second list pairing keys with headings would be a
-/// second thing to keep in step.
-/// </para>
+/// false so nobody meets it without asking for it. <paramref name="Status"/> is whether
+/// it is finished, independent of whether it is on; <paramref name="Group"/> is the
+/// heading it is listed under and nothing else.
 /// </summary>
+/// <remarks>Rule: .devbook/arc42/08-crosscutting-concepts.md#feature-enablement</remarks>
 public sealed record AppFeatureDefinition(
     string Key,
     string Name,
@@ -98,16 +69,9 @@ public sealed class AppFeatureSettings
 }
 
 /// <summary>
-/// Whether a switchable part of the app is on, and how to switch it.
-/// <para>
-/// The port is in the shared kernel because every context asks the question and
-/// none of them owns the answer: a pane in Tasks and a panel in
-/// Devbook both gate on a feature, and neither may reach through the other
-/// or up into the Shell to find out. What a feature <em>is</em> — its display
-/// name, its description, whether it is on by default — is product copy and
-/// lives with the screen that renders it; the storage of the choice is file IO
-/// and lives in an adapter. This is only the question and the answer.
-/// </para>
+/// Whether a switchable part of the app is on, and how to switch it. In the kernel
+/// because every context asks and none owns the answer; what a feature <em>is</em>
+/// lives with the screen that renders it, and its storage in an adapter.
 /// </summary>
 public interface IAppFeatureSettings
 {
@@ -132,16 +96,9 @@ public interface IAppFeatureSettings
 }
 
 /// <summary>
-/// The feature keys that belong to no single context.
-/// <para>
-/// Every other key lives with whatever owns the feature — <c>TasksFeatures</c>
-/// in Work's abstractions, <c>DevbookFeatures</c> in
-/// Devbook's, <c>DevPcFeatures</c> in Dev PC Management's, and the Shell's own on
-/// the catalog it renders. This class is for the remainder: a key more than one
-/// context gates on, where putting it in either context's abstractions would
-/// make the other context reference it. The shared kernel is the one place all
-/// of them may already see, so it is where such a key costs nothing.
-/// </para>
+/// The feature keys more than one context gates on; every other key lives with the
+/// context that owns its feature. Here because a key in either context's abstractions
+/// would make the other context reference it.
 /// </summary>
 public static class AppFeatureKeys
 {
