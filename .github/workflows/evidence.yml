@@ -58,6 +58,12 @@ jobs:
       - name: Build
         run: dotnet build Backlog.WithoutAppHeads.slnf --no-restore --configuration Release
 
+      # SurfaceWindowPagesTests drives the pages circuit in headless Chromium and
+      # skips without it; the runner has no Playwright browser of its own.
+      - name: Install Playwright Chromium
+        shell: pwsh
+        run: ./tests/Backlog.HostComposition.UnitTests/bin/Release/net11.0/playwright.ps1 install chromium
+
       # A failing test is evidence, not a reason to publish nothing: the trace
       # flags it, and from testing level 2 the check fails the job after the push.
       # pwsh, not bash: Git Bash switches the backup privilege on for every process
