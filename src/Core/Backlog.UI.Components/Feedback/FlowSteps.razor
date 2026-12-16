@@ -10,22 +10,38 @@
     The status is always said in words beside the mark, and the current step
     carries aria-current. The nodes wrap: a flow of eleven steps in a narrow
     column reads as rows of nodes, still left to right.
+
+    A host that has more to say about a step passes OnToggle, and the step's face
+    becomes a button that says whether it is open and what it opens; the host draws
+    what opens, and gives its id through ControlsId. Without OnToggle nothing here
+    is a control.
 *@
 
 <ol class="@ClassValue" data-testid="@TestId" aria-label="@AriaLabel" @attributes="AdditionalAttributes">
-    @foreach (var step in Steps)
+    @foreach (var (index, step) in Steps.Index())
     {
         var tone = Slug(step.Tone);
 
-        <li class="flow-step flow-step--@tone"
+        <li class="@StepClass(tone)"
             data-testid="flow-step"
             data-tone="@tone"
             aria-current="@(step.Tone is FlowStepTone.Active ? "step" : null)">
-            <span class="flow-step__head">
-                <span class="flow-step__mark" aria-hidden="true">@Mark(step.Tone)</span>
-                <span class="flow-step__title">@step.Title</span>
-            </span>
-            <span class="flow-step__status">@step.Status@(string.IsNullOrWhiteSpace(step.Facts) ? string.Empty : $" · {step.Facts}")</span>
+            @if (OnToggle.HasDelegate)
+            {
+                <button type="button"
+                        class="flow-step__toggle"
+                        aria-expanded="@(OpenSteps?.Contains(index) is true ? "true" : "false")"
+                        aria-controls="@ControlsId?.Invoke(index)"
+                        data-testid="flow-step-toggle"
+                        @onclick="() => OnToggle.InvokeAsync(index)">
+                    @Face(step)
+                    <ChevronUpIcon Size="14" CssClass="flow-step__chevron" />
+                </button>
+            }
+            else
+            {
+                @Face(step)
+            }
             @if (step.Notes is { Count: > 0 } notes)
             {
                 <ul class="flow-step__notes">
@@ -52,6 +68,22 @@
     [Parameter]
     public string? AriaLabel { get; set; }
 
+    /// <summary>Raised with the index of the step pressed. Setting it is what makes every
+    /// step a button; which steps are open stays the host's, in
+    /// <see cref="OpenSteps"/>.</summary>
+    [Parameter]
+    public EventCallback<int> OnToggle { get; set; }
+
+    /// <summary>The indexes of the open steps. Read only with <see cref="OnToggle"/>.</summary>
+    [Parameter]
+    public IReadOnlySet<int>? OpenSteps { get; set; }
+
+    /// <summary>The id of the element a step opens, by the step's index. The element has to
+    /// be in the document while the step is closed too, or <c>aria-controls</c> names
+    /// nothing.</summary>
+    [Parameter]
+    public Func<int, string>? ControlsId { get; set; }
+
     [Parameter]
     public string? CssClass { get; set; }
 
@@ -62,6 +94,19 @@
     public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
     private string ClassValue => string.IsNullOrWhiteSpace(CssClass) ? "flow-steps" : $"flow-steps {CssClass}";
+
+    private string StepClass(string tone) =>
+        OnToggle.HasDelegate ? $"flow-step flow-step--{tone} flow-step--pressable" : $"flow-step flow-step--{tone}";
+
+    /// <summary>What a step says of itself, the same whether it can be pressed or not.</summary>
+    private static RenderFragment Face(FlowStep step) => __builder =>
+    {
+        <span class="flow-step__head">
+            <span class="flow-step__mark" aria-hidden="true">@Mark(step.Tone)</span>
+            <span class="flow-step__title">@step.Title</span>
+        </span>
+        <span class="flow-step__status">@step.Status@(string.IsNullOrWhiteSpace(step.Facts) ? string.Empty : $" · {step.Facts}")</span>
+    };
 
     private static string Slug(FlowStepTone tone) => tone switch
     {

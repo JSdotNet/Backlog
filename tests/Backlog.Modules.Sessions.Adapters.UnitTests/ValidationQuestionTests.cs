@@ -538,9 +538,11 @@ public sealed class ValidationQuestionTests : IDisposable
             "## Ready\n\n"
             + "Open items for the gate: AC 6 not demonstrated.\n\n"
             + "## Stages\n\n"
-            + "- **Scope** · done: Two defects, one change.\n"
-            + "- **Review** · done: No findings.\n"
-            + "- **Verify** · skipped: No runtime change.\n\n"
+            + "```run-stages\n"
+            + "Scope · done: Two defects, one change.\n"
+            + "Review · done: No findings.\n"
+            + "Verify · skipped: No runtime change.\n"
+            + "```\n\n"
             + "*No screenshots were reported: nothing on this run was verified on screen.*\n\n"
             + "## Handoff\n\n"
             + "Held at the gate.\n",
@@ -560,7 +562,7 @@ public sealed class ValidationQuestionTests : IDisposable
 
         var body = Assert.Single(_notifications.Published).Draft.BodyMarkdown!;
         Assert.StartsWith(
-            "## Stages\n\n- **Scope** · done: no evidence was reported.\n- **Review** · blocked: Waiting on the coordinator.\n\n"
+            "## Stages\n\n```run-stages\nScope · done: No evidence was reported.\nReview · blocked: Waiting on the coordinator.\n```\n\n"
             + "*No screenshots were reported: nothing on this run was verified on screen.*\n\n## Handoff\n",
             body,
             StringComparison.Ordinal);
@@ -666,9 +668,9 @@ public sealed class ValidationQuestionTests : IDisposable
         await surface.UpdateStageAsync(Worktree, run, FullGate, "in_progress", output: "Held at the gate.", cancellationToken: Cancellation);
 
         var body = Assert.Single(_notifications.Published).Draft.BodyMarkdown!;
-        var line = body.Split('\n').Single(part => part.StartsWith("- **Verify** · done: ", StringComparison.Ordinal));
+        var line = body.Split('\n').Single(part => part.StartsWith("Verify · done: ", StringComparison.Ordinal));
         Assert.EndsWith("€…", line, StringComparison.Ordinal);
-        Assert.InRange(Encoding.UTF8.GetByteCount(line), 500, 700);
+        Assert.InRange(Encoding.UTF8.GetByteCount(line), 500, 600);
         Assert.EndsWith("## Handoff\n\nHeld at the gate.\n", body, StringComparison.Ordinal);
     }
 
@@ -693,6 +695,88 @@ public sealed class ValidationQuestionTests : IDisposable
         // The Ready section is capped too, so the handoff still shows.
         Assert.Contains("## Handoff\n\n€€€", body, StringComparison.Ordinal);
         Assert.Contains("truncated", body.Split('\n')[^1], StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task With_no_reported_stage_the_stages_section_holds_no_fence()
+    {
+        var surface = Surface();
+        var run = await Start(surface, stages: FullStages);
+
+        await surface.UpdateStageAsync(Worktree, run, FullGate, "in_progress", output: "Held at the gate.", cancellationToken: Cancellation);
+
+        Assert.Equal(
+            "## Stages\n\n*No screenshots were reported: nothing on this run was verified on screen.*\n\n## Handoff\n\nHeld at the gate.\n",
+            Assert.Single(_notifications.Published).Draft.BodyMarkdown);
+    }
+
+    /// <summary>The stages reach the bound only behind long review links. Every length of the link
+    /// in a run of one stage line's length moves the cut through a whole line, its line break and
+    /// the fence's own two lines.</summary>
+    [Fact]
+    public async Task A_body_cut_among_the_stages_closes_their_fence_after_a_whole_line_and_stays_within_the_bound()
+    {
+        const int bound = 32 * 1024;
+        const string line = "Scope · done: 0123456789";
+        var kept = new HashSet<int>();
+
+        for (var length = bound - 270; length < bound - 150; length++)
+        {
+            var surface = Surface();
+            // A worktree per length: a second run in one worktree answers with the run already there.
+            var worktree = $@"D:\n\{length}";
+            var run = (await surface.StartRunAsync(worktree, "flow-code", "Raise notifications", ["Scope", "Scope", "Scope", "Personal Validation"], cancellationToken: Cancellation).OkAsync()).RunId;
+            for (var stage = 0; stage < 3; stage++)
+            {
+                await surface.UpdateStageAsync(worktree, run, stage, "done", output: "0123456789", cancellationToken: Cancellation);
+            }
+
+            await surface.UpdateStageAsync(
+                worktree, run, 3, "in_progress",
+                output: new string('h', 500),
+                links: [new("Report", "https://ci.example.com/run/7", new string('d', length))],
+                cancellationToken: Cancellation);
+
+            var body = _notifications.Published[^1].Draft.BodyMarkdown!;
+            Assert.InRange(Encoding.UTF8.GetByteCount(body), 1, bound);
+
+            var lines = body.Split('\n');
+            Assert.StartsWith("*This was truncated", lines[^1], StringComparison.Ordinal);
+
+            // Whatever was cut, the line that says so is prose and every stage line left is whole.
+            var blocks = MarkdownPreview.ParseDocument(body);
+            Assert.IsType<MdParagraph>(blocks[^1]);
+            var fences = blocks.OfType<MdCode>().ToList();
+            Assert.True(fences.Count <= 1);
+            foreach (var fence in fences)
+            {
+                Assert.Equal("run-stages", fence.Language);
+                Assert.All(fence.Text.Split('\n'), stage => Assert.Equal(line, stage));
+            }
+
+            kept.Add(fences.Count == 0 ? 0 : fences[0].Text.Split('\n').Length);
+        }
+
+        // The sweep did reach the cut before, between and after the lines.
+        Assert.Equal([0, 1, 2, 3], kept.Order());
+    }
+
+    [Theory]
+    [InlineData("```", "Stage")]
+    [InlineData("~~~ Verify", "Verify")]
+    [InlineData("```run-stages", "run-stages")]
+    public async Task A_stage_name_that_starts_like_a_code_fence_loses_those_marks(string name, string written)
+    {
+        var surface = Surface();
+        var run = await Start(surface, stages: [name, "Personal Validation"]);
+        await surface.UpdateStageAsync(Worktree, run, 0, "done", output: "Fine.", cancellationToken: Cancellation);
+
+        await surface.UpdateStageAsync(Worktree, run, 1, "in_progress", output: "Held at the gate.", cancellationToken: Cancellation);
+
+        Assert.StartsWith(
+            $"## Stages\n\n```run-stages\n{written} · done: Fine.\n```\n\n",
+            Assert.Single(_notifications.Published).Draft.BodyMarkdown,
+            StringComparison.Ordinal);
     }
 
     [Fact]

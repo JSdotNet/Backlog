@@ -10140,12 +10140,13 @@ button.tag-chip__label {
 
 .flow-steps {
     --flow-steps-gap: var(--spacing-md);
+    --flow-steps-min: 10rem;
 
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--flow-steps-min), 100%), 1fr));
     align-items: start;
     gap: var(--spacing-sm) var(--flow-steps-gap);
     overflow: hidden;
@@ -10285,6 +10286,120 @@ button.tag-chip__label {
 
 .flow-step__note-detail {
     font-family: var(--font-family-mono);
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+/* A step the host lets a person press: the button fills the node, so the whole
+   node is the target, at the 44px accessibility.md#target-sizes-and-text asks
+   for. Open is said by the chevron's turn and the node's stronger edge, and by
+   aria-expanded; never by a colour alone. */
+.flow-step--pressable {
+    padding: 0;
+}
+
+.flow-step__toggle {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    gap: var(--spacing-2xs) var(--spacing-xs);
+    width: 100%;
+    min-height: 2.75rem;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: 0;
+    border-radius: var(--border-radius-sm);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--transition-fast);
+}
+
+.flow-step__toggle:hover {
+    background: color-mix(in srgb, var(--color-border) 35%, transparent);
+}
+
+/* Inside the node: the list clips whatever is drawn past its own edge. */
+.flow-step__toggle:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: -2px;
+}
+
+/* The name has the first line to itself, and the chevron sits beside the status:
+   in a narrow node it would otherwise take the width a stage's name needs. */
+.flow-step__toggle > .flow-step__head {
+    grid-column: 1 / -1;
+}
+
+.flow-step__chevron {
+    grid-area: 2 / 2;
+    align-self: center;
+    color: var(--color-text-secondary);
+    transform: rotate(180deg);
+    transition: transform var(--transition-fast);
+}
+
+.flow-step__toggle[aria-expanded="true"] .flow-step__chevron {
+    transform: none;
+}
+
+.flow-step--pressable:has(> .flow-step__toggle[aria-expanded="true"]) {
+    box-shadow: inset 0 0 0 var(--border-width) var(--color-border-strong);
+}
+
+/* An open blocked step keeps its red edge. */
+.flow-step--blocked.flow-step--pressable:has(> .flow-step__toggle[aria-expanded="true"]) {
+    box-shadow: inset 0 0 0 var(--border-width) var(--color-error);
+}
+
+.flow-step--pressable > .flow-step__notes {
+    margin: 0 var(--spacing-sm) var(--spacing-xs);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .flow-step__toggle,
+    .flow-step__chevron {
+        transition: none;
+    }
+}
+
+/*
+   RunStages: a run's stages as pressable FlowSteps with what each reported under
+   the row. A block of a Markdown view, so it keeps the spacing-md the other blocks
+   leave under them. The nodes may be narrower than FlowSteps' own, so a phone's
+   card still fits two beside each other.
+*/
+.run-stages {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    margin: 0 0 var(--spacing-md);
+}
+
+.run-stages .flow-steps {
+    --flow-steps-min: 8rem;
+}
+
+.run-stages__report {
+    min-width: 0;
+    padding-left: var(--spacing-sm);
+    border-left: var(--border-width-2) solid var(--color-border-strong);
+    font-size: var(--font-size-sm);
+}
+
+.run-stages__report[hidden] {
+    display: none;
+}
+
+.run-stages__name {
+    margin: 0;
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-primary);
+}
+
+.run-stages__output {
+    margin: 0;
     color: var(--color-text-secondary);
     overflow-wrap: anywhere;
 }
