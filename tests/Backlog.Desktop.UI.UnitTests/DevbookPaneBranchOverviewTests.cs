@@ -519,7 +519,7 @@ public sealed class DevbookPaneBranchOverviewTests
     /// <summary>The folder source as the chapter menu sees it, every listing held
     /// until <paramref name="release"/> completes, so the menu lands when the test
     /// says. Registered for the menu alone; the pane reads the source it wraps.</summary>
-    // Differs from the harness's DevbookFolderSource: wraps it and holds its listings.
+    // Differs from StubFolderSource: wraps the harness's real source and holds its listings.
     private sealed class ListingHeldFolderSource(IDevbookFolderSource inner, Task release) : IDevbookFolderSource
     {
         public event Action? Changed
