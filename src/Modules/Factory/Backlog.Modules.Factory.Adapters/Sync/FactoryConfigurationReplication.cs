@@ -9,34 +9,30 @@ namespace Backlog.Modules.Factory.Adapters.Sync;
 
 /// <summary>
 /// The Factory's answer to the factory configuration exchange's port (local ADR 0081 §1, local
-/// ADR 0074 §2): the push reads the records whose versions changed here, without their drafts,
-/// and a pulled document is read by <see cref="FactoryConfigurationReplicaDocuments"/> and handed
-/// to <see cref="IFactoryConfigurationStore.Apply"/>, which takes it only when strictly later.
+/// ADR 0074 §2), which now carries the autonomy record alone. A repository's lanes live in its own
+/// <c>.devbook/factory.json</c> and change only through a pull request, so no configuration is
+/// listed for a push and an arriving one is skipped.
 /// <para>
-/// The autonomy record rides the same loop as kind <c>autonomy</c>, listed beside the
-/// configurations in one order by <c>UpdatedAt</c>, which the push watermark needs. A pulled one
-/// is merged under the autonomy store's lock by <see cref="AutonomyReplicas.Merge"/>: its settings
+/// The push lists the autonomy records changed here, in order of <c>UpdatedAt</c>, which the push
+/// watermark needs. A pulled one is read by <see cref="FactoryConfigurationReplicaDocuments"/> and
+/// merged under the autonomy store's lock by <see cref="AutonomyReplicas.Merge"/>: its settings
 /// when later, its level only when lower and set later, never raised. Nothing here reaches
 /// <see cref="IAutonomyLevelChanges"/>.
 /// </para>
 /// </summary>
 public sealed partial class FactoryConfigurationReplication : IFactoryConfigurationReplication
 {
-    private readonly IFactoryConfigurationStore _store;
     private readonly IFactoryAutonomyStore _autonomy;
     private readonly TimeProvider _time;
     private readonly ILogger _log;
 
     public FactoryConfigurationReplication(
-        IFactoryConfigurationStore store,
         IFactoryAutonomyStore autonomy,
         TimeProvider? time = null,
         ILogger<FactoryConfigurationReplication>? log = null)
     {
-        ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(autonomy);
 
-        _store = store;
         _autonomy = autonomy;
         _time = time ?? TimeProvider.System;
         _log = log ?? NullLogger<FactoryConfigurationReplication>.Instance;
@@ -45,8 +41,8 @@ public sealed partial class FactoryConfigurationReplication : IFactoryConfigurat
     /// <inheritdoc />
     public IReadOnlyList<FactoryConfigurationChange> ListChangedSince(DateTimeOffset watermark) =>
     [
-        .. _store.ListChangedSince(watermark).Select(FactoryConfigurationReplicaDocuments.ToChange)
-            .Concat(_autonomy.ListChangedSince(watermark).Select(FactoryConfigurationReplicaDocuments.ToChange))
+        .. _autonomy.ListChangedSince(watermark)
+            .Select(FactoryConfigurationReplicaDocuments.ToChange)
             .OrderBy(change => change.UpdatedAt),
     ];
 
@@ -55,17 +51,7 @@ public sealed partial class FactoryConfigurationReplication : IFactoryConfigurat
     {
         ArgumentNullException.ThrowIfNull(change);
 
-        if (change.Configuration?.Kind == FactoryConfigurationIds.AutonomyKind) return OfferAutonomy(change);
-
-        if (FactoryConfigurationReplicaDocuments.ToRecord(change) is not { } arriving)
-        {
-            LogConfigurationSkipped(_log, change.Id);
-            return false;
-        }
-
-        // The store decides against its own copy, under the lock it writes under, so a save
-        // made here while a page is merged is never overwritten by an older copy.
-        return _store.Apply(arriving);
+        return OfferAutonomy(change);
     }
 
     private bool OfferAutonomy(FactoryConfigurationChange change)
@@ -92,15 +78,14 @@ public sealed partial class FactoryConfigurationReplication : IFactoryConfigurat
 
     /// <summary>
     /// The least stamp a lower taken from an older record may carry: now, or one tick past the
-    /// latest stamp of any record this device holds, of either kind, whichever is later. The
-    /// push watermark covers both kinds' configurations and stands no further than the latest
-    /// stamp the push ever listed, so a record stamped past them all is listed again.
+    /// latest stamp of any autonomy record this device holds, for any repository, whichever is
+    /// later. The push watermark covers every repository's record and stands no further than the
+    /// latest stamp the push ever listed, so a record stamped past them all is listed again.
     /// </summary>
     private DateTimeOffset StampFloor()
     {
         var now = _time.GetUtcNow();
-        var latest = _store.ListChangedSince(DateTimeOffset.MinValue).Select(record => record.UpdatedAt)
-            .Concat(_autonomy.ListChangedSince(DateTimeOffset.MinValue).Select(record => record.UpdatedAt))
+        var latest = _autonomy.ListChangedSince(DateTimeOffset.MinValue).Select(record => record.UpdatedAt)
             .DefaultIfEmpty(DateTimeOffset.MinValue)
             .Max();
 

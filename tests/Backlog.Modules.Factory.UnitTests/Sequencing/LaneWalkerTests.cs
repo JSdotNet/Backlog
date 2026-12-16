@@ -5,9 +5,11 @@ namespace Backlog.Modules.Factory.UnitTests.Sequencing;
 
 /// <summary>
 /// The walk of devbook's engine contract (<b>The Sequencer</b>) over a pinned configuration: the
-/// shared start, the lane Scope's kind picks, a step's <c>when</c>, <c>together</c>, the budget
-/// that sends a spent loop to the next gate, the gates a condition passes over — recorded with
-/// why — and a gate's outcome held to the answer it was given.
+/// shared start, the lane Scope's kind picks, a step's <c>when</c>, the pairs a
+/// <c>withPrevious</c> opens, the budget a hand-back spends and the first outcome a spent one
+/// takes, the steps and gates passed over — recorded with why — and a gate's outcome held to the
+/// answer it was given. <see cref="FactoryWalkVectorTests"/> holds the same walk to devbook's own
+/// vectors; these cover what the vectors leave out.
 /// </summary>
 public sealed class LaneWalkerTests
 {
@@ -96,14 +98,16 @@ public sealed class LaneWalkerTests
     {
         var (run, _) = Scoped(SequencerFixtures.EveryField, "feature", target: "plan/factory");
 
-        var skipped = Assert.Single(run.Skipped);
-        Assert.Equal("spec-approval", skipped.Step);
+        // spec-approval's approve edge leads to plan, whose when skips it for a feature: both
+        // are listed, the gate with its condition and the step with its when.
+        Assert.Equal(["spec-approval", "plan"], run.Skipped.Select(passed => passed.Step));
+        var skipped = run.Skipped[0];
         Assert.Equal("approval", skipped.Gate);
-        Assert.Equal("target: default-branch", skipped.Condition);
+        Assert.Equal("""{"step":"spec-approval","gate":"approval","condition":{"target":"default-branch"}}""", skipped.ToAnswer().ToJsonString());
         Assert.Contains("plan/factory", skipped.Reason, StringComparison.Ordinal);
         Assert.Contains("main", skipped.Reason, StringComparison.Ordinal);
+        Assert.Equal("""{"step":"plan","when":{"kinds":["create"]}}""", run.Skipped[1].ToAnswer().ToJsonString());
 
-        // spec-approval's approve edge leads to plan, whose when skips it for a feature.
         Assert.Equal("implement", run.Current);
     }
 
@@ -128,25 +132,27 @@ public sealed class LaneWalkerTests
     }
 
     [Fact]
-    public void Together_hands_implement_and_review_out_as_one_step_and_waits_for_reviews_outcome()
+    public void Sliced_hands_implement_and_review_out_as_one_pair_until_an_edge_leaves_both()
     {
         var (run, configuration) = Scoped(SequencerFixtures.EveryField, "feature");
 
         var described = LaneWalker.Describe(run, configuration);
         var together = Assert.IsType<JsonArray>(described["together"]);
+        Assert.Equal("sliced", described["mode"]!.GetValue<string>());
         Assert.Equal(["implement", "review"], together.Select(step => step!["step"]!.GetValue<string>()));
         Assert.Equal("csharp-coding:coding", together[0]!["fields"]!["agent"]!.GetValue<string>());
         Assert.Equal(3, together[1]!["budgetLeft"]!.GetValue<int>());
 
         LaneWalker.Complete(run, configuration, "implement", "built", null, Facts(run), Now);
-        Assert.Equal("review", run.Current);
+        Assert.Equal(new SequencerPair("implement", "review", "sliced"), run.At);
 
         LaneWalker.Complete(run, configuration, "review", "clean", null, Facts(run), Now);
+        Assert.Null(run.At);
         Assert.Equal("build-test", run.Current);
     }
 
     [Fact]
-    public void A_spent_review_budget_sends_the_run_to_the_next_gate_not_round_again()
+    public void A_spent_review_budget_goes_on_by_reviews_first_outcome_not_round_again()
     {
         var (run, configuration) = Scoped(SequencerFixtures.DefaultLanes, "feature");
 
@@ -154,36 +160,117 @@ public sealed class LaneWalkerTests
         {
             LaneWalker.Complete(run, configuration, "implement", "built", null, Facts(run), Now);
             LaneWalker.Complete(run, configuration, "review", "blockers", null, Facts(run), Now);
-            if (round < 3) Assert.Equal("implement", run.Current);
+            Assert.Equal("implement", run.Current);
         }
 
-        Assert.Equal("personal-validation", run.Current);
+        LaneWalker.Complete(run, configuration, "implement", "built", null, Facts(run), Now);
+        LaneWalker.Complete(run, configuration, "review", "blockers", null, Facts(run), Now);
+
+        // The fourth hand-back finds the budget spent: it goes on as clean would, the open
+        // items carried in the runner's brief.
+        Assert.Equal("build-test", run.Current);
         Assert.Equal("blockers", run.PhaseOutcomes["phase-review"]);
     }
 
     [Fact]
-    public void A_spent_review_budget_finds_the_gate_through_steps_already_passed()
+    public void The_ready_checks_missing_spends_its_budget_and_once_spent_goes_on_by_ready()
     {
-        // Ready sent the run back once, so build-test and the rest were passed already.
         var (run, configuration) = Walk(SequencerFixtures.DefaultLanes, "feature", until: "ready");
-        LaneWalker.Complete(run, configuration, "ready", "missing", null, Facts(run), Now);
 
         for (var round = 1; round <= 2; round++)
         {
-            LaneWalker.Complete(run, configuration, "implement", "built", null, Facts(run), Now);
-            LaneWalker.Complete(run, configuration, "review", "blockers", null, Facts(run), Now);
+            LaneWalker.Complete(run, configuration, "ready", "missing", null, Facts(run), Now);
+            Assert.Equal("implement", run.Current);
+            Assert.Equal(round, run.Spent["ready"]);
+            (run, configuration) = WalkOn(run, configuration, until: "ready");
         }
+
+        LaneWalker.Complete(run, configuration, "ready", "missing", null, Facts(run), Now);
 
         Assert.Equal("personal-validation", run.Current);
     }
 
     [Fact]
-    public void Under_together_review_cannot_report_before_implement()
+    public void Inside_a_pair_either_step_reports()
     {
         var (run, configuration) = Scoped(SequencerFixtures.EveryField, "feature");
 
-        Assert.Equal("sequencer.wrong_step", Assert.Throws<SequencerRefusal>(() =>
-            LaneWalker.Complete(run, configuration, "review", "clean", null, Facts(run), Now)).Code);
+        LaneWalker.Complete(run, configuration, "review", "clean", null, Facts(run), Now);
+
+        Assert.Equal("build-test", run.Current);
+    }
+
+    [Fact]
+    public void A_pair_whose_other_step_its_kind_skips_runs_alone()
+    {
+        // Verify together with Build & Test, Verify skipped for every kind but create: Build &
+        // Test runs alone, and Verify's skip is listed.
+        var parsed = LaneWalker.Parse(SequencerFixtures.DefaultLanes);
+        var verify = parsed["lanes"]!["feature"]!["steps"]!["verify"]!.AsObject();
+        verify["withPrevious"] = "together";
+        verify["when"] = new JsonObject { ["kinds"] = new JsonArray("create") };
+        verify["next"] = new JsonObject { ["passed"] = "spec-check", ["failed"] = "spec-check", ["skipped"] = "spec-check" };
+        var (run, configuration) = Walk(parsed.ToJsonString(), "feature", until: "build-test");
+
+        Assert.Null(run.At);
+        Assert.Equal("phase-build-test", LaneWalker.Describe(run, configuration)["phase"]!.GetValue<string>());
+
+        var skipped = LaneWalker.Complete(run, configuration, "build-test", "green", null, Facts(run), Now);
+
+        Assert.Equal("verify", Assert.Single(skipped).Step);
+        Assert.Equal("spec-check", run.Current);
+    }
+
+    [Fact]
+    public void Scope_escalating_ends_the_run_with_the_reason()
+    {
+        var run = SequencerFixtures.Run(SequencerFixtures.DefaultLanes);
+        var configuration = LaneWalker.Parse(SequencerFixtures.DefaultLanes);
+        LaneWalker.Complete(run, configuration, "update-base", "updated", null, Facts(run), Now);
+
+        LaneWalker.Complete(run, configuration, "scope", "escalate", null, Facts(run), Now);
+
+        Assert.True(run.Done);
+        Assert.Equal("""{"done":true,"reason":"escalate"}""", LaneWalker.Describe(run, configuration).ToJsonString());
+    }
+
+    [Fact]
+    public void The_flow_and_the_kind_pick_the_lane()
+    {
+        var run = SequencerFixtures.Run(SequencerFixtures.DefaultLanes);
+        run.Flow = "flow-spec";
+        var configuration = LaneWalker.Parse(SequencerFixtures.DefaultLanes);
+        LaneWalker.Complete(run, configuration, "update-base", "updated", null, Facts(run), Now);
+
+        Assert.Equal("sequencer.kind_unclaimed", Assert.Throws<SequencerRefusal>(() =>
+            LaneWalker.Complete(run, configuration, "scope", "scoped", "feature", Facts(run), Now)).Code);
+
+        LaneWalker.Complete(run, configuration, "scope", "scoped", "arc42", Facts(run), Now);
+        Assert.Equal("spec", run.Lane);
+    }
+
+    [Fact]
+    public void A_lanes_pairs_are_each_paired_step_with_the_one_step_before_it()
+    {
+        var pairs = JsonNode.Parse(File.ReadAllText(Path.Combine(RepositoryRoot.Root.FullName, "tests", "Fixtures", "factory-conformance", "valid-pairs.json")))!["configuration"]!["lanes"]!;
+
+        Assert.Equal(
+            [new SequencerPair("implement", "review", "sliced"), new SequencerPair("build-test", "verify", "together")],
+            LaneWalker.Pairs(pairs["feature"]!.AsObject()));
+        Assert.Equal([new SequencerPair("drafting", "check-review", "together")], LaneWalker.Pairs(pairs["spec"]!.AsObject()));
+        Assert.Empty(LaneWalker.Pairs(LaneWalker.Parse(SequencerFixtures.DefaultLanes)["lanes"]!["feature"]!.AsObject()));
+    }
+
+    [Fact]
+    public void A_step_is_before_another_when_first_reaches_it_without_passing_the_other()
+    {
+        var feature = LaneWalker.Parse(SequencerFixtures.DefaultLanes)["lanes"]!["feature"]!.AsObject();
+
+        Assert.True(LaneWalker.IsBefore(feature, "review", "implement"));
+        Assert.True(LaneWalker.IsBefore(feature, "review", "scope"));
+        Assert.False(LaneWalker.IsBefore(feature, "implement", "review"));
+        // Ready's missing edge into Implement never makes Ready before it.
+        Assert.False(LaneWalker.IsBefore(feature, "implement", "ready"));
     }
 
     [Fact]
@@ -274,7 +361,7 @@ public sealed class LaneWalkerTests
 
         var checks = Assert.Single(atChecks);
         Assert.Equal("pr-checks", checks.Step);
-        Assert.Equal("target: main, release/*", checks.Condition);
+        Assert.Equal("""{"target":"main, release/*","paths":["src/payments/**"]}""", checks.Condition!.ToJsonString());
         Assert.Equal(["pr-ready"], run.Informed);
         Assert.Equal("report-back", run.Current);
         Assert.Equal(["personal-validation", "pr-checks"], run.Skipped.Select(gate => gate.Step));
@@ -292,7 +379,8 @@ public sealed class LaneWalkerTests
         var skipped = LaneWalker.Complete(run, configuration, "create-pr", "opened", null, Facts(run, "src/Other/Thing.cs"), Now);
 
         var checks = Assert.Single(skipped);
-        Assert.Equal("paths: src/payments/**", checks.Condition);
+        Assert.Equal("pr-checks", checks.Gate);
+        Assert.Contains("none of these paths", checks.Reason, StringComparison.Ordinal);
         Assert.Equal("report-back", run.Current);
     }
 
@@ -301,6 +389,13 @@ public sealed class LaneWalkerTests
     private static (SequencerRun Run, JsonObject Configuration) Walk(string configuration, string kind, string until)
     {
         var (run, parsed) = Scoped(configuration, kind);
+        return WalkOn(run, parsed, until);
+    }
+
+    /// <summary>The run walked on by clean outcomes from where it stands to
+    /// <paramref name="until"/>.</summary>
+    private static (SequencerRun Run, JsonObject Configuration) WalkOn(SequencerRun run, JsonObject parsed, string until)
+    {
         var clean = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["plan"] = "planned", ["implement"] = "built", ["review"] = "clean", ["build-test"] = "green",

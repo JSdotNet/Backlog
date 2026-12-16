@@ -2,7 +2,7 @@ namespace Backlog.Modules.Factory.Abstractions;
 
 /// <summary>
 /// One refusal devbook's factory contract
-/// (<c>JSdotNet/devbook:plugins/delivery-backlog/resources/factory-contract.md</c>) gives a
+/// (<c>JSdotNet/devbook:plugins/delivery/resources/factory-contract.md</c>) gives a
 /// configuration: its <see cref="Code"/>, one of <see cref="FactoryRefusalCodes"/>, and where
 /// it applies — a lane and step, a lane, or the configuration as a whole.
 /// </summary>
@@ -52,9 +52,17 @@ public static class FactoryRefusalCodes
     /// <c>target: "default-branch"</c>.</summary>
     public const string PersonalValidationCondition = "personal-validation-condition";
 
-    /// <summary>Implement and Review <c>together</c> that do not edge straight to each
-    /// other.</summary>
-    public const string GateInsideTogether = "gate-inside-together";
+    /// <summary>A step set <c>together</c> or <c>sliced</c> that is the lane's <c>first</c>, is
+    /// entered from any step before it but one phase step, follows a paired step, or under
+    /// <c>sliced</c> sends <c>next-slice</c> anywhere but that step.</summary>
+    public const string PairBroken = "pair-broken";
+
+    /// <summary><c>sliced</c> on a step whose previous step is not <c>phase-implement</c>.</summary>
+    public const string SlicedWithoutSlices = "sliced-without-slices";
+
+    /// <summary>A paired step whose hand-back outcome leads to a step before it, with no
+    /// <c>budget</c> on that step.</summary>
+    public const string HandBackUnbudgeted = "hand-back-unbudgeted";
 
     /// <summary>A cycle with no <c>budget</c> on any of its steps.</summary>
     public const string UnboundedCycle = "unbounded-cycle";
@@ -87,7 +95,7 @@ public static class FactoryRefusalCodes
     [
         Shape, UnknownBlock, PromptText, MissingRequiredBlock, KindUnclaimed, KindClaimedTwice,
         PersonalValidationBypassed, SharedStart, UnknownCondition, PersonalValidationCondition,
-        GateInsideTogether, UnboundedCycle, UnknownOutcome, UnknownField, PersonalValidationField,
+        PairBroken, SlicedWithoutSlices, HandBackUnbudgeted, UnboundedCycle, UnknownOutcome, UnknownField, PersonalValidationField,
         FactGateTimeout, PrChecksBeforeValidation, UnknownStep, MissingEdge,
     ];
 }

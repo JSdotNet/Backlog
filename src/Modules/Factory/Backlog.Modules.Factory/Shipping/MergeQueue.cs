@@ -105,9 +105,10 @@ public sealed class MergeQueue(
     {
         if (watches.Find(run.RunId) is not { IsWatching: true, Pending: null } watch) return;
 
-        // The switch is read at each look, as the level is: turning auto-merge off at Factory
-        // stops the next merge the way lowering the level does.
-        if (!AutonomyLevels.QueueMerges(EffectiveLevel(run), autonomy.Get(run.RepositoryAlias).AutoMerge)) return;
+        // The level is read at each look, so lowering it stops the next merge; auto-merge, the
+        // merges a day and the spot check are the run's pinned file's.
+        var policy = run.WithPinnedPolicy(autonomy.Get(run.RepositoryAlias));
+        if (!AutonomyLevels.QueueMerges(EffectiveLevel(run), policy.AutoMerge)) return;
         if (store.Find(run.Repository) is not null) return;
         if (merges.Any(merge => merge.RunId == run.RunId)) return;
         if ((run.TargetBranch ?? run.DefaultBranch) is not { Length: > 0 } target) return;
@@ -118,7 +119,7 @@ public sealed class MergeQueue(
         // the target read green, or its watch ended.
         if (merges.Any(merge => !merge.WatchEnded && merge.TargetGreenAt is null && SameTarget(merge, run.Repository, target))) return;
 
-        var limit = autonomy.Get(run.RepositoryAlias).Limits.MergesPerDay;
+        var limit = policy.Limits.MergesPerDay;
         var today = Day(now);
         if (merges.Count(merge => SameRepository(merge.Repository, run.Repository) && Day(merge.MergedAt) == today) >= limit) return;
 
@@ -140,7 +141,7 @@ public sealed class MergeQueue(
 
         _refused.Remove(run.RunId);
 
-        var share = autonomy.Get(run.RepositoryAlias).Switches.SpotCheckShare;
+        var share = policy.Switches.SpotCheckShare;
         var merge = new QueuedMerge
         {
             RunId = run.RunId,

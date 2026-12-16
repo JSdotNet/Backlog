@@ -6,8 +6,9 @@ namespace Backlog.Modules.Factory.Adapters.GitHub;
 
 /// <summary>
 /// The facts a raise depends on (local ADR 0081 §3), read from the repository's default branch
-/// on GitHub in one call: the ceiling <c>.devbook/config.json</c> commits there, whether the
-/// branch requires pull request checks, and whether it is protected. The ceiling is read from
+/// on GitHub in one call — the same call that reads <c>.devbook/factory.json</c> for the Factory
+/// map: the ceiling <c>.devbook/config.json</c> commits there, whether the branch requires pull
+/// request checks, and whether it is protected. The ceiling is read from
 /// the default branch rather than a clone, so a local edit never raises it. A repository the
 /// registry does not know, or a call GitHub refuses, reads every fact as unknown.
 /// </summary>
@@ -26,15 +27,16 @@ public sealed class GitHubAutonomyRepositoryFacts(
         GitHubDefaultBranchSafeguards safeguards;
         try
         {
-            safeguards = await _client.ReadAsync(repository, AutonomyLevels.ConfigPath, cancellationToken).ConfigureAwait(false);
+            safeguards = await _client.ReadAsync(repository, [AutonomyLevels.ConfigPath, FactoryConfigurationFile.Path], cancellationToken).ConfigureAwait(false);
         }
         catch (GitHubException)
         {
             return AutonomyRepositoryFacts.Unknown;
         }
 
+        var config = safeguards.Files.GetValueOrDefault(AutonomyLevels.ConfigPath);
         return new AutonomyRepositoryFacts(
-            safeguards.FileRead ? AutonomyLevels.ReadCeiling(safeguards.FileText) : null,
+            config is { Read: true } ? AutonomyLevels.ReadCeiling(config.Text) : null,
             safeguards.RequiresStatusChecks,
             safeguards.Protected);
     }

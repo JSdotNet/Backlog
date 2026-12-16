@@ -37,6 +37,23 @@ public sealed class RepositoriesModuleRegistrationTests
     }
 
     [Fact]
+    public async Task A_host_with_no_adapters_refuses_every_proposal_and_writes_nothing()
+    {
+        using var provider = new ServiceCollection()
+            .AddRepositoriesModule()
+            .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+
+        var proposals = provider.GetRequiredService<IPullRequestProposals>();
+        var opened = await proposals.OpenAsync(
+            new FileChangeProposal("JSdotNet/Backlog", "factory/backlog", ".devbook/factory.json", "{}", "Propose", "Factory", "Body"),
+            TestContext.Current.CancellationToken);
+        var committed = await proposals.CommitAsync("JSdotNet/Backlog", "factory/backlog", ".devbook/factory.json", "{}", "Edit", TestContext.Current.CancellationToken);
+
+        Assert.Equal(PullRequestErrors.RefusedCode, Assert.IsType<Failure>(opened.Value).Error.Code);
+        Assert.Equal(PullRequestErrors.RefusedCode, Assert.IsType<Failure>(committed.Value).Error.Code);
+    }
+
+    [Fact]
     public async Task The_adapters_a_host_registers_answer_the_contract()
     {
         var github = new CountingPullRequestSource().Holds(Pull(1));

@@ -27,13 +27,18 @@ public interface IDeliveryRunSequencer
     /// <param name="worktree">The worktree the run works in.</param>
     /// <param name="runId">The run <c>start_run</c> recorded.</param>
     /// <param name="repository">The repository as <c>owner/name</c>, where the caller sent one.</param>
-    /// <param name="configuration">The configuration <c>get_configuration</c> answered.</param>
+    /// <param name="skillId">The flow's skill id, which names the flow the run follows.</param>
+    /// <param name="configuration">The <c>configuration</c> <c>get_configuration</c> answered.</param>
+    /// <param name="version">The <c>version</c> <c>get_configuration</c> answered — the commit
+    /// the run is pinned at — or null for the tip the sequencer reads now.</param>
     /// <param name="entryId">The Backlog entry the run works, or null.</param>
     Task<DeliveryRunSequenced?> StartAsync(
         string worktree,
         string runId,
         string? repository,
+        string skillId,
         string configuration,
+        string? version,
         Guid? entryId,
         CancellationToken cancellationToken = default);
 }

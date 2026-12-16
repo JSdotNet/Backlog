@@ -13,7 +13,7 @@ namespace Backlog.Modules.Factory.Checking;
 /// <c>properties</c>, <c>additionalProperties</c>, <c>allOf</c>, <c>anyOf</c>, <c>oneOf</c>,
 /// <c>not</c>, <c>if</c>/<c>then</c>/<c>else</c>), so a devbook release that changes the
 /// schema is a new file here and no new code. It agrees with devbook's own reference checker,
-/// <c>plugins/delivery-backlog/dev/conformance.test.mjs</c>, keyword for keyword.
+/// <c>plugins/delivery/tools/factory/check.mjs</c>, keyword for keyword.
 /// </summary>
 internal static class FactoryShape
 {

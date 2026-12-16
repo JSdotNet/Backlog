@@ -1,4 +1,6 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Factory.Sequencing;
 using Microsoft.Extensions.Time.Testing;
 
@@ -47,10 +49,10 @@ public sealed class FactoryGatesTests
     /// <summary>Starts a defect run and stands it at the bug lane's <c>dependencies</c> gate.</summary>
     private async Task AtDependenciesAsync()
     {
-        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, Alias, Entry, Cancellation);
+        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, null, Entry, Cancellation);
         await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
         var answer = await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "defect", Cancellation);
-        Assert.Equal("dependencies", answer["gate"]!["step"]!.GetValue<string>());
+        Assert.Equal("dependencies", answer["gate"]!["id"]!.GetValue<string>());
     }
 
     private Task<JsonObject> WaitAsync(string gate = "dependencies") => _sequencing.WaitGateAsync("run-1", gate, Cancellation);
@@ -201,10 +203,14 @@ public sealed class FactoryGatesTests
     [Fact]
     public async Task A_fact_gate_without_a_timeout_holds_and_never_parks()
     {
+        // The checker refuses such a file, so no run starts on one; a run pinned on its text before
+        // the rule held still walks it, and the gate holds rather than parks.
+        await AtDependenciesAsync();
         var configuration = JsonNode.Parse(SequencerFixtures.EveryField)!.AsObject();
         configuration["lanes"]!["bug"]!["steps"]!["dependencies"]!["gate"]!.AsObject().Remove("timeout");
-        _configurations.Hold(Alias, configuration.ToJsonString());
-        await AtDependenciesAsync();
+        var pinned = JsonSerializer.SerializeToNode(_runs.Find("run-1"))!.AsObject();
+        pinned["Configuration"] = configuration.ToJsonString();
+        _runs.Save(pinned.Deserialize<SequencerRun>()!);
 
         _time.Advance(TimeSpan.FromDays(365));
 
@@ -300,10 +306,10 @@ public sealed class FactoryGatesTests
         };
         _configurations.Hold(Alias, configuration.ToJsonString());
 
-        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, Alias, Entry, Cancellation);
+        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, null, Entry, Cancellation);
         await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
         var answer = await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "feature", Cancellation);
-        Assert.Equal("spec-approval", answer["gate"]!["step"]!.GetValue<string>());
+        Assert.Equal("spec-approval", answer["gate"]!["id"]!.GetValue<string>());
     }
     // ------------------------------------------------------------------ approval through wait_gate
 
@@ -312,11 +318,11 @@ public sealed class FactoryGatesTests
     private async Task AtSpecApprovalAsync()
     {
         _workspace.Branches = new RunBranches("main", "main");
-        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, Alias, Entry, Cancellation);
+        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, null, Entry, Cancellation);
         await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
         _time.Advance(TimeSpan.FromMinutes(1));
         var answer = await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "feature", Cancellation);
-        Assert.Equal("spec-approval", answer["gate"]!["step"]!.GetValue<string>());
+        Assert.Equal("spec-approval", answer["gate"]!["id"]!.GetValue<string>());
         Assert.Equal("approval", answer["gate"]!["kind"]!.GetValue<string>());
     }
 

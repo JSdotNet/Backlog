@@ -6,10 +6,12 @@
     The Factory tab (local ADR 0081 §2): the Factory map of the repository the window's scope
     has selected — the shared start, the Which lane? decision and its branches, each lane's
     steps and gates with a plus between two steps — or the same lanes as a Grid, and beside
-    either the panel for what is selected. Every edit saves at once through
-    IFactoryConfigurations: a discrete one immediately, typing 750 ms after the last key or on
-    leaving the field. A valid configuration becomes the next version; one the contract refuses
-    stays a draft, the validity chip counts its problems, and runs keep the live version.
+    either the panel for what is selected. The lanes are the repository's committed
+    .devbook/factory.json, read through IFactoryConfigurations from its clone or its default
+    branch — devbook's default lanes when it commits none — and the header says which and at
+    what commit. Every edit saves at once: a discrete one immediately, typing 750 ms after the
+    last key or on leaving the field. One the contract refuses stays a draft on this device, the
+    validity chip counts its problems, and runs keep the committed file.
 *@
 <div class="factory-pane" data-testid="factory-pane">
     @if (_alias is null)
@@ -24,16 +26,22 @@
                     Description="This window has no factory store to read the lanes from."
                     TestId="factory-unavailable" />
     }
-    else if (_record is null)
+    else if (_read is null)
     {
-        @* The record is still being opened (on a first open, seeded and written), so there is
-           nothing to draw yet and nothing to call unreadable either. *@
+        @* The file is still being read, so there is nothing to draw yet and nothing to call
+           unreadable either. *@
         <Spinner Label="Loading the Factory map" TestId="factory-loading" />
+    }
+    else if (_working is null)
+    {
+        <EmptyState Title="The factory file could not be read"
+                    Description="Neither the repository's clone nor its default branch on GitHub answered. Runs follow the built-in order until it can be read."
+                    TestId="factory-file-unreadable" />
     }
     else if (_map is null)
     {
         <EmptyState Title="This configuration cannot be drawn"
-                    Description="Its text is not a factory configuration. Revert to an earlier version to draw the map again."
+                    Description="@($"Its text is not a factory configuration. Fix {FactoryConfigurationFile.Path} in the repository to draw the map again.")"
                     TestId="factory-unreadable" />
     }
     else
@@ -67,7 +75,7 @@
             <Badge Kind="validity" Slug="@(Problems.Count == 0 ? "valid" : "problems")"
                    CssClass="@(Problems.Count == 0 ? "factory-validity factory-validity--valid" : "factory-validity factory-validity--problems")"
                    TestId="factory-validity">@ValidityText</Badge>
-            <span class="factory-pane__version" data-testid="factory-version">@VersionText</span>
+            <span class="factory-pane__source" data-testid="factory-source">@SourceText</span>
             <SaveIndicator State="@_saveState" TestId="factory-save" />
         </header>
 
@@ -76,7 +84,7 @@
             @* The Alert is the announced line; the list beside it names each problem, since a
                list inside the Alert's paragraph would be no valid HTML. *@
             <div class="factory-problems" data-testid="factory-problems">
-                <Alert Message="@($"Draft: runs keep v{LiveVersion} until this is fixed")" CssClass="factory-problems__lead" />
+                <Alert Message="@DraftLead" CssClass="factory-problems__lead" />
                 <ul class="factory-problems__list">
                     @foreach (var problem in Problems)
                     {
@@ -89,6 +97,51 @@
         @if (_failure is not null)
         {
             <Alert Message="@_failure" TestId="factory-save-failed" />
+        }
+
+        @if (_saveNote is { } saveNote)
+        {
+            <Alert Message="@saveNote" Role="status" TestId="factory-save-note" />
+        }
+
+        @if (_read?.Pending is { } pendingPullRequest)
+        {
+            @* The one pull request the repository's edits wait in (local ADR 0081 as amended):
+               every later edit that passes is committed onto its branch. Runs keep following the
+               committed file until it merges. *@
+            <Callout Heading="@($"Pull request #{pendingPullRequest.Number} · {PendingStateName(pendingPullRequest.State)}")"
+                     CssClass="factory-pending" TestId="factory-pending">
+                @PendingText(pendingPullRequest)
+                <a class="factory-pending__link" href="@pendingPullRequest.Url" target="_blank" rel="noopener noreferrer"
+                   data-testid="factory-pending-link">Open #@pendingPullRequest.Number on GitHub</a>
+            </Callout>
+        }
+
+        @if (_read?.Export is { } export)
+        {
+            @* The one-time export, done: its pull request is the person's to merge, and the
+               button never offers itself again. *@
+            <Callout Heading="@($"Exported in pull request #{export.Number}")" CssClass="factory-pending" TestId="factory-export">
+                The configuration Backlog kept for this repository is proposed as @FactoryConfigurationFile.Path. Runs follow it once you merge it.
+                <a class="factory-pending__link" href="@export.Url" target="_blank" rel="noopener noreferrer"
+                   data-testid="factory-export-link">Open #@export.Number on GitHub</a>
+            </Callout>
+        }
+        else if (_read?.CanExport == true)
+        {
+            @* Offered while the store Backlog kept before holds a configuration, nothing was
+               exported and the repository commits no file (local ADR 0081 as amended). *@
+            <Callout Heading="Export to repository" CssClass="factory-pending" TestId="factory-export"
+                     ActionLabel="@(_exporting ? null : "Export to repository")"
+                     OnAction="@ExportAsync"
+                     ActionTestId="factory-export-button">
+                Backlog keeps a configuration for this repository from before it moved into @FactoryConfigurationFile.Path. Export it once as a pull request that adds the file; you merge it.
+            </Callout>
+        }
+
+        @if (_exportNote is { } exportNote)
+        {
+            <Alert Message="@exportNote" Role="status" TestId="factory-export-note" />
         }
 
         @if (_pause is { } pause)
@@ -181,12 +234,16 @@
     private FactorySurfaceWiring? _wiring;
 
     private string? _alias;
-    private FactoryConfigurationRecord? _record;
+    private FactoryConfigurationRead? _read;
     private string? _working;
     private FactoryMap? _map;
     private IReadOnlyList<FactoryRefusal> _refusals = [];
     private SaveState _saveState = SaveState.Idle;
     private string? _failure;
+
+    /// <summary>Why the last edit that passed was kept as a draft rather than proposed, or
+    /// null.</summary>
+    private string? _saveNote;
     private string _view = MapView;
     private Selection _selection = new(SelectionKind.Route, null, null);
 
@@ -241,6 +298,13 @@
     private bool _changing;
     private string? _autonomyMessage;
     private IReadOnlyList<string> _autonomyProblems = [];
+
+    /// <summary>What proposing the policy last did, or null.</summary>
+    private string? _policyNote;
+
+    /// <summary>What the last export did when it opened nothing, or null.</summary>
+    private string? _exportNote;
+    private bool _exporting;
     private readonly Dictionary<string, string> _autonomyDrafts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _autonomyErrors = new(StringComparer.Ordinal);
 
@@ -287,15 +351,16 @@
     protected override async Task OnParametersSetAsync()
     {
         var alias = _wiring?.RepositoryAlias?.Invoke();
-        if (string.Equals(alias, _alias, StringComparison.OrdinalIgnoreCase) && _record is not null) return;
+        if (string.Equals(alias, _alias, StringComparison.OrdinalIgnoreCase) && _read is not null) return;
 
         await FlushAsync();
         _alias = string.IsNullOrWhiteSpace(alias) ? null : alias;
-        _record = null;
+        _read = null;
         _map = null;
         _working = null;
         _refusals = [];
         _failure = null;
+        _saveNote = null;
         _saveState = SaveState.Idle;
         _fieldErrors.Clear();
         _patternMode.Clear();
@@ -305,6 +370,8 @@
         _checks = null;
         _autonomyMessage = null;
         _autonomyProblems = [];
+        _policyNote = null;
+        _exportNote = null;
         _autonomyDrafts.Clear();
         _autonomyErrors.Clear();
         _figures = FactoryFigures.Unknown;
@@ -314,20 +381,19 @@
 
         var configurations = Configurations;
         var alias2 = _alias;
-        var by = Author;
-        var record = await Task.Run(() => configurations.Open(alias2, by));
-        var autonomyRecord = Autonomy is { } autonomy ? await Task.Run(() => autonomy.Get(alias2)) : null;
+        var read = await Task.Run(() => configurations.ReadAsync(alias2));
+        var autonomyRecord = Autonomy is { } autonomy ? await Task.Run(() => autonomy.GetEdited(alias2)) : null;
         var pause = Pauses is { } pauses ? await Task.Run(() => pauses.Find(alias2)) : null;
 
         // Another repository was picked while these were read: its own pass draws it.
         if (!string.Equals(alias2, _alias, StringComparison.Ordinal)) return;
 
-        _record = record;
+        _read = read;
         _autonomy = autonomyRecord;
         _pause = pause;
-        _working = _record.Draft?.Configuration ?? _record.Live.Configuration;
-        _refusals = _record.Draft?.Refusals ?? [];
-        _map = FactoryMap.TryParse(_working);
+        _working = Edited(read);
+        _refusals = read.Draft?.Refusals ?? read.Refusals;
+        _map = _working is null ? null : FactoryMap.TryParse(_working);
         _gridLane = _map?.Lanes.FirstOrDefault()?.Id;
         if (_map?.Lanes.FirstOrDefault() is { } lane && FirstEditable(lane) is { } step)
         {
@@ -339,7 +405,46 @@
 
     private string Author => _wiring?.Author?.Invoke() is { Length: > 0 } author ? author : Environment.UserName;
 
-    private int LiveVersion => _record?.Live.Number ?? 0;
+    /// <summary>The configuration the map draws and edits: the draft this device keeps, else what
+    /// the pending pull request proposes, else the committed file or the built-in order.</summary>
+    private static string? Edited(FactoryConfigurationRead read) =>
+        read.Draft?.Configuration ?? read.Pending?.Configuration ?? read.Configuration;
+
+    /// <summary>The pending pull request's state, as its headline says it.</summary>
+    private static string PendingStateName(FactoryPendingState state) => state switch
+    {
+        FactoryPendingState.Open => "open",
+        FactoryPendingState.Merged => "merged",
+        FactoryPendingState.Closed => "closed",
+        _ => "state not read",
+    };
+
+    /// <summary>What the pending pull request means for runs and for the next edit.</summary>
+    private static string PendingText(FactoryPendingPullRequest pending) => pending.State switch
+    {
+        FactoryPendingState.Unknown => "GitHub did not answer for its state. The map shows what it proposes, and the next edit that passes is committed onto its branch. ",
+        _ => "The map shows what it proposes. Runs follow the committed file until it merges, and the next edit that passes is committed onto its branch. ",
+    };
+
+    /// <summary>What a save that reached GitHub, or could not, says beside the map; null when
+    /// there is nothing to add.</summary>
+    private static string? SaveNote(FactorySaveResult result) => result.Outcome switch
+    {
+        FactorySaveOutcome.Proposed when result.Read.Pending is { } pending => $"Proposed in pull request #{pending.Number}.",
+        FactorySaveOutcome.Committed when result.Read.Pending is { } pending => $"Committed onto pull request #{pending.Number}.",
+        FactorySaveOutcome.Unavailable => result.Problem,
+        _ => null,
+    };
+
+    /// <summary>The committed file's commit, shortened as git shows it, or null.</summary>
+    private string? ShortCommit => _read?.Commit is { Length: > 7 } commit ? commit[..7] : _read?.Commit;
+
+    private string DraftLead => _read switch
+    {
+        { Draft: null, Refusals.Count: > 0 } => "The committed file is refused: runs follow the built-in order until it is fixed",
+        { Source: FactoryConfigurationSource.None } => "Draft: runs follow the built-in order until this is fixed",
+        _ => "Draft: runs keep the committed file until this is fixed",
+    };
 
     private IReadOnlyList<string> Problems => FactoryProblems.Describe(_map, _refusals);
 
@@ -350,9 +455,24 @@
         var n => $"{n} problems",
     };
 
-    private string VersionText => _record is null ? string.Empty
-        : Problems.Count > 0 ? $"Draft saved · runs use v{LiveVersion}"
-        : $"v{LiveVersion} live";
+    /// <summary>Where the lanes drawn came from: the file and the commit it was read at, and
+    /// the clone's branch when it is not the default one — or the built-in order.</summary>
+    private string SourceText
+    {
+        get
+        {
+            if (_read is not { } read) return string.Empty;
+
+            var drafted = read.Draft is not null ? "Draft on this device · " : string.Empty;
+            return drafted + read.Source switch
+            {
+                FactoryConfigurationSource.Clone => $"{FactoryConfigurationFile.Path} at {ShortCommit} in the clone" + (read.Branch is { } branch ? $" on {branch}" : string.Empty),
+                FactoryConfigurationSource.DefaultBranch => $"{FactoryConfigurationFile.Path} at {ShortCommit} on {read.Branch ?? "the default branch"}",
+                FactoryConfigurationSource.None => $"No {FactoryConfigurationFile.Path}: the built-in order",
+                _ => $"{FactoryConfigurationFile.Path} could not be read",
+            };
+        }
+    }
 
     private static FactoryStep? FirstEditable(FactoryLane lane) =>
         lane.Steps.FirstOrDefault(step => step.Phase is { } phase && FactoryMap.BlockOf(phase) == "phase-implement")
@@ -449,7 +569,7 @@
         if (Configurations is not { } configurations) return;
 
         var by = Author;
-        var save = Task.Run(() => configurations.Save(alias, configuration, by));
+        var save = Task.Run(() => configurations.SaveAsync(alias, configuration, by));
         FactorySaveResult result;
         try
         {
@@ -477,12 +597,13 @@
         if (result.Outcome == FactorySaveOutcome.TooLarge)
         {
             _saveState = SaveState.Failed;
-            _failure = "This configuration is larger than a record may hold, so it was not saved. Remove a lane or a gate.";
+            _failure = "This configuration is larger than a draft may hold, so it was not saved. Remove a lane or a gate.";
             return;
         }
 
         _failure = null;
-        _record = result.Record ?? _record;
+        _saveNote = SaveNote(result);
+        _read = result.Read;
         _refusals = result.Outcome == FactorySaveOutcome.Draft ? result.Refusals : [];
         _saveState = SaveState.Saved;
     }
@@ -511,7 +632,7 @@
         {
             var by = Author;
             _ = (_saving ?? Task.CompletedTask).ContinueWith(
-                _ => configurations.Save(pending.Alias, pending.Configuration, by),
+                _ => configurations.SaveAsync(pending.Alias, pending.Configuration, by),
                 CancellationToken.None,
                 TaskContinuationOptions.None,
                 TaskScheduler.Default);
@@ -678,8 +799,8 @@
         ApplyTyped(_map.SetAppliesWhen(lane.Id, step.Id, target, paths));
     }
 
-    private Task SetTogetherAsync(FactoryLane lane, FactoryStep step, bool together) =>
-        _map is null ? Task.CompletedTask : ApplyNowAsync(_map.SetWithReview(lane.Id, step.Id, together));
+    private Task SetWithPreviousAsync(FactoryLane lane, FactoryStep step, string mode) =>
+        _map is null ? Task.CompletedTask : ApplyNowAsync(_map.SetWithPrevious(lane.Id, step.Id, mode));
 
     private async Task InsertGateAsync()
     {
@@ -882,12 +1003,13 @@
                                     if (lane.PairsAt(i))
                                     {
                                         var review = lane.Steps[i + 1];
+                                        var sliced = review.WithPrevious == FactoryMap.Sliced;
                                         <li class="factory-lane__item factory-lane__item--pair">
-                                            <div class="factory-pair" role="group" aria-label="Implement and Review at the same time" data-testid="@($"factory-pair-{lane.Id}")">
-                                                <span class="factory-pair__label">At the same time, slice by slice</span>
+                                            <div class="factory-pair" role="group" aria-label="@($"{step.Name} and {review.Name} {(sliced ? "slice by slice" : "at the same time")}")" data-testid="@($"factory-pair-{lane.Id}")">
+                                                <span class="factory-pair__label">@(sliced ? "At the same time, slice by slice" : "At the same time")</span>
                                                 <div class="factory-pair__cards">
                                                     @StepCard(lane, step)
-                                                    <span class="factory-pair__link" aria-hidden="true"><span>slice →</span><span>← blockers</span></span>
+                                                    <span class="factory-pair__link" aria-hidden="true"><span>@(sliced ? "slice →" : "both →")</span><span>← hands back</span></span>
                                                     @StepCard(lane, review)
                                                 </div>
                                             </div>
@@ -1158,9 +1280,9 @@
 
     private RenderFragment StepPanel(FactoryLane lane, FactoryStep step) => __builder =>
     {
-        var together = step.WithReview == "together";
-        var canPair = step.Phase is { } phase && FactoryMap.BlockOf(phase) == "phase-implement"
-            && lane.Steps.SkipWhile(s => s.Id != step.Id).Skip(1).FirstOrDefault() is { Phase: { } next } && FactoryMap.BlockOf(next) == "phase-review";
+        var mode = step.WithPrevious ?? FactoryMap.InTurns;
+        var previous = lane.Steps.TakeWhile(s => s.Id != step.Id).LastOrDefault();
+        var canPair = step.Kind == FactoryStepKind.Phase && previous is { Kind: FactoryStepKind.Phase };
         <div class="factory-panel__section" data-testid="factory-step-panel">
             <span class="factory-panel__context">@FactoryMap.LaneLabel(lane)</span>
             <h2 class="factory-panel__title">@step.Name</h2>
@@ -1198,15 +1320,19 @@
 
             @if (canPair)
             {
-                <span class="factory-panel__label" id="factory-pair-label">With Review</span>
-                <ButtonGroup Radio="true" AriaLabel="How Implement and Review work" CssClass="factory-panel__modes" TestId="factory-pair-modes">
-                    <ToggleButton Pressed="@together" OnClick="@(() => SetTogetherAsync(lane, step, true))" TestId="factory-pair-together">At the same time</ToggleButton>
-                    <ToggleButton Pressed="@(!together)" OnClick="@(() => SetTogetherAsync(lane, step, false))" TestId="factory-pair-turns">Take turns</ToggleButton>
+                <span class="factory-panel__label" id="factory-pair-label">With @previous!.Name</span>
+                <ButtonGroup Radio="true" AriaLabel="@($"How {step.Name} runs beside {previous!.Name}")" CssClass="factory-panel__modes" TestId="factory-pair-modes">
+                    <ToggleButton Pressed="@(mode == FactoryMap.InTurns)" OnClick="@(() => SetWithPreviousAsync(lane, step, FactoryMap.InTurns))" TestId="factory-pair-turns">Take turns</ToggleButton>
+                    <ToggleButton Pressed="@(mode == FactoryMap.Together)" OnClick="@(() => SetWithPreviousAsync(lane, step, FactoryMap.Together))" TestId="factory-pair-together">At the same time</ToggleButton>
+                    <ToggleButton Pressed="@(mode == FactoryMap.Sliced)" OnClick="@(() => SetWithPreviousAsync(lane, step, FactoryMap.Sliced))" TestId="factory-pair-sliced">Slice by slice</ToggleButton>
                 </ButtonGroup>
                 <p class="factory-panel__hint">
-                    @(together
-                        ? "Review reads the finished slice while Implement builds the next. Blockers go back at the end of a slice. Uses two agents."
-                        : "Implement finishes a slice, Review reads it, then the next. This is how delivery works today.")
+                    @(mode switch
+                    {
+                        FactoryMap.Sliced => $"{step.Name} reads each slice {previous!.Name} finishes while it builds the next. Only Implement builds in slices. Uses two agents.",
+                        FactoryMap.Together => $"{previous!.Name} and {step.Name} start at once, each running once to its end. Uses two agents.",
+                        _ => $"{previous!.Name} finishes, then {step.Name} runs. This is how delivery works today.",
+                    })
                 </p>
             }
 
@@ -1380,7 +1506,8 @@
                 : await changes.RaiseAsync(alias, by);
             if (alias != _alias) return;
 
-            _autonomy = result.Record;
+            // The panel shows the policy as this device edits it beside the level that changed.
+            _autonomy = Autonomy?.GetEdited(alias) ?? result.Record;
             if (result.Outcome is AutonomyChangeOutcome.Raised or AutonomyChangeOutcome.Lowered) _preview = null;
             if (result.Preconditions is { } preconditions) _checks = preconditions;
             _autonomyMessage = FactoryAutonomyText.Outcome(result);
@@ -1430,8 +1557,9 @@
     private void EditAutonomy(string field, string? value) => _autonomyDrafts[field] = value ?? string.Empty;
 
     /// <summary>Saves what the panel's fields hold once one is left: a value that does not read
-    /// is named beside its field, and nothing is saved until every field reads.</summary>
-    private void SaveAutonomyFields()
+    /// is named beside its field, and nothing is saved until every field reads. The protected
+    /// paths are saved in the record here; the policy is proposed in the repository's file.</summary>
+    private async Task SaveAutonomyFieldsAsync()
     {
         if (_autonomy is not { } record || _autonomyDrafts.Count == 0) return;
 
@@ -1467,34 +1595,92 @@
         var paths = AutonomyValue(ProtectedPathsField).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (_autonomyErrors.Count > 0) return;
 
-        // What was typed stays in the fields when the record refuses it, beside the problems.
-        if (SaveAutonomy(limits, switches, record.AutoMerge, paths)) _autonomyDrafts.Clear();
+        var pathsEdited = _autonomyDrafts.ContainsKey(ProtectedPathsField);
+        var policyEdited = _autonomyDrafts.Keys.Any(field => field != ProtectedPathsField);
+        var problems = new List<string>();
+        var saved = (!pathsEdited || SaveProtectedPaths(paths, problems))
+                    & (!policyEdited || await ProposePolicyAsync(limits, switches, record.AutoMerge, problems));
+        _autonomyProblems = problems;
+
+        // What was typed stays in the fields when it was refused, beside the problems.
+        if (saved) _autonomyDrafts.Clear();
     }
 
-    private bool SaveAutonomy(AutonomyLimits limits, AutonomySwitches switches, bool autoMerge, IReadOnlyList<string> paths)
+    /// <summary>Saves the protected paths in the record on this device; they never enter the
+    /// file.</summary>
+    private bool SaveProtectedPaths(IReadOnlyList<string> paths, List<string> problems)
     {
-        if (_alias is not { } alias || Autonomy is not { } autonomy || _autonomy is not { } record) return false;
+        if (_alias is not { } alias || Autonomy is not { } autonomy) return false;
 
-        var result = autonomy.SaveSettings(alias, limits, switches, record.Reviewer, autoMerge, paths, Author);
+        var result = autonomy.SaveProtectedPaths(alias, paths, Author);
         _autonomy = result.Record;
-        _autonomyProblems = result.Problems;
+        problems.AddRange(result.Problems);
 
-        // A setting a precondition reads may have changed what raising needs.
+        // The paths are a precondition of Factory and Dark: what raising needs may have changed.
         if (_preview is { } preview && preview == _autonomy.Level + 1) _ = InvokeAsync(() => PreviewAsync(preview));
         return result.Saved;
     }
 
-    private void SetSwitch(Func<AutonomySwitches, AutonomySwitches> change)
+    /// <summary>
+    /// Proposes the policy in the repository's <c>.devbook/factory.json</c>, through the pull
+    /// request path a map edit takes: a map edit still being written goes first, so the policy
+    /// lands in what it wrote. The level never travels with it.
+    /// </summary>
+    private async Task<bool> ProposePolicyAsync(AutonomyLimits limits, AutonomySwitches switches, bool autoMerge, List<string>? problems = null)
     {
-        if (_autonomy is not { } record) return;
-        SaveAutonomy(record.Limits, change(record.Switches), record.AutoMerge, record.ProtectedPaths);
+        if (_alias is not { } alias || Autonomy is not { } autonomy || _autonomy is not { } record) return false;
+
+        await FlushAsync();
+        if (_saving is { } saving) await AwaitQuietly(saving);
+
+        var by = Author;
+        AutonomySettingsResult result;
+        try
+        {
+            result = await Task.Run(() => autonomy.SavePolicyAsync(alias, limits, switches, record.Reviewer, autoMerge, by));
+        }
+#pragma warning disable CA1031 // A proposal that fails is said in the panel; the file is as it was.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            _policyNote = $"The policy was not proposed: {exception.Message}";
+            return false;
+        }
+
+        if (alias != _alias) return result.Saved;
+
+        _autonomy = result.Record;
+        if (problems is null) _autonomyProblems = result.Problems;
+        else problems.AddRange(result.Problems);
+        _policyNote = PolicyNote(result.Proposal);
+        if (result.Proposal is { } proposal)
+        {
+            _read = proposal.Read;
+            _working = Edited(proposal.Read);
+            _map = _working is null ? _map : FactoryMap.TryParse(_working) ?? _map;
+            _refusals = proposal.Outcome == FactorySaveOutcome.Draft ? proposal.Refusals : [];
+            _saveNote = null;
+        }
+
+        return result.Saved;
     }
 
-    private void SetAutoMerge(bool on)
+    /// <summary>What proposing the policy did, for the panel to say; null when nothing changed.</summary>
+    private static string? PolicyNote(FactorySaveResult? proposal) => proposal switch
     {
-        if (_autonomy is not { } record) return;
-        SaveAutonomy(record.Limits, record.Switches, on, record.ProtectedPaths);
-    }
+        { Outcome: FactorySaveOutcome.Proposed, Read.Pending: { } pending } => $"Proposed in pull request #{pending.Number}. Runs take it once it merges.",
+        { Outcome: FactorySaveOutcome.Committed, Read.Pending: { } pending } => $"Committed onto pull request #{pending.Number}. Runs take it once it merges.",
+        { Outcome: FactorySaveOutcome.Draft } => "Kept as a draft on this device: the configuration has problems the map names, so nothing was proposed.",
+        { Outcome: FactorySaveOutcome.TooLarge } => "The configuration is larger than a draft may hold, so the policy was not saved.",
+        { Outcome: FactorySaveOutcome.Unavailable, Problem: { } problem } => problem,
+        _ => null,
+    };
+
+    private Task SetSwitchAsync(Func<AutonomySwitches, AutonomySwitches> change) =>
+        _autonomy is { } record ? ProposePolicyAsync(record.Limits, change(record.Switches), record.AutoMerge) : Task.CompletedTask;
+
+    private Task SetAutoMergeAsync(bool on) =>
+        _autonomy is { } record ? ProposePolicyAsync(record.Limits, record.Switches, on) : Task.CompletedTask;
 
     private RenderFragment AutonomyPanel => __builder =>
     {
@@ -1552,54 +1738,59 @@
             @if (shown >= AutonomyLevel.Factory)
             {
                 <span class="factory-panel__label">Sent to you anyway</span>
-                <Checkbox Checked="@record.Switches.ProtectedAreas" CheckedChanged="@(on => SetSwitch(s => s with { ProtectedAreas = on }))" TestId="factory-switch-protected">Protected areas</Checkbox>
-                <Checkbox Checked="@record.Switches.DevbookChanges" CheckedChanged="@(on => SetSwitch(s => s with { DevbookChanges = on }))" TestId="factory-switch-devbook">Devbook changes (spec lane)</Checkbox>
-                <Checkbox Checked="@record.Switches.SpecApproval" CheckedChanged="@(on => SetSwitch(s => s with { SpecApproval = on }))" TestId="factory-switch-spec">Spec approval for features</Checkbox>
+                <Checkbox Checked="@record.Switches.ProtectedAreas" CheckedChanged="@(on => SetSwitchAsync(s => s with { ProtectedAreas = on }))" TestId="factory-switch-protected">Protected areas</Checkbox>
+                <Checkbox Checked="@record.Switches.DevbookChanges" CheckedChanged="@(on => SetSwitchAsync(s => s with { DevbookChanges = on }))" TestId="factory-switch-devbook">Devbook changes (spec lane)</Checkbox>
+                <Checkbox Checked="@record.Switches.SpecApproval" CheckedChanged="@(on => SetSwitchAsync(s => s with { SpecApproval = on }))" TestId="factory-switch-spec">Spec approval for features</Checkbox>
                 <TextField Label="Spot-check share of automatic merges (%)" Compact="true" Value="@AutonomyValue(SpotCheckField)"
                            ErrorMessage="@AutonomyError(SpotCheckField)"
                            ValueChanged="@(value => EditAutonomy(SpotCheckField, value))"
-                           @onfocusout="SaveAutonomyFields" TestId="factory-switch-spot-check" />
+                           @onfocusout="SaveAutonomyFieldsAsync" TestId="factory-switch-spot-check" />
                 @if (shown == AutonomyLevel.Factory)
                 {
-                    <Checkbox Checked="@record.AutoMerge" CheckedChanged="@SetAutoMerge" TestId="factory-auto-merge">The merge queue merges ready pull requests</Checkbox>
+                    <Checkbox Checked="@record.AutoMerge" CheckedChanged="@SetAutoMergeAsync" TestId="factory-auto-merge">The merge queue merges ready pull requests</Checkbox>
                 }
             }
 
             <TextField Label="Protected paths" Value="@AutonomyValue(ProtectedPathsField)" Placeholder="infra/**, src/payments/**"
                        HelpText="A change under one waits for you. Factory and Dark need at least one."
                        ValueChanged="@(value => EditAutonomy(ProtectedPathsField, value))"
-                       @onfocusout="SaveAutonomyFields" TestId="factory-protected-paths" />
+                       @onfocusout="SaveAutonomyFieldsAsync" TestId="factory-protected-paths" />
 
             <span class="factory-panel__label">Limits</span>
+            <p class="factory-panel__hint" data-testid="factory-policy-hint">Limits, switches and auto-merge are the repository's: a change is proposed as a pull request to @FactoryConfigurationFile.Path, and runs take it once it merges. The level and the protected paths stay on this device.</p>
             <div class="factory-panel__pair">
                 <TextField Label="Daily budget" Compact="true" Value="@AutonomyValue(DailyBudgetField)" Placeholder="2M tokens"
                            ErrorMessage="@AutonomyError(DailyBudgetField)"
                            ValueChanged="@(value => EditAutonomy(DailyBudgetField, value))"
-                           @onfocusout="SaveAutonomyFields" TestId="factory-limit-daily-budget" />
+                           @onfocusout="SaveAutonomyFieldsAsync" TestId="factory-limit-daily-budget" />
                 <TextField Label="Per item" Compact="true" Value="@AutonomyValue(ItemCapField)" Placeholder="300k tokens"
                            ErrorMessage="@AutonomyError(ItemCapField)"
                            ValueChanged="@(value => EditAutonomy(ItemCapField, value))"
-                           @onfocusout="SaveAutonomyFields" TestId="factory-limit-item-cap" />
+                           @onfocusout="SaveAutonomyFieldsAsync" TestId="factory-limit-item-cap" />
                 <TextField Label="Agents at once" Compact="true" Value="@AutonomyValue(AgentsField)"
                            ErrorMessage="@AutonomyError(AgentsField)"
                            ValueChanged="@(value => EditAutonomy(AgentsField, value))"
-                           @onfocusout="SaveAutonomyFields" TestId="factory-limit-agents" />
+                           @onfocusout="SaveAutonomyFieldsAsync" TestId="factory-limit-agents" />
                 <TextField Label="Open pull requests" Compact="true" Value="@AutonomyValue(PullRequestsField)"
                            ErrorMessage="@AutonomyError(PullRequestsField)"
                            ValueChanged="@(value => EditAutonomy(PullRequestsField, value))"
-                           @onfocusout="SaveAutonomyFields" TestId="factory-limit-pull-requests" />
+                           @onfocusout="SaveAutonomyFieldsAsync" TestId="factory-limit-pull-requests" />
                 <TextField Label="Merges a day" Compact="true" Value="@AutonomyValue(MergesField)"
                            ErrorMessage="@AutonomyError(MergesField)"
                            ValueChanged="@(value => EditAutonomy(MergesField, value))"
-                           @onfocusout="SaveAutonomyFields" TestId="factory-limit-merges" />
+                           @onfocusout="SaveAutonomyFieldsAsync" TestId="factory-limit-merges" />
                 <TextField Label="Pause after failures" Compact="true" Value="@AutonomyValue(FailuresField)"
                            ErrorMessage="@AutonomyError(FailuresField)"
                            ValueChanged="@(value => EditAutonomy(FailuresField, value))"
-                           @onfocusout="SaveAutonomyFields" TestId="factory-limit-failures" />
+                           @onfocusout="SaveAutonomyFieldsAsync" TestId="factory-limit-failures" />
             </div>
             @foreach (var problem in _autonomyProblems)
             {
                 <Alert Message="@problem" />
+            }
+            @if (_policyNote is { } policyNote)
+            {
+                <Alert Message="@policyNote" Role="status" BaseClass="factory-panel__what" TestId="factory-policy-note" />
             }
 
             <AppButton Variant="@(action is LevelAction.Lower or LevelAction.Raise ? ButtonVariant.Primary : ButtonVariant.Secondary)"
@@ -1659,6 +1850,60 @@
         _fieldErrors.Remove(key);
         ApplyTyped(_map.SetShipBudget(step.Id, rounds));
     }
+
+    // ------------------------------------------------- export
+
+    /// <summary>The person's one-time export of the configuration Backlog kept. A map edit still
+    /// being typed is never flushed into a pull request first: that one would add the file too.
+    /// A stored configuration the checker refuses is drawn as the draft to fix; an opened export
+    /// is the pending pull request the map then draws and edits.</summary>
+    private async Task ExportAsync()
+    {
+        if (_alias is not { } alias || Configurations is not { } configurations || _exporting) return;
+
+        // An edit still being typed or saved is the map's own: saved, it opens the pull request
+        // that adds the file, and exporting beside it would open a second one.
+        if (_pending is not null || _queued is not null || _saving is { IsCompleted: false })
+        {
+            _exportNote = "Nothing exported: an edit on the map is still being saved, and it is proposed in a pull request of its own.";
+            return;
+        }
+
+        _exporting = true;
+        try
+        {
+            var by = Author;
+            var result = await Task.Run(() => configurations.ExportAsync(alias, by));
+            if (alias != _alias) return;
+
+            _read = result.Read;
+            _exportNote = ExportNote(result);
+            if (result.Outcome is FactoryExportOutcome.Draft or FactoryExportOutcome.Opened)
+            {
+                _working = Edited(result.Read);
+                _refusals = result.Refusals;
+                _map = _working is null ? null : FactoryMap.TryParse(_working);
+            }
+        }
+        finally
+        {
+            _exporting = false;
+        }
+    }
+
+    /// <summary>What an export says beside the map; null when its band says it.</summary>
+    private static string? ExportNote(FactoryExportResult result) => result.Outcome switch
+    {
+        FactoryExportOutcome.FileExists => $"Nothing exported: the repository already commits {FactoryConfigurationFile.Path}.",
+        FactoryExportOutcome.PendingProposal when result.Read.Pending is { } pending =>
+            $"Nothing exported: pull request #{pending.Number} adds {FactoryConfigurationFile.Path} already. Merge or close it first.",
+        FactoryExportOutcome.DraftHeld =>
+            "Nothing exported: this device keeps a draft of the map. Fix it so it is proposed, or undo its edits back to the built-in order, then export.",
+        FactoryExportOutcome.NothingStored => "Nothing exported: Backlog keeps no configuration for this repository.",
+        FactoryExportOutcome.Draft => "Nothing exported: the configuration Backlog kept has problems. It is the draft on this device now; fix it and the edit is proposed.",
+        FactoryExportOutcome.Unavailable => result.Problem,
+        _ => null,
+    };
 
     // ------------------------------------------------- pause
 
