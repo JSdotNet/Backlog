@@ -42,12 +42,12 @@ internal sealed partial class AgentLimitsReader(
     {
         var set = await settings.GetAsync(cancellationToken).ConfigureAwait(false);
         var now = _clock.GetUtcNow();
-        var inputs = await InputsAsync(now, cancellationToken).ConfigureAwait(false);
+        var inputs = await InputsAsync(now, set.ResumedAt, cancellationToken).ConfigureAwait(false);
 
         return AgentLimits.Read(set, inputs.Runs, inputs.Requests, inputs.Sessions, now, inputs.Activity);
     }
 
-    private async Task<Inputs> InputsAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task<Inputs> InputsAsync(DateTimeOffset now, IReadOnlyDictionary<string, DateTimeOffset> resumedAt, CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
 
@@ -56,12 +56,13 @@ internal sealed partial class AgentLimitsReader(
             if (_inputs is { } kept && now - kept.ReadAt < InputsFor && now >= kept.ReadAt) return kept;
 
             var dispatched = await RequestsAsync(cancellationToken).ConfigureAwait(false);
+            var known = await SessionsAsync(cancellationToken).ConfigureAwait(false);
             var read = new Inputs(
                 now,
                 await RunsAsync(cancellationToken).ConfigureAwait(false),
                 dispatched,
-                await SessionsAsync(cancellationToken).ConfigureAwait(false),
-                await ActivityAsync(dispatched, cancellationToken).ConfigureAwait(false));
+                known,
+                await ActivityAsync(AgentLimits.CountedTowardThePause(dispatched, resumedAt), known, cancellationToken).ConfigureAwait(false));
 
             _inputs = read;
 
@@ -118,19 +119,28 @@ internal sealed partial class AgentLimitsReader(
         }
     }
 
-    /// <summary>The folded activity of the sessions recorded since the oldest request: a
-    /// session's record is amended no earlier than its request was made.</summary>
-    private async Task<IReadOnlyList<AgentSessionActivity>> ActivityAsync(IReadOnlyList<SessionRequest> dispatched, CancellationToken cancellationToken)
+    /// <summary>
+    /// The folded activity of the sessions the failure pause counts: those of the requests
+    /// dispatched since their repository was last resumed, found by session id. Never by when
+    /// their record was last written — a Linked request's session was started before it, so its
+    /// record may have been written before the request was made. The kept inputs live for
+    /// <see cref="InputsFor"/>; a Resume inside it only narrows what counts.
+    /// </summary>
+    private async Task<IReadOnlyList<AgentSessionActivity>> ActivityAsync(
+        IEnumerable<SessionRequest> counted,
+        IReadOnlyList<AgentSession> known,
+        CancellationToken cancellationToken)
     {
-        if (records is null || dispatched.Count == 0) return [];
+        if (records is null) return [];
 
-        var since = dispatched.Min(request => request.CreatedAt);
+        var ids = counted.SelectMany(request => AgentLimits.SessionIdsOf(request, known)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (ids.Count == 0) return [];
 
         try
         {
-            var amended = await Task.Run(() => records.AmendedSince(since), cancellationToken).ConfigureAwait(false);
+            var found = await Task.Run(() => records.OfSessions(ids), cancellationToken).ConfigureAwait(false);
 
-            return [.. amended.Select(record => record.Activity).OfType<AgentSessionActivity>()];
+            return [.. found.Select(record => record.Activity).OfType<AgentSessionActivity>()];
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

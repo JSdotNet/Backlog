@@ -30,7 +30,8 @@ paths:
 A test may start the AppHost — at the black-box levels, through `DistributedApplicationTestingBuilder`
 or the Aspire CLI — but never tests the AppHost project itself: no assertion on its types or
 annotations, only on what the running app does, read through its endpoints, its resource states,
-or the Docker CLI. Below the black-box levels, nothing starts or references the AppHost.
+or the Docker CLI. Below the black-box levels, no project references or starts the AppHost;
+`Backlog.ArchitectureTests` only reads its source files as text.
 
 ## Expected
 

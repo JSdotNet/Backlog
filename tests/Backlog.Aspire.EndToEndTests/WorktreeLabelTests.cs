@@ -38,6 +38,9 @@ public sealed class WorktreeLabelTests
         var previous = Environment.GetEnvironmentVariable(WorktreeVariable);
         Environment.SetEnvironmentVariable(WorktreeVariable, worktree.Path);
 
+        // Every emulator must run by one instant, well inside the deadline, so a slow start ends
+        // in the timeout that names the emulator and its last state, not in a bare cancellation.
+        var runningBy = DateTimeOffset.UtcNow + Started;
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         deadline.CancelAfter(Started + TimeSpan.FromMinutes(5));
         var cancellationToken = deadline.Token;
@@ -60,11 +63,8 @@ public sealed class WorktreeLabelTests
             await using var app = await builder.BuildAsync(cancellationToken);
             await app.StartAsync(cancellationToken);
 
-            var started = new Dictionary<string, string>();
-            foreach (var emulator in Emulators)
-            {
-                started[emulator] = await ContainerIdOnceRunningAsync(app, emulator, cancellationToken);
-            }
+            var ids = await Task.WhenAll(Emulators.Select(emulator => ContainerIdOnceRunningAsync(app, emulator, runningBy, cancellationToken)));
+            var started = Emulators.Zip(ids).ToDictionary(pair => pair.First, pair => pair.Second);
 
             var labelled = await DockerAsync(
                 ["ps", "-a", "--no-trunc", "--filter", $"label={Label}={worktree.Path}", "--format", "{{.ID}}"],
@@ -90,18 +90,21 @@ public sealed class WorktreeLabelTests
         }
     }
 
-    /// <summary>The id of the container <paramref name="resource"/> runs in, once it runs; on a
-    /// timeout, the state it was last in.</summary>
+    /// <summary>The id of the container <paramref name="resource"/> runs in, once it runs by
+    /// <paramref name="runningBy"/>; past it, the state it was last in.</summary>
     private static async Task<string> ContainerIdOnceRunningAsync(
-        DistributedApplication app, string resource, CancellationToken cancellationToken)
+        DistributedApplication app, string resource, DateTimeOffset runningBy, CancellationToken cancellationToken)
     {
+        var remaining = runningBy - DateTimeOffset.UtcNow;
+        if (remaining < TimeSpan.Zero) remaining = TimeSpan.Zero;
+
         try
         {
             var settled = await app.ResourceNotifications.WaitForResourceAsync(
                 resource,
                 update => KnownResourceStates.TerminalStates.Contains(update.Snapshot.State?.Text)
                           || (update.Snapshot.State?.Text == KnownResourceStates.Running && ContainerId(update.Snapshot) is not null),
-                cancellationToken).WaitAsync(Started, cancellationToken);
+                cancellationToken).WaitAsync(remaining, cancellationToken);
             return ContainerId(settled.Snapshot) is { } id && settled.Snapshot.State?.Text == KnownResourceStates.Running
                 ? id
                 : throw new InvalidOperationException(

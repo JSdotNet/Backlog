@@ -147,6 +147,24 @@ public sealed class AgentSessionRecordStoreTests : IDisposable
         Assert.Equal(2, store.All().Count);
     }
 
+    /// <summary>A record is found by its session id however long ago it was last written, and
+    /// only the sessions asked for come back — an id that is a prefix of another's included.</summary>
+    [Fact]
+    public void Records_are_found_by_session_id_whenever_they_were_written()
+    {
+        var store = Store();
+        store.Save([Record("s-1")]);
+        File.SetLastWriteTimeUtc(Assert.Single(Directory.GetFiles(_root, "*.json")), Noon.AddDays(-30).UtcDateTime);
+        store.Save([Record("s-10"), Record("s-2"), Record("s-1", kind: AgentSessionKind.Copilot), Record("weird id/with:chars")]);
+
+        var found = store.OfSessions(["S-1", "weird id/with:chars", "s-missing"]);
+
+        Assert.Equal(
+            [("s-1", AgentSessionKind.Claude), ("s-1", AgentSessionKind.Copilot), ("weird id/with:chars", AgentSessionKind.Claude)],
+            found.Select(record => (record.Session.Id, record.Session.Kind)).Order());
+        Assert.Empty(store.OfSessions([]));
+    }
+
     /// <summary>Two agents issuing one session id are two records.</summary>
     [Fact]
     public void Two_agents_with_one_session_id_are_two_records()
