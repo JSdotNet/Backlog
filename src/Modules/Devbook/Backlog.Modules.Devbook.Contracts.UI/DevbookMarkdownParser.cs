@@ -109,7 +109,11 @@ public static partial class DevbookMarkdownParser
             }
         }
 
-        return new DevbookDocument(path, title, documentMeta, blocks, headings, diagramCount) { History = history };
+        return new DevbookDocument(path, title, documentMeta, blocks, headings, diagramCount)
+        {
+            History = history,
+            Decision = DevbookDocument.IsArchitectureDecisionPath(path) ? DevbookDecisionParts.Read(path, blocks) : null,
+        };
     }
 
     /// <summary>
