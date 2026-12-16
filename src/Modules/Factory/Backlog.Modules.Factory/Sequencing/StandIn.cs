@@ -35,6 +35,10 @@ public static class StandIn
     public static IReadOnlyList<string> AlwaysProtected { get; } =
         [".devbook/config.json", ".github/workflows/**", "LICENSE", "LICENSE.*", "infra/**", "**/*.bicep"];
 
+    /// <summary>Where the decision records and the rest of the devbook live: a change that
+    /// touches them is the person's to approve (local ADR 0080 §3).</summary>
+    public const string DecisionRecords = ".devbook/**";
+
     /// <summary>
     /// The switches first — a devbook change, a protected path, or a change set that cannot be
     /// read while protected areas are on sends it to the person — then the run's own merge checks
@@ -58,7 +62,7 @@ public static class StandIn
 
         // A devbook change is a spec lane's, or any change that touches .devbook/.
         if (record.Switches.DevbookChanges
-            && (flow == "flow-spec" || changedPaths?.Any(path => GateConditions.Matches(".devbook/**", path)) == true))
+            && (flow == "flow-spec" || changedPaths?.Any(path => GateConditions.Matches(DecisionRecords, path)) == true))
         {
             return new(StandInOutcome.ToPerson, "A devbook change waits for the person: the devbook-changes switch is on.");
         }
@@ -109,9 +113,11 @@ public static class StandIn
 
     /// <summary>The run's own merge checks that did not pass: Review, Build &amp; Test, Verify,
     /// Spec Check and the ready check for code; Check Review and the ready check for a
-    /// spec.</summary>
-    private static List<string> FailingChecks(string? flow, IReadOnlyDictionary<string, string> outcomes)
+    /// spec — each in words, such as <c>Build &amp; Test reported red</c>.</summary>
+    public static IReadOnlyList<string> FailingChecks(string? flow, IReadOnlyDictionary<string, string> outcomes)
     {
+        ArgumentNullException.ThrowIfNull(outcomes);
+
         var failing = new List<string>();
 
         void Require(string phase, string label, params string[] passing)

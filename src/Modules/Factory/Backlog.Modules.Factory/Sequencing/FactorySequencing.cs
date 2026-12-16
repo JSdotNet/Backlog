@@ -64,7 +64,8 @@ public sealed class FactorySequencing(
     IOpenPullRequestCount? openPullRequests = null,
     IMergeQueueNotices? pauseNotices = null,
     IProjectManagerGates? projectManagers = null,
-    IFactoryConfigurationFiles? files = null)
+    IFactoryConfigurationFiles? files = null,
+    IAgentSpendLimits? spend = null)
 {
     private readonly IGateFacts _facts = gateFacts ?? new UnreadableGateFacts();
     private readonly IGateNotices _notices = notices ?? new SilentGateNotices();
@@ -72,6 +73,7 @@ public sealed class FactorySequencing(
     private readonly IOpenPullRequestCount _openPullRequests = openPullRequests ?? new UnreadableOpenPullRequestCount();
     private readonly IMergeQueueNotices _pauseNotices = pauseNotices ?? new NoMergeQueueNotices();
     private readonly IProjectManagerGates _projectManagers = projectManagers ?? new NoProjectManagerGates();
+    private readonly IAgentSpendLimits _spend = spend ?? new UnreadableAgentSpendLimits();
 
     /// <summary>The stage a block reports under, by its phase id, as the flows name them.</summary>
     private static readonly Dictionary<string, string> StageNames = new(StringComparer.Ordinal)
@@ -562,7 +564,14 @@ public sealed class FactorySequencing(
     /// <c>sequencer.not_queued_work</c> — recorded <c>by: project-manager</c> as delegated,
     /// "project manager, under your queue approval". It decides only while the gate is held for it:
     /// once the hold has ended the gate is the person's, and its decision is refused with
-    /// <c>sequencer.hold_ended</c>, saying to pass the gate on.
+    /// <c>sequencer.hold_ended</c>, saying to pass the gate on. It approves only with every check
+    /// of §3 Backlog can know passing — the run's own checks and its pull request's green, no
+    /// protected path or decision record touched, the day's budget and the entry's cap not spent
+    /// — and an approval is refused, saying to pass the gate on, with
+    /// <c>sequencer.checks_not_green</c>, <c>sequencer.protected_path</c>,
+    /// <c>sequencer.decision_record</c> or <c>sequencer.limit_reached</c>, or with
+    /// <c>sequencer.unread_fact</c> where one of them cannot be read. A revise or a decline is
+    /// never held back by them. The provider and model that judged it are recorded with it.
     /// </summary>
     public async Task<JsonObject> DecideGateAsync(string runId, string gate, string decision, string? note, GateDecider decider, CancellationToken cancellationToken = default)
     {
@@ -587,6 +596,7 @@ public sealed class FactorySequencing(
         }
 
         RunQueueApproval? approval = null;
+        SequencerRefusal? notPassed = null;
 
         if (decider.ProjectManagerOf is { } managed)
         {
@@ -603,6 +613,10 @@ public sealed class FactorySequencing(
                 ?? throw new SequencerRefusal(
                     "sequencer.not_queued_work",
                     "A project manager decides a gate only inside work the person queued; this run's session was started from no entry or plan request — a fixer's, a ship block's, or nobody's — so its gate is the person's.");
+
+            // Read before the lock too — git, GitHub and the run files are slow — and thrown under
+            // it, once the gate is known to be undecided and still held for the project manager.
+            if (decision == SequencerSteps.Approve) notPassed = await ApprovalRefusalAsync(asked, cancellationToken).ConfigureAwait(false);
         }
 
         string? moot = null;
@@ -634,9 +648,11 @@ public sealed class FactorySequencing(
                         : $"The '{gate}' gate was not held for a project manager — none was checked in when the run reached it — so it went to the person, whose answer it waits on; pass it on to the person rather than decide it.");
             }
 
+            if (notPassed is not null) throw notPassed;
+
             var recorded = approval is null
                 ? new GateDecision(decision, note, null, null, SequencerSteps.BySession, null, null, _clock.GetUtcNow())
-                : new GateDecision(decision, DelegatedNote(note, approval), null, null, SequencerSteps.ByProjectManager, null, null, _clock.GetUtcNow());
+                : new GateDecision(decision, DelegatedNote(note, approval), null, null, SequencerSteps.ByProjectManager, decider.Provider, decider.Model, _clock.GetUtcNow());
             run.Decisions[gate] = recorded;
             run.GateQuestions.Remove(gate, out moot);
             runs.Save(run);
@@ -662,6 +678,49 @@ public sealed class FactorySequencing(
         if (moot is not null) await BestEffortAsync(() => _notices.CloseAsync(moot, "Answered in the session.", cancellationToken)).ConfigureAwait(false);
 
         return answer;
+    }
+
+    /// <summary>
+    /// Why a project manager may not approve <paramref name="run"/>'s gate, or null when every
+    /// check of local ADR 0080 §3 that Backlog can know passes: the run's own merge checks, its
+    /// pull request's checks (ADR 0042), no protected path or decision record in the change, and
+    /// the day's budget and the entry's cap not spent (§4). A fact that cannot be read refuses:
+    /// an approval is never given on a guess. The project manager's own protected globs stay its
+    /// own to check.
+    /// </summary>
+    private async Task<SequencerRefusal?> ApprovalRefusalAsync(SequencerRun run, CancellationToken cancellationToken)
+    {
+        var failing = StandIn.FailingChecks(LaneWalker.Flow(LaneWalker.Parse(run.Configuration), run), run.PhaseOutcomes);
+        if (failing.Count > 0) return PassOn("sequencer.checks_not_green", "These checks of the run did not pass: " + string.Join("; ", failing) + ".");
+
+        var request = new FactGateRequest(FactGates.PrChecks, run.RunId, run.Repository, run.Worktree, run.EntryId, ApprovingReview: false);
+        var checks = await BestEffortAsync(() => _facts.ReadAsync(request, cancellationToken)).ConfigureAwait(false);
+        if (checks is null) return PassOn("sequencer.unread_fact", "The pull request's checks could not be read.");
+        if (!checks.Cleared) return PassOn("sequencer.checks_not_green", $"The pull request's checks are not green: {checks.Reason}");
+
+        var changed = await BestEffortAsync(() => workspace.ReadChangedPathsAsync(run.Worktree, run.TargetBranch, cancellationToken)).ConfigureAwait(false);
+        if (changed is null) return PassOn("sequencer.unread_fact", "The change set could not be read, so a protected path or a decision record cannot be ruled out.");
+
+        var guarded = StandIn.AlwaysProtected.Concat(autonomy.Get(run.RepositoryAlias).ProtectedPaths).ToList();
+        if (changed.FirstOrDefault(path => guarded.Any(glob => GateConditions.Matches(glob, path))) is { } hit)
+        {
+            return PassOn("sequencer.protected_path", $"The change touches the protected path '{hit}'.");
+        }
+
+        if (changed.FirstOrDefault(path => GateConditions.Matches(StandIn.DecisionRecords, path)) is { } record)
+        {
+            return PassOn("sequencer.decision_record", $"The change touches the decision record or devbook chapter '{record}'.");
+        }
+
+        var spend = await BestEffortAsync(() => _spend.ReadAsync(run.EntryId, cancellationToken)).ConfigureAwait(false);
+        if (spend is null) return PassOn("sequencer.unread_fact", "The spend against the daily token budget and the entry's per-item cap could not be read.");
+        if (spend.BudgetReached) return PassOn("sequencer.limit_reached", "Today's daily token budget is spent.");
+        if (spend.CapReached) return PassOn("sequencer.limit_reached", "The entry has spent its per-item cap.");
+
+        return null;
+
+        static SequencerRefusal PassOn(string code, string why) =>
+            new(code, $"{why} A project manager approves a gate only with every check passing; pass it on to the person.");
     }
 
     /// <summary>The note a project manager's delegated decision is recorded with: what it rests
@@ -1404,7 +1463,9 @@ public sealed class FactorySequencing(
         answer["followUpEntryId"] = decision.FollowUpEntryId?.ToString("D");
         answer["by"] = decision.By;
 
-        if (decision.By == SequencerSteps.ByStandIn)
+        // The stand-in's reviewer, and the judge a project manager named for its decision.
+        if (decision.By == SequencerSteps.ByStandIn
+            || (decision.By == SequencerSteps.ByProjectManager && (decision.Provider is not null || decision.Model is not null)))
         {
             answer["provider"] = decision.Provider;
             answer["model"] = decision.Model;
