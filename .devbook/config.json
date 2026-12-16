@@ -2,7 +2,8 @@
   "id": "backlog",
   "bindings": {
     "delivery.tracker": {
-      "provider": "backlog"
+      "provider": "mcp",
+      "server": "backlog"
     }
   },
   "phases": {
@@ -106,7 +107,7 @@
   ],
   "components": {
     "delivery": {
-      "pluginVersion": "1.44.0"
+      "pluginVersion": "1.46.0"
     },
     "devbook": {
       "pluginVersion": "1.46.0",
