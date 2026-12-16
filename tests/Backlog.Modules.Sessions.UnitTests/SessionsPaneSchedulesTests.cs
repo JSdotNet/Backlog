@@ -310,8 +310,10 @@ public sealed class SessionsPaneSchedulesTests
     private static string RowState(IRenderedComponent<SessionsPane> pane, string schedule) =>
         pane.Find($"[data-testid='schedules-row'][data-schedule='{schedule}'] [data-testid='schedules-row-chip']").TextContent.Trim();
 
+    /// <summary>Waits for the row rather than finding it: the page draws before the register's
+    /// read lands, so a row is not there yet on a loaded machine.</summary>
     private static void OpenDetail(IRenderedComponent<SessionsPane> pane, string schedule) =>
-        pane.Find($"[data-testid='schedules-row'][data-schedule='{schedule}'] [data-testid='schedules-row-name']").Click();
+        pane.WaitForElement($"[data-testid='schedules-row'][data-schedule='{schedule}'] [data-testid='schedules-row-name']").Click();
 
     private static string RunChip(IRenderedComponent<SessionsPane> pane, string session) =>
         pane.Find($"[data-testid='schedules-detail-run'][data-session='{session}'] [data-testid='schedules-detail-run-chip']").TextContent.Trim();
