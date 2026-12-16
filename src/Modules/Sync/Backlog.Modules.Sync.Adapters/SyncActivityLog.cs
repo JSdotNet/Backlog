@@ -50,13 +50,9 @@ public enum SyncItemKind
 /// <summary>
 /// One document that moved, as a person would want to read it back.
 /// <para>
-/// <paramref name="Title"/> is whatever the document is called on the screen
-/// it belongs to — a task's title, a capture's title, a session's title or the
-/// machine it came from — and <paramref name="Note"/> is the one word that
-/// qualifies it where the title alone would mislead: <c>deleted</c> for a
-/// tombstone, <c>acknowledged</c> for an Inbox decision, <c>withdrawn</c> for a
-/// capture the other end took back. Null when the plain reading is the right
-/// one.
+/// <paramref name="Title"/> is what the document is called on its own screen (a session's
+/// may be the machine it came from). <paramref name="Note"/> is one qualifying word where the
+/// title alone would mislead (<c>deleted</c>, <c>acknowledged</c>, <c>withdrawn</c>), or null.
 /// </para>
 /// </summary>
 public sealed record SyncActivityEntry(
@@ -69,30 +65,15 @@ public sealed record SyncActivityEntry(
 
 /// <summary>
 /// What replication has done in this window, one document at a time, for the
-/// footer to show and the log to keep.
+/// footer to show and the log to keep: <em>which</em> documents moved and which way,
+/// where the workers' summaries say only how many.
 /// <para>
-/// The summaries the workers already carry say how <em>many</em> moved; this
-/// says <em>which</em>, and in which direction. It exists because the number
-/// on its own is what a person cannot act on: "applied 3" leaves them opening
-/// panes to find out what changed, and "sent 40" every five minutes on a
-/// backlog nobody touched is the shape of a watermark bug that only the titles
-/// would give away.
+/// Each entry is written through <see cref="ILogger"/> as a structured line and kept in a
+/// bounded in-memory list for the footer; no file, since the logger already writes one.
 /// </para>
 /// <para>
-/// Two outlets, one call. Every entry is written through <see cref="ILogger"/>
-/// as a structured line — direction, kind, id and title as named properties, so
-/// the Aspire dashboard and any other sink can filter on them — and kept in a
-/// bounded in-memory list for the window to read back. In memory and bounded
-/// rather than a file of its own: the footer is the reader, the last few
-/// hundred moves are what it has room to show, and a file that grew by every
-/// task ever synced would be a second log beside the one the logger already
-/// writes.
-/// </para>
-/// <para>
-/// A singleton over a plain lock. The sessions that record into it are
-/// transient and run on thread-pool threads; the footer reads it on the
-/// renderer's. <see cref="Snapshot"/> hands out a copy so the reader never
-/// walks a list a writer is moving.
+/// A singleton over a plain lock, written from thread-pool threads and read on the renderer's;
+/// <see cref="Snapshot"/> hands out a copy.
 /// </para>
 /// </summary>
 public sealed partial class SyncActivityLog
@@ -154,15 +135,8 @@ public sealed partial class SyncActivityLog
 
     /// <summary>
     /// Records a batch or a page of moves, in order, as if each had been passed
-    /// to <see cref="Record(SyncActivityEntry)"/> in turn — one logger line each,
-    /// the last read back first — but raises <see cref="Changed"/> once, and not
-    /// at all for an empty batch.
-    /// <para>
-    /// Once because the footer is the subscriber, and every <c>Changed</c> has it
-    /// copy the whole window and redraw: a first sync recording two hundred
-    /// documents one at a time was two hundred redraws of a list nobody had time
-    /// to read.
-    /// </para>
+    /// to <see cref="Record(SyncActivityEntry)"/> in turn, but raises <see cref="Changed"/> once,
+    /// and not at all for an empty batch: every <c>Changed</c> has the footer copy and redraw.
     /// </summary>
     public void RecordRange(IEnumerable<SyncActivityEntry> entries)
     {

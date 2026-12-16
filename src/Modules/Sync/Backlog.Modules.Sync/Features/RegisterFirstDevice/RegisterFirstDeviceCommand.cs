@@ -21,26 +21,24 @@ public sealed record RegisterFirstDeviceCommand(string DeviceName, string? Enrol
 
 /// <summary>
 /// Redeems the enrolment code, then mints the device and its credential, storing only
-/// the credential's hash. The plaintext goes back in the response and is never
-/// recoverable from here afterwards. A device that brought a public key gets no
-/// credential: the key is stored instead, checked before the code is burned so a
-/// malformed key does not cost the owner a sign-in.
+/// the credential's hash; the plaintext goes back in the response once. A device that
+/// brought a public key gets no credential: the key is stored instead.
 /// <para>
-/// The verifier is checked before the code is burned, so somebody who saw a code but
-/// not the verifier cannot spend it and lock the owner out of that sign-in.
+/// The key and the verifier are both checked before the code is burned, so a malformed key
+/// does not cost the owner a sign-in, and somebody who saw the code but not the verifier
+/// cannot spend it.
+/// Term: .devbook/domain/sync/domain.md#enrolment-ticket
 /// </para>
 /// <para>
-/// With an owner configured, the device joins that owner. When the owner already has
-/// devices this is recovery: every other device is revoked, so a lost or stolen one
-/// mints no further token. A token one of them already holds runs out within its
-/// lifetime — minutes, per inherited ADR 0012. With no owner configured, a
-/// Development service only, every enrolment mints an owner of its own.
+/// With an owner configured, the device joins that owner, and when the owner already has
+/// devices every other one is revoked (recovery). With no owner configured, a Development
+/// service only, every enrolment mints an owner of its own.
+/// Term: .devbook/domain/sync/domain.md#owner
 /// </para>
 /// <para>
-/// A deployed service with no pinned owner derives one from the GitHub user, which is
-/// a new owner wherever devices were enrolled before. While any device of another owner
-/// is on record, such an enrolment is refused before anything is added or revoked, so
-/// the existing owner is never silently orphaned.
+/// A deployed service with no pinned owner refuses the enrolment while any device of another
+/// owner is on record, before anything is added or revoked.
+/// Rule: .devbook/domain/sync/requirements.md#requirement-an-unpinned-deployed-service-enrols-no-device-beside-another-owners
 /// </para>
 /// </summary>
 public sealed partial class RegisterFirstDeviceCommandHandler(

@@ -25,11 +25,9 @@ internal static class ReplicaRoutes
             : $"{pull}&since={Uri.EscapeDataString(since)}";
     }
 
-    /// <summary>The two answers that mean "that cursor is no longer one you can
-    /// resume from", which the device recovers from by forgetting it. Neither
-    /// says anything about the owner's records, so starting over loses nothing
-    /// but the position — and a record that arrives twice lands on the row it
-    /// already wrote.</summary>
+    /// <summary>The two answers that mean "that cursor cannot be resumed from",
+    /// which the device recovers from by forgetting it: starting over loses
+    /// only the position, and a record that arrives twice lands on its own row.</summary>
     internal static bool Retired(string code) =>
         code is SyncErrorCodes.SyncCursorExpired or SyncErrorCodes.SyncCursorMalformed;
 
@@ -37,18 +35,10 @@ internal static class ReplicaRoutes
     /// How far the watermark may move once a batch has been accepted, or null
     /// when it may not move at all.
     /// <para>
-    /// The last stamp in the batch on the final batch, because everything that
-    /// was selected has then been sent — including a whole backlog imported from
-    /// one clock reading, which would otherwise be re-pushed on every sync for
-    /// ever. Anywhere else it is the highest stamp strictly below the batch's
-    /// last, because a record sharing that last stamp may still be waiting in the
-    /// next batch and the selection would never offer it again.
-    /// </para>
-    /// <para>
-    /// Null when a whole batch shares one stamp: there is nowhere safe to move
-    /// to, so the batch is simply sent again next run. Free under a
-    /// whole-document upsert, and the alternative is losing the records that
-    /// share it.
+    /// The final batch's last stamp, since everything selected has been sent.
+    /// Otherwise the highest stamp strictly below the batch's last, since a
+    /// record sharing that stamp may wait in the next batch. Null when a whole
+    /// batch shares one stamp: it is sent again, free under a whole-document upsert.
     /// </para>
     /// </summary>
     internal static DateTimeOffset? WatermarkAfter<T>(IReadOnlyList<T> batch, bool final, Func<T, DateTimeOffset> stamp)

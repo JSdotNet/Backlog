@@ -19,44 +19,27 @@ using Microsoft.Extensions.Hosting;
 namespace Backlog.Modules.Sync.Api.Adapters.Extensions;
 
 /// <summary>
-/// Wires the sync service's Cosmos-backed stores into a host — or does nothing
-/// at all, deliberately.
+/// Wires the sync service's Cosmos-backed stores into a host — or, deliberately, nothing.
 /// <para>
-/// One method for every container rather than one apiece: the stores share the
-/// account's one client, which <see cref="CosmosClientRegistration"/> in the
-/// technology project registers once, so the sync service says once that it
-/// reaches one account with its containers in it (.devbook/arc42/adr/0005
-/// §Storage, §Identity). The stores themselves are Sync's (local ADR 0074 §2).
+/// One method for every container: the stores share the account's one client, which
+/// <see cref="CosmosClientRegistration"/> registers once (local ADR 0005 §Storage,
+/// §Identity). The stores themselves are Sync's (local ADR 0074 §2).
 /// </para>
 /// </summary>
 public static class CosmosReplicaRegistration
 {
     /// <summary>
-    /// Registers the Cosmos client and the stores that read it — the replicas,
-    /// the device registry, the pairing-code, connector-credential and
-    /// assertion-replay stores.
+    /// Registers the Cosmos client and the stores that read it — the replicas, the device registry,
+    /// the pairing-code, connector-credential and assertion-replay stores.
     /// <para>
-    /// <strong>In Development it no-ops when Cosmos is not configured.</strong>
-    /// That is the point of the guard rather than a convenience: with no
-    /// connection string and no account endpoint, the call returns having
-    /// registered nothing, the module's four in-memory <c>TryAddSingleton</c>s
-    /// stand, and the sync service runs end to end with no emulator. Every
-    /// endpoint test gets that, and so does a bare <c>dotnet run</c> of the
-    /// service.
+    /// In Development it no-ops when Cosmos is not configured, so the module's in-memory
+    /// <c>TryAddSingleton</c>s stand and endpoint tests and a bare <c>dotnet run</c> need no emulator.
+    /// Anywhere else it throws, since after startup a memory-backed adapter looks like a working one.
+    /// Rule: .devbook/arc42/adr/guidelines/0018-configuration-and-options-binding.md
     /// </para>
     /// <para>
-    /// <strong>Anywhere else the same silence is a defect, so it throws.</strong>
-    /// A deployed service that lost its connection string would otherwise start
-    /// healthy and serve every owner out of process memory, losing all of it on
-    /// the next restart — every task, and every paired device with it, so each
-    /// one would have to register again — and nothing about it would look wrong
-    /// until somebody noticed. Inherited ADR 0018: bind, validate, fail fast.
-    /// Startup is the only place this can be said, because afterwards a
-    /// memory-backed adapter behaves exactly like a working one.
-    /// </para>
-    /// <para>
-    /// Call it before <c>AddSyncModule()</c>. Both registrations are for the same
-    /// ports, and the module's are <c>TryAdd</c>s, so whichever runs first wins.
+    /// Call it before <c>AddSyncModule()</c>; the module's registrations are <c>TryAdd</c>s, so
+    /// whichever runs first wins.
     /// </para>
     /// </summary>
     public static TBuilder AddCosmosReplicas<TBuilder>(this TBuilder builder)

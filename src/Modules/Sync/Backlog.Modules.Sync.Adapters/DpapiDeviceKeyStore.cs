@@ -6,10 +6,8 @@ namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
 /// A software P-256 device key kept in a file under a DPAPI envelope, for the
-/// development harnesses: their credential file outlives a restart, so their key has
-/// to as well, or every restart would leave a device bound to a key it no longer
-/// holds. Never the installed app's store — that is <see cref="CngDeviceKeyStore"/>,
-/// whose key cannot be exported at all. This one reports
+/// development harnesses, whose key has to outlive a restart as their credential file does.
+/// Never the installed app's store, which is <see cref="CngDeviceKeyStore"/>. This one reports
 /// <see cref="DeviceKeyProtection.Software"/>.
 /// <para>
 /// A file this user cannot open is treated as no key: a new one is made and written

@@ -6,13 +6,11 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
 
 /// <summary>
-/// The knowledge event feed's opaque document (local ADR 0050 §2), written and read: an
+/// The knowledge event feed's opaque document, written and read: an
 /// <see cref="KnowledgeEventReplicaDto"/>, an <see cref="EventSeriesReplicaDto"/> or the
-/// <see cref="EventsAreaReplicaDto"/> switch as the JSON
-/// the sync service stores unread inside a <see cref="KnowledgeEventChange"/>. The one place
-/// the wire shape is serialized (guideline ADR 0014), so the desktop that pushes and the phone
-/// that pulls read it alike — published here (local ADR 0078 §1) for both, and for Events' adapters
-/// that map Events' own shapes to it.
+/// <see cref="EventsAreaReplicaDto"/> switch as the JSON the sync service stores unread inside
+/// a <see cref="KnowledgeEventChange"/>. The one place the wire shape is serialized, so the
+/// desktop that pushes, the phone that pulls and Events' adapters read it alike.
 /// <para>
 /// camelCase names, and enum values as kebab-case tokens like the feed's own kinds —
 /// <c>"going"</c>, <c>"event-page"</c>, <c>"talk"</c>, <c>"not-bought"</c>. Dates are ISO
@@ -22,6 +20,7 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
 /// does not read.
 /// </para>
 /// </summary>
+/// <remarks>Decision: local ADR 0050 §2, local ADR 0078 §1</remarks>
 public static class KnowledgeEventDocuments
 {
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)

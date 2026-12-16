@@ -5,17 +5,15 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 /// how long each field may be, and <see cref="WhyRefused"/>, the one rule both
 /// ends run.
 /// <para>
-/// Shared between the two ends on <see cref="SessionRecordLimits"/>'s precedent:
-/// the service refuses a push whole when one remark in it breaks a rule, so the
-/// desktop leaves such a remark out before it batches, and two copies that drifted
-/// apart would have a remark the desktop thinks fits refuse every batch it is in,
-/// on every cycle.
+/// Shared between the two ends: the service refuses a push whole when one remark
+/// breaks a rule, so two drifted copies would have a remark the desktop thinks
+/// fits refuse every batch it is in, on every cycle.
 /// </para>
 /// </summary>
 public static class AnnotationRecordLimits
 {
     /// <summary>The longest repository alias a remark may carry. An alias, never
-    /// a path (.devbook/arc42/adr/0005 §Session records), so a short name rather
+    /// a path (local ADR 0005 §Session records), so a short name rather
     /// than something that grows with a directory tree.</summary>
     public const int RepositoryAliasLength = 200;
 
@@ -61,15 +59,9 @@ public static class AnnotationRecordLimits
     /// Why the service would refuse <paramref name="change"/>, or null when it
     /// would store it. The service answers the reason as the detail of its
     /// <see cref="SyncErrorCodes.AnnotationInvalid"/> refusal; the desktop names
-    /// it in the warning that says it left the remark out.
-    /// <para>
-    /// A remark with no repository alias or no chapter path could not be placed
-    /// on any device, and a negative block index anchors to nothing. The body may
-    /// be empty — a resolved remark can have had its text cleared, and a
-    /// tombstone carries none — and the bounds are what stop a caller posting a
-    /// megabyte into durable, per-request-billed storage.
-    /// </para>
+    /// it in the warning that says it left the remark out. The body may be empty.
     /// </summary>
+    /// <remarks>Decision: local ADR 0011 §The wire</remarks>
     public static string? WhyRefused(AnnotationChange change)
     {
         ArgumentNullException.ThrowIfNull(change);

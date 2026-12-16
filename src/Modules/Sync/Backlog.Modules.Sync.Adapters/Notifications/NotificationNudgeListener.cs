@@ -28,10 +28,8 @@ public interface INotificationNudgeTarget
 /// to listen, holds the WebSocket to the Web PubSub hub, and on every "pull now" has
 /// <see cref="NotificationSyncWorker"/> run an exchange at once.
 /// <para>
-/// It only ever wakes the worker; it never carries a document. So every way it can fail costs
-/// time and nothing else: a socket that drops, a hub that refuses, a sync service that runs
-/// without Web PubSub (Aspire) — in each case the worker is told the socket is down and its
-/// two-minute reply poll takes over until the listener is back.
+/// It never carries a document, so any failure costs time only: the worker is told the socket
+/// is down and its two-minute reply poll takes over until the listener is back.
 /// </para>
 /// <list type="bullet">
 /// <item>Negotiate answers no URL: the service has no hub. Polling only; ask again in

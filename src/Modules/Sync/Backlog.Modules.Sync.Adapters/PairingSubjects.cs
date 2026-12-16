@@ -13,31 +13,19 @@ namespace Backlog.Modules.Sync.Adapters;
 /// given on issue, so a notification can be about a pairing without naming the code
 /// (<see cref="SyncNotificationSubjects"/>).
 /// <para>
-/// While a code waits to be redeemed, the owner's device list is read every
-/// <see cref="PollInterval"/> through <see cref="IDeviceRoster"/>, because the service does
-/// not tell the issuing desktop when its code is redeemed. A device this desktop's code
-/// paired is the redemption: the pairing stops expiring and the person is asked on this
-/// desktop, and only here, "Pair &lt;device name&gt;?" — Allow or Refuse
-/// (<c>.devbook/domain/notifications/context.md</c>). The pairing ends when that question is
-/// settled (<see cref="SettledAsync"/>), or when the code expires unredeemed; every
-/// notification about it then closes with <see cref="SyncNotificationSubjects.EndedReason"/>.
-/// A code is watched for <see cref="ExpiryGrace"/> past its expiry, with one last read
-/// before it ends, so a device that redeemed it in its final seconds is still asked about.
+/// While a code waits, the owner's device list is read every <see cref="PollInterval"/>
+/// through <see cref="IDeviceRoster"/>, because the service does not tell the issuing desktop
+/// when its code is redeemed. The pairing ends when the question about the device is settled
+/// (<see cref="SettledAsync"/>), or when the code expires unredeemed after <see cref="ExpiryGrace"/>;
+/// its notifications then close with <see cref="SyncNotificationSubjects.EndedReason"/>.
 /// </para>
 /// <para>
-/// Kept in memory, as the code itself is: the desktop never stores a pairing code. A
-/// question about a redeemed pairing must not vanish with the process, though — the device
-/// is paired, and closing the question unanswered would keep it without the person saying
-/// so. So the probe calls a pairing ended only when this process saw it end, and the question
-/// from an earlier run stays open until it is answered; the answer handler reads the device from
-/// its source key.
-/// </para>
-/// <para>
-/// What is asked, and the close, are the Notifications context's: they go through
-/// <see cref="IPairingNotices"/>, which its adapters answer, and its probe and answer handler ask
-/// back through <see cref="IPairings"/>, which this answers (local ADR 0078, Q2).
+/// Kept in memory, as the code is. The probe calls a pairing ended only when this process saw it
+/// end, so a question about a paired device from an earlier run stays open until answered.
+/// What is asked goes through <see cref="IPairingNotices"/> (local ADR 0078 §2).
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-a-refused-device-is-revoked</remarks>
 public sealed partial class PairingSubjects : IPairings, IDisposable
 {
     /// <summary>How often the device list is read while a code waits to be redeemed.</summary>
@@ -149,12 +137,11 @@ public sealed partial class PairingSubjects : IPairings, IDisposable
     public Task SettledAsync(Guid pairingId) => EndAsync(pairingId);
 
     /// <summary>
-    /// The person answered Refuse about the device that redeemed <paramref name="pairingId"/>,
-    /// but did not confirm it with Windows Hello, so the device is still paired: an alert says
-    /// so and asks them to refuse it again from Settings → Devices. The device is named from
-    /// the pairing while this process holds it, else from the device list, else not at all.
-    /// Never throws: the device stays paired either way, and the answer is settled.
+    /// The person answered Refuse about the device that redeemed <paramref name="pairingId"/>
+    /// without confirming it with Windows Hello, so the device stays paired: an alert asks them
+    /// to refuse it again from Settings → Devices. Never throws.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sync/requirements.md#scenario-windows-hello-is-not-confirmed</remarks>
     /// <param name="pairingId">The pairing the refusal answered.</param>
     /// <param name="deviceId">The device that stays paired.</param>
     /// <param name="code">Which step-up failure it was, which words the alert's next step.</param>

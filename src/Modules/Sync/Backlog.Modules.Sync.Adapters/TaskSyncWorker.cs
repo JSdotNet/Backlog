@@ -10,105 +10,46 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// The schedule task replication did not have: a timer that runs
-/// <see cref="TaskSyncSession.SyncAsync"/> on its own, so a machine catches up
-/// without anybody opening Settings and pressing a button.
-/// <para>
-/// A plain object with a timer in it rather than an <c>IHostedService</c>, and
-/// that is the decision rather than an omission. There is no hosted service
-/// anywhere in this repository because there is nowhere for one to start: a
-/// <c>BackgroundService</c> would be started by the generic host behind the
-/// browser harness and never by the MAUI desktop head, which is the head this
-/// exists for. Something both heads can resolve after <c>Build()</c> starts in
-/// both. That is also why nothing here is asynchronous at the edges - it is not
-/// started, it is constructed.
-/// </para>
-/// <para>
-/// It deliberately does not hold a <see cref="TaskSyncSession"/>. The session is
-/// registered transient over a typed <see cref="HttpClient"/>, and
-/// <c>AddTaskSyncClient</c> says why in as many words: <c>IHttpClientFactory</c>
-/// owns handler lifetimes, so a singleton holding one would pin a single handler
-/// chain for the life of the process. One is resolved per cycle instead, and a
-/// host that composed none is treated as having nothing to do rather than as
-/// broken.
-/// </para>
-/// <para>
-/// It does hold the <see cref="ITaskSyncStateStore"/>, which is the one piece of
-/// per-device state the session shares and the singleton the rest of this is
-/// arranged around. Taking it here has a second effect worth naming: on a head
-/// that opted into replication and chose no store, this type is registered and
-/// unconstructable in exactly the way the session is, so a screen that asks for
-/// it gets the same answer and hides the same panel.
-/// </para>
+/// A timer that runs <see cref="TaskSyncSession.SyncAsync"/> on its own while sync
+/// is on and the device paired. A session is resolved per cycle, never held; a host
+/// that composed none has nothing to do.
 /// </summary>
+/// <remarks>
+/// Not an <c>IHostedService</c>: the MAUI desktop head never starts one, so this is
+/// constructed, not started. Holding a session would pin one <see cref="HttpClient"/>
+/// handler chain for the process.
+/// </remarks>
 public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
 {
     /// <summary>
     /// How long after the loop starts the first cycle runs.
-    /// <para>
-    /// Short, because the person who has just switched task sync on - or just
-    /// paired this device - is looking at the screen waiting to find out whether
-    /// it works, and a first exchange five minutes later is indistinguishable
-    /// from one that never happened. Not zero, because the loop also starts when
-    /// the app does, and the first seconds of a launch belong to drawing the
-    /// window rather than to a network call.
-    /// </para>
-    /// <para>
-    /// <c>internal</c> rather than private so the tests drive the loop by this
-    /// number instead of copying it. A test carrying its own copy of an interval
-    /// goes on passing after the interval moves, which is the one thing a test
-    /// about a schedule must not do.
-    /// </para>
     /// </summary>
+    /// <remarks>Short, for a person who just switched sync on or paired; not zero, so a
+    /// launch draws its window first. Internal so tests drive the loop by this number.</remarks>
     internal static readonly TimeSpan FirstCycleDelay = TimeSpan.FromSeconds(5);
 
     /// <summary>
-    /// How often a cycle runs after the first one.
-    /// <para>
-    /// Five minutes is chosen against what an exchange costs rather than against
-    /// how fresh a replica could be: a cycle is two requests even when nothing
-    /// changed on either side, and this runs on a laptop whose radio and battery
-    /// are the budget. A person who wants an answer sooner than the next tick
-    /// presses the button, which is what <see cref="RequestSync"/> is for.
-    /// </para>
+    /// How often a cycle runs after the first one; sooner is <see cref="RequestSync"/>'s job.
     /// </summary>
+    /// <remarks>Set by cost, not freshness: a cycle is two requests even when nothing
+    /// changed, on a laptop whose radio and battery are the budget.</remarks>
     internal static readonly TimeSpan CyclePeriod = TimeSpan.FromMinutes(5);
 
     /// <summary>
     /// How long after a local write a cycle runs, when the host wired Work's
-    /// <see cref="ITaskReplication"/>, whose <c>Changed</c> carries the task signal.
-    /// <para>
-    /// The five-minute period is the budget for a quiet machine; it is also the
-    /// whole of the window in which two machines can edit one task without
-    /// either knowing, and the merge keeps one whole document and drops the
-    /// other when they do. A push a few seconds after the edit shrinks that
-    /// window to a few seconds. The delay is a debounce and not a schedule: it
-    /// restarts on every write, so a burst of saves from somebody typing costs
-    /// one exchange after the last of them rather than one per keystroke.
-    /// </para>
+    /// <see cref="ITaskReplication"/>, whose <c>Changed</c> carries the task signal. A
+    /// debounce: it restarts on every write, so a burst of saves costs one exchange.
     /// </summary>
+    /// <remarks>Short because it bounds the window in which two machines can edit one
+    /// task unseen, and last-write-wins keeps only one of them.</remarks>
     internal static readonly TimeSpan ChangeSettleDelay = TimeSpan.FromSeconds(5);
 
     /// <summary>
-    /// What a person is told when a cycle failed in a way nobody planned for.
-    /// <para>
-    /// The same sentence the Devices panel shows for a pairing call that threw,
-    /// and said again here rather than shared with it: that constant belongs to a
-    /// screen in <c>Backlog.Desktop.UI</c>, which this project may not see and
-    /// must not start seeing for the sake of one string. An exception's own
-    /// message is written for whoever reads the log and either says nothing
-    /// usable on screen or says too much - a path, a header, the shape of the
-    /// service - so the detail goes to the log and the sentence goes here.
-    /// </para>
-    /// <para>
-    /// Which presumes the host has a log. For a while the installed desktop
-    /// build did not - its only provider was compiled out of release - and a
-    /// second PC showed this sentence with nothing anywhere to say why. The
-    /// desktop head now writes a file (<c>AddFileLogging</c>), and the Settings
-    /// page points at it from beside this sentence; a new head that composes
-    /// these workers owes its person the same.
-    /// </para>
+    /// What a person is told when a cycle failed in a way nobody planned for; the
+    /// exception's detail goes to the log, which a head composing these workers must keep.
     /// </summary>
+    /// <remarks>The Devices panel's sentence, repeated rather than shared: that constant
+    /// lives in <c>Backlog.Desktop.UI</c>, which this project may not reference.</remarks>
     public const string UnexpectedFailure = "The sync service could not be reached. Try again in a moment.";
 
     /// <summary>Guards <see cref="_timer"/> and <see cref="_disposed"/> together,
@@ -144,39 +85,19 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
 
     /// <summary>
     /// How many cycles have taken the guard, moved only by
-    /// <see cref="Interlocked.Increment(ref long)"/> inside it.
-    /// <para>
-    /// A request reads it when it is made and compares again when its dispatch reaches
-    /// the guard: a cycle that started in between has already done what the request
-    /// asked, because a cycle consumes the resets and the settle flag, and reads the
-    /// store, after it starts. Without it a dispatch the thread pool held back - a reset's
-    /// own, sent while the cycle it raced held the guard - reached a free guard after
-    /// the follow-up cycle had carried the reset out, and ran one more exchange
-    /// nobody asked for.
-    /// </para>
+    /// <see cref="Interlocked.Increment(ref long)"/> inside it. A request reads it when
+    /// made and again at the guard: a cycle that started in between has already done
+    /// what the request asked, so a held-back dispatch runs no extra exchange.
     /// </summary>
     private long _cyclesStarted;
 
     /// <summary>
-    /// A reset that has been asked for and not yet taken effect, one flag each.
-    /// <para>
-    /// They exist because the obvious shape does not work. Writing the reset
-    /// straight to the store and then asking for a cycle loses it whenever a
-    /// cycle is already running: <see cref="TaskSyncSession.PushAsync"/> read the
-    /// watermark before the reset landed and saves an advanced one per batch, so
-    /// the reset is overwritten by a cycle that started before it — and the
-    /// <see cref="RequestSync"/> that followed it was turned away by the overlap
-    /// guard, so nothing runs again until the next tick. A person would press
-    /// "Republish everything", have nothing republished, and be told nothing.
-    /// </para>
-    /// <para>
-    /// Held here and applied inside the guard instead, so a reset is the cycle's
-    /// business rather than the caller's: whichever cycle next holds the guard
-    /// applies it before it reads anything, and a cycle that finishes with one
-    /// still pending starts another. "Reset" therefore means "the next cycle",
-    /// which is what a person pressing the button reads it as.
-    /// </para>
+    /// A reset that has been asked for and not yet taken effect, one flag each, applied
+    /// by whichever cycle next holds the guard before it reads anything.
     /// </summary>
+    /// <remarks>Not written straight to the store: a cycle already running would save
+    /// its advanced watermark over the reset, and the request that followed would be turned
+    /// away by the overlap guard.</remarks>
     private int _pendingRepublish;
 
     /// <inheritdoc cref="_pendingRepublish"/>
@@ -197,17 +118,11 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
 
     private bool _disposed;
 
-    /// <param name="tasks">Work's answer to the exchange (local ADR 0078), for its local-change
-    /// notice — a task written, a plan saved or a pace set, a goal or an impediment changed, a My
-    /// Day switch flipped or an iteration chosen here runs a cycle <see cref="ChangeSettleDelay"/>
-    /// later rather than on the next tick (local ADR 0018, 0032, 0035, 0036) — and for which of
-    /// Work's documents this head keeps, which the one-time feed replay asks. Null on a head that
-    /// composed none: the loop is then the five-minute schedule and the button, exactly as
-    /// before.</param>
-    /// <param name="github">The GitHub settings replication port, for its
-    /// local-change notice only: a binding set or an account added here is pushed
-    /// after the same settle delay (local ADR 0021). Null on a head that keeps no
-    /// GitHub settings.</param>
+    /// <param name="tasks">Work's answer to the exchange (local ADR 0078): its local-change
+    /// notice runs a cycle <see cref="ChangeSettleDelay"/> later, and it says which of Work's
+    /// documents this head keeps. Null on a head that composed none: schedule and button only.</param>
+    /// <param name="github">The GitHub settings replication port, for its local-change
+    /// notice only (local ADR 0021). Null on a head that keeps no GitHub settings.</param>
     public TaskSyncWorker(
         IServiceProvider services,
         IAppFeatureSettings features,
@@ -246,19 +161,8 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
     /// <summary>
     /// Raised at both ends of a cycle, whether it succeeded or failed, so a
     /// screen showing <see cref="LastSummary"/> or <see cref="LastError"/> can
-    /// redraw.
-    /// <para>
-    /// Both ends rather than only the finish, because <see cref="IsSyncing"/> is
-    /// otherwise unreadable: <see cref="RequestSync"/> hands the exchange to the
-    /// thread pool and returns, so the render that follows the button press
-    /// happens before the cycle has taken the guard, and a busy state nothing
-    /// re-renders for is a busy state nobody sees. A cycle that declines to start
-    /// - the gates are shut, or one is already in flight - raises neither.
-    /// </para>
-    /// <para>
-    /// It arrives on a thread pool thread: a renderer subscribing to it has to
-    /// marshal.
-    /// </para>
+    /// redraw, <see cref="IsSyncing"/> included. A cycle that declines to start raises
+    /// neither. Raised on a thread pool thread: a renderer has to marshal.
     /// </summary>
     public event Action? Changed;
 
@@ -281,40 +185,18 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
     public string StorePath => _state.StorePath;
 
     /// <summary>
-    /// Runs a cycle now, and returns before it has done anything.
-    /// <para>
-    /// This is what a button calls, so it never blocks, never awaits and never
-    /// throws: the first thing a cycle does is read the task database, which on a
-    /// large backlog is long enough to be felt on the thread that draws the
-    /// window. It is dispatched to the thread pool for that reason, and its
-    /// result is not returned anywhere - what happened arrives through
-    /// <see cref="Changed"/>, the same way a tick's does, so the screen has one
-    /// path to render rather than two.
-    /// </para>
-    /// <para>
-    /// A request that lands while a cycle is already running does nothing, by the
-    /// same guard a tick meeting a slow cycle hits. Pressing the button twice is
-    /// one exchange.
-    /// </para>
+    /// Runs a cycle now on the thread pool, and returns before it has done anything;
+    /// never blocks or throws. What happened arrives through <see cref="Changed"/>. A
+    /// request that lands while a cycle is running does nothing.
     /// </summary>
     public void RequestSync() => _ = RequestSyncAsync();
 
     /// <summary>
     /// Forgets how far this device has pushed, so the next cycle offers every
-    /// live task and every tombstone on the machine again.
-    /// <para>
-    /// Safe, and that is why it can be offered at all: the replica upserts whole
-    /// documents under last-write-wins, so a document sent a second time lands in
-    /// the state it is already in. What it costs is bandwidth and one long cycle;
-    /// what it buys is a replica that can be treated as disposable - deleted,
-    /// recreated, and filled again from a device that still has the data.
-    /// </para>
-    /// <para>
-    /// Recorded rather than written, and applied by the cycle - see
-    /// <see cref="_pendingRepublish"/> for why writing it here would lose it to a
-    /// cycle that was already running.
-    /// </para>
+    /// live task, tombstone and whole document on the machine again. Recorded rather
+    /// than written, and applied by the next cycle (<see cref="_pendingRepublish"/>).
     /// </summary>
+    /// <remarks>Safe to resend: .devbook/domain/sync/domain.invariants.md#invariant-the-later-stamp-wins-and-a-tombstone-wins-a-tie</remarks>
     public void RepublishEverything()
     {
         Volatile.Write(ref _pendingRepublish, 1);
@@ -323,24 +205,9 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
 
     /// <summary>
     /// Forgets the feed position, so the next cycle reads the owner's change feed
-    /// from the beginning.
-    /// <para>
-    /// Which is what a freshly paired device does anyway, and what this machine
-    /// does by itself when the service says its cursor has been retired - see
-    /// <see cref="TaskSyncSession.PullAsync"/>. Offered as a deliberate act as
-    /// well because the other way to need it is local: a replica that is intact
-    /// and a machine whose task database was emptied or restored have no
-    /// disagreement the cursor can see, and reading the feed again is the only
-    /// thing that fills the machine back up.
-    /// </para>
-    /// <para>
-    /// Recorded rather than written, for the reason
-    /// <see cref="RepublishEverything"/> is. The cleared cursor would in fact
-    /// survive a cycle already in flight - a pull re-reads the state when it
-    /// saves - but the cycle that would act on it would not run until the next
-    /// tick, and a person watching a button do nothing for five minutes has been
-    /// told the same lie either way.
-    /// </para>
+    /// from the beginning — the way to refill a machine whose task database was emptied
+    /// or restored. Recorded rather than written, as <see cref="RepublishEverything"/> is,
+    /// so it runs in the next cycle rather than the next tick.
     /// </summary>
     public void RehydrateFromScratch()
     {
@@ -380,23 +247,11 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
 
     /// <summary>
     /// Waits for this device to have pulled once, for at most
-    /// <paramref name="timeout"/> — what the roadmap's first read waits for, so a
-    /// device never draws the plan it held before another PC's edit arrived (local
-    /// ADR 0018, Consequences).
-    /// <para>
-    /// Returns at once when the loop is not running — sync switched off, or this
-    /// device not paired — because there is no pull to wait for, and once the first
-    /// cycle has finished, because the roadmap has caught up. Otherwise it asks for a
-    /// cycle now rather than waiting out <see cref="FirstCycleDelay"/>; a cycle
-    /// already in flight turns that away and is the one waited for. A failed cycle
-    /// counts as finished: an offline device reads what it has. Never throws for a
-    /// timeout — the caller reads what it holds either way.
-    /// </para>
-    /// <para>
-    /// Sync's answer to <see cref="ITaskFeedTrigger"/>, which Work's roadmap catch-up asks
-    /// (local ADR 0078, decision Q6).
-    /// </para>
+    /// <paramref name="timeout"/>, asking for a cycle now. Returns at once when the loop
+    /// is not running or the first cycle has finished; a failed cycle counts as finished,
+    /// and a timeout is logged, never thrown.
     /// </summary>
+    /// <remarks>Decision: local ADR 0018 §Consequences; the port: local ADR 0078</remarks>
     public async Task CatchUpAsync(TimeSpan timeout, CancellationToken cancellationToken = default)
     {
         if (_firstCycle.Task.IsCompleted || !ShouldRun) return;
@@ -448,15 +303,8 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
     private void OnGateChanged() => ApplyGates();
 
     /// <summary>
-    /// A task was written on this machine: arm the settle timer, or push it back
-    /// if it is already armed.
-    /// <para>
-    /// Gated the same way a tick is. A write on a device with sync off, or one
-    /// with no credential, is not something to replicate, and creating the timer
-    /// anyway would be a cycle that then declines to run - noise in the log for
-    /// nothing. The timer is one-shot: the period is infinite and the due time
-    /// is reset on every write, which is what makes it a debounce.
-    /// </para>
+    /// A task was written on this machine: arm the one-shot settle timer, or push it
+    /// back if it is already armed, which makes it a debounce. Gated as a tick is.
     /// </summary>
     private void OnLocalChange()
     {
@@ -494,16 +342,8 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
 
     /// <summary>
     /// Brings the timer into line with the two gates: started when both are
-    /// satisfied, gone when either is not, and neither of those needing a
-    /// restart. A person who has just switched task sync on, or just typed a
-    /// pairing code, is looking at the screen to see whether it works - the same
-    /// reasoning <c>TasksDesktopState.ApplyRefreshSettings</c> gives for its own
-    /// poll timer, which this is deliberately shaped on.
-    /// <para>
-    /// An already-running loop is left running rather than rescheduled, so a
-    /// store that raises <c>Changed</c> for an unrelated reason does not keep
-    /// pushing the next cycle five more seconds into the future.
-    /// </para>
+    /// satisfied, gone when either is not, with no restart needed. A running loop
+    /// is left running, so an unrelated <c>Changed</c> does not keep deferring the next cycle.
     /// </summary>
     private void ApplyGates()
     {
@@ -534,14 +374,9 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
 
     /// <summary>
     /// A tick, which must not throw.
-    /// <para>
-    /// <c>async void</c> because a timer callback returns void and there is
-    /// nobody to hand the task to. A tick runs on a thread pool thread with
-    /// nobody to hand a failure to either, and an escaping exception there ends
-    /// the process - so the catch is not tidiness, it is the difference between a
-    /// missed exchange and a closed window.
-    /// </para>
     /// </summary>
+    /// <remarks><c>async void</c> because a timer callback returns void; an exception
+    /// escaping it on the thread pool would end the process, so the catch stays.</remarks>
     private async void OnTickElapsed()
     {
         try
@@ -574,20 +409,11 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
     }
 
     /// <summary>
-    /// One exchange.
-    /// <para>
-    /// The gates are read again here and not only when the timer was arranged: a
-    /// request from the button arrives without passing <see cref="ApplyGates"/>
-    /// at all, and a tick can be in the air when a device is unpaired.
-    /// </para>
-    /// <para>
-    /// <b>A failed result is not an alarm.</b> The overwhelmingly common failure
-    /// is a machine with no network, and a background loop that logged an error
-    /// every five minutes for a laptop on a train would drown the log it is meant
-    /// to be searchable in. Only an exception is unexpected, because the session
-    /// answers everything it planned for with a result.
-    /// </para>
+    /// One exchange, if both gates are open now: a button request never passed
+    /// <see cref="ApplyGates"/>, and a tick can be in the air when a device is unpaired.
     /// </summary>
+    /// <remarks>A failed result is logged as information, not error: it is usually no
+    /// network. Only an exception is unexpected.</remarks>
     private async Task RunCycleAsync(long? requestedAfter)
     {
         if (!ShouldRun) return;
@@ -692,17 +518,9 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
         Volatile.Read(ref _pendingRepublish) == 1 || Volatile.Read(ref _pendingRehydrate) == 1;
 
     /// <summary>
-    /// Takes whichever resets are pending and writes them, as one save.
-    /// <para>
-    /// One save rather than two because both are asked for through the same
-    /// dialog and could in principle both be pending: writing them separately
-    /// would put a state on disk that nobody asked for, in the window between.
-    /// </para>
-    /// <para>
-    /// Claimed with <see cref="Interlocked.Exchange(ref int, int)"/> so a reset
-    /// arriving while this runs is not swallowed by it - it stays pending and the
-    /// cycle after this one carries it out.
-    /// </para>
+    /// Takes whichever resets are pending and writes them, as one save, so no state
+    /// between the two reaches disk. Claimed with <see cref="Interlocked.Exchange(ref int, int)"/>,
+    /// so a reset arriving meanwhile stays pending for the next cycle.
     /// </summary>
     private void ApplyPendingResets()
     {
@@ -722,21 +540,11 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
     }
 
     /// <summary>
-    /// Reads the feed from the start once for the kinds this build has learned to take
-    /// since the device last pulled (local ADR 0032, Verification 10): the My Day
-    /// preferences, goals and impediments (local ADR 0035 §9), and the iteration settings
-    /// (local ADR 0036, §6), each where this head
-    /// keeps them.
-    /// <para>
-    /// An older build skipped such a document and moved its cursor past it, so without
-    /// this the device would not see it until it next changed on another desktop — a goal
-    /// set there would never arrive. Forgetting the cursor is
-    /// <see cref="RehydrateFromScratch"/>'s step, taken once for every kind still missing
-    /// and recorded in the same save, so a restart does not take it again. The rows
-    /// already held fold to the same result, because a replayed page writes nothing. A
-    /// head without a kind's port has nothing to catch up on for it and keeps its cursor.
-    /// </para>
+    /// Reads the feed from the start once for each replayable kind this head keeps and
+    /// has not replayed yet, recorded in the same save so a restart does not take it again.
     /// </summary>
+    /// <remarks>A build that could not take a kind moved its cursor past such documents;
+    /// a replayed page writes nothing. Decision: local ADR 0035 §9, local ADR 0036 §6</remarks>
     private void ApplyFeedReplays()
     {
         var state = _state.Current;
@@ -755,17 +563,10 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
             : WorkFeedRoutes.Replayable.Where(each => _tasks.Keeps(each.Document)).Select(each => each.Kind);
 
     /// <summary>
-    /// A session for this cycle, where this host composed one.
-    /// <para>
-    /// Not a plain <c>GetService</c>, for the reason the settings screen's own
-    /// lookup is not: <c>AddTaskSyncClient</c> registers the session and
-    /// deliberately registers no <see cref="ITaskSyncStateStore"/>, so on a head
-    /// that chose none the session is registered and unconstructable and asking
-    /// for it throws rather than answering null. A background loop is the worst
-    /// possible place for that to surface - it would be an error in the log every
-    /// five minutes for a head that simply does not replicate.
-    /// </para>
+    /// A session for this cycle, or null where this host composed none.
     /// </summary>
+    /// <remarks>Guarded because on a head that chose no <see cref="ITaskSyncStateStore"/>
+    /// the session is registered but unconstructable, and resolving it throws.</remarks>
     private TaskSyncSession? ResolveSession()
     {
         try

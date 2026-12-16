@@ -5,20 +5,14 @@ namespace Backlog.Modules.Sync.Ports;
 
 /// <summary>
 /// Where an owner's Devbook annotations are kept while they travel between that
-/// person's devices. Declared here and implemented outside, so the module says
-/// what it needs of storage without naming Cosmos.
+/// person's devices; implemented outside, so the module names no storage.
 /// <para>
-/// Two operations, the same two <see cref="ITaskReplica"/> relays with and
-/// nothing beside them: no <c>Find</c>, no listing, no query a screen could be
-/// answered from. The desktop's own annotation store is the system of record
-/// and this is a relay between one person's devices (.devbook/arc42/adr/0005 §Storage).
-/// Unlike session records, an annotation is edited and deleted, so the model is
-/// the task one's — whole-document last-write-wins with tombstones — rather than
-/// the append-only session one.
+/// The same two operations <see cref="ITaskReplica"/> relays with and nothing beside them:
+/// the desktop's store is the system of record (local ADR 0005 §Storage, local ADR 0011).
 /// </para>
 /// <para>
-/// Every method takes the owner, and the owner comes from the caller's
-/// validated token. Nothing underneath re-checks it (.devbook/arc42/adr/0005 §Identity).
+/// Every method takes the owner, from the caller's validated token; nothing underneath
+/// re-checks it (local ADR 0005 §Identity).
 /// </para>
 /// </summary>
 public interface IAnnotationReplica

@@ -3,19 +3,15 @@ namespace Backlog.Modules.Sync.Adapters;
 /// <summary>
 /// Where this device keeps its registration credential between runs.
 /// <para>
-/// Shaped on <c>AppFeatureSettingsStore</c> in the file-system adapter, and for
-/// the same reasons: the current value is read once when the store is
-/// constructed rather than on every access, and <see cref="Changed"/> is what
-/// lets everything holding a derived value — the token provider's cache, a
-/// settings screen — find out that the answer moved.
+/// The current value is read once when the store is constructed, and <see cref="Changed"/>
+/// tells whatever holds a derived value, such as the token provider's cache, that it moved.
 /// </para>
 /// <para>
-/// The port says nothing about how the secret is protected. That is the whole
-/// point of it being a port: Windows gets DPAPI, the Android head gets the
-/// Keystore behind MAUI SecureStorage (<see cref="SecureValueDeviceCredentialStore"/>
-/// over the head's own adapter), and a test gets the in-memory store.
+/// The port says nothing about how the secret is protected: Windows gets DPAPI, the Android
+/// head <see cref="SecureValueDeviceCredentialStore"/>, and a test the in-memory store.
 /// </para>
 /// </summary>
+/// <remarks>Term: .devbook/domain/sync/domain.md#registration-credential</remarks>
 public interface IDeviceCredentialStore
 {
     /// <summary>The stored credential, or <c>null</c> when this device has never
@@ -26,13 +22,10 @@ public interface IDeviceCredentialStore
     /// <summary>Records the credential, replacing anything already stored, and
     /// raises <see cref="Changed"/>. A store that cannot record it throws — from
     /// the call or through the returned task — and leaves <see cref="Current"/>
-    /// alone and <see cref="Changed"/> unraised: a device that half-paired is a
-    /// state nothing on screen could explain.
+    /// alone and <see cref="Changed"/> unraised, so no device is left half-paired.
     /// <para>
-    /// Asynchronous because the platform stores are: MAUI's SecureStorage writes
-    /// through a task, and the pairing screen that saves must not be held while
-    /// it does. A store with nothing to wait for — DPAPI, memory — completes
-    /// synchronously.
+    /// Asynchronous because MAUI's SecureStorage writes through a task; a store with nothing
+    /// to wait for completes synchronously.
     /// </para></summary>
     Task SaveAsync(DeviceCredential credential, CancellationToken cancellationToken = default);
 

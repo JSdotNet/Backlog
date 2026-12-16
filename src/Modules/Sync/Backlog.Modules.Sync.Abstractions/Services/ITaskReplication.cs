@@ -93,7 +93,7 @@ public enum ImpedimentEditRequestOutcome
     /// <summary>The impediment already says what the edit asks for. Nothing was written.</summary>
     Unchanged,
 
-    /// <summary>The field no longer says what the phone saw, so the newer change stands.</summary>
+    /// <summary>The field differs from what the phone saw, so the newer change stands.</summary>
     Stale,
 
     /// <summary>The impediment refused the change. Nothing was written.</summary>
@@ -124,18 +124,14 @@ public sealed record ImpedimentEditRequestResult(ImpedimentEditRequestOutcome Ou
 
 /// <summary>
 /// The port the task exchange reads this device's tasks and Work's whole documents from and hands
-/// other devices' copies to (local ADR 0074 §2, ADR 0078). Work answers it in its adapters: the
-/// wire shape is mapped there, and which copy wins is Work's rule (<c>TaskReplicaMerge</c> and the
-/// document replications in <c>Backlog.Modules.Work</c>). The exchange routes the task feed by
-/// kind, keeps the cursor, the watermarks and the per-document marks, retires the phone's edits,
-/// and never looks inside a document.
+/// other devices' copies to; Work answers it in its adapters.
 /// <para>
 /// One port for every Work document rather than one per kind: a head that keeps no such
 /// document answers <see cref="TaskFeedDocumentOutcome.NotKept"/>, lists nothing, and says it
-/// does not <see cref="Keeps"/> it, so the exchange logs and counts it as it did a head composed
-/// without that document's port.
+/// does not <see cref="Keeps"/> it.
 /// </para>
 /// </summary>
+/// <remarks>Decision: local ADR 0074 §2, local ADR 0078</remarks>
 public interface ITaskReplication
 {
     /// <summary>Raised after a task or one of Work's documents was written on this machine by a

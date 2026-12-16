@@ -3,35 +3,14 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 /// <summary>
 /// One remark on a Devbook chapter as it crosses the wire — what the desktop's
 /// annotation store holds, field for field, and nothing the replica has to
-/// understand.
-/// <para>
-/// The chapter is named by repository alias and repository-relative path, never
-/// by a folder on disk: a path describes one machine's clone and would name a
-/// different file, or none, on the machine that reads it back. The alias is the
-/// same one session records travel under (.devbook/arc42/adr/0005 §Session records),
-/// so the two devices agree on which repository a remark belongs to for the
-/// same reason they agree about a session's.
-/// </para>
-/// <para>
-/// <see cref="BlockIndex"/> is the anchor the read view draws the remark
-/// against — which block of the rendered chapter, from zero — and it means the
-/// same thing on both devices only while both read the same version of the
-/// chapter. That is a property of the repository, not of this service, and the
-/// replica does not try to re-anchor: a remark whose block has moved is shown
-/// at the end of the chapter rather than dropped, which is what the read view
-/// already does for an index it cannot place.
-/// </para>
-/// <para>
-/// There is no owner and no device id here, for the reason
-/// <see cref="TaskChange"/> gives: both come from the caller's validated token,
-/// so no batch a client composes can write into somebody else's data.
-/// </para>
+/// understand. No owner and no device id: both come from the caller's validated token.
 /// </summary>
+/// <remarks>Decision: local ADR 0011 §The record and the port</remarks>
 /// <param name="RepositoryAlias">Which repository the chapter is in, as its
 /// registry alias.</param>
 /// <param name="ChapterPath">The chapter, repository-relative and forward-slashed
 /// — <c>.devbook/domain/devbook/features.md</c>.</param>
-/// <param name="BlockIndex">Which rendered block the remark hangs off.</param>
+/// <param name="BlockIndex">Which rendered block the remark hangs off, from zero.</param>
 /// <param name="Body">What was said. Markdown, and possibly empty while a fresh
 /// remark is still being typed — the desktop does not push an empty one.</param>
 /// <param name="Author">Who said it, as the writing machine's own label. A
@@ -43,25 +22,16 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 /// stays visible and quiet rather than disappearing.</param>
 /// <param name="BlockHash">A short digest of what the anchored block said, so
 /// the receiving device can tell whether <paramref name="BlockIndex"/> still
-/// names the right block in its own copy of the chapter. Last on the line and
-/// optional: a device running an older build sends no such member, and a
-/// payload without one deserializes to null and anchors by index alone, which
-/// is what every remark did before this existed.</param>
-/// <param name="Kind">What the remark is: one of devbook's closed set of note
-/// kinds — <c>comment</c>, <c>question</c>, <c>suggestion</c> or <c>flag</c>
-/// (<see cref="AnnotationRecordLimits.Kinds"/>). Optional and trailing for the
-/// reason <paramref name="BlockHash"/> is: a payload without it, from an older
-/// build or through a service deployed before it existed, reads as a
-/// <c>comment</c>.</param>
+/// names the right block in its own copy of the chapter. Optional and trailing:
+/// a payload without one deserializes to null and anchors by index alone.</param>
+/// <param name="Kind">What the remark is: one of
+/// <see cref="AnnotationRecordLimits.Kinds"/>. Optional and trailing: a payload
+/// without it reads as a <c>comment</c>.</param>
 /// <param name="Branch">The branch the chapter was read from when the remark was
-/// left, or null for the default branch — which is what a payload without the
-/// member, from an older build, means too.</param>
+/// left, or null for the default branch.</param>
 /// <param name="Quote">The passage the reader had selected inside the block when
 /// the remark was left, as plain text, or null when nothing was. Context for the
-/// reader, never part of the anchor. Optional and trailing for the reason
-/// <paramref name="BlockHash"/> is: a payload without it, from an older build or
-/// through a service deployed before it existed, reads as no quote. A tombstone
-/// carries none, as it carries no body.</param>
+/// reader, never part of the anchor. Optional and trailing; a tombstone carries none.</param>
 public sealed record AnnotationPayload(
     string RepositoryAlias,
     string ChapterPath,

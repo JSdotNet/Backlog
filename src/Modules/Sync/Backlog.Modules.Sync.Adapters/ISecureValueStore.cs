@@ -2,14 +2,11 @@ namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
 /// A platform's own encrypted key-value store, seen through the three calls the
-/// credential store needs. The shape is MAUI's <c>ISecureStorage</c> — asynchronous
-/// reads and writes, a synchronous remove — so the Android head's adapter is a
-/// forwarding shim and nothing more.
+/// credential store needs, shaped as MAUI's <c>ISecureStorage</c> so the Android head's
+/// adapter is a forwarding shim.
 /// <para>
-/// A port rather than a reference to MAUI Essentials because this project is
-/// TFM-neutral and its tests run in the ordinary suite. The head is the only
-/// place a real implementation exists; a test hands
-/// <see cref="SecureValueDeviceCredentialStore"/> a dictionary.
+/// A port rather than a reference to MAUI Essentials because this project is TFM-neutral;
+/// a test hands <see cref="SecureValueDeviceCredentialStore"/> a dictionary.
 /// </para>
 /// </summary>
 public interface ISecureValueStore

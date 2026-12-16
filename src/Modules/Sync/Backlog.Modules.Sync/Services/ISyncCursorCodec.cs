@@ -5,30 +5,15 @@ namespace Backlog.Modules.Sync.Services;
 /// <summary>
 /// Turns a store continuation into a cursor a client may hold, and back again —
 /// refusing anything it did not mint and anything minted for somebody else.
+/// Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-cursor-carries-its-owner
+/// Term: .devbook/domain/sync/domain.md#synccursor
 /// <para>
-/// This is the check that keeps one owner out of another's change feed. In the
-/// Cosmos v3 SDK every <c>ChangeFeedStartFrom</c> factory takes a
-/// <c>FeedRange</c> except the continuation one, where the range is already
-/// embedded in the token; <c>FeedRange.FromPartitionKey</c> therefore cannot
-/// constrain a resumed feed, and a raw continuation minted for owner A and
-/// replayed by owner B reads A's partition. .devbook/arc42/adr/0005 §Identity says
-/// storage will not stop that — the service reaches Cosmos under one managed
-/// identity that can see every partition — so the service has to, and this is
-/// where it does.
+/// The port lives in the module and the implementation in the host, as
+/// <see cref="IDeviceTokenIssuer"/> does: the signing key belongs with the host.
 /// </para>
 /// <para>
-/// The port lives in the module and the implementation in the host, exactly as
-/// <see cref="IDeviceTokenIssuer"/> does: minting means holding a signing key,
-/// and the key belongs with the host that validates what it signed.
-/// </para>
-/// <para>
-/// One codec for both feeds. It deals in <see cref="SyncCursor"/> — an owner and
-/// a continuation, with no opinion about which container the continuation came
-/// from — and <c>TaskReplicaCursor</c> and <c>SessionReplicaCursor</c> are each
-/// constructed from one. A second codec per feed would be a second place for the
-/// signature, the key derivation and the two failure codes to drift, and the
-/// drift would be silent: nothing fails when one of two checks is merely weaker
-/// than the other.
+/// One codec for every feed, dealing in <see cref="SyncCursor"/>: a codec per feed would be a
+/// second place for the signature, key derivation and failure codes to drift silently.
 /// </para>
 /// </summary>
 public interface ISyncCursorCodec

@@ -29,43 +29,24 @@ public sealed record NotificationSyncSummary(int Pushed, int Accepted, int Rejec
 /// <list type="number">
 /// <item>push the notifications published here, and the ones that settled here, since the last
 /// push;</item>
-/// <item>while any notification is open — a question to answer, or an alert a viewer acknowledges
-/// with a reply of its own (ADR 0039 §2) — list the replies addressed to this instance and hand each,
-/// in the order the replica took them, to <see cref="INotificationReplication.AcceptReplyAsync"/> —
-/// the owner's one gate, so the first valid reply wins and every later one is rejected with its
-/// reason;</item>
+/// <item>while any notification is open, list the replies addressed to this instance and hand
+/// each, in the replica's order, to <see cref="INotificationReplication.AcceptReplyAsync"/>, the
+/// owner's one gate;</item>
 /// <item>delete each reply once processed, and push the notifications the replies settled or
 /// added a rejection to.</item>
 /// </list>
 /// <para>
-/// The owner checks the account again before it accepts (<see cref="INotificationReplication.CheckOwner"/>):
-/// a reply the replica stamped with another owner is rejected as <c>reply.foreign_owner</c> — the
-/// service's partition already keeps one out, and this is the second check ADR 0039 §2 asks for.
-/// What a notification says, how it is written and which refusal is which are the owner's
-/// (local ADR 0078); this exchange never looks inside one.
+/// Before the gate, a reply is checked for its owner (<see cref="INotificationReplication.CheckOwner"/>)
+/// and its device; a device that cannot be checked stops the exchange before that reply is
+/// deleted. Processing is idempotent, so a reply whose delete failed is safe to see again.
 /// </para>
 /// <para>
-/// It checks the device too: a reply to an open notification from a device that is not one of
-/// the owner's paired devices now — revoked, or never one of them — is rejected as
-/// <c>reply.unpaired_device</c> before the gate takes it, for every source, and audited as a
-/// dropped answer (ADR 0058, Phase 2). The notification stays open, so a paired device can
-/// still answer it. A device that cannot be checked stops the exchange before that reply is
-/// deleted, and the next cycle reads it again.
-/// </para>
-/// <para>
-/// Processing is idempotent, so a reply whose delete failed is safe to see again: one that is
-/// already the answer, or already rejected, is only deleted.
-/// </para>
-/// <para>
-/// A notification that opens with screenshots (ADR 0039 §7) is pushed only once each of them is
-/// on the attachment store: here, in the exchange and never in the call that published it, each
-/// file is read, hashed and uploaded under the id <see cref="NotificationAttachments.IdFor"/>
-/// derives, then the push names them. A failure that may pass holds the notification for the next
-/// cycle; an image the store refuses, or that is gone from disk, is left out and the notification
-/// still goes. So is a file another program holds open, which holds the notification too — until
-/// <see cref="BusyScreenshotWait"/> after the question was asked, when it goes without that image.
+/// A notification's screenshots are uploaded here, never in the call that published it, under
+/// the id <see cref="NotificationAttachments.IdFor"/> derives, before the push names them.
 /// </para>
 /// </summary>
+/// <remarks>Rules: .devbook/domain/notifications/domain.invariants.md#reply; local ADR 0039 §2,
+/// §7; what a notification says is the owner's (local ADR 0078).</remarks>
 public sealed partial class NotificationSyncSession
 {
     /// <summary>
@@ -261,7 +242,7 @@ public sealed partial class NotificationSyncSession
     }
 
     /// <summary>A notification open here that was never pushed is new; one pushed open that is
-    /// no longer open settled here; one pushed open a week ago is due to refresh its replica
+    /// closed now settled here; one pushed open a week ago is due to refresh its replica
     /// copy's expiry; an open one pushed more than <see cref="PresenceRefresh"/> ago is
     /// due to say this desktop is still running. All four go on the next push.</summary>
     private void MarkLocalChanges(IReadOnlyList<OpenNotification> open)
@@ -381,7 +362,7 @@ public sealed partial class NotificationSyncSession
                 {
                     if (attachmentsMissing.Contains(change.Id))
                     {
-                        // The store no longer holds an image the push named — its lifecycle rule took
+                        // The store lacks an image the push named — its lifecycle rule took
                         // it, or a restart lost it. Not written: the next cycle uploads again, under
                         // the same ids, and pushes it then.
                         LogNotificationAttachmentsMissing(_log, change.Id);
@@ -412,14 +393,11 @@ public sealed partial class NotificationSyncSession
     /// <summary>
     /// The screenshots <paramref name="snapshot"/> names, as they are on the attachment store —
     /// uploaded now when this entry has not recorded them yet — or none when it names none.
-    /// <c>Waiting</c> when an upload failed in a way that may pass: the notification then waits
-    /// for the next cycle rather than going without an image the person would have seen. An image
-    /// gone from disk, past its bound, or refused by the store is left out, by its place in the
-    /// list and never its path. One another program holds open waits like a failed upload, until
-    /// <see cref="BusyScreenshotWait"/> after <see cref="OutgoingNotification.CreatedAt"/>; then it
-    /// is left out too. Which screenshots go and their bytes are the owner's
-    /// (<see cref="OutgoingNotification.ReadScreenshotAsync"/>); recording that they were uploaded
-    /// is this exchange's tracking.
+    /// <c>Waiting</c> when an upload failed in a way that may pass, or a file another program holds
+    /// open until <see cref="BusyScreenshotWait"/> after <see cref="OutgoingNotification.CreatedAt"/>.
+    /// An image gone from disk, past its bound, or refused by the store is left out, by its place
+    /// in the list and never its path. The bytes are the owner's
+    /// (<see cref="OutgoingNotification.ReadScreenshotAsync"/>).
     /// </summary>
     private async Task<(bool Waiting, IReadOnlyList<AttachmentMetadata>? Attachments)> AttachmentsOfAsync(
         OutgoingNotification snapshot,
@@ -503,7 +481,7 @@ public sealed partial class NotificationSyncSession
 
 
     /// <summary>Whether the store refused the upload for good — too large, a type it does not
-    /// keep, different bytes under the id, a malformed upload — so a retry would be refused too.</summary>
+    /// keep, different bytes under the id, a malformed upload — so a retry would fail the same way.</summary>
     private static bool IsRefusal(Error error) => error.Code is
         SyncErrorCodes.AttachmentTooLarge
         or SyncErrorCodes.AttachmentTypeNotAllowed
@@ -658,16 +636,13 @@ public sealed partial class NotificationSyncSession
     }
 
     /// <summary>
-    /// Whether <paramref name="record"/> comes from a device paired now (ADR 0058, Phase 2),
-    /// asked before the owner's gate so a reply from a revoked or unknown device never answers
-    /// the notification: it stays open, and a paired device can still answer it. A reply from
-    /// this desktop is paired by definition; one to a notification that is not open here is
-    /// left to the gate, which rejects it for that, so a stray reply is never audited. One
-    /// that is not paired is logged by its device and notification, never its text, and
-    /// recorded in the audit log as the question relay records a dropped answer. A device
-    /// that cannot be checked is a failure, never taken as paired. A standing read is kept in
-    /// <paramref name="standings"/> for the rest of the cycle.
+    /// Whether <paramref name="record"/> comes from a device paired now, asked before the owner's
+    /// gate. A reply from this desktop is paired by definition; one to a notification not open
+    /// here is left to the gate, so a stray reply is never audited. An unpaired one is logged and
+    /// audited without its text. A device that cannot be checked is a failure, never taken as
+    /// paired. A standing read is kept in <paramref name="standings"/> for the rest of the cycle.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/notifications/domain.invariants.md#invariant-a-reply-comes-from-a-device-paired-now</remarks>
     private async Task<Result<bool>> FromPairedDeviceAsync(
         NotificationReplyRecord record,
         OutgoingNotification? snapshot,

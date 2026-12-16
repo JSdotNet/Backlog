@@ -7,31 +7,12 @@ namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
 /// The two directions of task replication, as this device calls them: push a
-/// batch of changes, pull the owner's change feed from a cursor.
-/// <para>
-/// Transport and nothing else. It holds no state, reads no repository and
-/// decides no conflict — what to send, how far it got and which of two copies
-/// wins live in <see cref="TaskSyncSession"/>, <see cref="ITaskSyncStateStore"/>
-/// and <see cref="TaskFeedMerge"/>. Kept apart because those three are the
-/// parts worth asserting without a socket, and folding them in here would put
-/// every one of their rules behind an HTTP fixture.
-/// </para>
-/// <para>
-/// Neither call names an owner or a device. Both come from the token this
-/// client's handler attaches, so there is no field a caller could set to write
-/// into somebody else's data (.devbook/arc42/adr/0005 §Identity).
-/// </para>
-/// <para>
-/// The failure convention is <see cref="DevicePairingClient"/>'s, and shared with
-/// it: an expected 4xx — a cursor the store no longer resumes from, a cursor
-/// belonging to somebody else — comes back as a failed
-/// <see cref="Result{TValue}"/> carrying the ProblemDetails <c>code</c>, and a
-/// failure that never reached the service comes back as
-/// <see cref="DevicePairingClient.UnreachableCode"/>. A pull that has to start
-/// over is an ordinary outcome of a device that has been off for a month, and
-/// the session branches on the code to decide that.
-/// </para>
+/// batch of changes, pull the owner's change feed from a cursor. Transport only:
+/// state, progress and conflicts live in <see cref="TaskSyncSession"/>,
+/// <see cref="ITaskSyncStateStore"/> and <see cref="TaskFeedMerge"/>. Failures follow
+/// <see cref="SyncHttp"/>'s convention. Neither call names an owner or a device.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-every-sync-call-is-scoped-to-the-tokens-owner</remarks>
 public sealed class TaskSyncClient
 {
     /// <summary>What a pull asks for when the caller does not say — the same
@@ -49,21 +30,14 @@ public sealed class TaskSyncClient
     }
 
     /// <summary>
-    /// Writes a batch of changes into this owner's replica.
-    /// <para>
-    /// Safe to send twice with no idempotency key: the replica upserts whole
-    /// documents under last-write-wins, so sending the same batch twice lands the
-    /// same documents in the same state. A key would buy nothing and would have to
-    /// be stored somewhere, which is a second piece of per-device state for a
-    /// property the write already has by construction.
-    /// </para>
-    /// <para>
-    /// The pipeline still does not send it twice. The second answer refuses every
-    /// item the first landed as not later, so its accepted count falls short of
-    /// what the replica holds; the registration gives this client one long attempt
-    /// and no retry on a push.
-    /// </para>
+    /// Writes a batch of changes into this owner's replica. Safe to send twice with
+    /// no idempotency key: the replica takes whole documents under Change Precedence.
     /// </summary>
+    /// <remarks>
+    /// The pipeline still never retries a push: a second answer refuses what the first
+    /// landed, so its accepted count would fall short of what the replica holds.
+    /// Rule: .devbook/domain/sync/domain.invariants.md#invariant-the-later-stamp-wins-and-a-tombstone-wins-a-tie
+    /// </remarks>
     public async Task<Result<PushTasksResponse>> PushAsync(
         IReadOnlyList<TaskChange> changes,
         CancellationToken cancellationToken = default)

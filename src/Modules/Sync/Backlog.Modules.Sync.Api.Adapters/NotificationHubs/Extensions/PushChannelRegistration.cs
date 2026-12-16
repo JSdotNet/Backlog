@@ -31,14 +31,12 @@ public static partial class PushChannelRegistration
     public const string DefaultHub = "backlog";
 
     /// <summary>
-    /// Registers the channel that keeps the phones' installations and sends their pushes, over
-    /// two Notification Hubs clients built from the SAS connection strings.
+    /// Registers the channel that keeps the phones' installations and sends their pushes, over two
+    /// Notification Hubs clients built from the SAS connection strings.
     /// <para>
-    /// <strong>With neither connection string it registers nothing, in every
-    /// environment.</strong> That is the Aspire run and the endpoint tests, and deliberately also
-    /// a deployed service whose settings went missing: the push holds no data, so the fallback
-    /// loses nothing. A deployed host says so in its log at startup instead of refusing to start.
-    /// One without the other is a broken deployment, and refuses to start naming the missing key.
+    /// With neither connection string it registers nothing, in every environment, and a deployed host
+    /// logs it: the push holds no data, so the fallback loses nothing. One string without the other
+    /// refuses to start, naming the missing key.
     /// </para>
     /// <para>
     /// Call it before <c>AddSyncModule()</c>; the module's registration is a <c>TryAdd</c>, so

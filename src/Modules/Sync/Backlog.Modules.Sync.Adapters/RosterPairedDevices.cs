@@ -8,20 +8,15 @@ namespace Backlog.Modules.Sync.Adapters;
 /// <summary>
 /// The <see cref="IPairedDevices"/> a desktop composes: the owner's device list, read from the
 /// sync service through <see cref="IDeviceRoster"/> on every question, so a device revoked a
-/// moment ago reads as revoked at once (local ADR 0058, Phase 2).
+/// moment ago reads as revoked at once.
 /// <para>
-/// This installation is paired without a read: an answer given at this desktop is named by its
-/// installation identity (<c>NotificationSyncSession</c>), and the sync device id the service
-/// knows this desktop by is the caller's own. A device listed once and missing from a later
+/// This installation is paired without a read. A device listed once and missing from a later
 /// list reads <see cref="DeviceStanding.Revoked"/>; one never listed while this process ran
-/// reads <see cref="DeviceStanding.Unknown"/>. The service forgets a revoked device, so after a
-/// restart a device revoked earlier reads Unknown — dropped all the same.
-/// </para>
-/// <para>
-/// A list the service still refuses after <see cref="Attempts"/> reads, or no sync client
-/// composed, throws: a device that could not be checked is never taken as paired.
+/// reads <see cref="DeviceStanding.Unknown"/>, as a device revoked before a restart does.
+/// A list still refused after <see cref="Attempts"/> reads, or no sync client composed, throws.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/notifications/domain.invariants.md#invariant-a-reply-comes-from-a-device-paired-now</remarks>
 public sealed class RosterPairedDevices : IPairedDevices
 {
     private readonly Func<IDeviceRoster?> _roster;

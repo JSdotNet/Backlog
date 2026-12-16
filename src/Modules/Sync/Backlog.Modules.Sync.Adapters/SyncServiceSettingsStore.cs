@@ -14,22 +14,15 @@ public sealed class SyncServiceSettings
 }
 
 /// <summary>
-/// Per-user, per-installation sync service settings.
-/// <para>
-/// Kept beside
-/// the device credential under LocalApplicationData, never the backlog folder.
-/// The URL is not a secret, but it describes <em>this machine's</em> route to the
-/// service, and a workspace root can be pointed at a folder some other product
-/// syncs; a second device adopting the first one's URL by way of the workspace
-/// is the kind of silent cross-talk ADR 0005 exists to remove.
-/// </para>
-/// <para>
-/// A value that is not an absolute http(s) URL is refused rather than stored:
-/// the value goes straight into <see cref="HttpClient.BaseAddress"/>, and a bad
-/// one there fails every request on the machine with an exception that names
-/// nothing the person typed.
-/// </para>
+/// Per-user, per-installation sync service settings, kept under
+/// LocalApplicationData beside the device credential, never in the backlog folder.
+/// A value that is not an absolute http(s) URL is refused rather than stored.
 /// </summary>
+/// <remarks>
+/// The value goes straight into <see cref="HttpClient.BaseAddress"/>, where a bad one
+/// fails every request with an exception that names nothing the person typed.
+/// Decision: .devbook/arc42/adr/guidelines/0018-configuration-and-options-binding.md#deviations-and-gaps
+/// </remarks>
 public sealed class SyncServiceSettingsStore
 {
     private static readonly JsonSerializerOptions JsonOptions = new()

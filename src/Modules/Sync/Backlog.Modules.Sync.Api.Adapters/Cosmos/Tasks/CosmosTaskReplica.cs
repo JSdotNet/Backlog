@@ -13,23 +13,13 @@ using Microsoft.Extensions.Options;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Tasks;
 
 /// <summary>
-/// The task replica, in Cosmos DB (.devbook/arc42/adr/0005).
+/// The task replica, in Cosmos DB (.devbook/arc42/adr/0005): one container, partitioned on
+/// <c>/ownerId</c>, whole documents in and out, a relay between one person's devices. Nothing reads
+/// a task's fields except the inbox projection.
 /// <para>
-/// One container, partitioned on <c>/ownerId</c>, whole documents in and whole
-/// documents out. Nothing here reads a task's fields except the inbox
-/// projection, and there is no query a screen could be answered from: the
-/// desktop's SQLite database is the system of record and this is a relay
-/// between one person's devices.
-/// </para>
-/// <para>
-/// The container is resolved lazily. The AppHost deliberately does not wait on
-/// the emulator — it is a 2.5 GB image with a cold start measured in minutes —
-/// so the sync service starts long before Cosmos answers, and a client that asks
-/// too early gets 503 <c>sync.replica_unavailable</c> rather than a hang or a
-/// 500. Nothing is created here either: the database and both containers come
-/// from the AppHost locally and from <c>infra/sync/main.bicep</c> deployed, and a
-/// service that could create its own containers would create them without the
-/// TTL and indexing policy that file sets.
+/// The container is resolved lazily: the AppHost does not wait on the emulator, so a client that
+/// asks too early gets 503 <c>sync.replica_unavailable</c> rather than a hang. Nothing is created
+/// here: a container the service created would lack the TTL and indexing policy the bicep sets.
 /// </para>
 /// </summary>
 internal sealed partial class CosmosTaskReplica :ITaskReplica
@@ -104,24 +94,16 @@ internal sealed partial class CosmosTaskReplica :ITaskReplica
     private const int WriteAttempts = 3;
 
     /// <summary>
-    /// Writes one change unless the document held is already at least that
-    /// version, and says whether it did.
+    /// Writes one change unless the document held is already at least that version, and says
+    /// whether it did.
     /// <para>
-    /// Read, compare, then write against the etag the read returned — never a
-    /// blind upsert. A blind upsert let a device's echo of a version it had
-    /// pulled overwrite the tombstone or the edit another device had pushed
-    /// since; <see cref="TaskChangePrecedence"/> carries that story and the
-    /// rule. The etag closes the gap between the read and the write: a version
-    /// that landed in between fails the precondition, and the document is read
-    /// again and compared again rather than either copy winning by timing. A
-    /// document that is not there yet is created rather than upserted for the
-    /// same reason — a create that finds one is the same race, and is retried
-    /// the same way.
+    /// Read, compare, then write or create against the read's etag, never a blind upsert, so an echo
+    /// cannot overwrite a later edit or tombstone; a lost precondition reads and compares again.
+    /// Rule: .devbook/domain/sync/domain.invariants.md#invariant-the-later-stamp-wins-and-a-tombstone-wins-a-tie
     /// </para>
     /// <para>
-    /// A document this service cannot read back — no payload, an id that is not
-    /// a GUID — is written over: it is not one this service wrote, and holding
-    /// a push back for it would leave that id stuck for ever.
+    /// A document this service cannot read back — no payload, an id that is not a GUID — is written
+    /// over: it is not one this service wrote, and holding a push back for it would leave that id stuck.
     /// </para>
     /// </summary>
     private async Task<bool> WriteIfLaterAsync(
@@ -397,14 +379,9 @@ internal sealed partial class CosmosTaskReplica :ITaskReplica
     /// <summary>
     /// Builds the page, including the cursor a drained feed still gets.
     /// <para>
-    /// <paramref name="drained"/> is the sole authority for <c>HasMore</c>, and
-    /// the page size deliberately says nothing. <c>PageSizeHint</c> is a hint:
-    /// Cosmos returns fewer items as a response nears its size limit, so a short
-    /// page and a caught-up feed cannot be told apart by counting — and a device
-    /// bootstrapping a large backlog would stop at the first short one and report
-    /// a finished sync while it was nowhere near caught up. The 304 in
-    /// <see cref="ReadChanges"/> is the store's own "nothing since your cursor",
-    /// and it is the only thing that ends the client's loop.
+    /// <paramref name="drained"/> alone decides <c>HasMore</c>: Cosmos returns short pages near its
+    /// response size limit, so counting would end a catch-up at the first short page. The 304 in
+    /// <see cref="ReadChanges"/> is the only thing that ends the client's loop.
     /// </para>
     /// </summary>
     internal static TaskReplicaPage Page(
@@ -425,29 +402,20 @@ internal sealed partial class CosmosTaskReplica :ITaskReplica
     }
 
     /// <summary>
-    /// The page handed back when a feed range answered with somebody else's
-    /// documents: nothing, and <b>no continuation</b>.
+    /// The page returned when a feed range answered with somebody else's documents: nothing, and
+    /// <b>no continuation</b>.
     /// <para>
-    /// The token belongs to the range those documents came from, so signing it
-    /// for this caller would pin them to a range they can never read — silently,
-    /// and for as long as they keep sending it back. An empty continuation means
-    /// the next pull starts from the beginning, which is the safe direction to
-    /// fail in.
+    /// That range's token, signed for this caller, would pin them to a range they can never read; an
+    /// empty continuation restarts the next pull from the beginning, the safe direction to fail in.
     /// </para>
     /// </summary>
     internal static TaskReplicaPage Discarded(OwnerId owner) =>
         Page([], owner, continuation: null, drained: true);
 
     /// <summary>
-    /// What a Cosmos failure becomes on the way out: a coded problem a client can
-    /// branch on, never an unclassified 500.
-    /// <para>
-    /// Three answers, because they ask three different things of the caller. A
-    /// document the store will not take is the caller's to shrink and no retry
-    /// helps; throttling that outlived the SDK's own retries is worth coming back
-    /// for; everything else is the store not being reachable, which is the
-    /// ordinary state of the first minutes of a local run.
-    /// </para>
+    /// What a Cosmos failure becomes on the way out: a coded problem a client can branch on, never an
+    /// unclassified 500 — a document the store will not take (the caller's to shrink), throttling that
+    /// outlived the SDK's own retries (worth coming back for), or the store not reachable.
     /// </summary>
     internal static SyncReplicaException Fault(CosmosException failure)
     {

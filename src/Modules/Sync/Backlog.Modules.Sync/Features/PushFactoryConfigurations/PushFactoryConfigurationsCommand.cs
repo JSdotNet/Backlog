@@ -20,10 +20,9 @@ public sealed record PushFactoryConfigurationsCommand(OwnerScope Scope, IReadOnl
 /// payload, and a count short of the batch by every change the replica already held a later
 /// version of (<see cref="FactoryConfigurationChangePrecedence"/>).
 /// <para>
-/// A change of the retired <see cref="FactoryRecordKinds.Configuration"/> kind is refused here,
-/// never written and never counted: a repository's lanes live in its own
-/// <c>.devbook/factory.json</c> now. The rest of the batch is still written, so a desktop that
-/// predates the move keeps replicating its autonomy record.
+/// A change of the <see cref="FactoryRecordKinds.Configuration"/> kind is refused, never
+/// written and never counted, while the rest of the batch is still written: only the
+/// autonomy record replicates (local ADR 0081 §1).
 /// </para>
 /// </summary>
 public sealed class PushFactoryConfigurationsCommandHandler(IFactoryConfigurationReplica replica)

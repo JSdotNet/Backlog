@@ -28,24 +28,16 @@ public sealed record IssueDeviceTokenCommand(
 /// Checks the presented proof against the device on file and mints a token naming
 /// the device's owner.
 /// <para>
-/// A device bound to a key is taken only on an assertion its key signed, once per
-/// assertion id; its credential path is closed. A device on a credential is taken
-/// on its credential alone. A public key offered beside a correct credential binds
-/// only with an assertion that key signed — the same checks and the same replay
-/// rule as a bound device's — so the caller proves it holds the key and not just
-/// the credential; the binding drops the credential hash, happens once, and the
-/// same credential is refused from then on.
+/// A key-bound device is taken only on an assertion its key signed, once per assertion id.
+/// Rule: .devbook/domain/sync/requirements.md#requirement-a-key-bound-device-is-taken-only-on-an-assertion-its-key-signed
+/// A credential device is taken on its credential alone; a public key offered beside it
+/// binds only with an assertion that key signed, once, after which the credential is refused.
+/// Rule: .devbook/domain/sync/requirements.md#requirement-a-credential-device-moves-onto-its-key-once
 /// </para>
 /// <para>
-/// An unknown device and a wrong proof come back as the same error on purpose.
-/// They are the same event — a caller failed to authenticate — and answering them
-/// differently would let somebody enumerate which device ids exist without holding
-/// a credential for any of them. The two are not indistinguishable in every
-/// respect: the lookup short-circuits before the hash comparison, so an unknown id
-/// is answered slightly sooner. Closing that timing gap would mean hashing against
-/// a decoy, which is not worth its own code path for a device id that is a v7 GUID
-/// nobody can guess anyway. The one answer that differs is a malformed key on a
-/// correct credential, and only a caller holding the credential can see it.
+/// An unknown device and a wrong proof answer the same error on purpose, so device ids
+/// cannot be enumerated. An unknown id is answered slightly sooner (no hash is compared);
+/// accepted, since ids are v7 GUIDs. Only a malformed key on a correct credential answers differently.
 /// </para>
 /// </summary>
 public sealed partial class IssueDeviceTokenCommandHandler(
@@ -193,7 +185,7 @@ public sealed partial class IssueDeviceTokenCommandHandler(
             }
 
             // False only when another fetch bound a key first: that one migrated, and
-            // this credential is no longer good.
+            // this credential is spent.
             if (!KeyOrCredentialNeverBoth.Check((null, null, await devices.BindKey(device.Id, key, cancellationToken))))
             {
                 return Result.Failure(RefusedBy(KeyOrCredentialNeverBoth));

@@ -19,17 +19,13 @@ public sealed record PullTasksQuery(OwnerScope Scope, string? Since, int MaxItem
 /// <summary>
 /// Verifies the cursor, reads one page, and mints the next cursor.
 /// <para>
-/// The order matters and is the point of the slice: the cursor is checked
-/// against the caller's own owner <em>before</em> the replica is touched. A
-/// store continuation carries its own feed range, so handing an unverified one
-/// to the replica would read whichever partition it was minted for — the store
-/// will not object, because the service reaches it under one identity that can
-/// see every partition (.devbook/arc42/adr/0005 §Identity).
+/// The cursor is checked against the caller's own owner <em>before</em> the replica is
+/// touched, since the store would read whichever partition an unverified one names.
+/// Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-cursor-carries-its-owner
 /// </para>
 /// <para>
-/// A fresh cursor comes back even when the page is empty. The feed's position
-/// advances whether or not anything was there, and a client that kept its old
-/// cursor would rescan from that point on every poll forever.
+/// A fresh cursor comes back even when the page is empty: the feed's position advances
+/// anyway, and a client that kept its cursor would rescan from there on every poll.
 /// </para>
 /// </summary>
 public sealed class PullTasksQueryHandler(ITaskReplica replica, ISyncCursorCodec cursors)

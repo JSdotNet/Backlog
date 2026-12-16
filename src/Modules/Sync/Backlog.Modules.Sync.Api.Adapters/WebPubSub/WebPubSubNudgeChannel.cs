@@ -14,15 +14,12 @@ namespace Backlog.Modules.Sync.Api.Adapters.WebPubSub;
 
 /// <summary>
 /// The realtime nudge over Azure Web PubSub (local ADR 0039 §4): one group per owner on the
-/// <c>notifications</c> hub, a client access URL that joins a device to its own owner's group
-/// and grants it nothing else, and a "pull now" message published to that group.
+/// <c>notifications</c> hub, a client access URL that joins a device to its own owner's group and
+/// grants it nothing else, and a "pull now" message published to that group.
 /// <para>
-/// Both calls go to the hub's data-plane REST API with the service's managed identity, which
-/// holds the Web PubSub Service Owner role there. Neither is allowed to fail the request that
-/// made it: a nudge that does not go out costs a desktop at most its two-minute poll, and a
-/// negotiate that does not answer is a 503 the desktop retries while it polls. Each call is
-/// bounded by <see cref="CallBudget"/>, and the client's own retries are cut to one (see
-/// <c>NudgeChannelRegistration</c>).
+/// Both calls use the data-plane REST API under the managed identity, and neither fails the request
+/// that made it: a lost nudge costs a desktop its poll, an unanswered negotiate is a retried 503.
+/// Each call is bounded by <see cref="CallBudget"/>, with the client's retries cut to one.
 /// </para>
 /// </summary>
 internal sealed partial class WebPubSubNudgeChannel(WebPubSubServiceClient client, ILogger<WebPubSubNudgeChannel> log)

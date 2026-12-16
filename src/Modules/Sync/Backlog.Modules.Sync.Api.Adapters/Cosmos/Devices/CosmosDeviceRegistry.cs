@@ -9,31 +9,19 @@ using Microsoft.Extensions.Options;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Devices;
 
 /// <summary>
-/// The device registry, in Cosmos DB (.devbook/arc42/adr/0005 §Identity).
+/// The device registry, in Cosmos DB (local ADR 0005 §Identity).
 /// <para>
-/// One container, partitioned on <c>/id</c> rather than on the owner — the
-/// reasoning is on <see cref="DeviceDocument"/>. The consequence for this class
-/// is which of its four reads are point reads and which are queries:
-/// <see cref="FindById"/>, the one on every token mint, reads a single document
-/// by its own key; <see cref="CountByOwner"/> and <see cref="OwnerExists"/> ask
-/// the whole container for one owner's documents, and are correspondingly
-/// reserved for the Devices tab and for registration.
+/// Partitioned on <c>/id</c> (see <see cref="DeviceDocument"/>): <see cref="FindById"/>, on every
+/// token mint, is a point read; <see cref="CountByOwner"/> and <see cref="OwnerExists"/> query the
+/// whole container, so they are kept to the Devices tab and registration.
 /// </para>
 /// <para>
-/// The isolation story is unchanged by this adapter, and worth restating
-/// because the container is now partitioned in a way that makes the wrong
-/// read easy: the service reaches Cosmos under one identity that can see every
-/// partition, and what keeps an owner inside their own devices is that every
-/// caller of the two owner-scoped reads passes the owner out of a verified
-/// token. Nothing here re-checks that, and nothing here could — the registry is
-/// what the token is minted from.
+/// Nothing here re-checks the owner: every caller of the owner-scoped reads passes it out of a
+/// verified token. Rule: .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync
 /// </para>
 /// <para>
-/// A registry rather than a replica, and the difference shows in what it does
-/// not have: no change feed, no cursor, no tombstone, no TTL. A device is
-/// written on registration, replaced at most once — when it binds a key in
-/// place of its credential (local ADR 0058 §2) — and read many times; there is
-/// no offline copy that needs to converge with it.
+/// A registry, not a replica: no change feed, cursor, tombstone or TTL. A device is written on
+/// registration and replaced at most once, when it binds a key (local ADR 0058 §2).
 /// </para>
 /// </summary>
 internal sealed class CosmosDeviceRegistry : IDeviceRegistry

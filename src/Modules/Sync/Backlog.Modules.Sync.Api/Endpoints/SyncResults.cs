@@ -35,8 +35,8 @@ internal static class SyncResults
         };
     }
 
-    /// <summary>The same, for a use case that has nothing to hand back when it
-    /// succeeds — the acknowledgement, which answers 204. Separate overload
+    /// <summary>The same, for a use case that succeeds with nothing to hand
+    /// back — the acknowledgement, which answers 204. Separate overload
     /// rather than a <c>Result&lt;Unit&gt;</c>: inventing a value so one method
     /// could serve both would put a name for "nothing" in every signature that
     /// returns nothing.</summary>

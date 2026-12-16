@@ -1,15 +1,12 @@
 namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 /// <summary>
-/// What the negotiate endpoint answers (local ADR 0039 §4): the client access URL a desktop
-/// opens its WebSocket on, or <see langword="null"/> where the service runs without a Web
-/// PubSub hub — under Aspire and in every endpoint test — and the desktop keeps polling.
-/// <para>
-/// The URL carries a short-lived token the service minted for this device. It joins the
-/// connection to its owner's group and grants nothing else: the desktop can only listen, never
-/// send or join another group.
-/// </para>
+/// What the negotiate endpoint answers: the client access URL a desktop opens its WebSocket
+/// on, or <see langword="null"/> where the service runs without a Web PubSub hub — under
+/// Aspire and in every endpoint test — and the desktop keeps polling. The URL's short-lived
+/// token joins the connection to its owner's group and grants nothing else.
 /// </summary>
+/// <remarks>Decision: local ADR 0039 §4</remarks>
 /// <param name="Url">The <c>wss://</c> URL to connect to, or null when there is no hub.</param>
 public sealed record NotificationNudgeNegotiateResponse(Uri? Url);
 

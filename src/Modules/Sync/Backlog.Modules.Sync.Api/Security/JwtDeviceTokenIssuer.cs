@@ -12,22 +12,12 @@ namespace Backlog.Modules.Sync.Api.Security;
 /// <summary>
 /// Mints the short-lived device token, signed with HS256.
 /// <para>
-/// Symmetric signing, which is the unusual choice and the right one here: this
-/// service is the only party that issues these tokens and the only party that
-/// validates them. An asymmetric key pair exists so that a verifier who must
-/// not be able to mint tokens can still check them — a resource server, a
-/// gateway, a partner. There is no such verifier. RS256 would buy a public key
-/// nobody fetches, in exchange for key management this service would then have
-/// to do. If a second service ever validates these tokens, that is the moment
-/// this becomes RS256, and the only thing that changes is inside this class and
-/// the matching validation parameters.
-/// </para>
-/// <para>
-/// Registered by the host rather than by <c>AddSyncModule</c>, so the signing
-/// key and the <c>TokenValidationParameters</c> that check it stay in one
-/// place.
+/// Symmetric because this service is the only party that issues and validates these tokens;
+/// RS256 would buy a public key nobody fetches. Registered by the host rather than by
+/// <c>AddSyncModule</c>, so the key and the <c>TokenValidationParameters</c> stay in one place.
 /// </para>
 /// </summary>
+/// <remarks>Term: .devbook/domain/sync/domain.md#device-token</remarks>
 internal sealed class JwtDeviceTokenIssuer(IOptions<SyncTokenOptions> options, SigningKeyRing keys, TimeProvider clock) : IDeviceTokenIssuer
 {
     private readonly JsonWebTokenHandler _handler = new();

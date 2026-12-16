@@ -9,21 +9,12 @@ namespace Backlog.Modules.Sync.Api.Security;
 /// Turns the calling token into an <see cref="OwnerScope"/> once, before the
 /// endpoint runs, and refuses the call if it cannot.
 /// <para>
-/// This is the single point where the sync service decides whose data a request
-/// is about, and it reads the answer only out of the validated token. Nothing
-/// downstream re-derives it, and no endpoint accepts an owner id from a route,
-/// a query string, or a body — that is what makes the service, rather than the
-/// store, the thing that keeps a device inside its own owner
-/// (.devbook/arc42/adr/0005 §Identity).
-/// </para>
-/// <para>
-/// The authorization policy already requires both claims, so a request that
-/// reaches here without them is not an expected failure — it is a policy that
-/// stopped matching this filter. It still answers 401 rather than throwing,
-/// because a request that cannot be scoped must not proceed under any
-/// circumstances.
+/// The single point that decides whose data a request is about, read only out of the
+/// validated token. A request missing the claims the policy requires still answers 401
+/// rather than throwing: a request that cannot be scoped must never proceed.
 /// </para>
 /// </summary>
+/// <remarks>Requirement: .devbook/domain/sync/requirements.md#requirement-every-sync-call-is-scoped-to-the-tokens-owner</remarks>
 internal sealed class OwnerScopeFilter : IEndpointFilter
 {
     private const string ItemKey = "sync.owner-scope";

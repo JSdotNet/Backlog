@@ -5,15 +5,11 @@ namespace Backlog.Modules.Sync.Api.Security;
 
 /// <summary>
 /// Named vault secrets read once at startup into configuration keys of the
-/// service's choosing, so a secret's vault name and the setting it lands on are
-/// written down here rather than derived from a naming convention.
+/// service's choosing; each vault name and its setting are written down here.
 /// <para>
-/// A secret the vault does not hold yet is left out rather than failing the
-/// start: <c>github-oauth-client-secret</c> is stored by the person after the
-/// GitHub OAuth App exists, and until then nothing reads
-/// <c>GitHub:ClientSecret</c>. The signing key is not read here — it has
-/// versions and a rotation window, which <see cref="KeyVaultSigningKeySource"/>
-/// handles.
+/// A secret the vault does not hold yet is left out rather than failing the start: the
+/// person stores <c>github-oauth-client-secret</c> after the GitHub OAuth App exists. The
+/// signing key is <see cref="KeyVaultSigningKeySource"/>'s, for its versions.
 /// </para>
 /// </summary>
 internal sealed class KeyVaultSecretsConfigurationSource(SecretClient client) : IConfigurationSource

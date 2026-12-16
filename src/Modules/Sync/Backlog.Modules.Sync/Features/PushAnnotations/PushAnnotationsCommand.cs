@@ -16,15 +16,12 @@ namespace Backlog.Modules.Sync.Features.PushAnnotations;
 public sealed record PushAnnotationsCommand(OwnerScope Scope, IReadOnlyList<AnnotationChange> Changes);
 
 /// <summary>
-/// Writes the batch and says how much of it was taken. No per-change outcome
-/// and no merge: an annotation document is the unit of last-write-wins, the
-/// replica keeps the later version and the desktop reconciles, so this handler
-/// deliberately does not look inside a payload. "Later" is the replica's call
-/// (<see cref="AnnotationChangePrecedence"/>), which is why
-/// <see cref="PushAnnotationsResponse.Accepted"/> can be short of the batch: a
-/// device re-sending a version the replica has already moved past — its echo
-/// of what it pulled — is answered with a smaller count rather than an error,
-/// because there is nothing for it to do about it.
+/// Writes the batch and says how much of it was taken, without per-change outcomes or a
+/// look inside a payload. <see cref="PushAnnotationsResponse.Accepted"/> is short of the
+/// batch by every change the replica already held a later version of
+/// (<see cref="AnnotationChangePrecedence"/>), such as a device's echo of what it pulled;
+/// that is a smaller count, not an error, because the device has nothing to do about it.
+/// Rule: .devbook/domain/sync/domain.invariants.md#invariant-the-later-stamp-wins-and-a-tombstone-wins-a-tie
 /// </summary>
 public sealed class PushAnnotationsCommandHandler(IAnnotationReplica replica)
     : ICommandHandler<PushAnnotationsCommand, Result<PushAnnotationsResponse>>

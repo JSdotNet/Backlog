@@ -18,21 +18,13 @@ namespace Backlog.Modules.Sync.Api.Endpoints;
 /// a reply, and the owner instance lists the replies addressed to it (<c>?instance=</c>) and
 /// deletes each once it has processed it.
 /// <para>
-/// Shaped like <see cref="AnnotationSyncEndpoints"/> — the same filter order, the same page
-/// clamp, bounds checked at the edge — and all five routes sit behind
-/// <see cref="OwnerScopeFilter"/>: the owner is read from the token and from nowhere else, so a
-/// reply is stored only in the caller's own partition. That is the service's half of "a reply
-/// comes from a device under the same owner"; the owner instance checks it again.
+/// Shaped like <see cref="AnnotationSyncEndpoints"/>. Every route sits behind
+/// <see cref="OwnerScopeFilter"/>, so a reply lands only in the caller's own partition — the
+/// service's half of the same-owner check (local ADR 0039 §2).
 /// </para>
 /// <para>
-/// A sixth route, negotiate, hands a desktop the Web PubSub URL its nudge socket opens on
-/// (ADR 0039 §4), behind the same filter: the group in the URL is the token's owner, so no
-/// device can listen to another owner's nudges.
-/// </para>
-/// <para>
-/// A seventh, push, takes a phone's FCM token for the Android push (ADR 0039 §4), behind the
-/// same filter once more: the installation is tagged with the token's owner and device, so no
-/// phone can register to hear another owner's notifications.
+/// Negotiate hands a desktop the Web PubSub URL its nudge socket opens on, and push takes a phone's
+/// FCM token (local ADR 0039 §4); both bind the token's owner, so no device hears another owner's.
 /// </para>
 /// </summary>
 internal static class NotificationSyncEndpoints

@@ -10,14 +10,9 @@ namespace Backlog.Modules.Sync.UI;
 /// </summary>
 /// <remarks>
 /// <para>
-/// On the precedent of <c>InboxSettingsRegistration</c>: whether a host's settings
-/// screen carries the page is the host's decision, and the shell knows it only as
-/// the <see cref="SettingsSection"/> this adds.
-/// </para>
-/// <para>
-/// Offered behind <see cref="SyncFeatures.Sync"/>, the switch the shell used to
-/// check for itself, so while sync is off the menu marks the page Off and it shows
-/// only a note pointing at the Features page.
+/// Whether a host's settings screen carries the page is the host's decision; the shell
+/// knows it only as the <see cref="SettingsSection"/> this adds. Offered behind
+/// <see cref="SyncFeatures.Sync"/>: while sync is off the menu marks the page Off.
 /// </para>
 /// </remarks>
 public static class SyncSettingsRegistration

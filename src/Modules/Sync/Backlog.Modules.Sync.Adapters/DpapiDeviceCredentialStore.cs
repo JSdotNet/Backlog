@@ -6,32 +6,19 @@ using System.Text.Json;
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// The credential store ADR 0005 calls "the OS credential store — DPAPI on
-/// Windows".
+/// The device credential store on Windows: the record as UTF-8 JSON, sealed by
+/// <see cref="UserDpapi"/> under <see cref="DataProtectionScope.CurrentUser"/> and written as
+/// base64 text, so another account or another machine reads nothing.
 /// <para>
-/// The record is serialized as UTF-8 JSON and sealed by <see cref="UserDpapi"/> —
-/// <see cref="ProtectedData.Protect"/> under
-/// <see cref="DataProtectionScope.CurrentUser"/> — and the envelope written out
-/// as base64 text. The key never leaves the OS: another account on the same
-/// machine reads the file and gets nothing, and copying it to another machine
-/// gets nothing either. That is the whole reason the credential is not simply
-/// another line in a settings file.
+/// The file keeps the <c>.json</c> name because what is inside the envelope is JSON.
 /// </para>
 /// <para>
-/// The file keeps the <c>.json</c> name even though what lands on disk is
-/// base64: what is inside the envelope is JSON, and naming it for the envelope
-/// would tell a reader less rather than more.
-/// </para>
-/// <para>
-/// An envelope this user cannot open — a file copied from another profile, a
-/// half-written one, a leftover from an earlier format — reads as "no
-/// credential" rather than as an error. There is exactly one recovery from a
-/// credential that cannot be read, which is to pair the device again, and that
-/// is what an unpaired screen already offers. No logger is taken here on
-/// purpose: the store is constructed by hosts as a plain object and its one
-/// failure mode is already visible on the screen that reads it.
+/// An envelope this user cannot open reads as "no credential" rather than an error: the one
+/// recovery is pairing again, which the unpaired screen offers. No logger on purpose: hosts
+/// construct it as a plain object, and its one failure shows on that screen.
 /// </para>
 /// </summary>
+/// <remarks>Decision: local ADR 0005, local ADR 0030</remarks>
 [SupportedOSPlatform("windows")]
 public sealed class DpapiDeviceCredentialStore : IDeviceCredentialStore
 {

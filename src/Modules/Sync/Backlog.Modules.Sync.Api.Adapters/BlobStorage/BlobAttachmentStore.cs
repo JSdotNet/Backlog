@@ -14,23 +14,14 @@ namespace Backlog.Modules.Sync.Api.Adapters.BlobStorage;
 
 /// <summary>
 /// The attachment store as one private blob container, <c>attachments</c>,
-/// with each attachment at <c>{ownerId}/{attachmentId}</c> (local ADR 0014).
-/// <para>
-/// The owner prefix is what keeps one owner out of another's files: the service
-/// reaches the container under one identity that can see every blob, and every
-/// name this adapter builds starts from the owner the caller's token carried.
-/// It is also what makes a whole owner's attachments one listable range.
-/// </para>
-/// <para>
-/// <b>Uploads are staged as blocks and committed after.</b> A block blob's
-/// staged blocks are invisible until a block list commits them, and Blob Storage
-/// discards uncommitted blocks on its own after a week — which is exactly the
-/// shape <see cref="IAttachmentStore.Stage"/> asks for. The handler checks the
-/// size and digest between the two, so a refused upload never becomes a blob.
-/// The digest and nothing else is kept as blob metadata; the content type is
-/// the blob's own header, so a download serves it without a second read.
-/// </para>
+/// with each attachment at <c>{ownerId}/{attachmentId}</c>. Uploads are staged as
+/// blocks, invisible until <see cref="IAttachmentStore.Stage"/>'s commit; the digest is
+/// the only metadata, the content type the blob's own header.
 /// </summary>
+/// <remarks>
+/// The owner prefix keeps one owner out of another's files: the service sees every
+/// blob under one identity. Decision: local ADR 0014 §The store
+/// </remarks>
 internal sealed class BlobAttachmentStore(BlobContainerClient container) : IAttachmentStore
 {
     /// <summary>The metadata key the digest is kept under. Blob metadata keys
@@ -140,15 +131,9 @@ internal sealed class BlobAttachmentStore(BlobContainerClient container) : IAtta
 
     /// <summary>
     /// Turns "the store could not be reached" into the one failure the host
-    /// renders as a 503, and lets everything else through.
-    /// <para>
-    /// Unreachable is a request that never got an answer (status 0), a
-    /// transport failure, or the service saying it is unavailable or throttling.
-    /// Anything else Storage answers is a bug or an outage nobody has
-    /// classified, and belongs in the 500 the host already produces.
-    /// Exceptions from the upload stream itself — the handler's cap — are not
-    /// Storage's and pass through untouched.
-    /// </para>
+    /// renders as a 503 — no answer (status 0), a transport failure, unavailable or
+    /// throttling — and lets everything else through, the upload stream's own
+    /// exceptions included.
     /// </summary>
     private static async Task<T> Guard<T>(Func<Task<T>> operation)
     {

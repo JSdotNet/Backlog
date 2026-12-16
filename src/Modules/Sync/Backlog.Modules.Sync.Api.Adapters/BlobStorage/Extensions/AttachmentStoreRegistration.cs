@@ -25,13 +25,9 @@ public static class AttachmentStoreRegistration
     /// <summary>
     /// Registers the container client and the store that writes to it.
     /// <para>
-    /// <strong>In Development it no-ops when the connection is missing</strong>,
-    /// so the module's in-memory <c>TryAddSingleton</c> stands and a bare
-    /// <c>dotnet run</c> or an endpoint test uploads with no Azurite.
-    /// <strong>Anywhere else that silence is a defect, so it throws</strong>: a
-    /// deployed service holding attachments in process memory would accept every
-    /// upload and lose them all on the next scale-in, and nothing would look
-    /// wrong until a desktop failed to fetch one (inherited ADR 0018).
+    /// In Development a missing connection is a no-op, so the module's in-memory
+    /// <c>TryAddSingleton</c> stands; anywhere else it throws, because process memory would lose
+    /// every upload on scale-in. Rule: .devbook/arc42/adr/guidelines/0018-configuration-and-options-binding.md
     /// </para>
     /// <para>
     /// Call it before <c>AddSyncModule()</c>; the module's registration is a

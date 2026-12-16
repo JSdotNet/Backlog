@@ -140,18 +140,12 @@ public static class SyncErrorCodes
     /// on.</summary>
     public const string SessionInvalid = "sync.session_invalid";
 
-    /// <summary>One session record is larger than the store will take. Its own
-    /// code rather than <see cref="TaskTooLarge"/>, which names a task, and
-    /// mapped to 413 for the same reason that one is: it is the one replica
-    /// failure a retry cannot help with, so the batch carrying it would fail on
-    /// every run for ever and it has to be visible as the caller's to fix.
+    /// <summary>One session record is larger than the store will take. Mapped to 413
+    /// for the reason <see cref="TaskTooLarge"/> is.
     /// <para>
-    /// Reaching it means the edge bounds in <c>SyncRequestLimits</c> and the
-    /// store's own ceiling have drifted apart, because every field of a record is
-    /// bounded well below two megabytes before it gets here. That is worth
-    /// answering precisely rather than folding into "the replica is
-    /// unavailable", which would tell the caller to come back and try the same
-    /// record again.
+    /// Reaching it means the edge bounds in <c>SyncRequestLimits</c> and the store's own
+    /// ceiling have drifted apart; answered precisely rather than as "the replica is
+    /// unavailable", which would invite a retry of the same record.
     /// </para></summary>
     public const string SessionTooLarge = "sync.session_too_large";
 
@@ -253,10 +247,10 @@ public static class SyncErrorCodes
     /// to 403 rather than 404 on purpose: this is not a caller who mistyped an
     /// id, it is a correctly-signed cursor for another person's feed being
     /// replayed, and the one thing that must not happen is for it to pass
-    /// quietly (.devbook/arc42/adr/0005 §Consequences).</summary>
+    /// quietly (local ADR 0005 §Consequences).</summary>
     public const string SyncCursorNotYours = "sync.cursor_not_yours";
 
-    /// <summary>The cursor was ours and the store will no longer resume from it.
+    /// <summary>The cursor is ours and the store cannot resume from it.
     /// Raised by the replica adapter rather than by the codec — only the store
     /// knows how far back its feed still reaches. Mapped to 400: the client has
     /// to start over from the beginning.</summary>

@@ -6,22 +6,14 @@ using Backlog.Modules.Sync.Ports;
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// In-memory stand-in that the blob-backed store replaces — the same status as
-/// <see cref="InMemoryTaskReplica"/> beside it. Everything is lost on restart,
-/// which for an attachment means a capture naming it arrives on the desktop
-/// without its file, the same thing the deployed lifecycle rule does to one left
-/// waiting too long.
+/// In-memory stand-in that the blob-backed store replaces, for a bare <c>dotnet run</c>
+/// and the endpoint tests with no Azurite. Everything is lost on restart: a capture
+/// naming a lost attachment arrives on the desktop without its file.
 /// <para>
-/// It is what lets a bare <c>dotnet run</c> of the service and every endpoint
-/// test upload and download with no Azurite: the blob registration no-ops in
-/// Development when there is no connection string, and the <c>TryAdd</c> in
-/// <c>AddSyncModule</c> leaves this standing.
-/// </para>
-/// <para>
-/// Keyed by owner and id together, which is the whole of the owner scope here:
-/// a lookup never names another owner's key because the owner is part of it.
+/// Keyed by owner and id together, which is the whole of the owner scope here.
 /// </para>
 /// </summary>
+/// <remarks>Decision: local ADR 0014</remarks>
 public sealed class InMemoryAttachmentStore : IAttachmentStore
 {
     private readonly ConcurrentDictionary<(OwnerId Owner, Guid Id), (StoredAttachment Attachment, byte[] Bytes)> _blobs = new();

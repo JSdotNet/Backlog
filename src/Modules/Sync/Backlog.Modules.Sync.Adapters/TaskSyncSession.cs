@@ -10,12 +10,8 @@ namespace Backlog.Modules.Sync.Adapters;
 /// <paramref name="Pulled"/> counts what came back and <paramref name="Applied"/>
 /// what was written, and the two differ on purpose: a device's own echo and a
 /// replayed page both arrive and change nothing, so "pulled 40, applied 0" is a
-/// healthy answer rather than a broken one.
-/// <para>
-/// <paramref name="Skipped"/> is the one number here that is never healthy:
-/// documents this build could not read. They are left in the replica and the
-/// exchange carries on, so the count is the only thing that says it happened.
-/// </para></summary>
+/// healthy answer. <paramref name="Skipped"/> counts documents this build could not
+/// read, left in the replica: never healthy.</summary>
 public sealed record TaskSyncSummary(int Pushed, int Pulled, int Applied, int Skipped, DateTimeOffset At)
 {
     /// <summary>Tasks offered in a push the replica did not take, because it
@@ -27,14 +23,10 @@ public sealed record TaskSyncSummary(int Pushed, int Pulled, int Applied, int Sk
 
 /// <summary>
 /// One exchange with the replica: push what changed here, pull what changed
-/// elsewhere.
-/// <para>
-/// The two halves are separate methods as well as a combined one because they
-/// fail separately and a person may want only one of them — pushing works while
-/// a cursor is being reissued, and pulling works on a device that has nothing of
-/// its own to send.
-/// </para>
+/// elsewhere. The halves are public apart as well as together because they fail
+/// apart, and a person may want only one of them.
 /// </summary>
+/// <remarks>Decision: local ADR 0005 §The sync model</remarks>
 public sealed class TaskSyncSession
 {
     /// <summary>How many changes go in one push. Large enough that a device
@@ -54,24 +46,13 @@ public sealed class TaskSyncSession
     private readonly INoteReplication? _notes;
     private readonly PhoneRequestRetirements? _retirements;
 
-    /// <param name="tasks">Work's answer to the exchange (local ADR 0074 §2, ADR 0078): the tasks
-    /// changed here, and Work's whole documents — the roadmap's plan and pace, the My Day
-    /// preferences, the iteration settings, every goal and impediment, and the stand-up context
-    /// the phone reads — each listed empty on a head that keeps none.</param>
-    /// <param name="credentials">Whose device this is. Read before every push
-    /// and pull to check the progress in <paramref name="state"/> belongs to the
-    /// same owner and device — see <see cref="ReconcileIdentity"/>.</param>
+    /// <param name="tasks">Work's answer to the exchange (local ADR 0074 §2): the tasks
+    /// changed here and Work's whole documents, each listed empty on a head that keeps none.</param>
+    /// <param name="credentials">Whose device this is; see <see cref="ReconcileIdentity"/>.</param>
     /// <param name="notes">The Inbox's answer to the exchange (local ADR 0078): the notes
-    /// edited here and the acknowledgements waiting to leave this machine. Null on a head
-    /// that composes no Inbox half; a head without an inbox store lists nothing through
-    /// it. Optional by construction, so the mobile head composes exactly as it did.</param>
-    /// <param name="activity">Where each document that leaves is written down
-    /// by name, or null on a head with nothing to show one in. What arrives is
-    /// recorded by the merge, which is the one that knows whether it was
-    /// kept.</param>
-    /// <param name="github">Where the repository registry and the GitHub accounts are
-    /// read from for the push (local ADR 0021), or null on a head that keeps no GitHub
-    /// settings. Optional for the reason <paramref name="notes"/> is.</param>
+    /// edited here and the acknowledgements waiting to leave. Null on a head that composes no Inbox half.</param>
+    /// <param name="activity">Where each document that leaves is written down by name, or null.</param>
+    /// <param name="github">Where the GitHub settings are read from (local ADR 0021), or null.</param>
     /// <param name="retirements">The tombstones of the impediment edits the merge dealt
     /// with, sent by the push, or null on a head that applies none.</param>
     public TaskSyncSession(
@@ -139,62 +120,19 @@ public sealed class TaskSyncSession
         if (state.OwnerId == me.OwnerId && state.DeviceId == me.DeviceId) return;
 
         // The feed replays are kept: starting over reads the new owner's feed from the
-        // start anyway, so each is as done for it as it was for the old one.
+        // start anyway, so each is as done for it as for the previous owner.
         _state.Save(new TaskSyncState(DateTimeOffset.MinValue, null, me.OwnerId, me.DeviceId) { FeedReplays = state.FeedReplays });
     }
 
     /// <summary>
-    /// Sends everything this machine has changed since the watermark.
-    /// <para>
-    /// The watermark advances to the highest <c>UpdatedAt</c> that was actually
-    /// accepted, and never to <see cref="TimeProvider.GetUtcNow"/>. A task saved
-    /// while a batch was in flight carries a stamp between the two, and a
-    /// watermark set to now would step over it: the edit would never be selected
-    /// again and would stay on this machine for good, with nothing failing to say
-    /// so.
-    /// </para>
-    /// <para>
-    /// It advances per batch rather than at the end, so a run that dies on the
-    /// third batch of five keeps the first two — the next run resends one batch's
-    /// worth at most, and resending is free under a whole-document upsert.
-    /// </para>
-    /// <para>
-    /// <b>And never into the middle of a stamp.</b> <c>UpdatedAt</c> is not
-    /// unique — <c>TaskItem</c>'s constructor stamps it from <c>createdAt</c>, so
-    /// anything that builds several tasks from one clock reading gives them all
-    /// the same one — and the selection is strictly greater than the watermark.
-    /// A batch boundary that falls inside a shared stamp therefore has to stop
-    /// short of it: advancing onto it would exclude every task still carrying it
-    /// from every future run, permanently and with nothing failing to say so.
-    /// </para>
-    /// <para>
-    /// The selection is <see cref="ITaskReplication.ListChangedSinceAsync"/>, the
-    /// changed tasks and not the whole list, because a tombstone has to be
-    /// in it: <c>ListAsync</c> hides a deleted task from every screen by design,
-    /// and a push built on it would leave a deletion on this machine forever
-    /// while the other device kept the task. That read already applies the
-    /// watermark and the ordering this loop depends on, so there is nothing to
-    /// filter or sort here.
-    /// </para>
-    /// <para>
-    /// <b>After the tasks, the inbox's acknowledgements.</b> A capture this
-    /// desktop routed or archived is told to the replica as a tombstone of the
-    /// capture document, through this same push and counted in
-    /// <see cref="TaskSyncSummary.Pushed"/>. Its own outbox rather than the task
-    /// watermark, because a capture is not a row in the task store and never
-    /// was; the flag on the inbox item is cleared only once the replica has
-    /// accepted the batch it went in, so an acknowledgement decided offline
-    /// waits for the first push that succeeds and a failed one leaves it — and
-    /// every one after it — exactly where it was.
-    /// </para>
-    /// <para>
-    /// <b>Last, the roadmap's two documents</b> (local ADR 0018): the plan and the
-    /// pace, each sent whole when its stamp is later than the one this device last
-    /// had accepted for it — see <see cref="PushWorkDocumentsAsync"/>. A device that never
-    /// saved either sends nothing. Then the GitHub settings' two on the same terms, and
-    /// Work's other documents.
-    /// </para>
+    /// Sends everything this machine has changed since the watermark, from
+    /// <see cref="ITaskReplication.ListChangedSinceAsync"/> so tombstones go too; then the
+    /// notes, the inbox's acknowledgements, Work's whole documents and the GitHub settings.
+    /// The watermark advances per batch, to the highest <c>UpdatedAt</c> accepted.
     /// </summary>
+    /// <remarks>Never to now, which would step over a task saved mid-batch, and never into a stamp
+    /// several tasks share, since the selection is strictly greater than the watermark.
+    /// Acknowledgements: local ADR 0009 §The acknowledgement</remarks>
     public async Task<Result<TaskSyncSummary>> PushAsync(CancellationToken cancellationToken = default)
     {
         ReconcileIdentity();
@@ -233,10 +171,8 @@ public sealed class TaskSyncSession
                 // and a batch the replica rejected outright never did. Nor did a
                 // batch it took nothing from — the echo of what this device pulled
                 // last time, which sits above the watermark like an edit and which
-                // the replica answers with a count of zero. A person completing a
-                // task on the other machine saw it listed here as sent back to them
-                // a moment after it arrived, and read that as this machine
-                // overwriting their work. A batch it took in part is logged with the
+                // the replica answers with a count of zero; listing it would read as
+                // this machine overwriting the other's work. A batch it took in part is logged with the
                 // shortfall on every line, because the response cannot say which of
                 // them stayed behind; the all-or-nothing echo is the case that
                 // happens on every cycle, and it is listed nowhere.
@@ -367,26 +303,11 @@ public sealed class TaskSyncSession
 
     /// <summary>
     /// Sends one of Work's documents — every copy Work lists of it — each when its stamp is
-    /// later than the one this device last had accepted for it.
-    /// <para>
-    /// One request per document rather than one for all, so a refusal says which
-    /// was refused. None is selected by the task watermark — each has its own mark
-    /// in <see cref="TaskSyncState.DocumentWatermarks"/> (<see cref="WorkFeedRoutes.MarkOf"/>:
-    /// the kind token, or one per goal and impediment), moved past the copy that was
-    /// offered whether the replica took it or refused it: a refused copy is one the
-    /// replica already holds a later version of, which the pull that follows brings
-    /// back, and offering it again would be refused again. That includes the echo of a
-    /// copy this device pulled, which sits above its mark once, the way a pulled task
-    /// sits above the task watermark.
-    /// </para>
-    /// <para>
-    /// A document Work lists nothing for was never saved here and is not sent: a newly paired
-    /// machine takes the other machine's plan, pace, preferences and settings rather than
-    /// replacing them with an empty plan or a default (local ADR 0018, 0032, 0035, 0036). The
-    /// stand-up context is stamped afresh only when what it says changed, so an unchanged
-    /// reading is not sent.
-    /// </para>
+    /// later than its own mark in <see cref="TaskSyncState.DocumentWatermarks"/>
+    /// (<see cref="WorkFeedRoutes.MarkOf"/>), one request each. The mark moves past the copy
+    /// offered whether the replica took or refused it. A document Work lists nothing for is not sent.
     /// </summary>
+    /// <remarks>Decision: local ADR 0018 §3</remarks>
     private async Task<Result<(int Pushed, int Refused)>> PushWorkDocumentsAsync(
         TaskFeedDocument document,
         CancellationToken cancellationToken)
@@ -514,43 +435,13 @@ public sealed class TaskSyncSession
     }
 
     /// <summary>
-    /// Reads the owner's change feed to its end, applying each page as it
-    /// arrives.
-    /// <para>
-    /// The cursor is saved after every successful page, so a pull interrupted
-    /// half way resumes rather than restarts. The cost of saving too eagerly is a
-    /// page replayed when a run dies between applying and saving, and a replayed
-    /// page writes nothing — see <see cref="TaskFeedMerge"/>. The cost of
-    /// saving once at the end would be a device that never finishes catching up
-    /// because it starts from the beginning every time.
-    /// </para>
-    /// <para>
-    /// It loops until the service says <c>HasMore</c> is false rather than until
-    /// a page comes back empty: the feed's position advances whether or not a
-    /// page had anything in it, and an empty page still hands back a cursor worth
-    /// keeping. <c>HasMore</c> is the store's own "you are caught up" signal and
-    /// not a guess from the page size, so a short page is not the end of the feed
-    /// and this loop must not read one as such.
-    /// </para>
-    /// <para>
-    /// <b>A cursor the service will not resume from is recovered from once.</b>
-    /// A container recreated by a redeploy, or the local emulator restarting on a
-    /// fresh volume, retires every continuation ever minted against it; a device
-    /// that kept sending its stored one would get a 400 on every pull it ever
-    /// made again, and the only way out would be deleting the state file by hand.
-    /// So the cursor is forgotten — on disk before the retry, so a run that dies
-    /// in between does not send it again either — and the feed is read from the
-    /// beginning, which is what a freshly paired device does anyway.
-    /// </para>
-    /// <para>
-    /// Once, and not in a loop: a service answering "expired" to a pull that
-    /// carried no cursor is saying something starting over cannot fix.
-    /// <see cref="SyncErrorCodes.SyncCursorNotYours"/> is deliberately not on the
-    /// list — a correctly-signed cursor for another owner's feed is the one event
-    /// .devbook/arc42/adr/0005 section Consequences asks to be loud about, and quietly
-    /// starting over is exactly the quiet.
-    /// </para>
+    /// Reads the owner's change feed until the service says <c>HasMore</c> is false,
+    /// applying each page and saving its cursor as it arrives; an empty or short page
+    /// is not the end. A cursor the service retired is forgotten, on disk first, and
+    /// the feed read again from the beginning — once, never in a loop.
     /// </summary>
+    /// <remarks><see cref="SyncErrorCodes.SyncCursorNotYours"/> is deliberately not recovered from:
+    /// .devbook/domain/sync/domain.invariants.md#invariant-a-cursor-carries-its-owner</remarks>
     public async Task<Result<TaskSyncSummary>> PullAsync(CancellationToken cancellationToken = default)
     {
         ReconcileIdentity();
@@ -628,24 +519,13 @@ public sealed class TaskSyncSession
     }
 
     /// <summary>
-    /// Push, then pull.
-    /// <para>
-    /// In that order because the pull is what tells this device it is up to date,
-    /// and a pull that ran first would say so while local work was still
-    /// unsent. A push that fails stops the exchange rather than being followed by
-    /// a pull: the failure is almost always the service being unreachable, and a
-    /// second call to say the same thing is a second thing for a person to read.
-    /// </para>
-    /// <para>
-    /// The order is safe because the replica refuses a stale push
-    /// (<c>TaskChangePrecedence</c>): a device holding an older copy of a task
-    /// the other machine has since edited sends it, is refused, and takes the
-    /// newer document on the pull that follows. Before the replica compared
-    /// stamps this order let the stale copy land on top of the newer one, which
-    /// is what pulling first would have prevented; the refusal makes the order a
-    /// matter of what the summary reads rather than of what survives.
-    /// </para>
+    /// Push, then pull; a push that fails stops the exchange.
     /// </summary>
+    /// <remarks>
+    /// Pull last because it is what says this device is up to date. Safe because the
+    /// replica refuses a stale push, and the pull brings the newer copy back.
+    /// Rule: .devbook/domain/sync/domain.invariants.md#invariant-the-later-stamp-wins-and-a-tombstone-wins-a-tie
+    /// </remarks>
     public async Task<Result<TaskSyncSummary>> SyncAsync(CancellationToken cancellationToken = default)
     {
         var push = await PushAsync(cancellationToken).ConfigureAwait(false);
@@ -710,22 +590,11 @@ public sealed class TaskSyncSession
     }
 
     /// <summary>
-    /// The tombstone's payload: the capture as the service wrote it, as far as
-    /// this desktop can reconstruct one. The replica is whole-document
-    /// last-write-wins, so the tombstone has to carry a whole document, and the
-    /// three literals are the service's own — <c>capture</c>, <c>draft</c>,
-    /// <c>medium</c>. <c>SourceInboxId</c> says which end acknowledged, which
-    /// nothing reads yet and a person looking at the document may.
+    /// Pushes every note this desktop changed and has not pushed yet, in batches, and
+    /// answers how many the replica took. Each batch is marked pushed once the replica
+    /// answered, whatever it took: a refused note is the phone's newer edit, which the next pull brings.
     /// </summary>
-    /// <summary>
-    /// Pushes every note this desktop changed and has not pushed yet
-    /// (<c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>), in batches, and
-    /// answers how many the replica took. Each batch is marked pushed once the
-    /// replica answered, whatever it took: a note it kept a later copy of is the
-    /// phone's newer edit, which the next pull brings here. A flag on the note
-    /// rather than a watermark, because a note's stamp may come from the phone's
-    /// clock, and a watermark moved by it would skip this desktop's own edits.
-    /// </summary>
+    /// <remarks>Decision: local ADR 0025 §4</remarks>
     private async Task<Result<int>> PushNotesAsync(INoteReplication notes, CancellationToken cancellationToken)
     {
         var pending = (await notes.ListPendingNotesAsync(cancellationToken).ConfigureAwait(false)).ToList();

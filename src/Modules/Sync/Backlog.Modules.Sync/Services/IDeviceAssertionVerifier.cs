@@ -27,14 +27,14 @@ public interface IDeviceAssertionVerifier
 /// <summary>
 /// ES256 only, read by hand rather than through a JWT library: the shape is fixed by
 /// <see cref="SyncAssertion"/>, and a library's job of accepting many algorithms and
-/// key types is the opposite of what is wanted here.
+/// key types is the opposite of what is wanted here. The signature is checked before any
+/// claim is read.
+/// Rule: .devbook/domain/sync/domain.invariants.md#invariant-an-assertion-is-es256-from-its-device-for-this-service
 /// <para>
-/// The header must name ES256, carry no <c>crit</c>, and say <c>typ</c> JWT or
-/// nothing. The signature is checked before any claim is read, so nothing an
-/// unsigned body says decides anything. Then: <c>iss</c> and <c>sub</c> both the device,
-/// <c>aud</c> <see cref="SyncAssertion.Audience"/>, <c>exp</c> not past and
-/// <c>iat</c> not ahead by more than <see cref="ClockSkew"/>, <c>exp</c> after
-/// <c>iat</c> by at most <see cref="SyncAssertion.MaxLifetime"/>, and a <c>jti</c>.
+/// The header must name ES256, carry no <c>crit</c>, and say <c>typ</c> JWT or nothing. Then:
+/// <c>iss</c> and <c>sub</c> both the device, <c>aud</c> <see cref="SyncAssertion.Audience"/>,
+/// <c>exp</c> not past and <c>iat</c> not ahead by more than <see cref="ClockSkew"/>, <c>exp</c>
+/// after <c>iat</c> by at most <see cref="SyncAssertion.MaxLifetime"/>, and a <c>jti</c>.
 /// </para>
 /// </summary>
 public sealed class EcdsaDeviceAssertionVerifier(TimeProvider clock) : IDeviceAssertionVerifier

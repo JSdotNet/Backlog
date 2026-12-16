@@ -14,20 +14,14 @@ namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.FactoryConfigurations;
 
 /// <summary>
 /// The factory configuration replica, in Cosmos DB — its own container,
-/// <c>factoryConfigurations</c> (local ADR 0081 §1).
+/// <c>factoryConfigurations</c> (local ADR 0081 §1). Nothing here reads a configuration.
 /// <para>
-/// <see cref="DevbookSubjects.CosmosDevbookSubjectReplica"/>'s arrangement, kept as a
-/// copy rather than shared through a base type, as each replica before it is:
-/// one container partitioned on <c>/ownerId</c>, whole documents in and out,
-/// the container resolved lazily so the service starts before the emulator
-/// answers, the stream iterator's 304 as the only signal that a feed is
-/// drained, and a read-compare-write against the read's etag so an echo never
-/// replaces a later version. Nothing here reads a configuration.
+/// <see cref="DevbookSubjects.CosmosDevbookSubjectReplica"/>'s arrangement, kept as a copy rather
+/// than a shared base type, with its read-compare-write against the read's etag.
 /// </para>
 /// <para>
-/// Only the autonomy record still replicates. A document of the retired configuration kind,
-/// stored before a repository's lanes moved to <c>.devbook/factory.json</c>, is left in place
-/// and out of every page (<see cref="FactoryConfigurationDocumentFactory.ToPulled"/>).
+/// Only the autonomy record replicates. A document of the retired configuration kind is left in
+/// place and out of every page (<see cref="FactoryConfigurationDocumentFactory.ToPulled"/>).
 /// </para>
 /// </summary>
 internal sealed partial class CosmosFactoryConfigurationReplica : IFactoryConfigurationReplica
