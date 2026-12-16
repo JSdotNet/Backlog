@@ -90,6 +90,35 @@ public sealed class SqliteBootstrapTests : IDisposable
         Assert.Equal(TodaysOrder.Length, (await StampsAsync(SqliteDatabaseFile.PathFor(_root))).Count);
     }
 
+    /// <summary>
+    /// A host disposed while its bootstrap is still on its way writes nothing after it is
+    /// gone. A run that went on opened a connection after the host's databases had been let
+    /// go, and the pooled handle it left kept <c>backlog.db</c> from being deleted until the
+    /// process ended (nightly run 49664216439, <c>HarnessDatabasesTests</c>).
+    /// </summary>
+    [Fact]
+    public async Task A_worker_disposed_before_its_run_reaches_the_file_sets_nothing_up()
+    {
+        using var reached = new ManualResetEventSlim();
+        using var go = new ManualResetEventSlim();
+        var provider = new ServiceCollection().AddBacklogSqlite(_ =>
+        {
+            reached.Set();
+            go.Wait(TimeSpan.FromSeconds(30));
+            return _root;
+        }).BuildServiceProvider();
+        var worker = provider.GetRequiredService<SqliteBootstrapWorker>();
+        Assert.True(reached.Wait(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
+
+        // The root comes back only once the host is on its way out, as a slow start's does.
+        var disposing = provider.DisposeAsync();
+        go.Set();
+        await disposing;
+        await worker.Completion.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+        Assert.False(File.Exists(SqliteDatabaseFile.PathFor(_root)));
+    }
+
     [Fact]
     public void Every_journalled_kind_the_hosts_register_has_one_owner()
     {

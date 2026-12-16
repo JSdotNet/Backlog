@@ -143,6 +143,21 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
     private int _cycleInFlight;
 
     /// <summary>
+    /// How many cycles have taken the guard, moved only by
+    /// <see cref="Interlocked.Increment(ref long)"/> inside it.
+    /// <para>
+    /// A request reads it when it is made and compares again when its dispatch reaches
+    /// the guard: a cycle that started in between has already done what the request
+    /// asked, because a cycle consumes the resets and the settle flag, and reads the
+    /// store, after it starts. Without it a dispatch the thread pool held back - a reset's
+    /// own, sent while the cycle it raced held the guard - reached a free guard after
+    /// the follow-up cycle had carried the reset out, and ran one more exchange
+    /// nobody asked for.
+    /// </para>
+    /// </summary>
+    private long _cyclesStarted;
+
+    /// <summary>
     /// A reset that has been asked for and not yet taken effect, one flag each.
     /// <para>
     /// They exist because the obvious shape does not work. Writing the reset
@@ -410,12 +425,19 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
             if (_disposed) return Task.CompletedTask;
         }
 
+        var requestedAfter = Interlocked.Read(ref _cyclesStarted);
+
         // A cycle is nobody's gesture: its pages open their own sync change sets.
         using (ChangeContext.Detach())
         {
-            return Task.Run(RunGuardedAsync, CancellationToken.None);
+            return Dispatch(() => RunGuardedAsync(requestedAfter));
         }
     }
+
+    /// <summary>How a request reaches the thread pool. Internal so a test can hold a
+    /// dispatch back the way a busy pool does, and release it after the cycles it
+    /// raced have run.</summary>
+    internal Func<Func<Task>, Task> Dispatch { get; set; } = work => Task.Run(work, CancellationToken.None);
 
     /// <summary>Both gates, read together. A device with task sync on and no
     /// credential has no owner to replicate under, and a paired device with the
@@ -524,7 +546,7 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
     {
         try
         {
-            await RunGuardedAsync().ConfigureAwait(false);
+            await RunGuardedAsync(requestedAfter: null).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -536,12 +558,14 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
     }
 
     /// <summary>The cycle with its own catch around it, so both the timer and the
-    /// button call something that cannot fail.</summary>
-    private async Task RunGuardedAsync()
+    /// button call something that cannot fail. <paramref name="requestedAfter"/> is
+    /// <see cref="_cyclesStarted"/> as a request read it, or null for a tick, which
+    /// always runs.</summary>
+    private async Task RunGuardedAsync(long? requestedAfter)
     {
         try
         {
-            await RunCycleAsync().ConfigureAwait(false);
+            await RunCycleAsync(requestedAfter).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -564,7 +588,7 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
     /// answers everything it planned for with a result.
     /// </para>
     /// </summary>
-    private async Task RunCycleAsync()
+    private async Task RunCycleAsync(long? requestedAfter)
     {
         if (!ShouldRun) return;
 
@@ -575,6 +599,16 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
         // the lower of the two writes last - so the device would skip whatever
         // fell between them, permanently and with nothing failing to say so.
         if (Interlocked.CompareExchange(ref _cycleInFlight, 1, 0) != 0) return;
+
+        // A cycle that started after this request was made has run and finished - the
+        // guard was free - so it answered the request: see _cyclesStarted.
+        if (requestedAfter is { } after && Interlocked.Read(ref _cyclesStarted) > after)
+        {
+            Volatile.Write(ref _cycleInFlight, 0);
+            return;
+        }
+
+        Interlocked.Increment(ref _cyclesStarted);
 
         // After the guard, never before it: a raise from a cycle that turned out
         // not to be starting would put a screen into a busy state nothing was

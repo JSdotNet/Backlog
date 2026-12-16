@@ -72,26 +72,41 @@ public sealed class SqliteBootstrapRunner
 /// root when a host starts, in the background, the way the hosts start their other
 /// workers: by resolving it. A failure is logged and left to each store's own setup on
 /// open, which it does not replace.
+/// <para>
+/// Disposed with the host's container, and that stops it: the run is cancelled between
+/// statements and the disposal waits for it, so nothing opens the file once the host is
+/// gone. A run that went on opened its connection after a host had let go of its
+/// databases, and the pooled handle it left kept the file open until the process ended.
+/// </para>
 /// </summary>
-public sealed partial class SqliteBootstrapWorker
+public sealed partial class SqliteBootstrapWorker : IAsyncDisposable, IDisposable
 {
+    private readonly CancellationTokenSource _stop = new();
+
     /// <summary>Starts the run over the database in <paramref name="rootDirectory"/>.</summary>
     public SqliteBootstrapWorker(SqliteBootstrapRunner runner, Func<string> rootDirectory, ILogger<SqliteBootstrapWorker>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(runner);
         ArgumentNullException.ThrowIfNull(rootDirectory);
 
+        var stopping = _stop.Token;
         Completion = Task.Run(async () =>
         {
             try
             {
-                await runner.RunAsync(SqliteDatabaseFile.PathFor(rootDirectory())).ConfigureAwait(false);
+                var database = SqliteDatabaseFile.PathFor(rootDirectory());
+                stopping.ThrowIfCancellationRequested();
+                await runner.RunAsync(database, stopping).ConfigureAwait(false);
+            }
+            catch (Exception) when (stopping.IsCancellationRequested)
+            {
+                // The host went first — a cancelled statement, or a root asked of a container
+                // already being disposed. Each store sets its own tables up on its next open.
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                // Anything at all — the file, the root's settings, a host disposed while
-                // this ran — is logged and left to each store's own setup on open, so
-                // the run never faults unobserved.
+                // Anything at all — the file, the root's settings — is logged and left to
+                // each store's own setup on open, so the run never faults unobserved.
                 if (logger is not null) LogSetUpFailed(logger, exception);
             }
         });
@@ -100,6 +115,20 @@ public sealed partial class SqliteBootstrapWorker
     [LoggerMessage(Level = LogLevel.Warning, Message = "Setting up the local database failed; each store sets its own tables up on open.")]
     private static partial void LogSetUpFailed(ILogger logger, Exception exception);
 
-    /// <summary>The background run, for a test to wait on.</summary>
+    /// <summary>The background run, for a test to wait on. It never faults.</summary>
     public Task Completion { get; }
+
+    /// <summary>Stops the run and waits for it to let go of the file.</summary>
+    public async ValueTask DisposeAsync()
+    {
+        Stop();
+        await Completion.ConfigureAwait(false);
+    }
+
+    /// <summary>Stops the run without waiting for it: a container disposed synchronously
+    /// cannot wait, and the run ends at its next statement.</summary>
+    public void Dispose() => Stop();
+
+    // Never disposed: a source with no timer holds nothing, and a second stop is a no-op.
+    private void Stop() => _stop.Cancel();
 }

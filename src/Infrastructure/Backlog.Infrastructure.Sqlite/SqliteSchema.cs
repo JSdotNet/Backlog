@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Data.Sqlite;
@@ -71,14 +72,44 @@ public static class SqliteSchema
     {
         ArgumentNullException.ThrowIfNull(schema);
 
-        if (!string.Equals(
-                await ReadStampAsync(connection, schema.Owner, cancellationToken).ConfigureAwait(false),
-                schema.Fingerprint,
-                StringComparison.Ordinal))
+        if (await IsCurrentAsync(connection, schema, cancellationToken).ConfigureAwait(false)) return;
+
+        // One setup per file at a time in this process, the others waiting here without a
+        // thread. Racing for the write lock instead, each statement of each setup retried
+        // every 150 ms on the caller's thread for up to the 30 s command timeout — which a
+        // cancellation does not stop — and on a fresh file every store and the bootstrap set
+        // up at once: on a loaded runner a setup waited out the whole timeout behind the
+        // others and failed with 'database is locked'.
+        var gate = SetUpGates.GetOrAdd(connection.DataSource, _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
         {
-            await SetUpAsync(connection, schema, cancellationToken).ConfigureAwait(false);
+            // Read again: the setup this one waited for may have been this owner's.
+            if (!await IsCurrentAsync(connection, schema, cancellationToken).ConfigureAwait(false))
+            {
+                await SetUpAsync(connection, schema, cancellationToken).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            gate.Release();
         }
     }
+
+    /// <summary>The gate each database file's setups take turns at, keyed by the file's full
+    /// path as an open connection reports it. One small semaphore per file this process ever
+    /// set up, kept for the process's life.</summary>
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> SetUpGates =
+        new(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+
+    private static async Task<bool> IsCurrentAsync(
+        SqliteConnection connection,
+        SqliteSchemaDefinition schema,
+        CancellationToken cancellationToken) =>
+        string.Equals(
+            await ReadStampAsync(connection, schema.Owner, cancellationToken).ConfigureAwait(false),
+            schema.Fingerprint,
+            StringComparison.Ordinal);
 
     /// <summary>The connection string every repository opens
     /// <paramref name="databasePath"/> with. Microsoft.Data.Sqlite keys its
