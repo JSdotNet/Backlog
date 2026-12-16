@@ -70,6 +70,11 @@ public static class GitHubRegistration
         // 0081 §7).
         services.AddSingleton<IGitHubMergeQueueClient>(sp => new GitHubMergeQueueClient(
             sp.GetRequiredService<ResolvingGitHubTransport>()));
+        // One file proposed as a pull request from its own branch, never written on the
+        // default branch: how Backlog changes a repository's .devbook/factory.json (local ADR
+        // 0081 as amended).
+        services.AddSingleton<IGitHubPullRequestProposalClient>(sp => new GitHubPullRequestProposalClient(
+            sp.GetRequiredService<ResolvingGitHubTransport>()));
         // What a branch changed: against its base, and commit by commit. Read
         // when somebody reviews the branch, and never cached on disk.
         services.AddSingleton<IGitHubBranchComparison>(sp => new GitHubBranchComparison(
