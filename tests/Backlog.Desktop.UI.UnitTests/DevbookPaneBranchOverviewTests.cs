@@ -225,6 +225,35 @@ public sealed class DevbookPaneBranchOverviewTests
         });
     }
 
+    /// <summary>The strip draws the Quality tab before the chapter menu has
+    /// loaded. Pressing it then still opens it when the menu lands. The Quality tab is
+    /// no folder, so the menu does not list it, and the landing must not mistake
+    /// it for a tab that went away.</summary>
+    [Fact]
+    public async Task The_Quality_tab_pressed_before_the_chapter_menu_lands_stays_open()
+    {
+        await using var harness = CreateHarness(branches: ["main"]);
+        var listing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var source = (IDevbookFolderSource)harness.Context.Services.Last(descriptor => descriptor.ServiceType == typeof(IDevbookFolderSource)).ImplementationInstance!;
+        harness.Context.Services.AddSingleton(new DevbookMenu(new ListingHeldFolderSource(source, listing.Task)));
+
+        var component = harness.Render();
+        component.WaitForAssertion(() => Assert.NotNull(harness.Overview.Current(harness.RepositoryAlias)));
+        Raise(component, () => Tab(component, "Quality").Click());
+        component.WaitForAssertion(() => component.Find("[data-testid='devbook-quality']"));
+
+        listing.SetResult();
+
+        // On the Quality tab nothing on screen says the menu landed, and the landing
+        // takes several renders; the pane's own flag does. One more turn of the
+        // renderer then puts the landing's last render on screen.
+        var menuLoading = typeof(DevbookPane).GetField("_menuLoading", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        await Polling.WaitUntilAsync(() => component.InvokeAsync(() => !(bool)menuLoading.GetValue(component.Instance)!));
+        await component.InvokeAsync(() => { });
+        Assert.Equal("true", Tab(component, "Quality").GetAttribute("aria-selected"));
+        Assert.NotNull(component.Find("[data-testid='devbook-quality']"));
+    }
+
     // --- The version control -------------------------------------------------
 
     /// <summary>The load already asked git where the clone stands, so a clone
@@ -485,6 +514,35 @@ public sealed class DevbookPaneBranchOverviewTests
             await Context.DisposeAsync();
             Temp.Dispose();
         }
+    }
+
+    /// <summary>The folder source as the chapter menu sees it, every listing held
+    /// until <paramref name="release"/> completes, so the menu lands when the test
+    /// says. Registered for the menu alone; the pane reads the source it wraps.</summary>
+    // Differs from the harness's DevbookFolderSource: wraps it and holds its listings.
+    private sealed class ListingHeldFolderSource(IDevbookFolderSource inner, Task release) : IDevbookFolderSource
+    {
+        public event Action? Changed
+        {
+            add => inner.Changed += value;
+            remove => inner.Changed -= value;
+        }
+
+        public void NotifyContentChanged() => inner.NotifyContentChanged();
+
+        public IReadOnlyList<DevbookFolderSetting> Folders(string? repositoryAlias) => inner.Folders(repositoryAlias);
+
+        public IReadOnlyList<string> ReviewFolders(string? repositoryAlias) => inner.ReviewFolders(repositoryAlias);
+
+        public DevbookFolderLocation Resolve(string key, string? repositoryAlias = null) => inner.Resolve(key, repositoryAlias);
+
+        public async Task<DevbookFolderLocation> PrepareListingAsync(string key, string? repositoryAlias = null, CancellationToken cancellationToken = default)
+        {
+            await release.WaitAsync(cancellationToken);
+            return await inner.PrepareListingAsync(key, repositoryAlias, cancellationToken);
+        }
+
+        public IDevbookFileTree FileTree(DevbookFolderLocation location) => inner.FileTree(location);
     }
 
     /// <summary>A snapshot cache holding a snapshot and never moving it.</summary>
