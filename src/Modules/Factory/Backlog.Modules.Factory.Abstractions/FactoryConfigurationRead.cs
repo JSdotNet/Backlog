@@ -59,14 +59,44 @@ public sealed record FactoryConfigurationDraft(
     string By,
     DateTimeOffset At);
 
+/// <summary>The state of the pull request a repository's configuration edits wait in, as
+/// Repository Management last read it.</summary>
+public enum FactoryPendingState
+{
+    /// <summary>Open, or a draft: later edits are committed onto its branch.</summary>
+    Open,
+
+    /// <summary>Merged: the repository now commits what it proposed.</summary>
+    Merged,
+
+    /// <summary>Closed without merging: what it proposed is not in the repository.</summary>
+    Closed,
+
+    /// <summary>GitHub did not answer, so the state is not known; edits still go onto its
+    /// branch.</summary>
+    Unknown,
+}
+
 /// <summary>The pull request a repository's configuration edits wait in, one per repository at
-/// a time.</summary>
+/// a time: a later edit that passes is committed onto its branch rather than opening
+/// another.</summary>
 /// <param name="Repository">The repository, as <c>owner/name</c>.</param>
 /// <param name="Number">The pull request's number.</param>
 /// <param name="Url">Where it is on GitHub.</param>
-/// <param name="Branch">The branch it proposes from, <c>factory/&lt;alias-slug&gt;</c>.</param>
+/// <param name="Branch">The branch it proposes from, <c>factory/&lt;alias-slug&gt;-â€¦</c>, new for
+/// this pull request.</param>
 /// <param name="OpenedAt">When Backlog opened it.</param>
-public sealed record FactoryPendingPullRequest(string Repository, int Number, string Url, string Branch, DateTimeOffset OpenedAt);
+/// <param name="Configuration">The configuration last written on its branch, as JSON text — what
+/// the map draws and edits while the pull request is pending — or null when not known.</param>
+/// <param name="State">Its state as last read.</param>
+public sealed record FactoryPendingPullRequest(
+    string Repository,
+    int Number,
+    string Url,
+    string Branch,
+    DateTimeOffset OpenedAt,
+    string? Configuration = null,
+    FactoryPendingState State = FactoryPendingState.Open);
 
 /// <summary>The pull request the one-time export of the stored configuration opened.</summary>
 /// <param name="Number">The pull request's number.</param>
@@ -106,7 +136,8 @@ public sealed record FactoryConfigurationRead(
 /// <summary>What a save did.</summary>
 public enum FactorySaveOutcome
 {
-    /// <summary>The configuration passed and a pull request was opened for it.</summary>
+    /// <summary>The configuration passed and a pull request was opened for it on its own
+    /// branch.</summary>
     Proposed,
 
     /// <summary>The configuration passed and was committed onto the pending pull request's
@@ -124,8 +155,9 @@ public enum FactorySaveOutcome
     /// <summary>The configuration is longer than a draft may hold; nothing was written.</summary>
     TooLarge,
 
-    /// <summary>The configuration passed, but no pull request could carry it; it is kept as a
-    /// draft on this device.</summary>
+    /// <summary>The configuration passed, but no pull request could carry it — no GitHub here, or
+    /// GitHub refused; it is kept as a draft on this device and
+    /// <see cref="FactorySaveResult.Problem"/> says why.</summary>
     Unavailable,
 }
 

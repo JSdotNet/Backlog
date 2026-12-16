@@ -277,9 +277,20 @@ public sealed record AutonomyChangeResult(
     AutonomyRecord Record,
     AutonomyPreconditions? Preconditions = null);
 
-/// <summary>What a settings save did: the record as it now stands, and every problem that kept
-/// it from saving.</summary>
+/// <summary>What a settings save did: the record as it now stands, every problem that kept it
+/// from saving, and — for the policy, which the repository commits — what proposing it in
+/// <c>.devbook/factory.json</c> did.</summary>
+/// <param name="Saved">The values were taken: written to the record, or handed to the
+/// configuration's pull request path, whose own answer is <paramref name="Proposal"/>.</param>
+/// <param name="Record">The record as the panel shows it: its level and protected paths, and the
+/// policy as edited on this device.</param>
+/// <param name="Problems">Every value outside what the contract allows; nothing was saved when
+/// there is one.</param>
+/// <param name="Proposal">What the configuration's save did with the policy — proposed,
+/// committed onto the pending pull request, unchanged, or kept as a draft — or null when the
+/// save did not reach it.</param>
 public sealed record AutonomySettingsResult(
     bool Saved,
     AutonomyRecord Record,
-    IReadOnlyList<string> Problems);
+    IReadOnlyList<string> Problems,
+    FactorySaveResult? Proposal = null);

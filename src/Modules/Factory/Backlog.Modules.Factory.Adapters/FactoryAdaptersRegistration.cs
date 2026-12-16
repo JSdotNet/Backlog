@@ -31,7 +31,8 @@ public static class FactoryAdaptersRegistration
     /// <summary>
     /// Registers the Factory module over its file stores under <paramref name="rootDirectory"/>
     /// — asked on every call, so a moved backlog takes its state along — the reads of a
-    /// repository's <c>.devbook/factory.json</c> from its clone and its default branch, and
+    /// repository's <c>.devbook/factory.json</c> from its clone and its default branch, its
+    /// proposals as pull requests through Repository Management, and
     /// <see cref="FactoryConfigurationReplication"/> behind
     /// <see cref="IFactoryConfigurationReplication"/>, transient like the exchange that asks for
     /// it; the autonomy record's file store and its GitHub facts source.
@@ -63,6 +64,14 @@ public static class FactoryAdaptersRegistration
             && sp.GetService<IGitHubDefaultBranchSafeguardsClient>() is { } safeguards
                 ? new GitHubAutonomyRepositoryFacts(alias => settings.Current.Find(alias), safeguards)
                 : new UnknownAutonomyRepositoryFacts());
+        // An edit that passes is proposed as a pull request through Repository Management (local
+        // ADRs 0042 and 0081 as amended), by the registry's owner/name. A host without the registry
+        // gets the module's unavailable proposals, and keeps every passing edit as a draft.
+        services.TryAddSingleton<IFactoryProposals>(sp =>
+            sp.GetService<GitHubSettingsStore>() is { } repositories
+            && sp.GetService<IPullRequestProposals>() is { } proposals
+                ? new RepositoryFactoryProposals(proposals, sp.GetService<IPullRequests>(), alias => repositories.Current.Find(alias)?.FullName)
+                : new UnavailableFactoryProposals());
         services.TryAddTransient<IFactoryConfigurationReplication, FactoryConfigurationReplication>();
         services.AddFactoryModule();
         services.AddFactorySequencer(rootDirectory);

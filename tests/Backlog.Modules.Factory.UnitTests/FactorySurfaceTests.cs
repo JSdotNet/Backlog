@@ -296,6 +296,49 @@ public sealed class FactorySurfaceTests : IDisposable
         Assert.False(cut.Find("[data-testid='factory-cell-agent-bug-personal-validation'] input").HasAttribute("placeholder"));
     }
 
+    /// <summary>An edit that passes is proposed (local ADR 0081 as amended): the save says the
+    /// pull request, and the band under the header names it with its state and its link. One that
+    /// fails stays a draft that never reaches GitHub, and the pull request stays as it was.</summary>
+    [Fact]
+    public void A_passing_edit_is_proposed_and_the_band_shows_the_pending_pull_request()
+    {
+        var proposals = new FakeProposals();
+        _context.Services.AddSingleton<IFactoryConfigurations>(new FactoryConfigurations(_store, _files, new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero)), proposals));
+        var cut = RenderTab();
+        Assert.Empty(cut.FindAll("[data-testid='factory-pending']"));
+
+        cut.WaitForElement("[data-testid='factory-new-lane']").Click();
+        cut.WaitForAssertion(() => Assert.Equal("1 problem", cut.WaitForElement("[data-testid='factory-validity']").TextContent.Trim()));
+        Assert.Empty(proposals.Opened);
+
+        cut.WaitForElement("[data-testid='factory-kind-refactor'] input").Change(true);
+
+        cut.WaitForAssertion(() => Assert.Single(proposals.Opened));
+        cut.WaitForAssertion(() => Assert.Contains("Proposed in pull request #41", cut.WaitForElement("[data-testid='factory-save-note']").TextContent, StringComparison.Ordinal));
+        var band = cut.WaitForElement("[data-testid='factory-pending']");
+        Assert.Contains("#41", band.TextContent, StringComparison.Ordinal);
+        Assert.Contains("open", band.TextContent, StringComparison.Ordinal);
+        Assert.Equal("https://github.com/JSdotNet/Backlog/pull/41", cut.Find("[data-testid='factory-pending-link']").GetAttribute("href"));
+        Assert.Null(Kept);
+        Assert.Empty(proposals.Commits);
+    }
+
+    [Fact]
+    public void A_pull_request_pending_from_before_draws_what_it_proposes_and_its_state()
+    {
+        var proposals = new FakeProposals { State = FactoryPendingState.Unknown };
+        _context.Services.AddSingleton<IFactoryConfigurations>(new FactoryConfigurations(_store, _files, new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero)), proposals));
+        var (proposed, lane) = FactoryMap.TryParse(Checking.FactoryContractResources.DefaultLanes)!.AddLane();
+        _store.Update(Repository, _ => new FactoryLocalState(Repository, null,
+            new FactoryPendingPullRequest("JSdotNet/lets-bbq", 7, "https://github.com/JSdotNet/lets-bbq/pull/7", "factory/jsdotnet-lets-bbq", DateTimeOffset.UnixEpoch, proposed),
+            null, null));
+
+        var cut = RenderTab();
+
+        Assert.Contains("state not read", cut.WaitForElement("[data-testid='factory-pending']").TextContent, StringComparison.Ordinal);
+        Assert.NotNull(cut.WaitForElement($"[data-testid='factory-lane-{lane}']"));
+    }
+
     [Fact]
     public void A_new_lane_stays_a_draft_with_its_problem_listed_until_it_takes_a_kind()
     {

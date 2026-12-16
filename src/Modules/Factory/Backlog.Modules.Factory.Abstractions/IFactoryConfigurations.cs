@@ -23,9 +23,10 @@ public interface IFactoryConfigurations
 
     /// <summary>
     /// Saves an edit. Every refusal of the factory contract is checked: one that trips a refusal
-    /// becomes the draft on this device and is never proposed; one that passes is proposed, or
-    /// kept as a draft when no pull request can carry it; one the file already holds clears the
-    /// draft.
+    /// becomes the draft on this device and is never proposed. One that passes is proposed as a
+    /// pull request from a new <c>factory/&lt;alias-slug&gt;-…</c> branch — or, while one is pending for the
+    /// repository, committed onto its branch — or kept as a draft when no pull request can carry
+    /// it. One the file, or the pending pull request, already holds clears the draft.
     /// </summary>
     Task<FactorySaveResult> SaveAsync(string repositoryAlias, string configuration, string by, CancellationToken cancellationToken = default);
 }

@@ -36,7 +36,12 @@ internal sealed class FakeAutonomy : IFactoryAutonomy
     public Task<AutonomyPreconditions> CheckAsync(string repositoryAlias, AutonomyLevel target, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
 
-    public AutonomySettingsResult SaveSettings(string repositoryAlias, AutonomyLimits limits, AutonomySwitches switches, AutonomyReviewer reviewer, bool autoMerge, IReadOnlyList<string> protectedPaths, string by) =>
+    public AutonomyRecord GetEdited(string repositoryAlias) => Get(repositoryAlias);
+
+    public Task<AutonomySettingsResult> SavePolicyAsync(string repositoryAlias, AutonomyLimits limits, AutonomySwitches switches, AutonomyReviewer reviewer, bool autoMerge, string by, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public AutonomySettingsResult SaveProtectedPaths(string repositoryAlias, IReadOnlyList<string> protectedPaths, string by) =>
         throw new NotSupportedException();
 }
 

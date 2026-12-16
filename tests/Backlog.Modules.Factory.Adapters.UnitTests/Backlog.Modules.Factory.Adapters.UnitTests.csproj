@@ -19,6 +19,7 @@
     <Compile Include="..\Shared\TestDoubles\InMemorySessionRequestStore.cs" Link="Shared\TestDoubles\InMemorySessionRequestStore.cs" />
     <!-- Repositories' contract, which the open pull requests limit counts through (Repositories/). -->
     <Compile Include="..\Shared\TestDoubles\InMemoryPullRequests.cs" Link="Shared\TestDoubles\InMemoryPullRequests.cs" />
+    <Compile Include="..\Shared\TestDoubles\InMemoryPullRequestProposals.cs" Link="Shared\TestDoubles\InMemoryPullRequestProposals.cs" />
   </ItemGroup>
 
 </Project>

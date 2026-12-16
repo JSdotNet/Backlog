@@ -1,5 +1,8 @@
+using System.Text.Json.Nodes;
 using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Factory.Autonomy;
+using Backlog.Modules.Factory.Checking;
+using Backlog.Modules.Factory.Services;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.Time.Testing;
 
@@ -29,10 +32,18 @@ public sealed class FactoryAutonomyTests
         _autonomy = new FactoryAutonomy(_store, _facts, _consent, _time);
     }
 
-    /// <summary>The record saved with a daily budget and a protected path: what Factory and Dark
-    /// need of the record itself.</summary>
-    private void ReadyForFactory() =>
-        _autonomy.SaveSettings(Repository, new AutonomyLimits(DailyBudget: "2M tokens"), new AutonomySwitches(), new AutonomyReviewer(), false, ["infra/**"], "Job");
+    /// <summary>The record with a daily budget and a protected path: what Factory and Dark need
+    /// of the record itself.</summary>
+    private void ReadyForFactory()
+    {
+        HoldPolicy(new AutonomyLimits(DailyBudget: "2M tokens"));
+        _autonomy.SaveProtectedPaths(Repository, ["infra/**"], "Job");
+    }
+
+    /// <summary>The record's own policy, as one kept from before the policy moved into the file,
+    /// or a replica, holds it — what a repository with no file read goes by.</summary>
+    private void HoldPolicy(AutonomyLimits limits, InMemoryAutonomyStore? store = null) =>
+        (store ?? _store).Update(Repository, held => (held ?? AutonomyRecord.Default(Repository)) with { Limits = limits });
 
     [Fact]
     public void A_repository_with_nothing_saved_reads_the_default_record()
@@ -103,14 +114,8 @@ public sealed class FactoryAutonomyTests
     [InlineData(AutonomyPrecondition.Ceiling)]
     public async Task Raising_to_factory_is_refused_without_asking_while_a_precondition_is_missing(AutonomyPrecondition missing)
     {
-        _autonomy.SaveSettings(
-            Repository,
-            new AutonomyLimits(DailyBudget: missing == AutonomyPrecondition.DailyBudget ? null : "2M tokens"),
-            new AutonomySwitches(),
-            new AutonomyReviewer(),
-            false,
-            missing == AutonomyPrecondition.ProtectedPaths ? [] : ["src/payments/**"],
-            "Job");
+        HoldPolicy(new AutonomyLimits(DailyBudget: missing == AutonomyPrecondition.DailyBudget ? null : "2M tokens"));
+        _autonomy.SaveProtectedPaths(Repository, missing == AutonomyPrecondition.ProtectedPaths ? [] : ["src/payments/**"], "Job");
         _facts.Answer = new AutonomyRepositoryFacts(
             missing == AutonomyPrecondition.Ceiling ? AutonomyLevel.Assisted : AutonomyLevel.Dark,
             missing != AutonomyPrecondition.RequiredPullRequestChecks,
@@ -198,12 +203,11 @@ public sealed class FactoryAutonomyTests
     }
 
     [Fact]
-    public async Task Clearing_the_budget_while_windows_hello_asks_keeps_the_raise_from_landing()
+    public async Task Clearing_the_protected_paths_while_windows_hello_asks_keeps_the_raise_from_landing()
     {
         ReadyForFactory();
         _facts.Answer = AllMet;
-        _consent.WhileAsking = () => _autonomy.SaveSettings(
-            Repository, new AutonomyLimits(), new AutonomySwitches(), new AutonomyReviewer(), false, ["infra/**"], "Job");
+        _consent.WhileAsking = () => _autonomy.SaveProtectedPaths(Repository, [], "Job");
 
         var result = await _autonomy.RaiseAsync(Repository, "Job", Cancellation);
 
@@ -253,59 +257,47 @@ public sealed class FactoryAutonomyTests
     }
 
     [Fact]
-    public void Settings_save_beside_the_level_without_changing_it()
+    public void Protected_paths_save_in_the_record_beside_the_level_without_changing_it()
     {
-        var result = _autonomy.SaveSettings(
-            Repository,
-            new AutonomyLimits(" 2M tokens ", "300k tokens", 3, 2, 1, 4),
-            new AutonomySwitches(false, true, false, 25),
-            new AutonomyReviewer(),
-            true,
-            ["infra/**", " infra/** ", "", "src/payments/**"],
-            "Job");
+        var result = _autonomy.SaveProtectedPaths(Repository, ["infra/**", " infra/** ", "", "src/payments/**"], "Job");
 
         Assert.True(result.Saved);
+        Assert.Null(result.Proposal);
         Assert.Equal(AutonomyLevel.Assisted, result.Record.Level);
-        Assert.Equal("2M tokens", result.Record.Limits.DailyBudget);
         Assert.Equal(["infra/**", "src/payments/**"], result.Record.ProtectedPaths);
-        Assert.True(result.Record.AutoMerge);
         Assert.Equal(result.Record, _autonomy.Get(Repository));
+        Assert.Equal(["infra/**", "src/payments/**"], _store.Read(Repository)!.ProtectedPaths);
     }
 
     [Fact]
-    public void Saving_the_same_settings_again_writes_nothing()
+    public void Saving_the_same_protected_paths_again_writes_nothing()
     {
-        ReadyForFactory();
+        _autonomy.SaveProtectedPaths(Repository, ["infra/**"], "Job");
         var writes = _store.Writes;
 
-        ReadyForFactory();
+        _autonomy.SaveProtectedPaths(Repository, ["infra/**"], "Job");
 
         Assert.Equal(writes, _store.Writes);
     }
 
     [Fact]
-    public void Settings_outside_the_contract_keep_the_record_and_say_why()
+    public void Protected_paths_past_what_the_record_keeps_leave_it_and_say_why()
     {
         ReadyForFactory();
         var before = _autonomy.Get(Repository);
 
-        var result = _autonomy.SaveSettings(
+        var result = _autonomy.SaveProtectedPaths(
             Repository,
-            new AutonomyLimits(AgentsAtOnce: 0, OpenPullRequests: 0, MergesPerDay: -1, PauseAfterFailures: 0),
-            new AutonomySwitches(SpotCheckShare: 101),
-            new AutonomyReviewer("same-as-builder", "proceed"),
-            false,
-            [],
+            [.. Enumerable.Range(0, FactoryAutonomy.MaxProtectedPaths + 1).Select(i => $"p{i}/**"), new string('x', FactoryAutonomy.MaxProtectedPathLength + 1)],
             "Job");
 
         Assert.False(result.Saved);
-        Assert.Equal(7, result.Problems.Count);
-        Assert.Equal(before, result.Record);
+        Assert.Equal(2, result.Problems.Count);
         Assert.Equal(before, _autonomy.Get(Repository));
     }
 
     [Fact]
-    public void A_settings_save_never_changes_the_level()
+    public void A_protected_paths_save_never_changes_the_level()
     {
         _autonomy.Lower(Repository, AutonomyLevel.Manual, "Job");
 
@@ -315,9 +307,10 @@ public sealed class FactoryAutonomyTests
     }
 
     /// <summary>When a person last set the level is what a replica's lower is weighed against
-    /// (local ADR 0081 §1): the person's raise and lower stamp it, a settings save does not.</summary>
+    /// (local ADR 0081 §1): the person's raise and lower stamp it, a protected paths save does
+    /// not.</summary>
     [Fact]
-    public async Task A_level_change_stamps_when_the_person_set_it_and_a_settings_save_does_not()
+    public async Task A_level_change_stamps_when_the_person_set_it_and_a_protected_paths_save_does_not()
     {
         Assert.Equal(DateTimeOffset.MinValue, _autonomy.Get(Repository).LevelSetAt);
 
@@ -346,7 +339,8 @@ public sealed class FactoryAutonomyTests
         var files = new InMemoryFactoryLocalStore();
         var autonomy = new FactoryAutonomy(_store, _facts, _consent, _time, files);
         autonomy.Lower(Repository, AutonomyLevel.Manual, "Job");
-        autonomy.SaveSettings(Repository, new AutonomyLimits(DailyBudget: "9M"), new AutonomySwitches(), new AutonomyReviewer(), false, ["infra/**"], "Job");
+        HoldPolicy(new AutonomyLimits(DailyBudget: "9M"));
+        autonomy.SaveProtectedPaths(Repository, ["infra/**"], "Job");
         files.Update(Repository, _ => new FactoryLocalState(Repository, null, null, null, new FactoryFileRead(
             FactoryConfigurationSource.Clone,
             """{ "start": [], "lanes": {}, "autonomy": { "limits": { "dailyBudget": "2M tokens", "agentsAtOnce": 2 }, "switches": { "spotCheck": "50%" }, "autoMerge": true } }""",
@@ -370,7 +364,7 @@ public sealed class FactoryAutonomyTests
     {
         var files = new InMemoryFactoryLocalStore();
         var autonomy = new FactoryAutonomy(_store, _facts, _consent, _time, files);
-        autonomy.SaveSettings(Repository, new AutonomyLimits(DailyBudget: "9M"), new AutonomySwitches(), new AutonomyReviewer(), false, [], "Job");
+        HoldPolicy(new AutonomyLimits(DailyBudget: "9M"));
         files.Update(Repository, _ => new FactoryLocalState(Repository, null, null, null, new FactoryFileRead(source, text, "abc", "main")));
 
         Assert.Equal("9M", autonomy.Get(Repository).Limits.DailyBudget);
@@ -381,7 +375,8 @@ public sealed class FactoryAutonomyTests
     {
         var files = new InMemoryFactoryLocalStore();
         var autonomy = new FactoryAutonomy(_store, _facts, _consent, _time, files);
-        autonomy.SaveSettings(Repository, new AutonomyLimits(DailyBudget: "9M"), new AutonomySwitches(), new AutonomyReviewer(), false, ["infra/**"], "Job");
+        HoldPolicy(new AutonomyLimits(DailyBudget: "9M"));
+        autonomy.SaveProtectedPaths(Repository, ["infra/**"], "Job");
         files.Update(Repository, _ => new FactoryLocalState(Repository, null, null, null, new FactoryFileRead(
             FactoryConfigurationSource.DefaultBranch, """{ "start": [], "lanes": {} }""", "abc", "main")));
         _facts.Answer = AllMet;
@@ -391,6 +386,171 @@ public sealed class FactoryAutonomyTests
         Assert.Equal(AutonomyChangeOutcome.PreconditionMissing, result.Outcome);
         Assert.Equal([AutonomyPrecondition.DailyBudget], result.Preconditions!.Missing);
         Assert.Empty(_consent.Asked);
+    }
+
+    // ------------------------------------------------ the policy, through the pull request path
+
+    /// <summary>An autonomy over a configuration use case that proposes through
+    /// <paramref name="proposals"/>, the repository committing <paramref name="file"/>.</summary>
+    private (FactoryAutonomy Autonomy, FakeProposals Proposals, InMemoryFactoryLocalStore Local, FactoryConfigurations Configurations) Proposing(string? file = null)
+    {
+        var local = new InMemoryFactoryLocalStore();
+        var files = new FakeConfigurationFiles();
+        if (file is not null) files.Commit(Repository, file);
+        var proposals = new FakeProposals();
+        var configurations = new FactoryConfigurations(local, files, _time, proposals);
+        return (new FactoryAutonomy(_store, _facts, _consent, _time, local, configurations), proposals, local, configurations);
+    }
+
+    private static JsonObject AutonomyOf(string configuration) => (JsonObject)JsonNode.Parse(configuration)!["autonomy"]!;
+
+    [Fact]
+    public async Task A_policy_edit_is_proposed_in_the_file_and_never_written_to_the_record()
+    {
+        var (autonomy, proposals, _, _) = Proposing(FactoryContractResources.DefaultLanes);
+        autonomy.SaveProtectedPaths(Repository, ["infra/**"], "Job");
+        var writes = _store.Writes;
+        var before = _store.Read(Repository);
+
+        var result = await autonomy.SavePolicyAsync(
+            Repository, new AutonomyLimits(" 2M tokens ", null, 3, 2, 1, 4), new AutonomySwitches(false, true, false, 25), new AutonomyReviewer(), true, "Job", Cancellation);
+
+        Assert.True(result.Saved);
+        Assert.Equal(FactorySaveOutcome.Proposed, result.Proposal!.Outcome);
+        var opened = Assert.Single(proposals.Opened);
+        Assert.StartsWith("factory/jsdotnet-backlog-20261204-090000-", opened.Branch, StringComparison.Ordinal);
+        var committed = AutonomyOf(opened.Configuration);
+        Assert.True(JsonNode.DeepEquals(
+            JsonNode.Parse("""
+                { "limits": { "dailyBudget": "2M tokens", "agentsAtOnce": 3, "openPullRequests": 2, "mergesPerDay": 1, "pauseAfterFailures": 4 },
+                  "switches": { "protectedAreas": false, "devbookChanges": true, "specApproval": false, "spotCheck": "25%" },
+                  "reviewer": { "provider": "other-than-builder", "ifUnavailable": "wait" },
+                  "autoMerge": true }
+                """),
+            committed));
+        Assert.Empty(FactoryChecker.Check(opened.Configuration));
+
+        // The record is as it was, and the raise still goes by what the repository commits.
+        Assert.Equal(writes, _store.Writes);
+        Assert.Equal(before, _store.Read(Repository));
+        Assert.Null(autonomy.Get(Repository).Limits.DailyBudget);
+
+        // The panel shows the policy as proposed, beside the record's level and paths.
+        Assert.Equal("2M tokens", result.Record.Limits.DailyBudget);
+        Assert.True(result.Record.AutoMerge);
+        Assert.Equal(["infra/**"], result.Record.ProtectedPaths);
+        Assert.Equal(result.Record, autonomy.GetEdited(Repository));
+    }
+
+    [Fact]
+    public async Task A_second_policy_edit_is_committed_onto_the_pending_pull_request()
+    {
+        var (autonomy, proposals, _, _) = Proposing(FactoryContractResources.DefaultLanes);
+        await autonomy.SavePolicyAsync(Repository, new AutonomyLimits(DailyBudget: "2M tokens"), new AutonomySwitches(), new AutonomyReviewer(), false, "Job", Cancellation);
+
+        var result = await autonomy.SavePolicyAsync(Repository, new AutonomyLimits(DailyBudget: "2M tokens"), new AutonomySwitches(), new AutonomyReviewer(), true, "Job", Cancellation);
+
+        Assert.Equal(FactorySaveOutcome.Committed, result.Proposal!.Outcome);
+        Assert.Single(proposals.Opened);
+        var commit = Assert.Single(proposals.Commits);
+        Assert.Equal(41, commit.Pending.Number);
+        Assert.True(AutonomyOf(commit.Configuration)["autoMerge"]!.GetValue<bool>());
+        Assert.Equal("2M tokens", AutonomyOf(commit.Configuration)["limits"]!["dailyBudget"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task A_policy_edit_goes_into_the_maps_edit_and_never_undoes_it()
+    {
+        var (autonomy, proposals, _, configurations) = Proposing(FactoryContractResources.DefaultLanes);
+        var mapEdit = JsonNode.Parse(FactoryContractResources.DefaultLanes)!;
+        mapEdit["lanes"]!["bug"]!["steps"]!["review"]!["budget"] = 5;
+        await configurations.SaveAsync(Repository, mapEdit.ToJsonString(), "Job", Cancellation);
+
+        await autonomy.SavePolicyAsync(Repository, new AutonomyLimits(DailyBudget: "2M tokens"), new AutonomySwitches(), new AutonomyReviewer(), false, "Job", Cancellation);
+
+        var commit = JsonNode.Parse(Assert.Single(proposals.Commits).Configuration)!;
+        Assert.Equal(5, commit["lanes"]!["bug"]!["steps"]!["review"]!["budget"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public async Task A_policy_edit_onto_a_map_draft_with_problems_stays_a_draft_and_reaches_no_pull_request()
+    {
+        var (autonomy, proposals, local, configurations) = Proposing(FactoryContractResources.DefaultLanes);
+        var broken = JsonNode.Parse(FactoryContractResources.DefaultLanes)!;
+        broken["lanes"]!["bug"]!["steps"]!["implement"]!["next"] = "nowhere";
+        await configurations.SaveAsync(Repository, broken.ToJsonString(), "Job", Cancellation);
+
+        var result = await autonomy.SavePolicyAsync(Repository, new AutonomyLimits(DailyBudget: "2M tokens"), new AutonomySwitches(), new AutonomyReviewer(), false, "Job", Cancellation);
+
+        Assert.Equal(FactorySaveOutcome.Draft, result.Proposal!.Outcome);
+        Assert.Empty(proposals.Opened);
+        Assert.Empty(proposals.Commits);
+        Assert.Equal("2M tokens", AutonomyOf(local.Read(Repository)!.Draft!.Configuration)["limits"]!["dailyBudget"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task A_policy_outside_the_contract_proposes_nothing_and_says_why()
+    {
+        var (autonomy, proposals, _, _) = Proposing(FactoryContractResources.DefaultLanes);
+
+        var result = await autonomy.SavePolicyAsync(
+            Repository,
+            new AutonomyLimits(AgentsAtOnce: 0, OpenPullRequests: 0, MergesPerDay: -1, PauseAfterFailures: 0),
+            new AutonomySwitches(SpotCheckShare: 101),
+            new AutonomyReviewer("same-as-builder", "proceed"),
+            false,
+            "Job",
+            Cancellation);
+
+        Assert.False(result.Saved);
+        Assert.Equal(7, result.Problems.Count);
+        Assert.Null(result.Proposal);
+        Assert.Empty(proposals.Opened);
+    }
+
+    [Fact]
+    public async Task A_policy_the_file_already_commits_proposes_nothing()
+    {
+        var (autonomy, proposals, _, _) = Proposing(FactoryContractResources.DefaultLanes);
+
+        var result = await autonomy.SavePolicyAsync(Repository, new AutonomyLimits(), new AutonomySwitches(), new AutonomyReviewer(), false, "Job", Cancellation);
+
+        Assert.True(result.Saved);
+        Assert.Null(result.Proposal);
+        Assert.Empty(proposals.Opened);
+    }
+
+    [Fact]
+    public async Task Without_a_configuration_path_the_policy_is_not_proposed()
+    {
+        var result = await _autonomy.SavePolicyAsync(Repository, new AutonomyLimits(DailyBudget: "2M tokens"), new AutonomySwitches(), new AutonomyReviewer(), false, "Job", Cancellation);
+
+        Assert.False(result.Saved);
+        Assert.Single(result.Problems);
+        Assert.Equal(0, _store.Writes);
+    }
+
+    /// <summary>Raising stays the person's click with Windows Hello (local ADR 0081 §3): it writes
+    /// the record's level, and nothing of it reaches the file or a pull request.</summary>
+    [Fact]
+    public async Task Raising_the_level_never_touches_the_file()
+    {
+        var file = JsonNode.Parse(FactoryContractResources.DefaultLanes)!.AsObject();
+        file["autonomy"] = new AutonomyPolicy(new AutonomyLimits(DailyBudget: "2M tokens"), new AutonomySwitches(), new AutonomyReviewer(), false).ToJson();
+        var (autonomy, proposals, local, configurations) = Proposing(file.ToJsonString());
+        await configurations.ReadAsync(Repository, Cancellation);
+        autonomy.SaveProtectedPaths(Repository, ["infra/**"], "Job");
+        _facts.Answer = AllMet;
+
+        var raised = await autonomy.RaiseAsync(Repository, "Job", Cancellation);
+        autonomy.Lower(Repository, AutonomyLevel.Assisted, "Job");
+
+        Assert.Equal(AutonomyChangeOutcome.Raised, raised.Outcome);
+        Assert.Single(_consent.Asked);
+        Assert.Empty(proposals.Opened);
+        Assert.Empty(proposals.Commits);
+        Assert.Null(local.Read(Repository)!.Draft);
+        Assert.Null(local.Read(Repository)!.Pending);
     }
 
     private sealed class InMemoryAutonomyStore : IFactoryAutonomyStore

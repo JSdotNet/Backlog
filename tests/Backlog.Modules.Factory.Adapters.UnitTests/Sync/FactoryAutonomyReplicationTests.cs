@@ -46,13 +46,42 @@ public sealed class FactoryAutonomyReplicationTests : IDisposable
     /// click at a time, Windows Hello confirming each.</summary>
     private async Task RaiseAsync(Desktop desktop, AutonomyLevel level)
     {
-        desktop.Autonomy.SaveSettings(Repository, new AutonomyLimits(DailyBudget: "2M tokens"), new AutonomySwitches(), new AutonomyReviewer(), false, ["infra/**"], desktop.Name);
+        SaveSettings(desktop, Repository, new AutonomyLimits(DailyBudget: "2M tokens"), new AutonomySwitches(), false, ["infra/**"]);
         while (desktop.Autonomy.Get(Repository).Level < level)
         {
             _time.Advance(TimeSpan.FromMinutes(1));
             Assert.Equal(AutonomyChangeOutcome.Raised, (await desktop.Autonomy.RaiseAsync(Repository, desktop.Name, TestContext.Current.CancellationToken)).Outcome);
         }
     }
+
+    /// <summary>
+    /// The record's settings as a desktop saved them before the policy moved into
+    /// <c>.devbook/factory.json</c> — the record still carries them, and the exchange still
+    /// replicates them — stamped now, as that save stamped them. Nothing saves them this way any
+    /// more: a policy edit is proposed in the file, and only the protected paths are saved here.
+    /// </summary>
+    private void SaveSettings(Desktop desktop, string alias, AutonomyLimits limits, AutonomySwitches switches, bool autoMerge, IReadOnlyList<string> protectedPaths) =>
+        desktop.Store.Update(alias, held =>
+        {
+            var current = held ?? AutonomyRecord.Default(alias);
+            if (held is not null
+                && held.Limits == limits && held.Switches == switches && held.AutoMerge == autoMerge
+                && held.ProtectedPaths.SequenceEqual(protectedPaths, StringComparer.Ordinal))
+            {
+                return null;
+            }
+
+            var now = _time.GetUtcNow();
+            return current with
+            {
+                Limits = limits,
+                Switches = switches,
+                AutoMerge = autoMerge,
+                ProtectedPaths = protectedPaths,
+                By = desktop.Name,
+                UpdatedAt = now <= current.UpdatedAt ? current.UpdatedAt.AddTicks(1) : now,
+            };
+        });
 
     /// <summary>Everything <paramref name="from"/> changed since the start, offered to
     /// <paramref name="to"/>, as one push and the other's pull would.</summary>
@@ -98,10 +127,10 @@ public sealed class FactoryAutonomyReplicationTests : IDisposable
         var lower = Assert.Single(_laptop.Replication.ListChangedSince(DateTimeOffset.MinValue));
 
         _time.Advance(TimeSpan.FromMinutes(3));
-        _desk.Autonomy.SaveSettings(Repository, new AutonomyLimits(DailyBudget: "3M tokens"), new AutonomySwitches(), new AutonomyReviewer(), false, ["infra/**"], "desk");
+        SaveSettings(_desk, Repository, new AutonomyLimits(DailyBudget: "3M tokens"), new AutonomySwitches(), false, ["infra/**"]);
         // Another repository's record from a desktop whose clock runs fast moves the push
         // watermark past every stamp this repository's record carries.
-        _desk.Autonomy.SaveSettings(OtherRepository, new AutonomyLimits(DailyBudget: "1M tokens"), new AutonomySwitches(), new AutonomyReviewer(), false, [], "desk");
+        SaveSettings(_desk, OtherRepository, new AutonomyLimits(DailyBudget: "1M tokens"), new AutonomySwitches(), false, []);
         var ahead = _time.GetUtcNow().AddHours(1);
         var fastClock = Assert.Single(_desk.Replication.ListChangedSince(DateTimeOffset.MinValue), change => change.Configuration.RepositoryAlias == OtherRepository);
         Assert.True(_desk.Replication.Offer(fastClock with { UpdatedAt = ahead }));
@@ -158,7 +187,7 @@ public sealed class FactoryAutonomyReplicationTests : IDisposable
         _time.Advance(TimeSpan.FromMinutes(1));
         _laptop.Autonomy.Lower(Repository, AutonomyLevel.Factory, "laptop");
         _time.Advance(TimeSpan.FromMinutes(1));
-        _desk.Autonomy.SaveSettings(Repository, new AutonomyLimits(DailyBudget: "3M tokens"), new AutonomySwitches(), new AutonomyReviewer(), false, ["infra/**"], "desk");
+        SaveSettings(_desk, Repository, new AutonomyLimits(DailyBudget: "3M tokens"), new AutonomySwitches(), false, ["infra/**"]);
 
         Push(_desk);
         Assert.Equal(0, Push(_laptop));
@@ -204,7 +233,7 @@ public sealed class FactoryAutonomyReplicationTests : IDisposable
         await RaiseAsync(_laptop, AutonomyLevel.Factory);
         var factory = Assert.Single(_laptop.Replication.ListChangedSince(DateTimeOffset.MinValue));
         _time.Advance(TimeSpan.FromMinutes(1));
-        _desk.Autonomy.SaveSettings(Repository, new AutonomyLimits(DailyBudget: "3M tokens"), new AutonomySwitches(), new AutonomyReviewer(), false, ["infra/**"], "desk");
+        SaveSettings(_desk, Repository, new AutonomyLimits(DailyBudget: "3M tokens"), new AutonomySwitches(), false, ["infra/**"]);
 
         Assert.True(_desk.Replication.Offer(factory));
 
@@ -234,7 +263,7 @@ public sealed class FactoryAutonomyReplicationTests : IDisposable
     {
         await RaiseAsync(_desk, AutonomyLevel.Dark);
         _time.Advance(TimeSpan.FromMinutes(1));
-        _laptop.Autonomy.SaveSettings(Repository, new AutonomyLimits(DailyBudget: "1M tokens"), new AutonomySwitches(SpecApproval: false), new AutonomyReviewer(), true, ["infra/**"], "laptop");
+        SaveSettings(_laptop, Repository, new AutonomyLimits(DailyBudget: "1M tokens"), new AutonomySwitches(SpecApproval: false), true, ["infra/**"]);
 
         Assert.Equal(1, Exchange(_laptop, _desk));
 
@@ -322,7 +351,7 @@ public sealed class FactoryAutonomyReplicationTests : IDisposable
     {
         await RaiseAsync(_desk, AutonomyLevel.Factory);
         _time.Advance(TimeSpan.FromMinutes(1));
-        _desk.Autonomy.SaveSettings(OtherRepository, new AutonomyLimits(DailyBudget: "1M tokens"), new AutonomySwitches(), new AutonomyReviewer(), false, [], "desk");
+        SaveSettings(_desk, OtherRepository, new AutonomyLimits(DailyBudget: "1M tokens"), new AutonomySwitches(), false, []);
         _time.Advance(TimeSpan.FromMinutes(1));
         await _desk.Configurations.SaveAsync(Repository, FactoryContractResources.DefaultLanes.Replace("\"budget\": 2", "\"budget\": 3", StringComparison.Ordinal), "desk", TestContext.Current.CancellationToken);
 
@@ -344,6 +373,7 @@ public sealed class FactoryAutonomyReplicationTests : IDisposable
             Name = name;
             _temp = new TemporaryDirectory($"factory-autonomy-replication-{name}");
             var autonomy = new FactoryAutonomyStore(_temp.Path);
+            Store = autonomy;
             Configurations = new FactoryConfigurations(new FactoryConfigurationStore(_temp.Path), new UnreadableFactoryConfigurationFiles(), time);
             Autonomy = new FactoryAutonomy(autonomy, new MetFacts(), new ConfirmingConsent(), time);
             Replication = new FactoryConfigurationReplication(autonomy, time);
@@ -352,6 +382,8 @@ public sealed class FactoryAutonomyReplicationTests : IDisposable
         public string Name { get; }
 
         public string Folder => _temp.Path;
+
+        public FactoryAutonomyStore Store { get; }
 
         public FactoryConfigurations Configurations { get; }
 

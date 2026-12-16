@@ -104,6 +104,19 @@
             <Alert Message="@saveNote" Role="status" TestId="factory-save-note" />
         }
 
+        @if (_read?.Pending is { } pendingPullRequest)
+        {
+            @* The one pull request the repository's edits wait in (local ADR 0081 as amended):
+               every later edit that passes is committed onto its branch. Runs keep following the
+               committed file until it merges. *@
+            <Callout Heading="@($"Pull request #{pendingPullRequest.Number} · {PendingStateName(pendingPullRequest.State)}")"
+                     CssClass="factory-pending" TestId="factory-pending">
+                @PendingText(pendingPullRequest)
+                <a class="factory-pending__link" href="@pendingPullRequest.Url" target="_blank" rel="noopener noreferrer"
+                   data-testid="factory-pending-link">Open #@pendingPullRequest.Number on GitHub</a>
+            </Callout>
+        }
+
         @if (_pause is { } pause)
         {
             @* A pause stops the repository's factory (local ADR 0081 §7). One after failures in a
@@ -258,6 +271,9 @@
     private bool _changing;
     private string? _autonomyMessage;
     private IReadOnlyList<string> _autonomyProblems = [];
+
+    /// <summary>What proposing the policy last did, or null.</summary>
+    private string? _policyNote;
     private readonly Dictionary<string, string> _autonomyDrafts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _autonomyErrors = new(StringComparer.Ordinal);
 
@@ -323,6 +339,7 @@
         _checks = null;
         _autonomyMessage = null;
         _autonomyProblems = [];
+        _policyNote = null;
         _autonomyDrafts.Clear();
         _autonomyErrors.Clear();
         _figures = FactoryFigures.Unknown;
@@ -333,7 +350,7 @@
         var configurations = Configurations;
         var alias2 = _alias;
         var read = await Task.Run(() => configurations.ReadAsync(alias2));
-        var autonomyRecord = Autonomy is { } autonomy ? await Task.Run(() => autonomy.Get(alias2)) : null;
+        var autonomyRecord = Autonomy is { } autonomy ? await Task.Run(() => autonomy.GetEdited(alias2)) : null;
         var pause = Pauses is { } pauses ? await Task.Run(() => pauses.Find(alias2)) : null;
 
         // Another repository was picked while these were read: its own pass draws it.
@@ -342,7 +359,7 @@
         _read = read;
         _autonomy = autonomyRecord;
         _pause = pause;
-        _working = read.Draft?.Configuration ?? read.Configuration;
+        _working = Edited(read);
         _refusals = read.Draft?.Refusals ?? read.Refusals;
         _map = _working is null ? null : FactoryMap.TryParse(_working);
         _gridLane = _map?.Lanes.FirstOrDefault()?.Id;
@@ -355,6 +372,37 @@
     }
 
     private string Author => _wiring?.Author?.Invoke() is { Length: > 0 } author ? author : Environment.UserName;
+
+    /// <summary>The configuration the map draws and edits: the draft this device keeps, else what
+    /// the pending pull request proposes, else the committed file or the built-in order.</summary>
+    private static string? Edited(FactoryConfigurationRead read) =>
+        read.Draft?.Configuration ?? read.Pending?.Configuration ?? read.Configuration;
+
+    /// <summary>The pending pull request's state, as its headline says it.</summary>
+    private static string PendingStateName(FactoryPendingState state) => state switch
+    {
+        FactoryPendingState.Open => "open",
+        FactoryPendingState.Merged => "merged",
+        FactoryPendingState.Closed => "closed",
+        _ => "state not read",
+    };
+
+    /// <summary>What the pending pull request means for runs and for the next edit.</summary>
+    private static string PendingText(FactoryPendingPullRequest pending) => pending.State switch
+    {
+        FactoryPendingState.Unknown => "GitHub did not answer for its state. The map shows what it proposes, and the next edit that passes is committed onto its branch. ",
+        _ => "The map shows what it proposes. Runs follow the committed file until it merges, and the next edit that passes is committed onto its branch. ",
+    };
+
+    /// <summary>What a save that reached GitHub, or could not, says beside the map; null when
+    /// there is nothing to add.</summary>
+    private static string? SaveNote(FactorySaveResult result) => result.Outcome switch
+    {
+        FactorySaveOutcome.Proposed when result.Read.Pending is { } pending => $"Proposed in pull request #{pending.Number}.",
+        FactorySaveOutcome.Committed when result.Read.Pending is { } pending => $"Committed onto pull request #{pending.Number}.",
+        FactorySaveOutcome.Unavailable => result.Problem,
+        _ => null,
+    };
 
     /// <summary>The committed file's commit, shortened as git shows it, or null.</summary>
     private string? ShortCommit => _read?.Commit is { Length: > 7 } commit ? commit[..7] : _read?.Commit;
@@ -522,7 +570,7 @@
         }
 
         _failure = null;
-        _saveNote = result.Problem;
+        _saveNote = SaveNote(result);
         _read = result.Read;
         _refusals = result.Outcome == FactorySaveOutcome.Draft ? result.Refusals : [];
         _saveState = SaveState.Saved;
@@ -1426,7 +1474,8 @@
                 : await changes.RaiseAsync(alias, by);
             if (alias != _alias) return;
 
-            _autonomy = result.Record;
+            // The panel shows the policy as this device edits it beside the level that changed.
+            _autonomy = Autonomy?.GetEdited(alias) ?? result.Record;
             if (result.Outcome is AutonomyChangeOutcome.Raised or AutonomyChangeOutcome.Lowered) _preview = null;
             if (result.Preconditions is { } preconditions) _checks = preconditions;
             _autonomyMessage = FactoryAutonomyText.Outcome(result);
@@ -1476,8 +1525,9 @@
     private void EditAutonomy(string field, string? value) => _autonomyDrafts[field] = value ?? string.Empty;
 
     /// <summary>Saves what the panel's fields hold once one is left: a value that does not read
-    /// is named beside its field, and nothing is saved until every field reads.</summary>
-    private void SaveAutonomyFields()
+    /// is named beside its field, and nothing is saved until every field reads. The protected
+    /// paths are saved in the record here; the policy is proposed in the repository's file.</summary>
+    private async Task SaveAutonomyFieldsAsync()
     {
         if (_autonomy is not { } record || _autonomyDrafts.Count == 0) return;
 
@@ -1513,34 +1563,92 @@
         var paths = AutonomyValue(ProtectedPathsField).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (_autonomyErrors.Count > 0) return;
 
-        // What was typed stays in the fields when the record refuses it, beside the problems.
-        if (SaveAutonomy(limits, switches, record.AutoMerge, paths)) _autonomyDrafts.Clear();
+        var pathsEdited = _autonomyDrafts.ContainsKey(ProtectedPathsField);
+        var policyEdited = _autonomyDrafts.Keys.Any(field => field != ProtectedPathsField);
+        var problems = new List<string>();
+        var saved = (!pathsEdited || SaveProtectedPaths(paths, problems))
+                    & (!policyEdited || await ProposePolicyAsync(limits, switches, record.AutoMerge, problems));
+        _autonomyProblems = problems;
+
+        // What was typed stays in the fields when it was refused, beside the problems.
+        if (saved) _autonomyDrafts.Clear();
     }
 
-    private bool SaveAutonomy(AutonomyLimits limits, AutonomySwitches switches, bool autoMerge, IReadOnlyList<string> paths)
+    /// <summary>Saves the protected paths in the record on this device; they never enter the
+    /// file.</summary>
+    private bool SaveProtectedPaths(IReadOnlyList<string> paths, List<string> problems)
     {
-        if (_alias is not { } alias || Autonomy is not { } autonomy || _autonomy is not { } record) return false;
+        if (_alias is not { } alias || Autonomy is not { } autonomy) return false;
 
-        var result = autonomy.SaveSettings(alias, limits, switches, record.Reviewer, autoMerge, paths, Author);
+        var result = autonomy.SaveProtectedPaths(alias, paths, Author);
         _autonomy = result.Record;
-        _autonomyProblems = result.Problems;
+        problems.AddRange(result.Problems);
 
-        // A setting a precondition reads may have changed what raising needs.
+        // The paths are a precondition of Factory and Dark: what raising needs may have changed.
         if (_preview is { } preview && preview == _autonomy.Level + 1) _ = InvokeAsync(() => PreviewAsync(preview));
         return result.Saved;
     }
 
-    private void SetSwitch(Func<AutonomySwitches, AutonomySwitches> change)
+    /// <summary>
+    /// Proposes the policy in the repository's <c>.devbook/factory.json</c>, through the pull
+    /// request path a map edit takes: a map edit still being written goes first, so the policy
+    /// lands in what it wrote. The level never travels with it.
+    /// </summary>
+    private async Task<bool> ProposePolicyAsync(AutonomyLimits limits, AutonomySwitches switches, bool autoMerge, List<string>? problems = null)
     {
-        if (_autonomy is not { } record) return;
-        SaveAutonomy(record.Limits, change(record.Switches), record.AutoMerge, record.ProtectedPaths);
+        if (_alias is not { } alias || Autonomy is not { } autonomy || _autonomy is not { } record) return false;
+
+        await FlushAsync();
+        if (_saving is { } saving) await AwaitQuietly(saving);
+
+        var by = Author;
+        AutonomySettingsResult result;
+        try
+        {
+            result = await Task.Run(() => autonomy.SavePolicyAsync(alias, limits, switches, record.Reviewer, autoMerge, by));
+        }
+#pragma warning disable CA1031 // A proposal that fails is said in the panel; the file is as it was.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            _policyNote = $"The policy was not proposed: {exception.Message}";
+            return false;
+        }
+
+        if (alias != _alias) return result.Saved;
+
+        _autonomy = result.Record;
+        if (problems is null) _autonomyProblems = result.Problems;
+        else problems.AddRange(result.Problems);
+        _policyNote = PolicyNote(result.Proposal);
+        if (result.Proposal is { } proposal)
+        {
+            _read = proposal.Read;
+            _working = Edited(proposal.Read);
+            _map = _working is null ? _map : FactoryMap.TryParse(_working) ?? _map;
+            _refusals = proposal.Outcome == FactorySaveOutcome.Draft ? proposal.Refusals : [];
+            _saveNote = null;
+        }
+
+        return result.Saved;
     }
 
-    private void SetAutoMerge(bool on)
+    /// <summary>What proposing the policy did, for the panel to say; null when nothing changed.</summary>
+    private static string? PolicyNote(FactorySaveResult? proposal) => proposal switch
     {
-        if (_autonomy is not { } record) return;
-        SaveAutonomy(record.Limits, record.Switches, on, record.ProtectedPaths);
-    }
+        { Outcome: FactorySaveOutcome.Proposed, Read.Pending: { } pending } => $"Proposed in pull request #{pending.Number}. Runs take it once it merges.",
+        { Outcome: FactorySaveOutcome.Committed, Read.Pending: { } pending } => $"Committed onto pull request #{pending.Number}. Runs take it once it merges.",
+        { Outcome: FactorySaveOutcome.Draft } => "Kept as a draft on this device: the configuration has problems the map names, so nothing was proposed.",
+        { Outcome: FactorySaveOutcome.TooLarge } => "The configuration is larger than a draft may hold, so the policy was not saved.",
+        { Outcome: FactorySaveOutcome.Unavailable, Problem: { } problem } => problem,
+        _ => null,
+    };
+
+    private Task SetSwitchAsync(Func<AutonomySwitches, AutonomySwitches> change) =>
+        _autonomy is { } record ? ProposePolicyAsync(record.Limits, change(record.Switches), record.AutoMerge) : Task.CompletedTask;
+
+    private Task SetAutoMergeAsync(bool on) =>
+        _autonomy is { } record ? ProposePolicyAsync(record.Limits, record.Switches, on) : Task.CompletedTask;
 
     private RenderFragment AutonomyPanel => __builder =>
     {
@@ -1598,54 +1706,59 @@
             @if (shown >= AutonomyLevel.Factory)
             {
                 <span class="factory-panel__label">Sent to you anyway</span>
-                <Checkbox Checked="@record.Switches.ProtectedAreas" CheckedChanged="@(on => SetSwitch(s => s with { ProtectedAreas = on }))" TestId="factory-switch-protected">Protected areas</Checkbox>
-                <Checkbox Checked="@record.Switches.DevbookChanges" CheckedChanged="@(on => SetSwitch(s => s with { DevbookChanges = on }))" TestId="factory-switch-devbook">Devbook changes (spec lane)</Checkbox>
-                <Checkbox Checked="@record.Switches.SpecApproval" CheckedChanged="@(on => SetSwitch(s => s with { SpecApproval = on }))" TestId="factory-switch-spec">Spec approval for features</Checkbox>
+                <Checkbox Checked="@record.Switches.ProtectedAreas" CheckedChanged="@(on => SetSwitchAsync(s => s with { ProtectedAreas = on }))" TestId="factory-switch-protected">Protected areas</Checkbox>
+                <Checkbox Checked="@record.Switches.DevbookChanges" CheckedChanged="@(on => SetSwitchAsync(s => s with { DevbookChanges = on }))" TestId="factory-switch-devbook">Devbook changes (spec lane)</Checkbox>
+                <Checkbox Checked="@record.Switches.SpecApproval" CheckedChanged="@(on => SetSwitchAsync(s => s with { SpecApproval = on }))" TestId="factory-switch-spec">Spec approval for features</Checkbox>
                 <TextField Label="Spot-check share of automatic merges (%)" Compact="true" Value="@AutonomyValue(SpotCheckField)"
                            ErrorMessage="@AutonomyError(SpotCheckField)"
                            ValueChanged="@(value => EditAutonomy(SpotCheckField, value))"
-                           @onfocusout="SaveAutonomyFields" TestId="factory-switch-spot-check" />
+                           @onfocusout="SaveAutonomyFieldsAsync" TestId="factory-switch-spot-check" />
                 @if (shown == AutonomyLevel.Factory)
                 {
-                    <Checkbox Checked="@record.AutoMerge" CheckedChanged="@SetAutoMerge" TestId="factory-auto-merge">The merge queue merges ready pull requests</Checkbox>
+                    <Checkbox Checked="@record.AutoMerge" CheckedChanged="@SetAutoMergeAsync" TestId="factory-auto-merge">The merge queue merges ready pull requests</Checkbox>
                 }
             }
 
             <TextField Label="Protected paths" Value="@AutonomyValue(ProtectedPathsField)" Placeholder="infra/**, src/payments/**"
                        HelpText="A change under one waits for you. Factory and Dark need at least one."
                        ValueChanged="@(value => EditAutonomy(ProtectedPathsField, value))"
-                       @onfocusout="SaveAutonomyFields" TestId="factory-protected-paths" />
+                       @onfocusout="SaveAutonomyFieldsAsync" TestId="factory-protected-paths" />
 
             <span class="factory-panel__label">Limits</span>
+            <p class="factory-panel__hint" data-testid="factory-policy-hint">Limits, switches and auto-merge are the repository's: a change is proposed as a pull request to @FactoryConfigurationFile.Path, and runs take it once it merges. The level and the protected paths stay on this device.</p>
             <div class="factory-panel__pair">
                 <TextField Label="Daily budget" Compact="true" Value="@AutonomyValue(DailyBudgetField)" Placeholder="2M tokens"
                            ErrorMessage="@AutonomyError(DailyBudgetField)"
                            ValueChanged="@(value => EditAutonomy(DailyBudgetField, value))"
-                           @onfocusout="SaveAutonomyFields" TestId="factory-limit-daily-budget" />
+                           @onfocusout="SaveAutonomyFieldsAsync" TestId="factory-limit-daily-budget" />
                 <TextField Label="Per item" Compact="true" Value="@AutonomyValue(ItemCapField)" Placeholder="300k tokens"
                            ErrorMessage="@AutonomyError(ItemCapField)"
                            ValueChanged="@(value => EditAutonomy(ItemCapField, value))"
-                           @onfocusout="SaveAutonomyFields" TestId="factory-limit-item-cap" />
+                           @onfocusout="SaveAutonomyFieldsAsync" TestId="factory-limit-item-cap" />
                 <TextField Label="Agents at once" Compact="true" Value="@AutonomyValue(AgentsField)"
                            ErrorMessage="@AutonomyError(AgentsField)"
                            ValueChanged="@(value => EditAutonomy(AgentsField, value))"
-                           @onfocusout="SaveAutonomyFields" TestId="factory-limit-agents" />
+                           @onfocusout="SaveAutonomyFieldsAsync" TestId="factory-limit-agents" />
                 <TextField Label="Open pull requests" Compact="true" Value="@AutonomyValue(PullRequestsField)"
                            ErrorMessage="@AutonomyError(PullRequestsField)"
                            ValueChanged="@(value => EditAutonomy(PullRequestsField, value))"
-                           @onfocusout="SaveAutonomyFields" TestId="factory-limit-pull-requests" />
+                           @onfocusout="SaveAutonomyFieldsAsync" TestId="factory-limit-pull-requests" />
                 <TextField Label="Merges a day" Compact="true" Value="@AutonomyValue(MergesField)"
                            ErrorMessage="@AutonomyError(MergesField)"
                            ValueChanged="@(value => EditAutonomy(MergesField, value))"
-                           @onfocusout="SaveAutonomyFields" TestId="factory-limit-merges" />
+                           @onfocusout="SaveAutonomyFieldsAsync" TestId="factory-limit-merges" />
                 <TextField Label="Pause after failures" Compact="true" Value="@AutonomyValue(FailuresField)"
                            ErrorMessage="@AutonomyError(FailuresField)"
                            ValueChanged="@(value => EditAutonomy(FailuresField, value))"
-                           @onfocusout="SaveAutonomyFields" TestId="factory-limit-failures" />
+                           @onfocusout="SaveAutonomyFieldsAsync" TestId="factory-limit-failures" />
             </div>
             @foreach (var problem in _autonomyProblems)
             {
                 <Alert Message="@problem" />
+            }
+            @if (_policyNote is { } policyNote)
+            {
+                <Alert Message="@policyNote" Role="status" BaseClass="factory-panel__what" TestId="factory-policy-note" />
             }
 
             <AppButton Variant="@(action is LevelAction.Lower or LevelAction.Raise ? ButtonVariant.Primary : ButtonVariant.Secondary)"

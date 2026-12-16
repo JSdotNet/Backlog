@@ -12,7 +12,8 @@ namespace Backlog.Modules.Factory.Extensions;
 /// <see cref="AddFactoryModule"/> once, beside a registration of
 /// <see cref="IFactoryLocalStore"/> and <see cref="IFactoryAutonomyStore"/> — the file stores in
 /// the Factory's adapters — and, where it has a clone or GitHub to read from, an
-/// <see cref="IFactoryConfigurationFiles"/> and an <see cref="IAutonomyRepositoryFactsSource"/>.
+/// <see cref="IFactoryConfigurationFiles"/> and an <see cref="IAutonomyRepositoryFactsSource"/>;
+/// where it can open a pull request, an <see cref="IFactoryProposals"/>.
 /// </summary>
 public static class FactoryModuleRegistration
 {
@@ -25,11 +26,14 @@ public static class FactoryModuleRegistration
 
         // A host with nothing to read a repository from reads every file as unreadable.
         services.TryAddSingleton<IFactoryConfigurationFiles, UnreadableFactoryConfigurationFiles>();
+        // A host that cannot open a pull request keeps every passing edit as a draft.
+        services.TryAddSingleton<IFactoryProposals, UnavailableFactoryProposals>();
         services.TryAddSingleton<IFactoryConfigurations>(sp =>
             new FactoryConfigurations(
                 sp.GetRequiredService<IFactoryLocalStore>(),
                 sp.GetRequiredService<IFactoryConfigurationFiles>(),
-                sp.GetService<TimeProvider>()));
+                sp.GetService<TimeProvider>(),
+                sp.GetRequiredService<IFactoryProposals>()));
 
         // A host with no GitHub reads every fact as unknown, and one with no Windows Hello
         // answers every ask as unavailable: either way nothing is raised it could not check.
@@ -40,7 +44,8 @@ public static class FactoryModuleRegistration
                 sp.GetRequiredService<IAutonomyRepositoryFactsSource>(),
                 sp.GetService<IUserConsent>() ?? new UnavailableUserConsent(),
                 sp.GetService<TimeProvider>(),
-                sp.GetService<IFactoryLocalStore>()));
+                sp.GetService<IFactoryLocalStore>(),
+                sp.GetRequiredService<IFactoryConfigurations>()));
         services.TryAddSingleton<IFactoryAutonomy>(sp => sp.GetRequiredService<FactoryAutonomy>());
         services.TryAddSingleton<IAutonomyLevelChanges>(sp => sp.GetRequiredService<FactoryAutonomy>());
 

@@ -57,6 +57,16 @@
     background: color-mix(in srgb, var(--color-error) 22%, var(--color-background));
 }
 
+/* The pull request the repository's edits wait in: a standing note under the header. */
+.factory-pending {
+    margin: 0 0 var(--spacing-sm);
+}
+
+.factory-pending__link {
+    color: var(--color-primary);
+    white-space: nowrap;
+}
+
 .factory-problems__list {
     margin: var(--spacing-xs) 0 0;
     padding-left: var(--spacing-lg);

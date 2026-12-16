@@ -82,3 +82,60 @@ internal sealed class FakeConfigurationFiles : IFactoryConfigurationFiles
         lock (_gate) return Task.FromResult(_atCommit.GetValueOrDefault((repositoryAlias, commit)) ?? FactoryFileRead.Unreadable);
     }
 }
+
+/// <summary>The proposals port as Repository Management would answer it: each pull request
+/// opened gets the next number, each commit the next head, a test sets the state a pending pull
+/// request reads and can make GitHub refuse. Every call is kept, in order.</summary>
+internal sealed class FakeProposals : IFactoryProposals
+{
+    private readonly Lock _gate = new();
+    private int _next;
+    private int _heads;
+
+    /// <param name="firstNumber">The number the first pull request opened gets.</param>
+    public FakeProposals(int firstNumber = 41) => _next = firstNumber;
+
+    /// <summary>When set, every open and commit is refused with this sentence.</summary>
+    public string? Refuses { get; set; }
+
+    /// <summary>The state every pending pull request reads.</summary>
+    public FactoryPendingState State { get; set; } = FactoryPendingState.Open;
+
+    public List<(string Alias, string Branch, string Configuration, string CommitMessage, string Title, string Body)> Opened { get; } = [];
+
+    public List<(FactoryPendingPullRequest Pending, string Configuration, string CommitMessage)> Commits { get; } = [];
+
+    public int StateReads { get; private set; }
+
+    public Task<Result<FactoryProposal>> OpenAsync(string repositoryAlias, string branch, string configuration, string commitMessage, string title, string body, CancellationToken cancellationToken = default)
+    {
+        lock (_gate)
+        {
+            if (Refuses is { } refusal) return Task.FromResult(Result.Failure<FactoryProposal>(new Error("test.refused", refusal)));
+
+            Opened.Add((repositoryAlias, branch, configuration, commitMessage, title, body));
+            var number = _next++;
+            return Task.FromResult(Result.Success(new FactoryProposal("JSdotNet/Backlog", number, $"https://github.com/JSdotNet/Backlog/pull/{number}")));
+        }
+    }
+
+    public Task<Result<string>> CommitAsync(FactoryPendingPullRequest pending, string configuration, string commitMessage, CancellationToken cancellationToken = default)
+    {
+        lock (_gate)
+        {
+            if (Refuses is { } refusal) return Task.FromResult(Result.Failure<string>(new Error("test.refused", refusal)));
+
+            Commits.Add((pending, configuration, commitMessage));
+            return Task.FromResult(Result.Success($"head{++_heads}"));
+        }
+    }
+
+    public Task<FactoryPendingState> ReadStateAsync(FactoryPendingPullRequest pending, CancellationToken cancellationToken = default)
+    {
+        lock (_gate)
+        {
+            StateReads++;
+            return Task.FromResult(State);
+        }
+    }
+}

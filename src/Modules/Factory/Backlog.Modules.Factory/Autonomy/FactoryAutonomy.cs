@@ -20,13 +20,14 @@ namespace Backlog.Modules.Factory.Autonomy;
 /// </list>
 /// Who changed the record is the caller's label; when is this class's clock. A raise and a lower
 /// stamp <see cref="AutonomyRecord.LevelSetAt"/> as well, which a replica's lower is weighed
-/// against (<see cref="AutonomyReplicas"/>); a settings save does not.
+/// against (<see cref="AutonomyReplicas"/>); a protected paths save does not.
 /// <para>
 /// The policy — limits, switches, reviewer and auto-merge — is the repository's committed
 /// <c>.devbook/factory.json</c> once one was read (devbook ADR 0099 as amended): every record this
-/// class answers carries the policy of the last file read, so a raise, the ship flow and the
-/// merge queue all go by what the repository commits. The level and the protected paths are
-/// always the record's own.
+/// class answers carries the policy of the last file read, so a raise goes by what the repository
+/// commits. A policy edit is never written to the record: it is proposed in the file through
+/// <see cref="IFactoryConfigurations"/>, the same pull request path as an edit on the map. The
+/// level and the protected paths are always the record's own, and never enter the file.
 /// </para>
 /// </summary>
 public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
@@ -45,19 +46,26 @@ public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
     private readonly IUserConsent _consent;
     private readonly TimeProvider _time;
     private readonly IFactoryLocalStore? _files;
+    private readonly IFactoryConfigurations? _configurations;
+
+    private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
 
     /// <param name="store">The autonomy records.</param>
     /// <param name="facts">What a raise reads from the default branch.</param>
     /// <param name="consent">Windows Hello.</param>
     /// <param name="time">The clock.</param>
     /// <param name="files">Where the last <c>.devbook/factory.json</c> read is kept, whose policy
-    /// every answered record carries; null keeps the record's own.</param>
+    /// every answered record carries, beside the draft and the pending pull request; null keeps the
+    /// record's own.</param>
+    /// <param name="configurations">The configuration's pull request path a policy edit is
+    /// proposed through; null proposes none.</param>
     public FactoryAutonomy(
         IFactoryAutonomyStore store,
         IAutonomyRepositoryFactsSource facts,
         IUserConsent consent,
         TimeProvider? time = null,
-        IFactoryLocalStore? files = null)
+        IFactoryLocalStore? files = null,
+        IFactoryConfigurations? configurations = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(facts);
@@ -68,6 +76,7 @@ public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
         _consent = consent;
         _time = time ?? TimeProvider.System;
         _files = files;
+        _configurations = configurations;
     }
 
     /// <inheritdoc />
@@ -78,25 +87,45 @@ public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
         return Overlaid(_store.Read(repositoryAlias) ?? AutonomyRecord.Default(repositoryAlias));
     }
 
+    /// <inheritdoc />
+    public AutonomyRecord GetEdited(string repositoryAlias)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(repositoryAlias);
+
+        return Edited(Get(repositoryAlias));
+    }
+
     /// <summary>
     /// <paramref name="record"/> with the policy of the repository's last <c>.devbook/factory.json</c>
     /// read — its defaults where the file leaves a field out — or as it is when no file was read,
     /// the repository commits none, or the file is not JSON.
     /// </summary>
-    private AutonomyRecord Overlaid(AutonomyRecord record)
-    {
-        if (_files?.Read(record.RepositoryAlias)?.LastRead is not { Text: { } text, Source: FactoryConfigurationSource.Clone or FactoryConfigurationSource.DefaultBranch })
-        {
-            return record;
-        }
+    private AutonomyRecord Overlaid(AutonomyRecord record) =>
+        _files?.Read(record.RepositoryAlias)?.LastRead is { Text: { } text, Source: FactoryConfigurationSource.Clone or FactoryConfigurationSource.DefaultBranch }
+        && Parsed(text) is { } file
+            ? AutonomyPolicy.From(file).ApplyTo(record)
+            : record;
 
+    /// <summary><paramref name="record"/> with the policy of the configuration this device edits:
+    /// the draft's, else the pending pull request's, else as it is.</summary>
+    private AutonomyRecord Edited(AutonomyRecord record)
+    {
+        var state = _files?.Read(record.RepositoryAlias);
+        var edited = (state?.Draft?.Configuration is { } draft ? Parsed(draft) : null)
+            ?? (state?.Pending?.Configuration is { } pending ? Parsed(pending) : null);
+
+        return edited is null ? record : AutonomyPolicy.From(edited).ApplyTo(record);
+    }
+
+    private static JsonObject? Parsed(string text)
+    {
         try
         {
-            return JsonNode.Parse(text) is JsonObject file ? AutonomyPolicy.From(file).ApplyTo(record) : record;
+            return JsonNode.Parse(text) as JsonObject;
         }
         catch (JsonException)
         {
-            return record;
+            return null;
         }
     }
 
@@ -135,50 +164,77 @@ public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
         return new AutonomyPreconditions(target, facts.Ceiling, checks);
     }
 
+    /// <summary>Why a policy edit was not proposed on a host with no configuration path.</summary>
+    internal const string NoProposalProblem = "Backlog cannot propose the policy for this repository here.";
+
+    /// <summary>Why a policy edit was not proposed when no configuration could be read to put it
+    /// in.</summary>
+    internal const string UnreadProblem = "The repository's .devbook/factory.json could not be read, so the policy was not proposed.";
+
     /// <inheritdoc />
-    public AutonomySettingsResult SaveSettings(
+    public async Task<AutonomySettingsResult> SavePolicyAsync(
         string repositoryAlias,
         AutonomyLimits limits,
         AutonomySwitches switches,
         AutonomyReviewer reviewer,
         bool autoMerge,
-        IReadOnlyList<string> protectedPaths,
-        string by)
+        string by,
+        CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(repositoryAlias);
         ArgumentNullException.ThrowIfNull(limits);
         ArgumentNullException.ThrowIfNull(switches);
         ArgumentNullException.ThrowIfNull(reviewer);
-        ArgumentNullException.ThrowIfNull(protectedPaths);
         ArgumentException.ThrowIfNullOrWhiteSpace(by);
 
         limits = limits with { DailyBudget = Trimmed(limits.DailyBudget), ItemCap = Trimmed(limits.ItemCap) };
+        var problems = Problems(limits, switches, reviewer, []);
+        if (problems.Count > 0) return new AutonomySettingsResult(false, GetEdited(repositoryAlias), problems);
+        if (_configurations is not { } configurations) return new AutonomySettingsResult(false, GetEdited(repositoryAlias), [NoProposalProblem]);
+
+        // The policy goes into the configuration as this device edits it — the draft, else the
+        // pending pull request's, else the committed file or the built-in order — so a policy edit
+        // never undoes an edit on the map.
+        var read = await configurations.ReadAsync(repositoryAlias, cancellationToken).ConfigureAwait(false);
+        var edited = read.Draft?.Configuration ?? read.Pending?.Configuration ?? read.Configuration;
+        if (edited is null || Parsed(edited) is not { } configuration)
+        {
+            return new AutonomySettingsResult(false, GetEdited(repositoryAlias), [UnreadProblem]);
+        }
+
+        var policy = new AutonomyPolicy(limits, switches, reviewer, autoMerge);
+        if (AutonomyPolicy.From(configuration) == policy) return new AutonomySettingsResult(true, GetEdited(repositoryAlias), []);
+
+        configuration["autonomy"] = policy.ToJson();
+        var saved = await configurations.SaveAsync(repositoryAlias, configuration.ToJsonString(Indented), by, cancellationToken).ConfigureAwait(false);
+
+        return new AutonomySettingsResult(saved.Outcome != FactorySaveOutcome.TooLarge, GetEdited(repositoryAlias), [], saved);
+    }
+
+    /// <inheritdoc />
+    public AutonomySettingsResult SaveProtectedPaths(string repositoryAlias, IReadOnlyList<string> protectedPaths, string by)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(repositoryAlias);
+        ArgumentNullException.ThrowIfNull(protectedPaths);
+        ArgumentException.ThrowIfNullOrWhiteSpace(by);
+
         string[] paths = [.. protectedPaths
             .Where(path => !string.IsNullOrWhiteSpace(path))
             .Select(path => path.Trim())
             .Distinct(StringComparer.Ordinal)];
 
-        var problems = Problems(limits, switches, reviewer, paths);
-        if (problems.Count > 0) return new AutonomySettingsResult(false, Get(repositoryAlias), problems);
+        var problems = PathProblems(paths);
+        if (problems.Count > 0) return new AutonomySettingsResult(false, GetEdited(repositoryAlias), problems);
 
-        var record = _store.Update(repositoryAlias, held =>
+        _store.Update(repositoryAlias, held =>
         {
             var current = held ?? AutonomyRecord.Default(repositoryAlias);
-            var next = current with
-            {
-                Limits = limits,
-                Switches = switches,
-                Reviewer = reviewer,
-                AutoMerge = autoMerge,
-                ProtectedPaths = paths,
-            };
-
-            return held is not null && SameSettings(held, next)
+            return held is not null && held.ProtectedPaths.SequenceEqual(paths, StringComparer.Ordinal)
                 ? null
-                : next with { By = by, UpdatedAt = Stamp(current) };
+                : current with { ProtectedPaths = paths, By = by, UpdatedAt = Stamp(current) };
         });
 
-        return new AutonomySettingsResult(true, record is null ? Get(repositoryAlias) : Overlaid(record), []);
+        return new AutonomySettingsResult(true, GetEdited(repositoryAlias), []);
     }
 
     /// <inheritdoc />
@@ -217,8 +273,9 @@ public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
             current ??= AutonomyRecord.Default(repositoryAlias);
 
             // The person confirmed a raise from one level to the next on a record that met every
-            // precondition. A lower, another raise, or a settings save that cleared the budget or
-            // the protected paths while Windows Hello was asking changes what that was for.
+            // precondition. A lower, another raise, a protected paths save that cleared them, or a
+            // file read that took the budget away while Windows Hello was asking changes what that
+            // was for.
             if (current.Level != from || Preconditions(Overlaid(current), facts, target).Missing.Count > 0)
             {
                 outcome = AutonomyChangeOutcome.ChangedMeanwhile;
@@ -279,13 +336,6 @@ public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
 
     private static string? Trimmed(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
-    private static bool SameSettings(AutonomyRecord a, AutonomyRecord b) =>
-        a.Limits == b.Limits
-        && a.Switches == b.Switches
-        && a.Reviewer == b.Reviewer
-        && a.AutoMerge == b.AutoMerge
-        && a.ProtectedPaths.SequenceEqual(b.ProtectedPaths, StringComparer.Ordinal);
-
     /// <summary>Every setting of <paramref name="record"/> outside what devbook's factory
     /// contract's autonomy shape allows — what a record another device sent is held to before it
     /// is taken.</summary>
@@ -311,6 +361,14 @@ public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
         if (switches.SpotCheckShare is < 0 or > 100) problems.Add("The spot-check share must be between 0% and 100%.");
         if (reviewer.Provider != AutonomyReviewer.OtherThanBuilder) problems.Add($"The reviewer's provider must be {AutonomyReviewer.OtherThanBuilder}.");
         if (reviewer.IfUnavailable != AutonomyReviewer.Wait) problems.Add($"Without a reviewer a run must {AutonomyReviewer.Wait}.");
+        problems.AddRange(PathProblems(paths));
+
+        return problems;
+    }
+
+    private static List<string> PathProblems(IReadOnlyList<string> paths)
+    {
+        var problems = new List<string>();
         if (paths.Count > MaxProtectedPaths) problems.Add($"At most {MaxProtectedPaths} protected paths.");
         if (paths.Any(path => path.Length > MaxProtectedPathLength)) problems.Add($"A protected path is longer than {MaxProtectedPathLength} characters.");
 
