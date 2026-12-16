@@ -29,7 +29,7 @@
                             @foreach (var rung in Enum.GetValues<DevbookDebtLifecycle>())
                             {
                                 <li class="devbook-record-model__rung @(rung == Placement.Lifecycle ? "devbook-record-model__rung--current" : null)"
-                                    aria-current="@(rung == Placement.Lifecycle ? "step" : null)">@RungLabel(rung)</li>
+                                    aria-current="@(rung == Placement.Lifecycle ? "step" : null)">@DevbookDebtRungs.Label(rung)</li>
                             }
                         </ol>
                         @if (Placement.Lifecycle is null)
@@ -259,11 +259,5 @@
         C4RecordRole.Decides => "decides",
         C4RecordRole.Touches => "touches",
         _ => "outside"
-    };
-
-    private static string RungLabel(DevbookDebtLifecycle rung) => rung switch
-    {
-        DevbookDebtLifecycle.InProgress => "In progress",
-        _ => rung.ToString()
     };
 }

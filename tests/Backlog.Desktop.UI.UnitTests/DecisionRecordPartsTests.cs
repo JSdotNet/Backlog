@@ -1,0 +1,278 @@
+namespace Backlog.Desktop.UI.UnitTests;
+
+/// <summary>
+/// A decision record read as its parts, the way <c>devbook-arc42.md</c> orders them —
+/// the standing choice under the title, Why, Rejected, Consequences, History and an open
+/// Proposed candidate — and the legacy shape (Status, Context, Decision) read onto the
+/// same parts. The real records are copies under <c>tests/Fixtures/decision-records</c>.
+/// </summary>
+public sealed class DecisionRecordPartsTests
+{
+    private const string NewShape = """
+        # ADR 0099: Storage
+
+        ```meta
+        date: 2026-12-16
+        ```
+
+        One SQLite file holds the backlog.
+
+        ## Why
+
+        ```meta
+        ```
+
+        - The app is the only writer.
+        - A backup is one file to copy.
+
+        ## Rejected
+
+        - **Markdown files.** Three files disagreed about one task.
+
+        ## Consequences
+
+        - Hand-editing is gone.
+        - The lookup rests on undocumented behaviour; [TDR 0027](../tdr/0027-sha.md) records it.
+
+        ## History
+
+        | Date | Change | Why |
+        | --- | --- | --- |
+        | 2026-12-16 | One SQLite file. | The app owns editing. |
+        | 2026-08-03 | Markdown files. | A task was a document. |
+        """;
+
+    private const string Path0003 = ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md";
+    private const string Path0010 = ".devbook/arc42/adr/0010-backup-is-the-database-committed-to-a-repository.md";
+    private const string Path0082 = ".devbook/arc42/adr/0082-observability-is-wired-once-and-every-log-line-is-a-loggermessage.md";
+    private const string PathGuideline0003 = ".devbook/arc42/adr/guidelines/0003-aspire-for-web-services.md";
+    private const string Path0083 = ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md";
+
+    [Fact]
+    public void A_record_in_the_new_shape_reads_as_its_parts()
+    {
+        var document = DevbookMarkdownParser.Parse(".devbook/arc42/adr/0099-storage.md", NewShape);
+        var parts = document.Decision!;
+
+        Assert.Equal("One SQLite file holds the backlog.", Text(parts.Choice.Headline));
+        Assert.Empty(parts.Choice.Detail);
+        Assert.Equal(["The app is the only writer.", "A backup is one file to copy."], parts.Why!.Items.Select(Text));
+        Assert.Equal(["Markdown files. Three files disagreed about one task."], parts.Rejected!.Items.Select(Text));
+        Assert.Equal(2, parts.ConsequenceItems.Count);
+        Assert.Equal("Hand-editing is gone.", Text(parts.ConsequenceItems[0].Content));
+        Assert.Null(parts.Proposed);
+        Assert.Empty(parts.OtherSections);
+        Assert.Equal(["2026-12-16", "2026-08-03"], document.History.Select(row => row.Date));
+    }
+
+    [Fact]
+    public void Why_without_bullets_is_one_item_per_paragraph()
+    {
+        var document = DevbookMarkdownParser.Parse(
+            ".devbook/arc42/adr/0098-x.md",
+            "# X\n\nChoice.\n\n## Why\n\nFirst reason.\n\nSecond reason.\n");
+
+        Assert.Equal(["First reason.", "Second reason."], document.Decision!.Why!.Items.Select(Text));
+    }
+
+    [Fact]
+    public void A_legacy_record_reads_its_decision_as_the_choice_and_its_context_as_why()
+    {
+        var parts = Parse(Path0003).Decision!;
+
+        // The headline is the decision's first paragraph; its subsections follow it.
+        Assert.StartsWith("One local SQLite database is the canonical store for tasks.", Text(parts.Choice.Headline), StringComparison.Ordinal);
+        Assert.Contains(parts.Choice.Detail, block => block is DevbookHeadingBlock { Level: 3, Text: "What the schema is" });
+        Assert.Equal("Context", parts.Why!.Heading);
+        Assert.StartsWith("Every task was a markdown document", Text(parts.Why.Items[0]), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Status_feeds_no_part()
+    {
+        var parts = Parse(Path0003).Decision!;
+
+        Assert.DoesNotContain(parts.OtherSections, section => section.Heading == "Status");
+        Assert.DoesNotContain("Accepted. Supersedes", Text(parts.Choice.Headline), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Why_wins_over_context_and_the_context_stays_reachable()
+    {
+        var parts = Parse(Path0083).Decision!;
+
+        Assert.Equal("Why", parts.Why!.Heading);
+        Assert.StartsWith("One deployment, not two.", Text(parts.Why.Items[0]), StringComparison.Ordinal);
+        Assert.Contains(parts.OtherSections, section => section.Heading == "Context");
+    }
+
+    [Fact]
+    public void A_decision_section_is_the_choice_and_the_text_under_the_title_its_lead()
+    {
+        var parts = Parse(Path0083).Decision!;
+
+        // Its Decision opens on a subsection, so no paragraph heads it: the whole
+        // section is the choice, in order, rather than a paragraph lifted out of § 1.
+        Assert.Empty(parts.Choice.Headline);
+        Assert.Equal("1. The model-backed features are removed", Assert.IsType<DevbookHeadingBlock>(parts.Choice.Detail[0]).Text);
+        Assert.StartsWith("Backlog calls no hosted model", Text(Assert.IsType<DevbookParagraphBlock>(Assert.Single(parts.Lead)).Content), StringComparison.Ordinal);
+        Assert.DoesNotContain(parts.OtherSections, section => section.Heading == "Decision");
+    }
+
+    [Fact]
+    public void A_record_in_both_shapes_reads_its_decision_section_as_the_choice()
+    {
+        var parts = Parse(Path0082).Decision!;
+
+        Assert.StartsWith("One wiring.", Text(parts.Choice.Headline), StringComparison.Ordinal);
+        Assert.StartsWith("Telemetry follows inherited ADR 0010", Text(Assert.IsType<DevbookParagraphBlock>(Assert.Single(parts.Lead)).Content), StringComparison.Ordinal);
+        Assert.Equal("Why", parts.Why!.Heading);
+        Assert.Empty(parts.OtherSections);
+    }
+
+    [Fact]
+    public void A_guideline_reads_its_decision_as_the_choice_and_its_import_note_as_the_lead()
+    {
+        var parts = Parse(PathGuideline0003).Decision!;
+
+        Assert.Equal("Web-facing and service-boundary projects are orchestrated with .NET Aspire. The minimum adoption set:", Text(parts.Choice.Headline));
+        Assert.Contains(parts.Choice.Detail, block => block is DevbookListBlock);
+        Assert.StartsWith("Inherited from the organization's ADR 0003", Text(Assert.IsType<DevbookParagraphBlock>(Assert.Single(parts.Lead)).Content), StringComparison.Ordinal);
+        Assert.Equal(["How Backlog applies it", "Deviations and gaps"], parts.OtherSections.Select(section => section.Heading));
+    }
+
+    [Fact]
+    public void A_record_with_no_decision_section_takes_the_text_under_the_title_as_its_choice()
+    {
+        var parts = DevbookMarkdownParser.Parse(".devbook/arc42/adr/0099-storage.md", NewShape).Decision!;
+
+        Assert.Equal("One SQLite file holds the backlog.", Text(parts.Choice.Headline));
+        Assert.Empty(parts.Lead);
+    }
+
+    [Theory]
+    [InlineData("Alternatives considered")]
+    [InlineData("Considered options")]
+    [InlineData("Options considered")]
+    public void An_alternatives_section_fills_rejected_when_there_is_none(string heading)
+    {
+        var document = DevbookMarkdownParser.Parse(
+            ".devbook/arc42/adr/0097-x.md",
+            $"# X\n\n## Decision\n\nChoice.\n\n## {heading}\n\n- **Other.** It lost.\n");
+
+        Assert.Equal(heading, document.Decision!.Rejected!.Heading);
+        Assert.Equal(["Other. It lost."], document.Decision.Rejected.Items.Select(Text));
+    }
+
+    [Fact]
+    public void Rejected_wins_over_an_alternatives_section()
+    {
+        var document = DevbookMarkdownParser.Parse(
+            ".devbook/arc42/adr/0096-x.md",
+            "# X\n\nChoice.\n\n## Rejected\n\n- A.\n\n## Alternatives considered\n\n- B.\n");
+
+        Assert.Equal("Rejected", document.Decision!.Rejected!.Heading);
+        Assert.Contains(document.Decision.OtherSections, section => section.Heading == "Alternatives considered");
+    }
+
+    [Fact]
+    public void Every_other_section_stays_reachable_in_order()
+    {
+        var parts = Parse(Path0010).Decision!;
+
+        // Status feeds nothing; Context is Why, Decision the choice, Alternatives considered
+        // Rejected — so Open questions is the one section no part claims.
+        Assert.Equal(["Open questions"], parts.OtherSections.Select(section => section.Heading));
+    }
+
+    [Fact]
+    public void An_open_proposal_is_read_with_its_candidate()
+    {
+        var parts = Parse(Path0010).Decision!;
+
+        Assert.NotNull(parts.Proposed);
+        Assert.StartsWith("The candidate choice: the copy also leaves out", Text(parts.Proposed.Items[0]), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_heading_inside_a_fence_is_no_section()
+    {
+        var document = DevbookMarkdownParser.Parse(
+            ".devbook/arc42/adr/0095-x.md",
+            "# X\n\nChoice.\n\n```markdown\n## Why\n\n- Quoted.\n```\n");
+
+        Assert.Null(document.Decision!.Why);
+    }
+
+    [Theory]
+    [InlineData(".devbook/arc42/05-building-block-view.md")]
+    [InlineData(".devbook/arc42/tdr/0027-x.md")]
+    [InlineData(".devbook/arc42/adr/README.md")]
+    [InlineData(".devbook/domain/work/domain.md")]
+    public void A_file_that_is_no_decision_record_has_no_parts(string path) =>
+        Assert.Null(DevbookMarkdownParser.Parse(path, NewShape).Decision);
+
+    [Theory]
+    [InlineData(".devbook/arc42/adr/guidelines/0010-otel.md")]
+    [InlineData(".arc42/adr/0001-x.md")]
+    public void A_guideline_and_a_legacy_layout_record_read_as_parts(string path) =>
+        Assert.NotNull(DevbookMarkdownParser.Parse(path, NewShape).Decision);
+
+    [Fact]
+    public void A_consequence_resolves_its_debt_link_to_a_repository_path()
+    {
+        var parts = Parse(Path0010).Decision!;
+
+        var linked = Assert.Single(parts.ConsequenceItems, item => item.DebtLinks.Count > 0);
+        Assert.Equal([".devbook/arc42/tdr/0027-the-backups-sha-lookup-sends-the-default-media-type.md"], linked.DebtLinks);
+    }
+
+    [Fact]
+    public void A_debt_link_resolves_in_the_legacy_layout_too()
+    {
+        var parts = DevbookMarkdownParser.Parse(".arc42/adr/0099-storage.md", NewShape).Decision!;
+
+        Assert.Equal([".arc42/tdr/0027-sha.md"], parts.ConsequenceItems[1].DebtLinks);
+    }
+
+    [Theory]
+    [InlineData("[ADR 0003](0003-sqlite.md)")]
+    [InlineData("[the chapter](../08-crosscutting-concepts.md#storage)")]
+    [InlineData("[GitHub](https://docs.github.com/en/rest)")]
+    [InlineData("[TDR index](../tdr/README.md)")]
+    public void A_link_to_anything_but_a_debt_record_is_no_debt_link(string link)
+    {
+        var document = DevbookMarkdownParser.Parse(
+            ".devbook/arc42/adr/0094-x.md",
+            $"# X\n\nChoice.\n\n## Consequences\n\n- See {link}.\n");
+
+        Assert.Empty(Assert.Single(document.Decision!.ConsequenceItems).DebtLinks);
+    }
+
+    [Fact]
+    public void A_debt_link_with_an_anchor_resolves_to_the_file()
+    {
+        var document = DevbookMarkdownParser.Parse(
+            ".devbook/arc42/adr/0093-x.md",
+            "# X\n\nChoice.\n\n## Consequences\n\n- See [TDR 0001](../tdr/0001-x.md#remedy).\n");
+
+        Assert.Equal([".devbook/arc42/tdr/0001-x.md"], Assert.Single(document.Decision!.ConsequenceItems).DebtLinks);
+    }
+
+    private static DevbookDocument Parse(string path) =>
+        DevbookMarkdownParser.Parse(path, File.ReadAllText(Fixture(path)));
+
+    private static string Fixture(string path) =>
+        System.IO.Path.Combine(AppContext.BaseDirectory, "Fixtures", "decision-records", System.IO.Path.GetFileName(path));
+
+    private static string Text(IReadOnlyList<MdInline> content) =>
+        string.Concat(content.Select(inline => inline switch
+        {
+            MdText text => text.Text,
+            MdStrong strong => strong.Text,
+            MdEm em => em.Text,
+            MdCodeSpan code => code.Text,
+            MdLink link => link.Text,
+            _ => string.Empty,
+        })).Trim();
+}
