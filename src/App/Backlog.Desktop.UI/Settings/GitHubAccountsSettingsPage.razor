@@ -448,7 +448,7 @@
         [
             .. ConfiguredAccounts,
             new GitHubAccount(normalized) { Credential = credential, Host = host }
-        ]);
+        ]).Refusal();
 
         _draftAccountLogin = string.Empty;
 
@@ -464,7 +464,7 @@
     /// reported above rather than silently repaired.</summary>
     private void RemoveAccount(GitHubAccount account)
     {
-        _accountMessage = GitHub.Settings.RemoveAccount(account.Login);
+        _accountMessage = GitHub.Settings.RemoveAccount(account.Login).Refusal();
         _draftAccountTokens.Remove(account.Login);
         _draftAccountEndpoints.Remove(account.Login);
 
@@ -482,7 +482,7 @@
         _accountMessage = GitHub.Settings.SetAccountCredential(
             account.Login,
             credential,
-            credential is GitHubCredentialKind.PersonalAccessToken ? account.Token : null);
+            credential is GitHubCredentialKind.PersonalAccessToken ? account.Token : null).Refusal();
     }
 
     private string AccountTokenDraft(GitHubAccount account)
@@ -506,7 +506,7 @@
         _accountMessage = GitHub.Settings.SetAccountCredential(
             account.Login,
             GitHubCredentialKind.PersonalAccessToken,
-            draft);
+            draft).Refusal();
         _draftAccountTokens[account.Login] = string.Empty;
     }
 
@@ -516,7 +516,7 @@
         _accountMessage = GitHub.Settings.SetAccountCredential(
             account.Login,
             GitHubCredentialKind.PersonalAccessToken,
-            null);
+            null).Refusal();
         _draftAccountTokens[account.Login] = string.Empty;
     }
 
@@ -540,7 +540,7 @@
     private void ApplyAccountEndpoint(GitHubAccount account)
     {
         _accountChecks.Remove(account.Login);
-        _accountMessage = GitHub.Settings.SetAccountApiEndpoint(account.Login, AccountEndpointDraft(account));
+        _accountMessage = GitHub.Settings.SetAccountApiEndpoint(account.Login, AccountEndpointDraft(account)).Refusal();
         _draftAccountEndpoints[account.Login] = GitHub.Settings.Current.Account(account.Login)?.ApiEndpoint ?? string.Empty;
     }
 

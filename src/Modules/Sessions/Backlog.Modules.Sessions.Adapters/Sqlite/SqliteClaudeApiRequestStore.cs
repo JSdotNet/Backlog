@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Runtime.CompilerServices;
 
 using Backlog.Modules.Sessions.Abstractions;
 
@@ -70,13 +69,8 @@ public sealed class SqliteClaudeApiRequestStore : IClaudeApiRequestStore
     /// <see cref="AnUnknownFigureStaysUnknown"/>.</summary>
     private static object Figure(long? value)
     {
-        var written = new StrongBox<object>(value ?? 0L);
-        AnUnknownFigureStaysUnknown.Apply(written, value, static (figure, carried) =>
-        {
-            if (carried is null) figure.Value = DBNull.Value;
-        });
-
-        return written.Value!;
+        return AnUnknownFigureStaysUnknown.Apply<object, long?>(value ?? 0L, value, static (figure, carried) =>
+            carried is null ? DBNull.Value : figure);
     }
 
     /// <summary>The database file this store reads and writes.</summary>
@@ -96,12 +90,11 @@ public sealed class SqliteClaudeApiRequestStore : IClaudeApiRequestStore
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
 
-        var conflict = new StrongBox<string>("REPLACE");
-        ARequestIsStoredOnce.Apply(conflict, 0, static (onConflict, _) => onConflict.Value = "IGNORE");
+        var conflict = ARequestIsStoredOnce.Apply("REPLACE", 0, static (_, _) => "IGNORE");
 
         command.CommandText =
             $"""
-            INSERT OR {conflict.Value} INTO claude_api_requests ({Columns}, received_at)
+            INSERT OR {conflict} INTO claude_api_requests ({Columns}, received_at)
             VALUES ($request_id, $session_id, $event_timestamp, $model, $effort, $cost_usd_micros, $input_tokens,
                     $output_tokens, $cache_read_tokens, $cache_creation_tokens, $duration_ms, $query_source,
                     $agent_name, $skill_name, $prompt_id, $received_at);

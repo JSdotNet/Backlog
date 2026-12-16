@@ -54,7 +54,7 @@ public sealed class NotificationOriginTests
     {
         var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Origin = new NotificationOrigin(system, "Pairing") }, Now).Value);
 
-        Assert.Equal("notification.origin_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.OriginStaysWithinBounds, "notification.origin_invalid", result);
     }
 
     [Theory]
@@ -72,7 +72,7 @@ public sealed class NotificationOriginTests
 
         var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Origin = origin }, Now).Value);
 
-        Assert.Equal("notification.content_too_long", result.Code);
+        Refusal.Is(NotificationRuleIds.OriginStaysWithinBounds, "notification.content_too_long", result);
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public sealed class NotificationOriginTests
 
         var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Origin = origin }, Now).Value);
 
-        Assert.Equal("notification.origin_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.OriginStaysWithinBounds, "notification.origin_invalid", result);
     }
 
     [Theory]
@@ -117,7 +117,7 @@ public sealed class NotificationOriginTests
     {
         var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Origin = new NotificationOrigin("spec-manager", OpenLink: link) }, Now).Value);
 
-        Assert.Equal("notification.origin_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.OriginStaysWithinBounds, "notification.origin_invalid", result);
     }
 
     [Fact]

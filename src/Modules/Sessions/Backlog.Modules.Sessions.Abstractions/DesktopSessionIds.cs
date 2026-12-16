@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Abstractions;
@@ -78,13 +76,10 @@ public sealed class DesktopSessionIds(IAgentSessionSource? sessions)
 
             foreach (var id in unknown)
             {
-                var canonical = new StrongBox<string>(id);
-                ASessionIsKeyedByItsTranscriptId.Apply(canonical, cliByDesktop, static (key, transcripts) =>
-                {
-                    if (key.Value is { } asked && transcripts.GetValueOrDefault(asked) is { } transcript) key.Value = transcript;
-                });
+                var canonical = ASessionIsKeyedByItsTranscriptId.Apply(id, cliByDesktop, static (asked, transcripts) =>
+                    transcripts.GetValueOrDefault(asked) ?? asked);
 
-                _found[id] = new SessionTarget(canonical.Value ?? id, openDesktopByCli.GetValueOrDefault(canonical.Value ?? id));
+                _found[id] = new SessionTarget(canonical, openDesktopByCli.GetValueOrDefault(canonical));
             }
         }
 

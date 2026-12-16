@@ -73,7 +73,7 @@ public sealed class GitHubAccountProbeTests : IDisposable
         using var gh = new GhStub().Fails();
         var handler = new AnsweringHandler("{}");
         var store = Store();
-        Assert.Null(store.SetAccounts([new GitHubAccount("octocat") { Credential = GitHubCredentialKind.PersonalAccessToken }]));
+        Assert.IsType<Ok>(store.SetAccounts([new GitHubAccount("octocat") { Credential = GitHubCredentialKind.PersonalAccessToken }]).Value);
         var transport = new ResolvingGitHubTransport(store, gh.Transport(), token: null, accounts: new StubGhCliAccountSource());
 
         var check = await transport.CheckAccountAsync(store.Current.Accounts[0], TestContext.Current.CancellationToken);

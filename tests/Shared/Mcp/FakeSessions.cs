@@ -96,7 +96,7 @@ internal sealed class FakeDeliverySurfaceLifecycle(
         return Task.FromResult(new DeliverySurfaceOpened(activation, "The Sessions pane is showing."));
     }
 
-    public Task<DeliveryRunStarted> StartRunAsync(
+    public Task<Result<DeliveryRunStarted>> StartRunAsync(
         string worktree,
         string skillId,
         string title,
@@ -117,7 +117,7 @@ internal sealed class FakeDeliverySurfaceLifecycle(
         Schedule = schedule;
         Repository = repository;
 
-        return Task.FromResult(new DeliveryRunStarted("run-1", Resumed: true, SessionTitle: title));
+        return Task.FromResult<Result<DeliveryRunStarted>>(new DeliveryRunStarted("run-1", Resumed: true, SessionTitle: title));
     }
 
     public Task RecordPromptAsync(
@@ -154,7 +154,7 @@ internal sealed class FakeDeliverySurfaceLifecycle(
         return Task.CompletedTask;
     }
 
-    public Task<DeliveryStageUpdated> UpdateStageAsync(
+    public Task<Result<DeliveryStageUpdated>> UpdateStageAsync(
         string worktree,
         string runId,
         int stageIndex,
@@ -178,10 +178,10 @@ internal sealed class FakeDeliverySurfaceLifecycle(
         Scenarios = scenarios;
         Monitoring = monitoring;
 
-        return Task.FromResult(new DeliveryStageUpdated(runId, stageIndex, status, DoneCount: 2, SessionTitle: null));
+        return Task.FromResult<Result<DeliveryStageUpdated>>(new DeliveryStageUpdated(runId, stageIndex, status, DoneCount: 2, SessionTitle: null));
     }
 
-    public Task FinishRunAsync(
+    public Task<Result> FinishRunAsync(
         string worktree,
         string runId,
         string status,
@@ -197,7 +197,7 @@ internal sealed class FakeDeliverySurfaceLifecycle(
         Verdicts = verdicts;
         Quality = quality;
 
-        return Task.CompletedTask;
+        return Task.FromResult(Result.Success());
     }
 
     public Task<IReadOnlyList<DeliveryRun>> ListRunsAsync(string worktree, CancellationToken cancellationToken = default)

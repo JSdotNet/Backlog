@@ -43,9 +43,9 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
         var a = Device("a");
         var b = Device("b");
 
-        Assert.Null(a.Store.SetAccounts([new GitHubAccount(Work) { DisplayName = "Work" }]));
-        Assert.Null(a.Store.SetRepositories(Parse(SpecManager)));
-        Assert.Null(a.Store.SetRepositoryAccount("spec-manager", Work));
+        Assert.IsType<Ok>(a.Store.SetAccounts([new GitHubAccount(Work) { DisplayName = "Work" }]).Value);
+        Assert.IsType<Ok>(a.Store.SetRepositories(Parse(SpecManager)).Value);
+        Assert.IsType<Ok>(a.Store.SetRepositoryAccount("spec-manager", Work).Value);
 
         Assert.Equal(ReplicaOutcome.Taken, await Carry(a, b, GitHubReplicaDocument.Registry));
         Assert.Equal(ReplicaOutcome.Taken, await Carry(a, b, GitHubReplicaDocument.Accounts));
@@ -71,7 +71,7 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
         var a = Device("a");
         var b = Device("b");
 
-        Assert.Null(a.Store.SetAccounts(
+        Assert.IsType<Ok>(a.Store.SetAccounts(
         [
             new GitHubAccount(Work)
             {
@@ -81,7 +81,7 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
                 Credential = GitHubCredentialKind.PersonalAccessToken,
                 Token = "ghp_never_leaves_this_machine"
             }
-        ]));
+        ]).Value);
 
         var copy = await a.Replication.ReadAsync(GitHubReplicaDocument.Accounts, Cancellation);
         Assert.NotNull(copy);
@@ -118,9 +118,9 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
     {
         var a = Device("a");
 
-        Assert.Null(a.Store.SetRepositories(Parse(SpecManager)));
-        Assert.Null(a.Store.SetRepositoryToken("spec-manager", "ghp_repository_secret"));
-        Assert.Null(a.Store.SetCloneDirectory("spec-manager", _temp.Combine("clone")));
+        Assert.IsType<Ok>(a.Store.SetRepositories(Parse(SpecManager)).Value);
+        Assert.IsType<Ok>(a.Store.SetRepositoryToken("spec-manager", "ghp_repository_secret").Value);
+        Assert.IsType<Ok>(a.Store.SetCloneDirectory("spec-manager", _temp.Combine("clone")).Value);
 
         var copy = await a.Replication.ReadAsync(GitHubReplicaDocument.Registry, Cancellation);
 
@@ -139,15 +139,15 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
         var a = Device("a");
         var b = Device("b");
 
-        Assert.Null(b.Store.SetAccounts([new GitHubAccount(Work)
+        Assert.IsType<Ok>(b.Store.SetAccounts([new GitHubAccount(Work)
         {
             DisplayName = "Old name",
             Credential = GitHubCredentialKind.PersonalAccessToken,
             Token = "ghp_b_only"
-        }]));
+        }]).Value);
 
         a.Clock.Advance(TimeSpan.FromMinutes(5));
-        Assert.Null(a.Store.SetAccounts([new GitHubAccount(Work) { DisplayName = "Innovadis", Host = "github.com" }]));
+        Assert.IsType<Ok>(a.Store.SetAccounts([new GitHubAccount(Work) { DisplayName = "Innovadis", Host = "github.com" }]).Value);
 
         Assert.Equal(ReplicaOutcome.Taken, await Carry(a, b, GitHubReplicaDocument.Accounts));
 
@@ -170,9 +170,9 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
         var a = Device("a");
         var b = Device("b");
 
-        Assert.Null(a.Store.SetAccounts([new GitHubAccount(Work)]));
-        Assert.Null(a.Store.SetRepositories(Parse(SpecManager)));
-        Assert.Null(a.Store.SetRepositoryAccount("spec-manager", Work));
+        Assert.IsType<Ok>(a.Store.SetAccounts([new GitHubAccount(Work)]).Value);
+        Assert.IsType<Ok>(a.Store.SetRepositories(Parse(SpecManager)).Value);
+        Assert.IsType<Ok>(a.Store.SetRepositoryAccount("spec-manager", Work).Value);
 
         Assert.Equal(ReplicaOutcome.Taken, await Carry(a, b, GitHubReplicaDocument.Registry));
 
@@ -186,7 +186,7 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
         Assert.Contains(Work, refused.Message, StringComparison.Ordinal);
 
         // A person still binds only to an account they can see.
-        Assert.Equal($"'other-login' is not a configured account.", b.Store.SetRepositoryAccount("spec-manager", "other-login"));
+        Assert.Equal($"'other-login' is not a configured account.", Assert.IsType<Error>(b.Store.SetRepositoryAccount("spec-manager", "other-login").Value).Message);
     }
 
     [Fact]
@@ -195,9 +195,9 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
         var a = Device("a");
         var b = Device("b");
 
-        Assert.Null(a.Store.SetAccounts([new GitHubAccount(Work)]));
-        Assert.Null(a.Store.SetRepositories(Parse(SpecManager)));
-        Assert.Null(a.Store.SetRepositoryAccount("spec-manager", Work));
+        Assert.IsType<Ok>(a.Store.SetAccounts([new GitHubAccount(Work)]).Value);
+        Assert.IsType<Ok>(a.Store.SetRepositories(Parse(SpecManager)).Value);
+        Assert.IsType<Ok>(a.Store.SetRepositoryAccount("spec-manager", Work).Value);
         await Carry(a, b, GitHubReplicaDocument.Registry);
         await Carry(a, b, GitHubReplicaDocument.Accounts);
 
@@ -217,16 +217,16 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
         var a = Device("a");
         var b = Device("b");
 
-        Assert.Null(a.Store.SetRepositories(Parse(SpecManager, "JSdotNet/Backlog")));
+        Assert.IsType<Ok>(a.Store.SetRepositories(Parse(SpecManager, "JSdotNet/Backlog")).Value);
         await Carry(a, b, GitHubReplicaDocument.Registry);
 
         // B knows something of its own about the repository, which is exactly what
         // used to carry a row back into a registry that no longer has it.
-        Assert.Null(b.Store.SetCloneDirectory("spec-manager", _temp.Combine("b-clone")));
+        Assert.IsType<Ok>(b.Store.SetCloneDirectory("spec-manager", _temp.Combine("b-clone")).Value);
 
         a.Clock.Advance(TimeSpan.FromMinutes(5));
         b.Clock.Advance(TimeSpan.FromMinutes(5));
-        Assert.Null(a.Store.RemoveRepository("spec-manager"));
+        Assert.IsType<Ok>(a.Store.RemoveRepository("spec-manager").Value);
         Assert.Equal(ReplicaOutcome.Taken, await Carry(a, b, GitHubReplicaDocument.Registry));
 
         Assert.Equal(["backlog"], b.Store.Current.Repositories.Select(r => r.Alias));
@@ -244,14 +244,14 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
         var a = Device("a");
         var b = Device("b");
 
-        Assert.Null(a.Store.SetRepositories(Parse("JSdotNet/Old")));
+        Assert.IsType<Ok>(a.Store.SetRepositories(Parse("JSdotNet/Old")).Value);
         await Carry(a, b, GitHubReplicaDocument.Registry);
         var clone = _temp.Combine("b-clone");
-        Assert.Null(b.Store.SetCloneDirectory("old", clone));
+        Assert.IsType<Ok>(b.Store.SetCloneDirectory("old", clone).Value);
 
         a.Clock.Advance(TimeSpan.FromMinutes(5));
         b.Clock.Advance(TimeSpan.FromMinutes(5));
-        Assert.Null(a.Store.RenameRepository("old", "JSdotNet/New", out _));
+        Assert.IsType<Ok>(a.Store.RenameRepository("old", "JSdotNet/New", out _).Value);
         Assert.Equal(ReplicaOutcome.Taken, await Carry(a, b, GitHubReplicaDocument.Registry));
 
         var repository = Assert.Single(b.Store.Current.Repositories);
@@ -294,13 +294,13 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
     {
         var a = Device("a");
         var b = Device("b");
-        Assert.Null(a.Store.SetRepositories(Parse("JSdotNet/Backlog")));
+        Assert.IsType<Ok>(a.Store.SetRepositories(Parse("JSdotNet/Backlog")).Value);
         await Carry(a, b, GitHubReplicaDocument.Registry);
         var announced = 0;
         b.Store.AliasesMoved += _ => announced++;
 
         a.Clock.Advance(TimeSpan.FromMinutes(5));
-        Assert.Null(a.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")));
+        Assert.IsType<Ok>(a.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")).Value);
         Assert.Equal(ReplicaOutcome.Taken, await Carry(a, b, GitHubReplicaDocument.Registry));
 
         Assert.Equal(0, announced);
@@ -317,13 +317,13 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
     {
         var a = Device("a");
         var b = Device("b");
-        Assert.Null(a.Store.SetRepositories(Parse("JSdotNet/Backlog", "JSdotNet/Docs")));
+        Assert.IsType<Ok>(a.Store.SetRepositories(Parse("JSdotNet/Backlog", "JSdotNet/Docs")).Value);
         await Carry(a, b, GitHubReplicaDocument.Registry);
 
         b.Clock.Advance(TimeSpan.FromMinutes(3));
-        Assert.Null(b.Store.SetRepositories(Parse("JSdotNet/Backlog", "dc = JSdotNet/Docs")));
+        Assert.IsType<Ok>(b.Store.SetRepositories(Parse("JSdotNet/Backlog", "dc = JSdotNet/Docs")).Value);
         a.Clock.Advance(TimeSpan.FromMinutes(5));
-        Assert.Null(a.Store.SetRepositories(Parse("bl = JSdotNet/Backlog", "JSdotNet/Docs")));
+        Assert.IsType<Ok>(a.Store.SetRepositories(Parse("bl = JSdotNet/Backlog", "JSdotNet/Docs")).Value);
 
         Assert.Equal(ReplicaOutcome.Taken, await Carry(a, b, GitHubReplicaDocument.Registry));
         Assert.Equal(["docs", "backlog"], b.Store.Current.AliasMoves.Select(m => m.OldAlias));
@@ -365,14 +365,14 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
         var a = Device("a");
         var b = Device("b");
 
-        Assert.Null(a.Store.SetRepositories(Parse("JSdotNet/Backlog", "JSdotNet/Almanac")));
+        Assert.IsType<Ok>(a.Store.SetRepositories(Parse("JSdotNet/Backlog", "JSdotNet/Almanac")).Value);
         await Carry(a, b, GitHubReplicaDocument.Registry);
         var clone = _temp.Combine("b-clone");
-        Assert.Null(b.Store.SetCloneDirectory("almanac", clone));
+        Assert.IsType<Ok>(b.Store.SetCloneDirectory("almanac", clone).Value);
 
         a.Clock.Advance(TimeSpan.FromMinutes(5));
         b.Clock.Advance(TimeSpan.FromMinutes(5));
-        Assert.Null(a.Store.SetRepositoryArchived("almanac", archived: true));
+        Assert.IsType<Ok>(a.Store.SetRepositoryArchived("almanac", archived: true).Value);
         Assert.Equal(ReplicaOutcome.Taken, await Carry(a, b, GitHubReplicaDocument.Registry));
 
         Assert.True(b.Store.Current.Find("almanac")!.Archived);
@@ -381,7 +381,7 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
 
         a.Clock.Advance(TimeSpan.FromMinutes(5));
         b.Clock.Advance(TimeSpan.FromMinutes(5));
-        Assert.Null(a.Store.SetRepositoryArchived("almanac", archived: false));
+        Assert.IsType<Ok>(a.Store.SetRepositoryArchived("almanac", archived: false).Value);
         Assert.Equal(ReplicaOutcome.Taken, await Carry(a, b, GitHubReplicaDocument.Registry));
 
         Assert.False(Device("b").Store.Current.Find("almanac")!.Archived);
@@ -396,8 +396,8 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
 
         // Saves that leave both documents empty still write the files, and still
         // leave nothing to send.
-        Assert.Null(fresh.Store.SetShowRepositoryColours(true));
-        Assert.Null(fresh.Store.SetApiEndpoint("https://api.github.com"));
+        Assert.IsType<Ok>(fresh.Store.SetShowRepositoryColours(true).Value);
+        Assert.IsType<Ok>(fresh.Store.SetApiEndpoint("https://api.github.com").Value);
 
         Assert.Null(await fresh.Replication.ReadAsync(GitHubReplicaDocument.Registry, Cancellation));
         Assert.Null(await fresh.Replication.ReadAsync(GitHubReplicaDocument.Accounts, Cancellation));
@@ -409,8 +409,8 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
         var a = Device("a");
         var fresh = Device("fresh");
 
-        Assert.Null(a.Store.SetAccounts([new GitHubAccount(Work)]));
-        Assert.Null(a.Store.SetRepositories(Parse(SpecManager)));
+        Assert.IsType<Ok>(a.Store.SetAccounts([new GitHubAccount(Work)]).Value);
+        Assert.IsType<Ok>(a.Store.SetRepositories(Parse(SpecManager)).Value);
 
         Assert.Equal(ReplicaOutcome.Taken, await Carry(a, fresh, GitHubReplicaDocument.Registry));
         Assert.Equal(ReplicaOutcome.Taken, await Carry(a, fresh, GitHubReplicaDocument.Accounts));
@@ -432,13 +432,13 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
         var a = Device("a");
         var b = Device("b");
 
-        Assert.Null(a.Store.SetAccounts([new GitHubAccount(Work) { DisplayName = "A's" }]));
-        Assert.Null(a.Store.SetRepositories(Parse(SpecManager)));
+        Assert.IsType<Ok>(a.Store.SetAccounts([new GitHubAccount(Work) { DisplayName = "A's" }]).Value);
+        Assert.IsType<Ok>(a.Store.SetRepositories(Parse(SpecManager)).Value);
         var older = (await a.Replication.ReadAsync(document, Cancellation))!;
 
         b.Clock.Advance(TimeSpan.FromMinutes(5));
-        Assert.Null(b.Store.SetAccounts([new GitHubAccount("someone-else")]));
-        Assert.Null(b.Store.SetRepositories(Parse("JSdotNet/Backlog")));
+        Assert.IsType<Ok>(b.Store.SetAccounts([new GitHubAccount("someone-else")]).Value);
+        Assert.IsType<Ok>(b.Store.SetRepositories(Parse("JSdotNet/Backlog")).Value);
         var mine = (await b.Replication.ReadAsync(document, Cancellation))!;
         var files = (File.ReadAllText(b.Store.RegistryPath), File.ReadAllText(b.Store.SettingsPath));
 
@@ -467,8 +467,8 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
     public async Task A_copy_that_does_not_parse_leaves_the_local_settings_as_they_were(GitHubReplicaDocument document, string content)
     {
         var b = Device("b");
-        Assert.Null(b.Store.SetAccounts([new GitHubAccount(Work) { DisplayName = "Kept" }]));
-        Assert.Null(b.Store.SetRepositories(Parse(SpecManager)));
+        Assert.IsType<Ok>(b.Store.SetAccounts([new GitHubAccount(Work) { DisplayName = "Kept" }]).Value);
+        Assert.IsType<Ok>(b.Store.SetRepositories(Parse(SpecManager)).Value);
         var files = (File.ReadAllText(b.Store.RegistryPath), File.ReadAllText(b.Store.SettingsPath));
 
         var outcome = await b.Replication.ApplyAsync(
@@ -487,7 +487,7 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
     {
         var a = Device("a");
         var b = Device("b");
-        Assert.Null(a.Store.SetRepositories(Parse(SpecManager)));
+        Assert.IsType<Ok>(a.Store.SetRepositories(Parse(SpecManager)).Value);
 
         Directory.CreateDirectory(Path.GetDirectoryName(b.Store.RegistryPath)!);
         File.WriteAllText(b.Store.RegistryPath, "{ this is not json");
@@ -506,21 +506,21 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
         var a = Device("a");
         var b = Device("b");
 
-        Assert.Null(a.Store.SetRepositories(Parse(SpecManager)));
+        Assert.IsType<Ok>(a.Store.SetRepositories(Parse(SpecManager)).Value);
         await Carry(a, b, GitHubReplicaDocument.Registry);
 
         var clone = _temp.Combine("b-clone");
         var folder = _temp.Combine("b-docs");
-        Assert.Null(b.Store.SetCloneDirectory("spec-manager", clone));
-        Assert.Null(b.Store.SetRepositoryToken("spec-manager", "ghp_b_repository"));
-        Assert.Null(b.Store.SetDevbookSource("spec-manager", null, useLocalFolder: true));
+        Assert.IsType<Ok>(b.Store.SetCloneDirectory("spec-manager", clone).Value);
+        Assert.IsType<Ok>(b.Store.SetRepositoryToken("spec-manager", "ghp_b_repository").Value);
+        Assert.IsType<Ok>(b.Store.SetDevbookSource("spec-manager", null, useLocalFolder: true).Value);
         var key = b.Store.Current.Repositories[0].DevbookFolders.First(f => f.SupportsPathOverride).Key;
-        Assert.Null(b.Store.SetDevbookFolder("spec-manager", key, enabled: false, folder));
+        Assert.IsType<Ok>(b.Store.SetDevbookFolder("spec-manager", key, enabled: false, folder).Value);
 
         a.Clock.Advance(TimeSpan.FromMinutes(5));
         b.Clock.Advance(TimeSpan.FromMinutes(5));
-        Assert.Null(a.Store.SetRepositoryColour("spec-manager", 4));
-        Assert.Null(a.Store.SetDevbookSource("spec-manager", "docs", useLocalFolder: false));
+        Assert.IsType<Ok>(a.Store.SetRepositoryColour("spec-manager", 4).Value);
+        Assert.IsType<Ok>(a.Store.SetDevbookSource("spec-manager", "docs", useLocalFolder: false).Value);
         Assert.Equal(ReplicaOutcome.Taken, await Carry(a, b, GitHubReplicaDocument.Registry));
 
         foreach (var store in new[] { b.Store, Device("b").Store })
@@ -549,15 +549,15 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
         var a = Device("a");
         var b = Device("b");
 
-        Assert.Null(b.Store.SetAccounts(
+        Assert.IsType<Ok>(b.Store.SetAccounts(
         [
             new GitHubAccount("gone-login") { Credential = GitHubCredentialKind.PersonalAccessToken, Token = "ghp_gone" },
-        ]));
-        Assert.Null(b.Store.SetRepositories(Parse(SpecManager)));
-        Assert.Null(b.Store.SetRepositoryAccount("spec-manager", "gone-login"));
+        ]).Value);
+        Assert.IsType<Ok>(b.Store.SetRepositories(Parse(SpecManager)).Value);
+        Assert.IsType<Ok>(b.Store.SetRepositoryAccount("spec-manager", "gone-login").Value);
 
         a.Clock.Advance(TimeSpan.FromMinutes(5));
-        Assert.Null(a.Store.SetAccounts([new GitHubAccount(Work) { DisplayName = "Work" }]));
+        Assert.IsType<Ok>(a.Store.SetAccounts([new GitHubAccount(Work) { DisplayName = "Work" }]).Value);
 
         Assert.Equal(ReplicaOutcome.Taken, await Carry(a, b, GitHubReplicaDocument.Accounts));
 
@@ -582,17 +582,17 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
         var raised = 0;
         a.Replication.Changed += () => raised++;
 
-        Assert.Null(a.Store.SetRepositories(Parse(SpecManager)));
+        Assert.IsType<Ok>(a.Store.SetRepositories(Parse(SpecManager)).Value);
         Assert.Equal(1, raised);
         Assert.Equal(Morning, (await a.Replication.ReadAsync(GitHubReplicaDocument.Registry, Cancellation))!.UpdatedAt);
 
         a.Clock.Advance(TimeSpan.FromMinutes(1));
-        Assert.Null(a.Store.SetRepositoryColour("spec-manager", 2));
+        Assert.IsType<Ok>(a.Store.SetRepositoryColour("spec-manager", 2).Value);
         Assert.Equal(2, raised);
         Assert.Equal(Morning.AddMinutes(1), (await a.Replication.ReadAsync(GitHubReplicaDocument.Registry, Cancellation))!.UpdatedAt);
 
         a.Clock.Advance(TimeSpan.FromMinutes(1));
-        Assert.Null(a.Store.SetAccounts([new GitHubAccount(Work)]));
+        Assert.IsType<Ok>(a.Store.SetAccounts([new GitHubAccount(Work)]).Value);
         Assert.Equal(3, raised);
         Assert.Equal(Morning.AddMinutes(2), (await a.Replication.ReadAsync(GitHubReplicaDocument.Accounts, Cancellation))!.UpdatedAt);
 
@@ -607,8 +607,8 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
     public async Task A_machine_only_change_moves_no_stamp_and_raises_nothing()
     {
         var a = Device("a");
-        Assert.Null(a.Store.SetAccounts([new GitHubAccount(Work)]));
-        Assert.Null(a.Store.SetRepositories(Parse(SpecManager)));
+        Assert.IsType<Ok>(a.Store.SetAccounts([new GitHubAccount(Work)]).Value);
+        Assert.IsType<Ok>(a.Store.SetRepositories(Parse(SpecManager)).Value);
         var registry = await a.Replication.ReadAsync(GitHubReplicaDocument.Registry, Cancellation);
         var accounts = await a.Replication.ReadAsync(GitHubReplicaDocument.Accounts, Cancellation);
 
@@ -616,12 +616,12 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
         a.Replication.Changed += () => raised++;
         a.Clock.Advance(TimeSpan.FromMinutes(10));
 
-        Assert.Null(a.Store.SetAccountCredential(Work, GitHubCredentialKind.PersonalAccessToken, "ghp_pasted"));
-        Assert.Null(a.Store.SetAccountCredential(Work, GitHubCredentialKind.PersonalAccessToken, "ghp_pasted_again"));
-        Assert.Null(a.Store.SetRepositoryToken("spec-manager", "ghp_repository"));
-        Assert.Null(a.Store.SetCloneDirectory("spec-manager", _temp.Combine("clone")));
-        Assert.Null(a.Store.SetShowRepositoryColours(true));
-        Assert.Null(a.Store.SetApiEndpoint("https://ghe.example/api/v3"));
+        Assert.IsType<Ok>(a.Store.SetAccountCredential(Work, GitHubCredentialKind.PersonalAccessToken, "ghp_pasted").Value);
+        Assert.IsType<Ok>(a.Store.SetAccountCredential(Work, GitHubCredentialKind.PersonalAccessToken, "ghp_pasted_again").Value);
+        Assert.IsType<Ok>(a.Store.SetRepositoryToken("spec-manager", "ghp_repository").Value);
+        Assert.IsType<Ok>(a.Store.SetCloneDirectory("spec-manager", _temp.Combine("clone")).Value);
+        Assert.IsType<Ok>(a.Store.SetShowRepositoryColours(true).Value);
+        Assert.IsType<Ok>(a.Store.SetApiEndpoint("https://ghe.example/api/v3").Value);
 
         Assert.Equal(0, raised);
         Assert.Equal(registry, await a.Replication.ReadAsync(GitHubReplicaDocument.Registry, Cancellation));
@@ -638,8 +638,8 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
     {
         var a = Device("a");
         var b = Device("b");
-        Assert.Null(a.Store.SetAccounts([new GitHubAccount(Work)]));
-        Assert.Null(a.Store.SetRepositories(Parse(SpecManager)));
+        Assert.IsType<Ok>(a.Store.SetAccounts([new GitHubAccount(Work)]).Value);
+        Assert.IsType<Ok>(a.Store.SetRepositories(Parse(SpecManager)).Value);
 
         var reloaded = 0;
         var announced = 0;
@@ -664,13 +664,13 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
         var a = Device("a");
         var b = Device("b");
         a.Clock.Advance(TimeSpan.FromHours(3));
-        Assert.Null(a.Store.SetAccounts([new GitHubAccount(Work)]));
-        Assert.Null(a.Store.SetRepositories(Parse(SpecManager)));
+        Assert.IsType<Ok>(a.Store.SetAccounts([new GitHubAccount(Work)]).Value);
+        Assert.IsType<Ok>(a.Store.SetRepositories(Parse(SpecManager)).Value);
         await Carry(a, b, GitHubReplicaDocument.Registry);
         await Carry(a, b, GitHubReplicaDocument.Accounts);
 
-        Assert.Null(b.Store.SetRepositoryColour("spec-manager", 1));
-        Assert.Null(b.Store.SetAccounts([new GitHubAccount(Work), new GitHubAccount("second")]));
+        Assert.IsType<Ok>(b.Store.SetRepositoryColour("spec-manager", 1).Value);
+        Assert.IsType<Ok>(b.Store.SetAccounts([new GitHubAccount(Work), new GitHubAccount("second")]).Value);
 
         Assert.Equal(Morning.AddHours(3).AddTicks(1), (await b.Replication.ReadAsync(GitHubReplicaDocument.Registry, Cancellation))!.UpdatedAt);
         Assert.Equal(Morning.AddHours(3).AddTicks(1), (await b.Replication.ReadAsync(GitHubReplicaDocument.Accounts, Cancellation))!.UpdatedAt);
@@ -704,7 +704,7 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
 
         // Once: a save that changes neither document writes the stamps it read, so
         // the rewrite does not move them.
-        Assert.Null(legacy.Store.SetShowRepositoryColours(true));
+        Assert.IsType<Ok>(legacy.Store.SetShowRepositoryColours(true).Value);
 
         Assert.Equal(
             new DateTimeOffset(registryWritten),

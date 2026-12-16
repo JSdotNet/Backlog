@@ -45,10 +45,10 @@ public class RepositoryRegistrySplitTests : IDisposable
     public void The_registry_holds_identity_and_the_local_file_holds_the_machine_half()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog")]));
-        Assert.Null(store.SetRepositoryColour("backlog", 3));
-        Assert.Null(store.SetRepositoryToken("backlog", "ghp_secret"));
-        Assert.Null(store.SetCloneDirectory("backlog", _temp.Combine("clone")));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog")]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryColour("backlog", 3).Value);
+        Assert.IsType<Ok>(store.SetRepositoryToken("backlog", "ghp_secret").Value);
+        Assert.IsType<Ok>(store.SetCloneDirectory("backlog", _temp.Combine("clone")).Value);
 
         var registry = File.ReadAllText(store.RegistryPath);
         Assert.Contains("\"id\": \"JSdotNet/Backlog\"", registry, StringComparison.Ordinal);
@@ -87,14 +87,14 @@ public class RepositoryRegistrySplitTests : IDisposable
         var clone = _temp.Combine("clone");
 
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog")]));
-        Assert.Null(store.SetCloneDirectory("backlog", clone));
-        Assert.Null(store.SetRepositoryToken("backlog", "ghp_secret"));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog")]).Value);
+        Assert.IsType<Ok>(store.SetCloneDirectory("backlog", clone).Value);
+        Assert.IsType<Ok>(store.SetRepositoryToken("backlog", "ghp_secret").Value);
 
         // What Settings does when somebody retypes the text box with a new label.
         var (repositories, errors) = GitHubSettings.ParseText("bl = JSdotNet/Backlog");
         Assert.Empty(errors);
-        Assert.Null(store.SetRepositories(repositories));
+        Assert.IsType<Ok>(store.SetRepositories(repositories).Value);
 
         // Read through a restart, which is what makes this a test of the file and
         // not of the list that happened to be in memory.
@@ -122,13 +122,13 @@ public class RepositoryRegistrySplitTests : IDisposable
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 9, 18, 10, 0, 0, TimeSpan.Zero));
 
         var store = Store(clock: clock);
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog")]));
-        Assert.Null(store.SetCloneDirectory("backlog", clone));
-        Assert.Null(store.SetRepositoryToken("backlog", "ghp_secret"));
-        Assert.Null(store.SetRepositoryColour("backlog", 3));
-        Assert.Null(store.SetDevbookSource("backlog", "docs", useLocalFolder: false));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog")]).Value);
+        Assert.IsType<Ok>(store.SetCloneDirectory("backlog", clone).Value);
+        Assert.IsType<Ok>(store.SetRepositoryToken("backlog", "ghp_secret").Value);
+        Assert.IsType<Ok>(store.SetRepositoryColour("backlog", 3).Value);
+        Assert.IsType<Ok>(store.SetDevbookSource("backlog", "docs", useLocalFolder: false).Value);
 
-        Assert.Null(store.RenameRepository("backlog", "JSdotNet/Backlog-renamed", out var rename));
+        Assert.IsType<Ok>(store.RenameRepository("backlog", "JSdotNet/Backlog-renamed", out var rename).Value);
 
         Assert.NotNull(rename);
         Assert.Equal(("JSdotNet/Backlog", "JSdotNet/Backlog-renamed", clock.GetUtcNow()), (rename.OldId, rename.NewId, rename.At));
@@ -160,16 +160,16 @@ public class RepositoryRegistrySplitTests : IDisposable
     public void An_old_id_resolves_to_the_repository_it_became_until_the_name_is_configured_again()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog")]));
-        Assert.Null(store.RenameRepository("backlog", "JSdotNet/Backlog-2", out _));
-        Assert.Null(store.RenameRepository("backlog", "Someone/Backlog-3", out _));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog")]).Value);
+        Assert.IsType<Ok>(store.RenameRepository("backlog", "JSdotNet/Backlog-2", out _).Value);
+        Assert.IsType<Ok>(store.RenameRepository("backlog", "Someone/Backlog-3", out _).Value);
 
         Assert.Equal("Someone/Backlog-3", store.Current.Find("JSdotNet/Backlog")!.FullName);
         Assert.Equal("Someone/Backlog-3", store.Current.Find("jsdotnet/backlog-2")!.FullName);
         Assert.Equal("Someone/Backlog-3", Store().Current.Find("JSdotNet/Backlog")!.FullName);
 
         var (repositories, _) = GitHubSettings.ParseText("backlog3 = Someone/Backlog-3\nJSdotNet/Backlog");
-        Assert.Null(store.SetRepositories(repositories));
+        Assert.IsType<Ok>(store.SetRepositories(repositories).Value);
 
         Assert.Equal("JSdotNet/Backlog", store.Current.Find("JSdotNet/Backlog")!.FullName);
         var kept = Assert.Single(store.Current.Renames);
@@ -180,12 +180,18 @@ public class RepositoryRegistrySplitTests : IDisposable
     public void A_rename_is_refused_for_a_non_coordinate_or_the_same_name()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog"), Repository("docs", "Docs")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog"), Repository("docs", "Docs")]).Value);
 
-        Assert.Equal(GitHubSettingsStore.RenameNotACoordinate, store.RenameRepository("backlog", "just-a-name", out var rename));
+        Assert.Equal(
+            Error.Validation("repositories.rename_not_a_coordinate", "Write the new name as owner/repo."),
+            Assert.IsType<Error>(store.RenameRepository("backlog", "just-a-name", out var rename).Value));
         Assert.Null(rename);
-        Assert.Equal(GitHubSettingsStore.RenameUnchanged, store.RenameRepository("backlog", "jsdotnet/backlog", out _));
-        Assert.Equal("That repository is no longer configured.", store.RenameRepository("nobody", "JSdotNet/Other", out _));
+        Assert.Equal(
+            Error.Validation("repositories.rename_unchanged", "That is already the repository's name."),
+            Assert.IsType<Error>(store.RenameRepository("backlog", "jsdotnet/backlog", out _).Value));
+        Assert.Equal(
+            Error.NotFound("repositories.not_configured", "That repository is no longer configured."),
+            Assert.IsType<Error>(store.RenameRepository("nobody", "JSdotNet/Other", out _).Value));
 
         Assert.Empty(store.Current.Renames);
         Assert.Equal("JSdotNet/Backlog", store.Current.Find("backlog")!.FullName);
@@ -205,15 +211,15 @@ public class RepositoryRegistrySplitTests : IDisposable
         var clone = _temp.Combine("finance");
 
         var store = Store();
-        Assert.Null(store.SetRepositories(
+        Assert.IsType<Ok>(store.SetRepositories(
         [
             new GitHubRepositoryRef("finance", "JSdotNet", "finance"),
             new GitHubRepositoryRef("finance-finance", "finance", "finance")
-        ]));
-        Assert.Null(store.SetCloneDirectory("finance", clone));
-        Assert.Null(store.SetRepositoryColour("finance", 3));
+        ]).Value);
+        Assert.IsType<Ok>(store.SetCloneDirectory("finance", clone).Value);
+        Assert.IsType<Ok>(store.SetRepositoryColour("finance", 3).Value);
 
-        Assert.Null(store.RenameRepository("finance-finance", "jsdotnet/Finance", out var rename));
+        Assert.IsType<Ok>(store.RenameRepository("finance-finance", "jsdotnet/Finance", out var rename).Value);
 
         Assert.Equal(("finance/finance", "JSdotNet/finance"), (rename!.OldId, rename.NewId));
         var kept = Assert.Single(store.Current.Repositories);
@@ -235,9 +241,9 @@ public class RepositoryRegistrySplitTests : IDisposable
     public void A_removed_repository_is_remembered_in_the_shared_registry()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog"), new GitHubRepositoryRef("finance-finance", "finance", "finance")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog"), new GitHubRepositoryRef("finance-finance", "finance", "finance")]).Value);
 
-        Assert.Null(store.RemoveRepository("finance-finance"));
+        Assert.IsType<Ok>(store.RemoveRepository("finance-finance").Value);
 
         Assert.True(store.Current.WasRemoved("Finance/Finance"));
         Assert.True(Store("install-2").Current.WasRemoved("finance/finance"));
@@ -248,10 +254,10 @@ public class RepositoryRegistrySplitTests : IDisposable
     public void A_line_dropped_from_the_list_is_a_removal_too()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog"), Repository("docs", "Docs")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog"), Repository("docs", "Docs")]).Value);
 
         var (repositories, _) = GitHubSettings.ParseText("JSdotNet/Backlog");
-        Assert.Null(store.SetRepositories(repositories));
+        Assert.IsType<Ok>(store.SetRepositories(repositories).Value);
 
         Assert.True(store.Current.WasRemoved("JSdotNet/Docs"));
         Assert.False(store.Current.WasRemoved("JSdotNet/Backlog"));
@@ -263,9 +269,9 @@ public class RepositoryRegistrySplitTests : IDisposable
     public void A_seeded_list_records_nothing_it_replaces_as_removed()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog"), Repository("docs", "Docs")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog"), Repository("docs", "Docs")]).Value);
 
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog")], rememberRemovals: false));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog")], rememberRemovals: false).Value);
 
         Assert.Empty(store.Current.Removals);
     }
@@ -277,10 +283,10 @@ public class RepositoryRegistrySplitTests : IDisposable
     public void A_renamed_or_merged_id_is_not_recorded_as_removed()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog"), Repository("docs", "Docs")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog"), Repository("docs", "Docs")]).Value);
 
-        Assert.Null(store.RenameRepository("backlog", "JSdotNet/Backlog-2", out _));
-        Assert.Null(store.RenameRepository("docs", "JSdotNet/Backlog-2", out _));
+        Assert.IsType<Ok>(store.RenameRepository("backlog", "JSdotNet/Backlog-2", out _).Value);
+        Assert.IsType<Ok>(store.RenameRepository("docs", "JSdotNet/Backlog-2", out _).Value);
 
         Assert.Empty(store.Current.Removals);
     }
@@ -292,10 +298,10 @@ public class RepositoryRegistrySplitTests : IDisposable
     public void Adding_a_removed_repository_again_forgets_the_removal()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog"), Repository("docs", "Docs")]));
-        Assert.Null(store.RemoveRepository("docs"));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog"), Repository("docs", "Docs")]).Value);
+        Assert.IsType<Ok>(store.RemoveRepository("docs").Value);
 
-        Assert.Null(store.SetRepositories([.. store.Current.Repositories, Repository("docs", "Docs")]));
+        Assert.IsType<Ok>(store.SetRepositories([.. store.Current.Repositories, Repository("docs", "Docs")]).Value);
 
         Assert.False(store.Current.WasRemoved("JSdotNet/Docs"));
         Assert.Empty(Store().Current.Removals);
@@ -305,11 +311,11 @@ public class RepositoryRegistrySplitTests : IDisposable
     public void The_removal_record_is_absent_from_the_file_until_there_is_one()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog")]).Value);
 
         Assert.DoesNotContain("removals", File.ReadAllText(store.RegistryPath), StringComparison.OrdinalIgnoreCase);
 
-        Assert.Null(store.RemoveRepository("backlog"));
+        Assert.IsType<Ok>(store.RemoveRepository("backlog").Value);
         Assert.Contains("\"removals\"", File.ReadAllText(store.RegistryPath), StringComparison.Ordinal);
     }
 
@@ -325,12 +331,12 @@ public class RepositoryRegistrySplitTests : IDisposable
     public void A_changed_owner_name_typed_into_the_list_is_a_new_repository_not_a_rename()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog")]));
-        Assert.Null(store.SetCloneDirectory("backlog", _temp.Combine("clone")));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog")]).Value);
+        Assert.IsType<Ok>(store.SetCloneDirectory("backlog", _temp.Combine("clone")).Value);
 
         var (repositories, errors) = GitHubSettings.ParseText("backlog = JSdotNet/Backlog-renamed");
         Assert.Empty(errors);
-        Assert.Null(store.SetRepositories(repositories));
+        Assert.IsType<Ok>(store.SetRepositories(repositories).Value);
 
         var replaced = Assert.Single(store.Current.Repositories);
         Assert.Equal("JSdotNet/Backlog-renamed", replaced.FullName);
@@ -349,12 +355,12 @@ public class RepositoryRegistrySplitTests : IDisposable
         var docsClone = _temp.Combine("docs");
 
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog"), Repository("docs", "Docs")]));
-        Assert.Null(store.SetCloneDirectory("backlog", backlogClone));
-        Assert.Null(store.SetCloneDirectory("docs", docsClone));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog"), Repository("docs", "Docs")]).Value);
+        Assert.IsType<Ok>(store.SetCloneDirectory("backlog", backlogClone).Value);
+        Assert.IsType<Ok>(store.SetCloneDirectory("docs", docsClone).Value);
 
         var (repositories, _) = GitHubSettings.ParseText("docs = JSdotNet/Backlog\nbacklog = JSdotNet/Docs");
-        Assert.Null(store.SetRepositories(repositories));
+        Assert.IsType<Ok>(store.SetRepositories(repositories).Value);
 
         Assert.Equal(backlogClone, store.Current.Find("docs")!.CloneDirectory);
         Assert.Equal(docsClone, store.Current.Find("backlog")!.CloneDirectory);
@@ -367,12 +373,12 @@ public class RepositoryRegistrySplitTests : IDisposable
     public void The_record_is_absent_from_the_file_until_there_is_one()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog")]).Value);
 
         Assert.DoesNotContain("renames", File.ReadAllText(store.RegistryPath), StringComparison.OrdinalIgnoreCase);
         Assert.Empty(Store().Current.Renames);
 
-        Assert.Null(store.RenameRepository("backlog", "JSdotNet/Backlog-2", out _));
+        Assert.IsType<Ok>(store.RenameRepository("backlog", "JSdotNet/Backlog-2", out _).Value);
         Assert.Contains("\"renames\"", File.ReadAllText(store.RegistryPath), StringComparison.Ordinal);
     }
 
@@ -380,8 +386,8 @@ public class RepositoryRegistrySplitTests : IDisposable
     public void A_token_never_reaches_the_shared_registry()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog")]));
-        Assert.Null(store.SetRepositoryToken("backlog", "ghp_secret"));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog")]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryToken("backlog", "ghp_secret").Value);
 
         Assert.DoesNotContain("ghp_secret", File.ReadAllText(store.RegistryPath), StringComparison.Ordinal);
 
@@ -400,10 +406,10 @@ public class RepositoryRegistrySplitTests : IDisposable
     public void Removing_a_repository_takes_its_token_with_it()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog"), Repository("docs", "Docs")]));
-        Assert.Null(store.SetRepositoryToken("docs", "ghp_docs"));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog"), Repository("docs", "Docs")]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryToken("docs", "ghp_docs").Value);
 
-        Assert.Null(store.RemoveRepository("docs"));
+        Assert.IsType<Ok>(store.RemoveRepository("docs").Value);
 
         Assert.DoesNotContain("ghp_docs", File.ReadAllText(store.SettingsPath), StringComparison.Ordinal);
         Assert.DoesNotContain("JSdotNet/Docs", File.ReadAllText(store.SettingsPath), StringComparison.Ordinal);
@@ -420,12 +426,12 @@ public class RepositoryRegistrySplitTests : IDisposable
     public void Retyping_the_list_without_a_line_prunes_its_overlay_row()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog"), Repository("docs", "Docs")]));
-        Assert.Null(store.SetRepositoryToken("docs", "ghp_docs"));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog"), Repository("docs", "Docs")]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryToken("docs", "ghp_docs").Value);
 
         var (repositories, errors) = GitHubSettings.ParseText("backlog = JSdotNet/Backlog");
         Assert.Empty(errors);
-        Assert.Null(store.SetRepositories(repositories));
+        Assert.IsType<Ok>(store.SetRepositories(repositories).Value);
 
         Assert.DoesNotContain("ghp_docs", File.ReadAllText(store.SettingsPath), StringComparison.Ordinal);
         Assert.Equal(["backlog"], Store().Current.Repositories.Select(r => r.Alias));
@@ -449,9 +455,9 @@ public class RepositoryRegistrySplitTests : IDisposable
         Assert.Equal(RegistryUnreadable, store.RegistryError);
         Assert.Empty(store.Current.Repositories);
 
-        Assert.Equal(RegistryUnreadable, store.SetRepositories([Repository("other", "Other")]));
-        Assert.Equal(RegistryUnreadable, store.SetRepositoryColour("backlog", 2));
-        Assert.Equal(RegistryUnreadable, store.RemoveRepository("backlog"));
+        Assert.Equal(RegistryUnreadable, Assert.IsType<Error>(store.SetRepositories([Repository("other", "Other")]).Value).Message);
+        Assert.Equal(RegistryUnreadable, Assert.IsType<Error>(store.SetRepositoryColour("backlog", 2).Value).Message);
+        Assert.Equal(RegistryUnreadable, Assert.IsType<Error>(store.RemoveRepository("backlog").Value).Message);
 
         // Refused, not applied-and-reported: the in-memory list is untouched.
         Assert.Empty(store.Current.Repositories);
@@ -495,7 +501,7 @@ public class RepositoryRegistrySplitTests : IDisposable
 
         // A local-only write is still allowed — it is not a statement about which
         // repositories exist.
-        Assert.Null(store.SetApiEndpoint("https://github.example/api/v3"));
+        Assert.IsType<Ok>(store.SetApiEndpoint("https://github.example/api/v3").Value);
 
         // Both tokens are still there, sealed by the read that found them in the
         // clear (local ADR 0030), so a restart reads them back.
@@ -527,7 +533,7 @@ public class RepositoryRegistrySplitTests : IDisposable
 
         var store = Store();
 
-        Assert.Equal(SaveFailed, store.SetRepositories([Repository("backlog", "Backlog")]));
+        Assert.Equal(SaveFailed, Assert.IsType<Error>(store.SetRepositories([Repository("backlog", "Backlog")]).Value).Message);
         Assert.Equal("backlog", Assert.Single(store.Current.Repositories).Alias);
     }
 
@@ -569,7 +575,7 @@ public class RepositoryRegistrySplitTests : IDisposable
     public void Two_casings_of_one_id_resolve_to_the_registrys_casing()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog")]).Value);
 
         Assert.Equal("JSdotNet/Backlog", store.Current.Find("jsdotnet/backlog")!.FullName);
         Assert.Equal("JSdotNet/Backlog", store.Current.Find("JSDOTNET/BACKLOG")!.FullName);
@@ -596,7 +602,7 @@ public class RepositoryRegistrySplitTests : IDisposable
 
         // Deliberately nothing machine-local, so this install has no overlay row
         // to carry into the workspace it moves to.
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog")]).Value);
         Assert.Equal(["backlog"], store.Current.Repositories.Select(r => r.Alias));
 
         var moved = _temp.Combine("workspace-two");

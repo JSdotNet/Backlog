@@ -35,8 +35,9 @@ namespace Backlog.Modules.Notifications.DomainModels;
 /// <para>
 /// Every invariant it holds is a named rule in <see cref="NotificationRules"/> or
 /// <see cref="ReplyRules"/>, each proved by a knockout test, and every change returns a
-/// <see cref="Result"/> (local ADR 0079). A refusal keeps the code the chapter publishes, which
-/// sources and viewers match on.
+/// <see cref="Result"/> (local ADR 0079). A refusal a rule makes is coded with the rule's id;
+/// the codes named on the members below are the ones each edge publishes for it through
+/// <see cref="NotificationsPublishedCodes"/>, which sources and viewers match on.
 /// </para>
 /// </summary>
 public sealed class Notification : AggregateRoot<Guid>
@@ -189,9 +190,10 @@ public sealed class Notification : AggregateRoot<Guid>
 
         if (!NotificationRules.ContentStaysWithinBounds.Check((title.Length, summary.Length, bodyBytes)))
         {
-            return title.Length > MaxTitleLength ? NotificationsErrors.ContentTooLong("title", MaxTitleLength, "characters")
-                : summary.Length > MaxSummaryLength ? NotificationsErrors.ContentTooLong("summary", MaxSummaryLength, "characters")
-                : NotificationsErrors.ContentTooLong("body", MaxBodyBytes, "bytes of Markdown");
+            var rule = NotificationRules.ContentStaysWithinBounds.Id;
+            return title.Length > MaxTitleLength ? NotificationsErrors.ContentTooLong("title", MaxTitleLength, "characters", rule)
+                : summary.Length > MaxSummaryLength ? NotificationsErrors.ContentTooLong("summary", MaxSummaryLength, "characters", rule)
+                : NotificationsErrors.ContentTooLong("body", MaxBodyBytes, "bytes of Markdown", rule);
         }
 
         var origin = Checked(draft.Origin);
@@ -247,7 +249,7 @@ public sealed class Notification : AggregateRoot<Guid>
         if (images is null || images.Count == 0) return Result.Success<IReadOnlyList<NotificationImage>>([]);
 
         if (!NotificationRules.AtMostSixScreenshots.Check(images))
-            return NotificationContent.ImagesProblem(images) ?? NotificationsErrors.ImageInvalid("The screenshots are out of bounds.");
+            return NotificationContent.ImagesProblem(images) ?? NotificationsErrors.ImageInvalid("The screenshots are out of bounds.", NotificationRules.AtMostSixScreenshots.Id);
 
         // The same file named twice is one screenshot; the first naming stands. Two spellings
         // are the same file by this file system's own rule for case.
@@ -339,8 +341,8 @@ public sealed class Notification : AggregateRoot<Guid>
         if (!NotificationRules.AcknowledgementSettlesOnlyAnOpenAlert.Check((Kind, State)))
         {
             return Result.Failure(Kind == NotificationKind.Alert
-                ? NotificationsErrors.AlreadySettled(State)
-                : NotificationsErrors.WrongKind(Kind));
+                ? NotificationsErrors.AlreadySettled(State, NotificationRules.AcknowledgementSettlesOnlyAnOpenAlert.Id)
+                : NotificationsErrors.WrongKind(Kind, NotificationRules.AcknowledgementSettlesOnlyAnOpenAlert.Id));
         }
 
         State = NotificationState.Acknowledged;
@@ -367,7 +369,7 @@ public sealed class Notification : AggregateRoot<Guid>
         if (!NotificationRules.OnlyTheOwnerChangesIt.Check((actingInstanceId, OwnerInstanceId))) return Result.Failure(NotificationsErrors.NotOwner());
         if (acknowledgement.NotificationId != Id) return Result.Failure(NotificationsErrors.ReplyInvalid("The acknowledgement is for another notification."));
         if (acknowledgement.OwnerInstanceId != OwnerInstanceId) return Result.Failure(NotificationsErrors.ReplyWrongInstance());
-        if (Kind != NotificationKind.Alert) return Result.Failure(NotificationsErrors.WrongKind(Kind));
+        if (Kind != NotificationKind.Alert) return Result.Failure(NotificationsErrors.WrongKind(Kind, NotificationRules.AcknowledgementSettlesOnlyAnOpenAlert.Id));
 
         if (acknowledgement.ChoiceIds is { Count: > 0 }
             || !string.IsNullOrWhiteSpace(acknowledgement.Text)
@@ -405,7 +407,7 @@ public sealed class Notification : AggregateRoot<Guid>
         if (!NotificationRules.OnlyTheOwnerChangesIt.Check((actingInstanceId, OwnerInstanceId))) return NotificationsErrors.NotOwner();
         if (reply.NotificationId != Id) return NotificationsErrors.ReplyInvalid("The reply answers another notification.");
         if (reply.OwnerInstanceId != OwnerInstanceId) return NotificationsErrors.ReplyWrongInstance();
-        if (Kind != NotificationKind.Question || AnswerSpec is null) return NotificationsErrors.WrongKind(Kind);
+        if (Kind != NotificationKind.Question || AnswerSpec is null) return NotificationsErrors.WrongKind(Kind, NotificationRules.StateMovesOnceFromOpen.Id);
 
         if (!NotificationRules.QuestionHasAtMostOneAnswer.Check(State)) return NotificationsErrors.AlreadyAnswered();
         if (!ReplyRules.ClosedQuestionTakesNoReply.Check(State)) return NotificationsErrors.ReplyClosed();
@@ -418,7 +420,7 @@ public sealed class Notification : AggregateRoot<Guid>
         {
             return ReplyValidation.Validate(AnswerSpec, reply.ChoiceIds, reply.Text, reply.Note) is Error fitsError
                 ? fitsError
-                : NotificationsErrors.ReplyInvalid("The reply does not fit the question.");
+                : NotificationsErrors.ReplyInvalid("The reply does not fit the question.", ReplyRules.FitsTheAnswerSpec.Id);
         }
 
         var answer = new NotificationAnswer(
@@ -487,6 +489,7 @@ public sealed class Notification : AggregateRoot<Guid>
 
         var wrongKind = target == NotificationState.Answered && Kind != NotificationKind.Question;
 
-        return wrongKind ? NotificationsErrors.WrongKind(Kind) : NotificationsErrors.AlreadySettled(State);
+        var rule = NotificationRules.StateMovesOnceFromOpen.Id;
+        return wrongKind ? NotificationsErrors.WrongKind(Kind, rule) : NotificationsErrors.AlreadySettled(State, rule);
     }
 }

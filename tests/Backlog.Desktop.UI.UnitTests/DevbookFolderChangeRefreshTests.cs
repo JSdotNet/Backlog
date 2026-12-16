@@ -471,7 +471,7 @@ internal sealed class DevbookWorkspace : IDisposable
             CloneDirectory = RepositoryPath,
             DevbookFolders = DevbookFolderSetting.Defaults()
         };
-        Assert.Null(RepositorySettings.SetRepositories([repository]));
+        Assert.IsType<Ok>(RepositorySettings.SetRepositories([repository]).Value);
 
         WorkspaceSettings = new WorkspaceSettingsStore(Path.Combine(root, "store"));
         Folders = new DevbookFolderSource(RepositorySettings, WorkspaceSettings);
@@ -497,7 +497,7 @@ internal sealed class DevbookWorkspace : IDisposable
     /// <summary>Moves the configured devbook folders, which is what a user
     /// changing the clone directory in Settings does.</summary>
     public void PointRepositoryAt(string cloneDirectory) =>
-        Assert.Null(RepositorySettings.SetCloneDirectory(Alias, cloneDirectory));
+        Assert.IsType<Ok>(RepositorySettings.SetCloneDirectory(Alias, cloneDirectory).Value);
 
     /// <summary>Replaces a chapter where it stands, which is what pulling the
     /// latest version into the clone does to it.</summary>
@@ -508,7 +508,7 @@ internal sealed class DevbookWorkspace : IDisposable
     /// the Settings gesture that changes which sections the pane has without
     /// moving anything on disk.</summary>
     public void SetFolderEnabled(string key, bool enabled) =>
-        Assert.Null(RepositorySettings.SetDevbookFolder(Alias, key, enabled, null));
+        Assert.IsType<Ok>(RepositorySettings.SetDevbookFolder(Alias, key, enabled, null).Value);
 
     /// <summary>The feature settings the pane's scope is gated on, so a test can
     /// take Devbook away and leave the pane with no panels of its

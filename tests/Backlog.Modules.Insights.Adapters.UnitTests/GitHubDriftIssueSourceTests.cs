@@ -111,7 +111,7 @@ public sealed class GitHubDriftIssueSourceTests : IDisposable
         var client = new ScriptedClient { ["Backlog"] = [Issue(913, "devbook-drift")] };
         client.Failing["spec-manager"] = "Not Found";
         var settings = Settings();
-        Assert.Null(settings.SetRepositoryArchived("specs", archived: true));
+        Assert.IsType<Ok>(settings.SetRepositoryArchived("specs", archived: true).Value);
 
         var read = await new GitHubDriftIssueSource(client, settings).GetOpenAsync([Backlog, Specs], TestContext.Current.CancellationToken);
 
@@ -124,11 +124,11 @@ public sealed class GitHubDriftIssueSourceTests : IDisposable
     private GitHubSettingsStore Settings()
     {
         var settings = new GitHubSettingsStore(_temp.Combine("github.json"));
-        Assert.Null(settings.SetRepositories(
+        Assert.IsType<Ok>(settings.SetRepositories(
         [
             new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog"),
             new GitHubRepositoryRef("specs", "JSdotNet", "spec-manager")
-        ]));
+        ]).Value);
         return settings;
     }
 

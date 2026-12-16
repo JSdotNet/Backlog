@@ -62,7 +62,7 @@ internal static class AnnotationSyncEndpoints
             return SyncResults.ValidationProblem(
                 context,
                 Error.Validation(
-                    SyncErrorCodes.AnnotationBatchTooLarge,
+                    SyncRequestLimits.PushOverTheCapRefusedWhole.Id,
                     $"A push may carry at most {SyncRequestLimits.MaximumPushAnnotations} annotation changes; this one carried {changes.Count}."),
                 "annotations");
         }

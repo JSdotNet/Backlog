@@ -17,6 +17,7 @@ public class RuleCatalogTests
                 "sample.counter.first-increment-stamps-start",
                 "sample.counter.name-is-set",
                 "sample.counter.note-is-set",
+                "sample.counter.note-is-trimmed",
                 "sample.counter.stays-under-limit",
                 "sample.counter.step-is-positive",
             ],

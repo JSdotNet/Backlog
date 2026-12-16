@@ -36,7 +36,8 @@ public sealed record ConnectorRefreshToken(
     /// A spent refresh token presented again revokes its family (local ADR 0079;
     /// <c>.devbook/domain/sync/domain.invariants.md</c>): one already rotated or revoked, and one
     /// whose rotation another caller won, mints nothing. The refresh handler answers a violation
-    /// by revoking the family and with <c>invalid_grant</c>.
+    /// by revoking the family, with a refusal coded by this rule's id that the token endpoint
+    /// answers as <c>invalid_grant</c>.
     /// </summary>
     public static readonly Guard<bool> SpentTokenRevokesFamily = Rule.Guard<bool>(
         "sync.connector-refresh-token.spent-token-revokes-family",

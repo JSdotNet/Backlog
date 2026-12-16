@@ -7,6 +7,11 @@ namespace Backlog.Modules.Notifications.Abstractions;
 /// desktop that publishes becomes the notification's owner instance, and only it changes the
 /// notification afterwards.
 /// <para>
+/// A refusal a rule makes comes back coded with the rule's id (<see cref="NotificationRuleIds"/>,
+/// local ADR 0079 §3); the codes named on the members below are the ones an edge publishes for
+/// it through <see cref="NotificationsPublishedCodes"/>.
+/// </para>
+/// <para>
 /// On a viewer instance — the phone — every call is refused with
 /// <c>notifications.viewer_only</c>: a viewer never publishes and never changes a notification.
 /// </para>

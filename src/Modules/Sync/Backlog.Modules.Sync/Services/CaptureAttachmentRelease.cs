@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.DomainModels;
 using Backlog.Modules.Sync.Ports;
@@ -42,11 +41,10 @@ public sealed partial class CaptureAttachmentRelease(IAttachmentStore store, ILo
     {
         ArgumentNullException.ThrowIfNull(capture);
 
-        var released = new StrongBox<IReadOnlyList<AttachmentMetadata>>([]);
-        AcknowledgingReleasesHeldAttachments.Apply(
-            released, capture, static (files, held) => files.Value = held.Task.Attachments ?? []);
+        var released = AcknowledgingReleasesHeldAttachments.Apply<IReadOnlyList<AttachmentMetadata>, TaskChange>(
+            [], capture, static (_, held) => held.Task.Attachments ?? []);
 
-        foreach (var attachment in released.Value ?? [])
+        foreach (var attachment in released)
         {
             try
             {

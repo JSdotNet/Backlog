@@ -93,8 +93,13 @@ public sealed class EditCaptureHandlerTests
         var result = await new EditCaptureCommandHandler(_replica, _clock)
             .Handle(new EditCaptureCommand(scope, id, "Reworded", null), Cancellation);
 
+        // Nothing held under this owner is not found outright; a held document that is not a
+        // waiting capture is the rule's refusal, which the edge publishes under the same code.
         Assert.True(result is Error, what);
-        Assert.Equal(SyncErrorCodes.InboxItemNotFound, Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal(
+            what is "acknowledged" or "a task" ? EditCaptureCommandHandler.EditChangesOnlyAWaitingCapture.Id : SyncErrorCodes.InboxItemNotFound,
+            Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("No capture with that id is waiting for this owner.", Assert.IsType<Error>(result.Value).Message);
         Assert.Equal(ErrorType.NotFound, Assert.IsType<Error>(result.Value).Type);
         Assert.Equal(before, await _replica.Find(Phone.OwnerId, id, Cancellation));
     }

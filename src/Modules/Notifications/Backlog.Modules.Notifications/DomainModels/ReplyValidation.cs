@@ -11,8 +11,9 @@ namespace Backlog.Modules.Notifications.DomainModels;
 /// instead of a choice, or as the words of a picked choice that
 /// <see cref="AnswerChoice.TakesText"/> — and within its length. A choice that takes text comes
 /// with non-empty text. A note only where the spec takes one, within its length and beside an
-/// answer; the note is never the choice's words. A reply that does not fit is refused with
-/// <c>reply.invalid</c> and its reason, and the viewer can reply again. The answer-spec fit is
+/// answer; the note is never the choice's words. A reply that does not fit is refused with its
+/// reason, coded with the rule it breaks and published as <c>reply.invalid</c>, and the viewer
+/// can reply again. The answer-spec fit is
 /// <see cref="ReplyRules.FitsTheAnswerSpec"/>, and the words a choice takes
 /// <see cref="ReplyRules.ChoiceThatTakesTextComesWithText"/>.
 /// </summary>
@@ -61,7 +62,8 @@ internal static class ReplyValidation
 
         if (takesText is not null)
         {
-            if (!ReplyRules.ChoiceThatTakesTextComesWithText.Check(words)) return Invalid($"“{takesText.Label}” takes your words with it.");
+            if (!ReplyRules.ChoiceThatTakesTextComesWithText.Check(words))
+                return Result.Failure(NotificationsErrors.ReplyInvalid($"“{takesText.Label}” takes your words with it.", ReplyRules.ChoiceThatTakesTextComesWithText.Id));
 
             if (words is not null && TooLong(words, spec.Open?.MaxLength ?? OpenAnswer.DefaultMaxLength) is { } tooLong) return tooLong;
         }
@@ -86,5 +88,5 @@ internal static class ReplyValidation
     private static Result? TooLong(string words, int maxLength) =>
         words.Length > maxLength ? Invalid($"The answer is too long: at most {maxLength} characters.") : default(Result?);
 
-    private static Result Invalid(string reason) => Result.Failure(NotificationsErrors.ReplyInvalid(reason));
+    private static Result Invalid(string reason) => Result.Failure(NotificationsErrors.ReplyInvalid(reason, ReplyRules.FitsTheAnswerSpec.Id));
 }

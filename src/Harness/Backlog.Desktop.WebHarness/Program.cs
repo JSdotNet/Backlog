@@ -589,9 +589,9 @@ static GitHubSettingsStore CreateLocalDevelopmentGitHubSettingsStore(string cont
         {
             CloneDirectory = repositoryRoot,
             DevbookFolders = DevbookFolderSetting.Defaults()
-        }) is { } error)
+        }) is Error error)
     {
-        Console.Error.WriteLine($"The harness could not seed JSdotNet/Backlog into the repository registry at {settings.RegistryPath}: {error}");
+        Console.Error.WriteLine($"The harness could not seed JSdotNet/Backlog into the repository registry at {settings.RegistryPath}: {error.Message}");
     }
 
     return settings;

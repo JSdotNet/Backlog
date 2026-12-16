@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Work.Abstractions.Tasks;
@@ -76,11 +75,7 @@ public static class PlanTagMatch
 
     private static string WithoutSigil(string tag)
     {
-        var bare = new StrongBox<string>(tag);
-        APlanTagMatchesWithOrWithoutItsSigil.Apply(bare, 0, static (held, _) =>
-        {
-            if (held.Value!.StartsWith('+')) held.Value = held.Value[1..];
-        });
-        return bare.Value!;
+        return APlanTagMatchesWithOrWithoutItsSigil.Apply(tag, 0, static (held, _) =>
+            held.StartsWith('+') ? held[1..] : held);
     }
 }

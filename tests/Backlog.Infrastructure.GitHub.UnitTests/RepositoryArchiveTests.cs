@@ -20,6 +20,15 @@ public sealed class RepositoryArchiveTests : IDisposable
 
     private const string LastActive = "One repository must stay active.";
 
+    /// <summary>The refusal is the guard's own error: its code is the rule id and its message
+    /// the sentence Settings shows (local ADR 0079 §3).</summary>
+    private static void AssertLastActive(Result result)
+    {
+        var refused = Assert.IsType<Error>(result.Value);
+        Assert.Equal("repositories.repository-registry.last-active-repository-stays", refused.Code);
+        Assert.Equal(LastActive, refused.Message);
+    }
+
     private const string RegistryUnreadable =
         "The repository registry couldn't be read, so repositories can't be changed right now.";
 
@@ -36,7 +45,7 @@ public sealed class RepositoryArchiveTests : IDisposable
     private GitHubSettingsStore Configured(string device = "a")
     {
         var store = Store(device);
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog"), Repository("almanac", "Almanac")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog"), Repository("almanac", "Almanac")]).Value);
         return store;
     }
 
@@ -62,7 +71,7 @@ public sealed class RepositoryArchiveTests : IDisposable
     {
         var store = Configured();
 
-        Assert.Null(store.SetRepositoryArchived("almanac", archived: true));
+        Assert.IsType<Ok>(store.SetRepositoryArchived("almanac", archived: true).Value);
 
         Assert.True(store.Current.Find("almanac")!.Archived);
         Assert.True((bool)RegistryRow(store, "JSdotNet/Almanac")["archived"]!);
@@ -80,8 +89,8 @@ public sealed class RepositoryArchiveTests : IDisposable
         var untouched = Configured("untouched");
         var toggled = Configured("toggled");
 
-        Assert.Null(toggled.SetRepositoryArchived("almanac", archived: true));
-        Assert.Null(toggled.SetRepositoryArchived("almanac", archived: false));
+        Assert.IsType<Ok>(toggled.SetRepositoryArchived("almanac", archived: true).Value);
+        Assert.IsType<Ok>(toggled.SetRepositoryArchived("almanac", archived: false).Value);
 
         Assert.DoesNotContain("archived", File.ReadAllText(toggled.RegistryPath), StringComparison.Ordinal);
         Assert.Equal(
@@ -96,7 +105,7 @@ public sealed class RepositoryArchiveTests : IDisposable
         var raised = 0;
         store.Changed += () => raised++;
 
-        Assert.Null(store.SetRepositoryArchived("JSdotNet/Almanac", archived: true));
+        Assert.IsType<Ok>(store.SetRepositoryArchived("JSdotNet/Almanac", archived: true).Value);
 
         Assert.True(store.Current.Find("almanac")!.Archived);
         Assert.Equal(1, raised);
@@ -108,7 +117,7 @@ public sealed class RepositoryArchiveTests : IDisposable
         var store = Configured();
         var before = store.ReadReplica(GitHubSharedDocument.Registry)!.UpdatedAt;
 
-        Assert.Null(store.SetRepositoryArchived("almanac", archived: true));
+        Assert.IsType<Ok>(store.SetRepositoryArchived("almanac", archived: true).Value);
 
         var after = store.ReadReplica(GitHubSharedDocument.Registry)!.UpdatedAt;
         Assert.True(after > before);
@@ -121,16 +130,16 @@ public sealed class RepositoryArchiveTests : IDisposable
     {
         var store = Configured();
         var clone = _temp.Combine("clone");
-        Assert.Null(store.SetRepositoryColour("almanac", 4));
-        Assert.Null(store.SetRepositoryToken("almanac", "ghp_secret"));
-        Assert.Null(store.SetCloneDirectory("almanac", clone));
-        Assert.Null(store.SetPullRequestLabels("almanac", ["frontend"]));
-        Assert.Null(store.SetDevbookSource("almanac", "release", useLocalFolder: false));
+        Assert.IsType<Ok>(store.SetRepositoryColour("almanac", 4).Value);
+        Assert.IsType<Ok>(store.SetRepositoryToken("almanac", "ghp_secret").Value);
+        Assert.IsType<Ok>(store.SetCloneDirectory("almanac", clone).Value);
+        Assert.IsType<Ok>(store.SetPullRequestLabels("almanac", ["frontend"]).Value);
+        Assert.IsType<Ok>(store.SetDevbookSource("almanac", "release", useLocalFolder: false).Value);
 
-        Assert.Null(store.SetRepositoryArchived("almanac", archived: true));
+        Assert.IsType<Ok>(store.SetRepositoryArchived("almanac", archived: true).Value);
         AssertSettingsKept(Store().Current.Find("almanac")!);
 
-        Assert.Null(store.SetRepositoryArchived("almanac", archived: false));
+        Assert.IsType<Ok>(store.SetRepositoryArchived("almanac", archived: false).Value);
         var restored = Store().Current.Find("almanac")!;
         Assert.False(restored.Archived);
         AssertSettingsKept(restored);
@@ -152,7 +161,7 @@ public sealed class RepositoryArchiveTests : IDisposable
     public void An_archived_repository_is_still_configured_and_found_by_alias_and_by_id()
     {
         var store = Configured();
-        Assert.Null(store.SetRepositoryArchived("almanac", archived: true));
+        Assert.IsType<Ok>(store.SetRepositoryArchived("almanac", archived: true).Value);
 
         Assert.Equal(2, store.Current.Repositories.Count);
         Assert.Equal("JSdotNet/Almanac", store.Current.Find("almanac")!.FullName);
@@ -165,9 +174,9 @@ public sealed class RepositoryArchiveTests : IDisposable
     public void The_last_active_repository_cannot_be_archived()
     {
         var store = Configured();
-        Assert.Null(store.SetRepositoryArchived("almanac", archived: true));
+        Assert.IsType<Ok>(store.SetRepositoryArchived("almanac", archived: true).Value);
 
-        Assert.Equal(LastActive, store.SetRepositoryArchived("backlog", archived: true));
+        AssertLastActive(store.SetRepositoryArchived("backlog", archived: true));
 
         Assert.False(store.Current.Find("backlog")!.Archived);
         Assert.False(Store().Current.Find("backlog")!.Archived);
@@ -177,9 +186,9 @@ public sealed class RepositoryArchiveTests : IDisposable
     public void A_single_repository_cannot_be_archived()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog")]).Value);
 
-        Assert.Equal(LastActive, store.SetRepositoryArchived("backlog", archived: true));
+        AssertLastActive(store.SetRepositoryArchived("backlog", archived: true));
         Assert.False(store.Current.Find("backlog")!.Archived);
     }
 
@@ -190,11 +199,11 @@ public sealed class RepositoryArchiveTests : IDisposable
     public void The_last_active_repository_cannot_be_removed_dropped_or_merged_away_while_others_are_archived()
     {
         var store = Configured();
-        Assert.Null(store.SetRepositoryArchived("almanac", archived: true));
+        Assert.IsType<Ok>(store.SetRepositoryArchived("almanac", archived: true).Value);
 
-        Assert.Equal(LastActive, store.RemoveRepository("backlog"));
-        Assert.Equal(LastActive, store.SetRepositories([Repository("almanac", "Almanac")]));
-        Assert.Equal(LastActive, store.RenameRepository("backlog", "JSdotNet/Almanac", out var rename));
+        AssertLastActive(store.RemoveRepository("backlog"));
+        AssertLastActive(store.SetRepositories([Repository("almanac", "Almanac")]));
+        AssertLastActive(store.RenameRepository("backlog", "JSdotNet/Almanac", out var rename));
 
         Assert.Null(rename);
         Assert.Equal(["backlog", "almanac"], Store().Current.Repositories.Select(r => r.Alias));
@@ -207,9 +216,9 @@ public sealed class RepositoryArchiveTests : IDisposable
     public void Removing_every_repository_is_not_refused()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog")]).Value);
 
-        Assert.Null(store.RemoveRepository("backlog"));
+        Assert.IsType<Ok>(store.RemoveRepository("backlog").Value);
         Assert.Empty(store.Current.Repositories);
     }
 
@@ -217,9 +226,9 @@ public sealed class RepositoryArchiveTests : IDisposable
     public void Archiving_an_archived_repository_again_is_not_refused_as_the_last_active_one()
     {
         var store = Configured();
-        Assert.Null(store.SetRepositoryArchived("almanac", archived: true));
+        Assert.IsType<Ok>(store.SetRepositoryArchived("almanac", archived: true).Value);
 
-        Assert.Null(store.SetRepositoryArchived("almanac", archived: true));
+        Assert.IsType<Ok>(store.SetRepositoryArchived("almanac", archived: true).Value);
         Assert.True(store.Current.Find("almanac")!.Archived);
     }
 
@@ -228,7 +237,7 @@ public sealed class RepositoryArchiveTests : IDisposable
     {
         var store = Configured();
 
-        Assert.Equal(NotConfigured, store.SetRepositoryArchived("nope", archived: true));
+        Assert.Equal(NotConfigured, Assert.IsType<Error>(store.SetRepositoryArchived("nope", archived: true).Value).Message);
     }
 
     [Fact]
@@ -238,7 +247,9 @@ public sealed class RepositoryArchiveTests : IDisposable
         File.WriteAllText(store.RegistryPath, "{ this is not json");
         var reopened = Store();
 
-        Assert.Equal(RegistryUnreadable, reopened.SetRepositoryArchived("backlog", archived: true));
+        Assert.Equal(
+            Error.Unexpected("repositories.registry_unreadable", RegistryUnreadable),
+            Assert.IsType<Error>(reopened.SetRepositoryArchived("backlog", archived: true).Value));
         Assert.Equal("{ this is not json", File.ReadAllText(reopened.RegistryPath));
     }
 
@@ -250,7 +261,7 @@ public sealed class RepositoryArchiveTests : IDisposable
         var store = Configured();
         Assert.Equal("backlog", store.Current.DefaultRepository!.Alias);
 
-        Assert.Null(store.SetRepositoryArchived("backlog", archived: true));
+        Assert.IsType<Ok>(store.SetRepositoryArchived("backlog", archived: true).Value);
 
         Assert.Equal("almanac", store.Current.DefaultRepository!.Alias);
         Assert.Equal(["almanac"], store.Current.ActiveRepositories.Select(r => r.Alias));
@@ -273,9 +284,9 @@ public sealed class RepositoryArchiveTests : IDisposable
     public void A_re_typed_repositories_list_keeps_the_flag()
     {
         var store = Configured();
-        Assert.Null(store.SetRepositoryArchived("almanac", archived: true));
+        Assert.IsType<Ok>(store.SetRepositoryArchived("almanac", archived: true).Value);
 
-        Assert.Null(store.SetRepositories([Repository("backlog", "Backlog"), Repository("almanac", "Almanac")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("backlog", "Backlog"), Repository("almanac", "Almanac")]).Value);
 
         Assert.True(store.Current.Find("almanac")!.Archived);
         Assert.True(Store().Current.Find("almanac")!.Archived);
@@ -285,13 +296,13 @@ public sealed class RepositoryArchiveTests : IDisposable
     public void Every_other_mutator_keeps_the_flag()
     {
         var store = Configured();
-        Assert.Null(store.SetRepositoryArchived("almanac", archived: true));
+        Assert.IsType<Ok>(store.SetRepositoryArchived("almanac", archived: true).Value);
 
-        Assert.Null(store.SetRepositoryColour("almanac", 2));
-        Assert.Null(store.SetCloneDirectory("almanac", _temp.Combine("clone")));
-        Assert.Null(store.SetPullRequestLabels("almanac", ["frontend"]));
-        Assert.Null(store.SetDevbookSource("almanac", "main", useLocalFolder: false));
-        Assert.Null(store.SetRepositoryToken("almanac", "ghp_secret"));
+        Assert.IsType<Ok>(store.SetRepositoryColour("almanac", 2).Value);
+        Assert.IsType<Ok>(store.SetCloneDirectory("almanac", _temp.Combine("clone")).Value);
+        Assert.IsType<Ok>(store.SetPullRequestLabels("almanac", ["frontend"]).Value);
+        Assert.IsType<Ok>(store.SetDevbookSource("almanac", "main", useLocalFolder: false).Value);
+        Assert.IsType<Ok>(store.SetRepositoryToken("almanac", "ghp_secret").Value);
 
         Assert.True(Store().Current.Find("almanac")!.Archived);
     }
@@ -300,9 +311,9 @@ public sealed class RepositoryArchiveTests : IDisposable
     public void A_rename_keeps_an_archived_repository_archived()
     {
         var store = Configured();
-        Assert.Null(store.SetRepositoryArchived("almanac", archived: true));
+        Assert.IsType<Ok>(store.SetRepositoryArchived("almanac", archived: true).Value);
 
-        Assert.Null(store.RenameRepository("almanac", "JSdotNet/Almanac2", out _));
+        Assert.IsType<Ok>(store.RenameRepository("almanac", "JSdotNet/Almanac2", out _).Value);
 
         Assert.True(store.Current.Find("JSdotNet/Almanac2")!.Archived);
         Assert.True(Store().Current.Find("JSdotNet/Almanac")!.Archived);
@@ -312,16 +323,16 @@ public sealed class RepositoryArchiveTests : IDisposable
     public void A_merge_keeps_the_repository_it_keeps_archived_as_it_was()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories(
+        Assert.IsType<Ok>(store.SetRepositories(
         [
             Repository("backlog", "Backlog"),
             Repository("almanac", "Almanac"),
             Repository("placeholder", "Placeholder")
-        ]));
-        Assert.Null(store.SetRepositoryArchived("almanac", archived: true));
+        ]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryArchived("almanac", archived: true).Value);
 
         // An active row merged into an archived one leaves it archived.
-        Assert.Null(store.RenameRepository("placeholder", "JSdotNet/Almanac", out _));
+        Assert.IsType<Ok>(store.RenameRepository("placeholder", "JSdotNet/Almanac", out _).Value);
         Assert.True(Store().Current.Find("almanac")!.Archived);
     }
 
@@ -329,15 +340,15 @@ public sealed class RepositoryArchiveTests : IDisposable
     public void A_merge_of_an_archived_row_into_an_active_one_leaves_it_active()
     {
         var store = Store();
-        Assert.Null(store.SetRepositories(
+        Assert.IsType<Ok>(store.SetRepositories(
         [
             Repository("backlog", "Backlog"),
             Repository("almanac", "Almanac"),
             Repository("placeholder", "Placeholder")
-        ]));
-        Assert.Null(store.SetRepositoryArchived("placeholder", archived: true));
+        ]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryArchived("placeholder", archived: true).Value);
 
-        Assert.Null(store.RenameRepository("placeholder", "JSdotNet/Almanac", out _));
+        Assert.IsType<Ok>(store.RenameRepository("placeholder", "JSdotNet/Almanac", out _).Value);
 
         Assert.False(Store().Current.Find("almanac")!.Archived);
         Assert.Equal(2, Store().Current.Repositories.Count);

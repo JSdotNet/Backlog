@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 
 using JSdotNet.Domain.Rules;
@@ -106,6 +105,16 @@ public static partial class BrainConventions
             "brain.knowledge-note.ignored-folder-is-never-an-area",
             candidate => !candidate.Ignored.Contains(candidate.Folder),
             candidate => $"`{candidate.Folder}` is listed under Ignore, so it is no area.");
+
+    /// <summary>
+    /// A declared area whose folder is on disk in another case, or with a <c>_</c> or <c>-</c>
+    /// at either end, takes that folder, so it is one area and one tab, not two
+    /// (<c>.devbook/domain/brain/domain.invariants.md</c>, local ADR 0079). The effect is the
+    /// declared area taking the present folder that reads the same (<see cref="SameArea"/>),
+    /// in <see cref="Resolve"/>.
+    /// </summary>
+    public static readonly Effect OneAreaFolderIsOneTab =
+        Rule.Effect("brain.knowledge-note.one-area-folder-is-one-tab");
 
     /// <summary>The file at the Brain's root that declares its areas.</summary>
     public const string FileName = "CONVENTIONS.md";
@@ -221,9 +230,11 @@ public static partial class BrainConventions
         var kept = new List<BrainArea>();
         foreach (var area in leading.Where(area => IgnoredFolderIsNeverAnArea.Check((area.Folder, skipped))))
         {
-            var folder = present.Any(candidate => string.Equals(candidate, area.Folder, StringComparison.OrdinalIgnoreCase))
-                ? null
-                : present.FirstOrDefault(candidate => !named.Contains(candidate) && SameArea(candidate, area.Folder));
+            var folder = OneAreaFolderIsOneTab.Apply<string?, (BrainArea Area, List<string> Present, HashSet<string> Named)>(
+                null, (area, present, named), static (_, on) =>
+                    on.Present.Any(candidate => string.Equals(candidate, on.Area.Folder, StringComparison.OrdinalIgnoreCase))
+                        ? null
+                        : on.Present.FirstOrDefault(candidate => !on.Named.Contains(candidate) && SameArea(candidate, on.Area.Folder)));
             if (folder is not null) named.Add(folder);
             kept.Add(folder is null ? area : area with { Folder = folder });
         }
@@ -329,14 +340,14 @@ public static partial class BrainConventions
         var areas = new List<BrainArea>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var position = 0;
-        var ordered = new StrongBox<IEnumerable<(string? Name, string Folder, long? Order, string Holds, int Index)>>(
+        IEnumerable<(string? Name, string Folder, long? Order, string Holds, int Index)> written =
             Section(markdown, AreasHeading)
-                .Select((candidate, index) => (candidate.Name, candidate.Folder, candidate.Order, candidate.Holds, Index: index)));
-        DeclaredAreasKeepTheirOrder.Apply(ordered, 0, static (rows, _) => rows.Value = rows.Value!
+                .Select((candidate, index) => (candidate.Name, candidate.Folder, candidate.Order, candidate.Holds, Index: index));
+        var ordered = DeclaredAreasKeepTheirOrder.Apply(written, 0, static (rows, _) => rows
             .OrderBy(candidate => candidate.Order ?? long.MaxValue)
             .ThenBy(candidate => candidate.Index));
 
-        foreach (var (name, folder, _, holds, _) in ordered.Value!)
+        foreach (var (name, folder, _, holds, _) in ordered)
         {
             if (!AreaIsOnePlainFolderDeclaredOnce.Check((folder, seen))) continue;
             seen.Add(folder);

@@ -15,10 +15,6 @@ namespace Backlog.Modules.Notifications.Adapters.Sync;
 /// </summary>
 public static class NotificationPayloads
 {
-    private static readonly string AlreadyAnsweredCode = NotificationsErrors.AlreadyAnswered().Code;
-
-    private static readonly string ClosedCode = NotificationsErrors.ReplyClosed().Code;
-
     /// <summary>How the payload is written: Sync's <see cref="NotificationPayloadJson.Options"/> —
     /// camel-cased, enums as their names, nulls left out.</summary>
     public static JsonSerializerOptions Options => NotificationPayloadJson.Options;
@@ -38,12 +34,14 @@ public static class NotificationPayloads
     public static PublishedRepository RepositoryOf(string? alias) =>
         string.IsNullOrWhiteSpace(alias) ? PublishedRepository.Brain : new PublishedRepository(alias.Trim());
 
-    /// <summary>The reason for one of the owner's refusal codes, matched against the codes
-    /// <see cref="NotificationsErrors"/> owns rather than retyped here.</summary>
-    public static string ReasonFor(string code) =>
-        string.Equals(code, AlreadyAnsweredCode, StringComparison.Ordinal) ? NotificationReplyReasons.AlreadyAnswered
-        : string.Equals(code, ClosedCode, StringComparison.Ordinal) ? NotificationReplyReasons.Closed
-        : NotificationReplyReasons.Invalid;
+    /// <summary>The reason for one of the owner's published refusal codes, matched against the
+    /// codes <see cref="NotificationsPublishedCodes"/> owns rather than retyped here.</summary>
+    public static string ReasonFor(string code) => code switch
+    {
+        NotificationsPublishedCodes.AlreadyAnswered => NotificationReplyReasons.AlreadyAnswered,
+        NotificationsPublishedCodes.ReplyClosed => NotificationReplyReasons.Closed,
+        _ => NotificationReplyReasons.Invalid,
+    };
 
     /// <summary>The change to push for <paramref name="snapshot"/>, stamped
     /// <paramref name="updatedAt"/>, naming its owner as <paramref name="ownerName"/> and the

@@ -174,7 +174,7 @@ public sealed class NotificationTools(
             Origin: Origin(server?.ClientInfo, sessionId, NotificationOrigins.McpNotify),
             Images: attached);
 
-        var id = (await notifications.PublishAsync(draft, cancellationToken).ConfigureAwait(false)).ValueOrThrow();
+        var id = (await notifications.PublishAsync(draft, cancellationToken).ConfigureAwait(false)).Published().ValueOrThrow();
 
         return new NotificationPublishedPayload(id);
     }
@@ -256,7 +256,7 @@ public sealed class NotificationTools(
             Origin: Origin(server?.ClientInfo, sessionId),
             Images: attached);
 
-        var id = (await notifications.PublishAsync(draft, cancellationToken).ConfigureAwait(false)).ValueOrThrow();
+        var id = (await notifications.PublishAsync(draft, cancellationToken).ConfigureAwait(false)).Published().ValueOrThrow();
 
         return new NotificationPublishedPayload(id);
     }
@@ -318,7 +318,7 @@ public sealed class NotificationTools(
         _ = await OwnStatusAsync(id, sessionId, cancellationToken).ConfigureAwait(false);
 
         var closed = await notifications.CloseAsync(id, reason, cancellationToken).ConfigureAwait(false);
-        if (closed is Error error) throw McpFailure.From(error);
+        if (closed is Error error) throw McpFailure.From(NotificationsPublishedCodes.Published(error));
 
         return NotificationAnswerPayload.From(
             (await statuses.GetStatusAsync(id, cancellationToken).ConfigureAwait(false)).ValueOrThrow());
@@ -635,7 +635,16 @@ public sealed class NotificationTools(
     private static WaitingQuestion Succeeded(QuestionRelayResult result) =>
         result is { Succeeded: true, Question: { } question }
             ? question
-            : throw McpFailure.From(Error.Validation(result.Code ?? "relay.failed", result.Message ?? "The question relay refused the call."));
+            : throw McpFailure.From(Relayed(result));
+
+    /// <summary>The relay's refusal as the tool publishes it: a notification the relay published
+    /// or closed may have been refused by one of its rules, whose id is answered under the code
+    /// the tool has always answered with.</summary>
+    private static Error Relayed(QuestionRelayResult result)
+    {
+        var message = result.Message ?? "The question relay refused the call.";
+        return Error.Validation(result.Code is { } code ? NotificationsPublishedCodes.For(code, message) : "relay.failed", message);
+    }
 
     private static ModelContextProtocol.McpException InvalidChoices(string reason) =>
         McpFailure.From(NotificationsErrors.InvalidAnswerSpec(reason));
