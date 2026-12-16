@@ -8,13 +8,12 @@ paths:
 
 # Code comments
 
-A comment says what the code cannot, about this code only. The devbook holds the domain and
-the decisions; a comment points at them.
+A comment says what the code cannot, about this code only.
 
 ## XML docs
 
 - **Contract.** A `///` doc states what the member means, its units, and what `null` or an
-  empty value means. Nothing more is owed.
+  empty value means.
 - **Local reason.** It may add why the code is shaped this way, in at most three lines, when
   the shape would otherwise invite a wrong "fix".
 
