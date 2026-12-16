@@ -448,7 +448,7 @@ public sealed class FactorySequencingTests
     }
 
     [Fact]
-    public async Task Complete_step_answers_the_gates_it_passed_over_with_why()
+    public async Task Complete_step_answers_the_steps_it_passed_over_as_devbooks_sequencer_lists_them()
     {
         _configurations.Hold(Alias, SequencerFixtures.EveryField);
         await StartAsync();
@@ -456,11 +456,17 @@ public sealed class FactorySequencingTests
 
         var answer = await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "feature", Cancellation);
 
-        var skipped = Assert.Single(answer["skipped"]!.AsArray())!;
-        Assert.Equal("spec-approval", skipped["step"]!.GetValue<string>());
-        Assert.Equal("target: default-branch", skipped["condition"]!.GetValue<string>());
-        Assert.Single(answer["skippedSoFar"]!.AsArray());
+        // The gate with its condition, the step its kind skips with its when; the reason stays
+        // on the run for the map.
+        Assert.Equal(
+            """[{"step":"spec-approval","gate":"approval","condition":{"target":"default-branch"}},{"step":"plan","when":{"kinds":["create"]}}]""",
+            answer["skipped"]!.ToJsonString());
+        Assert.Equal(2, answer["skippedSoFar"]!.AsArray().Count);
+        Assert.Equal("sliced", answer["mode"]!.GetValue<string>());
         Assert.NotNull(answer["together"]);
+        // Each step of the pair keeps the sequencer's answer; Backlog's stage indexes sit beside it.
+        Assert.Equal("[2,3]", answer["stageIndexes"]!.ToJsonString());
+        Assert.Null(answer["together"]![0]!["stageIndex"]);
     }
 
     [Fact]
@@ -728,7 +734,7 @@ public sealed class FactorySequencingTests
         await StartAsync();
         await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
         var answer = await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "defect", Cancellation);
-        Assert.Equal("dependencies", answer["gate"]!["step"]!.GetValue<string>());
+        Assert.Equal("dependencies", answer["gate"]!["id"]!.GetValue<string>());
 
         Assert.Equal("sequencer.not_a_decision", (await Assert.ThrowsAsync<SequencerRefusal>(() =>
             _sequencing.DecideGateAsync("run-1", "dependencies", "approve", null, Cancellation))).Code);

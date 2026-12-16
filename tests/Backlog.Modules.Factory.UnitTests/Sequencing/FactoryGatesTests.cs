@@ -50,7 +50,7 @@ public sealed class FactoryGatesTests
         await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, Alias, Entry, Cancellation);
         await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
         var answer = await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "defect", Cancellation);
-        Assert.Equal("dependencies", answer["gate"]!["step"]!.GetValue<string>());
+        Assert.Equal("dependencies", answer["gate"]!["id"]!.GetValue<string>());
     }
 
     private Task<JsonObject> WaitAsync(string gate = "dependencies") => _sequencing.WaitGateAsync("run-1", gate, Cancellation);
@@ -303,7 +303,7 @@ public sealed class FactoryGatesTests
         await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, Alias, Entry, Cancellation);
         await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
         var answer = await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "feature", Cancellation);
-        Assert.Equal("spec-approval", answer["gate"]!["step"]!.GetValue<string>());
+        Assert.Equal("spec-approval", answer["gate"]!["id"]!.GetValue<string>());
     }
     // ------------------------------------------------------------------ approval through wait_gate
 
@@ -316,7 +316,7 @@ public sealed class FactoryGatesTests
         await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
         _time.Advance(TimeSpan.FromMinutes(1));
         var answer = await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "feature", Cancellation);
-        Assert.Equal("spec-approval", answer["gate"]!["step"]!.GetValue<string>());
+        Assert.Equal("spec-approval", answer["gate"]!["id"]!.GetValue<string>());
         Assert.Equal("approval", answer["gate"]!["kind"]!.GetValue<string>());
     }
 

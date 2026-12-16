@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Backlog.Modules.Factory.Adapters.FileSystem;
 using Backlog.Modules.Factory.Adapters.Git;
 using Backlog.Modules.Factory.Sequencing;
@@ -16,6 +17,46 @@ public sealed class SequencerAdapterTests : IDisposable
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     public void Dispose() => _temp.Dispose();
+
+    [Fact]
+    public void A_run_kept_before_pairs_and_spent_budgets_still_loads()
+    {
+        // A run file written before delivery 1.45.0: a skipped gate's condition as a sentence,
+        // no spent, no at, no flow.
+        var store = new SequencerRunStore(() => _temp.Path);
+        store.Save(new SequencerRun
+        {
+            RunId = "run-legacy",
+            Worktree = @"D:\Repos\Example",
+            Repository = "JSdotNet/Example",
+            RepositoryAlias = "example",
+            Version = 1,
+            Configuration = "{}",
+            Level = "assisted",
+            Ceiling = "assisted",
+            Lane = "feature",
+            Kind = "feature",
+            Current = "implement",
+        });
+        var path = Directory.GetFiles(Path.Combine(_temp.Path, SequencerRunStore.FolderName), "*.json").Single();
+        var file = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+        file.Remove("spent");
+        file.Remove("at");
+        file.Remove("flow");
+        file.Remove("reason");
+        file["skipped"] = JsonNode.Parse("""[{"step":"spec-approval","gate":"approval","condition":"target: default-branch","reason":"Not the default branch."}]""");
+        File.WriteAllText(path, file.ToJsonString());
+
+        var read = new SequencerRunStore(() => _temp.Path).Find("run-legacy")!;
+
+        Assert.Equal("implement", read.Current);
+        Assert.Null(read.At);
+        Assert.Null(read.Flow);
+        Assert.Empty(read.Spent);
+        var skipped = Assert.Single(read.Skipped);
+        Assert.Equal("approval", skipped.Gate);
+        Assert.Equal("target: default-branch", skipped.Condition!.GetValue<string>());
+    }
 
     [Fact]
     public void A_run_survives_a_new_store_over_the_same_folder()
@@ -40,7 +81,11 @@ public sealed class SequencerAdapterTests : IDisposable
         };
         run.Passes["review"] = 2;
         run.PhaseOutcomes["phase-review"] = "clean";
-        run.Skipped.Add(new SkippedGate("spec-approval", "approval", "target: default-branch", "Not the default branch."));
+        run.Skipped.Add(new SkippedStep("spec-approval", null, "approval", new JsonObject { ["target"] = "default-branch" }, "Not the default branch."));
+        run.Skipped.Add(new SkippedStep("plan", new JsonObject { ["kinds"] = new JsonArray("create") }, null, null, "Its when does not hold."));
+        run.Spent["review"] = 1;
+        run.At = new SequencerPair("implement", "review", "sliced");
+        run.Flow = "flow-code";
         run.Informed.Add("pr-ready");
         run.Decisions["personal-validation"] = new GateDecision("approve", "Ok", "approve", null, "stand-in", "openai", "gpt-6", run.GateReachedAt.Value);
 
@@ -51,7 +96,12 @@ public sealed class SequencerAdapterTests : IDisposable
         Assert.Equal("personal-validation", read.Current);
         Assert.Equal(2, read.Passes["review"]);
         Assert.Equal("clean", read.PhaseOutcomes["phase-review"]);
-        Assert.Equal(run.Skipped, read.Skipped);
+        Assert.Equal(
+            run.Skipped.Select(passed => (passed.ToAnswer().ToJsonString(), passed.Reason)),
+            read.Skipped.Select(passed => (passed.ToAnswer().ToJsonString(), passed.Reason)));
+        Assert.Equal(1, read.Spent["review"]);
+        Assert.Equal(run.At, read.At);
+        Assert.Equal("flow-code", read.Flow);
         Assert.Equal(["pr-ready"], read.Informed);
         Assert.Equal(run.Decisions["personal-validation"], read.Decisions["personal-validation"]);
         Assert.Equal(run.GateReachedAt, read.GateReachedAt);

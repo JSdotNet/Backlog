@@ -6,8 +6,8 @@ namespace Backlog.Modules.Factory.UnitTests.Sequencing;
 /// <summary>
 /// The configurations the sequencer suites walk: devbook's own conformance vectors, so a lane
 /// is never one this suite made up. <c>valid-default-lanes</c> is the seed's Feature, Bug and
-/// Spec lanes; <c>valid-every-field</c> carries a conditional approval, a <c>when</c>, a
-/// <c>together</c>, a fact gate, a conditional Personal Validation, and an inform.
+/// Spec lanes; <c>valid-every-field</c> carries a conditional approval, a <c>when</c>, Review
+/// <c>sliced</c> with Implement, a fact gate, a conditional Personal Validation, and an inform.
 /// </summary>
 internal static class SequencerFixtures
 {

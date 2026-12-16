@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Factory.Checking;
 using Backlog.Modules.Factory.UI;
@@ -8,7 +9,7 @@ namespace Backlog.Modules.Factory.UnitTests;
 /// The Factory map's reading of a configuration and its edits (local ADR 0081 §2), over
 /// devbook's default lanes: each lane's steps in run order, the step a loop goes back to, and
 /// every edit held to the factory contract's checker — a gate between two steps, a gate or an
-/// optional block taken out, a kind moved between lanes, Implement and Review together — so an
+/// optional block taken out, a kind moved between lanes, Review sliced with Implement — so an
 /// edit the person makes on the map never trips a refusal the map could have avoided.
 /// </summary>
 public sealed class FactoryMapTests
@@ -157,15 +158,35 @@ public sealed class FactoryMapTests
     }
 
     [Fact]
-    public void Implement_and_Review_together_are_drawn_as_one_pair()
+    public void Review_sliced_with_Implement_is_drawn_as_one_pair()
     {
-        var configuration = Seed().SetWithReview("feature", "implement", together: true);
+        var configuration = Seed().SetWithPrevious("feature", "review", FactoryMap.Sliced);
 
         AssertValid(configuration);
         var feature = Read(configuration).Lane("feature")!;
         var at = feature.Steps.ToList().FindIndex(step => step.Id == "implement");
+        Assert.Equal(FactoryMap.Sliced, feature.Step("review")!.WithPrevious);
         Assert.True(feature.PairsAt(at));
         Assert.False(Seed().Lane("feature")!.PairsAt(at));
+    }
+
+    [Fact]
+    public void Taking_turns_again_leaves_with_previous_out()
+    {
+        var paired = Read(Seed().SetWithPrevious("feature", "review", FactoryMap.Sliced));
+        var configuration = paired.SetWithPrevious("feature", "review", FactoryMap.InTurns);
+
+        AssertValid(configuration);
+        Assert.Null(JsonNode.Parse(configuration)!["lanes"]!["feature"]!["steps"]!["review"]!["withPrevious"]);
+    }
+
+    [Fact]
+    public void A_pair_the_checker_refuses_stays_a_draft_with_its_refusal()
+    {
+        // Sliced reads slices, and only Implement builds them: Verify after Build & Test cannot.
+        var configuration = Seed().SetWithPrevious("feature", "verify", FactoryMap.Sliced);
+
+        Assert.Contains(FactoryChecker.Check(configuration), refusal => refusal.Code == "sliced-without-slices");
     }
 
     [Fact]

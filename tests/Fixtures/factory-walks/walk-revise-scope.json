@@ -1,0 +1,80 @@
+{
+  "description": "Implement sends the run back to Scope, whose new kind picks the other lane.",
+  "from": "lanes.json",
+  "start": {
+    "flow": "flow-code"
+  },
+  "steps": [
+    {
+      "expect": {
+        "step": "update-base",
+        "phase": "phase-update-base",
+        "budgetLeft": null,
+        "fields": {}
+      }
+    },
+    {
+      "complete": {
+        "step": "update-base",
+        "outcome": "updated"
+      },
+      "expect": {
+        "step": "scope",
+        "phase": "phase-scope",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "scope",
+        "outcome": "scoped",
+        "kind": "refactor"
+      },
+      "expect": {
+        "step": "implement",
+        "phase": "phase-implement",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": [
+          {
+            "step": "plan",
+            "when": {
+              "kinds": [
+                "create"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "complete": {
+        "step": "implement",
+        "outcome": "revise-scope"
+      },
+      "expect": {
+        "step": "scope",
+        "phase": "phase-scope",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "scope",
+        "outcome": "scoped",
+        "kind": "defect"
+      },
+      "expect": {
+        "step": "implement",
+        "phase": "phase-implement",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    }
+  ]
+}

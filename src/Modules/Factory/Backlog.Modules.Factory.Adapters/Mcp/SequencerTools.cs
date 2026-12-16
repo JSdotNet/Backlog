@@ -65,9 +65,9 @@ public sealed class SequencerTools(FactorySequencing sequencing, SequencerReposi
     /// <summary><c>next_step</c>.</summary>
     [McpServerTool(Name = NextStep, Title = "Read the step a run stands at", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
     [Description(
-        "The step the run stands at: { step, phase, stageIndex, budgetLeft, fields }, { together: [implement, review] }, "
-        + "{ gate }, or { done: true }, with the run's pinned version, lane, target branch and level. Safe to repeat: a "
-        + "resumed run finds its place this way.")]
+        "The step the run stands at: { step, phase, stageIndex, budgetLeft, fields }, a pair { together: [previous, step], "
+        + "mode, stageIndexes } — mode together or sliced — { gate: { id, kind, … } }, or { done: true }, with the run's "
+        + "pinned version, lane, target branch and level. Safe to repeat: a resumed run finds its place this way.")]
     public Task<JsonObject> NextStepAsync(
         [Description("The run id start_run answered with. Omit it for a ship block, which names its brief instead.")]
         string? runId = null,
@@ -86,10 +86,12 @@ public sealed class SequencerTools(FactorySequencing sequencing, SequencerReposi
     [McpServerTool(Name = CompleteStep, Title = "Report a step's outcome and take its edge", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]
     [Description(
         "Reports the outcome of the step the run stands at — one of its block's closed set, or blocked — and answers the "
-        + "next step as next_step does, with skipped: every gate passed over because its condition did not match, each "
-        + "with its condition and why. Backlog takes the edge: after Scope, into the lane that claims the kind; past a "
-        + "step whose when does not hold; to the next gate when a budget is spent. The first step moves the entry to the "
-        + "configuration's entry.onStart. A gate's outcome must be the answer wait_gate or decide_gate recorded.")]
+        + "next step as next_step does, with skipped: every step passed over — { step, when } for a step its kind skips, "
+        + "{ step, gate, condition } for a gate whose condition did not match. Backlog takes the edge: after Scope, into "
+        + "the lane that claims the kind; a hand-back to an earlier step spends the step's budget, and once spent the "
+        + "block's first outcome is taken instead; inside an open pair, either step of it may report. The first step moves "
+        + "the entry to the configuration's entry.onStart. A gate's outcome must be the answer wait_gate or decide_gate "
+        + "recorded.")]
     public Task<JsonObject> CompleteStepAsync(
         [Description("The step id next_step answered, e.g. update-base, scope, implement — or a ship block, e.g. fix-pr-checks.")]
         string step,

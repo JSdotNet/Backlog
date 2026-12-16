@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Text.Json.Nodes;
 using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Factory.Autonomy;
+using Backlog.Modules.Factory.Checking;
 using Backlog.Modules.Factory.Shipping;
 
 namespace Backlog.Modules.Factory.Sequencing;
@@ -76,6 +77,7 @@ public sealed class FactorySequencing(
         ["phase-drafting"] = "Drafting",
         ["phase-check-review"] = "Check Review",
         ["ready"] = "Ready",
+        ["phase-ready"] = "Ready",
         ["phase-create-pr"] = "Create Pull Request",
         ["phase-report-back"] = "Report Back",
         ["phase-summary"] = "Summary",
@@ -142,6 +144,15 @@ public sealed class FactorySequencing(
     /// the worktree commits — and answers the pinned facts with the first step. A run already
     /// pinned answers what it pinned, so a resumed session reattaches.
     /// </summary>
+    /// <param name="worktree">The worktree the run works in.</param>
+    /// <param name="runId">The run id the surface's <c>start_run</c> answered.</param>
+    /// <param name="repository">The repository, as <c>owner/name</c>.</param>
+    /// <param name="repositoryAlias">The repository's registry alias.</param>
+    /// <param name="configuration">The configuration <c>get_configuration</c> answered.</param>
+    /// <param name="entryId">The Backlog entry the run works, or null.</param>
+    /// <param name="cancellationToken">Cancels the reads.</param>
+    /// <param name="flow">The run's flow, <c>flow-code</c> or <c>flow-spec</c>, which with
+    /// Scope's kind picks the lane; null leaves the kind alone to pick it.</param>
     /// <exception cref="SequencerRefusal">The repository holds no configuration, or
     /// <paramref name="configuration"/> names another; it is paused; or at an effective Factory or
     /// Dark its open pull requests are at their limit or could not be counted.</exception>
@@ -152,7 +163,8 @@ public sealed class FactorySequencing(
         string repositoryAlias,
         string configuration,
         Guid? entryId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? flow = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(worktree);
         ArgumentException.ThrowIfNullOrWhiteSpace(runId);
@@ -218,6 +230,7 @@ public sealed class FactorySequencing(
                 Ceiling = AutonomyLevels.Name(ceiling),
                 TargetBranch = branches.TargetBranch,
                 DefaultBranch = branches.DefaultBranch,
+                Flow = flow is FactoryBlocks.FlowCode or FactoryBlocks.FlowSpec ? flow : null,
                 StartedAt = _clock.GetUtcNow(),
             };
 
@@ -1072,9 +1085,14 @@ public sealed class FactorySequencing(
             ?? throw new SequencerRefusal("sequencer.not_at_gate", $"The step '{gate}' is not a gate.");
     }
 
-    /// <summary>The run's place as the runner reads it, with the pinned facts, the stage index
-    /// the run's own record gives the step, and the gates this move passed over.</summary>
-    private async Task<JsonObject> AnswerAsync(SequencerRun run, IReadOnlyList<SkippedGate> skipped, bool? resumed, CancellationToken cancellationToken)
+    /// <summary>
+    /// The run's place as the runner reads it — the walker's answer as devbook's sequencer gives
+    /// it — with Backlog's envelope beside it: the pinned facts, the stage index the run's own
+    /// record gives the step (<c>stageIndex</c>, or <c>stageIndexes</c> in the pair's order for a
+    /// pair, whose two answers stay as the sequencer gives them), and the steps this move passed
+    /// over.
+    /// </summary>
+    private async Task<JsonObject> AnswerAsync(SequencerRun run, IReadOnlyList<SkippedStep> skipped, bool? resumed, CancellationToken cancellationToken)
     {
         var configuration = LaneWalker.Parse(run.Configuration);
         var answer = LaneWalker.Describe(run, configuration);
@@ -1084,21 +1102,13 @@ public sealed class FactorySequencing(
             var record = await records.ReadAsync(run.Worktree, run.RunId, cancellationToken).ConfigureAwait(false);
             var stages = record?.Stages ?? [];
 
-            foreach (var step in answer["together"] is JsonArray together ? together.OfType<JsonObject>() : [answer])
+            if (answer["together"] is JsonArray together)
             {
-                var phase = step["phase"]?.GetValue<string>() ?? string.Empty;
-                var colon = phase.IndexOf(':', StringComparison.Ordinal);
-                var basePhase = colon > 0 ? phase[..colon] : phase;
-
-                if (!StageNames.TryGetValue(basePhase, out var name)) continue;
-
-                for (var index = 0; index < stages.Count; index++)
-                {
-                    if (!string.Equals(stages[index], name, StringComparison.OrdinalIgnoreCase)) continue;
-
-                    step["stageIndex"] = index;
-                    break;
-                }
+                answer["stageIndexes"] = new JsonArray([.. together.OfType<JsonObject>().Select(step => (JsonNode?)StageIndex(step, stages))]);
+            }
+            else
+            {
+                answer["stageIndex"] = StageIndex(answer, stages);
             }
         }
 
@@ -1109,21 +1119,31 @@ public sealed class FactorySequencing(
         answer["kind"] = run.Kind;
         answer["targetBranch"] = run.TargetBranch;
         answer["level"] = run.Level;
-        answer["skipped"] = new JsonArray([.. skipped.Select(Skipped)]);
-        answer["skippedSoFar"] = new JsonArray([.. run.Skipped.Select(Skipped)]);
+        answer["skipped"] = new JsonArray([.. skipped.Select(passed => (JsonNode)passed.ToAnswer())]);
+        answer["skippedSoFar"] = new JsonArray([.. run.Skipped.Select(passed => (JsonNode)passed.ToAnswer())]);
 
         if (resumed is { } wasResumed) answer["resumed"] = wasResumed;
 
         return answer;
     }
 
-    private static JsonObject Skipped(SkippedGate gate) => new()
+    /// <summary>The index of the stage a step answer's phase reports under in the run's
+    /// record, or null when the record names no such stage.</summary>
+    private static int? StageIndex(JsonObject step, IReadOnlyList<string> stages)
     {
-        ["step"] = gate.Step,
-        ["gate"] = gate.Gate,
-        ["condition"] = gate.Condition,
-        ["reason"] = gate.Reason,
-    };
+        var phase = step["phase"]?.GetValue<string>() ?? string.Empty;
+        var colon = phase.IndexOf(':', StringComparison.Ordinal);
+        var basePhase = colon > 0 ? phase[..colon] : phase;
+
+        if (!StageNames.TryGetValue(basePhase, out var name)) return null;
+
+        for (var index = 0; index < stages.Count; index++)
+        {
+            if (string.Equals(stages[index], name, StringComparison.OrdinalIgnoreCase)) return index;
+        }
+
+        return null;
+    }
 }
 
 /// <summary>Reads the kind a run recorded into the words Scope picks a lane by.</summary>

@@ -41,7 +41,7 @@ public sealed record FactoryStep(
     string? Effort,
     int? Budget,
     string? Timeout,
-    string? WithReview,
+    string? WithPrevious,
     string? AppliesTarget,
     IReadOnlyList<string> AppliesPaths,
     string? BackTo,
@@ -92,13 +92,13 @@ public sealed record FactoryLane(
 
     public FactoryStep? Step(string id) => Steps.FirstOrDefault(step => step.Id == id);
 
-    /// <summary>Whether Implement and Review at <paramref name="index"/> work at the same time,
-    /// drawn in one box.</summary>
+    /// <summary>Whether the step at <paramref name="index"/> and the one after it run as a
+    /// pair — the later one set <c>together</c> or <c>sliced</c> with it — drawn in one box.</summary>
     public bool PairsAt(int index) =>
         index + 1 < Steps.Count
-        && Steps[index].Phase is { } phase && FactoryMap.BlockOf(phase) == "phase-implement"
-        && Steps[index].WithReview == "together"
-        && Steps[index + 1].Phase is { } next && FactoryMap.BlockOf(next) == "phase-review";
+        && Steps[index].Kind == FactoryStepKind.Phase
+        && Steps[index + 1].Kind == FactoryStepKind.Phase
+        && Steps[index + 1].WithPrevious is FactoryMap.Together or FactoryMap.Sliced;
 }
 
 /// <summary>One gate the plus between two steps adds.</summary>
@@ -143,6 +143,16 @@ public sealed partial class FactoryMap
 {
     public const string FlowCode = "flow-code";
     public const string FlowSpec = "flow-spec";
+
+    /// <summary>The <c>withPrevious</c> modes: one after the other (the default), both at once,
+    /// or the step reading each slice the previous one finishes.</summary>
+    public const string InTurns = "in-turns";
+
+    /// <inheritdoc cref="InTurns"/>
+    public const string Together = "together";
+
+    /// <inheritdoc cref="InTurns"/>
+    public const string Sliced = "sliced";
 
     /// <summary>The kinds each flow's Scope derives; every one belongs to exactly one lane.</summary>
     public static IReadOnlyDictionary<string, IReadOnlyList<string>> KindsOf { get; } = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
@@ -326,9 +336,15 @@ public sealed partial class FactoryMap
         else holder["appliesWhen"] = condition;
     });
 
-    /// <summary>Sets whether Implement and Review work at the same time or take turns.</summary>
-    public string SetWithReview(string laneId, string stepId, bool together) => Edit(root =>
-        StepNode(root, laneId, stepId)["withReview"] = together ? "together" : "in-turns");
+    /// <summary>Sets how a phase step runs beside the one before it: <c>in-turns</c>, the default,
+    /// which leaves the key out; <c>together</c>; or <c>sliced</c>. An arrangement the checker
+    /// refuses stays a draft with its refusal, as any other edit does.</summary>
+    public string SetWithPrevious(string laneId, string stepId, string mode) => Edit(root =>
+    {
+        var step = StepNode(root, laneId, stepId);
+        if (mode is Together or Sliced) step["withPrevious"] = mode;
+        else step.Remove("withPrevious");
+    });
 
     /// <summary>The rounds a ship-flow reaction — <c>checks</c>, <c>branch</c> or
     /// <c>comments</c> — may take, as the configuration sets it, or null when it sets none and
@@ -623,7 +639,7 @@ public sealed partial class FactoryMap
             (string?)step["effort"],
             step["budget"] is JsonValue budget && budget.TryGetValue<int>(out var rounds) ? rounds : null,
             timeout,
-            (string?)step["withReview"],
+            (string?)step["withPrevious"],
             (string?)condition?["target"],
             paths,
             back,

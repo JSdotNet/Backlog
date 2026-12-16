@@ -15,7 +15,6 @@
         },
         "implement": {
           "phase": "phase-implement",
-          "withReview": "in-turns",
           "next": { "built": "review", "revise-scope": "scope" }
         },
         "review": {
@@ -48,7 +47,6 @@
       "steps": {
         "implement": {
           "phase": "phase-implement",
-          "withReview": "in-turns",
           "next": { "built": "review", "revise-scope": "scope" }
         },
         "review": {

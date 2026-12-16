@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/JSdotNet/devbook/plugins/delivery-backlog/resources/factory.schema.json",
+  "$id": "https://github.com/JSdotNet/devbook/plugins/delivery/resources/factory.schema.json",
   "title": "Factory configuration",
-  "description": "The shape of one repository's factory configuration, as get_configuration answers it. Shape only: the rules that need the graph are the refusals in factory-contract.md, and a configuration that breaks the shape is refused with the code `shape`.",
+  "description": "The shape of one repository's committed .devbook/factory.json, which get_configuration answers at a run's pinned commit. Shape only: the rules that need the graph are the refusals in factory-contract.md, and a configuration that breaks the shape is refused with the code `shape`.",
   "type": "object",
   "required": ["start", "lanes"],
   "additionalProperties": false,
@@ -84,7 +84,7 @@
           "additionalProperties": false,
           "properties": { "kinds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" } } }
         },
-        "withReview": { "enum": ["in-turns", "together"] },
+        "withPrevious": { "description": "How a phase step runs beside the one phase step that leads straight to it: in-turns (the default), together, or sliced. The rules are factory-contract.md's.", "enum": ["in-turns", "together", "sliced"] },
         "appliesWhen": { "description": "On the Personal Validation step only; any other gate carries it inside its gate object.", "$ref": "#/$defs/condition" },
         "agent": { "type": ["string", "null"] },
         "skill": { "type": "string" },
@@ -165,12 +165,10 @@
       }
     },
     "autonomy": {
-      "description": "The repository's autonomy record. Read-only to every tool: a level is raised by a person in the app, and a run uses the lower of the level and policy[\"autonomy.ceiling\"].",
+      "description": "The team's autonomy policy: limits, switches, the stand-in reviewer, and the merge setting. A level is never committed: it is each person's, raised only in the provider's app, and a run uses the lowest of that level, policy[\"autonomy.ceiling\"], and assisted when no provider steers.",
       "type": "object",
-      "required": ["level"],
       "additionalProperties": false,
       "properties": {
-        "level": { "enum": ["manual", "assisted", "factory", "dark"] },
         "limits": {
           "type": "object",
           "additionalProperties": false,

@@ -13,7 +13,7 @@ namespace Backlog.Modules.Factory.UnitTests;
 /// <summary>
 /// The Factory tab's screens (local ADR 0081 §2) over the real configuration use case and an
 /// in-memory store: the map of the window's repository seeded on first open, the plus that adds
-/// a gate, Implement and Review drawn together, the panel's fields, the Grid's cells, New lane
+/// a gate, Review sliced with Implement drawn as one pair, the panel's fields, the Grid's cells, New lane
 /// and the validity chip with its problems — and every edit saved without a Save button, a
 /// valid one as the next version and an invalid one as a draft beside the live version.
 /// </summary>
@@ -156,18 +156,18 @@ public sealed class FactorySurfaceTests : IDisposable
     }
 
     [Fact]
-    public void Implement_and_Review_at_the_same_time_are_drawn_in_one_box()
+    public void Review_sliced_with_Implement_is_drawn_in_one_box()
     {
         var cut = RenderTab();
         Assert.Empty(cut.FindAll("[data-testid='factory-pair-feature']"));
 
-        Pick(cut, "feature-implement");
-        cut.WaitForElement("[data-testid='factory-pair-together']").Click();
+        Pick(cut, "feature-review");
+        cut.WaitForElement("[data-testid='factory-pair-sliced']").Click();
 
         // The map draws the edit at once and the store takes it off the render thread, so the
         // saved version is waited for on its own rather than read as soon as the box shows.
         cut.WaitForElement("[data-testid='factory-pair-feature']");
-        cut.WaitForAssertion(() => Assert.Equal("together", Live.Lane("feature")!.Step("implement")!.WithReview));
+        cut.WaitForAssertion(() => Assert.Equal("sliced", Live.Lane("feature")!.Step("review")!.WithPrevious));
         // No plus between the two: a gate there would split what works at once.
         Assert.Empty(cut.FindAll("[data-testid='factory-add-feature-implement']"));
     }

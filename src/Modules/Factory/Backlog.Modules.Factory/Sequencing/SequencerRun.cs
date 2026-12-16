@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+
 namespace Backlog.Modules.Factory.Sequencing;
 
 /// <summary>
@@ -48,6 +50,11 @@ public sealed class SequencerRun
     /// <summary>The repository's default branch, or null while unknown.</summary>
     public string? DefaultBranch { get; set; }
 
+    /// <summary>The flow the run follows — <c>flow-code</c> or <c>flow-spec</c> — which with the
+    /// kind picks the lane, or null when <c>start_run</c> named none: the kind alone picks it
+    /// then, the two flows' kinds never overlapping.</summary>
+    public string? Flow { get; set; }
+
     /// <summary>The kind Scope derived, or null before Scope.</summary>
     public string? Kind { get; set; }
 
@@ -58,19 +65,34 @@ public sealed class SequencerRun
     /// <see cref="Lane"/>. Empty once the run is done.</summary>
     public string Current { get; set; } = SequencerSteps.UpdateBase;
 
+    /// <summary>The pair the run stands at — a step set <c>together</c> or <c>sliced</c> with
+    /// the one before it — or null when it stands at one step. While a pair is open,
+    /// <see cref="Current"/> names the step of the pair the run entered it by.</summary>
+    public SequencerPair? At { get; set; }
+
     /// <summary>Whether the run passed its last step.</summary>
     public bool Done { get; set; }
 
-    /// <summary>How often the run passed each step within the current unit of work — Review's
-    /// rounds in the current slice, the ready check's returns.</summary>
+    /// <summary>Why the run ended other than at its last edge — <c>escalate</c> when Scope
+    /// escalated — or null.</summary>
+    public string? Reason { get; set; }
+
+    /// <summary>How often the run passed each step since it last entered its lane: the map's
+    /// figures, never a budget.</summary>
     public Dictionary<string, int> Passes { get; init; } = new(StringComparer.Ordinal);
+
+    /// <summary>What each budgeted step has spent, by step id: one per hand-back (or the ready
+    /// check's <c>missing</c>) that led to a step before it. An unpaired step's count closes with
+    /// its unit of work, on any other outcome; a paired step's counts for the whole run.</summary>
+    public Dictionary<string, int> Spent { get; init; } = new(StringComparer.Ordinal);
 
     /// <summary>The last outcome each block reported, by its phase (or <c>ready</c>): what the
     /// stand-in reads as the run's own merge checks.</summary>
     public Dictionary<string, string> PhaseOutcomes { get; init; } = new(StringComparer.Ordinal);
 
-    /// <summary>Every gate the run passed over because its condition did not match.</summary>
-    public List<SkippedGate> Skipped { get; init; } = [];
+    /// <summary>Every step the run passed over: a step whose <c>when</c> skips the run's kind,
+    /// and a gate whose condition did not match.</summary>
+    public List<SkippedStep> Skipped { get; init; } = [];
 
     /// <summary>Every <c>inform</c> notification gate the run passed, which holds nothing.</summary>
     public List<string> Informed { get; init; } = [];
@@ -120,13 +142,39 @@ public sealed class SequencerRun
     public DateTimeOffset? EndedAt => Done ? DoneAt : BlockedAt;
 }
 
-/// <summary>A gate the run passed over because its condition did not match the run (local ADR
-/// 0081 §5). It is never an approval: the run's <c>approval</c> stays <c>pending</c>.</summary>
-/// <param name="Step">The gate's step id.</param>
-/// <param name="Gate">The gate's kind, such as <c>personal-validation</c>.</param>
-/// <param name="Condition">The condition as the configuration wrote it.</param>
-/// <param name="Reason">Why it did not match, in a sentence.</param>
-public sealed record SkippedGate(string Step, string Gate, string Condition, string Reason);
+/// <summary>
+/// A step the run passed over (local ADR 0081 §5): a step whose <c>when</c> skips the run's kind,
+/// or a gate whose condition did not match the run, which is never an approval — the run's
+/// <c>approval</c> stays <c>pending</c>. On the wire it is <c>{ step, when }</c> or
+/// <c>{ step, gate, condition }</c>, as devbook's sequencer gives it; <see cref="Reason"/> stays
+/// on the run for the map.
+/// </summary>
+/// <param name="Step">The step id.</param>
+/// <param name="When">The step's <c>when</c>, for a step its kind skips; otherwise null.</param>
+/// <param name="Gate">The gate's kind, such as <c>personal-validation</c>, for a gate; otherwise
+/// null.</param>
+/// <param name="Condition">The gate's <c>appliesWhen</c> as the configuration wrote it, for a
+/// gate; otherwise null.</param>
+/// <param name="Reason">Why the run passed it, in a sentence.</param>
+public sealed record SkippedStep(string Step, JsonObject? When, string? Gate, JsonNode? Condition, string Reason)
+{
+    /// <summary>The entry as <c>complete_step</c>'s <c>skipped</c> lists it.</summary>
+    public JsonObject ToAnswer() => When is not null
+        ? new JsonObject { ["step"] = Step, ["when"] = When.DeepClone() }
+        : new JsonObject { ["step"] = Step, ["gate"] = Gate, ["condition"] = Condition?.DeepClone() };
+}
+
+/// <summary>A pair the run stands at: <paramref name="Step"/> set <c>together</c> or
+/// <c>sliced</c> with <paramref name="Previous"/>, the one phase step before it that leads
+/// straight to it.</summary>
+/// <param name="Previous">The previous step's id.</param>
+/// <param name="Step">The paired step's id.</param>
+/// <param name="Mode"><c>together</c> or <c>sliced</c>.</param>
+public sealed record SequencerPair(string Previous, string Step, string Mode)
+{
+    /// <summary>Whether <paramref name="stepId"/> is one of the pair's two steps.</summary>
+    public bool Holds(string? stepId) => stepId == Previous || stepId == Step;
+}
 
 /// <summary>
 /// The answer a gate holds (local ADR 0081 §5), in the engine's terms.

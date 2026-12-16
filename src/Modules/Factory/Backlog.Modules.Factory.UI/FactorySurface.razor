@@ -678,8 +678,8 @@
         ApplyTyped(_map.SetAppliesWhen(lane.Id, step.Id, target, paths));
     }
 
-    private Task SetTogetherAsync(FactoryLane lane, FactoryStep step, bool together) =>
-        _map is null ? Task.CompletedTask : ApplyNowAsync(_map.SetWithReview(lane.Id, step.Id, together));
+    private Task SetWithPreviousAsync(FactoryLane lane, FactoryStep step, string mode) =>
+        _map is null ? Task.CompletedTask : ApplyNowAsync(_map.SetWithPrevious(lane.Id, step.Id, mode));
 
     private async Task InsertGateAsync()
     {
@@ -882,12 +882,13 @@
                                     if (lane.PairsAt(i))
                                     {
                                         var review = lane.Steps[i + 1];
+                                        var sliced = review.WithPrevious == FactoryMap.Sliced;
                                         <li class="factory-lane__item factory-lane__item--pair">
-                                            <div class="factory-pair" role="group" aria-label="Implement and Review at the same time" data-testid="@($"factory-pair-{lane.Id}")">
-                                                <span class="factory-pair__label">At the same time, slice by slice</span>
+                                            <div class="factory-pair" role="group" aria-label="@($"{step.Name} and {review.Name} {(sliced ? "slice by slice" : "at the same time")}")" data-testid="@($"factory-pair-{lane.Id}")">
+                                                <span class="factory-pair__label">@(sliced ? "At the same time, slice by slice" : "At the same time")</span>
                                                 <div class="factory-pair__cards">
                                                     @StepCard(lane, step)
-                                                    <span class="factory-pair__link" aria-hidden="true"><span>slice →</span><span>← blockers</span></span>
+                                                    <span class="factory-pair__link" aria-hidden="true"><span>@(sliced ? "slice →" : "both →")</span><span>← hands back</span></span>
                                                     @StepCard(lane, review)
                                                 </div>
                                             </div>
@@ -1158,9 +1159,9 @@
 
     private RenderFragment StepPanel(FactoryLane lane, FactoryStep step) => __builder =>
     {
-        var together = step.WithReview == "together";
-        var canPair = step.Phase is { } phase && FactoryMap.BlockOf(phase) == "phase-implement"
-            && lane.Steps.SkipWhile(s => s.Id != step.Id).Skip(1).FirstOrDefault() is { Phase: { } next } && FactoryMap.BlockOf(next) == "phase-review";
+        var mode = step.WithPrevious ?? FactoryMap.InTurns;
+        var previous = lane.Steps.TakeWhile(s => s.Id != step.Id).LastOrDefault();
+        var canPair = step.Kind == FactoryStepKind.Phase && previous is { Kind: FactoryStepKind.Phase };
         <div class="factory-panel__section" data-testid="factory-step-panel">
             <span class="factory-panel__context">@FactoryMap.LaneLabel(lane)</span>
             <h2 class="factory-panel__title">@step.Name</h2>
@@ -1198,15 +1199,19 @@
 
             @if (canPair)
             {
-                <span class="factory-panel__label" id="factory-pair-label">With Review</span>
-                <ButtonGroup Radio="true" AriaLabel="How Implement and Review work" CssClass="factory-panel__modes" TestId="factory-pair-modes">
-                    <ToggleButton Pressed="@together" OnClick="@(() => SetTogetherAsync(lane, step, true))" TestId="factory-pair-together">At the same time</ToggleButton>
-                    <ToggleButton Pressed="@(!together)" OnClick="@(() => SetTogetherAsync(lane, step, false))" TestId="factory-pair-turns">Take turns</ToggleButton>
+                <span class="factory-panel__label" id="factory-pair-label">With @previous!.Name</span>
+                <ButtonGroup Radio="true" AriaLabel="@($"How {step.Name} runs beside {previous!.Name}")" CssClass="factory-panel__modes" TestId="factory-pair-modes">
+                    <ToggleButton Pressed="@(mode == FactoryMap.InTurns)" OnClick="@(() => SetWithPreviousAsync(lane, step, FactoryMap.InTurns))" TestId="factory-pair-turns">Take turns</ToggleButton>
+                    <ToggleButton Pressed="@(mode == FactoryMap.Together)" OnClick="@(() => SetWithPreviousAsync(lane, step, FactoryMap.Together))" TestId="factory-pair-together">At the same time</ToggleButton>
+                    <ToggleButton Pressed="@(mode == FactoryMap.Sliced)" OnClick="@(() => SetWithPreviousAsync(lane, step, FactoryMap.Sliced))" TestId="factory-pair-sliced">Slice by slice</ToggleButton>
                 </ButtonGroup>
                 <p class="factory-panel__hint">
-                    @(together
-                        ? "Review reads the finished slice while Implement builds the next. Blockers go back at the end of a slice. Uses two agents."
-                        : "Implement finishes a slice, Review reads it, then the next. This is how delivery works today.")
+                    @(mode switch
+                    {
+                        FactoryMap.Sliced => $"{step.Name} reads each slice {previous!.Name} finishes while it builds the next. Only Implement builds in slices. Uses two agents.",
+                        FactoryMap.Together => $"{previous!.Name} and {step.Name} start at once, each running once to its end. Uses two agents.",
+                        _ => $"{previous!.Name} finishes, then {step.Name} runs. This is how delivery works today.",
+                    })
                 </p>
             }
 
