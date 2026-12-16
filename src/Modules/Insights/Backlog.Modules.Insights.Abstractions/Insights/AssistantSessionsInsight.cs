@@ -13,7 +13,7 @@ namespace Backlog.Modules.Insights.Abstractions.Insights;
 /// wording.</param>
 /// <param name="Model">The model the session spent the most output tokens on, or null
 /// where it recorded no usage.</param>
-/// <param name="Prompts">How many prompts the person sent, or null where the source
+/// <param name="Prompts">How many human turns the person took, or null where the source
 /// could not count them — never 0 standing in for absent.</param>
 /// <param name="ActiveTime">How long an agent was producing in this session, clipped to
 /// the window.</param>

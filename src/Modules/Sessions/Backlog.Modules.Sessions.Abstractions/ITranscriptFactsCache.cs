@@ -2,7 +2,7 @@ namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
 /// What one pass over a transcript established about it: the folder it ran in, the
-/// branch it was on, and how many turns the person took.
+/// branch it was on, and how many human turns the person took.
 /// <para>
 /// <see cref="Turns"/> is null where the transcript stated nothing countable, on the
 /// same terms <see cref="AgentSession.TurnCount"/> sets — a transcript holding only

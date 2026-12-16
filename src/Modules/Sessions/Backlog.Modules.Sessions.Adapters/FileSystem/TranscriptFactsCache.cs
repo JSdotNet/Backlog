@@ -33,7 +33,8 @@ public sealed class TranscriptFactsCache(Func<string> cacheRoot) : ITranscriptFa
 
     // 2 added the entrypoint, the pull requests and the per-model usage: a version-1 entry
     // would say the session linked nothing and spent nothing, which nothing established.
-    private const int Version = 2;
+    // 3 counts human turns rather than prompts sent: a version-2 entry holds the old count.
+    private const int Version = 3;
 
     private const string FolderName = "facts";
 

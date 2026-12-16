@@ -186,33 +186,8 @@ public enum AgentSessionOrigin
 /// <param name="LastActivityAt">Always known — at worst the file's own timestamp.</param>
 /// <param name="State">See <see cref="AgentSessionState"/>.</param>
 /// <param name="TurnCount">
-/// How many turns the person took in this session, where the agent recorded enough
-/// to count them, and null where it did not.
-/// <para>
-/// <b>A turn is one exchange the person initiated: a prompt they sent.</b> The word
-/// is ambiguous enough that two readers left to themselves would count two different
-/// things and the number would mean neither, so it is defined here and every reader
-/// either counts what this sentence says or reports null. Not a message — an
-/// assistant's replies are messages too, and a transcript holds far more of those
-/// than anything else. Not a tool call, of which one prompt can produce dozens: on
-/// this product's own transcripts the two differ by more than thirty times, so
-/// counting the wrong one is not a rounding error but a different number entirely.
-/// </para>
-/// <para>
-/// Nullable, and never <c>0</c> standing in for absent. The Session Log's invariant
-/// is that the log never fills a gap the agent left
-/// (<c>.devbook/domain/sessions/domain.session-log.md#session-log</c>), and 0 is a count: it says a
-/// person opened a session and never spoke in it, which is a claim about what
-/// happened. Null says the agent left nothing to count from — a Copilot session, a
-/// transcript that could not be read — which is the only thing a reader in that
-/// position actually knows. Anything that aggregates these skips nulls rather than
-/// adding them as zero, for the same reason.
-/// </para>
-/// <para>
-/// On ADR 0005's sync whitelist as <em>Turn count</em>, which is why the model
-/// carries it at all: a record that arrives from another environment has no
-/// transcript behind it that this device could count for itself.
-/// </para>
+/// The number of human turns in the whole session, null where the source records none
+/// (<c>.devbook/domain/sessions/domain.md#human-turn</c>).
 /// </param>
 /// <param name="Origin">
 /// How this device came by the record. See <see cref="AgentSessionOrigin"/>; it is
