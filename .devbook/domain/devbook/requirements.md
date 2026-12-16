@@ -2559,7 +2559,7 @@ The system SHALL show each rule on Always true as its heading marked ✓ when te
 - **Then** the chapter bar offers *Shared Value Objects*
 - **And** it shows *Money*'s rules
 
-### Requirement: A demo is a button on its page
+### Requirement: A demo is an option of its page's view switch
 
 ```meta
 type: requirement
@@ -2574,6 +2574,67 @@ The system SHALL offer a `*.demo.html` file as a Demo option of the view switch 
 - **When** the reader opens Features
 - **Then** the page offers a Demo option
 - **And** the menu has no row for the demo
+
+### Requirement: A chosen demo takes the page's place
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewDemoTests.The_Features_page_shows_a_Demo_button_that_shows_its_demo_with_the_places_its_chapters_name, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewDemoTests.A_page_owning_several_demos_shows_a_button_for_each_named_by_its_file, seam:dotnet:Backlog.UI.Components.UnitTests.DemoViewTests.Fill_marks_the_view_to_take_its_containers_height_and_is_off_by_default]
+```
+
+The system SHALL show a chosen demo in place of the page body, filling the page's height, one demo at a time.
+
+#### Scenario: Choosing a page's demo
+
+- **Given** a context holding `features.md` and `features.demo.html`
+- **When** the reader chooses Demo on Features
+- **Then** the demo replaces the page body and fills the page's height
+- **And** Demo is the one pressed option of the view switch
+
+#### Scenario: A page with several demos
+
+- **Given** a page that two demos pair with
+- **And** the reader has chosen the first demo
+- **When** the reader chooses the second demo
+- **Then** only the second demo shows
+
+### Requirement: Another row falls back from a demo
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewDemoTests.Moving_to_another_row_while_a_demo_shows_falls_back_to_the_reading_under_it]
+```
+
+The system SHALL show the last view that was not a demo when the reader moves to another row while a demo shows.
+
+#### Scenario: Moving on from a demo chosen over Unit view
+
+- **Given** the reader chose Demo on Features from Unit view
+- **When** the reader opens Requirements
+- **Then** Requirements shows in Unit view and no demo shows
+
+#### Scenario: Moving on from a demo chosen over As written
+
+- **Given** the reader chose As written on Features
+- **And** then chose Demo
+- **When** the reader opens Requirements
+- **Then** Requirements shows as written and no demo shows
+
+### Requirement: A demo that cannot be read leaves the page
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewDemoTests.A_demo_read_that_throws_still_shows_the_page_without_a_demo_option]
+```
+
+The system SHALL show the page without a Demo option when its demo cannot be read.
+
+#### Scenario: A demo read fails
+
+- **Given** a context holding `features.md` and a `features.demo.html` that cannot be read
+- **When** the reader opens Features
+- **Then** the Features page shows
+- **And** the view switch offers no Demo option
 
 ### Requirement: Dependencies are the neighbours atop the context's page
 
