@@ -12,6 +12,11 @@ namespace Backlog.Modules.Sync.Adapters;
 /// owner's document is unreachable by construction, and a per-owner sequence number standing
 /// in for Cosmos's <c>_ts</c>. Everything is lost on restart, which means a device pulls the
 /// owner's factory records again from the beginning.
+/// <para>
+/// A record of the retired <see cref="FactoryRecordKinds.Configuration"/> kind is kept if
+/// written, as the Cosmos container keeps the ones stored before the lanes moved to
+/// <c>.devbook/factory.json</c>, but never handed out on a read.
+/// </para>
 /// </summary>
 public sealed class InMemoryFactoryConfigurationReplica : IFactoryConfigurationReplica
 {
@@ -98,7 +103,7 @@ public sealed class InMemoryFactoryConfigurationReplica : IFactoryConfigurationR
             lock (_gate)
             {
                 var page = _documents.Values
-                    .Where(document => document.Sequence > after)
+                    .Where(document => document.Sequence > after && FactoryRecordKinds.Replicates(document.Change))
                     .OrderBy(document => document.Sequence)
                     .Take(maxItems)
                     .ToList();

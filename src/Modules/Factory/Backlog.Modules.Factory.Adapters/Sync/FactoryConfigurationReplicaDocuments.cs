@@ -2,29 +2,25 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Factory.Autonomy;
-using Backlog.Modules.Factory.Checking;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 namespace Backlog.Modules.Factory.Adapters.Sync;
 
 /// <summary>
-/// Where the factory configuration exchange's wire shape and the Factory's record meet, in both
-/// directions (local ADR 0081 §1).
-/// <para>
-/// A change this device could not file reads as null rather than throwing: one the wire's own
-/// rule refuses, one filed under any id but <see cref="FactoryConfigurationIds.For"/> of its
-/// alias and kind — that is what keeps two devices on one document per repository — and one
-/// whose live version this device's checker refuses, since a draft never replicates and a run
-/// must never start on an invalid version whatever device saved it. Older versions are kept as
-/// they were saved; a revert checks the one it restores again.
-/// </para>
+/// Where the factory configuration exchange's wire shape and the Factory's autonomy record meet,
+/// in both directions (local ADR 0081 §1). A repository's lanes no longer cross: they live in its
+/// own <c>.devbook/factory.json</c> and change only through a pull request, so nothing here maps
+/// a configuration.
 /// <para>
 /// The autonomy record crosses as kind <c>autonomy</c> under its own id: one version whose text
 /// is the record as JSON — its level and <see cref="AutonomyRecord.LevelSetAt"/>, the limits,
 /// switches, reviewer, auto-merge and protected paths — and whose by and at are the record's.
 /// <see cref="AutonomyRecord.OtherDeviceLevel"/> never crosses: a push carries this desktop's
-/// own level alone. One whose text does not read as a record, whose settings devbook's contract
-/// refuses, or whose level was set after the record last changed is not filed.
+/// own level alone. A change this device could not file reads as null rather than throwing: one
+/// the wire's own rule refuses, one of any other kind, one filed under any id but
+/// <see cref="FactoryConfigurationIds.For"/> of its alias and kind, one whose text does not read
+/// as a record, whose settings devbook's contract refuses, or whose level was set after the
+/// record last changed.
 /// </para>
 /// </summary>
 public static class FactoryConfigurationReplicaDocuments
@@ -34,42 +30,6 @@ public static class FactoryConfigurationReplicaDocuments
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) },
     };
-
-    /// <summary>The wire shape of one record: its versions, never its draft.</summary>
-    public static FactoryConfigurationChange ToChange(FactoryConfigurationRecord record)
-    {
-        ArgumentNullException.ThrowIfNull(record);
-
-        return new FactoryConfigurationChange(
-            record.Id,
-            record.UpdatedAt,
-            new FactoryConfigurationPayload(
-                record.RepositoryAlias,
-                FactoryConfigurationIds.ConfigurationKind,
-                [.. record.Versions.Select(v => new FactoryConfigurationVersionPayload(v.Number, v.Configuration, v.By, v.At, v.RevertedFrom))]));
-    }
-
-    /// <summary>The record for one arriving change, with no draft, or null when this device
-    /// could not file it — see the class remarks.</summary>
-    public static FactoryConfigurationRecord? ToRecord(FactoryConfigurationChange change)
-    {
-        ArgumentNullException.ThrowIfNull(change);
-
-        if (FactoryConfigurationRecordLimits.WhyRefused(change) is not null) return null;
-
-        var payload = change.Configuration;
-
-        if (payload.Kind != FactoryConfigurationIds.ConfigurationKind) return null;
-        if (change.Id != FactoryConfigurationIds.For(payload.RepositoryAlias, payload.Kind)) return null;
-        if (FactoryChecker.Check(payload.Versions[^1].Configuration).Count > 0) return null;
-
-        return new FactoryConfigurationRecord(
-            change.Id,
-            payload.RepositoryAlias,
-            [.. payload.Versions.Select(v => new FactoryConfigurationVersion(v.Version, v.Configuration, v.By, v.At, v.RevertedFrom))],
-            Draft: null,
-            change.UpdatedAt);
-    }
 
     /// <summary>The wire shape of an autonomy record: this desktop's own level, never the one it
     /// holds as another device's.</summary>

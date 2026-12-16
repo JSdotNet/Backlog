@@ -22,6 +22,7 @@ namespace Backlog.Modules.Factory.Adapters.UnitTests.Sync;
 public sealed class FactoryAutonomyReplicationTests : IDisposable
 {
     private const string Repository = "JSdotNet/Backlog";
+    private const string OtherRepository = "JSdotNet/Devbook";
 
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 8, 9, 0, 0, TimeSpan.Zero));
     private readonly Desktop _desk;
@@ -98,11 +99,12 @@ public sealed class FactoryAutonomyReplicationTests : IDisposable
 
         _time.Advance(TimeSpan.FromMinutes(3));
         _desk.Autonomy.SaveSettings(Repository, new AutonomyLimits(DailyBudget: "3M tokens"), new AutonomySwitches(), new AutonomyReviewer(), false, ["infra/**"], "desk");
+        // Another repository's record from a desktop whose clock runs fast moves the push
+        // watermark past every stamp this repository's record carries.
+        _desk.Autonomy.SaveSettings(OtherRepository, new AutonomyLimits(DailyBudget: "1M tokens"), new AutonomySwitches(), new AutonomyReviewer(), false, [], "desk");
         var ahead = _time.GetUtcNow().AddHours(1);
-        Assert.True(_desk.Replication.Offer(new FactoryConfigurationChange(
-            FactoryConfigurationIds.For(Repository),
-            ahead,
-            new FactoryConfigurationPayload(Repository, FactoryConfigurationIds.ConfigurationKind, [new FactoryConfigurationVersionPayload(1, FactoryContractResources.DefaultLanes, "fast clock", ahead)]))));
+        var fastClock = Assert.Single(_desk.Replication.ListChangedSince(DateTimeOffset.MinValue), change => change.Configuration.RepositoryAlias == OtherRepository);
+        Assert.True(_desk.Replication.Offer(fastClock with { UpdatedAt = ahead }));
         Push();
         Assert.Equal(ahead, watermark);
 
@@ -316,19 +318,19 @@ public sealed class FactoryAutonomyReplicationTests : IDisposable
     }
 
     [Fact]
-    public async Task The_push_lists_the_lanes_and_the_autonomy_record_oldest_first()
+    public async Task The_push_lists_the_autonomy_records_oldest_first_and_never_the_lanes()
     {
-        _desk.Configurations.Open("JSdotNet/Devbook", "desk");
         _desk.Configurations.Open(Repository, "desk");
         await RaiseAsync(_desk, AutonomyLevel.Factory);
+        _time.Advance(TimeSpan.FromMinutes(1));
+        _desk.Autonomy.SaveSettings(OtherRepository, new AutonomyLimits(DailyBudget: "1M tokens"), new AutonomySwitches(), new AutonomyReviewer(), false, [], "desk");
         _time.Advance(TimeSpan.FromMinutes(1));
         _desk.Configurations.Save(Repository, FactoryContractResources.DefaultLanes.Replace("\"budget\": 2", "\"budget\": 3", StringComparison.Ordinal), "desk");
 
         var pushed = _desk.Replication.ListChangedSince(DateTimeOffset.MinValue);
 
-        Assert.Equal(
-            [FactoryConfigurationIds.ConfigurationKind, FactoryConfigurationIds.AutonomyKind, FactoryConfigurationIds.ConfigurationKind],
-            pushed.Select(change => change.Configuration.Kind).ToArray());
+        Assert.Equal([Repository, OtherRepository], pushed.Select(change => change.Configuration.RepositoryAlias).ToArray());
+        Assert.All(pushed, change => Assert.Equal(FactoryConfigurationIds.AutonomyKind, change.Configuration.Kind));
         Assert.True(pushed.Zip(pushed.Skip(1)).All(pair => pair.First.UpdatedAt <= pair.Second.UpdatedAt));
     }
 
@@ -342,11 +344,10 @@ public sealed class FactoryAutonomyReplicationTests : IDisposable
         {
             Name = name;
             _temp = new TemporaryDirectory($"factory-autonomy-replication-{name}");
-            var configurations = new FactoryConfigurationStore(_temp.Path);
             var autonomy = new FactoryAutonomyStore(_temp.Path);
-            Configurations = new FactoryConfigurations(configurations, time);
+            Configurations = new FactoryConfigurations(new FactoryConfigurationStore(_temp.Path), time);
             Autonomy = new FactoryAutonomy(autonomy, new MetFacts(), new ConfirmingConsent(), time);
-            Replication = new FactoryConfigurationReplication(configurations, autonomy, time);
+            Replication = new FactoryConfigurationReplication(autonomy, time);
         }
 
         public string Name { get; }

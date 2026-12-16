@@ -90,6 +90,26 @@ public class FactoryConfigurationDocumentTests
         Assert.Equal(Record, Assert.Single(back.Change.Configuration.Versions).Configuration);
     }
 
+    /// <summary>A configuration document stored before a repository's lanes moved to its
+    /// <c>.devbook/factory.json</c> stays in the container, and the write path still reads it,
+    /// but a pull never hands it out; the autonomy record still travels.</summary>
+    [Fact]
+    public void A_pull_hands_out_the_autonomy_record_and_never_a_configuration()
+    {
+        var configuration = FactoryConfigurationDocumentFactory.From(Scope, Change());
+        var autonomy = FactoryConfigurationDocumentFactory.From(Scope, Change() with
+        {
+            Configuration = new FactoryConfigurationPayload(
+                "JSdotNet/Backlog",
+                FactoryRecordKinds.Autonomy,
+                [new FactoryConfigurationVersionPayload(1, """{"level":"assisted"}""", "DEV-TOWER", Noon)]),
+        });
+
+        Assert.Null(FactoryConfigurationDocumentFactory.ToPulled(configuration));
+        Assert.NotNull(FactoryConfigurationDocumentFactory.ToRecord(configuration));
+        Assert.Equal(FactoryRecordKinds.Autonomy, FactoryConfigurationDocumentFactory.ToPulled(autonomy)?.Change.Configuration.Kind);
+    }
+
     /// <summary>No tombstones and no TTL (local ADR 0081 §1): a factory record is never
     /// deleted, so nothing here may expire.</summary>
     [Fact]

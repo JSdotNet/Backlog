@@ -11,10 +11,11 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Sync.Api.UnitTests;
 
 /// <summary>
-/// Factory configuration replication over HTTP (local ADR 0081 §1): a configuration one
+/// Factory record replication over HTTP (local ADR 0081 §1, as amended): an autonomy record one
 /// desktop saves, another desktop of the same owner takes out — the cases
 /// <see cref="DevbookSubjectSyncEndpointTests"/> pins, over the factory container, with the
-/// real cursor codec.
+/// real cursor codec. A repository's lanes live in its <c>.devbook/factory.json</c> now, so a
+/// record of the retired configuration kind is refused on a push and never pulled.
 /// </summary>
 public class FactoryConfigurationSyncEndpointTests : IDisposable
 {
@@ -32,52 +33,48 @@ public class FactoryConfigurationSyncEndpointTests : IDisposable
         GC.SuppressFinalize(this);
     }
 
+    /// <summary>The autonomy record is stored and returned as sent, one version whose text is
+    /// the record as JSON, and a later one replaces it whole.</summary>
     [Fact]
-    public async Task Two_paired_devices_share_a_repositorys_configuration_with_its_versions()
+    public async Task Two_paired_devices_share_a_repositorys_autonomy_record()
     {
         var (desktop, laptop) = await PairedDevices();
         var id = Guid.CreateVersion7();
-        var saved = Record(id, Saved, versions: 2);
-        var reverted = saved.Configuration.Versions[0] with { Version = 3, RevertedFrom = 1 };
-        var sent = saved with { Configuration = saved.Configuration with { Versions = [.. saved.Configuration.Versions, reverted] } };
 
-        var pushed = await desktop.PushConfigurations([sent]);
+        var pushed = await desktop.PushConfigurations([Record(id, Saved, "assisted")]);
+        var lowered = await laptop.PushConfigurations([Record(id, Saved.AddMinutes(5), "manual")]);
 
         Assert.Equal(HttpStatusCode.OK, pushed.StatusCode);
         Assert.Equal(1, (await pushed.Content.ReadFromJsonAsync<PushFactoryConfigurationsResponse>(Cancellation))!.Accepted);
+        Assert.Equal(1, (await lowered.Content.ReadFromJsonAsync<PushFactoryConfigurationsResponse>(Cancellation))!.Accepted);
 
-        var pulled = await laptop.PullConfigurations();
+        var pulled = await desktop.PullConfigurations();
 
         var arrived = Assert.Single(pulled.Configurations);
         Assert.Equal(id, arrived.Change.Id);
         Assert.Equal(Repository, arrived.Change.Configuration.RepositoryAlias);
-        Assert.Equal(FactoryConfigurationRecordLimits.ConfigurationKind, arrived.Change.Configuration.Kind);
-        Assert.Equal(sent.Configuration.Versions, arrived.Change.Configuration.Versions);
-        Assert.Equal(1, arrived.Change.Configuration.Versions[2].RevertedFrom);
+        Assert.Equal(FactoryRecordKinds.Autonomy, arrived.Change.Configuration.Kind);
+        Assert.Equal("""{"level":"manual"}""", Assert.Single(arrived.Change.Configuration.Versions).Configuration);
+        Assert.Equal(Saved.AddMinutes(5), arrived.Change.UpdatedAt);
         Assert.False(pulled.HasMore);
         Assert.False(string.IsNullOrWhiteSpace(pulled.Since));
     }
 
-    /// <summary>The autonomy record shares the container under its own id, as one version whose
-    /// text is the record as JSON; the service stores and returns it as sent, and a later one
-    /// replaces it whole (local ADR 0081 §1).</summary>
+    /// <summary>A desktop that predates the move still pushes its lanes beside its autonomy
+    /// record: the batch is not refused whole, the lanes are dropped uncounted, and the other
+    /// device pulls the autonomy record alone.</summary>
     [Fact]
-    public async Task Two_paired_devices_share_a_repositorys_autonomy_record_beside_its_configuration()
+    public async Task A_configuration_is_refused_uncounted_and_the_autonomy_record_beside_it_travels()
     {
         var (desktop, laptop) = await PairedDevices();
-        var configuration = Record(Guid.CreateVersion7(), Saved, versions: 1);
-        var autonomyId = Guid.CreateVersion7();
+        var autonomy = Guid.CreateVersion7();
 
-        await desktop.PushConfigurations([configuration, Autonomy(autonomyId, Saved, "assisted")]);
-        var lowered = await laptop.PushConfigurations([Autonomy(autonomyId, Saved.AddMinutes(5), "manual")]);
+        var pushed = await desktop.PushConfigurations([Configuration(Guid.CreateVersion7(), Saved, versions: 2), Record(autonomy, Saved, "assisted")]);
 
-        Assert.Equal(1, (await lowered.Content.ReadFromJsonAsync<PushFactoryConfigurationsResponse>(Cancellation))!.Accepted);
-        var pulled = (await desktop.PullConfigurations()).Configurations;
-        Assert.Equal(2, pulled.Count);
-        var autonomy = Assert.Single(pulled, record => record.Change.Configuration.Kind == FactoryConfigurationRecordLimits.AutonomyKind);
-        Assert.Equal(autonomyId, autonomy.Change.Id);
-        Assert.Equal("""{"level":"manual"}""", Assert.Single(autonomy.Change.Configuration.Versions).Configuration);
-        Assert.Equal(Saved.AddMinutes(5), autonomy.Change.UpdatedAt);
+        Assert.Equal(HttpStatusCode.OK, pushed.StatusCode);
+        Assert.Equal(1, (await pushed.Content.ReadFromJsonAsync<PushFactoryConfigurationsResponse>(Cancellation))!.Accepted);
+        var arrived = Assert.Single((await laptop.PullConfigurations()).Configurations);
+        Assert.Equal(autonomy, arrived.Change.Id);
     }
 
     [Fact]
@@ -86,31 +83,31 @@ public class FactoryConfigurationSyncEndpointTests : IDisposable
         var mine = await _service.CreateClient().RegisteredDevice("Mine");
         var theirs = await _service.CreateClient().RegisteredDevice("Theirs");
 
-        await mine.PushConfigurations([Record(Guid.CreateVersion7(), Saved, versions: 1)]);
+        await mine.PushConfigurations([Record(Guid.CreateVersion7(), Saved, "assisted")]);
 
         Assert.Empty((await theirs.PullConfigurations()).Configurations);
         Assert.Single((await mine.PullConfigurations()).Configurations);
     }
 
-    /// <summary>The laptop pulled version 1, the desktop saved version 2, and the laptop's
-    /// echo of what it pulled arrives last. The replica answers the honest count and keeps
-    /// version 2.</summary>
+    /// <summary>The laptop pulled the record, the desktop lowered it since, and the laptop's
+    /// echo of what it pulled arrives last. The replica answers the honest count and keeps the
+    /// lower.</summary>
     [Fact]
     public async Task A_stale_record_pushed_after_a_later_one_is_refused_and_the_later_one_travels()
     {
         var (desktop, laptop) = await PairedDevices();
         var id = Guid.CreateVersion7();
 
-        await desktop.PushConfigurations([Record(id, Saved, versions: 1)]);
+        await desktop.PushConfigurations([Record(id, Saved, "dark")]);
         var laptopCursor = (await laptop.PullConfigurations()).Since;
 
-        await desktop.PushConfigurations([Record(id, Saved.AddDays(1), versions: 2)]);
+        await desktop.PushConfigurations([Record(id, Saved.AddDays(1), "manual")]);
 
-        var echoed = await laptop.PushConfigurations([Record(id, Saved, versions: 1)]);
+        var echoed = await laptop.PushConfigurations([Record(id, Saved, "dark")]);
         Assert.Equal(0, (await echoed.Content.ReadFromJsonAsync<PushFactoryConfigurationsResponse>(Cancellation))!.Accepted);
 
         var arrived = Assert.Single((await laptop.PullConfigurations(laptopCursor)).Configurations);
-        Assert.Equal(2, arrived.Change.Configuration.Versions.Count);
+        Assert.Equal("""{"level":"manual"}""", Assert.Single(arrived.Change.Configuration.Versions).Configuration);
     }
 
     /// <summary>Two desktops that saved in one tick: nothing orders them, so the second is
@@ -121,8 +118,8 @@ public class FactoryConfigurationSyncEndpointTests : IDisposable
         var (desktop, laptop) = await PairedDevices();
         var id = Guid.CreateVersion7();
 
-        await desktop.PushConfigurations([Record(id, Saved, versions: 1)]);
-        var tied = await laptop.PushConfigurations([Record(id, Saved, versions: 2, by: "DEV-LAPTOP")]);
+        await desktop.PushConfigurations([Record(id, Saved, "assisted")]);
+        var tied = await laptop.PushConfigurations([Record(id, Saved, "manual", by: "DEV-LAPTOP")]);
 
         Assert.Equal(HttpStatusCode.OK, tied.StatusCode);
         Assert.Equal(0, (await tied.Content.ReadFromJsonAsync<PushFactoryConfigurationsResponse>(Cancellation))!.Accepted);
@@ -137,7 +134,7 @@ public class FactoryConfigurationSyncEndpointTests : IDisposable
 
         var response = await device.PushConfigurations(
             [.. Enumerable.Range(0, SyncRequestLimits.MaximumPushFactoryConfigurations + 1)
-                .Select(_ => Record(Guid.CreateVersion7(), Saved, versions: 1))]);
+                .Select(_ => Record(Guid.CreateVersion7(), Saved, "assisted"))]);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(SyncErrorCodes.FactoryConfigurationBatchTooLarge, (await response.Content.ReadFromJsonAsync<ProblemBody>(Cancellation))?.Code);
@@ -148,11 +145,11 @@ public class FactoryConfigurationSyncEndpointTests : IDisposable
     public async Task A_record_the_rule_refuses_takes_its_whole_batch_with_it()
     {
         var device = await _service.CreateClient().RegisteredDevice("Study desktop");
-        var unknownKind = Record(Guid.CreateVersion7(), Saved, versions: 1);
+        var unknownKind = Record(Guid.CreateVersion7(), Saved, "assisted");
 
         var response = await device.PushConfigurations(
         [
-            Record(Guid.CreateVersion7(), Saved, versions: 1),
+            Record(Guid.CreateVersion7(), Saved, "assisted"),
             unknownKind with { Configuration = unknownKind.Configuration with { Kind = "lanes" } },
         ]);
 
@@ -169,7 +166,7 @@ public class FactoryConfigurationSyncEndpointTests : IDisposable
         for (var batch = 0; batch < 3; batch++)
         {
             await device.PushConfigurations(
-                [.. Enumerable.Range(0, SyncRequestLimits.MaximumPushFactoryConfigurations).Select(_ => Record(Guid.CreateVersion7(), Saved, versions: 1))]);
+                [.. Enumerable.Range(0, SyncRequestLimits.MaximumPushFactoryConfigurations).Select(_ => Record(Guid.CreateVersion7(), Saved, "assisted"))]);
         }
 
         var first = await device.PullConfigurations(maxItems: 1_000);
@@ -218,18 +215,18 @@ public class FactoryConfigurationSyncEndpointTests : IDisposable
         Assert.True(fullBatch < limit.MaxRequestBodySize, $"A full batch is {fullBatch} bytes; the limit is {limit.MaxRequestBodySize}.");
     }
 
-    private static FactoryConfigurationChange Record(Guid id, DateTimeOffset at, int versions, string by = "DEV-TOWER") =>
+    private static FactoryConfigurationChange Configuration(Guid id, DateTimeOffset at, int versions, string by = "DEV-TOWER") =>
         new(id, at, new FactoryConfigurationPayload(
             Repository,
-            FactoryConfigurationRecordLimits.ConfigurationKind,
+            FactoryRecordKinds.Configuration,
             [.. Enumerable.Range(1, versions).Select(number => new FactoryConfigurationVersionPayload(
                 number, $$"""{"lanes":[{"name":"build","agents":{{number}}}]}""", by, at.AddMinutes(-versions + number)))]));
 
-    private static FactoryConfigurationChange Autonomy(Guid id, DateTimeOffset at, string level) =>
+    private static FactoryConfigurationChange Record(Guid id, DateTimeOffset at, string level, string by = "DEV-TOWER") =>
         new(id, at, new FactoryConfigurationPayload(
             Repository,
-            FactoryConfigurationRecordLimits.AutonomyKind,
-            [new FactoryConfigurationVersionPayload(1, $$"""{"level":"{{level}}"}""", "DEV-TOWER", at)]));
+            FactoryRecordKinds.Autonomy,
+            [new FactoryConfigurationVersionPayload(1, $$"""{"level":"{{level}}"}""", by, at)]));
 
     private async Task<(HttpClient Desktop, HttpClient Laptop)> PairedDevices()
     {

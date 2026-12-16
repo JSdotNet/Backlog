@@ -6,9 +6,9 @@ namespace Backlog.Modules.Sync.UnitTests;
 
 /// <summary>
 /// A push may never move a repository's factory record backwards, and an echo is not news
-/// (local ADR 0081 §1): one desktop saves version 2 of the lanes, the other wakes up holding
-/// the version 1 it pulled the day before and pushes that. The replica keeps the later
-/// record, whole, whichever arrives last.
+/// (local ADR 0081 §1): one desktop changes its autonomy record, the other wakes up holding the
+/// copy it pulled the day before and pushes that. The replica keeps the later record, whole,
+/// whichever arrives last. A record of the retired configuration kind is never handed out.
 /// </summary>
 public class InMemoryFactoryConfigurationReplicaTests
 {
@@ -26,14 +26,14 @@ public class InMemoryFactoryConfigurationReplicaTests
         var replica = new InMemoryFactoryConfigurationReplica();
         var id = Guid.CreateVersion7();
 
-        await replica.Upsert(Desktop, [Record(id, First, versions: 1)], Cancellation);
-        await replica.Upsert(Desktop, [Record(id, Second, versions: 2)], Cancellation);
+        await replica.Upsert(Desktop, [Record(id, First, level: "assisted")], Cancellation);
+        await replica.Upsert(Desktop, [Record(id, Second, level: "dark")], Cancellation);
 
-        var accepted = await replica.Upsert(Laptop, [Record(id, First, versions: 1)], Cancellation);
+        var accepted = await replica.Upsert(Laptop, [Record(id, First, level: "assisted")], Cancellation);
 
         Assert.Equal(0, accepted);
         var stored = await Stored(replica, id);
-        Assert.Equal(2, stored.Change.Configuration.Versions.Count);
+        Assert.Equal(Text("dark"), Assert.Single(stored.Change.Configuration.Versions).Configuration);
         Assert.Equal(Desktop.DeviceId.Value, stored.DeviceId);
     }
 
@@ -43,15 +43,15 @@ public class InMemoryFactoryConfigurationReplicaTests
         var replica = new InMemoryFactoryConfigurationReplica();
         var id = Guid.CreateVersion7();
 
-        await replica.Upsert(Desktop, [Record(id, Second, versions: 1)], Cancellation);
+        await replica.Upsert(Desktop, [Record(id, Second, level: "assisted")], Cancellation);
         var caughtUp = (await replica.ReadChanges(Mine, cursor: null, maxItems: 10, Cancellation)).Cursor;
 
         // Two devices that saved in one tick: nothing can order them, so the first stands.
-        var accepted = await replica.Upsert(Laptop, [Record(id, Second, versions: 2, by: "DEV-LAPTOP")], Cancellation);
+        var accepted = await replica.Upsert(Laptop, [Record(id, Second, level: "manual", by: "DEV-LAPTOP")], Cancellation);
 
         Assert.Equal(0, accepted);
         Assert.Empty((await replica.ReadChanges(Mine, caughtUp, maxItems: 10, Cancellation)).Changes);
-        Assert.Single((await Stored(replica, id)).Change.Configuration.Versions);
+        Assert.Equal("DEV-TOWER", Assert.Single((await Stored(replica, id)).Change.Configuration.Versions).By);
     }
 
     [Fact]
@@ -60,8 +60,8 @@ public class InMemoryFactoryConfigurationReplicaTests
         var replica = new InMemoryFactoryConfigurationReplica();
         var id = Guid.CreateVersion7();
 
-        await replica.Upsert(Desktop, [Record(id, First, versions: 3)], Cancellation);
-        var accepted = await replica.Upsert(Laptop, [Record(id, Second, versions: 1, by: "DEV-LAPTOP")], Cancellation);
+        await replica.Upsert(Desktop, [Record(id, First, level: "dark")], Cancellation);
+        var accepted = await replica.Upsert(Laptop, [Record(id, Second, level: "manual", by: "DEV-LAPTOP")], Cancellation);
 
         Assert.Equal(1, accepted);
         var stored = await Stored(replica, id);
@@ -77,9 +77,9 @@ public class InMemoryFactoryConfigurationReplicaTests
         var stale = Guid.CreateVersion7();
         var fresh = Guid.CreateVersion7();
 
-        await replica.Upsert(Desktop, [Record(stale, Second, versions: 1)], Cancellation);
+        await replica.Upsert(Desktop, [Record(stale, Second)], Cancellation);
 
-        var accepted = await replica.Upsert(Laptop, [Record(stale, First, versions: 1), Record(fresh, First, versions: 1)], Cancellation);
+        var accepted = await replica.Upsert(Laptop, [Record(stale, First), Record(fresh, First)], Cancellation);
 
         Assert.Equal(1, accepted);
     }
@@ -90,7 +90,7 @@ public class InMemoryFactoryConfigurationReplicaTests
         var replica = new InMemoryFactoryConfigurationReplica();
         var somebodyElse = new OwnerId(Guid.Parse("99999999-9999-9999-9999-999999999999"));
 
-        await replica.Upsert(Desktop, [Record(Guid.CreateVersion7(), Second, versions: 1)], Cancellation);
+        await replica.Upsert(Desktop, [Record(Guid.CreateVersion7(), Second)], Cancellation);
 
         Assert.Empty((await replica.ReadChanges(somebodyElse, cursor: null, maxItems: 10, Cancellation)).Changes);
     }
@@ -100,7 +100,7 @@ public class InMemoryFactoryConfigurationReplicaTests
     {
         var replica = new InMemoryFactoryConfigurationReplica();
 
-        await replica.Upsert(Desktop, [Record(Guid.CreateVersion7(), First, 1), Record(Guid.CreateVersion7(), First, 1), Record(Guid.CreateVersion7(), First, 1)], Cancellation);
+        await replica.Upsert(Desktop, [Record(Guid.CreateVersion7(), First), Record(Guid.CreateVersion7(), First), Record(Guid.CreateVersion7(), First)], Cancellation);
 
         var first = await replica.ReadChanges(Mine, cursor: null, maxItems: 2, Cancellation);
         var rest = await replica.ReadChanges(Mine, first.Cursor, maxItems: 2, Cancellation);
@@ -121,7 +121,26 @@ public class InMemoryFactoryConfigurationReplicaTests
 
         Assert.Equal(
             expected,
-            FactoryConfigurationChangePrecedence.Supersedes(Record(id, Second.AddMinutes(minutesApart), versions: 1), Record(id, Second, versions: 5)));
+            FactoryConfigurationChangePrecedence.Supersedes(Record(id, Second.AddMinutes(minutesApart), level: "manual"), Record(id, Second, level: "dark")));
+    }
+
+    /// <summary>A repository's lanes no longer replicate: a configuration document written
+    /// before they moved to <c>.devbook/factory.json</c> stays, but no read hands it out, and
+    /// the autonomy record beside it still travels.</summary>
+    [Fact]
+    public async Task A_configuration_record_is_never_handed_out_and_the_autonomy_record_still_is()
+    {
+        var replica = new InMemoryFactoryConfigurationReplica();
+        var autonomy = Guid.CreateVersion7();
+
+        await replica.Upsert(Desktop, [Configuration(Guid.CreateVersion7(), First), Record(autonomy, Second)], Cancellation);
+
+        var page = await replica.ReadChanges(Mine, cursor: null, maxItems: 10, Cancellation);
+
+        var record = Assert.Single(page.Changes);
+        Assert.Equal(autonomy, record.Change.Id);
+        Assert.Equal(FactoryRecordKinds.Autonomy, record.Change.Configuration.Kind);
+        Assert.False(page.HasMore);
     }
 
     private static async Task<FactoryConfigurationChangeRecord> Stored(InMemoryFactoryConfigurationReplica replica, Guid id)
@@ -131,9 +150,17 @@ public class InMemoryFactoryConfigurationReplicaTests
         return Assert.Single(page.Changes, record => record.Change.Id == id);
     }
 
-    private static FactoryConfigurationChange Record(Guid id, DateTimeOffset updatedAt, int versions, string by = "DEV-TOWER") =>
+    private static string Text(string level) => $$"""{"level":"{{level}}"}""";
+
+    private static FactoryConfigurationChange Record(Guid id, DateTimeOffset updatedAt, string level = "assisted", string by = "DEV-TOWER") =>
         new(id, updatedAt, new FactoryConfigurationPayload(
             "JSdotNet/Backlog",
-            FactoryConfigurationRecordLimits.ConfigurationKind,
-            [.. Enumerable.Range(1, versions).Select(number => new FactoryConfigurationVersionPayload(number, $$"""{"lanes":[{"name":"v{{number}}"}]}""", by, updatedAt))]));
+            FactoryRecordKinds.Autonomy,
+            [new FactoryConfigurationVersionPayload(1, Text(level), by, updatedAt)]));
+
+    private static FactoryConfigurationChange Configuration(Guid id, DateTimeOffset updatedAt) =>
+        new(id, updatedAt, new FactoryConfigurationPayload(
+            "JSdotNet/Backlog",
+            FactoryRecordKinds.Configuration,
+            [new FactoryConfigurationVersionPayload(1, """{"lanes":[{"name":"v1"}]}""", "DEV-TOWER", updatedAt)]));
 }
