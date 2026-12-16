@@ -532,7 +532,7 @@ internal sealed class ClaudeSessionReader
 
     /// <summary>
     /// What a transcript says about itself: the folder and branch from the first lines
-    /// that state them, and how many turns the person took in it. Empty strings and a
+    /// that state them, and how many human turns the person took in it. Empty strings and a
     /// null count where it states none — a transcript holding only queued prompts is a
     /// real thing and not an error.
     /// <para>
@@ -550,7 +550,7 @@ internal sealed class ClaudeSessionReader
     /// transcripts and about 64 MB of them — a whole pane read went from 44-52 ms warm
     /// and 170 ms cold to 215-379 ms across a dozen runs. Roughly 200 ms added, on pane
     /// open and on every Refresh, for a column that could not otherwise exist. It stays
-    /// that size because of the pre-filter in the turn test and because the file is
+    /// that size because of the substring pre-filter in the human-turn test and because the file is
     /// streamed a line at a time; parsing every line, or reading 64 MB into strings to
     /// count part of it, is the version of this that is too slow to ship.
     /// </para>

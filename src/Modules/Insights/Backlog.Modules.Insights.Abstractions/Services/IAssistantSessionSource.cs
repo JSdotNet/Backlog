@@ -54,7 +54,7 @@ public sealed record AssistantSession(
     public string Id { get; init; } = string.Empty;
 
     /// <summary>
-    /// How many prompts the person sent in this session, where the source could count
+    /// How many human turns the person took in this session, where the source could count
     /// them, and null where it could not.
     /// <para>
     /// Null and never 0 standing in for absent. Only one of the two assistants leaves a

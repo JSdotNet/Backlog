@@ -487,10 +487,20 @@ public sealed class TranscriptFactsMemoryTests : IDisposable
         session.ModelUsage is null ? "null" : string.Join(", ", session.ModelUsage));
 
     private static string Header(string folder = "Backlog", string branch = "main") =>
-        $$"""{"type":"user","cwd":"D:\\Repos\\{{folder}}","gitBranch":"{{branch}}","message":{"role":"user","content":"the first prompt""" + "\"}}";
+        $$"""{"type":"user","cwd":"D:\\Repos\\{{folder}}","gitBranch":"{{branch}}","origin":{"kind":"human"},"timestamp":"{{NextInstant()}}","message":{"role":"user","content":"the first prompt""" + "\"}}";
 
+    /// <summary>A prompt the person made: a human turn, at an instant of its own.</summary>
     private static string Prompt(string text) =>
-        $$"""{"type":"user","isSidechain":false,"message":{"role":"user","content":"{{text}}""" + "\"}}";
+        $$"""{"type":"user","isSidechain":false,"origin":{"kind":"human"},"timestamp":"{{NextInstant()}}","message":{"role":"user","content":"{{text}}""" + "\"}}";
+
+    private static long _instants;
+
+    /// <summary>A distinct instant per turn, since human turns are counted by their
+    /// instants.</summary>
+    private static string NextInstant() =>
+        new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
+            .AddSeconds(Interlocked.Increment(ref _instants))
+            .ToString("O", System.Globalization.CultureInfo.InvariantCulture);
 
     private static string Usage(string id, long input, long output) =>
         $$"""{"type":"assistant","message":{"id":"{{id}}","model":"claude-opus-4","role":"assistant","usage":{"input_tokens":{{input}},"output_tokens":{{output}},"cache_creation_input_tokens":0,"cache_read_input_tokens":0""" + "}}}";

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Backlog.Infrastructure.Claude.Transcripts;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Sessions.Adapters.UnitTests;
@@ -733,44 +734,78 @@ public sealed class AgentSessionSourceTests : IDisposable
     }
 
     /// <summary>
-    /// The turn count is how many prompts the person sent, and this fixture is built
+    /// The turn count is how many human turns the person took
+    /// (<c>.devbook/domain/sessions/domain.md#human-turn</c>), and this fixture is built
     /// so that every cheaper way of arriving at a number gets a different one.
     /// <para>
-    /// Counting the substring <c>"type":"user"</c> over the file is the first cheaper
-    /// way, and the assistant line here quotes a transcript line back inside its own
-    /// text so that count over-reads. Parsing every line and counting a root
-    /// <c>type</c> of <c>user</c> is the second, and the tool-result lines defeat it:
-    /// Claude files a tool's output as a user-role message, and on this machine's real
-    /// transcripts those outnumber the person's prompts by more than thirty to one. A
-    /// skill body injected as <c>isMeta</c> and a subagent's task prompt marked
-    /// <c>isSidechain</c> are user-role too, and neither was typed by anyone.
+    /// A substring count over-reads on the assistant line quoting a transcript back.
+    /// Counting root user lines over-reads on the tool results, the injected skill body
+    /// and the subagent's task prompt. Counting prompts — <c>promptSource</c> present —
+    /// over-reads on the one automation sent and the task notification, and under-reads
+    /// on the answer to the agent's question, which carries no prompt source. A question
+    /// the tool refused before it reached the person is not answered, and a scheduled
+    /// run's opening prompt is not the person's though the app marks it <c>human</c>.
     /// </para>
     /// <para>
-    /// What survives all of that is what <see cref="AgentSession.TurnCount"/> defines:
-    /// an exchange the person initiated. Two of them here — the typed prompt, and the
-    /// one with a pasted image beside its text.
+    /// What survives is three: the typed prompt, the one with a pasted image beside its
+    /// text, and the answer. The count is the same classification the activity record
+    /// lifts its human turns with, so the two are asserted equal.
     /// </para>
     /// </summary>
     [Fact]
-    public async Task A_transcript_counts_the_prompts_the_person_sent_and_nothing_else()
+    public async Task A_transcript_counts_its_human_turns_and_nothing_else()
     {
-        GivenClaudeTranscriptOf(
-            "D--Repos-Backlog",
-            "counted",
-            Noon.AddHours(-1),
+        string[] lines =
+        [
             """{"type":"queue-operation","operation":"enqueue","content":"a queued prompt"}""",
-            """{"parentUuid":null,"isSidechain":false,"type":"user","cwd":"D:\\Repos\\Backlog","gitBranch":"main","message":{"role":"user","content":"the first prompt"},"uuid":"1"}""",
-            """{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"a transcript line looks like {\"type\":\"user\",\"message\":{}} and that is why"}]}}""",
-            """{"type":"user","isSidechain":false,"toolUseResult":{"files":2},"message":{"role":"user","content":[{"tool_use_id":"toolu_01","type":"tool_result","content":"src/one.cs"}]}}""",
-            """{"type":"user","isSidechain":false,"toolUseResult":{"files":9},"message":{"role":"user","content":[{"tool_use_id":"toolu_02","type":"tool_result","content":"src/two.cs"}]}}""",
-            """{"type":"attachment","attachment":{"type":"user","content":"an attached file, filed under a line that is not a turn"}}""",
-            """{"type":"user","isMeta":true,"isSidechain":false,"message":{"role":"user","content":[{"type":"text","text":"Base directory for this skill: C:\\Users\\x"}]}}""",
-            """{"type":"user","isSidechain":false,"message":{"role":"user","content":[{"type":"image","source":{"type":"base64","media_type":"image/png","data":"iVBOR"}},{"type":"text","text":"the second prompt"}]}}""",
-            """{"type":"user","isSidechain":true,"message":{"role":"user","content":"a subagent's own task prompt, written by an agent"}}""");
+            """{"parentUuid":null,"isSidechain":false,"type":"user","cwd":"D:\\Repos\\Backlog","gitBranch":"main","promptSource":"sdk","origin":{"kind":"human"},"timestamp":"2026-03-02T09:00:00Z","message":{"role":"user","content":"the first prompt"},"uuid":"1"}""",
+            """{"type":"assistant","timestamp":"2026-03-02T09:00:05Z","message":{"role":"assistant","content":[{"type":"text","text":"a transcript line looks like {\"type\":\"user\",\"message\":{}} and that is why"}]}}""",
+            """{"type":"user","isSidechain":false,"timestamp":"2026-03-02T09:00:10Z","toolUseResult":{"files":2},"message":{"role":"user","content":[{"tool_use_id":"toolu_01","type":"tool_result","content":"src/one.cs"}]}}""",
+            """{"type":"user","isSidechain":false,"promptSource":"sdk","timestamp":"2026-03-02T09:01:00Z","message":{"role":"user","content":"a prompt automation sent"}}""",
+            """{"type":"user","isSidechain":false,"promptSource":"system","origin":{"kind":"task-notification"},"timestamp":"2026-03-02T09:02:00Z","message":{"role":"user","content":"<task-notification>a background task finished</task-notification>"}}""",
+            """{"type":"assistant","timestamp":"2026-03-02T09:03:00Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_ask","name":"AskUserQuestion","input":{}}]}}""",
+            """{"type":"user","isSidechain":false,"timestamp":"2026-03-02T09:05:00Z","message":{"role":"user","content":[{"tool_use_id":"toolu_ask","type":"tool_result","content":"the person's answer"}]}}""",
+            """{"type":"assistant","timestamp":"2026-03-02T09:06:00Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_refused","name":"AskUserQuestion","input":{}}]}}""",
+            """{"type":"user","isSidechain":false,"timestamp":"2026-03-02T09:06:00Z","message":{"role":"user","content":[{"tool_use_id":"toolu_refused","type":"tool_result","content":"<tool_use_error>no person to ask</tool_use_error>"}]}}""",
+            """{"type":"attachment","timestamp":"2026-03-02T09:07:00Z","attachment":{"type":"user","content":"an attached file, filed under a line that is not a turn"}}""",
+            """{"type":"user","isMeta":true,"isSidechain":false,"timestamp":"2026-03-02T09:08:00Z","message":{"role":"user","content":[{"type":"text","text":"Base directory for this skill: C:\\Users\\x"}]}}""",
+            """{"type":"user","isSidechain":false,"promptSource":"sdk","origin":{"kind":"human"},"timestamp":"2026-03-02T09:10:00Z","message":{"role":"user","content":[{"type":"image","source":{"type":"base64","media_type":"image/png","data":"iVBOR"}},{"type":"text","text":"the second prompt"}]}}""",
+            """{"type":"user","isSidechain":true,"timestamp":"2026-03-02T09:11:00Z","message":{"role":"user","content":"a subagent's own task prompt, written by an agent"}}""",
+            """{"type":"user","isSidechain":false,"promptSource":"sdk","origin":{"kind":"human"},"timestamp":"2026-03-02T09:12:00Z","message":{"role":"user","content":"<scheduled-task name=\"nightly\">run the sweep</scheduled-task>"}}"""
+        ];
+
+        GivenClaudeTranscriptOf("D--Repos-Backlog", "counted", Noon.AddHours(-1), lines);
 
         var session = Assert.Single((await ReadAsync()).Sessions);
 
-        Assert.Equal(2, session.TurnCount);
+        var events = new ClaudeTranscriptEvents();
+        foreach (var line in lines) events.Observe(line);
+        var humanTurns = events.Events.Where(turn => turn.IsHumanTurn).Select(turn => turn.At).Distinct().Count();
+
+        Assert.Equal(3, humanTurns);
+        Assert.Equal(humanTurns, session.TurnCount);
+    }
+
+    /// <summary>
+    /// A transcript that records prompts but none the person made — automation's, and a
+    /// build that wrote no <c>origin</c> to say who made a turn. No human turn is recorded,
+    /// so the count is absent like the activity record's human turns, never a 0 the
+    /// transcript did not state.
+    /// </summary>
+    [Fact]
+    public async Task A_transcript_that_records_no_human_turn_has_no_turn_count()
+    {
+        GivenClaudeTranscriptOf(
+            "D--Repos-Backlog",
+            "automated",
+            Noon.AddHours(-2),
+            """{"type":"user","cwd":"D:\\Repos\\Backlog","gitBranch":"main","promptSource":"sdk","timestamp":"2026-03-02T09:00:00Z","message":{"role":"user","content":"a headless probe"}}""",
+            """{"type":"assistant","timestamp":"2026-03-02T09:00:05Z","message":{"role":"assistant","content":[{"type":"text","text":"done"}]}}""",
+            """{"type":"user","promptSource":"system","origin":{"kind":"task-notification"},"timestamp":"2026-03-02T09:01:00Z","message":{"role":"user","content":"<task-notification>done</task-notification>"}}""");
+
+        var session = Assert.Single((await ReadAsync()).Sessions);
+
+        Assert.Null(session.TurnCount);
     }
 
     /// <summary>
@@ -846,7 +881,7 @@ public sealed class AgentSessionSourceTests : IDisposable
             "D--Repos-Backlog",
             "readable",
             Noon.AddHours(-2),
-            """{"type":"user","cwd":"D:\\Repos\\Backlog","gitBranch":"main","message":{"role":"user","content":"a prompt"}}""");
+            """{"type":"user","cwd":"D:\\Repos\\Backlog","gitBranch":"main","origin":{"kind":"human"},"timestamp":"2026-03-02T09:00:00Z","message":{"role":"user","content":"a prompt"}}""");
 
         await using var _ = new FileStream(
             Path.Combine(ClaudeHome, "projects", "D--Repos-Backlog", "locked.jsonl"),
@@ -953,9 +988,9 @@ public sealed class AgentSessionSourceTests : IDisposable
             "D--Repos-Backlog",
             "shared",
             Noon.AddMinutes(-3),
-            """{"type":"user","cwd":"D:\\Repos\\Backlog","gitBranch":"main","message":{"role":"user","content":"the first prompt"}}""",
-            """{"type":"user","message":{"role":"user","content":[{"tool_use_id":"toolu_01","type":"tool_result","content":"a file"}]}}""",
-            """{"type":"user","message":{"role":"user","content":"the second prompt"}}""");
+            """{"type":"user","cwd":"D:\\Repos\\Backlog","gitBranch":"main","origin":{"kind":"human"},"timestamp":"2026-03-02T09:00:00Z","message":{"role":"user","content":"the first prompt"}}""",
+            """{"type":"user","timestamp":"2026-03-02T09:00:10Z","message":{"role":"user","content":[{"tool_use_id":"toolu_01","type":"tool_result","content":"a file"}]}}""",
+            """{"type":"user","origin":{"kind":"human"},"timestamp":"2026-03-02T09:05:00Z","message":{"role":"user","content":"the second prompt"}}""");
 
         var catalog = await ReadAsync();
         var session = Assert.Single(catalog.Sessions);
@@ -1401,8 +1436,8 @@ public sealed class AgentSessionSourceTests : IDisposable
             "D--Repos-Backlog",
             "grown",
             Noon.AddHours(-1),
-            """{"type":"user","cwd":"D:\\Repos\\Backlog","gitBranch":"main","message":{"role":"user","content":"one prompt"}}""",
-            """{"type":"user","isSidechain":false,"message":{"role":"user","content":"another"}}""");
+            """{"type":"user","cwd":"D:\\Repos\\Backlog","gitBranch":"main","origin":{"kind":"human"},"timestamp":"2026-03-02T09:00:00Z","message":{"role":"user","content":"one prompt"}}""",
+            """{"type":"user","isSidechain":false,"origin":{"kind":"human"},"timestamp":"2026-03-02T09:05:00Z","message":{"role":"user","content":"another"}}""");
 
         var transcript = new FileInfo(Path.Combine(ClaudeHome, "projects", "D--Repos-Backlog", "grown.jsonl"));
         var facts = new RememberingFacts();
