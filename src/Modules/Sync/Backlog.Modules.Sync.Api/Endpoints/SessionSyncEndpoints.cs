@@ -110,7 +110,7 @@ internal static class SessionSyncEndpoints
         var result = await handler.Handle(
             new PullSessionsQuery(context.GetOwnerScope(), since, page), cancellationToken);
 
-        return SyncResults.From(context, result, Results.Ok);
+        return SyncResults.From(context, result, Results.Ok, SyncPublishedCodes.CursorField);
     }
 
     /// <summary>

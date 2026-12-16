@@ -40,10 +40,11 @@ public interface ISyncCursorCodec
 
     /// <summary>
     /// Unwraps a cursor, or says why not. Two distinct failures, and they are
-    /// deliberately not merged: <c>sync.cursor_malformed</c> is a caller holding
-    /// something that is not a cursor of ours, and <c>sync.cursor_not_yours</c>
-    /// is a caller holding a real cursor belonging to somebody else. The second
-    /// is attributable and must be loud.
+    /// deliberately not merged: a caller holding something that is not a cursor of
+    /// ours, published as <c>sync.cursor_malformed</c>, and a caller holding a real
+    /// cursor belonging to somebody else, published as <c>sync.cursor_not_yours</c>.
+    /// The second is attributable and must be loud. A refusal a rule makes carries
+    /// the rule id; the edge maps it to the published code (local ADR 0079 §3).
     /// </summary>
     Result<SyncCursor> Verify(string cursor, OwnerId caller);
 }

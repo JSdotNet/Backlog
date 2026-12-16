@@ -412,10 +412,9 @@ public interface IDeliverySurfaceLifecycle
     /// <param name="evidence">The scenario page parts the stage ran, one per part —
     /// optional and additive, so a caller that sends none keeps what an earlier call
     /// recorded, and an empty list says the stage ran none.</param>
-    /// <returns>The stage moved, or the refusal of a delivery-run rule — an index outside
-    /// the list the run began with — as an <see cref="Error"/> whose code is the rule id.
-    /// A status outside <see cref="DeliveryStageStatuses.Requestable"/> is an argument no
-    /// caller should send, and stays an <see cref="ArgumentException"/>.</returns>
+    /// <returns>The stage moved, or the refusal of a delivery-run rule — a status outside
+    /// <see cref="DeliveryStageStatuses.Requestable"/>, or an index outside the list the run
+    /// began with — as an <see cref="Error"/> whose code is the rule id.</returns>
     Task<Result<DeliveryStageUpdated>> UpdateStageAsync(
         string worktree,
         string runId,

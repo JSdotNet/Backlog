@@ -103,6 +103,10 @@ public sealed class SessionsRuleProofs
     public Task A_reattach_never_rewrites_what_started_the_run() =>
         Run<DeliverySurfaceLifecycleTests>(test => test.A_reattach_fills_in_what_started_the_run_and_never_rewrites_it());
 
+    [ProofFact("sessions.delivery-run-recording.an-unknown-stage-status-is-refused")]
+    public Task A_stage_status_the_vocabulary_does_not_have_is_refused() =>
+        Run<DeliverySurfaceLifecycleTests>(test => test.A_stage_status_the_vocabulary_does_not_have_is_refused());
+
     [ProofFact("sessions.delivery-run-recording.one-status-vocabulary")]
     public Task A_status_the_vocabulary_does_not_have_is_refused() =>
         Run<DeliverySurfaceLifecycleTests>(test => test.A_status_the_vocabulary_does_not_have_is_refused());

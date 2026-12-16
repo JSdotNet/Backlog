@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import {
     checkRepository,
     formatReport,
+    indexTestSources,
     placementVocabulary,
     AI_PLACEMENT_FIELDS,
     DEVBOOK_FOLDERS
@@ -55,13 +56,13 @@ function chapter(fileFields, chapterFields) {
  * return its result. `relPath` decides which folder rules apply, so it has to
  * start with one of the knowledge folders.
  */
-async function checkFixture(relPath, markdown) {
+async function checkFixture(relPath, markdown, options) {
     const root = await mkdtemp(join(tmpdir(), 'devbook-check-'));
     try {
         const file = join(root, ...relPath.split('/'));
         await mkdir(dirname(file), { recursive: true });
         await writeFile(file, markdown, 'utf8');
-        return await checkRepository(root);
+        return await checkRepository(root, options);
     } finally {
         await rm(root, { recursive: true, force: true });
     }
@@ -447,9 +448,113 @@ test('a structure invariant passes, a computed-shape one naming its ordinary tes
 
     const computed = await checkFixture(
         INVARIANTS_PATH,
-        invariant({}, 'structure — `Order.Total()`; its ordinary test is `OrderTests.The_total_sums_the_lines`')
+        invariant({}, 'structure — `Order.Total()`; its ordinary test is `OrderTests.The_total_sums_the_lines`'),
+        { resolveTest: resolverOf({ OrderTests: ['The_total_sums_the_lines'] }) }
     );
     assert.equal(computed.blocking.length, 0, blockingText(computed));
+});
+
+// Local ADR 0079 §6, last clause: a computed-shape structure invariant names its
+// ordinary test on the same line, and that test exists.
+
+/** A test resolver over a fixed table of classes and their methods, recording
+ *  every lookup so a case can assert the resolver was never asked. */
+function resolverOf(classes) {
+    const resolve = (className, methodName) => {
+        resolve.calls.push([className, methodName]);
+        if (!Object.hasOwn(classes, className)) return 'no-class';
+        if (methodName && !classes[className].includes(methodName)) return 'no-method';
+        return 'resolved';
+    };
+    resolve.calls = [];
+    return resolve;
+}
+
+test('a computed-shape line naming a class alone passes when the class resolves', async () => {
+    const resolveTest = resolverOf({ OrderTests: [] });
+    const result = await checkFixture(
+        INVARIANTS_PATH,
+        invariant({}, 'structure — `Order.Total()`, which computes the sum; its ordinary test is `OrderTests`'),
+        { resolveTest }
+    );
+    assert.equal(result.blocking.length, 0, blockingText(result));
+    assert.deepEqual(resolveTest.calls, [['OrderTests', undefined]]);
+});
+
+test('a structure line that says it is computed but names no ordinary test blocks', async () => {
+    for (const holder of ['`Order.Total()`, a computed shape with no branch', '`Order.Total()`, which computes the sum']) {
+        const result = await checkFixture(INVARIANTS_PATH, invariant({}, `structure — ${holder}`), { resolveTest: resolverOf({}) });
+        assert.equal(result.blocking.length, 1, blockingText(result));
+        assert.match(blockingText(result), /computed shape without `; its ordinary test is `<Test>``/);
+    }
+});
+
+test('an ordinary test clause that is not one backticked test name blocks', async () => {
+    for (const clause of ['its ordinary test is OrderTests', 'its ordinary test is `Order Tests`', 'its ordinary tests are `OrderTests`']) {
+        const result = await checkFixture(
+            INVARIANTS_PATH,
+            invariant({}, `structure — \`Order.Total()\`; ${clause}`),
+            { resolveTest: resolverOf({ OrderTests: [] }) }
+        );
+        assert.equal(result.blocking.length, 1, `${clause}\n${blockingText(result)}`);
+        assert.match(blockingText(result), /computed shape without `; its ordinary test is `<Test>``/);
+    }
+});
+
+test('an ordinary test that no test source declares blocks, naming it', async () => {
+    const resolveTest = resolverOf({ OrderTests: ['The_total_sums_the_lines'] });
+
+    const noClass = await checkFixture(
+        INVARIANTS_PATH, invariant({}, 'structure — `Order.Total()`; its ordinary test is `InvoiceTests`'), { resolveTest });
+    assert.equal(noClass.blocking.length, 1, blockingText(noClass));
+    assert.match(blockingText(noClass), /ordinary test `InvoiceTests`, and no test source declares the class `InvoiceTests`/);
+
+    const noMethod = await checkFixture(
+        INVARIANTS_PATH, invariant({}, 'structure — `Order.Total()`; its ordinary test is `OrderTests.The_total_is_zero`'), { resolveTest });
+    assert.equal(noMethod.blocking.length, 1, blockingText(noMethod));
+    assert.match(blockingText(noMethod), /ordinary test `OrderTests.The_total_is_zero`, and `OrderTests` declares no method `The_total_is_zero`/);
+});
+
+test('a type-shape, negative or default-value structure line is not asked for a test', async () => {
+    const resolveTest = resolverOf({});
+    for (const holder of ['the type itself, which has no mutator', '`SessionRequest`, which has no field for entry text', 'constructor (`Milestone`)']) {
+        const result = await checkFixture(INVARIANTS_PATH, invariant({}, `structure — ${holder}`), { resolveTest });
+        assert.equal(result.blocking.length, 0, blockingText(result));
+    }
+    assert.deepEqual(resolveTest.calls, []);
+});
+
+test('the test index reads the test folders and the library test folders, and nothing else', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'devbook-tests-'));
+    const source = async (relPath, text) => {
+        const file = join(root, ...relPath.split('/'));
+        await mkdir(dirname(file), { recursive: true });
+        await writeFile(file, text, 'utf8');
+    };
+    try {
+        await source('tests/Order.UnitTests/OrderTests.cs', [
+            'namespace Order.UnitTests;',
+            'public sealed class OrderTests',
+            '{',
+            '    [Fact]',
+            '    public async Task The_total_sums_the_lines() { }',
+            '}'
+        ].join('\n'));
+        await source('src/Libraries/Shared.Domain/tests/Shared.Domain.Tests/RuleTests.cs',
+            'internal sealed partial class RuleTests { [Fact] public void A_rule_refuses() { } }');
+        await source('src/Modules/Order/Order.cs', 'public sealed class OrderService { public void Not_a_test() { } }');
+        await source('tests/Order.UnitTests/obj/Debug/Generated.cs', 'public class GeneratedTests { }');
+
+        const resolveTest = await indexTestSources(root);
+        assert.equal(resolveTest('OrderTests'), 'resolved');
+        assert.equal(resolveTest('OrderTests', 'The_total_sums_the_lines'), 'resolved');
+        assert.equal(resolveTest('OrderTests', 'The_total_is_zero'), 'no-method');
+        assert.equal(resolveTest('RuleTests', 'A_rule_refuses'), 'resolved');
+        assert.equal(resolveTest('OrderService'), 'no-class');
+        assert.equal(resolveTest('GeneratedTests'), 'no-class');
+    } finally {
+        await rm(root, { recursive: true, force: true });
+    }
 });
 
 test('an invariant with none of the three blocks, naming the chapter', async () => {

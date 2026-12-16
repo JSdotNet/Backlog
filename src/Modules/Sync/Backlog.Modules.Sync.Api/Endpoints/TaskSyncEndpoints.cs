@@ -99,6 +99,6 @@ internal static class TaskSyncEndpoints
         var result = await handler.Handle(
             new PullTasksQuery(context.GetOwnerScope(), since, page), cancellationToken);
 
-        return SyncResults.From(context, result, Results.Ok);
+        return SyncResults.From(context, result, Results.Ok, SyncPublishedCodes.CursorField);
     }
 }

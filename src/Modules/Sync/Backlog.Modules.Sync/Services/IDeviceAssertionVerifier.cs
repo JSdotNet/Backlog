@@ -17,10 +17,11 @@ public sealed record VerifiedAssertion(string Id, DateTimeOffset AcceptableUntil
 /// the public key the device registered (local ADR 0058 §2).</summary>
 public interface IDeviceAssertionVerifier
 {
-    /// <summary>The verified assertion, or null when <paramref name="assertion"/> is
+    /// <summary>The verified assertion, or the refusal when <paramref name="assertion"/> is
     /// not one <paramref name="deviceId"/> signed with <paramref name="publicKey"/> for
-    /// this service, now. Every failure reads the same.</summary>
-    VerifiedAssertion? Verify(string assertion, DeviceId deviceId, string publicKey);
+    /// this service, now, coded by the rule that refused it (local ADR 0079 §3). Every
+    /// failure reads the same to the caller.</summary>
+    Result<VerifiedAssertion> Verify(string assertion, DeviceId deviceId, string publicKey);
 }
 
 /// <summary>
@@ -58,7 +59,8 @@ public sealed class EcdsaDeviceAssertionVerifier(TimeProvider clock) : IDeviceAs
     /// <summary>
     /// An assertion is ES256, from its device, for this service (local ADR 0079;
     /// <c>.devbook/domain/sync/domain.invariants.md</c>): the header, then the signature, then the
-    /// claims, as the class summary lists them. Every violation reads the same to the caller,
+    /// claims, as the class summary lists them. A violation is coded by this rule's id, in the
+    /// words every credential refusal uses, and the sync edge publishes it as
     /// <c>device.credential_invalid</c>.
     /// </summary>
     public static readonly Guard<(string Assertion, DeviceId Device, string PublicKey, DateTimeOffset Now)> AssertionIsEs256FromItsDevice =
@@ -67,13 +69,13 @@ public sealed class EcdsaDeviceAssertionVerifier(TimeProvider clock) : IDeviceAs
             candidate => Accepts(candidate.Assertion, candidate.Device, candidate.PublicKey, candidate.Now),
             "The assertion is not one this device signed with ES256 for this service, now.");
 
-    public VerifiedAssertion? Verify(string assertion, DeviceId deviceId, string publicKey)
+    public Result<VerifiedAssertion> Verify(string assertion, DeviceId deviceId, string publicKey)
     {
         ArgumentNullException.ThrowIfNull(publicKey);
 
-        if (!AssertionIsEs256FromItsDevice.Check((assertion, deviceId, publicKey, clock.GetUtcNow())))
+        if (AssertionIsEs256FromItsDevice.Enforce((assertion, deviceId, publicKey, clock.GetUtcNow())) is Failure { Error: var refused })
         {
-            return null;
+            return refused;
         }
 
         // Only an accepted assertion is read for what the replay check needs; the catch also
@@ -87,13 +89,17 @@ public sealed class EcdsaDeviceAssertionVerifier(TimeProvider clock) : IDeviceAs
                 && jti.GetString() is { Length: > 0 } id
                 && Time(claims.RootElement, "exp") is { } expiresAt
                     ? new VerifiedAssertion(id, expiresAt + ClockSkew)
-                    : null;
+                    : Unreadable;
         }
         catch (Exception failure) when (failure is FormatException or JsonException or InvalidOperationException or IndexOutOfRangeException or ArgumentOutOfRangeException)
         {
-            return null;
+            return Unreadable;
         }
     }
+
+    /// <summary>An accepted assertion without the id or expiry the replay check reads — only
+    /// what a rule-off proof run lets through — refused under the code no rule owns.</summary>
+    private static Error Unreadable => new(SyncErrorCodes.DeviceCredentialInvalid, "The assertion carries no id or expiry to spend.");
 
     private static bool Accepts(string assertion, DeviceId deviceId, string publicKey, DateTimeOffset now)
     {

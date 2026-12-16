@@ -50,8 +50,9 @@ public sealed class Sha256CredentialHasher : ICredentialHasher
     /// A presented secret is compared in constant time (local ADR 0079;
     /// <c>.devbook/domain/sync/domain.invariants.md</c>): a registration credential against its
     /// stored hash here, and a cursor against its signature in the sync service's cursor codec.
-    /// The callers answer a violation with the codes the clients already read,
-    /// <c>device.credential_invalid</c> and <c>sync.cursor_malformed</c>.
+    /// The callers code a violation with this rule's id (local ADR 0079 §3), and the sync edge
+    /// publishes it as the codes the clients already read: <c>device.credential_invalid</c> for a
+    /// credential, <c>sync.cursor_malformed</c> for a cursor on a pull.
     /// </summary>
     public static readonly Guard<(byte[] Presented, byte[] Expected)> SecretComparedInConstantTime =
         Rule.Guard<(byte[] Presented, byte[] Expected)>(
