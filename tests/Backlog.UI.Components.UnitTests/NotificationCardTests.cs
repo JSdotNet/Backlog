@@ -51,6 +51,22 @@ public sealed class NotificationCardTests
     }
 
     [Fact]
+    public void A_run_stages_fence_in_the_body_draws_steps_and_opening_one_answers_nothing()
+    {
+        using var context = Context();
+        var replies = 0;
+
+        var card = context.Render<NotificationCard>(p => p
+            .Add(c => c.Model, Question() with { BodyMarkdown = "## Stages\n\n```run-stages\nReview · done: No findings.\n```" })
+            .Add(c => c.OnAnswer, _ => replies++));
+
+        card.Find("[data-testid='notification-card-body'] [data-testid='flow-step-toggle']").Click();
+
+        Assert.False(card.Find("[data-testid='run-stages-report']").HasAttribute("hidden"));
+        Assert.Equal(0, replies);
+    }
+
+    [Fact]
     public void A_single_choice_question_draws_one_button_per_set_answer_and_answers_with_the_one_pressed()
     {
         using var context = Context();

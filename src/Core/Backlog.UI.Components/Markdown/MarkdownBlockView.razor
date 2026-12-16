@@ -89,6 +89,14 @@
                          Source="@codeBlock.Text"
                          Language="@codeBlock.Language" />
         }
+        else if (RunStagesFence.Parse(codeBlock.Language, codeBlock.Text) is { Count: > 0 } stages)
+        {
+            @* A delivery run's stages, pressed open one by one, drawn for every host as a
+               diagram is: only the app writes this fence. A fence with a line
+               that is no stage reads as none and falls through to the listing, so no
+               text is lost. *@
+            <RunStages Stages="@stages" InlineTarget="@InlineTarget" />
+        }
         else if (CodeLanguages.IsSupported(codeBlock.Language))
         {
             @* Bare and unwrapped: the fence keeps the block's own <pre>, class and

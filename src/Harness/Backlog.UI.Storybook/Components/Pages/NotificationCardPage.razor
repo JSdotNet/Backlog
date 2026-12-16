@@ -400,9 +400,12 @@ Dismiss is a quiet choice: a small ghost text action on its own line after the b
 
         ## Stages
 
-        - **Scope** · done: no evidence was reported.
-        - **Review** · done: No findings.
-        - **Verify** · done: Toast checked on desktop and phone.
+        ```run-stages
+        Scope · done: No evidence was reported.
+        Review · blocked: One finding is open: `ToastHost` keeps a closed toast.
+        Implementation · done: The toast names its origin.
+        Verify · done: Toast checked on desktop and phone.
+        ```
 
         ## Handoff
 

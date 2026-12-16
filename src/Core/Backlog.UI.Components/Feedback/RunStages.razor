@@ -1,0 +1,79 @@
+@*
+    The earlier stages of a delivery run, as the row of FlowSteps a person can open:
+    a press on a step shows what that stage reported, a second press puts it away.
+    Any number may be open, and the reports sit under the row in stage order, so
+    opening one never moves the steps.
+
+    What needs the reader starts open: a blocked stage, and one that left no
+    evidence. The rest start closed, which is the point of drawing them this way.
+
+    Every report is in the document, hidden while it is closed, so each step's
+    aria-controls always names something. Which are open is kept while the host
+    re-renders with the same stages — the phone's card parses its body on every
+    render — and starts afresh when the stages change, since the centre hands the
+    next notification to the same card.
+*@
+
+@if (_stages.Count > 0)
+{
+    <div class="run-stages" data-testid="@TestId">
+        <FlowSteps Steps="@_steps"
+                   AriaLabel="Stages"
+                   OnToggle="Toggle"
+                   OpenSteps="_open"
+                   ControlsId="ReportId" />
+
+        @foreach (var (index, stage) in _stages.Index())
+        {
+            <div class="run-stages__report"
+                 id="@ReportId(index)"
+                 role="group"
+                 aria-labelledby="@TitleId(index)"
+                 hidden="@(!_open.Contains(index))"
+                 data-testid="run-stages-report">
+                <p class="run-stages__name" id="@TitleId(index)">@stage.Name</p>
+                <p class="run-stages__output">@MarkdownRender.Inlines(_outputs[index], InlineTarget)</p>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private readonly string _id = "run-stages-" + Guid.NewGuid().ToString("N");
+    private readonly HashSet<int> _open = [];
+    private IReadOnlyList<RunStage> _stages = [];
+    private IReadOnlyList<FlowStep> _steps = [];
+    private IReadOnlyList<IReadOnlyList<MdInline>> _outputs = [];
+
+    /// <summary>The stages, in run order, as <see cref="RunStagesFence.Parse"/> reads them.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<RunStage> Stages { get; set; } = [];
+
+    /// <summary>How an inline in a report is read, as <see cref="MarkdownRender"/> takes it.</summary>
+    [Parameter]
+    public MarkdownRender.MarkdownInlineTarget? InlineTarget { get; set; }
+
+    [Parameter]
+    public string? TestId { get; set; } = "run-stages";
+
+    protected override void OnParametersSet()
+    {
+        if (_stages.SequenceEqual(Stages)) return;
+
+        _stages = [.. Stages];
+        _steps = [.. _stages.Select(stage => new FlowStep(stage.Name, stage.Tone, stage.Status))];
+        _outputs = [.. _stages.Select(stage => MarkdownPreview.ParseInlines(stage.Output))];
+
+        _open.Clear();
+        _open.UnionWith(_stages.Index().Where(stage => stage.Item.NeedsAttention).Select(stage => stage.Index));
+    }
+
+    private void Toggle(int index)
+    {
+        if (!_open.Remove(index)) _open.Add(index);
+    }
+
+    private string ReportId(int index) => $"{_id}-{index}";
+
+    private string TitleId(int index) => $"{_id}-{index}-name";
+}
