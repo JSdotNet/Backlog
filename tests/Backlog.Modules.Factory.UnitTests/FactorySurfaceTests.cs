@@ -397,6 +397,118 @@ public sealed class FactorySurfaceTests : IDisposable
         Assert.Contains("Bug lane, Review goes back without a limit.", cut.WaitForElement("[data-testid='factory-problems']").TextContent, StringComparison.Ordinal);
     }
 
+    // ------------------------------------------------ one-time export
+
+    private FakeProposals Exporting()
+    {
+        var proposals = new FakeProposals();
+        _store.StoredLive[FactoryConfigurationIds.AliasKey(Repository)] =
+            new FactoryConfigurationVersion(2, Checking.FactoryContractResources.DefaultLanes, "Pat", DateTimeOffset.UnixEpoch);
+        _context.Services.AddSingleton<IFactoryConfigurations>(new FactoryConfigurations(_store, _files, new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero)), proposals));
+        return proposals;
+    }
+
+    [Fact]
+    public void A_stored_configuration_is_exported_once_and_the_button_gives_way_to_its_pull_request()
+    {
+        var proposals = Exporting();
+        var cut = RenderTab();
+
+        cut.WaitForElement("[data-testid='factory-export-button']").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Exported in pull request #41", cut.Find("[data-testid='factory-export']").TextContent, StringComparison.Ordinal));
+        Assert.Equal("https://github.com/JSdotNet/Backlog/pull/41", cut.WaitForElement("[data-testid='factory-export-link']").GetAttribute("href"));
+        Assert.Empty(cut.FindAll("[data-testid='factory-export-button']"));
+        Assert.StartsWith("factory/export-", Assert.Single(proposals.Opened).Branch, StringComparison.Ordinal);
+        // The export is the pending pull request later edits are committed onto.
+        Assert.Contains("Pull request #41", cut.WaitForElement("[data-testid='factory-pending']").TextContent, StringComparison.Ordinal);
+
+        // Another visit still shows the pull request, never the button.
+        var again = RenderTab();
+        Assert.NotNull(again.WaitForElement("[data-testid='factory-export-link']"));
+        Assert.Empty(again.FindAll("[data-testid='factory-export-button']"));
+    }
+
+    [Fact]
+    public void While_a_map_edits_pull_request_is_pending_no_export_is_offered()
+    {
+        _ = Exporting();
+        _store.Update(Repository, _ => new FactoryLocalState(Repository, null,
+            new FactoryPendingPullRequest("JSdotNet/lets-bbq", 7, "https://github.com/JSdotNet/lets-bbq/pull/7", "factory/jsdotnet-lets-bbq-x", DateTimeOffset.UnixEpoch, Checking.FactoryContractResources.DefaultLanes),
+            null, null));
+
+        var cut = RenderTab();
+
+        Assert.NotNull(cut.WaitForElement("[data-testid='factory-pending']"));
+        Assert.Empty(cut.FindAll("[data-testid='factory-export']"));
+    }
+
+    [Fact]
+    public void While_this_device_keeps_a_draft_no_export_is_offered()
+    {
+        _ = Exporting();
+        var (drafted, _) = FactoryMap.TryParse(Checking.FactoryContractResources.DefaultLanes)!.AddLane();
+        _store.Update(Repository, _ => new FactoryLocalState(Repository,
+            new FactoryConfigurationDraft(drafted, Checking.FactoryChecker.Check(drafted), "Tester", DateTimeOffset.UnixEpoch),
+            null, null, null));
+
+        var cut = RenderTab();
+
+        Assert.Contains("Draft on this device", cut.WaitForElement("[data-testid='factory-source']").TextContent, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll("[data-testid='factory-export']"));
+    }
+
+    [Fact]
+    public void A_draft_made_on_the_map_takes_the_export_away_until_it_is_proposed()
+    {
+        var proposals = Exporting();
+        var cut = RenderTab();
+        Assert.NotNull(cut.WaitForElement("[data-testid='factory-export-button']"));
+
+        cut.WaitForElement("[data-testid='factory-new-lane']").Click();
+
+        cut.WaitForAssertion(() => Assert.NotNull(_store.Read(Repository)?.Draft));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid='factory-export']")));
+        Assert.Empty(proposals.Opened);
+    }
+
+    [Fact]
+    public void An_edit_still_being_typed_is_never_flushed_into_a_pull_request_by_the_export()
+    {
+        var proposals = Exporting();
+        var cut = RenderTab();
+
+        Pick(cut, "bug-implement");
+        cut.WaitForElement("[data-testid='factory-field-agent'] input").Input("csharp-coding:coding");
+        cut.WaitForElement("[data-testid='factory-export-button']").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("still being saved", cut.Find("[data-testid='factory-export-note']").TextContent, StringComparison.Ordinal));
+        // The typing pause saves the edit into its own pull request; the export opened none.
+        cut.WaitForAssertion(() => Assert.Equal("csharp-coding:coding", FactoryMap.TryParse(_store.Read(Repository)!.Pending!.Configuration!)!.Lane("bug")!.Step("implement")!.Agent));
+        Assert.DoesNotContain(proposals.Opened, opened => opened.Branch.StartsWith("factory/export-", StringComparison.Ordinal));
+        Assert.Null(_store.Read(Repository)!.Export);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid='factory-export-button']")));
+    }
+
+    [Fact]
+    public void A_repository_with_no_stored_configuration_offers_no_export()
+    {
+        var cut = RenderTab();
+
+        Assert.Empty(cut.FindAll("[data-testid='factory-export']"));
+    }
+
+    [Fact]
+    public void A_repository_that_commits_the_file_offers_no_export()
+    {
+        _ = Exporting();
+        _files.Commit(Repository, Checking.FactoryContractResources.DefaultLanes);
+
+        var cut = RenderTab();
+
+        Assert.Empty(cut.FindAll("[data-testid='factory-export']"));
+    }
+
     /// <summary>The real use case, with <see cref="ReadAsync"/> held until the test releases it,
     /// so the tab can be looked at while the file is still being read.</summary>
     private sealed class OpeningConfigurations(IFactoryConfigurations inner) : IFactoryConfigurations
@@ -417,5 +529,8 @@ public sealed class FactorySurfaceTests : IDisposable
 
         public Task<FactorySaveResult> SaveAsync(string repositoryAlias, string configuration, string by, CancellationToken cancellationToken = default) =>
             inner.SaveAsync(repositoryAlias, configuration, by, cancellationToken);
+
+        public Task<FactoryExportResult> ExportAsync(string repositoryAlias, string by, CancellationToken cancellationToken = default) =>
+            inner.ExportAsync(repositoryAlias, by, cancellationToken);
     }
 }

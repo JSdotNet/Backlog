@@ -87,13 +87,22 @@ public static class FactoryBranches
     /// own, so it is always cut from the default branch's head: a branch left by a pull request that
     /// was squash-merged, rebased or closed is never written on again.
     /// </summary>
-    public static string Fresh(string repositoryAlias, DateTimeOffset at) =>
-        For(repositoryAlias)
-        + "-" + at.UtcDateTime.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture)
+    public static string Fresh(string repositoryAlias, DateTimeOffset at) => For(repositoryAlias) + Stamp(at);
+
+    /// <summary>
+    /// A new branch for the one-time export, <c>factory/export-&lt;alias-slug&gt;-yyyyMMdd-HHmmss-xxxxxx</c>:
+    /// named apart from <see cref="Fresh"/>'s so the export's pull request is told from an edit's,
+    /// and new each time, as <see cref="Fresh"/> is.
+    /// </summary>
+    public static string Export(string repositoryAlias, DateTimeOffset at) =>
+        "factory/export-" + For(repositoryAlias)["factory/".Length..] + Stamp(at);
+
+    private static string Stamp(DateTimeOffset at) =>
+        "-" + at.UtcDateTime.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture)
         + "-" + Guid.NewGuid().ToString("N")[..6];
 
     /// <summary><c>factory/&lt;alias-slug&gt;</c>: the alias in lower case, every run of anything
-    /// but a letter or a digit one hyphen, none at either end â€” the stem every proposal branch
+    /// but a letter or a digit one hyphen, none at either end — the stem every proposal branch
     /// starts with.</summary>
     public static string For(string repositoryAlias)
     {

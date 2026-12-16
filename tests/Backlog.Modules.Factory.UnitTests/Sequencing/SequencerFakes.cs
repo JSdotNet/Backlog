@@ -24,6 +24,9 @@ internal sealed class FakeConfigurations : IFactoryConfigurations
 
     public Task<FactorySaveResult> SaveAsync(string repositoryAlias, string configuration, string by, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
+
+    public Task<FactoryExportResult> ExportAsync(string repositoryAlias, string by, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
 }
 
 /// <summary>The autonomy port answering one record, read-only as the sequencer uses it.</summary>

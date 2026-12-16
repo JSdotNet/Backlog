@@ -33,7 +33,8 @@ public static class FactoryModuleRegistration
                 sp.GetRequiredService<IFactoryLocalStore>(),
                 sp.GetRequiredService<IFactoryConfigurationFiles>(),
                 sp.GetService<TimeProvider>(),
-                sp.GetRequiredService<IFactoryProposals>()));
+                sp.GetRequiredService<IFactoryProposals>(),
+                sp.GetService<IFactoryAutonomyStore>()));
 
         // A host with no GitHub reads every fact as unknown, and one with no Windows Hello
         // answers every ask as unavailable: either way nothing is raised it could not check.

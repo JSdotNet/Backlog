@@ -117,6 +117,33 @@
             </Callout>
         }
 
+        @if (_read?.Export is { } export)
+        {
+            @* The one-time export, done: its pull request is the person's to merge, and the
+               button never offers itself again. *@
+            <Callout Heading="@($"Exported in pull request #{export.Number}")" CssClass="factory-pending" TestId="factory-export">
+                The configuration Backlog kept for this repository is proposed as @FactoryConfigurationFile.Path. Runs follow it once you merge it.
+                <a class="factory-pending__link" href="@export.Url" target="_blank" rel="noopener noreferrer"
+                   data-testid="factory-export-link">Open #@export.Number on GitHub</a>
+            </Callout>
+        }
+        else if (_read?.CanExport == true)
+        {
+            @* Offered while the store Backlog kept before holds a configuration, nothing was
+               exported and the repository commits no file (local ADR 0081 as amended). *@
+            <Callout Heading="Export to repository" CssClass="factory-pending" TestId="factory-export"
+                     ActionLabel="@(_exporting ? null : "Export to repository")"
+                     OnAction="@ExportAsync"
+                     ActionTestId="factory-export-button">
+                Backlog keeps a configuration for this repository from before it moved into @FactoryConfigurationFile.Path. Export it once as a pull request that adds the file; you merge it.
+            </Callout>
+        }
+
+        @if (_exportNote is { } exportNote)
+        {
+            <Alert Message="@exportNote" Role="status" TestId="factory-export-note" />
+        }
+
         @if (_pause is { } pause)
         {
             @* A pause stops the repository's factory (local ADR 0081 §7). One after failures in a
@@ -274,6 +301,10 @@
 
     /// <summary>What proposing the policy last did, or null.</summary>
     private string? _policyNote;
+
+    /// <summary>What the last export did when it opened nothing, or null.</summary>
+    private string? _exportNote;
+    private bool _exporting;
     private readonly Dictionary<string, string> _autonomyDrafts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _autonomyErrors = new(StringComparer.Ordinal);
 
@@ -340,6 +371,7 @@
         _autonomyMessage = null;
         _autonomyProblems = [];
         _policyNote = null;
+        _exportNote = null;
         _autonomyDrafts.Clear();
         _autonomyErrors.Clear();
         _figures = FactoryFigures.Unknown;
@@ -1818,6 +1850,60 @@
         _fieldErrors.Remove(key);
         ApplyTyped(_map.SetShipBudget(step.Id, rounds));
     }
+
+    // ------------------------------------------------- export
+
+    /// <summary>The person's one-time export of the configuration Backlog kept. A map edit still
+    /// being typed is never flushed into a pull request first: that one would add the file too.
+    /// A stored configuration the checker refuses is drawn as the draft to fix; an opened export
+    /// is the pending pull request the map then draws and edits.</summary>
+    private async Task ExportAsync()
+    {
+        if (_alias is not { } alias || Configurations is not { } configurations || _exporting) return;
+
+        // An edit still being typed or saved is the map's own: saved, it opens the pull request
+        // that adds the file, and exporting beside it would open a second one.
+        if (_pending is not null || _queued is not null || _saving is { IsCompleted: false })
+        {
+            _exportNote = "Nothing exported: an edit on the map is still being saved, and it is proposed in a pull request of its own.";
+            return;
+        }
+
+        _exporting = true;
+        try
+        {
+            var by = Author;
+            var result = await Task.Run(() => configurations.ExportAsync(alias, by));
+            if (alias != _alias) return;
+
+            _read = result.Read;
+            _exportNote = ExportNote(result);
+            if (result.Outcome is FactoryExportOutcome.Draft or FactoryExportOutcome.Opened)
+            {
+                _working = Edited(result.Read);
+                _refusals = result.Refusals;
+                _map = _working is null ? null : FactoryMap.TryParse(_working);
+            }
+        }
+        finally
+        {
+            _exporting = false;
+        }
+    }
+
+    /// <summary>What an export says beside the map; null when its band says it.</summary>
+    private static string? ExportNote(FactoryExportResult result) => result.Outcome switch
+    {
+        FactoryExportOutcome.FileExists => $"Nothing exported: the repository already commits {FactoryConfigurationFile.Path}.",
+        FactoryExportOutcome.PendingProposal when result.Read.Pending is { } pending =>
+            $"Nothing exported: pull request #{pending.Number} adds {FactoryConfigurationFile.Path} already. Merge or close it first.",
+        FactoryExportOutcome.DraftHeld =>
+            "Nothing exported: this device keeps a draft of the map. Fix it so it is proposed, or undo its edits back to the built-in order, then export.",
+        FactoryExportOutcome.NothingStored => "Nothing exported: Backlog keeps no configuration for this repository.",
+        FactoryExportOutcome.Draft => "Nothing exported: the configuration Backlog kept has problems. It is the draft on this device now; fix it and the edit is proposed.",
+        FactoryExportOutcome.Unavailable => result.Problem,
+        _ => null,
+    };
 
     // ------------------------------------------------- pause
 

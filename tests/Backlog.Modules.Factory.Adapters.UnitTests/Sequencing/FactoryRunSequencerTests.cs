@@ -128,6 +128,9 @@ public sealed class FactoryRunSequencerTests
 
         public Task<FactorySaveResult> SaveAsync(string repositoryAlias, string configuration, string by, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
+
+        public Task<FactoryExportResult> ExportAsync(string repositoryAlias, string by, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
     }
 
     private sealed class DefaultAutonomy : IFactoryAutonomy

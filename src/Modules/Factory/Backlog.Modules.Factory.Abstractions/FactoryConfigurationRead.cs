@@ -83,7 +83,7 @@ public enum FactoryPendingState
 /// <param name="Repository">The repository, as <c>owner/name</c>.</param>
 /// <param name="Number">The pull request's number.</param>
 /// <param name="Url">Where it is on GitHub.</param>
-/// <param name="Branch">The branch it proposes from, <c>factory/&lt;alias-slug&gt;-â€¦</c>, new for
+/// <param name="Branch">The branch it proposes from, <c>factory/&lt;alias-slug&gt;-…</c>, new for
 /// this pull request.</param>
 /// <param name="OpenedAt">When Backlog opened it.</param>
 /// <param name="Configuration">The configuration last written on its branch, as JSON text — what
@@ -122,6 +122,9 @@ public sealed record FactoryExport(int Number, string Url, DateTimeOffset At);
 /// <param name="Draft">The edit this device keeps beside the file, or null.</param>
 /// <param name="Pending">The pull request edits wait in, or null.</param>
 /// <param name="Export">The one-time export's pull request, or null when none was opened.</param>
+/// <param name="CanExport">Whether the one-time export is on offer: the store Backlog kept before
+/// holds a configuration for the repository, none was exported, no pull request is pending, this
+/// device keeps no draft, and the repository commits no file.</param>
 public sealed record FactoryConfigurationRead(
     string RepositoryAlias,
     FactoryConfigurationSource Source,
@@ -131,7 +134,8 @@ public sealed record FactoryConfigurationRead(
     IReadOnlyList<FactoryRefusal> Refusals,
     FactoryConfigurationDraft? Draft,
     FactoryPendingPullRequest? Pending,
-    FactoryExport? Export);
+    FactoryExport? Export,
+    bool CanExport = false);
 
 /// <summary>What a save did.</summary>
 public enum FactorySaveOutcome
@@ -165,6 +169,50 @@ public enum FactorySaveOutcome
 /// kept a draft, and — when it could not propose — why.</summary>
 public sealed record FactorySaveResult(
     FactorySaveOutcome Outcome,
+    FactoryConfigurationRead Read,
+    IReadOnlyList<FactoryRefusal> Refusals,
+    string? Problem = null);
+
+/// <summary>What the one-time export of a stored configuration did.</summary>
+public enum FactoryExportOutcome
+{
+    /// <summary>A pull request adding the file was opened on its own branch, and recorded as the
+    /// export and as the repository's pending pull request.</summary>
+    Opened,
+
+    /// <summary>The export was done before; nothing was opened again.</summary>
+    AlreadyExported,
+
+    /// <summary>The store Backlog kept before holds no configuration for the repository; there is
+    /// nothing to export.</summary>
+    NothingStored,
+
+    /// <summary>The repository already commits the file; nothing was opened, and nothing
+    /// recorded.</summary>
+    FileExists,
+
+    /// <summary>A pull request of the repository's configuration edits is pending, and it adds
+    /// the file too; nothing was opened until it is merged or closed.</summary>
+    PendingProposal,
+
+    /// <summary>This device keeps a draft of the configuration, which would be drawn over the
+    /// export and replace it on its next save; nothing was opened until it is fixed or
+    /// discarded.</summary>
+    DraftHeld,
+
+    /// <summary>The stored configuration, rewritten, trips a refusal: it is the draft on this
+    /// device for the person to fix, and nothing was opened.</summary>
+    Draft,
+
+    /// <summary>No pull request could be opened, or whether the file exists could not be read;
+    /// nothing was recorded and <see cref="FactoryExportResult.Problem"/> says why.</summary>
+    Unavailable,
+}
+
+/// <summary>An export's answer: what it did, the configuration as it now reads, the refusals
+/// that kept it a draft, and — when it could not open a pull request — why.</summary>
+public sealed record FactoryExportResult(
+    FactoryExportOutcome Outcome,
     FactoryConfigurationRead Read,
     IReadOnlyList<FactoryRefusal> Refusals,
     string? Problem = null);

@@ -1,4 +1,5 @@
 using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Autonomy;
 
 namespace Backlog.Modules.Factory.UnitTests;
 
@@ -137,5 +138,36 @@ internal sealed class FakeProposals : IFactoryProposals
             StateReads++;
             return Task.FromResult(State);
         }
+    }
+}
+
+/// <summary>The autonomy record store over a dictionary, for the use cases that read the record
+/// beside the configuration — the export takes its policy.</summary>
+internal sealed class InMemoryFactoryAutonomyStore : IFactoryAutonomyStore
+{
+    private readonly Dictionary<string, AutonomyRecord> _records = new(StringComparer.Ordinal);
+    private readonly Lock _gate = new();
+
+    public AutonomyRecord? Read(string repositoryAlias)
+    {
+        lock (_gate) return _records.GetValueOrDefault(FactoryConfigurationIds.AliasKey(repositoryAlias));
+    }
+
+    public AutonomyRecord? Update(string repositoryAlias, Func<AutonomyRecord?, AutonomyRecord?> change)
+    {
+        lock (_gate)
+        {
+            var key = FactoryConfigurationIds.AliasKey(repositoryAlias);
+            var held = _records.GetValueOrDefault(key);
+            if (change(held) is not { } next) return held;
+
+            _records[key] = next;
+            return next;
+        }
+    }
+
+    public IReadOnlyList<AutonomyRecord> ListChangedSince(DateTimeOffset watermark)
+    {
+        lock (_gate) return [.. _records.Values.Where(record => record.UpdatedAt > watermark).OrderBy(record => record.UpdatedAt)];
     }
 }

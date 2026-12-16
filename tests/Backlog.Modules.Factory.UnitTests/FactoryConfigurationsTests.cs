@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Autonomy;
 using Backlog.Modules.Factory.Checking;
 using Backlog.Modules.Factory.Services;
 using Microsoft.Extensions.Time.Testing;
@@ -388,5 +389,268 @@ public sealed class FactoryConfigurationsTests
 
         Assert.Matches("^factory/jsdotnet-backlog-20261204-093005-[0-9a-f]{6}$", first);
         Assert.NotEqual(first, second);
+    }
+
+    // ------------------------------------------------ one-time export (Q6: a file already there opens nothing)
+
+    private static readonly DateTimeOffset StoredAt = new(2026, 6, 1, 8, 0, 0, TimeSpan.Zero);
+
+    /// <summary>The default lanes as the earlier store kept them: Review paired with Implement
+    /// through the retired <c>withReview</c>, and the level the old store carried in its
+    /// <c>autonomy</c>.</summary>
+    private static string StoredWithReview()
+    {
+        var configuration = JsonNode.Parse(FactoryContractResources.DefaultLanes)!.AsObject();
+        configuration["lanes"]!["bug"]!["steps"]!["implement"]!["withReview"] = "together";
+        configuration["autonomy"] = new JsonObject { ["level"] = "factory", ["protectedPaths"] = new JsonArray("secrets/**") };
+        return configuration.ToJsonString();
+    }
+
+    private (FactoryConfigurations Configurations, FakeProposals Proposals, InMemoryFactoryAutonomyStore Autonomy) Exporting(string? stored = null)
+    {
+        var proposals = new FakeProposals();
+        var autonomy = new InMemoryFactoryAutonomyStore();
+        _store.StoredLive[FactoryConfigurationIds.AliasKey(Repository)] = new FactoryConfigurationVersion(3, stored ?? StoredWithReview(), "Pat", StoredAt);
+        return (new FactoryConfigurations(_store, _files, _time, proposals, autonomy), proposals, autonomy);
+    }
+
+    private static AutonomyRecord Record() => AutonomyRecord.Default(Repository) with
+    {
+        Level = AutonomyLevel.Factory,
+        Limits = new AutonomyLimits(DailyBudget: "$40", MergesPerDay: 4),
+        Switches = new AutonomySwitches(SpecApproval: false, SpotCheckShare: 25),
+        AutoMerge = true,
+        ProtectedPaths = ["src/Secrets/**"],
+    };
+
+    [Fact]
+    public async Task An_export_opens_a_pull_request_adding_the_stored_configuration_rewritten_with_the_records_policy()
+    {
+        var (configurations, proposals, autonomy) = Exporting();
+        autonomy.Update(Repository, _ => Record());
+
+        var result = await configurations.ExportAsync(Repository, "Pat", Cancellation);
+
+        Assert.Equal(FactoryExportOutcome.Opened, result.Outcome);
+        var opened = Assert.Single(proposals.Opened);
+        Assert.Equal(Repository, opened.Alias);
+        Assert.Matches("^factory/export-jsdotnet-backlog-20261204-090000-[0-9a-f]{6}$", opened.Branch);
+        Assert.Contains(FactoryConfigurationFile.Path, opened.CommitMessage, StringComparison.Ordinal);
+        Assert.Contains("withReview", opened.Body, StringComparison.Ordinal);
+        Assert.Contains("Pat", opened.Body, StringComparison.Ordinal);
+
+        // The pairing in the shape that replaced withReview, and the policy split from the
+        // record: limits, switches, reviewer and autoMerge, never the level or protected paths.
+        var file = JsonNode.Parse(opened.Configuration)!.AsObject();
+        Assert.Empty(FactoryChecker.Check(file));
+        Assert.False(file["lanes"]!["bug"]!["steps"]!["implement"]!.AsObject().ContainsKey("withReview"));
+        Assert.Equal("sliced", file["lanes"]!["bug"]!["steps"]!["review"]!["withPrevious"]!.GetValue<string>());
+        Assert.True(JsonNode.DeepEquals(AutonomyPolicy.Of(Record()).ToJson(), file["autonomy"]));
+        Assert.False(file["autonomy"]!.AsObject().ContainsKey("level"));
+        Assert.False(file["autonomy"]!.AsObject().ContainsKey("protectedPaths"));
+
+        Assert.Equal(new FactoryExport(41, "https://github.com/JSdotNet/Backlog/pull/41", _time.GetUtcNow()), result.Read.Export);
+        Assert.Equal(result.Read.Export, _store.Read(Repository)!.Export);
+        Assert.False(result.Read.CanExport);
+        // The export's pull request is the repository's pending one: the map draws what it adds.
+        Assert.Equal(
+            new FactoryPendingPullRequest("JSdotNet/Backlog", 41, "https://github.com/JSdotNet/Backlog/pull/41", opened.Branch, _time.GetUtcNow(), opened.Configuration),
+            result.Read.Pending);
+        Assert.Equal(result.Read.Pending, _store.Read(Repository)!.Pending);
+        Assert.Null(result.Read.Draft);
+    }
+
+    [Fact]
+    public async Task An_export_is_recorded_once_and_a_second_answers_already_exported()
+    {
+        var (configurations, proposals, _) = Exporting();
+        await configurations.ExportAsync(Repository, "Pat", Cancellation);
+
+        var again = await configurations.ExportAsync(Repository, "Pat", Cancellation);
+
+        Assert.Equal(FactoryExportOutcome.AlreadyExported, again.Outcome);
+        Assert.Single(proposals.Opened);
+        Assert.Equal(41, again.Read.Export!.Number);
+        Assert.False((await configurations.ReadAsync(Repository, Cancellation)).CanExport);
+    }
+
+    [Fact]
+    public async Task A_map_edit_after_the_export_is_committed_onto_the_exports_pull_request()
+    {
+        var (configurations, proposals, _) = Exporting();
+        await configurations.ExportAsync(Repository, "Pat", Cancellation);
+
+        var saved = await configurations.SaveAsync(Repository, Edited(), "Pat", Cancellation);
+
+        // Q4: one pull request adds the file; a second adding it too would conflict with it.
+        Assert.Equal(FactorySaveOutcome.Committed, saved.Outcome);
+        Assert.Single(proposals.Opened);
+        var commit = Assert.Single(proposals.Commits);
+        Assert.StartsWith("factory/export-jsdotnet-backlog-", commit.Pending.Branch, StringComparison.Ordinal);
+        Assert.Equal(41, saved.Read.Pending!.Number);
+        Assert.Equal(Edited(), saved.Read.Pending.Configuration);
+        Assert.Equal(41, saved.Read.Export!.Number);
+    }
+
+    [Fact]
+    public async Task While_a_map_edits_pull_request_is_pending_the_export_is_not_offered_and_opens_nothing()
+    {
+        var (configurations, proposals, _) = Exporting();
+        await configurations.SaveAsync(Repository, Edited(), "Pat", Cancellation);
+
+        Assert.False((await configurations.ReadAsync(Repository, Cancellation)).CanExport);
+        var result = await configurations.ExportAsync(Repository, "Pat", Cancellation);
+
+        Assert.Equal(FactoryExportOutcome.PendingProposal, result.Outcome);
+        Assert.Single(proposals.Opened);
+        Assert.Equal(41, result.Read.Pending!.Number);
+        Assert.Null(result.Read.Export);
+        Assert.Null(_store.Read(Repository)!.Export);
+    }
+
+    [Fact]
+    public async Task While_this_device_keeps_a_draft_the_export_is_not_offered_and_opens_nothing()
+    {
+        var (configurations, proposals, _) = Exporting();
+        await configurations.SaveAsync(Repository, Invalid(), "Pat", Cancellation);
+
+        Assert.False((await configurations.ReadAsync(Repository, Cancellation)).CanExport);
+        var result = await configurations.ExportAsync(Repository, "Pat", Cancellation);
+
+        Assert.Equal(FactoryExportOutcome.DraftHeld, result.Outcome);
+        Assert.Empty(proposals.Opened);
+        Assert.Equal(Invalid(), result.Read.Draft!.Configuration);
+        Assert.Null(_store.Read(Repository)!.Export);
+    }
+
+    [Fact]
+    public async Task Once_the_draft_is_undone_the_export_is_offered_again()
+    {
+        var (configurations, _, _) = Exporting();
+        await configurations.SaveAsync(Repository, Invalid(), "Pat", Cancellation);
+
+        await configurations.SaveAsync(Repository, FactoryContractResources.DefaultLanes, "Pat", Cancellation);
+
+        Assert.True((await configurations.ReadAsync(Repository, Cancellation)).CanExport);
+    }
+
+    [Fact]
+    public async Task Once_the_map_edits_pull_request_is_closed_the_export_is_offered_again()
+    {
+        var (configurations, proposals, _) = Exporting();
+        await configurations.SaveAsync(Repository, Edited(), "Pat", Cancellation);
+        proposals.State = FactoryPendingState.Closed;
+
+        Assert.True((await configurations.ReadAsync(Repository, Cancellation)).CanExport);
+        var result = await configurations.ExportAsync(Repository, "Pat", Cancellation);
+
+        Assert.Equal(FactoryExportOutcome.Opened, result.Outcome);
+        Assert.Equal(42, result.Read.Export!.Number);
+    }
+
+    [Fact]
+    public async Task A_repository_with_a_stored_configuration_and_no_file_offers_the_export()
+    {
+        _ = Exporting();
+        var configurations = new FactoryConfigurations(_store, _files, _time);
+
+        Assert.True((await configurations.ReadAsync(Repository, Cancellation)).CanExport);
+    }
+
+    [Fact]
+    public async Task A_repository_with_no_stored_configuration_offers_no_export_and_exports_nothing()
+    {
+        var proposals = new FakeProposals();
+        var configurations = new FactoryConfigurations(_store, _files, _time, proposals, new InMemoryFactoryAutonomyStore());
+
+        Assert.False((await configurations.ReadAsync(Repository, Cancellation)).CanExport);
+        var result = await configurations.ExportAsync(Repository, "Pat", Cancellation);
+
+        Assert.Equal(FactoryExportOutcome.NothingStored, result.Outcome);
+        Assert.Empty(proposals.Opened);
+        Assert.Null(_store.Read(Repository)?.Export);
+    }
+
+    [Fact]
+    public async Task An_export_where_the_file_already_exists_answers_file_exists_and_opens_nothing()
+    {
+        var (configurations, proposals, _) = Exporting();
+        _files.Commit(Repository, FactoryContractResources.DefaultLanes, "abc123", FactoryConfigurationSource.DefaultBranch);
+
+        Assert.False((await configurations.ReadAsync(Repository, Cancellation)).CanExport);
+        var result = await configurations.ExportAsync(Repository, "Pat", Cancellation);
+
+        Assert.Equal(FactoryExportOutcome.FileExists, result.Outcome);
+        Assert.Empty(proposals.Opened);
+        Assert.Null(result.Read.Export);
+        Assert.Null(_store.Read(Repository)!.Export);
+    }
+
+    [Fact]
+    public async Task A_stored_configuration_the_checker_refuses_once_rewritten_becomes_the_draft()
+    {
+        var (configurations, proposals, _) = Exporting(Invalid());
+
+        var result = await configurations.ExportAsync(Repository, "Pat", Cancellation);
+
+        Assert.Equal(FactoryExportOutcome.Draft, result.Outcome);
+        Assert.NotEmpty(result.Refusals);
+        Assert.Empty(proposals.Opened);
+        Assert.Equal(result.Refusals, result.Read.Draft!.Refusals);
+        Assert.Equal("nowhere", JsonNode.Parse(result.Read.Draft.Configuration)!["lanes"]!["bug"]!["steps"]!["implement"]!["next"]!.GetValue<string>());
+        Assert.Null(result.Read.Export);
+        // The draft the export wrote is the person's to fix; it is then proposed as an edit.
+        Assert.False(result.Read.CanExport);
+        Assert.Equal(FactoryExportOutcome.DraftHeld, (await configurations.ExportAsync(Repository, "Pat", Cancellation)).Outcome);
+        Assert.Equal(result.Read.Draft, _store.Read(Repository)!.Draft);
+    }
+
+    [Fact]
+    public async Task Without_an_autonomy_record_the_export_commits_no_autonomy()
+    {
+        var (configurations, proposals, _) = Exporting();
+
+        await configurations.ExportAsync(Repository, "Pat", Cancellation);
+
+        Assert.False(JsonNode.Parse(Assert.Single(proposals.Opened).Configuration)!.AsObject().ContainsKey("autonomy"));
+    }
+
+    [Fact]
+    public async Task An_export_github_refuses_is_said_and_recorded_nowhere()
+    {
+        var (configurations, proposals, _) = Exporting();
+        proposals.Refuses = "Resource not accessible by integration";
+
+        var result = await configurations.ExportAsync(Repository, "Pat", Cancellation);
+
+        Assert.Equal(FactoryExportOutcome.Unavailable, result.Outcome);
+        Assert.Equal("Resource not accessible by integration", result.Problem);
+        Assert.Null(result.Read.Export);
+        Assert.Null(result.Read.Draft);
+        Assert.True(result.Read.CanExport);
+    }
+
+    [Fact]
+    public async Task An_export_while_the_file_cannot_be_read_opens_nothing()
+    {
+        var (configurations, proposals, _) = Exporting();
+        _files.Answer(Repository, FactoryFileRead.Unreadable);
+
+        var result = await configurations.ExportAsync(Repository, "Pat", Cancellation);
+
+        Assert.Equal(FactoryExportOutcome.Unavailable, result.Outcome);
+        Assert.NotNull(result.Problem);
+        Assert.Empty(proposals.Opened);
+    }
+
+    [Fact]
+    public void The_export_branch_is_new_each_time_under_its_own_stem()
+    {
+        var at = new DateTimeOffset(2026, 12, 4, 10, 30, 5, TimeSpan.Zero);
+
+        var first = FactoryBranches.Export(Repository, at);
+
+        Assert.Matches("^factory/export-jsdotnet-backlog-20261204-103005-[0-9a-f]{6}$", first);
+        Assert.NotEqual(first, FactoryBranches.Export(Repository, at));
     }
 }

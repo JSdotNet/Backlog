@@ -29,4 +29,16 @@ public interface IFactoryConfigurations
     /// it. One the file, or the pending pull request, already holds clears the draft.
     /// </summary>
     Task<FactorySaveResult> SaveAsync(string repositoryAlias, string configuration, string by, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Exports, once per repository, the configuration the store Backlog kept before the file
+    /// moved into the repository: a pull request from a new <c>factory/export-&lt;alias-slug&gt;-…</c>
+    /// branch adds <c>.devbook/factory.json</c> with the retired <c>withReview</c> rewritten and
+    /// <c>autonomy</c> set to the record's limits, switches, reviewer and auto-merge — never the
+    /// level or the protected paths. That pull request is also the repository's pending one, so
+    /// later edits are committed onto it. Where the repository already commits the file, another
+    /// pull request is pending, or this device keeps a draft, nothing is opened; a rewritten configuration the checker refuses
+    /// becomes the draft instead. The person merges the pull request.
+    /// </summary>
+    Task<FactoryExportResult> ExportAsync(string repositoryAlias, string by, CancellationToken cancellationToken = default);
 }
