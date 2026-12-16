@@ -122,7 +122,7 @@ public sealed class DevbookPaneBrainModeTests
         var component = harness.RenderBrain();
         component.WaitForAssertion(() => Assert.Contains("An idea.", component.Markup, StringComparison.Ordinal));
 
-        component.Find("[data-testid='devbook-show-hidden']").Click();
+        await component.ClickAsync("[data-testid='devbook-show-hidden']");
 
         component.WaitForAssertion(() =>
         {
@@ -142,7 +142,7 @@ public sealed class DevbookPaneBrainModeTests
         Assert.Single(strip[2].QuerySelectorAll(".devbook-stack__tab-title--hidden"));
         Assert.Single(strip[3].QuerySelectorAll(".devbook-stack__tab-title--hidden"));
 
-        component.Find("[data-testid='devbook-show-hidden']").Click();
+        await component.ClickAsync("[data-testid='devbook-show-hidden']");
 
         component.WaitForAssertion(() =>
         {
@@ -167,7 +167,7 @@ public sealed class DevbookPaneBrainModeTests
         component.WaitForAssertion(() => Assert.Contains("An idea.", component.Markup, StringComparison.Ordinal));
         Assert.DoesNotContain(component.FindAll(".devbook-menu__item--file"), item => item.TextContent.Trim() == ".draft");
 
-        component.Find("[data-testid='devbook-show-hidden']").Click();
+        await component.ClickAsync("[data-testid='devbook-show-hidden']");
 
         component.WaitForAssertion(() =>
         {
@@ -176,7 +176,7 @@ public sealed class DevbookPaneBrainModeTests
             Assert.Contains(component.FindAll(".devbook-menu__item--file"), item => item.TextContent.Trim() == ".draft");
         });
 
-        component.Find("[data-testid='devbook-show-hidden']").Click();
+        await component.ClickAsync("[data-testid='devbook-show-hidden']");
 
         component.WaitForAssertion(() =>
         {
@@ -244,8 +244,9 @@ public sealed class DevbookPaneBrainModeTests
         var component = harness.RenderBrain();
         component.WaitForAssertion(() => Assert.Contains("First note.", component.Markup, StringComparison.Ordinal));
 
-        var beta = component.FindAll(".devbook-menu__item").Single(item => item.TextContent.Contains("Beta", StringComparison.Ordinal));
-        beta.Click();
+        await component.InvokeAsync(() => component.FindAll(".devbook-menu__item")
+            .Single(item => item.TextContent.Contains("Beta", StringComparison.Ordinal))
+            .Click());
 
         component.WaitForAssertion(() =>
         {
@@ -371,10 +372,10 @@ public sealed class DevbookPaneBrainModeTests
 
         // The pane opens on Instructions, which carries no chapter verdicts; the
         // architecture tab opens its first chapter, and that one has a verdict.
-        component.Find(".devbook-stack__nav-item[aria-controls='tabpanel-arc42']").Click();
+        await component.ClickAsync(".devbook-stack__nav-item[aria-controls='tabpanel-arc42']");
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindComponents<DevbookSyncVerdictBadges>()));
 
-        component.Find(".devbook-stack__nav-item[aria-controls='tabpanel-domain']").Click();
+        await component.ClickAsync(".devbook-stack__nav-item[aria-controls='tabpanel-domain']");
         component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='devbook-scenario-mark']")));
     }
 
