@@ -37,10 +37,42 @@ public sealed class NoProjectManagerGates : IProjectManagerGates
         Task.FromResult<RunQueueApproval?>(null);
 }
 
+/// <summary>The spend a project manager's approval is checked against (local ADR 0080 §3 and
+/// §4): whether the day's token budget is spent, and whether the run's entry has spent its
+/// per-item cap.</summary>
+/// <param name="BudgetReached">The day's spend has reached the daily budget.</param>
+/// <param name="CapReached">The run's entry has spent its per-item cap; false for a run with no
+/// entry.</param>
+public sealed record AgentSpendReading(bool BudgetReached, bool CapReached);
+
+/// <summary>
+/// Reads Backlog's daily token budget and per-item cap as they stand (local ADR 0080 §4), for the
+/// checks a project manager's approval must pass (§3). Null where the limits cannot be read: an
+/// approval is never given on a spend nobody read.
+/// </summary>
+public interface IAgentSpendLimits
+{
+    /// <summary>The spend against the budget and <paramref name="entryId"/>'s cap, or null when
+    /// it cannot be read.</summary>
+    Task<AgentSpendReading?> ReadAsync(Guid? entryId, CancellationToken cancellationToken = default);
+}
+
+/// <summary>No limits to read: the spend reads as unknown, so no project manager approves.</summary>
+public sealed class UnreadableAgentSpendLimits : IAgentSpendLimits
+{
+    /// <inheritdoc />
+    public Task<AgentSpendReading?> ReadAsync(Guid? entryId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<AgentSpendReading?>(null);
+}
+
 /// <summary>Who answers a gate through <c>decide_gate</c>.</summary>
 /// <param name="ProjectManagerOf">The repository of the project manager's grant that called, or
 /// null for the session recording the person's words.</param>
-public sealed record GateDecider(string? ProjectManagerOf)
+/// <param name="Provider">The provider that judged a project manager's decision, or null for
+/// the project manager's own session's.</param>
+/// <param name="Model">The model that judged it, or null for the project manager's own
+/// session's.</param>
+public sealed record GateDecider(string? ProjectManagerOf, string? Provider = null, string? Model = null)
 {
     /// <summary>How a gate decision a project manager made inside the person's queue approval
     /// is recorded (local ADR 0080 §3).</summary>
@@ -49,9 +81,13 @@ public sealed record GateDecider(string? ProjectManagerOf)
     /// <summary>The session, recording the person's answer given in its chat.</summary>
     public static GateDecider Session { get; } = new((string?)null);
 
-    /// <summary>The project manager of <paramref name="repository"/>.</summary>
-    public static GateDecider ProjectManager(string repository) => new(repository);
+    /// <summary>The project manager of <paramref name="repository"/>, its decision judged on
+    /// <paramref name="provider"/> and <paramref name="model"/> where it names them.</summary>
+    public static GateDecider ProjectManager(string repository, string? provider = null, string? model = null) =>
+        new(repository, Blank(provider), Blank(model));
 
     /// <summary>Whether a project manager decides.</summary>
     public bool IsProjectManager => ProjectManagerOf is not null;
+
+    private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }

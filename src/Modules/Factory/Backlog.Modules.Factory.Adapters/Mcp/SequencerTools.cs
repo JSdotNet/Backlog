@@ -161,7 +161,12 @@ public sealed class SequencerTools(FactorySequencing sequencing, SequencerReposi
         + "the person's queue approval: accepted only for its own repository's run whose session came from an entry "
         + "or plan the person queued, and refused (sequencer.not_queued_work) for a fixer's or any other run; "
         + "and only while the gate is held for it — once that hold has ended the gate is the person's, and the "
-        + "decision is refused (sequencer.hold_ended): pass the gate on to the person instead.")]
+        + "decision is refused (sequencer.hold_ended): pass the gate on to the person instead. A project manager "
+        + "approves only with every check Backlog can know passing; otherwise approve is refused, saying to pass the "
+        + "gate on to the person: the run's own checks or its pull request's not green (sequencer.checks_not_green), "
+        + "a protected path touched (sequencer.protected_path), a decision record or devbook chapter touched "
+        + "(sequencer.decision_record), the day's token budget or the entry's cap spent (sequencer.limit_reached), "
+        + "or one of these unreadable (sequencer.unread_fact). Revise and decline are never refused for them.")]
     public Task<JsonObject> DecideGateAsync(
         [Description("The run id start_run answered with.")]
         string runId,
@@ -171,9 +176,13 @@ public sealed class SequencerTools(FactorySequencing sequencing, SequencerReposi
         string decision,
         [Description("Optional. The person's words; a project manager's, the line of the entry, plan or chapter that settled it.")]
         string? note = null,
+        [Description("Optional, a project manager's. The provider that judged the decision, recorded with it; omitted, the project manager's own session's.")]
+        string? provider = null,
+        [Description("Optional, a project manager's. The model that judged the decision, recorded with it; omitted, the project manager's own session's.")]
+        string? model = null,
         RequestContext<CallToolRequestParams>? request = null,
         CancellationToken cancellationToken = default) =>
-        Guard(() => sequencing.DecideGateAsync(runId, gate, decision, note, DeciderOf(request?.User), cancellationToken));
+        Guard(() => sequencing.DecideGateAsync(runId, gate, decision, note, DeciderOf(request?.User, provider, model), cancellationToken));
 
     /// <summary><c>list_held_gates</c>.</summary>
     [McpServerTool(Name = ListHeldGates, Title = "List the gates held for the project manager", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
@@ -190,8 +199,12 @@ public sealed class SequencerTools(FactorySequencing sequencing, SequencerReposi
 
     /// <summary>Who calls <c>decide_gate</c>: the project manager of the repository its grant is
     /// bound to (local ADR 0080 §2), or the session recording the person's words.</summary>
-    internal static GateDecider DeciderOf(ClaimsPrincipal? user) =>
-        McpGrantClaims.BoundRepositoryOf(user) is { } repository ? GateDecider.ProjectManager(repository) : GateDecider.Session;
+    internal static GateDecider DeciderOf(ClaimsPrincipal? user) => DeciderOf(user, null, null);
+
+    /// <summary>Who calls <c>decide_gate</c>, with the provider and model that judged a project
+    /// manager's decision; the session's records the person's words, which no model judged.</summary>
+    internal static GateDecider DeciderOf(ClaimsPrincipal? user, string? provider, string? model) =>
+        McpGrantClaims.BoundRepositoryOf(user) is { } repository ? GateDecider.ProjectManager(repository, provider, model) : GateDecider.Session;
 
     /// <summary>A ship block's brief, when the call names all three of its parts; null when it
     /// names none, so the call is a run's. Part of one is refused.</summary>
