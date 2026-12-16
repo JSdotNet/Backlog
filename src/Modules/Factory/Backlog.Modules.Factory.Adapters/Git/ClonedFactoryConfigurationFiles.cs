@@ -44,4 +44,29 @@ public sealed class ClonedFactoryConfigurationFiles(
             ? new FactoryFileRead(FactoryConfigurationSource.Clone, shown.Output, commit, branch)
             : FactoryFileRead.Unreadable;
     }
+
+    /// <inheritdoc />
+    /// <remarks>A commit the clone's object store does not hold — not fetched yet, or no object
+    /// id at all — reads <see cref="FactoryConfigurationSource.Unreadable"/>; the read names no
+    /// branch, as a commit may be on several.</remarks>
+    public async Task<FactoryFileRead> ReadAtCommitAsync(string repositoryAlias, string commit, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(repositoryAlias);
+
+        if (!FactoryCommits.IsObjectId(commit)) return FactoryFileRead.Unreadable;
+        if (_cloneDirectory(repositoryAlias) is not { Length: > 0 } clone || !Directory.Exists(clone)) return FactoryFileRead.Unreadable;
+
+        var known = await _git(["-C", clone, "rev-parse", "--verify", "--quiet", $"{commit}^{{commit}}"], cancellationToken).ConfigureAwait(false);
+        var resolved = known.Output.Trim();
+        if (known.ExitCode != 0 || resolved.Length == 0) return FactoryFileRead.Unreadable;
+
+        var listed = await _git(["-C", clone, "ls-tree", "--name-only", resolved, "--", FactoryConfigurationFile.Path], cancellationToken).ConfigureAwait(false);
+        if (listed.ExitCode != 0) return FactoryFileRead.Unreadable;
+        if (string.IsNullOrWhiteSpace(listed.Output)) return new FactoryFileRead(FactoryConfigurationSource.None, null, resolved, null);
+
+        var shown = await _git(["-C", clone, "show", $"{resolved}:{FactoryConfigurationFile.Path}"], cancellationToken).ConfigureAwait(false);
+        return shown.ExitCode == 0
+            ? new FactoryFileRead(FactoryConfigurationSource.Clone, shown.Output, resolved, null)
+            : FactoryFileRead.Unreadable;
+    }
 }

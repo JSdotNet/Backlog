@@ -24,6 +24,14 @@ public interface IFactoryConfigurationFiles
 {
     /// <summary>The repository's file as the first source that answered read it.</summary>
     Task<FactoryFileRead> ReadAsync(string repositoryAlias, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The repository's file at <paramref name="commit"/>, the version a run pins: read from the
+    /// clone's object store, which every worktree of it shares.
+    /// <see cref="FactoryConfigurationSource.None"/> when that commit holds no file;
+    /// <see cref="FactoryConfigurationSource.Unreadable"/> when no source knows the commit.
+    /// </summary>
+    Task<FactoryFileRead> ReadAtCommitAsync(string repositoryAlias, string commit, CancellationToken cancellationToken = default);
 }
 
 /// <summary>The files source of a host with nothing to read a repository from.</summary>
@@ -32,4 +40,17 @@ public sealed class UnreadableFactoryConfigurationFiles : IFactoryConfigurationF
     /// <inheritdoc />
     public Task<FactoryFileRead> ReadAsync(string repositoryAlias, CancellationToken cancellationToken = default) =>
         Task.FromResult(FactoryFileRead.Unreadable);
+
+    /// <inheritdoc />
+    public Task<FactoryFileRead> ReadAtCommitAsync(string repositoryAlias, string commit, CancellationToken cancellationToken = default) =>
+        Task.FromResult(FactoryFileRead.Unreadable);
+}
+
+/// <summary>A commit as git is asked for it: an object id in hex, never a ref or an option.</summary>
+public static class FactoryCommits
+{
+    /// <summary>Whether <paramref name="commit"/> is 4 to 64 hex digits — what a run pins and
+    /// the only thing a file is read at, so nothing else reaches git as an argument.</summary>
+    public static bool IsObjectId(string? commit) =>
+        commit is { Length: >= 4 and <= 64 } && commit.All(char.IsAsciiHexDigit);
 }

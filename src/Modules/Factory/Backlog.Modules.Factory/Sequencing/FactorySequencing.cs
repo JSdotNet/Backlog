@@ -55,7 +55,8 @@ public sealed class FactorySequencing(
     IRunResumer? resumer = null,
     IRepositoryPauses? pauses = null,
     IOpenPullRequestCount? openPullRequests = null,
-    IMergeQueueNotices? pauseNotices = null)
+    IMergeQueueNotices? pauseNotices = null,
+    IFactoryConfigurationFiles? files = null)
 {
     private readonly IGateFacts _facts = gateFacts ?? new UnreadableGateFacts();
     private readonly IGateNotices _notices = notices ?? new SilentGateNotices();
@@ -103,97 +104,165 @@ public sealed class FactorySequencing(
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     /// <summary>
-    /// <c>get_configuration</c>: the repository's committed <c>.devbook/factory.json</c> — its
-    /// shared start, lanes, the commit it was read at as its version — and the autonomy level and
-    /// switches that apply, or null for <c>none</c>, on which a run follows the built-in order: a
-    /// repository that commits no file, one whose file could not be read, and one whose file the
-    /// checker refuses. Read-only: no level changes here.
+    /// <c>get_configuration</c>: the repository's committed <c>.devbook/factory.json</c> at
+    /// <paramref name="commit"/> — or at the tip Backlog reads when none is named — as the file
+    /// holds it, with <c>configuration</c> its path, <c>version</c> the commit, and the person's
+    /// autonomy level merged into the file's <c>autonomy</c>. <c>{ none: true }</c> where that
+    /// commit holds no file, and where Backlog cannot read the commit at all — devbook's
+    /// sequencer reads both as none — on which the run follows the built-in order. Read-only: no
+    /// level changes here.
     /// </summary>
-    public async Task<JsonObject?> GetConfigurationAsync(string repositoryAlias, CancellationToken cancellationToken = default)
+    /// <param name="repositoryAlias">The repository's registry alias.</param>
+    /// <param name="commit">The commit to read the file at, or null for the tip.</param>
+    /// <param name="cancellationToken">Cancels the reads.</param>
+    /// <exception cref="SequencerRefusal">The file at that commit trips a refusal of the
+    /// contract — a committed <c>level</c> among them, as <c>shape</c>.</exception>
+    public async Task<JsonObject> GetConfigurationAsync(string repositoryAlias, string? commit = null, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(repositoryAlias);
 
-        if (await ReadCommittedAsync(repositoryAlias, cancellationToken).ConfigureAwait(false) is not { Refusals.Count: 0 } read) return null;
-
-        var live = LaneWalker.Parse(read.Configuration!);
-        var held = autonomy.Get(repositoryAlias);
-
-        return new JsonObject
+        if (await ReadPinnableAsync(repositoryAlias, worktree: null, commit, cancellationToken).ConfigureAwait(false) is not { } file)
         {
-            ["configuration"] = repositoryAlias,
-            ["version"] = read.Commit,
-            ["start"] = live["start"]?.DeepClone(),
-            ["entry"] = live["entry"]?.DeepClone(),
-            ["lanes"] = live["lanes"]?.DeepClone(),
-            ["ship"] = live["ship"]?.DeepClone(),
-            ["autonomy"] = new JsonObject
-            {
-                ["level"] = AutonomyLevels.Name(held.Level),
-                ["switches"] = new JsonObject
-                {
-                    ["protectedAreas"] = held.Switches.ProtectedAreas,
-                    ["devbookChanges"] = held.Switches.DevbookChanges,
-                    ["specApproval"] = held.Switches.SpecApproval,
-                    ["spotCheck"] = $"{held.Switches.SpotCheckShare}%",
-                },
-            },
+            return new JsonObject { ["none"] = true };
+        }
+
+        // The file is checked as committed; the level is each person's and merged in after, so a
+        // level the checker would refuse as shape never comes from the person's record.
+        var parsed = RequireAccepted(file, repositoryAlias);
+
+        var answer = new JsonObject
+        {
+            ["configuration"] = FactoryConfigurationFile.Path,
+            ["version"] = file.Commit,
         };
-    }
 
-    /// <summary>The repository's committed file, or null when none was read — the repository
-    /// commits none, or no source answered.</summary>
-    private async Task<FactoryConfigurationRead?> ReadCommittedAsync(string repositoryAlias, CancellationToken cancellationToken)
-    {
-        var read = await configurations.ReadAsync(repositoryAlias, cancellationToken).ConfigureAwait(false);
+        foreach (var (key, value) in parsed)
+        {
+            if (key is "configuration" or "version" or "autonomy") continue;
+            answer[key] = value?.DeepClone();
+        }
 
-        return read is { Source: FactoryConfigurationSource.Clone or FactoryConfigurationSource.DefaultBranch, Configuration: not null }
-            ? read
-            : null;
+        var merged = parsed["autonomy"]?.DeepClone() as JsonObject ?? [];
+        merged["level"] = AutonomyLevels.Name(autonomy.Get(repositoryAlias).Level);
+        answer["autonomy"] = merged;
+
+        return answer;
     }
 
     /// <summary>
-    /// <c>start_run</c>'s sequencing half: pins the committed file's text, the target branch,
-    /// the entry and the effective level — the lower of the repository's level and the ceiling
-    /// the worktree commits — and answers the pinned facts with the first step. A run already
-    /// pinned answers what it pinned, so a resumed session reattaches.
+    /// The file a run may pin at <paramref name="commit"/>, or null for none: the run's worktree
+    /// first, then the clone's object store, then the tip Backlog reads when its commit is the
+    /// one named. No commit reads the tip. A commit no source can read is none, as devbook's
+    /// sequencer has it.
+    /// </summary>
+    private async Task<PinnableFile?> ReadPinnableAsync(string repositoryAlias, string? worktree, string? commit, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(commit))
+        {
+            var tip = await configurations.ReadAsync(repositoryAlias, cancellationToken).ConfigureAwait(false);
+            return Committed(tip) is { } read ? new PinnableFile(read.Configuration!, read.Commit ?? string.Empty) : null;
+        }
+
+        commit = commit.Trim();
+
+        if (worktree is not null
+            && await BestEffortAsync(() => workspace.ReadFileAtCommitAsync(worktree, commit, FactoryConfigurationFile.Path, cancellationToken)).ConfigureAwait(false) is { } text)
+        {
+            return new PinnableFile(text, commit);
+        }
+
+        var atCommit = files is null
+            ? FactoryFileRead.Unreadable
+            : await BestEffortAsync(() => files.ReadAtCommitAsync(repositoryAlias, commit, cancellationToken)).ConfigureAwait(false) ?? FactoryFileRead.Unreadable;
+
+        switch (atCommit.Source)
+        {
+            case FactoryConfigurationSource.Clone or FactoryConfigurationSource.DefaultBranch when atCommit.Text is not null:
+                return new PinnableFile(atCommit.Text, commit);
+            case FactoryConfigurationSource.None:
+                return null;
+        }
+
+        // The tip as the map reads it answers for its own commit, which a clone not fetched since
+        // does not hold yet.
+        var current = await configurations.ReadAsync(repositoryAlias, cancellationToken).ConfigureAwait(false);
+        return Committed(current) is { } same && string.Equals(same.Commit, commit, StringComparison.OrdinalIgnoreCase)
+            ? new PinnableFile(same.Configuration!, commit)
+            : null;
+    }
+
+    /// <summary>A read that found a committed file, or null.</summary>
+    private static FactoryConfigurationRead? Committed(FactoryConfigurationRead read) =>
+        read is { Source: FactoryConfigurationSource.Clone or FactoryConfigurationSource.DefaultBranch, Configuration: not null } ? read : null;
+
+    /// <summary>The file parsed, once the checker accepts it as committed; devbook's sequencer
+    /// refuses a file that trips a refusal, naming each.</summary>
+    private static JsonObject RequireAccepted(PinnableFile file, string repositoryAlias)
+    {
+        var refusals = FactoryChecker.Check(file.Text);
+        if (refusals.Count > 0)
+        {
+            throw new SequencerRefusal(
+                "sequencer.configuration_refused",
+                $"{FactoryConfigurationFile.Path} of {repositoryAlias} at {file.Commit} is refused: "
+                + $"{string.Join(", ", refusals.Select(refusal => refusal.Code).Distinct(StringComparer.Ordinal))} — see factory-contract.md.");
+        }
+
+        return LaneWalker.Parse(file.Text);
+    }
+
+    /// <summary>A configuration file's text and the commit it was read at.</summary>
+    private sealed record PinnableFile(string Text, string Commit);
+
+    /// <summary>
+    /// <c>start_run</c>'s sequencing half: pins the configuration file's text at
+    /// <paramref name="version"/>, the commit, the target branch, the entry and the effective
+    /// level — the lower of the repository's level and the ceiling the worktree commits — and
+    /// answers the pinned facts with the first step. A run already pinned answers what it pinned,
+    /// so a resumed session reattaches. The limits a start checks are the ones the file commits.
     /// </summary>
     /// <param name="worktree">The worktree the run works in.</param>
     /// <param name="runId">The run id the surface's <c>start_run</c> answered.</param>
     /// <param name="repository">The repository, as <c>owner/name</c>.</param>
     /// <param name="repositoryAlias">The repository's registry alias.</param>
-    /// <param name="configuration">The configuration <c>get_configuration</c> answered.</param>
+    /// <param name="flow">The run's flow, <c>flow-code</c> or <c>flow-spec</c>, which with
+    /// Scope's kind picks the lane; anything else leaves the kind alone to pick it.</param>
+    /// <param name="configuration">The <c>configuration</c> <c>get_configuration</c> answered:
+    /// the file's path.</param>
+    /// <param name="version">The <c>version</c> <c>get_configuration</c> answered: the commit
+    /// to pin; null pins the tip Backlog reads now.</param>
     /// <param name="entryId">The Backlog entry the run works, or null.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
-    /// <param name="flow">The run's flow, <c>flow-code</c> or <c>flow-spec</c>, which with
-    /// Scope's kind picks the lane; null leaves the kind alone to pick it.</param>
-    /// <exception cref="SequencerRefusal">The repository commits no configuration Backlog can read,
-    /// or one the checker refuses, or
-    /// <paramref name="configuration"/> names another; it is paused; or at an effective Factory or
-    /// Dark its open pull requests are at their limit or could not be counted.</exception>
+    /// <exception cref="SequencerRefusal"><paramref name="configuration"/> is not the file's
+    /// path; that commit holds no file Backlog can read, or one the checker refuses; the
+    /// repository is paused; or at an effective Factory or Dark its open pull requests are at the
+    /// file's limit or could not be counted.</exception>
     public async Task<JsonObject> StartAsync(
         string worktree,
         string runId,
         string repository,
         string repositoryAlias,
+        string? flow,
         string configuration,
+        string? version,
         Guid? entryId,
-        CancellationToken cancellationToken = default,
-        string? flow = null)
+        CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(worktree);
         ArgumentException.ThrowIfNullOrWhiteSpace(runId);
         ArgumentException.ThrowIfNullOrWhiteSpace(repositoryAlias);
 
-        // The level and the open pull requests are read before the sequencer's lock: the count is
-        // a GitHub call, and a slow one must never hold every other run's call. A run already
-        // pinned reads neither.
+        // The file, the level and the open pull requests are read before the sequencer's lock:
+        // each may be a git or GitHub call, and a slow one must never hold every other run's call.
+        // A run already pinned reads none of them.
         var ceiling = AutonomyLevel.Assisted;
         var level = AutonomyLevel.Assisted;
         int? open = null;
-        FactoryConfigurationRead? committed = null;
+        PinnableFile? file = null;
         if (runs.Find(runId) is null)
         {
-            committed = await ReadCommittedAsync(repositoryAlias, cancellationToken).ConfigureAwait(false);
+            RequireFilePath(configuration, repository);
+            file = await ReadPinnableAsync(repositoryAlias, worktree, version, cancellationToken).ConfigureAwait(false);
             ceiling = AutonomyLevels.ReadCeiling(await workspace.ReadStackConfigAsync(worktree, cancellationToken).ConfigureAwait(false));
             level = AutonomyLevels.Effective(autonomy.Get(repositoryAlias).Level, ceiling);
             if (level >= AutonomyLevel.Factory) open = await BestEffortAsync(() => _openPullRequests.CountAsync(repository, cancellationToken)).ConfigureAwait(false);
@@ -204,23 +273,12 @@ public sealed class FactorySequencing(
         {
             if (runs.Find(runId) is { } pinned) return await AnswerAsync(pinned, [], resumed: true, cancellationToken).ConfigureAwait(false);
 
-            if (!string.Equals(configuration, repositoryAlias, StringComparison.Ordinal))
-            {
-                throw new SequencerRefusal(
-                    "sequencer.configuration_mismatch",
-                    $"The configuration '{configuration}' is not the one get_configuration answers for {repository}: '{repositoryAlias}'.");
-            }
+            var pinnable = file
+                ?? throw new SequencerRefusal(
+                    "sequencer.no_configuration",
+                    $"{repository} commits no {FactoryConfigurationFile.Path} Backlog can read at {version ?? "its tip"}: follow the built-in order.");
 
-            var record = committed
-                ?? throw new SequencerRefusal("sequencer.no_configuration", $"{repository} commits no factory configuration Backlog can read: follow the built-in order.");
-
-            // devbook's sequencer refuses to start on a file that trips a refusal, naming each.
-            if (record.Refusals.Count > 0)
-            {
-                throw new SequencerRefusal(
-                    "sequencer.configuration_refused",
-                    $"{FactoryConfigurationFile.Path} on {repository} is refused: {string.Join(", ", record.Refusals.Select(refusal => refusal.Code).Distinct(StringComparer.Ordinal))} — see factory-contract.md.");
-            }
+            var parsed = RequireAccepted(pinnable, repositoryAlias);
 
             // A paused repository starts no run until its target reads green again, or — paused
             // for failures in a row — until the person resumes it (local ADR 0081 §7); a run
@@ -238,7 +296,7 @@ public sealed class FactorySequencing(
             var now = AutonomyLevels.Effective(autonomy.Get(repositoryAlias).Level, ceiling);
             if (now < level) level = now;
 
-            if (level >= AutonomyLevel.Factory) RequireRoomForPullRequest(repository, level, open, autonomy.Get(repositoryAlias).Limits.OpenPullRequests);
+            if (level >= AutonomyLevel.Factory) RequireRoomForPullRequest(repository, level, open, AutonomyPolicy.From(parsed).Limits.OpenPullRequests);
             var branches = await workspace.ReadBranchesAsync(worktree, cancellationToken).ConfigureAwait(false);
 
             var run = new SequencerRun
@@ -248,10 +306,9 @@ public sealed class FactorySequencing(
                 Repository = repository,
                 RepositoryAlias = repositoryAlias,
                 EntryId = entryId,
-                // The number the run kept while Backlog versioned the configuration itself; the
-                // text is what the run follows.
-                Version = 0,
-                Configuration = record.Configuration!,
+                Version = pinnable.Commit,
+                ConfigurationPath = FactoryConfigurationFile.Path,
+                Configuration = pinnable.Text,
                 Level = AutonomyLevels.Name(level),
                 Ceiling = AutonomyLevels.Name(ceiling),
                 TargetBranch = branches.TargetBranch,
@@ -266,6 +323,23 @@ public sealed class FactorySequencing(
         finally
         {
             _gate.Release();
+        }
+    }
+
+    /// <summary>The repository, as <c>owner/name</c>, the run <paramref name="runId"/> was
+    /// pinned on, or null when none is pinned under that id.</summary>
+    public string? PinnedRepository(string runId) =>
+        string.IsNullOrWhiteSpace(runId) ? null : runs.Find(runId)?.Repository;
+
+    /// <summary>A run is pinned on the configuration file only: <c>configuration</c> names its
+    /// path, as <c>get_configuration</c> answered it.</summary>
+    private static void RequireFilePath(string configuration, string repository)
+    {
+        if (!string.Equals(configuration?.Trim(), FactoryConfigurationFile.Path, StringComparison.Ordinal))
+        {
+            throw new SequencerRefusal(
+                "sequencer.configuration_mismatch",
+                $"The configuration '{configuration}' is not the one get_configuration answers for {repository}: '{FactoryConfigurationFile.Path}'.");
         }
     }
 
@@ -408,7 +482,7 @@ public sealed class FactorySequencing(
         // new one, so the person's Resume still leaves it until the target is green.
         if (pauses is null || EffectiveLevel(run) < AutonomyLevel.Factory || pauses.Find(run.Repository) is { Cause: PauseCause.FailuresInARow }) return null;
 
-        var limit = autonomy.Get(run.RepositoryAlias).Limits.PauseAfterFailures;
+        var limit = run.WithPinnedPolicy(autonomy.Get(run.RepositoryAlias)).Limits.PauseAfterFailures;
         var since = pauses.LastResumedAt(run.Repository);
         var failures = runs.List()
             .Where(other => SameRepository(other.Repository, run.Repository)
@@ -439,7 +513,8 @@ public sealed class FactorySequencing(
     /// through <c>decide_gate</c>, a person's through the Personal Validation question or at the
     /// desktop, or — at an effective Factory or Dark — the stand-in's. Answers
     /// <c>{ decision, note, choice, followUpEntryId, by }</c>, or <c>{ pending: true }</c> when
-    /// nothing answered yet, on which the runner calls again.
+    /// nothing answered yet, on which the runner calls again. The <c>pause</c> gate answers
+    /// <c>{ cleared: true }</c> once the repository is no longer paused.
     /// </summary>
     public async Task<JsonObject> WaitGateAsync(string runId, string gate, CancellationToken cancellationToken = default)
     {
@@ -465,7 +540,7 @@ public sealed class FactorySequencing(
     /// <c>decide_gate</c>: records the person's answer given in chat, <c>by: session</c>, on the
     /// gate the run stands at — the first answer wins, so a gate already answered keeps its
     /// answer — and for Personal Validation records it on the run so its question reads as
-    /// decided.
+    /// decided. On the <c>pause</c> gate, <c>approve</c> is the person's Resume.
     /// </summary>
     public async Task<JsonObject> DecideGateAsync(string runId, string gate, string decision, string? note, CancellationToken cancellationToken = default)
     {
@@ -476,6 +551,8 @@ public sealed class FactorySequencing(
         {
             throw new SequencerRefusal("sequencer.unknown_decision", $"'{decision}' is not a decision: approve, revise or decline.");
         }
+
+        if (gate == SequencerSteps.Pause) return await DecidePauseAsync(runId, decision, note, cancellationToken).ConfigureAwait(false);
 
         string? moot = null;
         JsonObject answer;
@@ -526,6 +603,8 @@ public sealed class FactorySequencing(
     /// <summary>One look at the gate's answers; null when none has come.</summary>
     private async Task<JsonObject?> TryAnswerGateAsync(string runId, string gate, CancellationToken cancellationToken)
     {
+        if (gate == SequencerSteps.Pause) return PauseOf(Require(runId)) is null ? PauseCleared() : null;
+
         SequencerRun run;
         JsonObject gateObject;
         string kind;
@@ -962,6 +1041,74 @@ public sealed class FactorySequencing(
         }).ConfigureAwait(false);
 
 
+    /// <summary>
+    /// The pause that holds <paramref name="run"/> at <c>next_step</c> (local ADR 0081 §7): its
+    /// repository's, while the run is under way — one that ended, or stopped blocked, is held by
+    /// nothing. Null when it runs on.
+    /// </summary>
+    private RepositoryPause? PauseOf(SequencerRun run) =>
+        run.Done || run.BlockedAt is not null ? null : pauses?.Find(run.Repository);
+
+    /// <summary>The <c>pause</c> gate as <c>next_step</c> answers it.</summary>
+    private static JsonObject PauseGate(RepositoryPause paused) => new()
+    {
+        ["id"] = SequencerSteps.Pause,
+        ["kind"] = SequencerSteps.Pause,
+        ["cause"] = paused.Cause == PauseCause.FailuresInARow ? "failures-in-a-row" : "target-red",
+        ["reason"] = paused.Reason,
+    };
+
+    private static JsonObject PauseCleared() => new()
+    {
+        ["gate"] = SequencerSteps.Pause,
+        [SequencerSteps.Cleared] = true,
+        ["note"] = "The repository is no longer paused.",
+    };
+
+    /// <summary>
+    /// <c>decide_gate</c> on the <c>pause</c> gate: <c>approve</c> lifts a failures in a row
+    /// pause, as the person's Resume on the Factory map does, and tells them so; a red target's
+    /// pause lifts only once the target is green, so it — and any other decision — answers
+    /// <c>held</c> with the reason. A repository no longer paused answers <c>cleared</c>.
+    /// </summary>
+    private async Task<JsonObject> DecidePauseAsync(string runId, string decision, string? note, CancellationToken cancellationToken)
+    {
+        var run = Require(runId);
+        if (PauseOf(run) is not { } paused) return PauseCleared();
+
+        if (decision == SequencerSteps.Approve && paused.Cause == PauseCause.FailuresInARow)
+        {
+            // The check and the lift are one step in the store, so a red target's pause that
+            // lands between them is never lifted here.
+            if (pauses!.Resume(run.Repository, PauseCause.FailuresInARow, _clock.GetUtcNow()) is { } lifted)
+            {
+                await BestEffortAsync(() => _pauseNotices.ResumedAsync(lifted, cancellationToken)).ConfigureAwait(false);
+            }
+
+            if (PauseOf(run) is not { } still)
+            {
+                return new JsonObject
+                {
+                    ["gate"] = SequencerSteps.Pause,
+                    ["decision"] = SequencerSteps.Approve,
+                    ["note"] = note ?? "Resumed in the session's chat.",
+                    ["by"] = SequencerSteps.BySession,
+                };
+            }
+
+            paused = still;
+        }
+
+        return new JsonObject
+        {
+            ["gate"] = SequencerSteps.Pause,
+            [SequencerSteps.Held] = true,
+            ["note"] = paused.Cause == PauseCause.FailuresInARow
+                ? $"{run.Repository} is paused: {paused.Reason} It runs on once the person resumes it."
+                : $"{run.Repository} is paused: {paused.Reason} It runs on once {paused.Target} is green again.",
+        };
+    }
+
     private JsonObject Record(SequencerRun run, string gate, GateDecision decision)
     {
         run.Decisions[gate] = decision;
@@ -986,7 +1133,7 @@ public sealed class FactorySequencing(
     private async Task<GateDecision?> StandInAnswerAsync(SequencerRun run, CancellationToken cancellationToken)
     {
         var configuration = LaneWalker.Parse(run.Configuration);
-        var record = autonomy.Get(run.RepositoryAlias);
+        var record = run.WithPinnedPolicy(autonomy.Get(run.RepositoryAlias));
         var changed = await workspace.ReadChangedPathsAsync(run.Worktree, run.TargetBranch, cancellationToken).ConfigureAwait(false);
 
         // The reviewer is asked only once the switches and the run's own checks leave it to them.
@@ -1116,12 +1263,15 @@ public sealed class FactorySequencing(
     /// it — with Backlog's envelope beside it: the pinned facts, the stage index the run's own
     /// record gives the step (<c>stageIndex</c>, or <c>stageIndexes</c> in the pair's order for a
     /// pair, whose two answers stay as the sequencer gives them), and the steps this move passed
-    /// over.
+    /// over. While the repository is paused the answer is the <c>pause</c> gate.
     /// </summary>
     private async Task<JsonObject> AnswerAsync(SequencerRun run, IReadOnlyList<SkippedStep> skipped, bool? resumed, CancellationToken cancellationToken)
     {
-        var configuration = LaneWalker.Parse(run.Configuration);
-        var answer = LaneWalker.Describe(run, configuration);
+        // A paused repository holds a run under way at the pause gate until it resumes; the
+        // walker's place is kept and answered again then.
+        var answer = PauseOf(run) is { } paused
+            ? new JsonObject { ["gate"] = PauseGate(paused) }
+            : LaneWalker.Describe(run, LaneWalker.Parse(run.Configuration));
 
         if (answer.ContainsKey("step") || answer.ContainsKey("together"))
         {
@@ -1139,7 +1289,7 @@ public sealed class FactorySequencing(
         }
 
         answer["runId"] = run.RunId;
-        answer["configuration"] = run.RepositoryAlias;
+        answer["configuration"] = run.ConfigurationPath;
         answer["version"] = run.Version;
         answer["lane"] = run.Lane;
         answer["kind"] = run.Kind;

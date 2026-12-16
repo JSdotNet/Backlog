@@ -67,4 +67,18 @@ internal sealed class FakeConfigurationFiles : IFactoryConfigurationFiles
             return Task.FromResult(_files.GetValueOrDefault(repositoryAlias) ?? new FactoryFileRead(FactoryConfigurationSource.None, null, "c0", "main"));
         }
     }
+
+    private readonly Dictionary<(string Alias, string Commit), FactoryFileRead> _atCommit = [];
+
+    /// <summary>The clone holds <paramref name="read"/> at <paramref name="commit"/>; any other
+    /// commit is one it does not know.</summary>
+    public void AnswerAt(string alias, string commit, FactoryFileRead read)
+    {
+        lock (_gate) _atCommit[(alias, commit)] = read;
+    }
+
+    public Task<FactoryFileRead> ReadAtCommitAsync(string repositoryAlias, string commit, CancellationToken cancellationToken = default)
+    {
+        lock (_gate) return Task.FromResult(_atCommit.GetValueOrDefault((repositoryAlias, commit)) ?? FactoryFileRead.Unreadable);
+    }
 }

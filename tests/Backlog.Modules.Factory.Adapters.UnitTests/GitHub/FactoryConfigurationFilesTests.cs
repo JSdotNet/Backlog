@@ -76,6 +76,49 @@ public sealed class FactoryConfigurationFilesTests : IDisposable
         Assert.Null(read.Branch);
     }
 
+    private const string Older = "89abcdef0123456789abcdef0123456789abcdef";
+
+    private static Dictionary<string, GitOutput> CloneAt(string? file, bool known = true) =>
+        new(StringComparer.Ordinal)
+        {
+            [$"rev-parse --verify --quiet {Older}^{{commit}}"] = known ? new(0, Older + "\n") : new(1, string.Empty),
+            [$"ls-tree --name-only {Older} -- .devbook/factory.json"] = new(0, file is null ? string.Empty : ".devbook/factory.json\n"),
+            [$"show {Older}:.devbook/factory.json"] = new(0, file ?? string.Empty),
+        };
+
+    /// <summary>The clone's object store, which every worktree of it shares, answers the file at
+    /// any commit it holds — never the working tree — and names no branch.</summary>
+    [Fact]
+    public async Task The_clone_answers_the_file_at_a_commit_it_holds()
+    {
+        var read = await Clone(CloneAt("{ \"start\": [] }")).ReadAtCommitAsync(Alias, Older, Cancellation);
+
+        Assert.Equal(new FactoryFileRead(FactoryConfigurationSource.Clone, "{ \"start\": [] }", Older, null), read);
+    }
+
+    [Fact]
+    public async Task A_commit_without_the_file_is_none_and_one_the_clone_does_not_hold_is_unreadable()
+    {
+        Assert.Equal(new FactoryFileRead(FactoryConfigurationSource.None, null, Older, null), await Clone(CloneAt(null)).ReadAtCommitAsync(Alias, Older, Cancellation));
+        Assert.Equal(FactoryFileRead.Unreadable, await Clone(CloneAt("{ }", known: false)).ReadAtCommitAsync(Alias, Older, Cancellation));
+        Assert.Equal(FactoryFileRead.Unreadable, await Clone(CloneAt("{ }")).ReadAtCommitAsync(Alias, "HEAD", Cancellation));
+        Assert.Equal(FactoryFileRead.Unreadable, await new ClonedFactoryConfigurationFiles(_ => null, Git(CloneAt("{ }"))).ReadAtCommitAsync(Alias, Older, Cancellation));
+    }
+
+    /// <summary>The GitHub read reads a commit through the clone alone: GitHub is asked for the
+    /// tip only, which the sequencer matches itself.</summary>
+    [Fact]
+    public async Task The_github_read_reads_a_commit_through_the_clone_alone()
+    {
+        var client = new FakeClient(Tip("{ }"));
+        var withClone = new GitHubFactoryConfigurationFiles(_ => Backlog, client, Clone(CloneAt("{ \"start\": [] }")));
+        var withoutClone = new GitHubFactoryConfigurationFiles(_ => Backlog, client, clone: null);
+
+        Assert.Equal(FactoryConfigurationSource.Clone, (await withClone.ReadAtCommitAsync(Alias, Older, Cancellation)).Source);
+        Assert.Equal(FactoryFileRead.Unreadable, await withoutClone.ReadAtCommitAsync(Alias, Older, Cancellation));
+        Assert.Equal(0, client.Calls);
+    }
+
     [Fact]
     public async Task No_clone_or_a_clone_git_cannot_read_is_unreadable()
     {

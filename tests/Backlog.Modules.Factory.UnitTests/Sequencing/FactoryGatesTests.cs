@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Factory.Sequencing;
 using Microsoft.Extensions.Time.Testing;
 
@@ -48,7 +49,7 @@ public sealed class FactoryGatesTests
     /// <summary>Starts a defect run and stands it at the bug lane's <c>dependencies</c> gate.</summary>
     private async Task AtDependenciesAsync()
     {
-        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, Alias, Entry, Cancellation);
+        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, null, Entry, Cancellation);
         await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
         var answer = await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "defect", Cancellation);
         Assert.Equal("dependencies", answer["gate"]!["id"]!.GetValue<string>());
@@ -305,7 +306,7 @@ public sealed class FactoryGatesTests
         };
         _configurations.Hold(Alias, configuration.ToJsonString());
 
-        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, Alias, Entry, Cancellation);
+        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, null, Entry, Cancellation);
         await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
         var answer = await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "feature", Cancellation);
         Assert.Equal("spec-approval", answer["gate"]!["id"]!.GetValue<string>());
@@ -317,7 +318,7 @@ public sealed class FactoryGatesTests
     private async Task AtSpecApprovalAsync()
     {
         _workspace.Branches = new RunBranches("main", "main");
-        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, Alias, Entry, Cancellation);
+        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, null, Entry, Cancellation);
         await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
         _time.Advance(TimeSpan.FromMinutes(1));
         var answer = await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "feature", Cancellation);

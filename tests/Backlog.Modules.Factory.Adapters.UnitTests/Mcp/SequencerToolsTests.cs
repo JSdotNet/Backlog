@@ -12,13 +12,14 @@ public sealed class SequencerToolsTests
 {
     /// <summary>The configuration is per repository, so <c>get_configuration</c> declares no
     /// <c>entryId</c>: one the delivery-backlog proxy forwards is an argument the schema does not
-    /// name, which the argument check leaves to the binder and the binder ignores.</summary>
+    /// name, which the argument check leaves to the binder and the binder ignores. The commit is
+    /// optional: without it the tip is read.</summary>
     [Fact]
-    public void Get_configuration_declares_the_repository_alone()
+    public void Get_configuration_declares_the_repository_and_an_optional_commit()
     {
         var schema = Tool(SequencerTools.GetConfiguration).InputSchema;
 
-        Assert.Equal(["repository"], schema.GetProperty("properties").EnumerateObject().Select(property => property.Name));
+        Assert.Equal(["repository", "commit"], schema.GetProperty("properties").EnumerateObject().Select(property => property.Name));
         Assert.Equal(["repository"], schema.GetProperty("required").EnumerateArray().Select(name => name.GetString()));
     }
 

@@ -1,4 +1,8 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Autonomy;
 
 namespace Backlog.Modules.Factory.Sequencing;
 
@@ -8,8 +12,9 @@ namespace Backlog.Modules.Factory.Sequencing;
 /// level and the target branch — and where the run stands in its lane. Kept by the Factory in
 /// its own store, one file per run, and never read by another context.
 /// <para>
-/// The configuration's text is pinned with its number, so an edit on the Factory page, a revert
-/// or a pulled version never reaches a run in flight. The level is pinned too and can only fall:
+/// The configuration file's text is pinned with the commit it was read at, so an edit merged
+/// into the repository since never reaches a run in flight, nor does the policy it commits. The
+/// level is pinned too and can only fall:
 /// a lower level the person sets reaches the run at its next gate, a higher one never does.
 /// </para>
 /// </summary>
@@ -30,10 +35,17 @@ public sealed class SequencerRun
     /// <summary>The Backlog entry the run works, or null for a run started from none.</summary>
     public Guid? EntryId { get; init; }
 
-    /// <summary>The configuration version the run follows.</summary>
-    public required int Version { get; init; }
+    /// <summary>The version the run follows: the commit <c>start_run</c> pinned the
+    /// configuration file at. A run pinned while Backlog versioned the configuration itself kept
+    /// a number, which reads here as <c>v&lt;n&gt;</c> (<see cref="IsLegacy"/>).</summary>
+    [JsonConverter(typeof(PinnedVersionConverter))]
+    public required string Version { get; init; }
 
-    /// <summary>That version's configuration, as JSON text.</summary>
+    /// <summary>Where the pinned configuration lives in the repository: the path
+    /// <c>get_configuration</c> answered as <c>configuration</c>.</summary>
+    public string ConfigurationPath { get; init; } = FactoryConfigurationFile.Path;
+
+    /// <summary>The configuration file's text at <see cref="Version"/>, as the run follows it.</summary>
     public required string Configuration { get; init; }
 
     /// <summary>The effective autonomy level the run started with: the lower of the
@@ -138,8 +150,54 @@ public sealed class SequencerRun
 
     /// <summary>When the run ended — passed its last step, or stopped blocked — or null while it
     /// runs. A run kept before these times were recorded never reads as ended.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
+    [JsonIgnore]
     public DateTimeOffset? EndedAt => Done ? DoneAt : BlockedAt;
+
+    /// <summary>Whether the run was pinned on a configuration version Backlog numbered itself,
+    /// before the configuration moved into the repository: its text commits no policy.</summary>
+    [JsonIgnore]
+    public bool IsLegacy => Version.StartsWith('v');
+
+    /// <summary>
+    /// <paramref name="record"/> with the policy the run follows: the limits, switches, reviewer
+    /// and auto-merge its pinned file commits under <c>autonomy</c> — an edit merged since never
+    /// reaches it. The level and the protected paths stay the record's, each person's own. A
+    /// legacy run's text commits no policy, so it keeps the record's.
+    /// </summary>
+    public AutonomyRecord WithPinnedPolicy(AutonomyRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+
+        if (IsLegacy) return record;
+
+        JsonObject? pinned;
+        try
+        {
+            pinned = JsonNode.Parse(Configuration) as JsonObject;
+        }
+        catch (JsonException)
+        {
+            pinned = null;
+        }
+
+        return AutonomyPolicy.From(pinned).ApplyTo(record);
+    }
+}
+
+/// <summary>Reads a run's pinned version: the commit as a string, or a number a run kept before
+/// the configuration moved into the repository, as <c>v&lt;n&gt;</c>.</summary>
+internal sealed class PinnedVersionConverter : JsonConverter<string>
+{
+    /// <inheritdoc />
+    public override string Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => reader.TokenType switch
+    {
+        JsonTokenType.String => reader.GetString() ?? string.Empty,
+        JsonTokenType.Number => $"v{reader.GetInt64()}",
+        _ => throw new JsonException($"A run's version is a commit or a number, not {reader.TokenType}."),
+    };
+
+    /// <inheritdoc />
+    public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options) => writer.WriteStringValue(value);
 }
 
 /// <summary>
@@ -247,4 +305,11 @@ public static class SequencerSteps
 
     /// <summary>The outcome any block may end with, which stops the run and is never an edge.</summary>
     public const string Blocked = "blocked";
+
+    /// <summary>The gate a run under way stands at while its repository is paused (local ADR
+    /// 0081 §7); <c>decide_gate</c> with <see cref="Approve"/> on it is the person's Resume.</summary>
+    public const string Pause = "pause";
+
+    /// <summary>The pause gate's answer while the pause stays in force.</summary>
+    public const string Held = "held";
 }

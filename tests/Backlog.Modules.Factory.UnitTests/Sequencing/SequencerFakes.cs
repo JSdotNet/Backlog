@@ -78,6 +78,13 @@ internal sealed class FakeWorkspace : IRunWorkspace
         Task.FromResult(Changed);
 
     public Task<string?> ReadStackConfigAsync(string worktree, CancellationToken cancellationToken = default) => Task.FromResult(StackConfig);
+
+    /// <summary>The files the worktree's repository holds, by commit then path; any other reads
+    /// null, as an absent file or a commit git does not know does.</summary>
+    public Dictionary<(string Commit, string Path), string> Files { get; } = [];
+
+    public Task<string?> ReadFileAtCommitAsync(string worktree, string commit, string path, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Files.GetValueOrDefault((commit, path)));
 }
 
 /// <summary>The run's record as the delivery surface keeps it.</summary>

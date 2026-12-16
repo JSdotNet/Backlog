@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Factory.Checking;
 using Backlog.Modules.Factory.Sequencing;
 using Microsoft.Extensions.Time.Testing;
@@ -59,7 +60,7 @@ public sealed class FactoryWalkVectorTests
             new SequencerWaitOptions(TimeSpan.Zero, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1)));
 
         var steps = walk["steps"]!.AsArray();
-        var started = await sequencing.StartAsync(Worktree, RunId, Repository, Alias, Alias, null, Cancellation, flow: Text(start["flow"]));
+        var started = await sequencing.StartAsync(Worktree, RunId, Repository, Alias, Text(start["flow"]), FactoryConfigurationFile.Path, null, null, Cancellation);
         AssertAgrees(steps[0]!["expect"]!.AsObject(), started, $"{file}: the first answer");
 
         for (var i = 1; i < steps.Count; i++)

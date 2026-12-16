@@ -120,7 +120,8 @@ public static class FactoryAdaptersRegistration
             resumer: sp.GetRequiredService<IRunResumer>(),
             pauses: sp.GetService<IRepositoryPauses>(),
             openPullRequests: sp.GetRequiredService<IOpenPullRequestCount>(),
-            pauseNotices: sp.GetService<IMergeQueueNotices>()));
+            pauseNotices: sp.GetService<IMergeQueueNotices>(),
+            files: sp.GetService<IFactoryConfigurationFiles>()));
         services.TryAddSingleton(sp => new ParkedRunWatch(
             sp.GetRequiredService<FactorySequencing>(),
             () => sp.GetService<IAppFeatureSettings>()?.IsEnabled(FactoryFeatures.Factory) == true,
@@ -133,7 +134,8 @@ public static class FactoryAdaptersRegistration
         services.TryAddSingleton<IDeliveryRunSequencer>(sp => new FactoryRunSequencer(
             sp.GetRequiredService<FactorySequencing>(),
             sp.GetRequiredService<SequencerRepositories>().Resolve,
-            sp.GetService<IAppFeatureSettings>()));
+            sp.GetService<IAppFeatureSettings>(),
+            sp.GetRequiredService<GitRunWorkspace>().ReadOriginRepositoryAsync));
 
         return services.AddShipFlow(rootDirectory);
     }

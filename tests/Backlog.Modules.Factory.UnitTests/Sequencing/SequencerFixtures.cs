@@ -20,6 +20,15 @@ internal static class SequencerFixtures
     /// <summary>Every field the contract defines.</summary>
     public static string EveryField { get; } = Read("valid-every-field.json");
 
+    /// <summary><paramref name="configuration"/> committing <paramref name="autonomy"/>, the
+    /// policy a run pinned on it follows.</summary>
+    public static string WithAutonomy(string configuration, string autonomy)
+    {
+        var parsed = JsonNode.Parse(configuration)!.AsObject();
+        parsed["autonomy"] = JsonNode.Parse(autonomy);
+        return parsed.ToJsonString();
+    }
+
     /// <summary>A run of <paramref name="configuration"/>, at its shared start.</summary>
     public static SequencerRun Run(string configuration, string? target = "plan/factory", string? defaultBranch = "main", string level = "assisted") => new()
     {
@@ -27,7 +36,7 @@ internal static class SequencerFixtures
         Worktree = @"D:\Repos\Example",
         Repository = "JSdotNet/Example",
         RepositoryAlias = "example",
-        Version = 1,
+        Version = "c1",
         Configuration = configuration,
         Level = level,
         Ceiling = level,

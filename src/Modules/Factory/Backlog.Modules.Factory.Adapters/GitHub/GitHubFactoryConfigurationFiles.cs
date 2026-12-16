@@ -52,4 +52,17 @@ public sealed class GitHubFactoryConfigurationFiles(
             ? new FactoryFileRead(FactoryConfigurationSource.DefaultBranch, text, tip.HeadOid, tip.Branch)
             : new FactoryFileRead(FactoryConfigurationSource.None, null, tip.HeadOid, tip.Branch);
     }
+
+    /// <inheritdoc />
+    /// <remarks>The clone alone reads an arbitrary commit; GitHub is asked only for the tip of
+    /// the default branch, which the sequencer matches itself, so a commit the clone cannot read
+    /// is <see cref="FactoryConfigurationSource.Unreadable"/> here.</remarks>
+    public Task<FactoryFileRead> ReadAtCommitAsync(string repositoryAlias, string commit, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(repositoryAlias);
+
+        return clone is null
+            ? Task.FromResult(FactoryFileRead.Unreadable)
+            : clone.ReadAtCommitAsync(repositoryAlias, commit, cancellationToken);
+    }
 }

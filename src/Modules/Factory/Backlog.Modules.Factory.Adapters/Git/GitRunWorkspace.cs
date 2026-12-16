@@ -98,6 +98,44 @@ public sealed class GitRunWorkspace(Func<IReadOnlyList<string>, CancellationToke
         }
     }
 
+    /// <inheritdoc />
+    /// <remarks><c>git show &lt;commit&gt;:&lt;path&gt;</c>; a commit that is not an object id in hex
+    /// is never passed to git and reads null.</remarks>
+    public async Task<string?> ReadFileAtCommitAsync(string worktree, string commit, string path, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+        if (!FactoryCommits.IsObjectId(commit) || !Directory.Exists(worktree)) return null;
+
+        var shown = await _git(["-C", worktree, "show", $"{commit}:{path}"], cancellationToken).ConfigureAwait(false);
+        return shown.ExitCode == 0 ? shown.Output : null;
+    }
+
+    /// <summary>The repository <paramref name="worktree"/>'s <c>origin</c> remote points at, as
+    /// <c>owner/name</c> — from an https, ssh or scp-like address, with or without
+    /// <c>.git</c> — or null when it has no origin or the address does not read.</summary>
+    public async Task<string?> ReadOriginRepositoryAsync(string worktree, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(worktree) || !Directory.Exists(worktree)) return null;
+
+        var remote = await _git(["-C", worktree, "remote", "get-url", "origin"], cancellationToken).ConfigureAwait(false);
+        return remote.ExitCode == 0 ? OwnerAndName(remote.Output.Trim()) : null;
+    }
+
+    /// <summary>The last two segments of a remote address, as <c>owner/name</c>, or null.</summary>
+    internal static string? OwnerAndName(string address)
+    {
+        var path = address.Trim().TrimEnd('/');
+        if (path.EndsWith(".git", StringComparison.OrdinalIgnoreCase)) path = path[..^4];
+
+        var segments = path.Split(['/', ':'], StringSplitOptions.RemoveEmptyEntries);
+        if (segments.Length < 3) return null;
+
+        var owner = segments[^2];
+        var name = segments[^1];
+        return owner.Contains('@', StringComparison.Ordinal) || name.Length == 0 ? null : $"{owner}/{name}";
+    }
+
     /// <summary>The branch <paramref name="worktree"/> has checked out — the head a run's pull
     /// request is opened from — or null when detached or unreadable.</summary>
     public async Task<string?> ReadHeadBranchAsync(string worktree, CancellationToken cancellationToken = default)
