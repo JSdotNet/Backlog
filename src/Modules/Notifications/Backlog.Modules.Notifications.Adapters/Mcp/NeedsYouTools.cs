@@ -29,9 +29,10 @@ namespace Backlog.Modules.Notifications.Adapters.Mcp;
 /// </summary>
 /// <param name="centre">The owner instance's notification centre, or null where the host composed
 /// none — a viewer, or a host without notifications; both tools then refuse as not available.</param>
-/// <param name="repositories">Which repository a question belongs to, for <c>list_needs_you</c>
-/// narrowed to one (local ADR 0080 §2); null where the host composed none, and then a narrowed
-/// list holds nothing rather than every repository's questions.</param>
+/// <param name="repositories">Which repository a question belongs to: named on each question
+/// <c>list_needs_you</c> answers, and what a list narrowed to one repository keeps (local ADR 0080
+/// §2); null where the host composed none, and then no question names one and a narrowed list holds
+/// nothing rather than every repository's questions.</param>
 /// <param name="held">The questions Backlog holds for a project manager first (local ADR 0080 §3):
 /// a list narrowed to one repository holds its sessions' held questions too, and
 /// <c>answer_question</c> answers a held one before the centre is asked. Null where the host
@@ -45,7 +46,7 @@ public sealed class NeedsYouTools(INotificationCentre? centre = null, IQuestionR
     [McpServerTool(Name = ListNeedsYou, Title = "List the questions waiting on the person", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description(
         "Every open question waiting on the person in the Backlog app, newest first: its id, title, summary, "
-        + "its Markdown body (the evidence the asker gave), severity, where it came from, the context that asked it, what it is about, when it was asked, and how it may be answered - its choices "
+        + "its Markdown body (the evidence the asker gave), severity, where it came from, the context that asked it, what it is about, when it was asked, the repository it belongs to (owner/name, left out when none is known), and how it may be answered - its choices "
         + "with their ids and labels, whether several may be picked, and whether it takes text or a note. "
         + "Answer one with answer_question. Optionally only the questions of one repository's sessions: under a "
         + "project manager's grant that list also holds, marked held with heldUntil, the questions Backlog holds for "
@@ -66,20 +67,20 @@ public sealed class NeedsYouTools(INotificationCentre? centre = null, IQuestionR
         var listed = await Centre().ListAsync(cancellationToken).ConfigureAwait(false);
         var open = listed.Where(view => view.IsOpenQuestion).OrderByDescending(view => view.CreatedAt).ToList();
 
+        // Each question says which repository it belongs to, so a caller can group them; one the
+        // host cannot place, or whose read fails, carries none.
+        var placed = new List<NeedsYouPayload>(open.Count);
+
+        foreach (var view in open)
+        {
+            var belongs = await ReadAsync(() => repositories!.RepositoryOfAsync(view, cancellationToken)).ConfigureAwait(false);
+
+            placed.Add(NeedsYouPayload.From(view) with { Repository = belongs });
+        }
+
         if (!string.IsNullOrWhiteSpace(repository))
         {
-            var kept = new List<NotificationView>(open.Count);
-
-            foreach (var view in open)
-            {
-                var belongs = repositories is null
-                    ? null
-                    : await repositories.RepositoryOfAsync(view, cancellationToken).ConfigureAwait(false);
-
-                if (string.Equals(belongs, repository.Trim(), StringComparison.OrdinalIgnoreCase)) kept.Add(view);
-            }
-
-            open = kept;
+            var kept = placed.Where(question => string.Equals(question.Repository, repository.Trim(), StringComparison.OrdinalIgnoreCase));
 
             // The questions Backlog still holds from the person go to the project manager first
             // (local ADR 0080 §3): listed beside the published ones, oldest held first.
@@ -87,10 +88,28 @@ public sealed class NeedsYouTools(INotificationCentre? centre = null, IQuestionR
                 ? await HeldOfAsync(repository.Trim(), cancellationToken).ConfigureAwait(false)
                 : [];
 
-            return new NeedsYouListPayload([.. holding.Select(NeedsYouPayload.From), .. open.Select(NeedsYouPayload.From)]);
+            return new NeedsYouListPayload([.. holding, .. kept]);
         }
 
-        return new NeedsYouListPayload([.. open.Select(NeedsYouPayload.From)]);
+        return new NeedsYouListPayload(placed);
+    }
+
+    /// <summary>A repository read through the host's reader: null where the host composed none,
+    /// named none, or the read failed — one question that cannot be placed never fails the list.</summary>
+    private async Task<string?> ReadAsync(Func<Task<string?>> read)
+    {
+        if (repositories is null) return null;
+
+        try
+        {
+            var belongs = await read().ConfigureAwait(false);
+
+            return string.IsNullOrWhiteSpace(belongs) ? null : belongs.Trim();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return null;
+        }
     }
 
     [McpServerTool(Name = AnswerQuestion, Title = "Answer a question waiting on the person", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]
@@ -158,17 +177,17 @@ public sealed class NeedsYouTools(INotificationCentre? centre = null, IQuestionR
 
     /// <summary>The held questions of <paramref name="repository"/>'s sessions; none where the
     /// host holds none or cannot place a session.</summary>
-    private async Task<IReadOnlyList<HeldQuestion>> HeldOfAsync(string repository, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<NeedsYouPayload>> HeldOfAsync(string repository, CancellationToken cancellationToken)
     {
         if (held is null || repositories is null) return [];
 
-        var kept = new List<HeldQuestion>();
+        var kept = new List<NeedsYouPayload>();
 
         foreach (var question in await held.ListAsync(cancellationToken).ConfigureAwait(false))
         {
-            var belongs = await repositories.RepositoryOfSessionAsync(question.SessionId, cancellationToken).ConfigureAwait(false);
+            var belongs = await ReadAsync(() => repositories.RepositoryOfSessionAsync(question.SessionId, cancellationToken)).ConfigureAwait(false);
 
-            if (string.Equals(belongs, repository, StringComparison.OrdinalIgnoreCase)) kept.Add(question);
+            if (string.Equals(belongs, repository, StringComparison.OrdinalIgnoreCase)) kept.Add(NeedsYouPayload.From(question) with { Repository = belongs });
         }
 
         return kept;
@@ -207,6 +226,9 @@ public sealed record NeedsYouListPayload(IReadOnlyList<NeedsYouPayload> Question
 /// <param name="Held">Whether Backlog holds it for the repository's project manager, published to
 /// nobody yet (local ADR 0080 §3).</param>
 /// <param name="HeldUntil">When a held question is published to the person if still unanswered.</param>
+/// <param name="Repository">The repository it belongs to, as <c>owner/name</c>, as the host places
+/// it through <see cref="IQuestionRepositoryReader"/>; left out when the host knows none, composed
+/// no reader, or could not read it — never guessed from the question's text.</param>
 public sealed record NeedsYouPayload(
     Guid Id,
     string Title,
@@ -219,7 +241,8 @@ public sealed record NeedsYouPayload(
     DateTimeOffset CreatedAt,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] NeedsYouAnswerSpecPayload? Answer,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Held = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? HeldUntil = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? HeldUntil = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Repository = null)
 {
     /// <summary>A question Backlog holds for a project manager, as the notification it becomes:
     /// a Claude session's question about itself, marked held until it is published.</summary>
