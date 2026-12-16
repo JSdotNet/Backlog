@@ -8,8 +8,8 @@
 // step keywords, and the shape of a `Proved by:` case. The corpus-wide rules
 // are the graph build's: the setup fields resolved against chapters and the
 // profile file, `scenario:` image references, `Proved by:` resolved to a part,
-// the parts no case claims, the journey in the wrong context, and the `e2e`
-// entry a pointer derives from its spec.
+// the parts no case claims, the pointer into another context's journey, and
+// the `e2e` entry a pointer derives from its spec.
 //
 // Run: node plugins/devbook/tools/devbook-meta/scenario-page.test.mjs
 import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
@@ -383,12 +383,48 @@ const proved = (target, requirementsPath = REQUIREMENTS) => ({
     const graph = await graphOf(base("type: scenario\n", proved("features.md#backlog-board")));
     check(problemsAbout(graph, "features.md is not a scenarios file").filter((p) => p.severity === "error").length === 1, "a pointer to a file that is no scenarios file is an error", dump(graph.problems));
 }
+// A part proves cases in its own bounded context only: a pointer from another
+// context resolves, and is a finding at the severity `testing.level` gives it.
+const CROSS = "a part proves cases in its own bounded context only";
+const SHOP_REQUIREMENTS = ".devbook/domain/shop/requirements.md";
 {
-    const graph = await graphOf(base("type: scenario\n", proved("../work/scenarios.md#statuses-are-set-up", ".devbook/domain/shop/requirements.md")));
+    const graph = await graphOf(base("type: scenario\n", proved("../work/scenarios.md#statuses-are-set-up", SHOP_REQUIREMENTS)));
     check(problemsAbout(graph, "has `Proved by:").length === 0, "a pointer into another context's scenarios file resolves", dump(graph.problems));
+    const found = problemsAbout(graph, CROSS);
+    check(
+        found.length === 1 && found[0].severity === "warning" && found[0].path === SHOP_REQUIREMENTS && found[0].message.includes("points into .devbook/domain/work"),
+        "a pointer into another context's journey is a warning below testing.level 2, on the requirement",
+        dump(graph.problems)
+    );
+}
+for (const level of [2, 3]) {
+    const graph = await graphOf(base("type: scenario\n", {
+        ...proved("../work/scenarios.md#statuses-are-set-up", SHOP_REQUIREMENTS),
+        ".devbook/config.json": JSON.stringify({ policy: { "testing.level": level } }),
+    }));
+    const found = problemsAbout(graph, CROSS);
+    check(found.length === 1 && found[0].severity === "error", `a pointer into another context's journey is an error at testing.level ${level}`, dump(graph.problems));
+}
+{
+    const graph = await graphOf(base("type: scenario\n", {
+        ...proved("scenarios.md#statuses-are-set-up"),
+        ".devbook/config.json": JSON.stringify({ policy: { "testing.level": 2 } }),
+    }));
+    check(problemsAbout(graph, CROSS).length === 0, "a pointer into its own context's journey is no finding", dump(graph.problems));
+}
+{
+    // One folder deep, so the path reads as a context but for the guard on `domain/`.
+    const DESIGN = ".devbook/design/web/board.md";
+    const designRequirement =
+        `# Board\n\n${fence("index: root\n")}\nThe board.\n\n## Columns\n\nThe columns.\n\n` +
+        `### Requirement: Columns scroll\n\n${fence("type: requirement\n")}\nThe board SHALL scroll its columns.\n\n#### Scenario: Statuses are set up\nProved by: ../../domain/work/scenarios.md#statuses-are-set-up\n`;
+    const graph = await graphOf(base("type: scenario\n", { ...proved("scenarios.md#statuses-are-set-up"), [DESIGN]: designRequirement }));
+    check(problemsAbout(graph, "has `Proved by:").length === 0, "a design/ requirement's pointer into a journey resolves", dump(graph.problems));
+    check(problemsAbout(graph, CROSS).length === 0, "a requirement outside domain/ sits in no bounded context, so its pointer is no cross-context finding", dump(graph.problems));
 }
 
-// An inline case in a context with journeys is reported, as info only.
+// A requirement with no Proved by case, in a context with journeys, is listed
+// once at info, at its first case — its happy path; edge cases stay inline.
 const INLINE = "\n- **Given** a product with no statuses\n- **When** I create a status\n- **Then** a column appears\n";
 {
     const graph = await graphOf(base("type: scenario\n", { [REQUIREMENTS]: requirements(INLINE) }));
@@ -398,6 +434,20 @@ const INLINE = "\n- **Given** a product with no statuses\n- **When** I create a 
         "an inline case in a context with journeys is an info candidate",
         dump(graph.problems)
     );
+}
+{
+    const EDGE = "\n#### Scenario: A duplicate status is refused\n\n- **Given** a status \"New\"\n- **When** I create \"New\" again\n- **Then** it is refused\n";
+    const graph = await graphOf(base("type: scenario\n", { [REQUIREMENTS]: requirements(INLINE + EDGE) }));
+    const candidates = problemsAbout(graph, "is written inline");
+    check(
+        candidates.length === 1 && candidates[0].message.includes("Statuses are set up") && candidates[0].message.includes("its edge cases stay inline"),
+        "a requirement's inline cases are one candidate, its first, never each edge case",
+        dump(graph.problems)
+    );
+    const proseFirst = await graphOf(base("type: scenario\n", { [REQUIREMENTS]: requirements(`\nThe columns are set up first.\n${EDGE}`) }));
+    check(problemsAbout(proseFirst, "is written inline").length === 0, "a first case with no Given/When/Then is no candidate, and the candidate never moves to a later case", dump(proseFirst.problems));
+    const provedAndEdge = await graphOf(base("type: scenario\n", { ...proved("scenarios.md#statuses-are-set-up"), [REQUIREMENTS]: requirements(`Proved by: scenarios.md#statuses-are-set-up\n${EDGE}`) }));
+    check(problemsAbout(provedAndEdge, "is written inline").length === 0, "an edge case beside a Proved by case is no candidate", dump(provedAndEdge.problems));
 }
 {
     const files = base("type: scenario\n", { [REQUIREMENTS]: requirements(INLINE) });
@@ -412,40 +462,6 @@ const INLINE = "\n- **Given** a product with no statuses\n- **When** I create a 
 {
     const graph = await graphOf(base("type: scenario\n", proved("scenarios.md#statuses-are-set-up")));
     check(problemsAbout(graph, "is written inline").length === 0, "a Proved by case is not a candidate", dump(graph.problems));
-}
-
-// A journey lives in the context holding most of the requirements it proves.
-const SHOP_REQUIREMENTS = ".devbook/domain/shop/requirements.md";
-const shopRequirements = (cases) =>
-    `# Requirements\n\n${fence("type: requirements\n")}\n## Checkout\n\n${fence("type: requirements\n")}\n` +
-    cases.map((part, i) => `### Requirement: Rule ${i + 1}\n\n${fence("type: requirement\n")}\nThe shop SHALL keep rule ${i + 1}.\n\n#### Scenario: Case ${i + 1}\nProved by: ../work/scenarios.md#${part}\n\n`).join("");
-const MISPLACED = "a journey lives in the context holding most of the requirements it proves";
-{
-    const graph = await graphOf(base("type: scenario\n", proved("scenarios.md#statuses-are-set-up")));
-    check(problemsAbout(graph, MISPLACED).length === 0, "a journey in the context of the requirements it proves is not reported", dump(graph.problems));
-}
-{
-    const graph = await graphOf(base("type: scenario\n", { [SHOP_REQUIREMENTS]: shopRequirements(["statuses-are-set-up"]) }));
-    const found = problemsAbout(graph, MISPLACED);
-    check(
-        found.length === 1 && found[0].severity === "warning" && found[0].path === FILE && found[0].message.includes("1 of the 1 requirements it proves are in .devbook/domain/shop"),
-        "a journey proving only another context's requirements is a warning naming that context",
-        dump(graph.problems)
-    );
-}
-{
-    const graph = await graphOf(base("type: scenario\n", {
-        ...proved("scenarios.md#statuses-are-set-up"),
-        [SHOP_REQUIREMENTS]: shopRequirements(["statuses-are-set-up", "an-item-is-moved"]),
-    }));
-    check(problemsAbout(graph, "2 of the 3 requirements it proves are in .devbook/domain/shop").length === 1, "a journey across contexts belongs where most of its requirements are", dump(graph.problems));
-}
-{
-    const graph = await graphOf(base("type: scenario\n", {
-        ...proved("scenarios.md#statuses-are-set-up"),
-        [SHOP_REQUIREMENTS]: shopRequirements(["an-item-is-moved"]),
-    }));
-    check(problemsAbout(graph, MISPLACED).length === 0, "a tie keeps the journey where it is", dump(graph.problems));
 }
 
 // ── Linked walkthroughs: a demo walkthrough sharing a part's journey ───────

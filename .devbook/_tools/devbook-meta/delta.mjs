@@ -37,8 +37,8 @@
 // as a delta, but the change's fingerprint covers it. Any other file is an error.
 //
 // Journeys carry rules no single file can check — setup fields that resolve to
-// chapters, `Proved by:` pointers that name a part, a journey in the context of
-// the requirements it proves. Once every delta resolves, the check lays all of
+// chapters, `Proved by:` pointers that name a part of a journey in the
+// requirement's own context. Once every delta resolves, the check lays all of
 // the change's merges over the corpus in memory and runs scenario.mjs's pass
 // over the result, so a pointer to a journey the same change adds resolves,
 // and a typo is reported against the delta that causes it, before either gate
