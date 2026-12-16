@@ -1,20 +1,10 @@
 namespace Backlog.Modules.Work.Plans.DomainModels;
 
 /// <summary>
-/// Which colour each repository's band was given, in plans written before the choice
-/// moved to Settings.
-/// <para>
-/// <strong>Legacy, read-only.</strong> A repository's identity hue is now a fact about
-/// the repository rather than about one plan, and it is chosen once in Settings so the
-/// roadmap, the filter and the entry list cannot disagree about it — see
-/// <c>.devbook/design/color-scheme.md#band-identity-tokens</c>. This type survives so a plan
-/// file written before that still parses and so the choices in it can be carried over;
-/// nothing writes it any more.
-/// </para>
-/// <para>
-/// A repository absent from here is not an error and not a default: it means nobody
-/// had chosen when the file was written.
-/// </para>
+/// Which colour each repository's band was given, as a stored plan file records it;
+/// read only, so such a file parses and its choices can be carried over. A repository
+/// absent from here means nobody had chosen. Nothing writes it: the identity hue is the
+/// repository's (<c>.devbook/design/color-scheme.md#band-identity-tokens</c>).
 /// </summary>
 public sealed class BandColours
 {
@@ -61,13 +51,9 @@ public sealed class BandColours
     /// <summary>
     /// The choices with each repository the registry relabelled under its new alias
     /// (local ADR 0060 §3), or this instance when <paramref name="oldToNew"/> names no
-    /// repository chosen for.
-    /// <para>
-    /// The whole mapping at once, so a swap exchanges two colours rather than running one
-    /// move into the other. Where the new alias already has a colour it keeps it: in a
-    /// merge the kept repository's choice wins. Where two old aliases move onto one new
-    /// alias that has none, the ordinal-first old alias gives it its colour.
-    /// </para>
+    /// repository chosen for. The whole mapping applies at once; a new alias that has a
+    /// colour keeps it, and where two aliases move onto one that has none, the
+    /// ordinal-first of them gives it its colour.
     /// </summary>
     /// <param name="oldToNew">Normalized aliases, no pair mapping an alias to itself.</param>
     internal BandColours WithAliasesMoved(IReadOnlyDictionary<string, string> oldToNew)
@@ -80,7 +66,7 @@ public sealed class BandColours
             .Where(choice => !oldToNew.ContainsKey(choice.Key))
             .ToDictionary(choice => choice.Key, choice => choice.Value, StringComparer.Ordinal);
 
-        // In ordinal order of the old alias, so where two move onto one uncoloured alias
+        // In ordinal order of the moving alias, so where two move onto one uncoloured alias
         // the first of them gives it its colour, whatever order the document listed them.
         foreach (var (alias, colour) in _chosen.OrderBy(choice => choice.Key, StringComparer.Ordinal))
         {

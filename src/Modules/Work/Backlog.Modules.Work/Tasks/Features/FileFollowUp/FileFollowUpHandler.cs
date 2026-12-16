@@ -5,20 +5,13 @@ using Backlog.Modules.Work.Tasks.DomainModels;
 namespace Backlog.Modules.Work.Tasks.Features.FileFollowUp;
 
 /// <summary>
-/// Files the one prompt an Approve + follow-up answer asks for, after the gated entry
-/// (<c>.devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry</c>).
-/// <para>
-/// The aggregate is built directly, the way Import builds one, rather than by splicing
-/// the words into entry text and parsing it: the words are the body and nothing else,
-/// so there is no text for the grammar to read fields out of.
-/// </para>
-/// <para>
-/// No <c>import_plan_id</c> on purpose. The plan's tag is enough for the plan to list
-/// the follow-up (<c>get_plan_items</c> reads an entry with no plan id by its tag), and a
-/// re-import clears not-started entries by <c>import_plan_id</c> — so a follow-up that
-/// carried one would be cleared by the next version of the plan, which never wrote it.
-/// </para>
+/// Files the one prompt an Approve + follow-up answer asks for, after the gated entry.
 /// </summary>
+/// <remarks>
+/// Built directly, not parsed from text: the words are the body and nothing else. No
+/// <c>import_plan_id</c>, which a re-import clears not-started entries by; the tag still lists it.
+/// Feature: .devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry
+/// </remarks>
 internal sealed class FileFollowUpHandler(ITaskRepository entries, TimeProvider clock) : ITaskFollowUps
 {
     /// <summary>One filing at a time in this process, so two deliveries of the same

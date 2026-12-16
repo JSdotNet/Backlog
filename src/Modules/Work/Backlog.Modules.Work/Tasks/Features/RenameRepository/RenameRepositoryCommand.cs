@@ -3,25 +3,14 @@ using Backlog.SharedKernel.Handlers;
 namespace Backlog.Modules.Work.Tasks.Features.RenameRepository;
 
 /// <summary>
-/// Re-points every entry that names a repository by its old <c>owner/name</c> at
-/// the new one, after the repository was renamed on GitHub and the registry
-/// followed.
+/// Re-points every entry that names <see cref="OldId"/> at <see cref="NewId"/>,
+/// once the registry has followed a repository rename.
 /// <para>
-/// The registry can carry its own row across a rename; it cannot carry the
-/// entries, which live here and file themselves against the id rather than the
-/// alias. Left alone, they would still name the old coordinate — and the next
-/// <c>ReconcileRepositoryIds</c> pass, seeing an id-shaped value the registry no
-/// longer knows, would register it as a directory-less repository: a ghost of
-/// the old name beside the new one, with every entry still pointing at the ghost.
-/// This command is what makes that pass find nothing to do.
-/// </para>
-/// <para>
-/// Idempotent, like the reconcile pass and for the same reason: after one run no
-/// entry names the old id, so a second run is a pure read. Soft-deleted entries
-/// are left alone, exactly as the reconcile pass leaves them — a tombstone is
-/// not read back into a chip, so a stale id on one registers nothing.
+/// Without it the next <c>ReconcileRepositoryIds</c> pass would register <see cref="OldId"/>
+/// as a directory-less repository. Idempotent; tombstoned entries are left alone.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/repositories/requirements.md#requirement-a-rename-re-points-what-was-filed-against-the-old-name (local ADR 0060)</remarks>
 public sealed record RenameRepositoryCommand(string OldId, string NewId)
 {
     public static readonly Error BlankId = Error.Validation(

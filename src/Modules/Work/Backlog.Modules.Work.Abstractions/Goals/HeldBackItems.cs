@@ -9,18 +9,11 @@ namespace Backlog.Modules.Work.Abstractions.Goals;
 /// What an impediment's held-back items say against the current state of the work
 /// (<c>.devbook/domain/work/domain.impediment.md#holds-back</c>, <c>#settled</c>,
 /// <c>#ready-to-resolve</c>): whether each is settled, whether the impediment reads Ready to
-/// resolve, and whether an item is one of a goal's.
-/// <para>
-/// Pure, over the published DTOs, and in the module's published surface beside
-/// <see cref="StandUpReading"/>, so the desktop and the phone read alike (local ADR 0035 §8).
-/// A repository and a plan tag compare without regard to case, a plan tag without its sigil,
-/// whatever spelling each source keeps.
-/// </para>
-/// <para>
-/// The Stand-up Reading's rules (<c>.devbook/domain/work/domain.impediment.invariants.md#stand-up-reading</c>)
-/// are the three named rules below, each proved by a <c>[ProofFact]</c> (local ADR 0079).
-/// </para>
+/// resolve, and whether an item is one of a goal's. Repositories and plan tags compare without
+/// regard to case, a plan tag without its sigil.
 /// </summary>
+/// <remarks>Pure and published beside <see cref="StandUpReading"/>, so desktop and phone read alike
+/// (local ADR 0035 §8). Rules: .devbook/domain/work/domain.impediment.invariants.md#stand-up-reading</remarks>
 public static class HeldBackItems
 {
     /// <summary>An open impediment reads Ready to resolve only when every item it holds back is

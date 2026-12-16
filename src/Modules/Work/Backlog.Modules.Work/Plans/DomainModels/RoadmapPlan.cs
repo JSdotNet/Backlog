@@ -8,32 +8,13 @@ namespace Backlog.Modules.Work.Plans.DomainModels;
 /// <summary>
 /// The plan aggregate of Work, and its root: the single plan for the
 /// workspace, and the consistency boundary for every item, milestone, and
-/// dependency in it.
-/// <para>
-/// The plan is the root rather than the item, for one reason that outweighs the
-/// convenience of a smaller boundary: acyclicity is an invariant <em>across</em>
-/// items, not within one. An item cannot tell whether the dependency it is about to
-/// accept closes a loop three items away, so a boundary drawn around a single item
-/// would push its most important rule outside the model. The plan is also the unit
-/// that is read and written as a whole, which makes the boundary and the
-/// transaction the same shape.
-/// </para>
-/// <para>
-/// Every refusal comes back as a <see cref="Result"/> rather than an exception. A
-/// circular dependency, a date that does not make a window, an id that is no longer
-/// there — each of those is something a person does by accident while planning,
-/// and per inherited ADR 0004 an outcome the caller is expected to handle is
-/// data, not a throw.
-/// </para>
-/// <para>
-/// A plan with nothing in it is a valid plan: a first run, or everything delivered.
-/// </para>
-/// <para>
-/// Its rules are named in <see cref="RoadmapPlanRules"/> (local ADR 0079), each refusal
-/// coded by the rule's id. There is one plan per workspace, so its id is
-/// <see cref="WorkspacePlanId"/>.
-/// </para>
+/// dependency in it; its id is <see cref="WorkspacePlanId"/>.
 /// </summary>
+/// <remarks>
+/// Every refusal is a <see cref="Result"/>, never a throw, coded by its rule in
+/// <see cref="RoadmapPlanRules"/> (local ADR 0079).
+/// Term: .devbook/domain/work/domain.plan.md#plan
+/// </remarks>
 public sealed class RoadmapPlan : AggregateRoot<string>
 {
     /// <summary>The id of the one plan a workspace holds.</summary>
@@ -54,7 +35,7 @@ public sealed class RoadmapPlan : AggregateRoot<string>
     public static RoadmapPlan Empty() => new([], [], BandColours.None());
 
     /// <summary>
-    /// Rebuilds a plan from what storage previously wrote.
+    /// Rebuilds a plan from what storage wrote.
     /// <para>
     /// Entries sharing an id are collapsed to the first of them, and dependencies
     /// naming nothing in the plan are dropped. Neither can happen through this
@@ -230,15 +211,12 @@ public sealed class RoadmapPlan : AggregateRoot<string>
 
     /// <summary>
     /// Puts the plan <paramref name="tag"/> names on the My Day of <paramref name="on"/>, or
-    /// takes it off with null (local ADR 0072 §8). A plan is a tag, so every item carrying
-    /// it takes the date: a shared tag is one plan read as a group.
-    /// <para>
-    /// A tag no item carries yet is a plan the entries name but the roadmap has not drawn,
-    /// so putting it on My Day creates its item — titled by the tag, placed on that one day
-    /// and unfiled, for the person to place properly on the Roadmap. Taking such a tag off
-    /// My Day creates nothing.
-    /// </para>
+    /// takes it off with null (local ADR 0072 §8). Every item carrying the tag takes the date; a
+    /// tag no item carries gets a new item, titled by the tag, on that one day and unfiled. Taking
+    /// such a tag off creates nothing.
     /// </summary>
+    /// <remarks>Rules: .devbook/domain/work/domain.invariants.md#invariant-every-item-carrying-the-tag-takes-the-date,
+    /// .devbook/domain/work/requirements.task.md#requirement-a-plan-tag-with-no-roadmap-item-gets-one-on-my-day</remarks>
     /// <returns>The items now carrying the date, empty when a tag no item carries was
     /// taken off.</returns>
     public Result<IReadOnlyList<RoadmapItem>> PutPlanOnMyDay(PlanningTag tag, DateOnly? on)
@@ -288,21 +266,13 @@ public sealed class RoadmapPlan : AggregateRoot<string>
 
     /// <summary>
     /// Applies everything an editor submits at once: title, window, priority, scope,
-    /// lane, link and notes.
-    /// <para>
-    /// One method rather than six, because a form is one decision. Six calls would
-    /// let a plan sit half-edited if the third were refused, and the caller would
-    /// have to know which order to make them in to avoid it. Nothing is optional
-    /// here for the same reason: an editor that omitted a field would be saying
-    /// "leave it alone", and the difference between that and "clear it" is exactly
-    /// the ambiguity that loses somebody's notes.
-    /// </para>
-    /// <para>
-    /// Dependencies are deliberately not part of this. They are the one thing on an
-    /// item that can be refused for a reason other than its own contents, so they
-    /// keep their own operations and their own answers.
-    /// </para>
+    /// lane, link and notes. Nothing is optional, so an omitted field never blurs "leave it" with "clear it".
     /// </summary>
+    /// <remarks>
+    /// One method, so a refused field leaves the plan unedited rather than half-edited
+    /// (.devbook/domain/work/features.plan.md#refusing-an-edit-rather-than-half-applying-it). Dependencies
+    /// keep their own operations: they can be refused for reasons beyond the item's own contents.
+    /// </remarks>
     public Result<RoadmapItem> UpdateItem(
         Guid itemId,
         string title,
@@ -578,14 +548,9 @@ public sealed class RoadmapPlan : AggregateRoot<string>
 
     /// <summary>
     /// Follows repositories the registry relabelled (local ADR 0060 §3): each band colour
-    /// and each item's and milestone's scope under an old alias moves to its new one.
-    /// <para>
-    /// The whole mapping at once, so a swap exchanges two repositories' data rather than
-    /// running one move into the other. A scope that ends up naming one alias twice
-    /// collapses through <see cref="RepositoryScope.Of"/>, and a colour already chosen for
-    /// the new alias stays: in a merge the kept repository wins. An alias the mapping does
-    /// not name stays as written, resolved or not.
-    /// </para>
+    /// and each item's and milestone's scope under an old alias moves to its new one, the whole
+    /// mapping at once so a swap does not run into itself (local ADR 0060 §2). A colour already
+    /// chosen for the new alias stays; an alias the mapping does not name stays as written.
     /// </summary>
     /// <returns>Whether anything moved, so a caller saves only a plan that changed.</returns>
     public bool MoveRepositoryAliases(IReadOnlyDictionary<string, string> oldToNew)

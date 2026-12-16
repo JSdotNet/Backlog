@@ -7,13 +7,9 @@ namespace Backlog.Modules.Work.Tasks.Features.SetDevbookReferences;
 
 /// <summary>
 /// Points a task at the Devbook pages and chapters it is about, replacing the
-/// whole list — an empty one clears it.
-/// <para>
-/// A use case of its own rather than a token in the text, because the references
-/// are the task's own field: the text save neither writes nor clears them, so
-/// without this the only way in would be Import. Existence is not checked here
-/// either; see <see cref="TaskDevbookReference"/>.
-/// </para>
+/// whole list — an empty one clears it. Existence is not checked; see
+/// <see cref="TaskDevbookReference"/>. A use case of its own because the text save
+/// neither writes nor clears the references.
 /// </summary>
 /// <param name="ExpectedUpdatedAt">The version the caller read the entry at, or
 /// null to replace the list on whatever the store holds.</param>

@@ -6,38 +6,13 @@ namespace Backlog.Modules.Work.Abstractions.Plans;
 
 /// <summary>
 /// The window an effort sizes: the hours it needs, counted forward through the person's
-/// working week from its start (local ADR 0019, amending ADR 0013 ruling 4).
-/// <para>
-/// The hours needed are the gathered effort × the week's hours ÷ the pace in story points
-/// a working week. From the start — moved to the next worked day when it is not one —
-/// each worked day takes its whole hours off what is left, and the window ends on the day
-/// nothing is left. A day counts whole, so a window that starts today counts all of
-/// today. Days not worked add nothing and are still part of the window, so a window
-/// always runs from one worked day to another. Nothing gathered, or nothing estimated,
-/// needs one working week of hours. A week with no working hours at all reads as
+/// working week from its start. One formula for the import that stores a window and for every
+/// reader that draws or reports one still sized by its effort. A day counts whole; a start on a
+/// day not worked moves to the next worked day; a week with no working hours reads as
 /// <see cref="WorkingHours.Default"/>.
-/// </para>
-/// <para>
-/// One formula for every place a window is sized: the import that places an item and
-/// stores its window, and every reader that draws or reports one still sized by its
-/// effort. The second is why it lives here rather than in the module: the roadmap view,
-/// Insights, the MCP tool and the assistant's content read the plan through the
-/// abstractions and cannot reach the module's own code.
-/// </para>
-/// <para>
-/// <b>Shared, and stored on opening.</b> An item the import placed by its effort is laid
-/// out again from today by the keep-up projection (<see cref="RoadmapProjection"/>): part
-/// by part, from the effort its tasks register now, at the pace in use now, counted in the
-/// week the pace is counted in (ADR 0013, ruling 5 as amended on 2026-09-27 and
-/// 2026-10-07; local ADR 0018, 0019). The roadmap stores the window it moves when it opens
-/// and when a task changes — a projection that moves nothing writes nothing — and every
-/// reader here applies the same rule, so one that has not opened the roadmap today still
-/// reports the dates it would store. A pace or week change never writes: it redraws every
-/// such window, and the stored one catches up at the next opening or task change, because
-/// a plan write carries a newer stamp to the other PCs and would overwrite an edit made
-/// there in the same interval.
-/// </para>
-/// </summary>
+/// <para>Here so the roadmap view, Insights and the MCP tool reach it. A pace or week change
+/// never writes a window: that write would overwrite another PC's edit.</para></summary>
+/// <remarks>Rule: .devbook/domain/work/features.plan.md#placing-a-plan-in-time (local ADR 0019 §1)</remarks>
 public static class EffortWindow
 {
     /// <summary>The first worked day on or after <paramref name="day"/> — where a window
@@ -51,12 +26,9 @@ public static class EffortWindow
     /// <summary>
     /// The last day of a window from <paramref name="start"/> that a gathered total
     /// needs at <paramref name="velocity"/>, counted in <paramref name="week"/>
-    /// (<see cref="WorkingHours.LastDayOf(DateOnly, decimal, decimal)"/>).
-    /// <para>
-    /// The effort is multiplied by the week's length before dividing by the pace, never
-    /// divided by a per-hour figure: 4 points at 4 a week is then exactly one week of
-    /// hours, rather than a hair over it that spills into the next worked day.
-    /// </para>
+    /// (<see cref="WorkingHours.LastDayOf(DateOnly, decimal, decimal)"/>). The effort is
+    /// multiplied by the week's length before dividing by the pace, so 4 points at 4 a week is
+    /// exactly one week of hours rather than a hair over it.
     /// </summary>
     /// <param name="gatheredEffort">The story points gathered; zero or less is nothing
     /// estimated, which needs one working week.</param>
@@ -105,12 +77,10 @@ public static class EffortWindow
 
     /// <summary>
     /// <paramref name="item"/> as it reads on <paramref name="today"/>: when the projection
-    /// keeps it up — sized by its effort, its end not pinned, work gathered and not all done
-    /// — laid out part by part from the later of today and <paramref name="floor"/>, its
-    /// window the parts' envelope (<see cref="RoadmapProjection.One"/>). Anything else is
-    /// handed back as stored: a due date or a window a person placed is theirs, an item that
-    /// gathers nothing has no effort to read, and a finished one is history.
+    /// keeps it up, laid out part by part from the later of today and <paramref name="floor"/>
+    /// (<see cref="RoadmapProjection.One"/>); anything else handed back as stored.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.plan.md#requirement-a-plan-sized-by-its-effort-keeps-up-with-its-work</remarks>
     /// <param name="floor">The day after the item's latest predecessor ends; today when not
     /// given. A reader holding the whole plan reads it through
     /// <see cref="RoadmapProjection.Project"/> instead, which works the floors out.</param>

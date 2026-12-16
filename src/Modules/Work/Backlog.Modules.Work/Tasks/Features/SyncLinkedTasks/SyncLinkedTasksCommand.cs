@@ -44,20 +44,13 @@ namespace Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
 public sealed record SyncLinkedTasksCommand(string ConnectorId, string Target);
 
 /// <summary>What one sync did, counted per task.</summary>
-/// <param name="Fetched">Items the source answered, whatever the sync then did
-/// with each.</param>
+/// <param name="Fetched">Items the source answered, whatever the sync did with each.</param>
 /// <param name="Created">Items that became a task.</param>
-/// <param name="Restored">Tasks deleted with their source
-/// (<see cref="LinkedTaskFlags.DeletedWithSource"/>) that the sync brought back
-/// because their item was fetched again; counted here and not as updated.</param>
-/// <param name="Updated">Tasks a source field, the status, the blocked mark, a
-/// devbook reference, a dependency, the plan, the repository or a flag changed
-/// on.</param>
+/// <param name="Restored">Tasks deleted with their source (<see cref="LinkedTaskFlags.DeletedWithSource"/>) brought back because their item was fetched again; not counted as updated.</param>
+/// <param name="Updated">Tasks the sync changed anything on.</param>
 /// <param name="Unchanged">Tasks the sync read and left alone.</param>
-/// <param name="SkippedTombstoned">Items whose task the person deleted on its own;
-/// never made again.</param>
-/// <param name="SkippedUntouched">Items older than the target's first-sync cut-off,
-/// with no task yet.</param>
+/// <param name="SkippedTombstoned">Items whose task the person deleted on its own; never made again.</param>
+/// <param name="SkippedUntouched">Items older than the target's first-sync cut-off, with no task yet.</param>
 /// <param name="Vanished">Tasks archived because their item was gone.</param>
 public sealed record LinkedTaskSyncSummary(
     int Fetched,
@@ -265,16 +258,10 @@ public sealed partial class SyncLinkedTasksCommandHandler(
     /// <summary>
     /// The task status an item in <paramref name="state"/>, under the source status
     /// named <paramref name="stateName"/>, becomes for <paramref name="target"/>: the
-    /// target's <see cref="ConnectedTarget.StatusMap"/> entry for the name when it
-    /// has one, and the fixed map — <see cref="NormalisedSourceStates.DefaultTaskStatus"/>,
-    /// the same for every connector — otherwise (ADR 0020, §4 and §9).
-    /// <para>
-    /// A Dropped item is never mapped. Its state is the archive's or the close's,
-    /// not its status's — an archived spec-manager item keeps the name of the status
-    /// it was archived from — so mapping that name would bring a closed item back as
-    /// open work.
-    /// </para>
+    /// target's <see cref="ConnectedTarget.StatusMap"/> entry for the name, else
+    /// <see cref="NormalisedSourceStates.DefaultTaskStatus"/>. A Dropped item is never mapped.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-dropped-item-is-archived-whatever-the-map-holds (local ADR 0020 §4)</remarks>
     internal static EntryStatus StatusFor(ConnectedTarget target, NormalisedSourceState state, string? stateName) =>
         state != NormalisedSourceState.Dropped && target.MappedStatusOf(stateName) is { } mapped
             ? mapped
@@ -320,27 +307,14 @@ public sealed partial class SyncLinkedTasksCommandHandler(
     }
 
     /// <summary>
-    /// Moves the task to <paramref name="target"/> one permitted edge at a time, and
-    /// keeps its two day stamps true to where it ends up rather than to the edges it
-    /// crossed. Answers whether it moved.
-    /// <para>
-    /// <b>The start.</b> <see cref="TaskItem.ChangeStatus"/> stamps
-    /// <see cref="TaskItem.StartedOn"/> the first time a task enters In progress, and
-    /// a walk from Ready to Done crosses In progress only because the graph has no
-    /// shorter edge. Nobody started that work today, so a start stamped in transit is
-    /// taken back; it stays when In progress is where the walk lands.
-    /// </para>
-    /// <para>
-    /// <b>The tick.</b> An item the source finished is work that is over, which is what
-    /// the tick says in the app: ticking an entry off moves it to Done. So a walk that
-    /// lands on Done ticks the task off on <paramref name="finishedOn"/> — the local
-    /// day the source says the item was finished, or today when it does not say —
-    /// unless it already was, and a walk that takes a task out of Done or Archived
-    /// back into open work unticks it, so a reopened item does not sit under
-    /// Completed. Sub-items are not cascaded: <see cref="TaskItem.ChangeStatus"/> does
-    /// not cascade them either.
-    /// </para>
+    /// Moves the task to <paramref name="target"/> one permitted edge at a time and
+    /// answers whether it moved. A <see cref="TaskItem.StartedOn"/> stamped only in
+    /// transit is taken back. A walk landing on Done ticks the task off on
+    /// <paramref name="finishedOn"/> (the source's finish day, else today) unless it
+    /// already was; a walk from Done or Archived into open work unticks it. Sub-items
+    /// are not cascaded, as <see cref="TaskItem.ChangeStatus"/> does not cascade them.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-the-sync-walks-the-status-along-the-lifecycle</remarks>
     private static bool WalkTo(TaskItem task, EntryStatus target, DateOnly today, DateOnly? finishedOn = null)
     {
         var from = task.Status;
@@ -439,8 +413,8 @@ public sealed partial class SyncLinkedTasksCommandHandler(
     /// The title follows the source only while the person has not renamed the task
     /// (ADR 0020 §9): it is overwritten when the target's title follows the source and
     /// the task's title still equals the source title the last sync recorded. A
-    /// title that differs was renamed here and stops following; the reference still
-    /// records the source's new title. A reference that recorded none — an older one —
+    /// title that differs is the person's rename and stops following; the reference still
+    /// records the source's new title. A reference that recorded no source title
     /// follows, once.
     /// </para>
     /// <para>
@@ -576,7 +550,7 @@ public sealed partial class SyncLinkedTasksCommandHandler(
         // so the reference built from the item has none. It is carried over while it
         // still explains something — the task is done here and the item open there —
         // and dropped once either side moves: the source finished or dropped the
-        // item, or the task is no longer Done.
+        // item, or the task left Done.
         if (doneLocally && held?.WriteBackRefusal is { } refusal)
         {
             reference = reference with { WriteBackRefusal = refusal };
@@ -593,18 +567,13 @@ public sealed partial class SyncLinkedTasksCommandHandler(
 
     /// <summary>
     /// Whether a live task is one this target's fetch would have returned had its
-    /// item still been there, and is open enough that archiving it means something.
-    /// <para>
-    /// The fetch is every open item plus what closed since the last sync, so only an
-    /// item the last sync saw <em>open</em> is one the fetch must return. The held
-    /// normalised state is what says so: Open or Active, and the task is vanished if
-    /// it is still open work here or carries <see cref="LinkedTaskFlags.DoneLocally"/>.
-    /// Done or Dropped, and its absence is the fetch leaving out an item that closed
-    /// earlier — never vanishing, whatever the person did to the task since. A
-    /// reference too old to record a state is vanished only while the task itself is
-    /// open work.
-    /// </para>
+    /// item still been there, and is open enough that archiving it means something:
+    /// its held state is Open or Active and the task is open work or carries
+    /// <see cref="LinkedTaskFlags.DoneLocally"/>; with no held state, it is open work.
     /// </summary>
+    /// <remarks>The fetch is every open item plus what closed since the last sync, so an
+    /// item last seen Done or Dropped is merely left out, never vanished. Rule:
+    /// .devbook/domain/work/requirements.task.md#requirement-an-item-that-leaves-the-source-archives-its-task</remarks>
     private static bool HasVanished(TaskItem task, string connectorId, ConnectedTarget target, HashSet<Guid> seen)
     {
         if (task.SourceRef is not { } source) return false;
@@ -807,18 +776,12 @@ public sealed partial class SyncLinkedTasksCommandHandler(
     // --- The repository a task is filed under -------------------------------------
 
     /// <summary>
-    /// The repository id this target's tasks are filed under: the target's own
-    /// <see cref="ConnectedTarget.RepositoryId"/> when the person set one, whatever
-    /// the connector; otherwise the target itself when its connector's targets are
-    /// repositories, and null when they are not.
-    /// <para>
-    /// The default is read off the capability, never off the connector's name: Tasks
-    /// names no connector. The registry's spelling when it knows the repository, so
-    /// the row shows the repository's own chip; the spelling given otherwise, which
-    /// is still the <c>owner/name</c> the registry would store, and reads as the
-    /// repository the day it is configured.
-    /// </para>
+    /// The repository id this target's tasks are filed under: the target's
+    /// <see cref="ConnectedTarget.RepositoryId"/> when set, else the target itself when
+    /// its connector's targets are repositories, else null. Spelled as the registry
+    /// knows it, so the row shows the repository's chip, or as given when it does not.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-without-a-repository-the-target-decides</remarks>
     private string? RepositoryIdOf(ITaskConnector connector, ConnectedTarget target)
     {
         var typed = target.FilesUnder(connector.Capabilities.TargetIsRepository);
@@ -906,7 +869,7 @@ public sealed partial class SyncLinkedTasksCommandHandler(
     /// values to whatever the store holds at that moment, under its own lock — so a
     /// setting the person changed during the fetch, or while this ran, is never
     /// written back over, and a target removed meanwhile stays removed. A failure an
-    /// earlier sync recorded is cleared: it no longer says anything true.</summary>
+    /// earlier sync recorded is cleared.</summary>
     private void RecordSync(ConnectedTarget target, DateTimeOffset fetchStartedAt, DateTimeOffset? cutoff)
     {
         var error = targets.Update(target.ConnectorId, target.Target, latest => latest with

@@ -1,22 +1,11 @@
 namespace Backlog.Modules.Work.Abstractions.Tasks;
 
-/// <summary>
-/// Whether a merged pull request finishes the entry it was recorded on.
-/// <para>
-/// An entry is done when its pull request merges into the repository's default
-/// branch or a <c>plan/&lt;slug&gt;</c> branch — not when the pull request opens,
-/// and not when it merges into a stacked parent's branch, which has not landed
-/// anywhere yet. Only a <c>prompt</c> entry: a <c>task</c> or <c>test</c> is the
-/// person's own to tick.
-/// </para>
-/// <para>
-/// Beside <see cref="EntryStatusFlow"/> and asking it, so the move is only ever one
-/// the lifecycle graph allows: Ready has no edge to Done, and an entry that never
-/// went In progress stays where it is rather than being walked past the graph.
-/// Strings rather than GitHub types, so the MCP side and a future worker can ask
-/// the same rule without referencing the GitHub client.
-/// </para>
-/// </summary>
+/// <summary>Whether a merged pull request finishes the entry it was recorded on.</summary>
+/// <remarks>
+/// Rule: .devbook/domain/work/requirements.task.md#requirement-a-merge-moves-a-prompt-entry-to-done-once.
+/// Asks <see cref="EntryStatusFlow"/>, so the move is only ever one the lifecycle allows. Strings
+/// rather than GitHub types, so the MCP side can ask without referencing the GitHub client.
+/// </remarks>
 public static class PullRequestLanding
 {
     /// <summary>The prefix a plan branch carries.</summary>

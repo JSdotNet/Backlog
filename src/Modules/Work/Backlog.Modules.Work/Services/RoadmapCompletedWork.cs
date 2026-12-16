@@ -8,28 +8,12 @@ namespace Backlog.Modules.Work.Services;
 /// <summary>
 /// Answers the plan side's <see cref="IRoadmapCompletedWork"/> from the backlog, through
 /// <see cref="ITaskItems"/>: every entry with a completion day on or after the one
-/// asked for, and an estimate, with the repositories it was filed under.
-/// <para>
-/// Every repository's work, not the roadmap's current scope, and each entry says
-/// which repositories it belongs to: the global pace counts all of it, and a
-/// repository's own pace counts only what was filed under that repository (ADR 0013,
-/// ruling 4 as amended on 2026-09-26).
-/// </para>
-/// <para>
-/// A task stores its repositories as the <c>owner/name</c> ids Import resolved them
-/// to, and a pace is kept under the alias Settings gives the repository, so each id is
-/// turned back into its alias through <see cref="IRepositoryDirectory"/> — the same
-/// mapping <see cref="ImportedPlanSource"/> applies to the shelf.
-/// </para>
-/// <para>
-/// The backlog is resolved per call rather than taken in the constructor, because
-/// the graph is a loop otherwise: the backlog's plan import hands entries to the
-/// roadmap's importer, which asks the pace, which asks this. Constructed eagerly,
-/// every scope that builds any of them deadlocks resolving itself. The directory is
-/// resolved the same way, so this adapter asks nothing of the container until it
-/// is read.
-/// </para>
+/// asked for, and an estimate, with the repositories it was filed under — every repository's
+/// work, each id turned back into the alias a pace is kept under.
 /// </summary>
+/// <remarks>Both dependencies are resolved per call: plan import asks the roadmap's importer, which
+/// asks the pace, which asks this, so eager construction deadlocks the scope.
+/// Term: .devbook/domain/work/context.md#story-points-a-week (local ADR 0013)</remarks>
 public sealed class RoadmapCompletedWork : IRoadmapCompletedWork
 {
     private readonly Func<ITaskItems> _entries;

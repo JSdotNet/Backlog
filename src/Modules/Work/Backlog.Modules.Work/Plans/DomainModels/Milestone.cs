@@ -5,20 +5,10 @@ namespace Backlog.Modules.Work.Plans.DomainModels;
 
 /// <summary>
 /// A single day the plan is read against — a release, a freeze, a review, a
-/// commitment made to somebody else.
-/// <para>
-/// Deliberately not a one-day <see cref="RoadmapItem"/>. A milestone is a
-/// different thing, not a smaller one: it has no duration to lengthen or shorten,
-/// rescheduling it moves one date rather than two, and "is this late" is answered
-/// against a day rather than a span.
-/// </para>
-/// <para>
-/// It is a first-class dependency endpoint — work waits on a release, and a
-/// release waits on work — which is why it lives in the same aggregate as the
-/// items. A dependency crossing between the two has to be validated on one side of
-/// a boundary, not two.
-/// </para>
+/// commitment made to somebody else. In the same aggregate as the items because it is a
+/// dependency endpoint both ways, so a dependency between the two is validated on one side.
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/domain.plan.md#milestone. Rule: .devbook/domain/work/domain.plan.invariants.md#invariant-a-milestone-is-a-day</remarks>
 public sealed class Milestone : Entity<Guid>
 {
     public Milestone(

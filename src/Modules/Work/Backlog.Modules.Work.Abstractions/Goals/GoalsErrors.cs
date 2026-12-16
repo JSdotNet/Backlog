@@ -3,16 +3,10 @@ namespace Backlog.Modules.Work.Abstractions.Goals;
 
 /// <summary>
 /// Every way working with goals and impediments can be refused, named once. A refusal a named
-/// rule makes answers with that rule's id as its code — the <c>rule:</c> of its invariant in
-/// <c>.devbook/domain/work/domain.goal.invariants.md</c> or
-/// <c>domain.impediment.invariants.md</c> (local ADR 0079) — so a screen, an MCP client and a
-/// skill match on the rule rather than on a message. The rest keep the codes the module has
-/// always published, because no invariant names them.
-/// <para>
-/// The factories live here, not beside the rules, because the UI and the adapters reference
-/// only this assembly. Each keeps the error type and message it always had: a refusal that was a
-/// conflict stays one, which a <c>Guard</c>'s own validation error could not say.
-/// </para>
+/// rule makes answers with that rule's id as its code (local ADR 0079), so a screen, an MCP
+/// client and a skill match on the rule rather than on a message; the rest keep their
+/// published codes. Here, not beside the rules, because the UI and the adapters reference
+/// only this assembly.
 /// </summary>
 public static class GoalsErrors
 {
@@ -56,7 +50,7 @@ public static class GoalsErrors
         Error.NotFound("work.impediment_not_found", $"There is no impediment {impedimentId}.");
 
     /// <summary>An edit the phone asked for that the impediment did not take: it already says
-    /// so, or the field no longer says what the phone saw.</summary>
+    /// so, or the field has changed since the phone saw it.</summary>
     public static Error ImpedimentEditNotApplied(Guid impedimentId) =>
         Error.Conflict("work.impediment_edit_not_applied", $"Impediment {impedimentId} did not take the edit from the phone.");
 

@@ -4,20 +4,13 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Connectors;
 /// <summary>
 /// The deleted linked tasks of a source, as the connector settings page reaches
 /// them: which sources have tasks deleted, and bringing one connected target's back
-/// in one step.
-/// <para>
-/// The sync brings back on its own the tasks deleted with their source
-/// (<see cref="LinkedTaskFlags.DeletedWithSource"/>) once that source is connected
-/// again. This is for the rest: a task deleted on its own, and one deleted with its
-/// source before deletions said so. Restoring writes nothing to the source; the
-/// next sync refreshes the tasks from it like any other.
-/// </para>
-/// <para>
-/// A sibling of <see cref="IDisconnectedLinkedTasks"/> rather than more of it: that
-/// port is about the sources no longer connected, and this one acts on a connected
-/// target's card.
-/// </para>
+/// in one step. Restoring writes nothing to the source.
 /// </summary>
+/// <remarks>
+/// Apart from <see cref="IDisconnectedLinkedTasks"/>, which is about disconnected sources; the sync
+/// restores <see cref="LinkedTaskFlags.DeletedWithSource"/> tasks itself.
+/// Feature: .devbook/domain/work/features.task.md#restoring-deleted-tasks
+/// </remarks>
 public interface IDeletedLinkedTasks
 {
     /// <summary>Every connector-and-target pair with a deleted linked task, connected

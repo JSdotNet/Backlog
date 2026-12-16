@@ -6,14 +6,11 @@ using Backlog.SharedKernel.Handlers;
 namespace Backlog.Modules.Work.Tasks.Features.LinkTaskToIssue;
 
 /// <summary>
-/// Remembers that an entry became something outside this system — today a GitHub
-/// issue.
-/// <para>
-/// The projection is recorded on the aggregate, so the association survives a
-/// restart and travels with the markdown file. The module never calls GitHub
-/// itself; the host does that and reports back what it created.
-/// </para>
+/// Records on the entry that it was projected to something outside this system, such
+/// as a GitHub issue, and files it under that repository too. The host does the
+/// projecting and reports back what it created.
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/domain.task.md#projection-ref</remarks>
 /// <param name="ExpectedUpdatedAt">The version the caller read the entry at, or
 /// null to link on whatever the store holds.</param>
 public sealed record LinkTaskToIssueCommand(
@@ -53,24 +50,11 @@ public sealed class LinkTaskToIssueCommandHandler(ITaskRepository entries)
     }
 
     /// <summary>
-    /// The entry's existing targets, plus the one just pushed to.
-    /// <para>
-    /// A merge rather than a replacement. An entry may name several repositories
-    /// (<c>.devbook/domain/work/features.task.md#multi-repo-targeting</c>), and this used to
-    /// set the whole list to the one repository the push went to — so pushing a
-    /// two-target entry silently dropped the other target, and the person's next
-    /// look at the row showed one repository where they had typed two. It is the
-    /// only place <c>repo_ids</c> is written outside the text path, and the loss
-    /// used to be masked by the store holding a mixture of aliases and ids.
-    /// </para>
-    /// <para>
-    /// Order is preserved and the existing spelling wins, because the stored value
-    /// came from the registry and the pushed one names the same repository.
-    /// Compared without regard to case for the reason ids are compared that way
-    /// everywhere: GitHub is case-preserving but not case-sensitive, so two
-    /// casings are one target.
-    /// </para>
+    /// The entry's existing targets in order, plus the one just pushed to unless it is
+    /// already there, compared without regard to case; the existing spelling wins.
     /// </summary>
+    /// <remarks>A merge, never a replacement: an entry may name several repositories
+    /// (.devbook/domain/work/features.task.md#multi-repo-targeting).</remarks>
     private static IReadOnlyList<string> MergedRepoIds(TaskItem entry, string repoId) =>
         entry.RepoIds.Any(existing => string.Equals(existing, repoId, StringComparison.OrdinalIgnoreCase))
             ? [.. entry.RepoIds]

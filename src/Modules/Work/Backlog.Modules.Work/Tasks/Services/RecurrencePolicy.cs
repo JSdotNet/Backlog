@@ -3,48 +3,17 @@ using Backlog.Modules.Work.Tasks.DomainModels;
 
 namespace Backlog.Modules.Work.Tasks.Services;
 
-/// <summary>
-/// Produces the next occurrence of a repeating entry.
-/// <para>
-/// A domain service rather than a method on the aggregate because spawning an
-/// occurrence creates a <em>second</em> aggregate instance, which an aggregate
-/// cannot do to itself: the completed entry stays completed and keeps the record
-/// of what was done, and what follows is a new entry with its own lifecycle.
-/// </para>
-/// <para>
-/// It is called synchronously by the use case that completes the entry, and
-/// deliberately not wired as an event-triggered policy. This context publishes no
-/// domain events yet — they are documented in <c>.devbook/domain/work/domain.md</c> and
-/// carried by nothing — and ADR 0006 already rejected putting a mediator behind
-/// these handlers. Nothing about the spawn waits on that machinery: what an event
-/// would add is a consumer being told, not the successor existing.
-/// </para>
-/// </summary>
+/// <summary>Produces the next occurrence of a repeating entry.</summary>
+/// <remarks>Term: .devbook/domain/work/domain.md#occurrence-spawning</remarks>
 internal static class RecurrencePolicy
 {
     /// <summary>
-    /// The successor of a completed occurrence.
-    /// <para>
-    /// What carries over is what the repeat is <em>of</em>: title, content, type,
-    /// priority, area, tags, repo ids, dependencies, Devbook references and the
-    /// recurrence itself, plus a <see cref="TaskItem.RecurrenceSourceId"/> pointing
-    /// back at the occurrence it followed so a series can be traced. What does not carry over
-    /// is everything that was about the occurrence rather than the repeat: the new
-    /// entry starts at <see cref="EntryStatus.Ready"/> with its sub-items reset to
-    /// pending, and with no projections, no usage history, no reminder that has
-    /// already fired, no My Day stamp and no hand-set block — what was in the way
-    /// of last week's occurrence is not known to be in the way of this one.
-    /// </para>
-    /// <para>
-    /// The successor's id is not random: it is
-    /// <see cref="OccurrenceSpawning.SuccessorId"/> of the occurrence it follows, so
-    /// every machine that spawns it spawns the same task.
-    /// </para>
-    /// <para>
-    /// Its creation time is read from <paramref name="clock"/> (app-defaults ADR 0005), the
-    /// system's when not given.
-    /// </para>
+    /// The successor of a completed occurrence, with the id
+    /// <see cref="OccurrenceSpawning.SuccessorId"/> gives it and a creation time read from
+    /// <paramref name="clock"/>, the system's when null. Throws when
+    /// <paramref name="completed"/> carries no recurrence.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/domain.invariants.md#invariant-the-next-occurrence-carries-the-repeat-and-starts-fresh</remarks>
     public static TaskItem NextOccurrence(TaskItem completed, TimeProvider? clock = null)
     {
         ArgumentNullException.ThrowIfNull(completed);
@@ -89,18 +58,10 @@ internal static class RecurrencePolicy
     }
 
     /// <summary>
-    /// The date the repeat next falls due, anchored to <paramref name="anchor"/> —
-    /// the completed occurrence's own due date rather than the day it was actually
-    /// finished. That is the whole point of anchoring: a weekly entry finished
-    /// three days late still falls due on its original weekday, so lateness does
-    /// not drift a schedule.
-    /// <para>
-    /// An occurrence with no due date has no anchor, and the successor gets none
-    /// either. Substituting today's date would make the schedule depend on the
-    /// moment somebody happened to tick the entry off, which is the drift this
-    /// method exists to avoid.
-    /// </para>
+    /// The date the repeat next falls due after <paramref name="anchor"/>, the completed
+    /// occurrence's own due date; null when it has none, never today instead.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/domain.md#occurrence-spawning</remarks>
     public static DateOnly? NextDueOn(DateOnly? anchor, Recurrence recurrence)
     {
         ArgumentNullException.ThrowIfNull(recurrence);

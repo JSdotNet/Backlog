@@ -18,18 +18,12 @@ namespace Backlog.Modules.Work.Goals.Extensions;
 /// The composition root of Work's goals and impediments. A host calls this once and gets
 /// every use case they offer through <see cref="IGoals"/>, <see cref="IImpediments"/> and
 /// <see cref="IStandUp"/>; it never registers a handler itself, and never sees a goal.
-/// <para>
-/// <see cref="IGoalRepository"/> and <see cref="IImpedimentRepository"/> are
-/// deliberately not registered here: which adapters answer them is the host's decision.
-/// The tasks and the pace are read in process (<see cref="GoalTasks"/>,
-/// <see cref="StandUpPace"/>), over Work's own task and plan ports (local ADR 0075 §3). <see cref="IGoalPullRequestReader"/> falls back to
-/// <see cref="UnreadPullRequests"/> when the host registered none.
-/// </para>
-/// <para>
-/// Composing the module draws nothing on its own; the ports always answer, since goals,
-/// impediments and the stand-up are always on (local ADR 0035 §10).
-/// </para>
+/// <see cref="IGoalPullRequestReader"/> falls back to <see cref="UnreadPullRequests"/>.
 /// </summary>
+/// <remarks>
+/// <see cref="IGoalRepository"/> and <see cref="IImpedimentRepository"/> are the host's to register.
+/// Tasks and pace are read in process (<see cref="GoalTasks"/>, <see cref="StandUpPace"/>; local ADR 0075 §3).
+/// </remarks>
 public static class GoalsModuleRegistration
 {
     public static IServiceCollection AddGoalsModule(this IServiceCollection services)

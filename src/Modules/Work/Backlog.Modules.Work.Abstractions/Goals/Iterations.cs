@@ -8,7 +8,8 @@ namespace Backlog.Modules.Work.Abstractions.Goals;
 /// One window over the calendar (<c>.devbook/domain/work/domain.md#iteration</c>): its
 /// length and its first and last day, both included. Nobody creates or closes one; it is
 /// read from today on every reading. Equality is by length and first day, the last day
-/// following from both.
+/// following from both. A Day steps over the days not worked; a week with no worked day
+/// reads as Monday to Friday, so a step always ends.
 /// </summary>
 public readonly record struct IterationWindow(IterationLength Length, DateOnly First, DateOnly Last)
 {
@@ -19,18 +20,9 @@ public readonly record struct IterationWindow(IterationLength Length, DateOnly F
 /// Builds the iteration windows: <see cref="Current"/> is the window the reading calls
 /// <b>next</b> — the one holding today, or the first after today when today falls in none —
 /// and <see cref="Previous"/> of it is <b>last</b>. Pure, and in the module's published
-/// surface so every head reads the same windows.
-/// <list type="bullet">
-/// <item>Day: one worked day of the person's working week; stepping skips the days not worked.
-/// A week with no worked day at all reads as Monday to Friday, so a step always ends.</item>
-/// <item>Week: Monday to Friday.</item>
-/// <item>Two weeks: fourteen days from the two-week start, or a whole number of fourteen days
-/// before or after it; without a start, from the Monday of today's week.</item>
-/// <item>Month: one calendar month.</item>
-/// </list>
-/// Each of those shapes but Day's, the four lengths and the step between windows is a named
-/// rule of <see cref="IterationRules"/> (local ADR 0079).
+/// surface so every head reads the same windows; the shapes are rules of <see cref="IterationRules"/>.
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/domain.md#iteration. Rules: .devbook/domain/work/domain.invariants.md#iteration (local ADR 0079)</remarks>
 public static class Iterations
 {
     /// <summary>How far a Day step looks for a worked date: further than the longest

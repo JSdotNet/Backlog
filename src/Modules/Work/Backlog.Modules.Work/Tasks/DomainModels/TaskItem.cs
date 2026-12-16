@@ -5,17 +5,11 @@ using JSdotNet.Domain.Entities;
 namespace Backlog.Modules.Work.Tasks.DomainModels;
 
 /// <summary>
-/// The task aggregate of Work, and its root. A refined,
-/// actionable item and the single consistency boundary for its sub-items,
-/// projections, and usage history. All mutations to owned collections and the
-/// lifecycle status go through this root.
-/// <para>
-/// Every invariant it holds is a named rule in <see cref="TaskRules"/>, and every
-/// mutator returns a <see cref="Result"/>: a refused change comes back as an
-/// <see cref="Error"/> whose code is the rule id, never as an exception
-/// (local ADR 0079).
-/// </para>
+/// The task aggregate of Work, and its root: the single consistency boundary for its
+/// sub-items, projections and usage history. Every mutator returns a <see cref="Result"/>;
+/// a refused change is an <see cref="Error"/> coded by a rule in <see cref="TaskRules"/>.
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/domain.task.md#task (local ADR 0079)</remarks>
 public sealed class TaskItem : AggregateRoot<Guid>
 {
     private readonly List<SubItem> _subItems = new();
@@ -119,68 +113,22 @@ public sealed class TaskItem : AggregateRoot<Guid>
 
     public DateTimeOffset CreatedAt { get; }
 
-    /// <summary>When this task last changed, in UTC. Restamped by the device on
-    /// every mutation and never set by hand.
-    /// <para>
-    /// Here rather than in the storage adapter because reconciliation is a domain
-    /// rule: the same task can live on more than one of the person's machines, and
-    /// when both edit it the later edit wins whole, which is a question only the
-    /// task itself can answer. See
-    /// <c>.devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md</c>.
-    /// </para>
-    /// <para>
-    /// Not nullable, and equal to <see cref="CreatedAt"/> on a task that has never
-    /// been edited. A null would have to mean "unknown", and no comparison can act
-    /// on that: the sync push asks for documents changed since a watermark, and
-    /// <c>null &gt; watermark</c> is never true, so a task with no stamp would never
-    /// travel and would stay invisible to the second machine for good.
-    /// </para>
-    /// <para>
-    /// Ordering across machines is <em>not</em> this value's job. Two devices'
-    /// clocks disagree, so the server orders the change feed and this only breaks
-    /// ties, with the device id breaking those. Nothing here may be read as
-    /// authoritative about which of two machines wrote last.
-    /// </para></summary>
+    /// <summary>When this task last changed, in UTC; equal to <see cref="CreatedAt"/> on a task
+    /// never edited. Restamped on every mutation and never set by hand. Not nullable, because the
+    /// sync push compares it with a watermark; it breaks ties, the server orders the feed.</summary>
+    /// <remarks>Rule: .devbook/domain/work/domain.task.invariants.md#invariant-every-edit-restamps-the-task (local ADR 0005)</remarks>
     public DateTimeOffset UpdatedAt { get; private set; }
 
-    /// <summary>When this task was deleted, or null when it is live.
-    /// <para>
-    /// A deletion has to travel between machines, and a task that is simply gone
-    /// from one machine is indistinguishable from one that machine has never seen
-    /// — so deleting leaves this behind instead of removing the task. A task
-    /// carrying it is gone as far as every read is concerned; it survives only far
-    /// enough for the other devices to learn that it went.
-    /// </para>
-    /// <para>
-    /// Nullable where <see cref="UpdatedAt"/> is not, because here null is the
-    /// value rather than the absence of one: it is what "this task is live" says.
-    /// </para></summary>
+    /// <summary>When this task was deleted, or null when it is live; a task carrying it is gone
+    /// for every read and survives only for the other devices to learn that it went.</summary>
+    /// <remarks>Term: .devbook/domain/work/domain.md#tombstone</remarks>
     public DateTimeOffset? DeletedAt { get; private set; }
 
     /// <summary>The <see cref="UpdatedAt"/> the store held for this task when it
-    /// was last read or written, or null for an aggregate no store has handed out.
-    /// <para>
-    /// The optimistic-concurrency token. A save of a task carrying one is applied
-    /// only while the store still holds that stamp: a second writer that read the
-    /// same version and saves after the first is refused rather than allowed to put
-    /// the older version back over the newer one (<c>tasks.stale_write</c>).
-    /// </para>
-    /// <para>
-    /// What it guards is each save's own read-modify-write — a use case reads the
-    /// task, applies a change, saves it. On its own it does not reach further back:
-    /// a caller that built its text on an older read hands that text to a use case
-    /// that reads the task afresh. A caller that names the version it read
-    /// (<see cref="RequireLoadedAt"/>) carries the guard back to that read — the MCP
-    /// tools do, with the version <c>read_item</c> answered or the one they read
-    /// themselves. The Tasks pane closes the gap its own way, by merging its edit
-    /// onto the stored entry before it saves (<c>RebaseOnStoreAsync</c>).
-    /// </para>
-    /// <para>
-    /// Null is deliberate and means "not read from this store": a task being
-    /// created, and a copy the replica merge builds from another device's document,
-    /// which <c>TaskReplicaMerge</c> decides by its own precedence rule. Such a save
-    /// is written unconditionally, as every save was before the check existed.
-    /// </para></summary>
+    /// was last read or written, or null for a task being created or a copy the replica merge
+    /// built: the optimistic-concurrency token a save is conditional on (<c>tasks.stale_write</c>).
+    /// <see cref="RequireLoadedAt"/> carries the guard back to a caller's earlier read.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-write-made-on-an-older-version-is-refused</remarks>
     public DateTimeOffset? LoadedUpdatedAt { get; private set; }
 
     /// <summary>Manual rank within the backlog. Lower sorts first. Entries that
@@ -363,7 +311,7 @@ public sealed class TaskItem : AggregateRoot<Guid>
         return Result.Success();
     }
 
-    /// <summary>Sets the manual rank used to order the backlog by hand.</summary>
+    /// <summary>Sets the manual rank that orders the backlog by hand.</summary>
     public Result SetOrder(int order)
     {
         Order = order;
@@ -410,17 +358,9 @@ public sealed class TaskItem : AggregateRoot<Guid>
     }
 
     /// <summary>
-    /// Follows a repository that was renamed on GitHub: every place this entry
-    /// names <paramref name="oldId"/> — its repository assignments and the issue
-    /// links it holds — names <paramref name="newId"/> afterwards. Answers whether
-    /// anything moved, so a caller can count and can skip the write when nothing
-    /// did.
-    /// <para>
-    /// Ids are registry coordinates and are matched the way the registry matches
-    /// them, without regard to case. Assignments are de-duplicated afterwards,
-    /// because an entry that somehow named both spellings would otherwise name
-    /// the new one twice.
-    /// </para>
+    /// Follows a repository renamed on GitHub: every repository assignment and issue link naming
+    /// <paramref name="oldId"/> names <paramref name="newId"/> afterwards, matched without regard
+    /// to case and de-duplicated. Answers whether anything moved.
     /// </summary>
     public bool RenameRepository(string oldId, string newId)
     {
@@ -528,7 +468,7 @@ public sealed class TaskItem : AggregateRoot<Guid>
 
     /// <summary>Picks the entry for a day's My Day, or takes it out. A different
     /// day — or none — drops the <see cref="AgendaTime"/>, which borrowed its date
-    /// from the old one: a task moved to tomorrow or taken out of My Day loses its
+    /// from the day it had: a task moved to tomorrow or taken out of My Day loses its
     /// slot. The same day keeps it.</summary>
     public Result SetInMyDayOn(DateOnly? inMyDayOn)
     {
@@ -604,22 +544,8 @@ public sealed class TaskItem : AggregateRoot<Guid>
         return Result.Success();
     }
 
-    /// <summary>
-    /// Attaches a place, or detaches whatever was attached.
-    /// <para>
-    /// One setter and not an <c>Attach</c>/<c>Detach</c> pair, because there is
-    /// only ever one attachment: attaching a second place is replacing the first,
-    /// so a method named <c>Attach</c> would be a method whose name promised
-    /// something the model cannot do. Null detaches, the same way null clears
-    /// every other optional field here.
-    /// </para>
-    /// <para>
-    /// Nothing is checked. Whether the path resolves is the file system's answer
-    /// and it is a different answer on a different machine — a task written on the
-    /// desktop and read on the phone would fail a check here that has nothing to
-    /// do with whether the task is valid.
-    /// </para>
-    /// </summary>
+    /// <summary>Attaches a place, replacing any other, or detaches with null; nothing is checked.</summary>
+    /// <remarks>Term: .devbook/domain/work/domain.task.md#attachment</remarks>
     public Result SetAttachment(Attachment? attachment)
     {
         Attachment = attachment;
@@ -665,14 +591,8 @@ public sealed class TaskItem : AggregateRoot<Guid>
     /// <summary>Replaces the whole list of Devbook references. Each is normalised
     /// through <see cref="TaskDevbookReference"/>, order is kept and a repeat —
     /// compared ordinally after normalisation — is kept once. Null and empty both
-    /// clear it.
-    /// <para>
-    /// One value that names no page refuses the whole list with an
-    /// <see cref="ArgumentException"/>, and the list the task had stands: unlike
-    /// <see cref="SetDependsOn"/>, where any string is an id, here there is a shape
-    /// to be wrong, and keeping the rest would store a list nobody asked for.
-    /// Every value is read before anything is cleared for that reason.
-    /// </para></summary>
+    /// clear it. One value that names no page throws <see cref="ArgumentException"/>
+    /// and leaves the list as it was.</summary>
     public Result SetDevbookReferences(IEnumerable<string>? references)
     {
         var normalised = (references ?? [])
@@ -711,15 +631,9 @@ public sealed class TaskItem : AggregateRoot<Guid>
 
     // --- Lifecycle ----------------------------------------------------------
 
-    // The graph these two answer from is EntryStatusFlow, in this module's
-    // abstractions, and the delegation is the point rather than an indirection to
-    // be tidied away. The table used to sit here, on the aggregate that enforces
-    // it, which was right while the aggregate was the only thing that asked. The
-    // MCP `transition` tool now asks as well, from a project that may not
-    // reference this one (local ADR 0012 §5: it "consults it rather than carrying
-    // a copy of the graph"), so the table moved to where both can see it and
-    // these two stayed, unchanged, because every caller in this module and in the
-    // desktop tests names them.
+    // The graph these two answer from is EntryStatusFlow, in this module's abstractions, so the
+    // MCP `transition` tool can consult it too (local ADR 0012 §5); these two stay because every
+    // caller in this module and in the desktop tests names them.
 
     /// <summary>Returns true if an entry at <paramref name="from"/> may move
     /// directly to <paramref name="to"/>. The published spelling of
@@ -730,19 +644,9 @@ public sealed class TaskItem : AggregateRoot<Guid>
     /// <summary>Returns true if the entry may currently transition to <paramref name="target"/>.</summary>
     public bool CanChangeStatusTo(EntryStatus target) => IsTransitionAllowed(Status, target);
 
-    /// <summary>Sets the current status from canonical metadata without walking the lifecycle graph.
-    /// <para>
-    /// Restamps, and "without walking the lifecycle graph" is not a reason it
-    /// should not: what this bypasses is <see cref="EntryStatusFlow"/>, not mutation.
-    /// Every caller is a person's edit or an import — <c>!done</c> typed on the
-    /// metadata line is the most consequential edit in the product — and the load
-    /// path does not come through here at all, because storage passes status
-    /// through the constructor.
-    /// </para>
-    /// <para>
-    /// <paramref name="today"/> is the caller's local date, stamped as
-    /// <see cref="StartedOn"/> when this is the first move into progress.
-    /// </para></summary>
+    /// <summary>Sets the current status from canonical metadata without walking the lifecycle
+    /// graph: a person's edit or an import, so it still restamps. <paramref name="today"/> is the
+    /// caller's local date, stamped as <see cref="StartedOn"/> on the first move into progress.</summary>
     public Result SetStatus(EntryStatus target, DateOnly today)
     {
         Status = target;
@@ -781,25 +685,9 @@ public sealed class TaskItem : AggregateRoot<Guid>
         });
 
     /// <summary>Marks this task deleted, leaving it behind as a tombstone rather
-    /// than removing it.
-    /// <para>
-    /// A task that is simply gone from one machine is indistinguishable from one
-    /// that machine has never seen, so a deletion has to leave something behind to
-    /// travel. Every read hides a task carrying <see cref="DeletedAt"/>, so from
-    /// the app's side this is a delete; what survives is only enough for the other
-    /// devices to learn that it went.
-    /// </para>
-    /// <para>
-    /// Deleting an already-deleted task keeps the first instant. The second call
-    /// says nothing new, and moving the stamp would extend the tombstone's life
-    /// past the retention its first deletion started.
-    /// </para>
-    /// <para>
-    /// <see cref="Restore"/> undoes it, for linked tasks only: the sync restores a
-    /// task deleted with its source when the source is connected again, and the
-    /// connector settings page's Restore deleted tasks restores every deleted task
-    /// of a connected target, after asking (ADR 0020, §5).
-    /// </para></summary>
+    /// than removing it; every read hides it. Deleting it again keeps the first instant,
+    /// so the tombstone's retention is not extended. <see cref="Restore"/> undoes it.</summary>
+    /// <remarks>Term: .devbook/domain/work/domain.md#tombstone (local ADR 0020 §5)</remarks>
     public Result MarkDeleted()
     {
         if (DeletedAt is not null) return Result.Success();
@@ -809,20 +697,9 @@ public sealed class TaskItem : AggregateRoot<Guid>
     }
 
     /// <summary>Brings a tombstoned task back: live again, and stamped as the
-    /// latest version of itself.
-    /// <para>
-    /// What resurrecting a task means once the other machines have been told it is
-    /// gone is the same thing an edit after a deletion means: the later version
-    /// wins. The restamp is the whole of it — the live copy is later than the
-    /// tombstone, so the replica keeps it, the person's other machines take it over
-    /// the tombstone they hold, and the store's expiry for tombstones no longer
-    /// applies to it. Restoring without restamping would lose to the very deletion
-    /// it undoes.
-    /// </para>
-    /// <para>
-    /// Restoring a live task says nothing new and leaves the stamp alone, as
-    /// deleting a deleted one does.
-    /// </para></summary>
+    /// latest version of itself, so it wins over the tombstone on every device. Restoring a
+    /// live task leaves the stamp alone.</summary>
+    /// <remarks>Rule: .devbook/domain/work/domain.task.invariants.md#invariant-a-restored-task-is-stamped-after-its-tombstone</remarks>
     public Result Restore()
     {
         if (DeletedAt is null) return Result.Success();
@@ -831,16 +708,9 @@ public sealed class TaskItem : AggregateRoot<Guid>
         return Result.Success();
     }
 
-    /// <summary>Makes this task — an earlier version of itself, rebuilt from the change
-    /// journal — the latest version, over the one the store holds now (local ADR 0071
-    /// §4).
-    /// <para>
-    /// It takes the held version's stamps, as the version it is saved against, then
-    /// moves past them the way any edit does, so the restore beats the copy it replaces
-    /// on every device. The earlier version's deletion state comes back with it: a held
-    /// tombstone of a task that was live comes back through <see cref="Restore"/>, and a
-    /// live task that was a tombstone is deleted again through <see cref="MarkDeleted"/>.
-    /// </para></summary>
+    /// <summary>Makes this task, an earlier version of itself rebuilt from the change journal,
+    /// the latest version over the one the store holds now, its deletion state included: it
+    /// takes the held stamps, then moves past them as any edit does (local ADR 0071 §4).</summary>
     /// <param name="heldUpdatedAt">The stamp the store holds now.</param>
     /// <param name="heldDeletedAt">The deletion the store holds now, or null.</param>
     public Result Supersede(DateTimeOffset heldUpdatedAt, DateTimeOffset? heldDeletedAt)
@@ -934,20 +804,8 @@ public sealed class TaskItem : AggregateRoot<Guid>
     // --- Usage & projections ------------------------------------------------
 
     /// <summary>Records that the task was used, and deliberately does
-    /// <em>not</em> restamp <see cref="UpdatedAt"/>.
-    /// <para>
-    /// A usage event is an immutable audit record of a prompt being copied or
-    /// used. Using a task is not the task changing, and <see cref="UpdatedAt"/> is
-    /// defined as the moment it last changed — so handing an entry to an agent on
-    /// one machine must not make that machine's copy win last-write-wins over a
-    /// genuine edit made on the other.
-    /// </para>
-    /// <para>
-    /// The consequence, accepted rather than overlooked: a usage event recorded on
-    /// its own never travels, and can be overwritten on its own device by a later
-    /// inbound document. Whole-document last-write-wins already accepts losing
-    /// this kind of detail.
-    /// </para></summary>
+    /// <em>not</em> restamp <see cref="UpdatedAt"/>: using a task is not changing it.</summary>
+    /// <remarks>Rule: .devbook/domain/work/domain.task.invariants.md#invariant-every-edit-restamps-the-task</remarks>
     public UsageEvent RecordUsage(string action)
     {
         var usageEvent = new UsageEvent(DateTimeOffset.UtcNow, action);
@@ -1022,16 +880,11 @@ public sealed class TaskItem : AggregateRoot<Guid>
     }
 
     /// <summary>Restores the stamps a persisted task was written with, without
-    /// treating the load as an edit.
-    /// <para>
-    /// <b>Storage must call this last.</b> Rehydration does not go through a
-    /// separate load-only path: the adapter replays a stored task by calling the
-    /// ordinary command-side setters (<see cref="SetOrder"/>, <see cref="SetArea"/>,
-    /// <see cref="AddProjectionRef"/> and the rest), and every one of those
-    /// restamps <see cref="UpdatedAt"/> to now. So a read that ended anywhere but
-    /// here would quietly destroy the very column it had just read, and every task
-    /// would look as though it had been edited the moment it was loaded.
-    /// </para></summary>
+    /// treating the load as an edit.</summary>
+    /// <remarks>
+    /// <b>Storage must call this last:</b> rehydration replays the ordinary setters, each of
+    /// which restamps <see cref="UpdatedAt"/> to now.
+    /// </remarks>
     public Result LoadStamps(DateTimeOffset updatedAt, DateTimeOffset? deletedAt)
     {
         UpdatedAt = updatedAt;
@@ -1053,13 +906,8 @@ public sealed class TaskItem : AggregateRoot<Guid>
     /// handed out: when <paramref name="expected"/> is set and is not
     /// <see cref="LoadedUpdatedAt"/>, answers a conflict coded
     /// <see cref="StaleWriteCode"/> before anything is applied, which the use case
-    /// raises as <see cref="StaleTaskWriteException"/>. Null asks nothing.
-    /// <para>
-    /// What carries <see cref="LoadedUpdatedAt"/>'s guard back past the use case's own
-    /// read to the caller's: checked here against the version just loaded, and the
-    /// save that follows is conditional on that same version, so the check and the
-    /// write cannot be split by another writer.
-    /// </para></summary>
+    /// raises as <see cref="StaleTaskWriteException"/>. Null asks nothing.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-write-made-on-an-older-version-is-refused</remarks>
     public Result RequireLoadedAt(DateTimeOffset? expected) =>
         expected is { } version && LoadedUpdatedAt != version
             ? Error.Conflict(StaleWriteCode, $"Task {Id} changed since the version it was read at.")
@@ -1073,23 +921,11 @@ public sealed class TaskItem : AggregateRoot<Guid>
 
     // --- Internals ----------------------------------------------------------
 
-    /// <summary>Records that the task just changed.
-    /// <para>
-    /// Called by hand from every mutator, because there is nowhere to hook it:
-    /// this context has no mediator to intercept, no EF change tracker to ask, and
-    /// publishes no domain events. Twenty-odd explicit calls are the honest cost of
-    /// that, and <c>TaskItemStampTests</c> keeps the list from drifting — it fails
-    /// when a mutator is added without deciding whether it restamps.
-    /// </para>
-    /// <para>
-    /// Now, unless the stamp already carried is later — then one tick past it.
-    /// The replica keeps whichever copy is stamped later, and stamps come from
-    /// each machine's own clock; a copy pulled from a machine whose clock runs
-    /// ahead is stamped in this machine's future, and an edit of it stamped "now"
-    /// here would compare older than what it edits, be refused as stale, and be
-    /// lost with nothing said. An edit is later than the copy it edits, so its
-    /// stamp says so whatever the clocks think.
-    /// </para></summary>
+    /// <summary>Records that the task just changed: now, or one tick past a later stamp it carries.</summary>
+    /// <remarks>
+    /// Rule: .devbook/domain/work/domain.task.invariants.md#invariant-every-edit-restamps-the-task. Called by hand from every mutator, as
+    /// there is no change tracker or domain event to hook; <c>TaskItemStampTests</c> keeps the list.
+    /// </remarks>
     private void Touch() =>
         TaskRules.EveryEditRestamps.Apply(this, DateTimeOffset.UtcNow, static (task, now) =>
             task.UpdatedAt = now > task.UpdatedAt ? now : task.UpdatedAt.AddTicks(1));

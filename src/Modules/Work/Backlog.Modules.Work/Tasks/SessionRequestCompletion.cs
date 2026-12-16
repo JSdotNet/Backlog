@@ -9,22 +9,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Work.Tasks;
 
 /// <summary>
-/// Takes a session request out of the queue once the person finished its work in the
-/// app (local ADR 0038 §3): a plan request once every entry of its plan is Done or
-/// Archived, an entry request once its entry is. The request is Cancelled, as a press of
-/// Cancel would leave it; no session is stopped.
-/// <para>
-/// Only a Requested or Started request is closed. A Claimed one has a dispatcher starting
-/// its session right then, so it is left alone, as the queue's own Cancel leaves it. A plan
-/// with no entries is not finished.
-/// </para>
-/// <para>
-/// A cross-context join, here for the reason <see cref="SessionRequestActions"/> is. It
-/// sweeps once when composed — so requests left open before it existed close — and again
-/// after every local task write <see cref="ITaskChangeSignal"/> reports, the MCP server's
-/// included. Sweeps never overlap; writes heard during one run one more sweep after it.
-/// </para>
+/// Takes a finished session request out of the queue by cancelling it; no session is stopped.
+/// Sweeps once when composed and again after every local task write
+/// <see cref="ITaskChangeSignal"/> reports; sweeps never overlap.
 /// </summary>
+/// <remarks>
+/// Rule: local ADR 0038 §3. A cross-context join, here for the reason
+/// <see cref="SessionRequestActions"/> is.
+/// </remarks>
 public sealed partial class SessionRequestCompletion : IDisposable
 {
     private readonly ISessionRequestStore? _queue;

@@ -3,17 +3,11 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Work.Goals.DomainModels.Rules;
 
 /// <summary>
-/// The rules the <see cref="Goal"/> enforces, one per invariant of
-/// <c>.devbook/domain/work/domain.goal.invariants.md#goal</c> that the aggregate holds (local ADR 0079).
-/// Each id is the chapter's <c>rule:</c> and the <c>[ProofFact]</c> that proves it; the rule a
-/// <see cref="GoalAttachment"/> holds is declared on that type, and the rule across goals on
-/// <see cref="Services.GoalAssignment"/>.
-/// <para>
-/// A refusal answers through <see cref="Abstractions.Goals.GoalsErrors"/> with the rule's id as
-/// its code, and the error type and message the module has always published: the MCP tools and
-/// the skills that call them match on the id.
-/// </para>
+/// The rules the <see cref="Goal"/> enforces, one per invariant it holds; each id is the
+/// chapter's <c>rule:</c> and the <c>[ProofFact]</c> that proves it. A refusal answers through
+/// <see cref="Abstractions.Goals.GoalsErrors"/> with that id as its code, which the MCP tools match on.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/domain.goal.invariants.md#goal (local ADR 0079)</remarks>
 public static class GoalRules
 {
     /// <summary>A goal's title is not blank.</summary>

@@ -6,16 +6,12 @@ using Backlog.SharedKernel.Handlers;
 namespace Backlog.Modules.Work.Plans.Features.RescheduleItem;
 
 /// <summary>
-/// Moves planned work in time, and to another lane when one is given.
-/// <para>
-/// This is what a drag on the timeline becomes. The view proposes a placement and
-/// this decides whether it stands — which is why the dates arrive as a proposal
-/// rather than being written by whatever drew the bar.
-/// </para>
+/// Moves planned work in time, and to another lane when one is given: what a drag on the
+/// timeline becomes, proposed by the view and decided here.
 /// </summary>
-/// <param name="Lane">The lane it lands in, or null to leave it filed where it
-/// is. Null rather than the current value on purpose: moving something in time
-/// must not silently refile it.</param>
+/// <remarks>Rule: .devbook/domain/work/domain.plan.invariants.md#invariant-a-hand-move-hands-the-window-to-the-person</remarks>
+/// <param name="Lane">The lane it lands in, or null to leave it filed where it is, so moving
+/// something in time never silently refiles it.</param>
 public sealed record RescheduleItemCommand(Guid ItemId, DateOnly Start, DateOnly End, string? Lane = null);
 
 public sealed class RescheduleItemCommandHandler(IRoadmapPlanRepository plans, RoadmapPlanGate gate)

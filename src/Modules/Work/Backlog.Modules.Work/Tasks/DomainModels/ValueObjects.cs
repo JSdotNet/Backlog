@@ -18,43 +18,15 @@ public sealed record ProjectionRef(string RepoId, string ExternalId, string Targ
 public sealed record UsageEvent(DateTimeOffset Timestamp, string Action);
 
 /// <summary>
-/// A task's pointer at a Devbook page — <c>&lt;path&gt;</c> — or at one chapter
-/// of it — <c>&lt;path&gt;#&lt;anchor&gt;</c>. Equality is by value, after
-/// normalisation, so two spellings of one chapter are one reference.
-/// <para>
-/// The path is repository-relative and written the way a link in the repository
-/// writes it: backslashes become <c>/</c>, a leading <c>./</c> or <c>/</c> is
-/// dropped, and surrounding <c>[...]</c> — how a reference is quoted in prose and
-/// in a pasted plan — is taken off. What is refused is a value that names no page
-/// at all: a path part with neither a folder nor a <c>.md</c> ending is a word,
-/// not a page.
-/// </para>
-/// <para>
-/// A path whose first folder is a devbook area — <c>arc42</c>, <c>domain</c>,
-/// <c>tech</c>, <c>design</c> or <c>ai</c> — is taken to be under the devbook
-/// root: <c>domain/work/features.task.md</c> is stored as
-/// <c>.devbook/domain/work/features.task.md</c>. The task panel names a page by its
-/// path without that root, so it is the form a reader types back, and a plan or an
-/// MCP client writes it too; stored bare it read as a reference outside the
-/// devbook. The rule lives here because every writer comes through here. It cannot
-/// ask which layout the repository is on, so it writes the current one; a host
-/// that knows the repository's pages — the task panel does — may spell a reference
-/// in the legacy <c>.domain/</c> form first, and a path that starts with a dot is
-/// left as it is.
-/// </para>
-/// <para>
-/// A note in the owner's Brain is a reference too, written
-/// <c>#brain:&lt;path&gt;[#slug]</c> (local ADR 0053): its <see cref="Path"/> keeps the
-/// <c>#brain:</c> prefix, so <see cref="Value"/> is the address in
-/// <see cref="BrainNoteAddress"/>'s one spelling and no repository page can match it.
-/// </para>
-/// <para>
-/// Whether the page exists is deliberately not asked. A reference outlives a
-/// rename of the chapter it names, and showing it as broken is the reader's
-/// answer to that; refusing the write would lose the link that says what the
-/// task was about.
-/// </para>
+/// A task's pointer at a Devbook page, <c>&lt;path&gt;</c>, or one chapter of it,
+/// <c>&lt;path&gt;#&lt;anchor&gt;</c>; equal by value after normalisation. The path is repository-relative
+/// with <c>/</c>, without a leading <c>./</c> or <c>/</c> or quoting <c>[...]</c>; a first folder that is a
+/// devbook area gains the <c>.devbook/</c> root, and a path starting with a dot is kept. A value with
+/// neither a folder nor a <c>.md</c> ending is refused. A Brain note keeps its <c>#brain:</c> prefix, so
+/// <see cref="Value"/> is <see cref="BrainNoteAddress"/>'s one spelling (local ADR 0053).
 /// </summary>
+/// <remarks>Whether the page exists is not asked: a reference outlives a chapter's rename.
+/// Feature: .devbook/domain/work/features.task.md#acceptance-from-scenario-parts</remarks>
 public sealed record TaskDevbookReference
 {
     private TaskDevbookReference(string path, string? anchor)

@@ -4,19 +4,12 @@ namespace Backlog.Modules.Work.Plans;
 
 /// <summary>
 /// Local-first persistence for the <see cref="RoadmapPlan"/> aggregate.
+/// Whole-plan load and save only: a save lands completely or leaves the previous plan intact.
 /// <para>
-/// Whole-plan load and whole-plan save, with no per-item operations, because the
-/// plan is one consistency boundary: a dependency edge is only valid with respect
-/// to every other node, so there is no useful way to save half of it. That also
-/// makes the port honest about what an adapter has to guarantee — a save either
-/// lands completely or leaves the previous plan intact.
-/// </para>
-/// <para>
-/// An internal port, deliberately not registered by
-/// <c>AddRoadmapModule()</c>: which adapter implements it is the host's decision,
-/// the same way it is for the backlog.
+/// Not registered by <c>AddRoadmapModule()</c>: which adapter implements it is the host's decision.
 /// </para>
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/domain.plan.md#plan</remarks>
 public interface IRoadmapPlanRepository
 {
     /// <summary>The stored plan, or an empty one when nothing has been planned
@@ -29,16 +22,10 @@ public interface IRoadmapPlanRepository
 
     /// <summary>
     /// Writes the whole plan at the stamp the stored plan already carries, so the write
-    /// is not a newer version of the replicated document (local ADR 0018). What a
-    /// repository-alias backstop move saves through (local ADR 0060 §3): every device
-    /// re-keys its own copy the same way, and a copy stamped now would outrank the
-    /// relabelling device's plan and lose its edits.
-    /// <para>
-    /// A repository that keeps no stamp has nothing to keep, and saves the way
-    /// <see cref="SaveAsync"/> does, which is what this default does. With nothing stored
-    /// yet there is no stamp to keep either, and the save is stamped as a new one.
-    /// </para>
+    /// is not a newer version of the replicated document (local ADR 0018). With nothing
+    /// stored, or in a repository that keeps no stamp, it saves as <see cref="SaveAsync"/> does.
     /// </summary>
+    /// <remarks>Decision: local ADR 0060 §3</remarks>
     Task SaveKeepingStampAsync(RoadmapPlan plan, CancellationToken cancellationToken = default) =>
         SaveAsync(plan, cancellationToken);
 }

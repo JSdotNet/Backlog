@@ -4,50 +4,25 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Work.Abstractions.Plans;
 
 /// <summary>
-/// One roadmap item laid out one <b>part</b> per repository, each part at its own
-/// repository's pace (ADR 0013, rulings 4 and 5 as amended on 2026-10-07; local ADR
-/// 0019 for the counting).
-/// <para>
-/// A part is the gathered work filed in one repository. Each part counts the full points
-/// of every task filed there; a task filed under none, or under a repository none of the
-/// parts stands for, goes to the first part. A <b>shared</b> task — one filed under two
-/// or more parts — counts in full in each of its parts still holding open own tasks, else
-/// in those whose own work ended last, or in all of them when none had own tasks
-/// (<c>.devbook/domain/work/requirements.plan.md#requirement-a-shared-task-counts-where-own-work-is-still-open</c>). A part starts on the first worked day on or after the latest of today,
-/// the item's floor — the day after its predecessors end — and the day after the latest
-/// end among the parts it waits on. The item's window runs from the earliest part start to
-/// the latest part end.
-/// </para>
-/// <para>
-/// One rule for every place a part is formed: the importer that stores the window, the
-/// keep-up projection, the roadmap's bands and the Insights outlook. It lives here
-/// rather than in the module for the reason <see cref="EffortWindow"/> does: the view and
-/// the infrastructure readers reach the plan through the abstractions only. Parts are
+/// One roadmap item laid out one part per repository, each at its own repository's pace;
 /// worked out on every reading and never stored.
-/// </para>
 /// </summary>
+/// <remarks>
+/// Rule: .devbook/domain/work/domain.md#part (local ADR 0013 §4, local ADR 0019). One rule for every
+/// place a part is formed, here rather than in the module for the reason
+/// <see cref="EffortWindow"/> is: the view and the readers reach the plan through the abstractions.
+/// </remarks>
 public static class RoadmapItemParts
 {
-    /// <summary>
-    /// <paramref name="item"/>'s parts and the window they make.
-    /// </summary>
+    /// <summary><paramref name="item"/>'s parts and the window they make.</summary>
     /// <param name="item">The item as stored.</param>
     /// <param name="rollup">What it gathered, or <c>null</c> when that was not read.</param>
-    /// <param name="paces">The pace in use per repository, and the working week every part
-    /// is counted through.</param>
-    /// <param name="today">The day open work is placed from; <c>null</c> places nothing and
-    /// draws the stored window.</param>
-    /// <param name="bandOf">The band a stored repository name lands in — an alias or a full
-    /// name, the item's or a task's — or <c>null</c> for none. The paces' own resolution
-    /// (<see cref="PacesInUseDto.AliasOf"/>) when not given.</param>
-    /// <param name="floor">The earliest day a part whose work has not begun may start: the
-    /// day after the item's latest predecessor ends. Today when not given, and never
-    /// earlier than today.</param>
-    /// <param name="startsOn">A start a person has just chosen — a plan dropped on a day of
-    /// the Calendar's shelf, which the importer places: no open part opens before it, not
-    /// even one whose work began earlier. Only the importer passes one. A window already
-    /// stored is drawn as ADR 0013 rules on 2026-10-07: a begun part from the day its work
-    /// began, a hand-placed one too.</param>
+    /// <param name="paces">The pace in use per repository, and the working week every part is counted through.</param>
+    /// <param name="today">The day open work is placed from; <c>null</c> places nothing and draws the stored window.</param>
+    /// <param name="bandOf">The band a stored repository name lands in, or <c>null</c> for none;
+    /// <see cref="PacesInUseDto.AliasOf"/> when not given.</param>
+    /// <param name="floor">The earliest day a part not begun may start; today when not given, never earlier.</param>
+    /// <param name="startsOn">A start a person has just chosen, before which no open part opens; only the importer passes one.</param>
     public static RoadmapItemLayout Of(
         RoadmapItemDto item,
         RoadmapItemRollupDto? rollup,
@@ -162,20 +137,10 @@ public static class RoadmapItemParts
     }
 
     /// <summary>
-    /// A part of work not yet finished, placed after the parts before it in the list it
-    /// waits on.
-    /// <list type="bullet">
-    /// <item>All its tasks done: drawn where that work ran.</item>
-    /// <item>Not begun: from the first worked day on or after the latest of today, the
-    /// floor and the day after the parts it waits on, for its estimated points at its own
-    /// pace — one working week when nothing is sized.</item>
-    /// <item>Begun: from the day its work began, when that was earlier than planned and
-    /// not before a <paramref name="chosen"/> start, to a forecast of its open points — an
-    /// unestimated task counted as one — at its own pace, counted from the first worked day
-    /// on or after the later of today and its start.</item>
-    /// </list>
-    /// A <paramref name="chosen"/> start raises the floor of every open part to it.
+    /// A part of work not yet finished, placed after the parts before it in the list it waits
+    /// on; a <paramref name="chosen"/> start raises the floor of every open part to it.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.plan.md#placing-a-plan-in-time</remarks>
     private static RoadmapItemPart Placed(
         RoadmapItemPart part,
         List<RoadmapItemPart> before,
@@ -307,22 +272,10 @@ public static class RoadmapItemParts
 
     /// <summary>
     /// The tasks grouped into one segment per band and phase, every segment after the
-    /// segments it waits on.
-    /// <para>
-    /// A task has a phase in every band it is filed in: the number of hand-overs between
-    /// repositories on the longest chain of waits leading to it there. Waiting on a task in
-    /// the same band keeps the phase; waiting on one in another band starts the next. A
-    /// task filed in two bands is waited on in both, so what waits on it waits on both.
-    /// The tasks come in dependency order, so a task's waits are seen before it — except a
-    /// wait the order released to break a circle, or one on work not gathered, which counts
-    /// as nothing.
-    /// </para>
-    /// <para>
-    /// A segment waits on the segments holding the tasks its own tasks wait on, but only on
-    /// one of a lower phase: a wait the phases did not count — the circle the order broke —
-    /// is no wait between segments either, so the segments never wait in a circle.
-    /// </para>
+    /// segments it waits on. A wait the ordering released to break a circle, or one on work
+    /// not gathered, counts as nothing, so the segments never wait in a circle.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/work/domain.md#part</remarks>
     private static List<Segment> Segments(List<RoadmapGatheredLink> ordered, Dictionary<string, List<int>> bandsOfTask)
     {
         var phaseOf = new Dictionary<(string Key, int Band), int>(new TaskInBand());
@@ -456,21 +409,16 @@ public enum PartsPlacement
     WhereItRan
 }
 
-/// <summary>
-/// One repository's part of a roadmap item — or, when the work hands over between
-/// repositories and back, one phase of that repository's part.
-/// </summary>
-/// <param name="Band">The configured alias of the repository it is drawn under, or
-/// <c>null</c> for the no-repository band.</param>
+/// <summary>One repository's part of a roadmap item, or one phase of it when the work hands
+/// over between repositories and back (.devbook/domain/work/domain.md#part).</summary>
+/// <param name="Band">The configured alias it is drawn under; <c>null</c> for the no-repository band.</param>
 /// <param name="Aliases">The item's own repository names that land in this band.</param>
-/// <param name="Phase">Its place in the hand-over, from 0: the number of hand-overs
-/// between repositories on the longest chain of waits leading to its tasks.</param>
+/// <param name="Phase">From 0: the hand-overs between repositories on the longest chain of waits to its tasks.</param>
 /// <param name="Links">Its tasks, in dependency order.</param>
 /// <param name="Start">The first day it is drawn on.</param>
 /// <param name="End">The last day it is drawn on.</param>
 /// <param name="Pace">Its repository's pace in use, in story points a working week.</param>
-/// <param name="WaitsOn">The positions in <see cref="RoadmapItemLayout.Parts"/> of the
-/// parts it waits on, each earlier in the list.</param>
+/// <param name="WaitsOn">The positions in <see cref="RoadmapItemLayout.Parts"/> of the parts it waits on, each earlier.</param>
 public sealed record RoadmapItemPart(
     string? Band,
     IReadOnlyList<string> Aliases,

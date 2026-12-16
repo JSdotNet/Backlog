@@ -60,7 +60,7 @@ internal static class TaskTextSync
     }
 
     // Every id handed to the task above was read off the task's own sub-items a moment
-    // before, so a refusal is a defect, raised as the lookup used to raise it.
+    // before, so a refusal is a defect, raised as an exception.
     private static void Require(Result result) =>
         _ = result switch
         {

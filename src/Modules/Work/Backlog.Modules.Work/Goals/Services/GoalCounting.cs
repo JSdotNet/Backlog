@@ -62,7 +62,7 @@ public static class GoalCounting
     /// <summary>
     /// <paramref name="goal"/>'s progress among <paramref name="all"/> goals, from the
     /// tasks and pull request answers a reading gathered. A task id no answer has is a task
-    /// that no longer lives, and is not counted; a pull request with no answer reads as
+    /// that is gone, and is not counted; a pull request with no answer reads as
     /// not merged.
     /// </summary>
     public static GoalProgress Count(

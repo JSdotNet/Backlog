@@ -5,22 +5,15 @@ using JSdotNet.Domain.Entities;
 namespace Backlog.Modules.Work.Plans.DomainModels;
 
 /// <summary>
-/// One piece of planned work inside a <see cref="RoadmapPlan"/>.
+/// One piece of planned work inside a <see cref="RoadmapPlan"/>. It has no status and no
+/// percentage: an item that gathers entries shows their progress, and one that gathers none
+/// may record <see cref="CompletedOn"/>.
 /// <para>
-/// It has no status and no percentage. Both are questions about execution, and
-/// execution belongs to Tasks: an item that gathers entries shows their progress.
-/// An item that gathers none has no execution to read, so a person may record the
-/// day its work was done — <see cref="CompletedOn"/> — and reopen it again. That
-/// date is read only while nothing is gathered: once tasks carry the item, their
-/// progress wins and the date is ignored, never cleared.
-/// </para>
-/// <para>
-/// Every mutator is <c>internal</c> on purpose. An item is not a consistency
-/// boundary — its most important rule, that dependencies never form a cycle, is
-/// only decidable with the whole graph in view — so changes arrive through the
-/// plan, which is the only thing that can see enough to allow them.
+/// Every mutator is <c>internal</c>: whether a dependency closes a cycle is only decidable
+/// with the whole graph in view, so changes arrive through the plan.
 /// </para>
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/domain.plan.md#roadmap-item. Rule: .devbook/domain/work/domain.plan.invariants.md#invariant-gathered-tasks-outrank-a-completion-by-hand</remarks>
 public sealed class RoadmapItem : Entity<Guid>
 {
     /// <summary>Full constructor, used by <see cref="RoadmapPlan"/> to add an item
@@ -189,7 +182,7 @@ public sealed class RoadmapItem : Entity<Guid>
 
     /// <summary>Replaces the tag. Deliberately its own operation and never a
     /// consequence of <see cref="Rename"/>: moving the tag is a decision, because
-    /// something elsewhere may already be pointing at the old one.</summary>
+    /// something elsewhere may already be pointing at the current one.</summary>
     internal void Retag(PlanningTag tag) => Tag = tag;
 
     internal void ReferenceKnowledge(KnowledgeReferences knowledgeRefs) => KnowledgeRefs = knowledgeRefs;

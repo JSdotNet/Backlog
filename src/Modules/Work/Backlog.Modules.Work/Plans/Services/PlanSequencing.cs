@@ -6,19 +6,11 @@ namespace Backlog.Modules.Work.Plans.Services;
 
 /// <summary>
 /// The questions about the plan that are about the graph rather than about any one
-/// node: would this edge close a cycle, and where does the plan disagree with
-/// itself.
-/// <para>
-/// A domain service because neither answer belongs to a single node's own state —
-/// both need every node in view. See
-/// <c>.devbook/domain/work/domain.md#plan-sequencing</c>.
-/// </para>
-/// <para>
-/// Deliberately static and pure: it is handed the nodes and returns an answer,
-/// which is what makes it safe for <see cref="RoadmapPlan"/> to consult while
-/// deciding whether to accept a change.
-/// </para>
+/// node: would this edge close a cycle, and where does the plan disagree with itself.
+/// Static and pure, which is what makes it safe for <see cref="RoadmapPlan"/> to consult
+/// while deciding whether to accept a change.
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/domain.md#plan-sequencing</remarks>
 public static class PlanSequencing
 {
     /// <summary>
@@ -36,14 +28,11 @@ public static class PlanSequencing
     /// <paramref name="dependsOnId"/> would mean something ends up waiting for
     /// itself.
     /// <para>
-    /// Answered by walking forward from the proposed dependency: if the thing that
-    /// would now be waited for already waits — however indirectly — on the thing
-    /// that would now be waiting, the edge closes a loop. The walk is breadth-first
-    /// over ids and visits each node once, so a plan with a cycle already in it
-    /// (which cannot happen through this module, but can through a hand-edited
-    /// file) terminates rather than spinning.
+    /// Breadth-first from the proposed dependency, visiting each node once, so a hand-edited
+    /// plan that already holds a cycle terminates rather than spinning.
     /// </para>
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/domain.plan.invariants.md#invariant-a-cycle-is-refused</remarks>
     public static bool WouldCycle(IEnumerable<PlanNode> nodes, Guid waitingId, Guid dependsOnId)
     {
         ArgumentNullException.ThrowIfNull(nodes);
@@ -70,20 +59,10 @@ public static class PlanSequencing
 
     /// <summary>
     /// Every place the plan's dates contradict its dependencies — a node that opens
-    /// on or before the close of something it is supposed to wait for.
-    /// <para>
-    /// On or before, rather than strictly before, because two things that touch on
-    /// the same day have not been sequenced: the second cannot start on a day the
-    /// first is still running. It is also the boundary the timeline draws at, so
-    /// what the reader sees and what this reports cannot disagree.
-    /// </para>
-    /// <para>
-    /// An edge whose other end is missing is skipped rather than reported. A
-    /// dangling edge is a different problem from a date that does not fit, and this
-    /// module never creates one; a hand-edited file that contains one gets a plan
-    /// that still reads.
-    /// </para>
+    /// on or before the close of something it is supposed to wait for. An edge whose other
+    /// end is missing is skipped: a dangling edge is a different problem from a misfit date.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/domain.invariants.md#invariant-a-contradiction-is-reported-never-corrected</remarks>
     public static IReadOnlyList<PlanContradiction> Contradictions(IEnumerable<PlanNode> nodes)
     {
         ArgumentNullException.ThrowIfNull(nodes);

@@ -9,16 +9,10 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 /// minutes is one block that runs from 10:45 to 11:30
 /// (<c>.devbook/domain/work/domain.task.md#agenda-time</c>).
 /// <para>
-/// It has no date of its own and no zone: the date is the task's My Day date, and
-/// the time is read on the reader's clock, the same as a reminder. That is why the
-/// aggregate holds one only while the task has an <c>in_my_day_on</c>.
-/// </para>
-/// <para>
-/// In Abstractions rather than beside the aggregate for the reason
-/// <see cref="Recurrence"/> is: the parser produces one, the DTO publishes one and
-/// the aggregate holds one.
+/// In Abstractions because the parser produces one, the DTO publishes one and the aggregate holds one.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/domain.task.invariants.md#invariant-a-task-outside-my-day-holds-no-agenda-time</remarks>
 public sealed record AgendaTime
 {
     /// <summary>What a start written without a duration means.</summary>

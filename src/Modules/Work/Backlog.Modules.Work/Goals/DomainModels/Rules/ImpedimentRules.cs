@@ -8,12 +8,8 @@ namespace Backlog.Modules.Work.Goals.DomainModels.Rules;
 /// <c>.devbook/domain/work/domain.impediment.invariants.md#impediment</c> that the aggregate holds
 /// (local ADR 0079). Each id is the chapter's <c>rule:</c> and the <c>[ProofFact]</c> that proves
 /// it; the rule a <see cref="HeldBackItem"/> holds is declared on that type, and the Stand-up
-/// Reading's on <see cref="HeldBackItems"/>.
-/// <para>
-/// A refusal answers through <see cref="GoalsErrors"/> with the rule's id as its code, and the
-/// error type and message the module has always published: the MCP tools and the skills that
-/// call them match on the id.
-/// </para>
+/// Reading's on <see cref="HeldBackItems"/>. A refusal answers through <see cref="GoalsErrors"/>
+/// with the rule's id as its code.
 /// </summary>
 public static class ImpedimentRules
 {

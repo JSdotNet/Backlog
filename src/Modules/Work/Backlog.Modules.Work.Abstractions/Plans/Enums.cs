@@ -1,16 +1,8 @@
 namespace Backlog.Modules.Work.Abstractions.Plans;
 
-/// <summary>
-/// How much the plan wants an item relative to the others.
-/// <para>
-/// The same four words as the task's <c>Priority</c>, chosen
-/// deliberately rather than by accident: two vocabularies for the same idea would
-/// make every conversation about priority start with "which kind". They stay
-/// different types owned by Work's two aggregates — the task ranks a work item for
-/// execution, this ranks intent across projects — and neither is converted into
-/// the other. See <c>.devbook/domain/work/domain.plan.md#planning-priority</c>.
-/// </para>
-/// </summary>
+/// <summary>How much the plan wants an item relative to the others; never converted to or
+/// from the task's <c>Priority</c>.</summary>
+/// <remarks>Term: .devbook/domain/work/domain.plan.md#planning-priority</remarks>
 public enum PlanningPriority
 {
     Low,
@@ -39,17 +31,11 @@ public enum MilestoneKind
 }
 
 /// <summary>
-/// Which rule an import used to place an item's window — the <c>placed_by_import</c>
-/// provenance of ADR 0013, ruling 5.
-/// <para>
-/// Held as a nullable value rather than a flag. Absent means a person placed the
-/// window, by hand at creation or by moving it since, and the importer never places
-/// it again. Either member means the window is still the importer's, and a later
-/// re-import has to know which rule placed it: a task-level re-import may re-length
-/// an <see cref="Effort"/> window, but must keep the end of a <see cref="DueDate"/>
-/// one, because that end is a date the person wrote.
-/// </para>
+/// Which rule an import placed an item's window by; held nullable, absent meaning a person
+/// placed it. A re-import may re-length an <see cref="Effort"/> window but keeps the end of
+/// a <see cref="DueDate"/> one.
 /// </summary>
+/// <remarks>Decision: local ADR 0013 §5</remarks>
 public enum ImportPlacement
 {
     /// <summary>Start from the predecessors, length from gathered effort over the

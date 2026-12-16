@@ -10,19 +10,11 @@ namespace Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
 
 /// <summary>
 /// Writes one block of entry markdown down as an entry — creating it when
-/// <paramref name="Id"/> is null, updating it otherwise.
-/// <para>
-/// The whole editing model of this product is that an entry <em>is</em> its
-/// text, so this is the use case behind nearly every keystroke. It is the module
-/// that reads that text, not the editor: the format is the context's published
-/// language and the rules for what a token means belong with the aggregate that
-/// has to honour them.
-/// </para>
+/// <paramref name="Id"/> is null, updating it otherwise. This module, not the editor, reads
+/// the text, because the format is the context's published language (local ADR 0002).
 /// </summary>
-/// <param name="SourceInboxId">The inbox item this entry was routed from, or
-/// null for an entry typed by hand. Read on create only: the aggregate holds it
-/// as constructor-only provenance, so an update carries it for nothing and the
-/// stored value stands.</param>
+/// <param name="SourceInboxId">The inbox item this entry was routed from, or null for an
+/// entry typed by hand. Read on create only: an update keeps the stored provenance.</param>
 /// <param name="ExpectedUpdatedAt">The version the caller read the entry at, or
 /// null to save on whatever the store holds. Read on update only: another version
 /// refuses the save (<see cref="DomainModels.TaskItem.RequireLoadedAt"/>).</param>
@@ -57,20 +49,14 @@ public sealed class SaveTaskFromTextCommandHandler(
         "That entry no longer exists.");
 
     /// <summary>
-    /// The text says <c>`plan`</c>, and a plan entry is a roadmap item rather
-    /// than a task. This is the choke point every hand-written entry passes
-    /// through — the editor, a paste, quick-add, a sub-item — so refusing here
-    /// is what makes ADR 0013 ruling 2's "a <c>plan</c> entry never becomes a
-    /// Task" true of all of them at once.
+    /// The text says <c>`plan`</c>, and a plan entry is a roadmap item rather than a task;
+    /// every hand-written entry passes through here, so it is refused for all of them at once.
     /// <para>
-    /// It has to be an outright refusal rather than a fallback, because the
-    /// fallback is silent and wrong: <c>TaskEntryFields</c> reads
-    /// <c>parsed.Type ?? EntryType.Task</c>, so a plan entry allowed through
-    /// would be stored as an ordinary task whose text still says <c>`plan`</c>,
-    /// and the next save that sets a type would strip the word. The person
-    /// would lose a roadmap item to a typo-shaped accident with nothing said.
+    /// A refusal rather than a fallback, because <c>TaskEntryFields</c> reads
+    /// <c>parsed.Type ?? EntryType.Task</c>: a plan let through would silently be stored as a task.
     /// </para>
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-the-text-save-refuses-a-plan-entry</remarks>
     public static readonly Error PlanBelongsToImport = Error.Validation(
         TaskEntryErrorCodes.PlanBelongsToImport,
         "A `plan` entry is a roadmap item, not a task — bring it in through Import.");
@@ -98,20 +84,11 @@ public sealed class SaveTaskFromTextCommandHandler(
 
     /// <summary>
     /// Replaces the repository names the text wrote with the ids the registry
-    /// says they are, before any of them reaches the aggregate.
+    /// says they are, before any of them reaches the aggregate. Here because it is the one
+    /// step that asks outside the text: the parser may not see a registry (local ADR 0002).
     /// <para>
-    /// Here rather than in <see cref="TaskEntryFields"/> or the parser, because
-    /// this is the one step that needs to ask something outside the text. The
-    /// parser may not see a registry (ADR 0002) and the field applier is about
-    /// what a parsed value means to an entry, not about what a name means to the
-    /// workspace — so the value that arrives at <c>SetRepoIds</c> is already
-    /// canonical and that line stays exactly as it was.
-    /// </para>
-    /// <para>
-    /// This path never registers. That is the guard that keeps ADR 0007's
-    /// sentence true: Import triggers registration, and a `repo:` token somebody
-    /// typed does not. A name the registry has never seen is stored as it was
-    /// typed and reads as "No repo" until somebody configures it.
+    /// This path never registers: a name the registry has never seen is stored as typed and
+    /// reads as "No repo" until somebody configures it (local ADR 0007).
     /// </para>
     /// </summary>
     private EntryTextParser.ParsedEntry ResolveRepos(EntryTextParser.ParsedEntry parsed)
@@ -175,7 +152,7 @@ public sealed class SaveTaskFromTextCommandHandler(
 
         if (parsed.Status is { } targetStatus) entry.SetStatus(targetStatus, TaskEntryFields.LocalToday(_clock));
 
-        // Reopening a task takes back the refusal it carried: the person is no longer
+        // Reopening a task takes back the refusal it carried: the person has stopped
         // asking the source to finish anything, and a task finished again is asked
         // afresh.
         if (previousStatus == EntryStatus.Done

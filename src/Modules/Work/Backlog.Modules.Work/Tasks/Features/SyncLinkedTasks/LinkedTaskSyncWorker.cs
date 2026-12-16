@@ -12,35 +12,13 @@ namespace Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
 /// <summary>
 /// The desktop's timer for linked tasks: runs <see cref="SyncLinkedTasksCommand"/>
 /// for every enabled connected target once its interval has passed, for all of
-/// them at once when the Tasks pane asks, and for one when its card's "Sync now"
-/// does.
-/// <para>
-/// A plain object with a timer in it, constructed by the head after <c>Build()</c>,
-/// for the reason <c>TaskSyncWorker</c> gives at length: the MAUI head has no
-/// generic host to start an <c>IHostedService</c>, so a hosted service would run in
-/// the browser harness and never in the app this exists for.
-/// </para>
-/// <para>
-/// The timer ticks every <see cref="TickPeriod"/>, which is not the sync interval:
-/// each target carries its own (ADR 0020, §9), and a tick only asks which of them
-/// are due. A target whose sync failed is not due again until its interval has
-/// passed since the attempt, so a source that is down is asked once an interval
-/// rather than once a minute.
-/// </para>
-/// <para>
-/// The handler is resolved per target from a fresh scope, because it and the
-/// repository behind it are scoped; this singleton holds neither. With no
-/// connector registered there is nothing to sync, and the worker starts no timer
-/// at all.
-/// </para>
-/// <para>
-/// A target whose repository is archived is paused (local ADR 0029 §5): the timer
-/// and "sync everything" skip it without stamping an attempt, so the first tick
-/// after Unarchive syncs it, and its card's "Sync now" says it is paused. The
-/// rule is the handler's own, <see cref="SyncLinkedTasksCommandHandler.IsPaused"/>,
-/// read from the registry on every run.
-/// </para>
+/// them at once when the Tasks pane asks, and for one when its card's "Sync now" does.
+/// Each <see cref="TickPeriod"/> asks which targets are due by their own interval (local ADR 0020 §9),
+/// a failed one an interval after the attempt; an archived repository's target is paused
+/// (local ADR 0029 §5, <see cref="SyncLinkedTasksCommandHandler.IsPaused"/>). No connector, no timer.
 /// </summary>
+/// <remarks>A plain object, not an <c>IHostedService</c>: the MAUI head has no generic host (see
+/// <c>TaskSyncWorker</c>). The scoped handler is resolved per target from a fresh scope.</remarks>
 public sealed partial class LinkedTaskSyncWorker : ILinkedTaskSync, IDisposable
 {
     /// <summary>How long after the app starts the first tick runs. Not zero: the

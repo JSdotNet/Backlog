@@ -3,14 +3,9 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 /// <summary>
 /// Where an agent session a task links to stands now, in the words the Sessions
 /// context uses for it (<c>.devbook/domain/sessions/domain.session-log.md#session-state</c>).
-/// <para>
-/// Work's own copy of the four states rather than a reference to Sessions: a screen asks
-/// its own module, and an infrastructure adapter that may see both contexts translates
-/// (<c>ModuleBoundaryTests.A_module_ui_asks_only_its_own_modules_published_surface</c>).
-/// <see cref="Waiting"/> is not read from disk — nothing a session leaves there says
-/// whether a question was asked — but from the question relay's open Waiting Question
-/// (local ADR 0041), which Sessions folds into the session's state before it crosses.
-/// </para>
+/// Work's own copy, so a screen asks only its own module and an adapter translates.
+/// <see cref="Waiting"/> comes from the question relay's open Waiting Question
+/// (local ADR 0041), which Sessions folds into the state before it crosses.
 /// </summary>
 public enum LinkedSessionState
 {
@@ -36,12 +31,9 @@ public enum LinkedSessionState
 /// </summary>
 /// <param name="State">Running, stalled, finished or waiting, as the Sessions context decided.</param>
 /// <param name="Archived">
-/// Whether the desktop app has archived the session: true archived, false still open in
-/// its sidebar, and null where there is no desktop record to say — a CLI-only or Copilot
-/// session, or one from another machine. Null is not open
-/// (<c>.devbook/domain/sessions/domain.md#session-view</c>). Orthogonal to
-/// <paramref name="State"/>, not a fourth state: a running session can be archived too.
-/// Read each time, never stored on the task.
+/// True archived, false still open in the desktop app's sidebar, null where no desktop
+/// record says — which is not open (<c>.devbook/domain/sessions/domain.md#session-view</c>).
+/// Orthogonal to <paramref name="State"/>; read each time, never stored on the task.
 /// </param>
 public sealed record LinkedSession(LinkedSessionState State, bool? Archived);
 

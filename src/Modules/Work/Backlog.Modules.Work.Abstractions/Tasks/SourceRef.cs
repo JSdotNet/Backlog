@@ -4,35 +4,14 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 
 /// <summary>
 /// Where a linked task came from: the item in another system that this task
-/// follows, and what that system said about it at the last sync.
+/// follows, and what that system said about it at the last sync. A task without one is local work.
 /// <para>
-/// The inbound counterpart of a projection. A projection records an artifact
-/// created <em>from</em> a task; this records the item a task was created
-/// <em>from</em>, and the sync overwrites it whenever the source says something
-/// new — including the normalised state the task's status is moved by when it
-/// changes. A task without one is local work. See
-/// <c>.devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md</c>, §2.
-/// </para>
-/// <para>
-/// <see cref="ConnectorId"/> is a string, not an enum, so a connector added later
-/// needs no schema change and a device that meets an id it does not know still
-/// has a display key to show. <see cref="Target"/> is the connected repository or
-/// product the item came through: the sync archives a task whose item vanished,
-/// and "vanished" only means something within the one target that was fetched.
-/// </para>
-/// <para>
-/// Equality is by value, and <see cref="Flags"/> compares as a set: the sync asks
-/// "did anything change" by comparing the reference it would write with the one
-/// the task holds, and a reordered flag list is not a change. Flags are kept as
-/// strings rather than an enum so a flag a newer build sets survives a round trip
-/// through an older one — see <see cref="LinkedTaskFlags"/>.
-/// </para>
-/// <para>
-/// In Abstractions rather than beside the aggregate for the reason
-/// <see cref="Attachment"/> is: the aggregate holds one, the DTO publishes one and
-/// the connector contract beside it is written in the same vocabulary.
+/// Equality is by value and <see cref="Flags"/> compares as a set, because the sync detects a
+/// change by comparing the reference it would write with the one the task holds. In
+/// Abstractions because the aggregate, its DTO and the connector contract all speak it.
 /// </para>
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/domain.task.md#source-ref (local ADR 0020 §2)</remarks>
 public sealed record SourceRef
 {
     private readonly IReadOnlyList<string> _flags = [];
@@ -97,16 +76,11 @@ public sealed record SourceRef
     public DateTimeOffset SourceUpdatedAt { get; init; }
 
     /// <summary>
-    /// The source's state as the sync last normalised it, or null on a reference
-    /// written before this was kept.
-    /// <para>
-    /// What the sync compares against to decide whether the source's state
-    /// <em>moved</em>. The task's status follows the source only on a move, so a
-    /// person who starts or archives a linked task the source still holds open
-    /// keeps their status until the source says something new (ADR 0020 §4, as
-    /// amended at implementation). Null reads as "moved", once.
-    /// </para>
+    /// The source's state as the sync last normalised it, which the sync compares against to
+    /// tell whether the state <em>moved</em>; null on a reference written before this was kept,
+    /// which reads as "moved", once.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-the-status-follows-the-sources-state-moves</remarks>
     public NormalisedSourceState? NormalisedState { get; init; }
 
     /// <summary>
@@ -249,7 +223,7 @@ public sealed record SourceRef
 /// </summary>
 public static class LinkedTaskFlags
 {
-    /// <summary>The item was no longer at the source, so its task was archived
+    /// <summary>The item had left the source, so its task was archived
     /// rather than deleted. Cleared when the item comes back.</summary>
     public const string Vanished = "vanished";
 
@@ -263,7 +237,7 @@ public static class LinkedTaskFlags
 
     /// <summary>The task was deleted with the rest of its source's tasks — the
     /// settings page's Delete tasks — rather than on its own. Its tombstone is the
-    /// one the sync takes back when the source is connected again; it is cleared
+    /// one the sync restores when the source is connected again; it is cleared
     /// when the task is restored. A linked task deleted on its own never carries it,
     /// and stays deleted.</summary>
     public const string DeletedWithSource = "deleted-with-source";
