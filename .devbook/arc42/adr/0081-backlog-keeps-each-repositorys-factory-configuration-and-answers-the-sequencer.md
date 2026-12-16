@@ -31,14 +31,17 @@ and fact gates and §6's resume request are built (item `run-gates`), §6's ship
 (item `ship-sessions`), and §7's merge queue at Dark (item `merge-queue`) and at Factory with
 auto-merge on, inside the open pull requests and failures in a row limits. Not yet built: the reviewer on another provider that stands in at Factory and Dark — none is registered, so Personal Validation waits for the person there, as `reviewer.ifUnavailable: wait` says, and a head pushed in the ship flow waits until its seven days are spent — the work in the lanes, and the surface.
 
-The 2026-12-16 amendment is decided and not built: §1's committed file, its pull-request edits and
+The 2026-12-16 amendment is built, in PR #2617: §1's committed file, its pull-request edits and
 the one-time export, §2's map of the file, §3's split of the autonomy record, and §4's narrowed
-tools with §5's pause gate. The code still keeps the versioned store and replicates the
-configuration until a flow-code change moves it.
+tools with §5's pause gate, and §7 reads `autoMerge` from the file. The versioned store and the configuration's replication described
+above are retired. The store keeps this device's draft, the pending pull request, the export, and the last
+file read, which the autonomy policy is read from between reads; it opens the earlier versioned
+store read-only, for the export alone. `factoryConfigurations` carries the autonomy record alone.
 
 It answers devbook's sequencer decision, `JSdotNet/devbook:.devbook/arc42/adr/0099-sequencer.md`,
 merged in JSdotNet/devbook#445 and amended in JSdotNet/devbook#489. It answers the contract
-`plugins/delivery/resources/factory-contract.md` that delivery 1.45.0 ships (JSdotNet/devbook#490).
+`plugins/delivery/resources/factory-contract.md` that delivery 1.45.0 shipped (JSdotNet/devbook#490).
+Backlog embeds delivery 1.46.0's copy, which changes only descriptions.
 It amends local ADR 0038 §1 and §2. A **local** decision; bare ADR numbers are local.
 
 Amended 2026-12-15, proposed, by the `amend-adrs` item of plan `orchestrator-pm-roles`: §5's
@@ -423,6 +426,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-16 | Status: the amendment of §1 to §5 and §7 is built, in PR #2617. The versioned store and the configuration's replication are retired. The embedded contract is delivery 1.46.0's, whose rules are 1.45.0's. §8 stays not built. No decision changed. | PR #2617 merged, and the Status still called the amendment unbuilt. |
 | 2026-12-16 | §1 rewritten and retitled: the repository commits `.devbook/factory.json`; Backlog reads it from the clone or the default branch on GitHub, checks it, and proposes edits as pull requests; a refused edit stays a local draft; the store is a cache and draft holder, and git history replaces versions and Revert. The configuration's replication retires and the autonomy record keeps its own. The file holds limits, switches, reviewer and `autoMerge`; the record keeps the level and the protected paths; a committed level is refused. A one-time export opens a pull request per stored configuration. §2 maps the file and its pending pull request, and with the flag off the runner walks the file. §3 splits the record. §4 narrows `get_configuration` and `start_run` to the commit, and §5 adds the `pause` gate. §7 reads `autoMerge` from the file. Consequences and Rejected follow. Decided, not built. | Devbook's sequencer decision, amended in JSdotNet/devbook#489, commits the configuration in the repository; its contract ships in JSdotNet/devbook#490 (delivery 1.45.0). |
 | 2026-12-16 | Proposed, §8 added: a herdr session binds `backlog-herdr:sequencer`, which forwards the six operations to Backlog's tools under the Backlog delivery grant while the repository's project manager has ticked within 40 minutes, with Backlog holding each gate for one tick (local ADR 0080 §3), and answers `{ unavailable: true, reason }` otherwise, so the runner walks `.devbook/factory.json`; it writes and decides nothing. The Context reads delivery 1.46.0's binding shapes in place of the retired `delivery-backlog` proxy, and the tracker's move to `{ "provider": "mcp", "server": "backlog" }`. Devbook's decision now commits the configuration as `.devbook/factory.json`, where §1 and §2 keep it in the Factory's store: left open for a later decision. | Delivery 1.46.0 names no sequencer provider, and herdr has no request-and-answer transport into a session, so a herdr run reaches its project manager through Backlog. |
 | 2026-12-15 | Proposed, §5 amended: for work the person queued, the stand-in at Personal Validation is the repository's project manager (local ADR 0080 §3). It answers `personal-validation` and `approval` only when every check of that section passes, in a fresh context on the provider and model the person configures, recorded `by: stand-in` as delegated under the queueing; anything else goes to the person. | Plan `orchestrator-pm-roles`, item `amend-adrs`: the stand-in had no reviewer, and a queued plan parked at every step's gate. |
