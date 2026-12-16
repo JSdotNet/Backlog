@@ -9,30 +9,14 @@ namespace Backlog.Modules.Insights.Adapters.GitHub;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Whose work is resolved here rather than passed in, exactly as
-/// <see cref="GitHubActivitySource"/> resolves it. The Insights view is a personal view,
-/// and a login travelling through the port would make the module able to report on
-/// other people — which is a different product.
+/// Whose work is resolved here, as <see cref="GitHubActivitySource"/> does, so the port
+/// never carries a login: a personal view. The repositories are grouped by the login they
+/// are worked as (local ADR 0031 §1), the client asked once per group, the counts summed.
 /// </para>
 /// <para>
-/// And resolved per repository, as that adapter does: the search queries carry
-/// <c>author:</c>, and a repository bound to a second account holds work authored
-/// by that account's login. So the repositories are grouped by the login they are
-/// worked as, the client is asked once per group, and the counts are summed — the
-/// record is still one person's, read under every name they work under.
-/// </para>
-/// <para>
-/// A repository that Settings no longer holds is skipped rather than failing the
-/// answer, on the same precedent: five repositories where one has been renamed
-/// should set the bar from the four that are still true. What the reader must not
-/// get is a silent zero where a refusal happened, and that is what the client's
-/// <c>Complete</c> flag carries through untouched.
-/// </para>
-/// <para>
-/// No availability method on this port and none needed. It rides behind
-/// <see cref="IActivitySource"/>'s availability — the score has already established
-/// that GitHub can be reached before it asks for a baseline — and a second
-/// round trip to ask the same question would buy nothing.
+/// A repository Settings does not hold is skipped; a refusal is never a silent zero, which
+/// the client's <c>Complete</c> flag carries. No availability method: it rides behind
+/// <see cref="IActivitySource"/>'s.
 /// </para>
 /// </remarks>
 internal sealed class GitHubActivityBaselineSource(

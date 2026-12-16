@@ -4,16 +4,10 @@ namespace Backlog.Modules.Insights.Abstractions.Services;
 
 /// <summary>
 /// One merged pull request of the person's own, reduced to what productivity and
-/// churn are worked out from.
-/// <para>
-/// <see cref="FirstReviewedAt"/> is null for a pull request nobody reviewed, which
-/// is a different fact from one reviewed and never churned: the first excludes it
-/// from the churn rate's denominator, the second puts it in as a clean one.
-/// </para>
-/// <para>
-/// <see cref="ChurnComplete"/> is false when the adapter stopped inspecting
-/// commits before it ran out of them, so <see cref="FilesRetouched"/> is a floor.
-/// </para>
+/// churn are worked out from. <see cref="FirstReviewedAt"/> is null for a pull request
+/// nobody reviewed, which leaves it out of the churn rate. <see cref="ChurnComplete"/> is
+/// false when the adapter stopped inspecting commits early, so
+/// <see cref="FilesRetouched"/> is a floor.
 /// </summary>
 public sealed record ActivityPullRequest(
     string RepositoryAlias,
@@ -97,15 +91,9 @@ public sealed record ActivityReport(
     public static ActivityReport Empty { get; } = new([], []);
 
     /// <summary>
-    /// Whether every repository in the fetch reported its whole window.
-    /// <para>
-    /// False means at least one source stopped early — it ran out of pages it was
-    /// willing to read before it ran out of pull requests — so
-    /// <see cref="PullRequests"/> is a prefix and every count, rate and average
-    /// built on it is a floor. It is on the report rather than per repository
-    /// because a screen that mixes a complete repository with a truncated one is
-    /// showing one number, and that number is the truncated one.
-    /// </para>
+    /// Whether every repository in the fetch reported its whole window. False means at
+    /// least one source stopped early, so <see cref="PullRequests"/> is a prefix and every
+    /// figure built on it is a floor.
     /// </summary>
     public bool Complete { get; init; } = true;
 }

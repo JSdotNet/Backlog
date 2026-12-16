@@ -14,14 +14,9 @@ namespace Backlog.Modules.Sessions.Adapters.Sqlite;
 /// in Settings, one row per model in the <c>model_prices</c> table of the same
 /// <c>backlog.db</c> the <c>claude_api_requests</c> live in.
 /// <para>
-/// The table is this context's, created by idempotent <c>IF NOT EXISTS</c> DDL on every
-/// open (local ADR 0003). A rate is kept as invariant decimal text rather than a REAL,
-/// so a price typed as 0.30 reads back as 0.30 and not as the nearest double to it; an
-/// empty rate is NULL, which is unknown and never free.
-/// </para>
-/// <para>
-/// A save replaces the table whole, in one transaction, in the order the page lists the
-/// rows — the table is a handful of rows the person edits as one thing.
+/// Created by idempotent DDL on every open (local ADR 0003). A rate is invariant decimal
+/// text, not REAL, so 0.30 reads back as 0.30; an empty rate is NULL, unknown, never free.
+/// A save replaces the table whole, in one transaction, in the page's order.
 /// </para>
 /// </summary>
 public sealed class SqliteModelPriceStore : IModelPriceStore

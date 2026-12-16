@@ -6,39 +6,9 @@ namespace Backlog.Modules.Insights.Services;
 /// What the Insights view has already asked a provider, for as long as it stays open.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Churn counting costs two or three GitHub calls per pull request, so a quarter
-/// across five repositories is a few hundred calls. Without this, changing the
-/// repository filter and changing it back would spend that budget twice for an
-/// answer that cannot have moved.
-/// </para>
-/// <para>
-/// The stored value is the <see cref="Task{TResult}"/> rather than its result, and
-/// that is the point rather than a shortcut: two parts asking the same question at
-/// the same moment — which is exactly what happens when the pane renders and every
-/// part starts its own fetch — join one call instead of racing two.
-/// </para>
-/// <para>
-/// A shared call runs under a token the entry owns, never under a caller's. The
-/// callers waiting on it each observe their own token, and the entry's is cancelled
-/// only when the last of them has left. This is what keeps a part that moves its
-/// filter mid-load from stranding itself: it cancels its first fetch and starts a
-/// second against the same entry, and a call bound to the first fetch's token would
-/// hand the second a cancellation it never asked for — which the part, reasonably,
-/// swallows as its own and stays on Loading with nothing left to wake it. Closing
-/// the Insights view still stops the read, because then nobody is waiting.
-/// </para>
-/// <para>
-/// No expiry and no clock. This is a session cache: it lives as long as the
-/// Insights view is open and a refresh drops it. A staleness age would need a policy
-/// nobody has asked for, and would make two parts able to disagree about what
-/// "now" is.
-/// </para>
-/// <para>
-/// A failed task is evicted rather than kept. Caching a failure would turn one
-/// dropped connection into an unavailable part for the rest of the session, with
-/// no way back but closing the Insights view.
-/// </para>
+/// Stores the <see cref="Task{TResult}"/> so parts asking at once join one call, run under
+/// a token the entry owns and cancelled only when its last caller left. No expiry; a
+/// refresh drops it, and a failed task is evicted rather than kept.
 /// </remarks>
 internal sealed class InsightCache
 {

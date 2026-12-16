@@ -7,31 +7,17 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// The Sessions context's answer to the subject probe
 /// (<see cref="INotificationSubjectProbe"/>): whether a session, a delivery run or a pull
 /// request a notification is about still lives, and why it ended, read from this context's
-/// own sources so Notifications never reads them. One probe answers all three, because the
-/// startup pass asks one probe per subject context; <see cref="RunSubjectWatch"/> asks it
+/// own sources so Notifications never reads them. <see cref="RunSubjectWatch"/> asks it
 /// about the runs open questions wait on while the app runs.
-/// <list type="bullet">
-/// <item>A <b>session</b> ended once the Claude desktop app archived it, or once no source
-/// knows it at all. One without a desktop record — a CLI session, a Copilot one — is live,
-/// because nothing says it ended.</item>
-/// <item>A <b>run</b> ended once it left <c>in_progress</c>, or once no run file holds its
-/// id in two readings: a run nobody will finish is abandoned. Asked twice because the run
-/// reader skips a file it cannot read that moment, and the run being written is the one a
-/// question is most likely about. A run still in progress also ended once every pull request
-/// it recorded on its stages reads merged or closed (<see cref="RunPullRequests"/>, the set
-/// the gate reads before it asks), or once every session it names is known and archived. A
-/// session no source knows is not an end — the id is the agent's word, and one no reader
-/// indexes says nothing — and neither is a session only stalled or reaped by the desktop
-/// app: time alone never settles a question.</item>
-/// <item>A <b>pull request</b> ended once merged or closed, as
-/// <see cref="ISessionPullRequestStates"/> reads it; with no such port, or no answer, it
-/// is live.</item>
-/// </list>
-/// A session reading that named an unreadable folder answers live for whatever it did not
-/// find. Each reading is taken once and shared by the subjects asked about within a minute,
-/// because the pass asks one subject at a time and a full session reading is not cheap; a
-/// reading that failed is not kept.
+/// <para>
+/// A missing run file counts only after two readings, since the reader skips a file being
+/// written. An unreadable folder answers live. A reading is shared for a minute; a failed
+/// one is not kept. A run's pull requests are <see cref="RunPullRequests"/>' set. A session
+/// with no desktop record, or a pull request with no <see cref="ISessionPullRequestStates"/>
+/// answer, stays live.
+/// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/notifications/domain.md#subject</remarks>
 public sealed class SessionSubjectProbe : INotificationSubjectProbe
 {
     private static readonly TimeSpan Reuse = TimeSpan.FromMinutes(1);

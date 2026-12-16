@@ -12,16 +12,9 @@ namespace Backlog.Modules.Sessions.Adapters.Sync;
 public static class SessionsSyncRegistration
 {
     /// <summary>
-    /// The key the replicated session source is registered under.
-    /// <para>
-    /// Its value never has to agree with anything: the composite that merges the
-    /// sources asks for <c>KeyedService.AnyKey</c>, so every contributor is
-    /// collected whatever it called itself. What the key <em>does</em> is keep this
-    /// registration out of the unkeyed <see cref="IAgentSessionSource"/> slot the
-    /// composite occupies — two unkeyed registrations would make the last one win and
-    /// one of the two halves of the list vanish silently, and a composite that
-    /// enumerated the unkeyed registrations would enumerate itself.
-    /// </para>
+    /// The key the replicated session source is registered under. Its value matches nothing:
+    /// it keeps this source out of the unkeyed <see cref="IAgentSessionSource"/> slot the
+    /// composite holds, which collects every keyed contributor by <c>KeyedService.AnyKey</c>.
     /// </summary>
     private const string ReplicatedSessionSourceKey = "sync.replicated";
 
@@ -38,21 +31,10 @@ public static class SessionsSyncRegistration
 
     /// <summary>
     /// Registers <see cref="SessionReplication"/> behind <see cref="ISessionReplication"/>, the
-    /// store it keeps the pulled records in, the two sources that answer with what other
+    /// file store for the pulled records, the two sources that answer with what other
     /// environments reported, and the pane's <see cref="ISessionRecordPublisher"/> over Sync's
-    /// <see cref="ISessionSyncTrigger"/>. <c>TryAdd</c> throughout, so a host or a test that has
-    /// already chosen its own keeps it.
-    /// <para>
-    /// The store is a file on every platform: nothing in it is a secret, and a store that forgot
-    /// its records when the process ended would lose every record the cursor had already moved
-    /// past.
-    /// </para>
-    /// <para>
-    /// <see cref="IRepositoryDirectory"/> is asked for with <c>GetService</c> and its absence is an
-    /// ordinary arrangement: a head that has not composed Work's adapters is a head where no
-    /// repository has an alias yet, and a session record then carries the <c>owner/name</c> the
-    /// agent recorded.
-    /// </para>
+    /// <see cref="ISessionSyncTrigger"/>, all with <c>TryAdd</c>. Without an
+    /// <see cref="IRepositoryDirectory"/> a record carries the agent's <c>owner/name</c>.
     /// </summary>
     /// <param name="folderPath">The per-user, per-installation folder the host hands
     /// <c>AddSessionSyncStores</c>. Never the workspace root, which a file-sync product may carry

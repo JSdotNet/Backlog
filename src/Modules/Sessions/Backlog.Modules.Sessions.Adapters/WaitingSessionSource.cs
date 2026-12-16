@@ -5,18 +5,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
-/// Reads the question relay into the session list
-/// (<c>domain.invariants.md#invariant-an-open-waiting-question-makes-a-live-session-waiting</c>):
-/// a live session that holds an open waiting question reads Waiting. A session that reads
-/// Finished stays Finished and keeps its questions: the desktop app reaps an idle
-/// session's process, and an idle session is exactly the one waiting on a prose question.
-/// Its end — archived or deleted — closes them, where <see cref="SessionEndWatchingSource"/>
-/// notices it.
-/// <para>
-/// The relay is resolved per reading, so a host that composed none — or one whose
-/// relay cannot be read — gets the list as its sources answered it.
-/// </para>
+/// Reads the question relay into the session list: a live session that holds an open
+/// waiting question reads Waiting. A Finished one keeps its questions until its end closes
+/// them, where <see cref="SessionEndWatchingSource"/> notices it. The relay is resolved per
+/// reading; with none, or one unreadable, the list stands as its sources answered it.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-an-open-waiting-question-makes-a-live-session-waiting</remarks>
 internal sealed partial class WaitingSessionSource(
     IAgentSessionSource inner,
     Func<QuestionRelay?> relay,

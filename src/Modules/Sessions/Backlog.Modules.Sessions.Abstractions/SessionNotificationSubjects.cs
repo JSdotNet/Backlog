@@ -2,16 +2,10 @@ namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
 /// How the Sessions context names the things a notification can be about, and the reason
-/// each closes with when it ends (<c>.devbook/domain/notifications/domain.md#subject</c>).
-/// <para>
-/// Plain strings, because this project may not see the Notifications context's
-/// abstractions (<c>ModuleBoundaryTests</c>): the adapters that do — the closers and the
-/// probe in <c>Backlog.Modules.Sessions.Adapters</c>, the pull request closer in the desktop
-/// shell — build the subject from these, and so does whatever publishes about a session, a
-/// run or a pull request. One spelling, so a question published about a run is the one the
-/// run's end closes.
-/// </para>
+/// each closes with when it ends. Plain strings, since this project may not see the
+/// Notifications context; one spelling, so what is published about a run is what its end closes.
 /// </summary>
+/// <remarks>Term: .devbook/domain/notifications/domain.md#subject</remarks>
 public static class SessionNotificationSubjects
 {
     /// <summary>The subject context every Sessions subject is named under.</summary>

@@ -76,15 +76,11 @@ public static class ProjectManagers
     }
 
     /// <summary>
-    /// The person's queue approval a run carries (local ADR 0080 §3): the entry or plan request —
-    /// the person's click — the run was started from, and no other. That is a request whose
-    /// started session is one of <paramref name="sessionIds"/>; or, for a run of one of a plan's
-    /// entries in a child session of its own, a plan request <paramref name="entryPlanTags"/>
-    /// names whose session <paramref name="isRunning"/> reads as still running the plan and that
-    /// was queued no later than <paramref name="runStartedAt"/>. An entry id alone ties nothing:
-    /// an old request for the same entry never approves a later run of it. A cancelled request
-    /// approves nothing, and a ship request is the app's own, never the person's; a fixer starts
-    /// from no request at all. Null when none matches.
+    /// The person's queue approval a run carries (local ADR 0080 §3), or null when none matches:
+    /// the request whose started session is one of <paramref name="sessionIds"/>, or for a plan
+    /// entry's child session, a plan request <paramref name="entryPlanTags"/> names whose session
+    /// <paramref name="isRunning"/> and that was queued no later than <paramref name="runStartedAt"/>.
+    /// An entry id alone ties nothing; a cancelled or ship request approves nothing.
     /// </summary>
     public static QueueApproval? QueueApprovalOf(
         IEnumerable<SessionRequest> requests,

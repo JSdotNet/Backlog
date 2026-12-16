@@ -15,11 +15,9 @@ namespace Backlog.Modules.Sessions.Adapters.Sqlite;
 /// requests live in — its latest check-in, with its limits and the reading the app took at
 /// it, and the command the person last set. This machine's; nothing replicates it.
 /// <para>
-/// The table is this context's, created by idempotent <c>IF NOT EXISTS</c> DDL on any open
-/// the file is not yet stamped for (local ADR 0003). A check-in, a dispatch wait and a
-/// command each write in one immediate transaction, so a check-in arriving while the person
-/// sets a command keeps the command. A dispatch wait writes the check-in time and, the first
-/// time it moves it, the time of the full check-in it moved it from — nothing else.
+/// Created by idempotent DDL (local ADR 0003). Each write is one immediate transaction, so a
+/// check-in racing a command keeps the command. A dispatch wait writes only the check-in
+/// time and, the first time, the time of the full check-in it moved it from.
 /// </para>
 /// </summary>
 public sealed class SqliteLoopRegister : ILoopRegister

@@ -10,29 +10,15 @@ namespace Backlog.Modules.Insights.Adapters.FileSystem;
 /// into the time inside that date's office hours and the time outside them, beside the
 /// date's planned hours (local ADR 0019, §7).
 /// <para>
-/// The stretches are <see cref="WorkingStretches"/>' — the ones
-/// <see cref="RoadmapActualHours"/> sums — read from the same merged
-/// <see cref="IAgentActivitySource"/>, over the same lookback, and cut into working days
-/// starting at 04:00 local the same way. So a date's inside plus outside is always the figure on that date's
-/// roadmap head. A cross-context join, and here for
-/// <see cref="AgentActivityAssistantActivitySource"/>'s reason.
+/// The same <see cref="WorkingStretches"/> <see cref="RoadmapActualHours"/> sums, read the
+/// same way, so inside plus outside is always the roadmap head's figure. The week is read
+/// per call through <see cref="IWorkingHoursSettings.Current"/>, so a day blocked counts at once.
 /// </para>
 /// <para>
-/// Office hours on a date run from its weekday's stored start to its stored end, on the
-/// calendar date, when the date is worked — the override first, then the pattern — and
-/// do not exist when it is not. The part of a working day after midnight therefore lies
-/// outside them. A blocked date therefore counts all its work outside, and an unblocked
-/// Saturday counts the Saturday times the pattern keeps. The split is to the minute;
-/// the hour grids' rule of outlining an hour that office hours only touch does not
-/// apply. The week is the kernel's value read per call through
-/// <see cref="IWorkingHoursSettings.Current"/>, overrides included, so a day blocked on
-/// the roadmap counts at once.
-/// </para>
-/// <para>
-/// A failed read is not caught, on <see cref="RoadmapActualHours"/>' reason: a zero for
-/// a day that was worked is the one wrong answer worse than none.
+/// A failed read is not caught: a zero for a day that was worked is worse than none.
 /// </para>
 /// </summary>
+/// <remarks>Term: .devbook/domain/insights/domain.md#office-hours</remarks>
 public sealed class AgentActivityHoursWorkedSource : IHoursWorkedSource
 {
     private readonly IAgentActivitySource? _activity;

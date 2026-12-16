@@ -9,14 +9,10 @@ namespace Backlog.Modules.Sessions.Adapters.FileSystem;
 /// <summary>
 /// The disk half of <see cref="IAgentSessionRecordStore"/>: one small JSON file per
 /// session, under one flat folder.
-/// <para>
-/// A file per session for <see cref="AgentActivityCache"/>'s reason — writing one record
-/// can never lose another — and the root arrives as a delegate for the same reason too.
-/// Unlike that cache, nothing here is a miss to be re-read: a record is often the only
-/// thing left of a session, so an entry this build cannot read is left on disk
-/// untouched rather than overwritten, and nothing here ever deletes one.
-/// </para>
+/// A file per session so writing one record can never lose another. An entry this build
+/// cannot read is left untouched, and nothing here deletes one.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-session-record-is-added-to-and-never-taken-from</remarks>
 public sealed class AgentSessionRecordStore(Func<string> root) : IAgentSessionRecordStore
 {
     /// <summary>

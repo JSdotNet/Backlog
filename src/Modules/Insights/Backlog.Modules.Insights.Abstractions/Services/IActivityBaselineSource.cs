@@ -36,27 +36,11 @@ public sealed record ActivityBaseline(IReadOnlyList<ActivityVolume> Blocks, bool
 /// <summary>
 /// PORT — how much the person merged and closed in each of a series of past blocks,
 /// so the score can be read against their own record rather than against a number
-/// somebody picked.
+/// somebody picked. Whose work is not a parameter, as on <see cref="IActivitySource"/>.
 /// <para>
-/// Whose work is not a parameter, for the same reason it is not one on
-/// <see cref="IActivitySource"/>: the Insights view is a personal view, and a login
-/// travelling through the port would make it a reporting tool on other people. The
-/// source resolves the signed-in identity itself.
-/// </para>
-/// <para>
-/// Deliberately a second port rather than a mode of <see cref="IActivitySource"/>,
-/// and the split is about cost rather than tidiness. That one answers "which pull
-/// requests, and what happened inside them", which is a page walk plus several calls
-/// per pull request and is affordable only over a recent window. This one answers
-/// "how many", at a fixed price per block however busy the block was, which is the
-/// only reason half a year of history is askable at all. A port that could do both
-/// would let a caller ask for the expensive one by accident.
-/// </para>
-/// <para>
-/// It refuses to say anything about a single week, and that refusal is deliberate
-/// rather than missing: the caller hands over the blocks, so the grid — how long a
-/// block is, and how many — stays a decision of the derivation that has to defend it
-/// on screen instead of being buried in a provider.
+/// A second port, not a mode of <see cref="IActivitySource"/>: that one reads inside each
+/// pull request and is affordable only over a recent window; this one counts at a fixed
+/// price per block. The caller chooses the blocks.
 /// </para>
 /// </summary>
 public interface IActivityBaselineSource

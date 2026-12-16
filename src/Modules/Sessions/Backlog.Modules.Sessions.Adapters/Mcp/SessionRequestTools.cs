@@ -9,23 +9,12 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 
 /// <summary>
 /// The dispatcher tools of local ADR 0038 §4: claim a session request, report what came
-/// of it, and list the queue.
+/// of it, and list the queue. Its own group (<see cref="SessionsMcpTools.SessionRequests"/>)
+/// behind <c>session-requests</c>. The wait is the <c>GET /session-requests/wait</c> route,
+/// not a tool, because a call held open would tie up the stateless transport.
 /// <para>
-/// Its own group (<see cref="SessionsMcpTools.SessionRequests"/>) behind
-/// <c>session-requests</c>, so with the flag off the three leave <c>tools/list</c> and a
-/// call to one is an unknown tool. The wait itself is not a tool: it is the
-/// <c>GET /session-requests/wait</c> route beside <c>/telemetry</c>, because a tool call
-/// held open for a minute would tie up the stateless transport.
-/// </para>
-/// <para>
-/// <b>No tool here creates a request or takes a brief.</b> Only a click in the app
-/// queues one, and the brief every answer carries is built by
-/// <see cref="SessionRequests.BriefFor"/> from the kind and the id alone.
-/// </para>
-/// <para>
-/// <b>No tool here pauses or resumes the queue</b> either: that is the person's act, in the
-/// app or through a herdr mod (<see cref="QueueControlTools"/>, under <c>herdr:mods</c>). A
-/// dispatcher only reads it — <c>paused</c> on the list — and is refused a claim while it holds.
+/// No tool here creates a request, takes a brief (<see cref="SessionRequests.BriefFor"/>
+/// builds it), or pauses the queue (<see cref="QueueControlTools"/>).
 /// </para>
 /// </summary>
 /// <param name="requests">This machine's session request queue.</param>
@@ -40,9 +29,9 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 /// <param name="sessions">The session list, read for the desktop id each delivery is sent
 /// to; null where the host composed none.</param>
 /// <remarks>
-/// The delivery tools sit beside the request tools, behind the same flag, rather than in a
-/// group of their own: the Manager that dispatches requests is the one that delivers, on the
-/// same wait route. They are separate tools so the request states stay as ADR 0038 records them.
+/// The delivery tools share the flag because the Manager that dispatches is the one that
+/// delivers, on the same wait route.
+/// Rule: .devbook/domain/sessions/domain.invariants.md#session-request-queue
 /// </remarks>
 [McpServerToolType]
 public sealed class SessionRequestTools(

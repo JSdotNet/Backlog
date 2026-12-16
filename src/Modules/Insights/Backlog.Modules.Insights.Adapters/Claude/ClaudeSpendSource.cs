@@ -10,35 +10,17 @@ namespace Backlog.Modules.Insights.Adapters.Claude;
 /// </summary>
 /// <remarks>
 /// <para>
-/// One person, several organizations: a personal Console and an employer's each
-/// issue their own admin key, and the spend is the sum. Every account with a key
-/// and an actor is read; one without either is skipped rather than being allowed
-/// to blank the rest, because a half-filled second card is an ordinary state of
-/// the Settings page rather than a fault.
+/// Every account with a key and an actor is read and the spend is the sum; one missing
+/// either is skipped, never blanking the rest. The Claude Code report is the only one
+/// with an actor, and its cost is an estimate, which travels on the report.
 /// </para>
 /// <para>
-/// The Claude Code report is the only one of Anthropic's three that carries an
-/// actor, and it carries an estimated cost per model beside it. The organization
-/// cost report holds the billed money but has no actor dimension at all, so a
-/// personal figure has to come from here — and it is an estimate, which travels on
-/// the report rather than being quietly presented as an invoice.
+/// One day per call, so a window is a fan-out with bounded concurrency. With a
+/// <paramref name="cache"/>, a day more than <see cref="SettlementDays"/> behind today
+/// is read once per account and actor; <paramref name="time"/> says which days those are.
 /// </para>
 /// <para>
-/// The endpoint covers exactly one day per call, so a window is a fan-out. Days are
-/// requested with bounded concurrency: a month is thirty calls and issuing them all
-/// at once is how an admin key meets a rate limit.
-/// </para>
-/// <para>
-/// Most of that fan-out is avoided when a host composes a <paramref name="cache"/>.
-/// A day more than <see cref="SettlementDays"/> behind today is read once and
-/// remembered per account and actor, and a later window that covers it costs no
-/// call at all; only the days Anthropic may still be aggregating are asked for on
-/// every read. Optional because it is an optimization, and <paramref name="time"/>
-/// exists only to say which days those are.
-/// </para>
-/// <para>
-/// When a host composes <paramref name="reads"/>, each organization's read is
-/// recorded there as it completes, so Settings can say when each was last read.
+/// With <paramref name="reads"/>, each organization's read is recorded as it completes.
 /// </para>
 /// </remarks>
 internal sealed class ClaudeSpendSource(
@@ -221,7 +203,7 @@ internal sealed class ClaudeSpendSource(
         }
     }
 
-    /// <summary>Whether a day's report can no longer change: it is at least
+    /// <summary>Whether a day's report is final: it is at least
     /// <see cref="SettlementDays"/> before today, by the clock this adapter was
     /// given and in UTC, which is the latest any organization's day can end.</summary>
     private bool IsSettled(DateOnly day)

@@ -12,15 +12,11 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 /// skipped itself, finished or failed. The <c>backlog-desktop</c> hook pair posts the same
 /// report to <c>POST /schedule-runs</c> on the listener; both go through
 /// <see cref="ScheduleRunReporting"/>, so they record and answer alike.
-/// <para>
-/// Its own group (<see cref="SessionsMcpTools.Schedules"/>) behind <c>sessions</c>, so with
-/// that flag off the tool leaves <c>tools/list</c> and nothing is recorded (§6).
-/// </para>
+/// Its own group (<see cref="SessionsMcpTools.Schedules"/>) behind <c>sessions</c> (§6).
 /// </summary>
 /// <param name="register">This machine's Schedule Register.</param>
 /// <param name="sessions">The session list, read for whether a run's session is archived;
-/// null where the host composed none, and then no run reads Handled by archiving — a failed
-/// run a later run recovered still does.</param>
+/// null where the host composed none, and then no run reads Handled by archiving.</param>
 /// <param name="clock">What "now" is; optional so a test can pin it.</param>
 [McpServerToolType]
 public sealed class ScheduleTools(

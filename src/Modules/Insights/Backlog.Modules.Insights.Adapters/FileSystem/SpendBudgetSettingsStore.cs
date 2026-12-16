@@ -62,7 +62,7 @@ public sealed class SpendBudgetSettingsStore : ISpendBudgetSettings
         return error;
     }
 
-    /// <summary>A provider name the enum no longer has, or a negative amount, is
+    /// <summary>A provider name the enum does not have, or a negative amount, is
     /// dropped rather than failing the whole file: one bad entry should not cost the
     /// person the budgets that are still good.</summary>
     private Dictionary<SpendProvider, decimal> Read()

@@ -13,20 +13,15 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// (<see cref="AgentSession.Archived"/> false) and this one finds it:
 /// <list type="bullet">
 /// <item><b>archived</b> — <see cref="AgentSession.Archived"/> true; or</item>
-/// <item><b>deleted</b> — read off this machine with no desktop record at all, in two
-/// readings in a row that could read every folder. One reading is not enough: a desktop
-/// record being rewritten reads as no record for a moment, and closing a question for
-/// good over that would be closing it on a running session.</item>
+/// <item><b>deleted</b> — no desktop record in two full readings in a row, since a record
+/// being rewritten reads as none for a moment.</item>
 /// </list>
 /// <para>
-/// A session is never called ended for being missing from a reading: a capped or horizon
-/// reading leaves sessions out on purpose. And only a session this process saw open can
-/// end here; one archived while the app was closed, or before anything read it, is the
-/// startup probe's to catch. The desktop app's archive flag is local to this machine and
-/// never syncs, so the owner instance — the desktop that published — is the one that
-/// reads it.
+/// Missing from a reading is no end: capped readings leave sessions out. A session archived
+/// before this process saw it open is the startup probe's to catch.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/notifications/domain.md#subject</remarks>
 internal sealed partial class SessionEndWatchingSource(
     IAgentSessionSource inner,
     Func<INotifications?> notifications,

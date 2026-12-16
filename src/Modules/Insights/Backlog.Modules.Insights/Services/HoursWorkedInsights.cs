@@ -11,18 +11,14 @@ namespace Backlog.Modules.Insights.Services;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The window starts on the Monday of the week the scope's window starts in, as the
-/// weekly parts' first bucket does, so the oldest week is a whole week; it ends today,
-/// so the week today falls in counts its planned hours so far and sets them beside the
-/// hours worked so far. Weeks are calendar weeks, Monday first, on the person's local
-/// calendar — where an hour worked lands is a local question, unlike the UTC weeks a
-/// merged pull request is counted in.
+/// From the Monday of the week the scope's window starts in to today, in local calendar
+/// weeks, Monday first; the current week sets its planned hours so far beside those worked.
 /// </para>
 /// <para>
-/// The split itself is the adapter's, which may see the working week and the stretches
-/// both. This only lays the dates out and adds them up. No cache: the source reads
-/// through the activity cache, so a second read is cheap and a refresh is current.
+/// The split is the adapter's; this lays the dates out and adds them up. No cache: the
+/// source reads through the activity cache.
 /// </para>
+/// Rule: .devbook/domain/insights/requirements.md#requirement-a-week-sums-its-days
 /// </remarks>
 internal sealed class HoursWorkedInsights(IHoursWorkedSource source, TimeProvider time) : IHoursWorkedInsights
 {

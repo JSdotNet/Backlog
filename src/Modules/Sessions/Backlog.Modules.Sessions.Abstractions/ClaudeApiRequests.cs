@@ -3,27 +3,20 @@ namespace Backlog.Modules.Sessions.Abstractions;
 /// <summary>
 /// One model request a Claude Code session made, as Claude Code itself reported it in
 /// a <c>claude_code.api_request</c> OpenTelemetry event.
-/// <para>
-/// The cost of a delivery run is read from these rather than worked out from tokens,
-/// because Claude Code knows the price it applied to each request and a figure this
-/// product computed afterwards would only be a second guess at the same number
-/// (<c>.devbook/domain/sessions/features.md</c>, "Cost as Claude Code reports it").
-/// </para>
-/// <para>
-/// Every figure but the identity is nullable: a value the event did not carry is
-/// unknown, never zero, which is the rule the run's other measured figures already
-/// follow.
-/// </para>
+/// Every figure but the identity is nullable: a value the event did not carry is unknown.
 /// </summary>
-/// <param name="RequestId">The API's own id for the request — <c>request_id</c> —
-/// and what makes storing an event twice store it once.</param>
+/// <remarks>
+/// Feature: .devbook/domain/sessions/features.md#cost-as-claude-code-reports-it
+/// Rule: .devbook/domain/sessions/domain.invariants.md#invariant-an-unknown-figure-stays-unknown
+/// </remarks>
+/// <param name="RequestId">The API's own id for the request — <c>request_id</c> — on
+/// which it is stored once.</param>
 /// <param name="SessionId">The Claude Code session that made it — <c>session.id</c>.</param>
 /// <param name="Timestamp">When Claude Code recorded the event — <c>event.timestamp</c>.</param>
 /// <param name="Model">The model the request went to.</param>
 /// <param name="Effort">The effort level it ran at, as Claude Code names it.</param>
 /// <param name="CostUsdMicros">Claude Code's estimate of the cost, in millionths of a
-/// US dollar — <c>cost_usd_micros</c>, or <c>cost_usd</c> scaled where only that was
-/// sent. Whole numbers, so a sum over thousands of requests does not drift.</param>
+/// US dollar (<c>cost_usd_micros</c>, or <c>cost_usd</c> scaled); whole so sums do not drift.</param>
 /// <param name="InputTokens">Uncached input tokens.</param>
 /// <param name="OutputTokens">Output tokens.</param>
 /// <param name="CacheReadTokens">Input tokens read from the prompt cache.</param>

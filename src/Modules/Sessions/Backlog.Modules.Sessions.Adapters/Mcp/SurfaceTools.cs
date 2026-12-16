@@ -12,65 +12,21 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 
 /// <summary>
 /// The delivery engine's <c>delivery.surface.lifecycle@1</c> capability, as the
-/// eight tools a flow reaches it by.
+/// eight tools a flow reaches it by. Every <c>Name</c> is a
+/// <see cref="DeliverySurfaceOperations"/> constant, the wire contract's one spelling.
 /// <para>
-/// <see cref="IDeliverySurfaceLifecycle"/> has implemented this capability, and
-/// been tested against it, since the run store landed. What was missing was the
-/// door: a flow resolves a surface by matching the operation names against its
-/// live tool list, so a capability nothing publishes is a capability nothing
-/// finds. The engine's own contract lists <c>backlog</c> as implementing this
-/// group and binds it ahead of the dashboards — which, with no tools under these
-/// names, resolved to "no surface bound" and fell through to a dashboard every
-/// time. This class is the difference between the port existing and the
-/// capability being reachable.
+/// Addressed by worktree, not repository: a run belongs to the checkout a flow runs in,
+/// and the caller names it (local ADR 0012 §4). The port's refusals pass through: a
+/// rule's <see cref="Error"/> (local ADR 0079 §3) is raised as the
+/// <see cref="ArgumentException"/> on the argument it judged (<see cref="Relayed"/>).
 /// </para>
 /// <para>
-/// <b>The names are a wire contract, so they are not spelled here.</b> Every
-/// <c>Name</c> below is a <see cref="DeliverySurfaceOperations"/> constant, and
-/// the group's <c>ToolNames</c> is that class's own <c>All</c>. A rename in this
-/// file cannot then desync the catalog from the attributes, and neither can
-/// desync from the contract without the constant moving — which is the one place
-/// a reader would look.
-/// </para>
-/// <para>
-/// <b>Addressed by worktree, not by repository.</b> Every other tool in this
-/// assembly takes a <c>repository</c> and resolves it through
-/// <see cref="RepositoryScope"/>, because what it answers about belongs to a
-/// repository. A run does not: it belongs to the checkout a flow is running in,
-/// two worktrees of one repository hold two independent runs, and
-/// <c>start_run</c> reattaches per skill <em>within a worktree</em>. The caller
-/// still says which — local ADR 0012's rule is that the caller names the scope
-/// and the server never infers one, and a worktree path is that name here.
-/// </para>
-/// <para>
-/// <b>Refusals are the adapter's, not re-implemented here.</b> A stage index
-/// outside the run's list, a stage status the vocabulary does not have, a write
-/// to a run that does not exist — <see cref="IDeliverySurfaceLifecycle"/>
-/// refuses all three, and <c>DeliverySurfaceLifecycleTests</c> pins that it
-/// does. These methods pass the arguments through and let the refusal surface.
-/// A second guard here would be a second opinion about the same rule, free to
-/// drift from the one the pane obeys.
-/// </para>
-/// <para>
-/// <b>A rule's refusal crosses as it always did.</b> The port returns a delivery-run
-/// rule's refusal as an <see cref="Error"/> coded by the rule id (local ADR 0079 §3);
-/// this edge raises it as the <see cref="ArgumentException"/> on the argument the rule
-/// judged — <c>trigger</c>, <c>stageIndex</c>, <c>status</c> — that it published before
-/// the port returned a result, so the SDK answers with the same text, byte for byte
-/// (<see cref="Relayed"/>).
-/// </para>
-/// <para>
-/// One refusal is this layer's, because only this layer can see it: a
-/// <c>runContext</c> or an <c>execution</c> that is not a JSON object. The port
-/// takes a <see cref="System.Text.Json.Nodes.JsonObject"/>, so the rule is its
-/// type there and nothing it could restate. Both arrive as a
-/// <see cref="JsonElement"/> rather than bound straight to that type, which would
-/// advertise <c>object</c> in the schema: a non-object would then fail in the
-/// SDK's own binding, before this method runs, and reach the client as "an error
-/// occurred" — while the <see cref="McpException"/> thrown here names the
-/// argument, and is the one exception whose message the SDK hands back.
+/// <c>runContext</c> and <c>execution</c> bind as <see cref="JsonElement"/>, not
+/// <see cref="System.Text.Json.Nodes.JsonObject"/>, so a non-object reaches this layer
+/// and fails with an <see cref="McpException"/> naming the argument.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/domain.invariants.md#delivery-run-recording</remarks>
 [McpServerToolType]
 public sealed class SurfaceTools(IDeliverySurfaceLifecycle surface, IDeliveryRunSequencer? sequencer = null)
 {
@@ -84,15 +40,9 @@ public sealed class SurfaceTools(IDeliverySurfaceLifecycle surface, IDeliveryRun
     internal const string GetRun = DeliverySurfaceOperations.GetRun;
 
     /// <summary>
-    /// Say whether the run surface is there to watch.
-    /// <para>
-    /// The one operation of the eight that answers about the application rather
-    /// than about a run, and the only one taking no arguments: there is one
-    /// application and it either offers the pane or it does not. It answers
-    /// rather than handing out a URL, because Backlog is not a page a caller
-    /// opens — it is the surface, already open or not running at all. And it
-    /// never navigates: what a window shows changes only on the person's click.
-    /// </para>
+    /// Say whether the run surface is there to watch. Takes no arguments and hands out no
+    /// URL: Backlog is the surface, open or not running. It never navigates; a window
+    /// changes only on the person's click.
     /// </summary>
     [McpServerTool(
         Name = OpenDashboard,

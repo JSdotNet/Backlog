@@ -11,20 +11,16 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// <see cref="Interval"/> it lists the open questions this owner holds, and asks the Sessions
 /// probe (<see cref="SessionSubjectProbe"/>) about each one's run — whose pull request may
 /// have merged or closed, or whose sessions may all be archived, without the run file ever
-/// finishing. The startup pass asks the same probe once; this asks it again while the app runs,
-/// so a question about a merged pull request does not stay open for days.
+/// finishing.
 /// <para>
-/// It reads nothing while no validation question is open, and the pull request reads go
-/// through Repositories' one cache, so it adds no GitHub load beyond what the
-/// Sessions pane causes. A reading that fails, or answers nothing, leaves the question open,
-/// and one that outlasts <see cref="ReadBound"/> is abandoned for the tick, so a read that
-/// never answers cannot stop every later tick.
+/// Reads nothing while no question is open; pull requests go through Repositories' one
+/// cache. A failed or empty reading leaves the question open, and one past
+/// <see cref="ReadBound"/> is abandoned for the tick.
 /// </para>
 /// <para>
-/// A plain singleton the head resolves once at startup, as <see cref="QuestionRelayEscalation"/>
-/// is: neither desktop head has a generic host to start an <c>IHostedService</c>. A tick that
-/// finds the previous one still running is skipped, and a tick that fails is logged and never
-/// stops the timer.
+/// A plain singleton the head resolves once, as <see cref="QuestionRelayEscalation"/> is:
+/// neither desktop head has a generic host. An overlapping tick is skipped; a failed one is
+/// logged and never stops the timer.
 /// </para>
 /// </summary>
 public sealed partial class RunSubjectWatch : IDisposable

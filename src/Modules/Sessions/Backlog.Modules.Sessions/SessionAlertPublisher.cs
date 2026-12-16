@@ -16,33 +16,19 @@ namespace Backlog.Modules.Sessions;
 /// the loop sessions as <see cref="SessionAlerts"/> reads them, then:
 /// <list type="bullet">
 /// <item>publishes each alert that holds under an id derived from its key
-/// (<see cref="IdFor(string, int)"/>), so the owner stores it once whatever number of readings hold
-/// it — a later publish of a held id publishes nothing, the person's Acknowledge included — except
-/// that one the Sessions area's switch-off closed is raised again under the next generation's id
-/// once the area is back and its cause still holds;</item>
-/// <item>closes every open <c>sessions</c> / <c>alert</c> notification whose key no reading holds
-/// any more, with <see cref="SessionAlerts.ClosedReason"/> — or, for a Failed alert a later run
-/// of its schedule recovered, the <see cref="SessionAlerts.Recoveries"/> reason naming that run.</item>
+/// (<see cref="IdFor(string, int)"/>), so it is stored once; one the area's switch-off closed is
+/// raised again under the next generation's id;</item>
+/// <item>closes every open <c>sessions</c> / <c>alert</c> notification no reading holds, with
+/// <see cref="SessionAlerts.ClosedReason"/> or the <see cref="SessionAlerts.Recoveries"/> reason.</item>
 /// </list>
-/// What is open is read back from the centre on every sweep, so a restart neither raises an alert
-/// twice nor leaves one open whose cause cleared meanwhile.
+/// What is open is read back from the centre on every sweep, so a restart raises nothing twice.
 /// <para>
-/// A plain singleton the head resolves once at startup, as <see cref="QuestionRelayEscalation"/>
-/// is. Nothing is raised while <paramref name="enabled"/> answers false — the <c>sessions</c> flag
-/// off (§6) — and the alerts still open close, since they leave with the Sessions area. A sweep
-/// that finds the previous one still running is skipped, one that fails is logged and never stops
-/// the timer, and the one under way at <see cref="Dispose"/> is cancelled.
-/// </para>
-/// <para>
-/// The session reading is dated back only as far as an alert can still change
-/// (<see cref="SessionAlerts.Horizon"/>) — the latest check-in of each loop kind, each schedule's
-/// latest run, and the runs not yet seen archived whose archiving raises or clears one — rather
-/// than the inventory's newest hundred, so an archived loop still reads as having no process.
-/// The one thing it keeps in memory is the runs it has seen archived: one leaves the window after
-/// the sweep that saw it, and still reads archived. After a restart the first sweep reads back
-/// as far as it must, once; the registers' rows are never pruned.
+/// Nothing is raised while <paramref name="enabled"/> is false (local ADR 0051 §6), and the open alerts close.
+/// An overlapping sweep is skipped and a failing one logged. The reading goes back to
+/// <see cref="SessionAlerts.Horizon"/>; the runs seen archived are kept in memory.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/requirements.md#requirement-a-schedule-that-needs-the-person-raises-one-alert-per-cause</remarks>
 /// <param name="schedules">The Schedule Register; null where the host composed none.</param>
 /// <param name="loops">The Loop Register; null where the host composed none.</param>
 /// <param name="sessions">The session list, read for archived runs and live loop processes.</param>
@@ -54,7 +40,7 @@ namespace Backlog.Modules.Sessions;
 /// <param name="questions">The waiting questions, whose pending deliveries are work waiting for a dispatcher.</param>
 /// <param name="clock">What "now" is; optional so a test can pin it.</param>
 /// <param name="logger">Where a refused publish or close is logged.</param>
-/// <param name="store">The owner's store, read whole for an alert id the centre no longer lists —
+/// <param name="store">The owner's store, read whole for an alert id the centre does not list —
 /// it lists the settled for a week only — so a switch-off's closing is found however long ago it
 /// was; resolved per sweep, and null where the host composed none.</param>
 public sealed partial class SessionAlertPublisher(
@@ -310,7 +296,7 @@ public sealed partial class SessionAlertPublisher(
             if (session.DesktopSessionId is { Length: > 0 } desktopId) byId.TryAdd(desktopId, session);
         }
 
-        // A run seen archived stays archived though the window no longer reaches its session.
+        // A run seen archived stays archived though the window does not reach its session.
         var archivedNow = ScheduleReading.ArchivedIn(catalog);
         bool IsArchived(string id) => archivedNow(id) || seenArchived(id);
 

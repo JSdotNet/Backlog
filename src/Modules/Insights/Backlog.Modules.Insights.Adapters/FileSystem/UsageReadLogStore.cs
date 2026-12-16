@@ -8,15 +8,9 @@ namespace Backlog.Modules.Insights.Adapters.FileSystem;
 /// When each usage source was last read, as one small JSON file in the per-user
 /// application data folder (<c>usage-reads.json</c>).
 /// <para>
-/// Runtime state of this device, not a setting: it sits beside the per-machine
-/// caches, never under the backlog root that ADR 0005 syncs and never in
-/// <c>github.json</c>, whose registry and identities ride the task feed. A second
-/// device reads its own providers and keeps its own times.
-/// </para>
-/// <para>
-/// Read once, on first use, and rewritten on every recorded read. Non-throwing on
-/// every path: an unreadable file starts empty, and a status that could not be
-/// written is still held for this run.
+/// This device's runtime state, never synced: each device keeps its own times. Read
+/// once, rewritten on every recorded read, and non-throwing: an unreadable file starts
+/// empty, and an unwritten status is still held for this run.
 /// </para>
 /// </summary>
 // Not on JsonFileStore<T>: its path is asked on every read and write, and that store holds one fixed path.
@@ -121,7 +115,7 @@ public sealed class UsageReadLogStore : IUsageReadStatus, IUsageReadRecorder
 
             foreach (var read in stored ?? [])
             {
-                // A provider this version no longer knows is dropped rather than
+                // A provider this version does not know is dropped rather than
                 // failing the whole file.
                 if (read is null
                     || string.IsNullOrWhiteSpace(read.Account)

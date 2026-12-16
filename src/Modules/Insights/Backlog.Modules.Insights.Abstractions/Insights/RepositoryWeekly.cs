@@ -20,25 +20,17 @@ public enum RepositoryBandKind
 
 /// <summary>
 /// One row of the sessions part's weekly series cut by repository: the measures
-/// <see cref="AssistantSessionsInsight"/> already cuts by week, cut again by the
-/// repository the sessions worked in — the one the agent recorded, else the registered
-/// clone the product placed the working folder in — and named the way the rest of the
-/// product names a repository.
+/// <see cref="AssistantSessionsInsight"/> cuts by week, cut again by the repository the
+/// agent recorded, else the registered clone the product placed the folder in.
 /// </summary>
-/// <param name="Name">
-/// The configured alias for a <see cref="RepositoryBandKind.Configured"/> row, and
-/// <see cref="OtherName"/> or <see cref="UnrecordedName"/> for the other two kinds —
-/// so a surface can key its colours and its scope on the same word the header does.
-/// </param>
-/// <param name="Kind">See <see cref="RepositoryBandKind"/>. Carried as a kind rather
-/// than left to a magic name, so a surface can style or explain the two folded rows
-/// without matching on a string that a rename would silently break.</param>
+/// <param name="Name">The configured alias for a <see cref="RepositoryBandKind.Configured"/>
+/// row, else <see cref="OtherName"/> or <see cref="UnrecordedName"/>.</param>
+/// <param name="Kind">See <see cref="RepositoryBandKind"/>; a kind, so a surface never
+/// matches on the name.</param>
 /// <param name="SessionsPerWeek">How many of this row's sessions fell in each ISO
-/// week, on <see cref="AssistantSessionsInsight.SessionsPerWeek"/>'s terms — the week
-/// the session last moved.</param>
-/// <param name="PromptsPerSessionPerWeek">The mean prompts per counted session of this
-/// row in each week, on <see cref="AssistantSessionsInsight.PromptsPerSessionPerWeek"/>'s
-/// terms — zero for a week with no counted session.</param>
+/// week, on <see cref="AssistantSessionsInsight.SessionsPerWeek"/>'s terms.</param>
+/// <param name="PromptsPerSessionPerWeek">The mean prompts per counted session in each week,
+/// on <see cref="AssistantSessionsInsight.PromptsPerSessionPerWeek"/>'s terms.</param>
 /// <param name="ActiveTimePerWeek">Hours producing, per ISO week, on
 /// <see cref="AssistantSessionsInsight.ActiveTimePerWeek"/>'s buckets and terms.</param>
 /// <param name="WaitingPerWeek">Hours waiting, likewise.</param>

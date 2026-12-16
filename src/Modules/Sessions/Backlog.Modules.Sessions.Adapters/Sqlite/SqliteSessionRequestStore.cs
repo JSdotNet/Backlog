@@ -11,27 +11,15 @@ namespace Backlog.Modules.Sessions.Adapters.Sqlite;
 
 /// <summary>
 /// The Sessions context's <see cref="ISessionRequestStore"/> (local ADR 0038): one row
-/// per session request in the <c>session_requests</c> table of the same
-/// <c>backlog.db</c> the <c>claude_api_requests</c> live in. The queue is this
-/// machine's — a request names a clone folder here — and nothing replicates it.
+/// per session request in <c>session_requests</c> of <c>backlog.db</c>, this machine's and
+/// never replicated; its DDL is idempotent (local ADR 0003).
 /// <para>
-/// The table is this context's, created by idempotent <c>IF NOT EXISTS</c> DDL on any
-/// open the file is not yet stamped for (local ADR 0003).
-/// </para>
-/// <para>
-/// <b>Every operation is one transaction</b> that reads the rows it decides on,
-/// applies the pure transition from <see cref="SessionRequests"/> and writes the
-/// result. The transaction is SQLite's immediate kind, so it holds the write lock from
-/// its first read: two dispatchers claiming one request are serialized, and the second
-/// reads the first's claim and is refused.
-/// </para>
-/// <para>
-/// The state is stored as written; a lapsed lease is not rewritten when it lapses.
-/// Every read answers through <see cref="SessionRequest.StateAt"/>, so a lapsed claim
-/// reads as Requested everywhere without a sweeper. Instants are round-trip text in
-/// UTC, the format the tasks use.
+/// Every operation is one immediate transaction applying <see cref="SessionRequests"/>, so
+/// two dispatchers claiming one request are serialized. The state is stored as written and
+/// read through <see cref="SessionRequest.StateAt"/>, so a lapsed claim needs no sweeper.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/domain.invariants.md#invariant-a-lapsed-claim-returns-the-request-to-requested</remarks>
 public sealed class SqliteSessionRequestStore : ISessionRequestStore
 {
     private const string Columns =

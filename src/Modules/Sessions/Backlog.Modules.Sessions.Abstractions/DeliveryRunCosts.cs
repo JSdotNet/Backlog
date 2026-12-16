@@ -75,9 +75,10 @@ public sealed record CostFigure(long UsdMicros, CostSource Source)
 }
 
 /// <summary>
-/// One model's rates, in US dollars per million tokens — the unit Anthropic quotes its
-/// prices in. A rate left empty is unknown, not free.
+/// One model's rates, in US dollars per million tokens. A rate left empty is unknown,
+/// not free.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.session-log.md#model-price-table</remarks>
 /// <param name="Model">The model as the person typed it: an id such as
 /// <c>claude-opus-5-5</c>, a name such as "Opus 5.5", or a family alias such as
 /// <c>opus</c>.</param>
@@ -202,28 +203,10 @@ public sealed record DeliveryRunStageCost(CostFigure? Stage, IReadOnlyList<CostF
 /// Attributes what Claude Code reported a model request cost to the session, the
 /// delivery-run stage and the sub-agent call that made it — and, where it reported
 /// nothing, estimates the cost from the run's own token counts and the person's
-/// <see cref="ModelPriceTable"/>.
-/// <list type="bullet">
-/// <item><b>Session.</b> Every stored request of the session, summed.</item>
-/// <item><b>Stage.</b> The requests of the run's owner session — every session the run
-/// names, or the session it was joined to by worktree and time — made between the
-/// stage's start and its completion by the main loop; plus the requests a sub-agent made
-/// whose <c>agent.name</c>, or the name in a <c>query_source</c> of <c>agent:&lt;name&gt;</c>,
-/// matches one of the stage's workers, within the stage's window or within that worker's
-/// own call. A stage still under way has no end yet. A window that also holds a
-/// sub-agent request naming no agent is estimated instead — see
-/// <see cref="HasUnnamedSubAgentRequests"/>.</item>
-/// <item><b>Sub-agent call.</b> The matching sub-agent's requests between the call's
-/// start — its end less its duration — and its end; where the call recorded no end, and
-/// it is the stage's only call of that agent, the agent's requests within the stage.</item>
-/// <item><b>Estimate.</b> Where no request answers, the stage's token counts: the owner
-/// session's share at the owner's model, the sub-agents' share at theirs; and a
-/// sub-agent call's share of the stage's sub-agent tokens, in proportion to the tokens
-/// it reported, at its own model.</item>
-/// </list>
-/// A clock tolerance of <see cref="Tolerance"/> either side of a sub-agent call absorbs
-/// the gap between when Claude Code stamped a request and when the hook stamped the call.
+/// <see cref="ModelPriceTable"/>. <see cref="Tolerance"/> either side of a sub-agent call
+/// absorbs the gap between Claude Code's and the hook's clocks.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/domain.md#cost-attribution</remarks>
 public static class DeliveryRunCosts
 {
     // The Cost Attribution rules (.devbook/domain/sessions/domain.invariants.md
@@ -253,12 +236,10 @@ public static class DeliveryRunCosts
 
     /// <summary>
     /// What a session cost: the sum Claude Code reported for it, or with no report, an
-    /// estimate — the session's own tokens per model, from its transcript, plus the
-    /// sub-agents' share of each of its runs' stages; where the session carries no token
-    /// counts of its own, its runs' whole stages. Null where neither answers, or where
-    /// any part that spent tokens could not be priced, since a partial sum would read as
-    /// the whole.
+    /// estimate. Null where neither answers or any part that spent tokens could not be
+    /// priced.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sessions/domain.md#cost-attribution</remarks>
     /// <param name="sessionId">The session.</param>
     /// <param name="requests">The stored requests — more is fine, they are filtered to
     /// the session's own.</param>
@@ -266,8 +247,8 @@ public static class DeliveryRunCosts
     /// <param name="prices">The person's rates.</param>
     /// <param name="ownerModel">The session's model, for a stage that recorded none.</param>
     /// <param name="usage">The session's own spend per model, from its transcript, or
-    /// null where none was read. Its own only: the sub-agents it spawned write theirs
-    /// elsewhere, which is why their share comes from the runs.</param>
+    /// null where none was read. Its own only: the sub-agents' share comes from the
+    /// runs.</param>
     public static CostFigure? Session(
         string? sessionId,
         IReadOnlyList<ClaudeApiRequest> requests,

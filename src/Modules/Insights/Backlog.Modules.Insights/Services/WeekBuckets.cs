@@ -21,16 +21,12 @@ internal sealed record WeekBucket(string Key, string Label, DateTimeOffset Start
 /// </summary>
 /// <remarks>
 /// <para>
-/// ISO weeks. ISO rather than a plain seven-day count back from today because a
-/// bucket has to mean the same thing on two consecutive days: a rolling window would
-/// move every reading into a different bucket overnight and no two screenshots would
-/// ever agree.
+/// ISO weeks, not a rolling seven days, so a bucket means the same thing on two
+/// consecutive days.
 /// </para>
 /// <para>
-/// Every series in a set is built over the same bucket list even where a repository
-/// reported nothing in a week, so the charts can be read across each other. A
-/// missing week and a zero week look identical here on purpose — for a count of
-/// merged pull requests they are the same fact.
+/// Every series in a set shares one bucket list, so the charts read across each other;
+/// a missing week is a zero week, as for a count of merged pull requests it is.
 /// </para>
 /// </remarks>
 internal static class WeekBuckets

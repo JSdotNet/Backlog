@@ -4,23 +4,12 @@ namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
 /// A run's cumulative Quality Facts, as the delivery contract defines them: the review
-/// rounds it took, the blockers each round left open, and the defects found later than
-/// review. The flow-runner keeps them in <c>runContext.quality</c> while the run is under
-/// way and sends them on <c>finish_run</c> as the run's totals; this is what either one
-/// said, whichever the run file holds — <c>finish_run</c>'s first.
-/// <para>
-/// The run's record, where a stage's <see cref="DeliveryRunStage.Round"/>,
-/// <see cref="DeliveryRunStage.Blockers"/> and <see cref="DeliveryRunStage.DefectsFound"/>
-/// describe only that stage's latest pass. A review that ends on a clean round reports
-/// zero blockers on its stage, and a Verify that found a defect and re-ran clean reports
-/// zero defects; the facts keep both.
-/// </para>
-/// <para>
-/// Scalars only, so two reads of one file are equal. Every value is null where the run
-/// did not say it: a run with no implement ⇄ review loop sends no rounds or blockers,
-/// and absent is never read as zero.
-/// </para>
+/// rounds, the blockers each round left open, and the defects found later than review —
+/// <c>finish_run</c>'s totals, else <c>runContext.quality</c>. Unlike a stage's latest-pass
+/// <see cref="DeliveryRunStage.Blockers"/>, they keep every pass. Scalars, so two reads of
+/// one file are equal; every value is null where the run did not say it, never zero.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.session-log.md#delivery-run</remarks>
 /// <param name="ReviewRounds">Every Review pass over every slice, fix rounds included —
 /// <c>reviewRounds.total</c>, or the sum of its <c>slices</c> where it states no total.</param>
 /// <param name="HighestSliceRounds">The most rounds any one slice took: the rounds a

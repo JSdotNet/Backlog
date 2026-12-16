@@ -12,17 +12,10 @@ public sealed record AgentPullRequest(string Repository, int Number, string Url,
 
 /// <summary>
 /// What a session spent on one model: the assistant's own token counts, summed over the
-/// messages it answered with that model.
-/// <para>
-/// Summed once per message rather than once per line. Claude writes a message's content
-/// blocks as separate lines that each repeat the message's usage, so a sum over lines
-/// counts a three-block answer three times.
-/// </para>
-/// <para>
-/// The session's own transcript only: the agents it spawned write theirs elsewhere, so
-/// this is the owner session's spend and not the whole tree's.
-/// </para>
+/// messages it answered with that model, once per message. The session's own transcript
+/// only, so not the spend of the agents it spawned.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/requirements.md#requirement-a-messages-tokens-are-counted-once</remarks>
 public sealed record AgentModelUsage(
     string Model,
     long InputTokens,

@@ -8,16 +8,9 @@ namespace Backlog.Modules.Insights.UI.Parts;
 /// tab, and how a reading of that week becomes a block's state.
 /// </summary>
 /// <remarks>
-/// <para>
-/// An Insights part like any other — it fetches through its tab's insight, so it shares
-/// that tab's cached read, and carries its own status — with one difference: the week.
-/// Moving to the week before is a derivation over what was already read, so it moves
-/// what the block draws and never what it fetches.
-/// </para>
-/// <para>
-/// A source that answered but does not reach back to the reported week is as missing as
-/// one that refused, and says so in the same one line.
-/// </para>
+/// Shares its tab's cached read; moving to an earlier week changes what the block draws,
+/// never what it fetches. A source that does not reach back to the week reads as missing.
+/// Rule: .devbook/domain/insights/requirements.md#requirement-an-earlier-week-shows-its-own-figures
 /// </remarks>
 /// <typeparam name="T">What the block's insight answers.</typeparam>
 public abstract class BriefPartBase<T> : InsightsPartBase<T>

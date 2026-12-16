@@ -15,15 +15,13 @@ public enum InsightsSources
 }
 
 /// <summary>
-/// The pane's refresh fan-out (entry 19). A part's refresh drops its insight's cache and
-/// reads again; every other part on the pane that reads the same insight then reads
-/// again too, from the read the refresh just made.
+/// The pane's refresh fan-out. A part's refresh drops its insight's cache and reads again;
+/// every other part on the pane that reads the same insight then reads again too, from
+/// the read the refresh just made.
 /// </summary>
 /// <remarks>
-/// Without it a refresh moved only the part whose control was pressed: refreshing
-/// Throughput dropped the shared headline read, and the pull requests tile beside it kept
-/// the figure from before. Cascaded by the pane, one per pane, never persisted; a part
-/// rendered without a pane (a test, the storybook) gets none and refreshes alone.
+/// Cascaded by the pane, one per pane, never persisted; a part rendered without a pane (a
+/// test, the storybook) gets none and refreshes alone.
 /// </remarks>
 public sealed class InsightsRefreshes
 {

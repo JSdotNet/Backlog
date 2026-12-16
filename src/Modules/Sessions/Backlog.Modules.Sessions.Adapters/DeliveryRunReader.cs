@@ -10,77 +10,42 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// The delivery runs a machine can account for, read from what the two dashboard
 /// servers leave in the user profile.
 /// <para>
-/// Two dashboards, one layout. The <c>claude-desktop</c> plugin's orch-dashboard and
-/// the <c>delivery-surface-dashboard</c> that succeeded it both keep run state out of
-/// the repository — a worktree is thrown away after its pull request, and run files
-/// are not something anyone wants in <c>git status</c> — and both key it the same way:
-/// </para>
-/// <list type="bullet">
-/// <item><description><c>&lt;dashboard&gt;/&lt;slug&gt;-&lt;hash&gt;/runs/*.json</c>
-/// — one file per run, where the folder is the worktree's leaf plus eight hex
-/// characters of a hash of its full path. The hash is one-way, so the path is not
-/// recoverable from here; the folder name is the key this reader hands on, and
-/// <see cref="DeliveryRunWorktrees"/> derives the same key from a session's folder
-/// so the list can put the two together.</description></item>
-/// </list>
-/// <para>
-/// A run file names no session, and this reader does not pretend otherwise: it hands
-/// on the worktree key and the times, and which session a run joins is
-/// <see cref="SessionRows"/>' decision, made where both readings are in hand.
+/// Each keeps <c>&lt;dashboard&gt;/&lt;slug&gt;-&lt;hash&gt;/runs/*.json</c>, one file per
+/// run; the folder name is the worktree key <see cref="DeliveryRunWorktrees"/> derives
+/// from a session's folder, and <see cref="SessionRows"/> joins a run to its session.
 /// </para>
 /// <para>
-/// Failure is proportionate to what failed. A corrupt run file — and there is one on
-/// the profile this was written against, cut off mid-write — costs that run and
-/// nothing else. A folder whose <c>runs</c> cannot be enumerated is named on the
-/// unreadable list and the other folders still read. A dashboard root that is not
-/// there is the ordinary case for a machine that never installed that plugin and is
-/// not reported at all.
-/// </para>
-/// <para>
-/// A file is parsed once per change, not once per read. The pane reads on every open
-/// and every refresh, and the folders hold hundreds of run files of which one or two
-/// are moving; a run is a function of its file — the dashboard and worktree its path
-/// names, its content, and the write time <see cref="DeliveryRun.UpdatedAt"/> falls
-/// back to — so a settled file whose length and write time have not moved is answered
-/// with what it was answered with last time. The directory walk still runs on every read,
-/// which is what finds a new file and loses a deleted one.
+/// A corrupt run file costs that run; an unlistable folder is named unreadable; a
+/// missing dashboard root is not reported. A settled file whose length and write time
+/// have not moved is answered from the last parse; the walk runs on every read.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/domain.md#run-attachment</remarks>
 internal sealed partial class DeliveryRunReader
 {
     /// <summary>
     /// The folder this product writes its own runs into, and the third the reader
     /// crosses.
     /// <para>
-    /// A folder of its own rather than a share of <c>delivery-surface-dashboard</c>,
-    /// which is the obvious alternative and the wrong one: that folder belongs to the
-    /// dashboard server, which resumes runs out of it and rewrites them on its own
-    /// schedule, and two writers in one folder with nothing arbitrating between them
-    /// is the failure a single canonical writer exists to prevent. Sharing the
-    /// <em>shape</em> is what makes a run recorded here render like an imported one;
-    /// sharing the folder would only make the two collide.
+    /// Its own folder, not <c>delivery-surface-dashboard</c>'s: that server rewrites its
+    /// runs on its own schedule, and two writers in one folder would collide. The shape
+    /// is shared so a run recorded here renders like an imported one.
     /// </para>
     /// </summary>
     internal const string BacklogDashboard = "backlog";
 
     /// <summary>The dashboards this reader knows the layout of, by the folder each
-    /// keeps under the profile. The plan that asked for this reader named the second
-    /// <c>delivery-dashboard</c>; the server that ships writes
-    /// <c>delivery-surface-dashboard</c>, and a folder nothing writes is not worth a
-    /// read. The third is this product's own — see
+    /// keeps under the profile. The third is this product's own — see
     /// <see cref="BacklogDashboard"/>.</summary>
     internal static readonly string[] Dashboards = ["orch-dashboard", "delivery-surface-dashboard", BacklogDashboard];
 
     /// <summary>
-    /// How close to the walk a write time may be and still be trusted on its own — the
-    /// Claude session reader's settling window, for the same reason. A write time is
-    /// only as fine as the file system keeps it, so a run file read in the tick it was
-    /// written can be written again in that tick at the same length: <c>pending</c> and
-    /// <c>running</c> are both seven characters, and the ISO stamp beside them is fixed
-    /// width. That second write matches on both, and the run it replaced would be
-    /// answered until the file next moved — for the last write of a run, for good. A
-    /// file written this recently is parsed on every walk and remembered only once it
-    /// has settled.
+    /// How long before the walk a file must have been written to be remembered; one
+    /// written more recently is parsed on every walk.
+    /// <para>
+    /// A write in the same file-system tick at the same length (<c>pending</c> and
+    /// <c>running</c> are both seven characters) would match the remembered stamp.
+    /// </para>
     /// </summary>
     private static readonly TimeSpan Settling = TimeSpan.FromSeconds(2);
 
@@ -148,7 +113,7 @@ internal sealed partial class DeliveryRunReader
             }
         }
 
-        // Forgotten once the walk no longer finds them: a deleted run is gone from
+        // Forgotten once the walk does not find them: a deleted run is gone from
         // the answer already, and remembering it would only grow the map. A folder
         // that could not be listed this time is forgotten too, and read whole when
         // it can be again.
@@ -205,19 +170,12 @@ internal sealed partial class DeliveryRunReader
     }
 
     /// <summary>
-    /// One run file, or null when it is not one. Null rather than a throw for the
-    /// reason the live-session reader gives: the file is written by another process,
-    /// a half-written one is an ordinary event, and losing one row is the
-    /// proportionate answer to it.
+    /// One run file, or null when it is not one: another process writes it, so a
+    /// half-written file costs one row rather than a throw.
     /// <para>
-    /// Answered from <see cref="_parsed"/> while the file's length and write time are
-    /// the ones it was parsed at — both as the walk found them, before the read, so a
-    /// write that lands during the read leaves a stamp the next walk does not match.
-    /// Only a settled file is answered or remembered that way: one written within
-    /// <see cref="Settling"/> of the walk's start is parsed on every walk until it is
-    /// not. A file that is not a run is remembered as none, because its content decided
-    /// that; a file that could not be opened is not remembered at all, because that
-    /// was the moment rather than the file.
+    /// Answered from <see cref="_parsed"/> while a settled file's length and write time,
+    /// stamped before the read, are the ones it was parsed at. A file that is not a run
+    /// is remembered as none; one that could not be opened is not remembered.
     /// </para>
     /// </summary>
     private async Task<DeliveryRun?> ReadRunAsync(
@@ -250,7 +208,7 @@ internal sealed partial class DeliveryRunReader
         var run = Parse(dashboard, worktree, json, written);
 
         // Not remembered until it has settled — see Settling. An entry an earlier walk
-        // left stays, at a stamp this file no longer has, so it cannot be answered.
+        // left stays at a stamp this file does not match, so it cannot be answered.
         if (settled) _parsed[file.FullName] = new ParsedFile(length, written, run);
 
         return run;
@@ -398,19 +356,11 @@ internal sealed partial class DeliveryRunReader
     /// and deduplicated: its own <c>githubIssue</c> field, the links its stages
     /// recorded, and the Backlog plan item its prompt names.
     /// <para>
-    /// Ordered by what a reader asks first — what the run was for, then what it
-    /// produced — rather than by where in the file each was found. Within a kind the
-    /// order is the file's.
-    /// </para>
-    /// <para>
-    /// The stage links are where the pull requests are: a run records the pull request
-    /// it opened as a link on the stage that opened it, and the dashboard's tracker
-    /// field holds only the item it started from. The same links also hold the
-    /// dashboards and harness URLs a run used, which are dead ports on the next
-    /// machine and are left out here — only a github.com issue or pull-request address
-    /// becomes a reference.
+    /// Ordered what the run was for, then what it produced; within a kind, file order.
+    /// Only a github.com issue or pull-request stage link becomes a reference.
     /// </para>
     /// </summary>
+    /// <remarks>Term: .devbook/domain/sessions/domain.session-log.md#delivery-run-reference</remarks>
     private static IReadOnlyList<DeliveryRunReference> References(JsonElement root)
     {
         var found = new List<DeliveryRunReference>();
@@ -500,18 +450,12 @@ internal sealed partial class DeliveryRunReader
         EqualityComparer<(DeliveryRunReferenceKind, string?, string)>.Default;
 
     /// <summary>
-    /// The Backlog entry the run was started from, where its prompt names one. Two
-    /// markers can, both the product's own: the line the app puts on every entry it
-    /// copies, which names the entry by its stored id (<c>EntryRunMarker</c>), and the
-    /// import plan's plan item marker (<c>.devbook/design/content-editing.md</c> and the
-    /// import plan's grammar), which names it by plan and item. They are the only things
-    /// in a run file that name a Backlog entry — so they are read rather than guessed,
-    /// and a run started any other way simply has none.
+    /// The Backlog entry the run was started from, or null where its prompt names none:
+    /// the app's entry line by stored id (<c>EntryRunMarker</c>) or the import plan's
+    /// plan item marker (<c>.devbook/design/content-editing.md</c>).
     /// <para>
-    /// An imported entry copied out of the app carries both, and they name the same
-    /// entry, so both land on one reference. The plan item keeps the label it always
-    /// had; an entry named by id alone is called by the title under the line, since a
-    /// Guid is not what a reader knows their task by.
+    /// Both markers on one prompt land on one reference. An entry named by id alone is
+    /// labelled with the title under the line.
     /// </para>
     /// </summary>
     private static DeliveryRunReference? PlanItem(JsonElement root)
@@ -745,13 +689,11 @@ internal sealed partial class DeliveryRunReader
     /// url points nowhere and is skipped; one with no label is kept, and the panel
     /// shows its url in the label's place.
     /// <para>
-    /// Only an absolute <c>http</c>, <c>https</c> or <c>file</c> address is kept. A run
-    /// file is written by an agent, and the panel draws each link as an anchor, so a
-    /// <c>javascript:</c> or <c>data:</c> address would run in the app the moment a
-    /// person pressed it. Refused here, once, so no surface that reads a stage's links
-    /// can draw one.
+    /// Only an absolute <c>http</c>, <c>https</c> or <c>file</c> address is kept,
+    /// here once, for every surface that draws a stage's links.
     /// </para>
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sessions/requirements.md#requirement-a-stage-link-is-drawn-only-for-a-web-or-file-address</remarks>
     private static IReadOnlyList<DeliveryStageLink> StageLinks(JsonElement stage)
     {
         if (!stage.TryGetProperty("links", out var links) || links.ValueKind is not JsonValueKind.Array) return [];

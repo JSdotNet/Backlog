@@ -11,13 +11,8 @@ namespace Backlog.Modules.Sessions.Abstractions;
 /// Each field takes <c>*</c>, a number, a range <c>a-b</c>, a step <c>*/n</c> or
 /// <c>a-b/n</c>, and comma lists of those; months and weekdays take their three-letter
 /// English names too, weekday 7 is Sunday as 0 is, and a weekday range may run past
-/// Saturday, as <c>FRI-SUN</c>. When both day fields are restricted
-/// a day matches either, as cron has always read them.
-/// </para>
-/// <para>
-/// A due time that falls in a daylight-saving gap does not occur, and an ambiguous one is
-/// its first occurrence — the two answers a person setting a 02:30 schedule would expect
-/// least to be surprised by.
+/// Saturday, as <c>FRI-SUN</c>. When both day fields are restricted a day matches either.
+/// A due time in a daylight-saving gap does not occur; an ambiguous one is its first.
 /// </para>
 /// </summary>
 public sealed class ScheduleCron

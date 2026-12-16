@@ -17,25 +17,15 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 /// switchable area.
 /// </para>
 /// <para>
-/// <b>The repository argument is optional, and it filters on the resolved
-/// repository.</b> A session carries two of them and they are not the same fact:
-/// <see cref="AgentSession.Repository"/> is what the agent wrote down — Claude
-/// writes nothing at all — and <see cref="AgentSession.ResolvedRepository"/> is
-/// what this machine worked out by finding the working folder inside a registered
-/// clone. Filtering on the recorded one would hide every Claude session on the
-/// machine, running ones included, which is the outcome
-/// <c>ISessionRepositoryResolver</c> exists to avoid. Both still travel in the
-/// payload, apart, because they fail differently.
+/// The optional repository argument filters on <see cref="AgentSession.ResolvedRepository"/>,
+/// since Claude records none; both repositories travel in the payload, apart.
 /// </para>
 /// <para>
-/// <b>The unkeyed <see cref="IAgentSessionSource"/>, and only that.</b> The
-/// composition registers a composite under the plain service type and the local
-/// and replicated readers under keys. Injecting
-/// <c>IEnumerable&lt;IAgentSessionSource&gt;</c> would miss the keyed
-/// registrations entirely and injecting a keyed one would answer with half the
-/// machine, so the composite is what a session asks and what it gets.
+/// Takes the unkeyed <see cref="IAgentSessionSource"/>, the composite; a keyed reader
+/// would answer with half the sessions.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-resolved-repository-sits-beside-the-recorded-one</remarks>
 [McpServerToolType]
 public sealed class SessionTools(IAgentSessionSource sessions, IRepositoryDirectory repositories)
 {
