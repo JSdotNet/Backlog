@@ -3,7 +3,8 @@ name: evidence
 # devbook's publish-evidence workflow (.agents/skills/publish-evidence.md, "The
 # workflow"), with Backlog's produce step: the nightly suite of
 # nightly-tests.yml, written as TRX and mapped onto the chapters that link each
-# test by tools/devbook/evidence-run.mjs (.agents/skills/test-evidence.md). The
+# test by tools/devbook/evidence-run.mjs (.agents/skills/test-evidence.md), plus
+# the e2e suite and journeys the e2e job runs on Linux with Docker (ADR 0084). The
 # run lands on the orphan branch evidence/main with its manifest and the trace
 # table devbook's check writes beside it; a flag that blocks at
 # policy["testing.level"] fails the job after the push, so the evidence still
@@ -27,9 +28,94 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # ADR 0084: the e2e suite and its journey specs need Docker for the AppHost's
+  # Cosmos and Storage emulators, which windows-latest cannot run, so they run
+  # here and hand their TRX and the journey runs they wrote to the nightly job.
+  e2e:
+    name: Walk the e2e tests and journeys
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+
+      # journey-run.mjs writes each run through devbook's Node tools.
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.x'
+
+      # The suite drives the AppHost through the Aspire CLI; pinned to the
+      # Aspire.Hosting.AppHost version in Directory.Packages.props.
+      - name: Install the Aspire CLI
+        run: dotnet tool install --global Aspire.Cli --version 17.0.1
+
+      - name: Build the e2e suite
+        run: |
+          dotnet restore tests/Backlog.EndToEndTests/Backlog.EndToEndTests.csproj --locked-mode
+          dotnet build tests/Backlog.EndToEndTests/Backlog.EndToEndTests.csproj --no-restore --configuration Release
+
+      - name: Install Playwright Chromium
+        run: pwsh tests/Backlog.EndToEndTests/bin/Release/net11.0/playwright.ps1 install --with-deps chromium
+
+      # A failing test or journey part is evidence: the trace flags it. Only the
+      # journey runs this walk wrote are handed on, at their path below the
+      # checkout, so a journey it did not walk keeps the run carried forward.
+      - name: Run the e2e suite and the journeys
+        shell: bash
+        env:
+          BACKLOG_E2E: '1'
+        run: |
+          OUT=.evidence/linux
+          mkdir -p "$OUT/tests" "$OUT/journeys"
+          touch "$OUT/started"
+          dotnet test --project tests/Backlog.EndToEndTests --no-build --configuration Release \
+            --results-directory "$OUT/tests" --report-trx || echo "::warning::Some e2e tests failed; the trace flags them."
+          find .devbook -name run.json -newer "$OUT/started" | while IFS= read -r RUN; do
+            mkdir -p "$OUT/journeys/$(dirname "$RUN")"
+            cp -R "$(dirname "$RUN")/." "$OUT/journeys/$(dirname "$RUN")/"
+          done
+          echo "TRX: $(find "$OUT/tests" -name '*.trx' | wc -l), journey runs: $(find "$OUT/journeys" -name run.json | wc -l)"
+
+      - name: Upload the e2e evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-evidence
+          path: |
+            .evidence/linux/tests
+            .evidence/linux/journeys
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+      # The AppHost's logs and each test's screenshots, for a failure's diagnosis.
+      - name: Upload the e2e workspace
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-workspace
+          path: .qa-workspace/e2e
+          include-hidden-files: true
+          if-no-files-found: ignore
+
   nightly:
     name: Publish the nightly evidence
-    if: github.event_name != 'pull_request'
+    needs: e2e
+    # Waits for the e2e job and publishes whatever it handed on, even when it failed.
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -58,19 +144,33 @@ jobs:
       - name: Build
         run: dotnet build Backlog.WithoutAppHeads.slnf --no-restore --configuration Release
 
+      - name: Download the e2e evidence
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: e2e-evidence
+          path: .evidence/linux
+
       # A failing test is evidence, not a reason to publish nothing: the trace
       # flags it, and from testing level 2 the check fails the job after the push.
-      # The journeys need Docker and the Aspire AppHost, which this runner cannot
-      # start, and the push below replaces evidence/main whole: so the journey runs
+      # The e2e suite skips on this runner, so its TRX is replaced by the e2e job's
+      # (ADR 0084). The push below replaces evidence/main whole: so the journey runs
       # it last published are carried forward, every <short-sha>/journeys/ tree
-      # extracted with its path below journeys/ kept, and mapped again here; a run
-      # of a journey edited or removed since is left out by evidence-run.mjs. No
-      # evidence/main yet, or no journey on it, carries nothing.
+      # extracted with its path below journeys/ kept, and the runs the e2e job
+      # walked tonight laid over them; a run of a journey edited or removed since is
+      # left out by evidence-run.mjs. No evidence/main yet, or no journey on it,
+      # carries nothing.
       - name: Produce the evidence
         shell: bash
         run: |
           dotnet test --solution Backlog.WithoutAppHeads.slnf --no-build --configuration Release \
             --results-directory .evidence/tests --report-trx || echo "::warning::Some tests failed; the trace flags them."
+          rm -f .evidence/tests/Backlog.EndToEndTests_*.trx
+          if compgen -G ".evidence/linux/tests/*.trx" > /dev/null; then
+            cp .evidence/linux/tests/*.trx .evidence/tests/
+          else
+            echo "::warning::The e2e job handed on no TRX; the e2e tests have no result tonight."
+          fi
           CARRIED=.evidence/carried
           mkdir -p "$CARRIED"
           if git fetch -q origin evidence/main 2>/dev/null; then
@@ -83,6 +183,14 @@ jobs:
             done
           else
             echo "::notice::No evidence/main to carry journey runs forward from."
+          fi
+          # A journey walked tonight replaces its carried folder whole, so no older shot stays beside it.
+          if [ -d .evidence/linux/journeys ]; then
+            (cd .evidence/linux/journeys && find . -name run.json) | while IFS= read -r RUN; do
+              DIR=$(dirname "$RUN")
+              rm -rf "$CARRIED/$DIR"; mkdir -p "$CARRIED/$DIR"
+              cp -R ".evidence/linux/journeys/$DIR/." "$CARRIED/$DIR/"
+            done
           fi
           SHA=$(git rev-parse --short HEAD)
           node tools/devbook/evidence-run.mjs --trx .evidence/tests --journeys "$CARRIED" \
