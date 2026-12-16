@@ -1,0 +1,351 @@
+using System.Text.Json.Nodes;
+
+using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Checking;
+using Backlog.Modules.Factory.Services;
+using Backlog.Modules.Factory.UI;
+using Backlog.UI.Components.Buttons;
+
+using Bunit;
+
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Backlog.Modules.Factory.UnitTests;
+
+/// <summary>
+/// The Factory map's keys, as <c>.devbook/design/interaction-guidelines.md#factory-map</c> states
+/// them: the step cards are one tab stop, the arrows move the focus along a lane and across lanes,
+/// Escape closes the panel and then clears the selection to the route, and Delete removes a
+/// selected gate exactly as its Remove gate button does — with no confirmation, since that button
+/// asks none. A key held with a modifier, and a key pressed in a field, are not the map's.
+/// </summary>
+public sealed class FactoryMapKeyboardTests : IDisposable
+{
+    private const string Repository = "JSdotnet/lets-bbq";
+    private const string Focus = "Blazor._internal.domWrapper.focus";
+    private const string Panel = "[data-testid='factory-panel']";
+
+    private readonly BunitContext _context = new();
+    private readonly InMemoryFactoryLocalStore _store = new();
+    private readonly FakeConfigurationFiles _files = new();
+
+    public FactoryMapKeyboardTests()
+    {
+        var configurations = new FactoryConfigurations(_store, _files, new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero)));
+        _context.JSInterop.Mode = JSRuntimeMode.Loose;
+        _context.JSInterop.SetupVoid(Focus, _ => true).SetVoidResult();
+        _context.Services.AddSingleton<IFactoryConfigurations>(configurations);
+        _context.Services.AddSingleton(new FactorySurfaceWiring { RepositoryAlias = () => Repository, Author = () => "Tester" });
+    }
+
+    public void Dispose() => _context.Dispose();
+
+    private static FactoryMap DefaultLanes => FactoryMap.TryParse(FactoryContractResources.DefaultLanes)!;
+
+    /// <summary>The configuration this device keeps once an edit landed, or null.</summary>
+    private string? Kept => _store.Read(Repository)?.Draft?.Configuration;
+
+    private IRenderedComponent<FactorySurface> RenderTab()
+    {
+        var cut = _context.Render<FactorySurface>();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='factory-map']")));
+        return cut;
+    }
+
+    private static string PickOf(string laneAndStep) => $"[data-testid='factory-pick-{laneAndStep}']";
+
+    private static void Pick(IRenderedComponent<FactorySurface> cut, string laneAndStep)
+    {
+        cut.WaitForElement(PickOf(laneAndStep)).Click();
+        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find(PickOf(laneAndStep)).GetAttribute("aria-pressed")));
+    }
+
+    private static void Press(IRenderedComponent<FactorySurface> cut, string laneAndStep, string key, bool ctrl = false) =>
+        cut.WaitForElement(PickOf(laneAndStep)).KeyDown(new KeyboardEventArgs { Key = key, CtrlKey = ctrl });
+
+    private IReadOnlyList<JSRuntimeInvocation> Focused => [.. _context.JSInterop.Invocations[Focus]];
+
+    private static readonly System.Reflection.FieldInfo ButtonElement =
+        typeof(AppButton).GetField("_element", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+
+    /// <summary>The step card the last focus call went to, by its lane and step, read off the
+    /// button's element reference as <c>DomainViewDemoTests</c> reads its option's.</summary>
+    private string LastFocused(IRenderedComponent<FactorySurface> cut)
+    {
+        Assert.NotEmpty(Focused);
+        var focused = Assert.IsType<ElementReference>(Focused[^1].Arguments[0]);
+        var card = cut.FindComponents<AppButton>()
+            .Select(found => found.Instance)
+            .Single(button => button.TestId?.StartsWith("factory-pick-", StringComparison.Ordinal) == true
+                              && ((ElementReference)ButtonElement.GetValue(button)!).Id == focused.Id);
+        return card.TestId!["factory-pick-".Length..];
+    }
+
+    [Theory]
+    [InlineData("feature-implement", "ArrowRight", "feature-review")]
+    [InlineData("feature-review", "ArrowLeft", "feature-implement")]
+    [InlineData("feature-implement", "ArrowDown", "bug-review")]
+    [InlineData("bug-review", "ArrowUp", "feature-implement")]
+    [InlineData("feature-summary", "ArrowDown", "bug-summary")]
+    [InlineData("bug-implement", "ArrowUp", "feature-plan")]
+    public void An_arrow_moves_the_focus_to_the_card_the_table_names_and_leaves_the_selection(string from, string key, string to)
+    {
+        var cut = RenderTab();
+
+        Press(cut, from, key);
+
+        cut.WaitForAssertion(() => Assert.Equal(to, LastFocused(cut)));
+        // Focus is not selection: the tab's first selection still holds.
+        Assert.Equal("true", cut.Find(PickOf("feature-implement")).GetAttribute("aria-pressed"));
+        if (to != "feature-implement") Assert.Equal("false", cut.Find(PickOf(to)).GetAttribute("aria-pressed"));
+    }
+
+    [Theory]
+    [InlineData("feature-plan", "ArrowLeft")]
+    [InlineData("feature-summary", "ArrowRight")]
+    [InlineData("feature-review", "ArrowUp")]
+    public void An_arrow_past_the_map_s_edge_moves_nothing(string from, string key)
+    {
+        var cut = RenderTab();
+
+        Press(cut, from, key);
+
+        Assert.Empty(Focused);
+    }
+
+    [Fact]
+    public void A_pair_s_two_cards_are_two_stops_in_lane_order()
+    {
+        _files.Commit(Repository, DefaultLanes.SetWithPrevious("feature", "review", FactoryMap.Sliced));
+        var cut = RenderTab();
+        cut.WaitForElement("[data-testid='factory-pair-feature']");
+
+        Press(cut, "feature-implement", "ArrowRight");
+        cut.WaitForAssertion(() => Assert.Equal("feature-review", LastFocused(cut)));
+
+        Press(cut, "feature-review", "ArrowRight");
+        cut.WaitForAssertion(() => Assert.Equal("feature-build-test", LastFocused(cut)));
+    }
+
+    [Theory]
+    [InlineData("ArrowRight")]
+    [InlineData("ArrowDown")]
+    public void An_arrow_held_with_ctrl_passes_through(string key)
+    {
+        var cut = RenderTab();
+
+        Press(cut, "feature-implement", key, ctrl: true);
+
+        Assert.Empty(Focused);
+    }
+
+    [Fact]
+    public void The_step_cards_are_one_tab_stop_on_the_selected_card()
+    {
+        var cut = RenderTab();
+
+        var stops = cut.FindAll(".factory-lanes .factory-card__pick").Where(button => button.GetAttribute("tabindex") == "0").ToList();
+        Assert.Equal("factory-pick-feature-implement", Assert.Single(stops).GetAttribute("data-testid"));
+        Assert.Equal("-1", cut.Find(PickOf("bug-review")).GetAttribute("tabindex"));
+
+        Pick(cut, "bug-review");
+
+        cut.WaitForAssertion(() => Assert.Equal("0", cut.Find(PickOf("bug-review")).GetAttribute("tabindex")));
+        Assert.Equal("-1", cut.Find(PickOf("feature-implement")).GetAttribute("tabindex"));
+    }
+
+    [Fact]
+    public void With_no_card_selected_the_first_card_is_the_tab_stop()
+    {
+        var cut = RenderTab();
+
+        cut.Find("[data-testid='factory-route']").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("0", cut.Find(PickOf("feature-plan")).GetAttribute("tabindex")));
+        Assert.Single(cut.FindAll(".factory-lanes .factory-card__pick"), button => button.GetAttribute("tabindex") == "0");
+    }
+
+    [Fact]
+    public void Escape_closes_the_open_panel_then_clears_the_selection_to_the_route()
+    {
+        var cut = RenderTab();
+        Pick(cut, "bug-review");
+
+        Press(cut, "bug-review", "Escape");
+
+        cut.WaitForAssertion(() => Assert.True(cut.Find(Panel).HasAttribute("hidden")));
+        Assert.Equal("true", cut.Find(PickOf("bug-review")).GetAttribute("aria-pressed"));
+
+        Press(cut, "bug-review", "Escape");
+
+        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find("[data-testid='factory-route']").GetAttribute("aria-pressed")));
+        Assert.Equal("false", cut.Find(PickOf("bug-review")).GetAttribute("aria-pressed"));
+        // Clearing the selection does not open the panel again.
+        Assert.True(cut.Find(Panel).HasAttribute("hidden"));
+    }
+
+    [Fact]
+    public void While_discard_draft_asks_escape_is_the_question_s_and_not_the_map_s()
+    {
+        var (drafted, _) = DefaultLanes.AddLane();
+        _store.Update(Repository, _ => new FactoryLocalState(Repository,
+            new FactoryConfigurationDraft(drafted, FactoryChecker.Check(drafted), "Tester", DateTimeOffset.UnixEpoch),
+            null, null, null));
+        var cut = RenderTab();
+        cut.WaitForElement("[data-testid='factory-discard-draft']").Click();
+        cut.WaitForElement("[data-testid='factory-discard-draft-confirm']");
+
+        Press(cut, "feature-implement", "Escape");
+
+        Assert.False(cut.Find(Panel).HasAttribute("hidden"));
+        Assert.Equal("true", cut.Find(PickOf("feature-implement")).GetAttribute("aria-pressed"));
+        Assert.NotNull(cut.Find("[data-testid='factory-discard-draft-confirm']"));
+    }
+
+    [Fact]
+    public void No_map_key_handler_sits_on_a_panel_field_or_around_it()
+    {
+        var cut = RenderTab();
+        Pick(cut, "feature-review");
+
+        // The map's keys are the cards' alone, so a field in the panel keeps its own keys,
+        // Escape included: neither the field nor anything around it inside the tab listens.
+        var field = cut.WaitForElement("[data-testid='factory-field-limit'] input");
+        for (var element = field; element is not null; element = element.ParentElement)
+        {
+            Assert.False(element.HasAttribute("blazor:onkeydown"), $"{element.TagName}.{element.ClassName} listens for keys");
+        }
+    }
+
+    // ---- the shell ------------------------------------------------------------------
+
+    /// <summary>The tab inside a host that closes on Escape, as the shell's takeover
+    /// <c>main</c> does (<c>Home.razor</c>, <c>OnSurfaceKeyDown</c>).</summary>
+    /// <remarks>Keys are pressed on the host's markup: a key pressed on a child component's
+    /// own markup ends at the component and never bubbles to the host's handler.</remarks>
+    private IRenderedComponent<IComponent> RenderInsideTheShell(Action closed)
+    {
+        var host = _context.Render(builder =>
+        {
+            builder.OpenElement(0, "main");
+            builder.AddAttribute(1, "onkeydown", EventCallback.Factory.Create<KeyboardEventArgs>(this, args =>
+            {
+                if (args.Key == "Escape") closed();
+            }));
+            builder.OpenComponent<FactorySurface>(2);
+            builder.CloseComponent();
+            builder.CloseElement();
+        });
+        host.WaitForAssertion(() => Assert.NotEmpty(host.FindAll("[data-testid='factory-map']")));
+        return host;
+    }
+
+    [Fact]
+    public async Task An_escape_the_map_takes_never_reaches_the_shell_and_the_next_one_closes_the_tab()
+    {
+        var closed = 0;
+        var host = RenderInsideTheShell(() => closed++);
+        host.Find(PickOf("bug-review")).Click();
+        host.WaitForAssertion(() => Assert.Equal("true", host.Find(PickOf("bug-review")).GetAttribute("aria-pressed")));
+
+        // The first Escape collapses the panel, the second clears the selection to the route.
+        await host.Find(PickOf("bug-review")).KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
+        host.WaitForAssertion(() => Assert.True(host.Find(Panel).HasAttribute("hidden")));
+        Assert.Equal(0, closed);
+
+        await host.Find(PickOf("bug-review")).KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
+        host.WaitForAssertion(() => Assert.Equal("true", host.Find("[data-testid='factory-route']").GetAttribute("aria-pressed")));
+        Assert.Equal(0, closed);
+
+        // With nothing left to clear, Escape is the shell's: every way back works.
+        await host.Find(PickOf("bug-review")).KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
+        Assert.Equal(1, closed);
+    }
+
+    // ---- discoverable keys ----------------------------------------------------------
+
+    [Fact]
+    public void A_card_names_its_keys_and_a_selected_gate_s_card_names_delete_too()
+    {
+        var (seed, gate) = DefaultLanes.InsertGate("feature", "review", "approval");
+        _files.Commit(Repository, seed);
+        var cut = RenderTab();
+
+        // interaction-guidelines.md#map-keys: shortcuts are discoverable — announced, and in the tooltip.
+        var phase = cut.Find(PickOf("feature-implement"));
+        Assert.Equal("ArrowLeft ArrowRight ArrowUp ArrowDown Escape", phase.GetAttribute("aria-keyshortcuts"));
+        Assert.Contains("Escape", phase.GetAttribute("title"), StringComparison.Ordinal);
+        Assert.DoesNotContain("Delete", phase.GetAttribute("title"), StringComparison.Ordinal);
+        Assert.Equal("ArrowLeft ArrowRight ArrowUp ArrowDown Escape", cut.Find(PickOf($"feature-{gate}")).GetAttribute("aria-keyshortcuts"));
+
+        Pick(cut, $"feature-{gate}");
+
+        var selected = cut.Find(PickOf($"feature-{gate}"));
+        Assert.Equal("ArrowLeft ArrowRight ArrowUp ArrowDown Escape Delete", selected.GetAttribute("aria-keyshortcuts"));
+        Assert.Contains("Delete", selected.GetAttribute("title"), StringComparison.Ordinal);
+        Assert.Contains("Delete", cut.Find("[data-testid='factory-remove-step']").GetAttribute("title"), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("button")]
+    [InlineData("delete")]
+    public void Delete_on_a_selected_gate_saves_what_its_remove_gate_button_saves(string how)
+    {
+        var (seed, gate) = DefaultLanes.InsertGate("feature", "review", "approval");
+        _files.Commit(Repository, seed);
+        var expected = FactoryMap.TryParse(seed)!.RemoveStep("feature", gate);
+        var cut = RenderTab();
+        Pick(cut, $"feature-{gate}");
+
+        if (how == "delete") Press(cut, $"feature-{gate}", "Delete");
+        else cut.WaitForElement("[data-testid='factory-remove-step']").Click();
+
+        cut.WaitForAssertion(() => Assert.NotNull(Kept));
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(expected), JsonNode.Parse(Kept!)));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll($"[data-testid='factory-step-feature-{gate}']")));
+    }
+
+    [Fact]
+    public void Delete_leaves_the_focus_on_the_card_before_the_removed_gate()
+    {
+        var (seed, gate) = DefaultLanes.InsertGate("feature", "review", "approval");
+        _files.Commit(Repository, seed);
+        var cut = RenderTab();
+        Pick(cut, $"feature-{gate}");
+
+        Press(cut, $"feature-{gate}", "Delete");
+
+        cut.WaitForAssertion(() => Assert.Equal("feature-review", LastFocused(cut)));
+    }
+
+    [Theory]
+    [InlineData("feature-verify")]
+    [InlineData("feature-implement")]
+    [InlineData("feature-personal-validation")]
+    public void Delete_on_a_phase_or_on_personal_validation_does_nothing(string laneAndStep)
+    {
+        var cut = RenderTab();
+        Pick(cut, laneAndStep);
+
+        Press(cut, laneAndStep, "Delete");
+
+        Assert.Null(Kept);
+        Assert.NotNull(cut.Find($"[data-testid='factory-step-{laneAndStep}']"));
+    }
+
+    [Fact]
+    public void Delete_on_a_gate_that_is_not_selected_does_nothing()
+    {
+        var (seed, gate) = DefaultLanes.InsertGate("feature", "review", "approval");
+        _files.Commit(Repository, seed);
+        var cut = RenderTab();
+
+        Press(cut, $"feature-{gate}", "Delete");
+
+        Assert.Null(Kept);
+        Assert.NotNull(cut.Find($"[data-testid='factory-step-feature-{gate}']"));
+    }
+}
