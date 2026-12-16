@@ -2742,7 +2742,10 @@
             _loadedMenuBrain = brain;
             RetallyRemarks();
 
-            var selectedVisible = visibleKeys.Contains(_selectedSection, StringComparer.Ordinal);
+            // Against every visible tab, not only the folders the load listed: the
+            // Quality tab is no folder, and a load landing after it was picked must
+            // not send the reader back to the first folder.
+            var selectedVisible = VisibleAreas.Any(area => string.Equals(area.Key, _selectedSection, StringComparison.Ordinal));
             if (!selectedVisible && visibleKeys.Length > 0)
             {
                 _selectedSection = visibleKeys[0];
