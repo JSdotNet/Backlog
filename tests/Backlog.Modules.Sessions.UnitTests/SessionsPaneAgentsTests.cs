@@ -21,6 +21,7 @@ public sealed class SessionsPaneAgentsTests
 
     private const string DispatcherId = "dispatcher-1";
     private const string TenderId = "tender-1";
+    private const string ManagerId = "project-manager-1";
 
     // --- The Agents section ----------------------------------------------------
 
@@ -373,6 +374,127 @@ public sealed class SessionsPaneAgentsTests
             Assert.Empty(pane.FindAll("[data-testid='sessions-loop-capacity']"));
             Assert.Empty(pane.FindAll("[data-testid='sessions-loop-work']"));
         });
+    }
+
+    /// <summary>A project manager that checked in reads Listening on its row and card, with the
+    /// repository it answers for, its own /loop line, no capacity and no work list (local ADR
+    /// 0080 §2).</summary>
+    [Fact]
+    public void A_checked_in_project_manager_shows_its_repository_where_the_dispatchers_heartbeat_shows()
+    {
+        using var context = new Harness(Session(ManagerId, "📋 PROJECT MANAGER"));
+        context.CheckIn(ManagerId, LoopKind.ProjectManager, heartbeatMinutes: 10, at: Noon.AddSeconds(-40), repository: "JSdotNet/Backlog");
+        context.Capacity = new CapacityReading(1, 10, 10, 20, CapacityLimits.Default);
+
+        var pane = context.Render();
+
+        pane.WaitForAssertion(() =>
+        {
+            var row = pane.Find("[data-testid='sessions-row']");
+            Assert.Equal("Agent", row.QuerySelector("[data-testid='sessions-purpose']")!.TextContent.Trim());
+            Assert.Equal("Listening", row.QuerySelector("[data-testid='sessions-loop-row-state']")!.TextContent.Trim());
+            Assert.Equal("Project manager of JSdotNet/Backlog", row.QuerySelector("[data-testid='sessions-loop-holds']")!.TextContent.Trim());
+            Assert.Equal("checked in 40 s ago", row.QuerySelector("[data-testid='sessions-loop-row-check-in']")!.TextContent.Trim());
+
+            var card = pane.Find("[data-testid='sessions-detail'] [data-testid='sessions-loop']");
+            Assert.Equal("/loop /backlog-herdr:project-manager JSdotNet/Backlog", card.QuerySelector("[data-testid='sessions-loop-command']")!.TextContent.Trim());
+            Assert.Equal("Project manager of JSdotNet/Backlog", card.QuerySelector("[data-testid='sessions-loop-repository']")!.TextContent.Trim());
+            Assert.StartsWith("Last check-in 40 s ago · every 10 minutes", card.QuerySelector("[data-testid='sessions-loop-check-in']")!.TextContent.Trim(), StringComparison.Ordinal);
+            Assert.Equal(
+                "Wakes on the 10-minute heartbeat to answer, watch and steer its repository's sessions.",
+                card.QuerySelector("[data-testid='sessions-loop-wakes']")!.TextContent.Trim());
+            Assert.Empty(pane.FindAll("[data-testid='sessions-loop-capacity']"));
+            Assert.Empty(pane.FindAll("[data-testid='sessions-loop-work']"));
+        });
+    }
+
+    /// <summary>A project manager's card lists what it answered and decided today, its own
+    /// repository's alone, each delegated decision saying it rests on the person's queue approval
+    /// (local ADR 0080 §3); a day with none says so.</summary>
+    [Fact]
+    public async Task A_project_managers_card_lists_what_its_tick_did_today_for_its_repository()
+    {
+        using var context = new Harness(Session(ManagerId, "📋 PROJECT MANAGER"));
+        context.CheckIn(ManagerId, LoopKind.ProjectManager, heartbeatMinutes: 10, at: Noon.AddSeconds(-40), repository: "JSdotNet/Backlog");
+        var digest = new ListedDigest();
+        await digest.AppendAsync(new ProjectManagerDigestEntry(Guid.NewGuid(), "JSdotNet/Backlog", ProjectManagerDigestKind.Answer, Noon.AddMinutes(-30), "Which database?", "Postgres", null), TestContext.Current.CancellationToken);
+        await digest.AppendAsync(new ProjectManagerDigestEntry(Guid.NewGuid(), "JSdotNet/Backlog", ProjectManagerDigestKind.GateDecision, Noon.AddMinutes(-10), "personal-validation of run run-1", "approve, under your queue approval", "Criteria hold."), TestContext.Current.CancellationToken);
+        await digest.AppendAsync(new ProjectManagerDigestEntry(Guid.NewGuid(), "JSdotNet/Fincent", ProjectManagerDigestKind.Answer, Noon.AddMinutes(-5), "Elsewhere?", "Yes", null), TestContext.Current.CancellationToken);
+        await digest.AppendAsync(new ProjectManagerDigestEntry(Guid.NewGuid(), "JSdotNet/Backlog", ProjectManagerDigestKind.Verdict, Noon.AddMinutes(-4), "#12@abc1234", "ready", null, PullRequest: 12, Head: "abc1234", MergeOrder: [12, 9]), TestContext.Current.CancellationToken);
+        await digest.AppendAsync(new ProjectManagerDigestEntry(Guid.NewGuid(), "JSdotNet/Backlog", ProjectManagerDigestKind.GatePassed, Noon.AddMinutes(-3), "run-2:pv", "checks red", null), TestContext.Current.CancellationToken);
+        context.Digest = digest;
+
+        var pane = context.Render();
+
+        pane.WaitForAssertion(() =>
+        {
+            var entries = pane.FindAll("[data-testid='sessions-loop-digest-entry']");
+            Assert.Equal(4, entries.Count);
+            Assert.Equal("answer", entries[0].GetAttribute("data-kind"));
+            Assert.Equal("11:30 Answered Which database?: Postgres", entries[0].TextContent.Trim());
+            Assert.Equal("gate-decision", entries[1].GetAttribute("data-kind"));
+            Assert.Contains("under your queue approval", entries[1].TextContent, StringComparison.Ordinal);
+            Assert.Equal("verdict", entries[2].GetAttribute("data-kind"));
+            Assert.Equal("11:56 Verdict on #12 at abc1234: ready; merge order #12, #9", entries[2].TextContent.Trim());
+            Assert.Equal("gate-to-person", entries[3].GetAttribute("data-kind"));
+        });
+    }
+
+    [Fact]
+    public void A_project_manager_with_nothing_answered_today_says_so()
+    {
+        using var context = new Harness(Session(ManagerId, "📋 PROJECT MANAGER"));
+        context.CheckIn(ManagerId, LoopKind.ProjectManager, heartbeatMinutes: 10, at: Noon.AddSeconds(-40), repository: "JSdotNet/Backlog");
+        context.Digest = new ListedDigest();
+
+        var pane = context.Render();
+
+        pane.WaitForAssertion(() =>
+            Assert.Equal("Nothing answered, decided, steered or reviewed today.", pane.Find("[data-testid='sessions-loop-digest-empty']").TextContent.Trim()));
+    }
+
+    /// <summary>A digest held in memory, read by instant and repository.</summary>
+    private sealed class ListedDigest : IProjectManagerDigest
+    {
+        private readonly List<ProjectManagerDigestEntry> _entries = [];
+
+        public Task AppendAsync(ProjectManagerDigestEntry entry, CancellationToken cancellationToken = default)
+        {
+            _entries.Add(entry);
+            return Task.CompletedTask;
+        }
+
+        public Task<IReadOnlyList<ProjectManagerDigestEntry>> ListAsync(string? repository, DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<ProjectManagerDigestEntry>>(
+            [
+                .. _entries.Where(entry => entry.At >= from && entry.At < until
+                    && (repository is null || string.Equals(entry.Repository, repository, StringComparison.OrdinalIgnoreCase))),
+            ]);
+    }
+
+    /// <summary>A project manager quiet past its heartbeat plus ten minutes, its session still
+    /// running, reads Stalled; it never reads Holding, since it starts nothing.</summary>
+    [Fact]
+    public void A_stalled_project_manager_reads_Stalled_and_never_Holding()
+    {
+        using var context = new Harness(Session(ManagerId, "📋 PROJECT MANAGER"));
+        context.CheckIn(ManagerId, LoopKind.ProjectManager, LoopActivity.Holding, heartbeatMinutes: 10, at: Noon.AddMinutes(-21), repository: "JSdotNet/Backlog");
+
+        var pane = context.Render(view: "all");
+
+        pane.WaitForAssertion(() =>
+        {
+            var chip = pane.Find("[data-testid='sessions-loop-row-state']");
+            Assert.Equal("Stalled", chip.TextContent.Trim());
+            Assert.Contains("badge--tone-alert", chip.ClassName, StringComparison.Ordinal);
+            Assert.Contains("quiet past", pane.Find("[data-testid='sessions-loop-check-in']").TextContent, StringComparison.Ordinal);
+            Assert.Empty(pane.FindAll("[data-testid='sessions-loop-row-holding']"));
+        });
+
+        Assert.Equal(LoopState.Listening, LoopSessions.StateAt(
+            LoopSessions.CheckIn(ManagerId, LoopKind.ProjectManager, LoopActivity.Holding, 10, LoopHeldWork.None, Noon) with { Repository = "JSdotNet/Backlog" },
+            LoopProcess.Alive,
+            Noon.AddMinutes(1)));
     }
 
     [Fact]
@@ -1114,6 +1236,9 @@ public sealed class SessionsPaneAgentsTests
         public HeldWaitingQuestions Questions { get; } = new();
         public CapacityReading? Capacity { get; set; }
 
+        /// <summary>The project managers' digest the pane reads; none composed while null.</summary>
+        public IProjectManagerDigest? Digest { get; set; }
+
         public void CheckIn(
             string sessionId,
             LoopKind kind,
@@ -1123,12 +1248,14 @@ public sealed class SessionsPaneAgentsTests
             DateTimeOffset? at = null,
             CapacityLimits? limits = null,
             CapacityReading? reading = null,
-            int workWaiting = 0) =>
+            int workWaiting = 0,
+            string? repository = null) =>
             Register.CheckInAsync(LoopSessions.CheckIn(sessionId, kind, activity, heartbeatMinutes, held ?? LoopHeldWork.None, at ?? Noon.AddMinutes(-1)) with
             {
                 Limits = limits ?? CapacityLimits.Default,
                 Reading = reading,
-                WorkWaiting = workWaiting
+                WorkWaiting = workWaiting,
+                Repository = repository
             }).GetAwaiter().GetResult();
 
         public async Task ScheduleAsync(string scheduleId, bool needsYou = false, bool failed = false, bool held = false)
@@ -1186,6 +1313,7 @@ public sealed class SessionsPaneAgentsTests
             _context.Services.AddSingleton<IWaitingQuestionStore>(Questions);
             _context.Services.AddSingleton<ICapacityReader>(new FixedCapacity(this));
             _context.Services.AddSingleton<IScheduleRegister>(Schedules);
+            if (Digest is not null) _context.Services.AddSingleton(Digest);
         }
 
         public void Dispose() => _context.Dispose();

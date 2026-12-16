@@ -11,7 +11,9 @@ namespace Backlog.Desktop.UI.Mcp;
 /// <summary>
 /// Retires the shared MCP token (local ADR 0058, Phase 1), once, on the first start after the
 /// upgrade. It makes the grants the app's own installs use in its place — "Backlog
-/// delivery", "Question hook", "Telemetry", the dispatch-sessions "Manager" and "Herdr mods" — records their ids in <c>settings.json</c>, and
+/// delivery", "Question hook", "Telemetry", the dispatch-sessions "Manager" and "Herdr mods" —
+/// and one "Project manager" grant bound to each registered repository (local ADR 0080 §2),
+/// records their ids in <c>settings.json</c>, and
 /// rewrites what still names a retired token in Claude Code's own files: the <c>backlog</c>
 /// server the Dev PC row registered, and the telemetry block the Settings page had a person
 /// paste. Then it drops the retired tokens from <c>settings.json</c>.
@@ -44,6 +46,13 @@ public static class McpTokenRetirement
 
     /// <summary>The herdr mods' grant's name.</summary>
     public const string HerdrModsGrantName = "Herdr mods";
+
+    /// <summary>What a project manager's grant is named before its repository: "Project manager ·
+    /// JSdotNet/Backlog" (local ADR 0080 §2).</summary>
+    public const string ProjectManagerGrantPrefix = "Project manager · ";
+
+    /// <summary>The name of the grant bound to <paramref name="repository"/>.</summary>
+    public static string ProjectManagerGrantName(string repository) => ProjectManagerGrantPrefix + repository.Trim();
 
     /// <summary>What the migration's grants record as their creator.</summary>
     public const string CreatedBy = "Backlog, in place of the shared token";
@@ -80,6 +89,11 @@ public static class McpTokenRetirement
     public static IReadOnlyList<string> ManagerScopes { get; } = McpAgents.PresetOf("Manager")
         ?? throw new InvalidOperationException("McpAgents has no Manager role.");
 
+    /// <summary>A project manager grant's scopes: <c>work:read</c> and <c>devbook:read</c>, the read
+    /// tools. The tools it reaches are <see cref="McpProjectManagerAccess"/>'s fixed list, each for
+    /// its own repository alone, whatever scopes the Agents card later gives it.</summary>
+    public static IReadOnlyList<string> ProjectManagerScopes { get; } = [McpScopes.WorkRead, McpScopes.DevbookRead];
+
     /// <summary>The herdr mods grant's scopes: <c>herdr:mods</c> alone, which admits the fixed
     /// tool list <see cref="McpModAccess"/> names and nothing wider.</summary>
     public static IReadOnlyList<string> HerdrModsScopes { get; } = [McpScopes.HerdrMods];
@@ -105,22 +119,36 @@ public static class McpTokenRetirement
     /// once, recorded beside the others; a recorded delivery grant made before <see cref="DeliveryAdditions"/> existed is
     /// given them once, by <see cref="TopUpDelivery"/>.
     /// </summary>
-    public static McpInstalledGrants EnsureGrants(WorkspaceSettingsStore settings, IMcpGrantStore grants)
+    public static McpInstalledGrants EnsureGrants(WorkspaceSettingsStore settings, IMcpGrantStore grants) =>
+        EnsureGrants(settings, grants, repositories: null);
+
+    /// <summary>
+    /// <see cref="EnsureGrants(WorkspaceSettingsStore, IMcpGrantStore)"/>, and a project manager
+    /// grant bound to each of <paramref name="repositories"/> (<c>owner/name</c>) that has none
+    /// recorded yet (local ADR 0080 §2). Each is recorded once under
+    /// <c>mcpServer.grants.projectManagers</c>, like the others: one the person revokes is never
+    /// made again, and a repository registered later gets its grant on the next start.
+    /// </summary>
+    public static McpInstalledGrants EnsureGrants(WorkspaceSettingsStore settings, IMcpGrantStore grants, IEnumerable<string>? repositories)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(grants);
 
+        var wanted = Repositories(repositories);
+
         if (settings.McpServerGrants is { } recorded)
         {
             _ = TopUpDelivery(grants, recorded.Delivery);
-            if (recorded.Manager is not null && recorded.HerdrMods is not null) return recorded;
+            var missing = wanted.Where(repository => recorded.ProjectManagerOf(repository) is null).ToList();
+            if (recorded.Manager is not null && recorded.HerdrMods is not null && missing.Count == 0) return recorded;
 
-            // Recorded once, like the other three: a Manager or Herdr mods grant the person
-            // revokes later is never made again.
+            // Recorded once, like the other three: a Manager, Herdr mods or project manager grant
+            // the person revokes later is never made again.
             var completed = recorded with
             {
                 Manager = recorded.Manager ?? CreateManager(grants),
                 HerdrMods = recorded.HerdrMods ?? CreateHerdrMods(grants),
+                ProjectManagers = WithProjectManagers(grants, recorded.ProjectManagers, missing),
             };
             _ = settings.SetMcpServerGrants(completed);
             return completed;
@@ -131,10 +159,35 @@ public static class McpTokenRetirement
             grants.Create(QuestionHookGrantName, [McpScopes.NotifyAsk], CreatedBy).Id,
             grants.Create(TelemetryGrantName, [McpScopes.TelemetryWrite], CreatedBy).Id,
             CreateManager(grants),
-            CreateHerdrMods(grants));
+            CreateHerdrMods(grants),
+            WithProjectManagers(grants, null, wanted));
 
         _ = settings.SetMcpServerGrants(made);
         return made;
+    }
+
+    /// <summary>The repositories named, each a trimmed <c>owner/name</c> once, without regard to case.</summary>
+    private static List<string> Repositories(IEnumerable<string>? repositories) =>
+        [.. (repositories ?? [])
+            .Where(repository => !string.IsNullOrWhiteSpace(repository) && repository.Contains('/', StringComparison.Ordinal))
+            .Select(repository => repository.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)];
+
+    /// <summary><paramref name="recorded"/> with a new grant bound to each of
+    /// <paramref name="missing"/>; null when that leaves none.</summary>
+    private static Dictionary<string, string>? WithProjectManagers(
+        IMcpGrantStore grants,
+        IReadOnlyDictionary<string, string>? recorded,
+        IReadOnlyList<string> missing)
+    {
+        var all = new Dictionary<string, string>(recorded ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
+
+        foreach (var repository in missing)
+        {
+            all[repository] = grants.Create(ProjectManagerGrantName(repository), ProjectManagerScopes, CreatedBy, repository).Id;
+        }
+
+        return all.Count == 0 ? null : all;
     }
 
     private static string CreateManager(IMcpGrantStore grants) =>
@@ -172,11 +225,12 @@ public static class McpTokenRetirement
         IMcpGrantStore grants,
         ClaudeConfigFiles files,
         string helperScriptPath,
-        bool debug)
+        bool debug,
+        IEnumerable<string>? repositories = null)
     {
         ArgumentNullException.ThrowIfNull(files);
 
-        var installed = EnsureGrants(settings, grants);
+        var installed = EnsureGrants(settings, grants, repositories);
         var retired = settings.RetiredMcpTokens;
 
         if (retired.Count == 0) return new McpTokenRetirementResult(installed, 0, false, []);

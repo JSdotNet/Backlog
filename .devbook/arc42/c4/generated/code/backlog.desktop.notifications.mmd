@@ -23,9 +23,11 @@ classDiagram
         +string? CloseReason
         +NotificationAnswer? Answer
         +DateTimeOffset? AnswerDeliveredAt
+        +Guid? AcknowledgedFromDeviceId
         +bool IsOpen
         +bool AwaitsDelivery
         +Acknowledge(Guid actingInstanceId, DateTimeOffset at) Result
+        +Acknowledge(NotificationReply acknowledgement, Guid actingInstanceId, DateTimeOffset at) Result
         +Accept(NotificationReply reply, Guid actingInstanceId, DateTimeOffset at) Result~NotificationAnswer~
         +Close(Guid actingInstanceId, string? reason, DateTimeOffset at) Result
         +IsAbout(NotificationSubject subject) bool

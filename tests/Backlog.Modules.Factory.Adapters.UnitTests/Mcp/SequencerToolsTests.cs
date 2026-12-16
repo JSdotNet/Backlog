@@ -1,4 +1,7 @@
 using System.Reflection;
+using System.Security.Claims;
+using System.Text.Json;
+using Backlog.SharedKernel.Mcp;
 using Backlog.Modules.Factory.Adapters.Mcp;
 using ModelContextProtocol.Server;
 
@@ -37,6 +40,35 @@ public sealed class SequencerToolsTests
             Assert.Contains("Factory map", notice, StringComparison.Ordinal);
         });
     }
+
+    /// <summary><c>decide_gate</c> under a project manager's grant (local ADR 0080 §3) decides as that
+    /// repository's project manager; any other caller records the session's words.</summary>
+    [Fact]
+    public void A_caller_bound_to_a_repository_decides_as_its_project_manager()
+    {
+        var bound = new ClaimsPrincipal(new ClaimsIdentity([new Claim(McpGrantClaims.Repository, " JSdotNet/Backlog ")], "grant"));
+        var unbound = new ClaimsPrincipal(new ClaimsIdentity([new Claim("scope", "factory:sequence")], "grant"));
+        var anonymous = new ClaimsPrincipal(new ClaimsIdentity([new Claim(McpGrantClaims.Repository, "JSdotNet/Backlog")]));
+
+        Assert.Equal("JSdotNet/Backlog", SequencerTools.DeciderOf(bound).ProjectManagerOf);
+        Assert.False(SequencerTools.DeciderOf(unbound).IsProjectManager);
+        Assert.False(SequencerTools.DeciderOf(anonymous).IsProjectManager);
+        Assert.False(SequencerTools.DeciderOf(null).IsProjectManager);
+    }
+
+    /// <summary><c>decide_gate</c> takes the request for its caller and never names it in its
+    /// schema; <c>list_held_gates</c> takes the repository alone.</summary>
+    [Fact]
+    public void Decide_gate_hides_its_caller_and_list_held_gates_takes_the_repository()
+    {
+        var decide = Schema(SequencerTools.DecideGate).GetProperty("properties").EnumerateObject().Select(property => property.Name);
+        var held = Schema(SequencerTools.ListHeldGates);
+
+        Assert.DoesNotContain("request", decide);
+        Assert.Equal(["repository"], held.GetProperty("required").EnumerateArray().Select(name => name.GetString()));
+    }
+
+    private static JsonElement Schema(string name) => Tool(name).InputSchema;
 
     private static ModelContextProtocol.Protocol.Tool Tool(string name) =>
         typeof(SequencerTools)

@@ -26,6 +26,9 @@ namespace Backlog.SharedKernel.Mcp;
 /// what its granter holds at the time.</param>
 /// <param name="ExpiresAt">When a delegated grant stops minting unless its granter renews it;
 /// null for a grant the person made, which does not expire.</param>
+/// <param name="Repository">The one repository the grant is bound to, as <c>owner/name</c> — a
+/// project manager's (local ADR 0080 §2) — or null for a grant that names none. A bound grant
+/// reaches only its repository's entries, sessions, questions and gates.</param>
 public sealed record McpGrant(
     string Id,
     string Name,
@@ -35,10 +38,14 @@ public sealed record McpGrant(
     DateTimeOffset CreatedAt,
     bool Revoked,
     string? GrantedBy = null,
-    DateTimeOffset? ExpiresAt = null)
+    DateTimeOffset? ExpiresAt = null,
+    string? Repository = null)
 {
     /// <summary>Whether another agent granted it, rather than the person.</summary>
     public bool IsDelegated => !string.IsNullOrWhiteSpace(GrantedBy);
+
+    /// <summary>Whether it is bound to one repository.</summary>
+    public bool IsBound => !string.IsNullOrWhiteSpace(Repository);
 
     /// <summary>Whether it is delegated and past its expiry at <paramref name="now"/>. A delegated
     /// grant with no expiry — a hand edit — reads as expired: it fails closed.</summary>

@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 
 import { claudeDesktopHost, sendAccepted, sendMessageArguments, sendQueued, startSessionArguments, startedId, stopSessionArguments } from "../skills/dispatch-sessions/assets/claude-desktop-host.mjs";
 import { deliverAnswers, dispatchRequest, requestBackground } from "../skills/dispatch-sessions/assets/dispatcher-logic.mjs";
+import { fixTitle, skipReason, updateTitle } from "../skills/dispatch-sessions/assets/mend-logic.mjs";
 import { OPERATIONS } from "../skills/dispatch-sessions/assets/session-host-port.mjs";
 
 const SKILL = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "skills", "dispatch-sessions", "SKILL.md"), "utf8");
@@ -134,4 +135,12 @@ test("List and Read state come from Claude Desktop's list_sessions and backlog's
     assert.equal(await host.state("local_1"), "working");
     assert.equal(await host.state("local_3"), "waiting");
     assert.equal(await host.state("local_9"), "idle");
+});
+
+test("dispatch-sessions' mend reads list_sessions rows: an open update fixer or CI fix holds a red pull request, a bound session watches it", () => {
+    const repository = "JSdotNet/Backlog";
+    assert.equal(skipReason(repository, 7, [{ title: updateTitle(repository, 7), isArchived: false }]), "fixing");
+    assert.equal(skipReason(repository, 7, [{ title: fixTitle(repository, 7), isArchived: false }]), "fixing");
+    assert.equal(skipReason(repository, 7, [{ title: "4 - Some entry", prNumber: 7, isArchived: false }]), "watched");
+    assert.equal(skipReason(repository, 7, [{ title: updateTitle(repository, 7), isArchived: true }, { title: "4 - Some entry", prNumber: 7, isArchived: true }]), null);
 });
