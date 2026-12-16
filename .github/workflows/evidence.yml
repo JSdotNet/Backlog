@@ -59,8 +59,10 @@ jobs:
         run: dotnet build Backlog.WithoutAppHeads.slnf --no-restore --configuration Release
 
       # SurfaceWindowPagesTests drives the pages circuit in headless Chromium and
-      # skips without it; the runner has no Playwright browser of its own.
+      # skips without it; the runner has no Playwright browser of its own. A failed
+      # download only leaves that one test skipped, never the night unpublished.
       - name: Install Playwright Chromium
+        continue-on-error: true
         shell: pwsh
         run: ./tests/Backlog.HostComposition.UnitTests/bin/Release/net11.0/playwright.ps1 install chromium
 

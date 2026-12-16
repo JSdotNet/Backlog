@@ -140,20 +140,27 @@ const SOURCE_SKIP = new Set(['bin', 'obj', 'node_modules']);
  */
 export async function journeyEntries(root) {
   const entries = new Set();
-  let found;
-  try {
-    found = await readdir(root, { withFileTypes: true, recursive: true });
-  } catch {
-    return entries;
+  // Skipped folders are never entered, so build output and .git cost nothing.
+  async function walk(rel) {
+    let found;
+    try {
+      found = await readdir(rel ? join(root, rel) : root, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of found) {
+      const child = rel ? `${rel}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        if (!SOURCE_SKIP.has(entry.name) && !entry.name.startsWith('.')) await walk(child);
+        continue;
+      }
+      if (!entry.isFile() || extname(entry.name) !== '.cs') continue;
+      const source = await readFile(join(root, child), 'utf8');
+      if (!source.includes('Journey')) continue;
+      for (const spec of specJourneys(child, source)) if (spec.runner === 'dotnet') entries.add(`e2e:dotnet:${spec.selector}`);
+    }
   }
-  for (const entry of found) {
-    if (!entry.isFile() || extname(entry.name) !== '.cs') continue;
-    const rel = relative(root, join(entry.parentPath ?? entry.path, entry.name)).split(sep).join('/');
-    if (rel.split('/').some((segment) => SOURCE_SKIP.has(segment) || segment.startsWith('.'))) continue;
-    const source = await readFile(join(root, rel), 'utf8');
-    if (!source.includes('Journey')) continue;
-    for (const spec of specJourneys(rel, source)) if (spec.runner === 'dotnet') entries.add(`e2e:dotnet:${spec.selector}`);
-  }
+  await walk('');
   return entries;
 }
 
