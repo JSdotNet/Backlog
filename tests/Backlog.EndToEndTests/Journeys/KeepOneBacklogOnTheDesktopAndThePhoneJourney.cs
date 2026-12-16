@@ -74,6 +74,9 @@ public sealed class KeepOneBacklogOnTheDesktopAndThePhoneJourney
 
         // My Day, read fresh. A My Day of one status draws no status filter for the
         // harness to set, so a filter it cannot find is let go: My Day is picked first.
+        // The repository scope is the shared workspace's, and a test before this one
+        // may leave a repository pressed; the phone's task is filed against none, so
+        // the scope is cleared rather than assumed.
         async Task ShowMyDayAsync()
         {
             try
@@ -83,6 +86,8 @@ public sealed class KeepOneBacklogOnTheDesktopAndThePhoneJourney
             catch (Exception exception) when (exception is TimeoutException or PlaywrightException)
             {
             }
+
+            await desktop.ClearScopeAsync();
 
             await Task.Delay(1_000);
             await desktop.ShowCompletedAsync();
