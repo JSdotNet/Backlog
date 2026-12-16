@@ -371,10 +371,14 @@ public sealed class DevbookPaneBrainModeTests
 
         // The pane opens on Instructions, which carries no chapter verdicts; the
         // architecture tab opens its first chapter, and that one has a verdict.
-        component.Find(".devbook-stack__nav-item[aria-controls='tabpanel-arc42']").Click();
+        // Each tab is found and pressed in one turn of the renderer: the menu load
+        // draws the menu before its scenarios read ends, and that read's render
+        // redraws the strip under new handler ids, so a tab found before it lands
+        // names a handler that is gone (RaceSafeTestHelpers).
+        await component.ClickAsync(".devbook-stack__nav-item[aria-controls='tabpanel-arc42']");
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindComponents<DevbookSyncVerdictBadges>()));
 
-        component.Find(".devbook-stack__nav-item[aria-controls='tabpanel-domain']").Click();
+        await component.ClickAsync(".devbook-stack__nav-item[aria-controls='tabpanel-domain']");
         component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='devbook-scenario-mark']")));
     }
 
